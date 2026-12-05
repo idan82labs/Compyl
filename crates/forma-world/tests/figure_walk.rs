@@ -10,10 +10,11 @@
 //! figure's rig, feet and soles decide. The comparative gate is reported, not asserted: on
 //! this revision the planner collapses the pelvis of every character built through the
 //! import path (figures and the Mixamo-style fixture alike; column "min pelvis / rest"),
-//! which the lint does not flag. Reproduction: `cargo run --release -p forma-figure
-//! --example walk_repro`.
+//! which the lint does not flag. Reproduction: `cargo run --release -p forma-world
+//! --example figure_walk_repro`.
 //!
 //! Needs the figure assets: `bench/world/figures/fetch_assets.sh` (sha256-pinned).
+#![cfg(feature = "figure-assets")]
 
 mod motion_support;
 

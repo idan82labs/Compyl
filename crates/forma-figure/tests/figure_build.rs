@@ -1,6 +1,7 @@
 //! Built figures: deterministic bytes, measured targets within the T35 gates, a valid rig,
 //! and subdivision keeping weights normalised. Needs the assets
 //! (`bench/world/figures/fetch_assets.sh`).
+#![cfg(feature = "figure-assets")]
 
 use forma_figure::figure::Prep;
 use forma_figure::subdiv::{subdivide, Dense};
@@ -26,7 +27,12 @@ fn same_statement_same_bytes_and_targets_met() {
         assert_eq!(ja, jb, "{stmt}: not deterministic");
         for r in &a.solve.residuals {
             let gate = if r.name == "stature" { 0.01 } else { 0.03 };
-            assert!(r.rel().abs() <= gate, "{stmt}: {} {:+.3}%", r.name, 100.0 * r.rel());
+            assert!(
+                r.rel().abs() <= gate,
+                "{stmt}: {} {:+.3}%",
+                r.name,
+                100.0 * r.rel()
+            );
         }
         let d = a.defects();
         assert!(d.is_empty(), "{stmt}: {d:?}");
@@ -37,7 +43,8 @@ fn same_statement_same_bytes_and_targets_met() {
 #[test]
 fn subdivision_keeps_a_valid_skinned_mesh() {
     let p = prep();
-    let f = forma_figure::build(&p, &FigureSpec::parse("female seed=1").expect("spec")).expect("build");
+    let f =
+        forma_figure::build(&p, &FigureSpec::parse("female seed=1").expect("spec")).expect("build");
     let d = subdivide(&Dense::from_figure(&f), 1);
     assert_eq!(d.quads.len(), 4 * f.quads.len());
     assert_eq!(d.weights.vertices(), d.pos.len());

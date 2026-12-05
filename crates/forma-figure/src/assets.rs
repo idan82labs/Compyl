@@ -454,3 +454,29 @@ impl Assets {
         self.targets.get(name)
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn parses_obj_target_and_mhclo() {
+        let m = parse_obj("v 0 0 0\nv 10 0 0\nv 10 10 0\nv 0 10 0\nvt 0 0\nvt 1 0\nvt 1 1\nvt 0 1\ng body\nf 1/1 2/2 3/3 4/4\n")
+            .expect("obj");
+        assert_eq!(m.faces.len(), 1);
+        assert_eq!(m.groups, vec!["body".to_string()]);
+        // Asset (x, y, z) dm, Y up → engine (x, −z, y) m.
+        assert_eq!(m.positions[2], V3::new(1.0, 0.0, 1.0));
+        let t = parse_target("# c\n3 1 2 3\n").expect("target");
+        assert_eq!(t.index, vec![3]);
+        assert_eq!(t.delta[0], V3::new(0.1, -0.3, 0.2));
+        let c = parse_mhclo("name eyes\nobj_file e.obj\nx_scale 1 2 3.0\nverts 0\n4 5 6 0.2 0.3 0.5 0.1 0.2 0.3\n7\n")
+            .expect("mhclo");
+        assert_eq!(c.refs.len(), 2);
+        assert_eq!(c.scale[0], (1, 2, 3.0));
+        assert!(
+            parse_obj("f 1 2 3\n").is_err(),
+            "face index out of range must fail"
+        );
+    }
+}

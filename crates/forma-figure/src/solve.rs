@@ -360,3 +360,29 @@ pub fn solve(
         c,
     )
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn cholesky_solves_spd_system() {
+        let mut a = [[0.0; N]; N];
+        let mut x = [0.0; N];
+        for i in 0..N {
+            x[i] = i as f64 - 3.0;
+            for j in 0..N {
+                a[i][j] =
+                    1.0 / (1.0 + (i as f64 - j as f64).abs()) + if i == j { N as f64 } else { 0.0 };
+            }
+        }
+        let b: [f64; N] = std::array::from_fn(|i| (0..N).map(|j| a[i][j] * x[j]).sum());
+        let y = chol_solve(&a, &b).expect("spd");
+        for i in 0..N {
+            assert!((y[i] - x[i]).abs() < 1e-10);
+        }
+        let mut bad = a;
+        bad[0][0] = -1.0;
+        assert!(chol_solve(&bad, &b).is_none());
+    }
+}

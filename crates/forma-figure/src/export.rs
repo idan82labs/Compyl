@@ -143,3 +143,23 @@ pub fn write_exchange(path: &Path, f: &Figure, name: &str) -> Result<()> {
         serde_json::to_string(&exchange(f, name)).map_err(|e| FigError::Io(e.to_string()))?;
     fs::write(path, text).map_err(|e| FigError::Io(format!("{}: {e}", path.display())))
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn obj_text_writes_quads_with_uvs() {
+        let pos = [
+            V3::new(0.0, 0.0, 0.0),
+            V3::new(1.0, 0.0, 0.0),
+            V3::new(1.0, 1.0, 0.0),
+            V3::new(0.0, 1.0, 0.0),
+        ];
+        let t = obj_text(&pos, &[[0, 1, 2, 3]], &[[0.0, 0.0]; 4], &[[0, 1, 2, 3]]);
+        assert!(t.contains("v 1 1 0\n"));
+        assert!(t.contains("f 1/1 2/2 3/3 4/4\n"));
+        let parsed = crate::assets::parse_obj(&t).expect("round trip");
+        assert_eq!(parsed.faces.len(), 1);
+    }
+}

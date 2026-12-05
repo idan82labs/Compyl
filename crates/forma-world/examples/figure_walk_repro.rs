@@ -4,7 +4,7 @@
 //! On this revision the import-path characters walk with the pelvis near the floor while the
 //! motion lint reports no posture failure.
 //!
-//! `cargo run --release -p forma-figure --example walk_repro`
+//! `cargo run --release -p forma-world --example figure_walk_repro`
 
 use std::sync::Arc;
 

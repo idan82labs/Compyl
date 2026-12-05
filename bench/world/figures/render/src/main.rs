@@ -4,7 +4,7 @@
 //! clip. Panels are PNGs; `bench/world/figures/compose_sheets.py` lays them out.
 //!
 //! ```text
-//! cargo run --release -p forma-figure --example pictures -- <out_dir>
+//! cargo run --release --manifest-path bench/world/figures/render/Cargo.toml -- <out_dir>
 //! ```
 
 use std::fs;

@@ -17,10 +17,10 @@ path = "src/main.rs"
 [dependencies]
 serde_json = "1.0"
 
+[features]
+# Tests that need the fetched MakeHuman assets (bench/world/figures/fetch_assets.sh).
+figure-assets = []
+
 [lints]
 workspace = true
 
-[dev-dependencies]
-# Pictures only (examples/pictures.rs): the engine's path tracer and its frame types.
-forma-world = { path = "../forma-world" }
-forma-render = { path = "../forma-render" }

@@ -859,3 +859,37 @@ pub fn joint_at(assets: &Assets, pos: &[V3], name: &str) -> V3 {
         _ => V3::ZERO,
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn cube() -> (Vec<V3>, Vec<[u32; 3]>) {
+        let p: Vec<V3> = (0..8)
+            .map(|i| V3::new((i & 1) as f64, ((i >> 1) & 1) as f64, ((i >> 2) & 1) as f64))
+            .collect();
+        let q = [
+            [0, 2, 3, 1],
+            [4, 5, 7, 6],
+            [0, 1, 5, 4],
+            [2, 6, 7, 3],
+            [0, 4, 6, 2],
+            [1, 3, 7, 5],
+        ];
+        let t = q
+            .iter()
+            .flat_map(|q| [[q[0], q[1], q[2]], [q[0], q[2], q[3]]])
+            .collect();
+        (p, t)
+    }
+
+    #[test]
+    fn cube_volume_section_and_girth() {
+        let (p, t) = cube();
+        assert!((volume(&p, &t) - 1.0).abs() < 1e-12);
+        let s = slice(&p, &t, 0.5);
+        assert!(!s.is_empty());
+        assert!((hull_perimeter(&s) - 4.0).abs() < 1e-9);
+        assert!((lung_gas(1.75, 30.0, 1.0) - (2.34 * 1.75 + 0.3 - 1.09) * 1e-3).abs() < 1e-12);
+    }
+}
