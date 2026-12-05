@@ -1,0 +1,2 @@
+(b) render centroid error: n=387 rms=0.110604 px max=0.140875 px; x axis 0..0.6000 px, red line = gate 0.5 px
+(a) world_to_camera_view error: n=450 rms=0.000109 px max=0.000298 px; x axis 0..0.0120 px, red line = gate 0.01 px

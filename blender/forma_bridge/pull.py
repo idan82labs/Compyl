@@ -376,7 +376,12 @@ def pull_skin(ob, idx, md, k, bufs, warnings):
     me.calc_loop_triangles()
     tri = np.empty(len(me.loop_triangles) * 3, np.int32)
     me.loop_triangles.foreach_get("vertices", tri)
+    tmi = np.empty(len(me.loop_triangles), np.int32)
+    me.loop_triangles.foreach_get("material_index", tmi)
+    tsm = np.empty(len(me.loop_triangles), bool)
+    me.loop_triangles.foreach_get("use_smooth", tsm)
     before = [m.type for m in ob.modifiers[:idx] if m.show_render]
+    after = [m.type for m in ob.modifiers[idx + 1:] if m.show_render]
     topo = [t for t in before if t in _TOPO_MODS]
     if topo:
         warnings.append({"code": "SKIN_TOPOLOGY_CHANGED_BEFORE_ARMATURE", "subject": ob.name,
@@ -393,7 +398,11 @@ def pull_skin(ob, idx, md, k, bufs, warnings):
              "rest_positions": bufs.put("skin", rest, "<f4"),
              "triangles": bufs.put("skin", tri.reshape(-1, 3), "<u4"),
              "joint_index": bufs.put("skin", ji, "<i2"),
-             "joint_weight": bufs.put("skin", jw, "<f4")}
+             "joint_weight": bufs.put("skin", jw, "<f4"),
+             "tri_material": bufs.put("skin", tmi.astype(np.uint16), "<u2"),
+             "tri_smooth": bufs.put("skin", tsm.astype(np.uint16), "<u2"),
+             "modifiers_after": after, "n_sharp_edges": _n_sharp_edges(me),
+             "shape_keys": len(me.shape_keys.key_blocks) if me.shape_keys else 0}
     return entry, {"rest": rest, "ji": ji, "jw": jw, "joint_names": joint_names}
 
 
@@ -492,6 +501,16 @@ def _skin_stats(arm_ob, s, skins):
 # Meshes
 # --------------------------------------------------------------------------------------
 
+def _n_sharp_edges(me):
+    """Edges marked sharp (they split smooth shading; the snapshot does not split them)."""
+    a = me.attributes.get("sharp_edge")
+    if a is None or a.domain != "EDGE" or a.data_type != "BOOLEAN" or not len(me.edges):
+        return 0
+    v = np.empty(len(me.edges), bool)
+    a.data.foreach_get("value", v)
+    return int(v.sum())
+
+
 class MeshTable:
     """Evaluated meshes, deduplicated by content. Ids are assigned in ``finalize`` in the
     sorted order of the first object that uses each mesh, so the output does not depend on
@@ -521,14 +540,19 @@ class MeshTable:
             me.loop_triangles.foreach_get("vertices", tri)
             mi = np.empty(nt, np.int32)
             me.loop_triangles.foreach_get("material_index", mi)
+            sm = np.empty(nt, bool)
+            me.loop_triangles.foreach_get("use_smooth", sm)
+            n_sharp = _n_sharp_edges(me)
+            custom = bool(getattr(me, "has_custom_normals", False))
         finally:
             ob_eval.to_mesh_clear()
         co = (co.astype(np.float64) * self.k).astype(np.float32).reshape(-1, 3)
         tri = tri.astype(np.uint32).reshape(-1, 3)
         mi = mi.astype(np.uint16)
+        sm = sm.astype(np.uint16)
         h = hashlib.sha256(co.tobytes() + tri.tobytes() + mi.tobytes()
                            + source.encode()).hexdigest()
-        self.data.setdefault(h, (source, co, tri, mi))
+        self.data.setdefault(h, (source, co, tri, mi, sm, n_sharp, custom))
         return h
 
     def finalize(self, users):
@@ -536,7 +560,7 @@ class MeshTable:
         for _name, h in users:
             if h is None or h in self.ids:
                 continue
-            source, co, tri, mi = self.data[h]
+            source, co, tri, mi, sm, n_sharp, custom = self.data[h]
             mid = f"mesh:{len(self.entries)}"
             nv, nt = len(co), len(tri)
             lo = co.min(axis=0).tolist() if nv else [0.0, 0.0, 0.0]
@@ -546,6 +570,8 @@ class MeshTable:
                 "positions": self.bufs.put("geom", co, "<f4"),
                 "triangles": self.bufs.put("geom", tri, "<u4"),
                 "tri_material": self.bufs.put("geom", mi, "<u2"),
+                "tri_smooth": self.bufs.put("geom", sm, "<u2"),
+                "n_sharp_edges": n_sharp, "custom_normals": custom,
                 "space": "object", "units": "m",
                 "aabb_m": [[float(x) for x in lo], [float(x) for x in hi]], "sha256": h})
             self.ids[h] = mid
@@ -571,9 +597,119 @@ def material_entry(mat):
                 metallic = float(m.default_value) if m is not None else metallic
                 rough = float(r.default_value) if r is not None else rough
                 break
-    return {"name": mat.name, "base_color_linear": [float(x) for x in col],
-            "base_color_source": src, "metallic": metallic, "roughness": rough,
-            "custom_props": custom_props(mat)}
+    out = {"name": mat.name, "base_color_linear": [float(x) for x in col],
+           "base_color_source": src, "metallic": metallic, "roughness": rough,
+           "custom_props": custom_props(mat)}
+    out.update(material_shading(mat))
+    return out
+
+
+def _socket_value(sock, default):
+    if sock is None:
+        return default
+    v = sock.default_value
+    try:
+        return [float(x) for x in v]
+    except TypeError:
+        return float(v)
+
+
+def _output_surface(tree, kind):
+    """The node feeding the active output's Surface socket, or None."""
+    outs = [n for n in tree.nodes if n.type == kind]
+    act = [n for n in outs if getattr(n, "is_active_output", False)] or outs
+    act = sorted(act, key=lambda n: (getattr(n, "target", "ALL") not in ("ALL", "CYCLES"),
+                                      n.name))
+    if not act:
+        return None
+    sock = act[0].inputs.get("Surface")
+    if sock is None or not sock.is_linked:
+        return None
+    return sock.links[0].from_node
+
+
+# Principled inputs outside the renderer subset, reported so approximations can be flagged.
+_LOBES = ("Subsurface Weight", "Coat Weight", "Sheen Weight", "Transmission Weight",
+          "Specular IOR Level", "Anisotropic", "Thin Film Thickness", "IOR")
+
+
+def material_shading(mat):
+    """What the renderer snapshot needs beyond base colour: the surface shader feeding the
+    output, emission (colour x strength, linear), alpha, and which inputs are driven by
+    other nodes (textures etc., which the snapshot does not evaluate)."""
+    out = {"surface_node": None, "emission_linear": [0.0, 0.0, 0.0], "alpha": 1.0,
+           "transmission": 0.0, "linked_inputs": [], "node_types": []}
+    tree = mat.node_tree
+    if tree is None or not getattr(mat, "use_nodes", True):
+        out["surface_node"] = "NONE"
+        return out
+    out["node_types"] = sorted({n.type for n in tree.nodes})
+    sn = _output_surface(tree, "OUTPUT_MATERIAL")
+    if sn is None:
+        return out
+    out["surface_node"] = sn.type
+    out["linked_inputs"] = sorted(i.name for i in sn.inputs if i.is_linked)
+    if sn.type == "BSDF_PRINCIPLED":
+        ec = _socket_value(sn.inputs.get("Emission Color"), [0.0, 0.0, 0.0, 1.0])
+        es = _socket_value(sn.inputs.get("Emission Strength"), 0.0)
+        out["emission_linear"] = [float(c) * es for c in ec[:3]]
+        out["alpha"] = _socket_value(sn.inputs.get("Alpha"), 1.0)
+        out["transmission"] = _socket_value(sn.inputs.get("Transmission Weight"), 0.0)
+        out["lobes"] = {n: float(_socket_value(sn.inputs.get(n), 0.0)) for n in _LOBES
+                        if sn.inputs.get(n) is not None}
+    elif sn.type == "EMISSION":
+        ec = _socket_value(sn.inputs.get("Color"), [1.0, 1.0, 1.0, 1.0])
+        es = _socket_value(sn.inputs.get("Strength"), 1.0)
+        out["emission_linear"] = [float(c) * es for c in ec[:3]]
+        out["surface_color"] = [float(c) for c in ec[:3]]
+    elif sn.type in ("BSDF_DIFFUSE", "BSDF_GLOSSY", "BSDF_METALLIC"):
+        c = _socket_value(sn.inputs.get("Color") or sn.inputs.get("Base Color"),
+                          [0.8, 0.8, 0.8, 1.0])
+        out["surface_color"] = [float(x) for x in c[:3]]
+        r = sn.inputs.get("Roughness")
+        out["surface_roughness"] = float(r.default_value) if r is not None else 0.5
+    return out
+
+
+def render_visible_map(scene):
+    """Object name -> renders: not ``hide_render`` and reachable through at least one
+    collection path from the scene collection with no collection disabled for rendering."""
+    ok = set()
+
+    def walk(coll, hidden):
+        hidden = hidden or bool(coll.hide_render)
+        if not hidden:
+            for ob in coll.objects:
+                ok.add(ob.name)
+        for ch in coll.children:
+            walk(ch, hidden)
+    walk(scene.collection, False)
+    return {ob.name: (ob.name in ok) and not ob.hide_render for ob in scene.objects}
+
+
+def world_entry(scene):
+    """Scene world: viewport colour and the Background node feeding the world output."""
+    w = scene.world
+    if w is None:
+        return None
+    out = {"name": w.name, "color": [float(x) for x in w.color], "surface_node": None,
+           "background_color": None, "background_strength": None, "linked_inputs": [],
+           "node_types": []}
+    tree = w.node_tree
+    if tree is None or not getattr(w, "use_nodes", True):
+        out["surface_node"] = "NONE"
+        return out
+    out["node_types"] = sorted({n.type for n in tree.nodes})
+    sn = _output_surface(tree, "OUTPUT_WORLD")
+    if sn is None:
+        return out
+    out["surface_node"] = sn.type
+    out["linked_inputs"] = sorted(i.name for i in sn.inputs if i.is_linked)
+    if sn.type == "BACKGROUND":
+        out["background_color"] = [float(x) for x in _socket_value(sn.inputs.get("Color"),
+                                                                   [0, 0, 0, 1])[:3]]
+        out["background_strength"] = _socket_value(sn.inputs.get("Strength"), 1.0)
+    return out
 
 
 # --------------------------------------------------------------------------------------
@@ -609,12 +745,21 @@ def light_entry(ob, k):
            "energy_unit": "W" if li.type != "SUN" else "W/m2",
            "use_shadow": bool(li.use_shadow),
            "shadow_soft_size_m": float(getattr(li, "shadow_soft_size", 0.0)) * k,
-           "matrix_world": scaled_matrix(ob.matrix_world, k)}
+           "matrix_world": scaled_matrix(ob.matrix_world, k),
+           "exposure": float(getattr(li, "exposure", 0.0)),
+           "normalize": bool(getattr(li, "normalize", True)),
+           "use_temperature": bool(getattr(li, "use_temperature", False)),
+           "temperature_color": [float(x) for x in getattr(li, "temperature_color",
+                                                           (1.0, 1.0, 1.0))],
+           "use_soft_falloff": bool(getattr(li, "use_soft_falloff", True)),
+           "visible_render": not ob.hide_render}
     if li.type == "AREA":
         out.update({"shape": li.shape, "size_m": float(li.size) * k,
-                    "size_y_m": float(li.size_y) * k})
+                    "size_y_m": float(li.size_y) * k,
+                    "spread_rad": float(getattr(li, "spread", math.pi))})
     if li.type == "SPOT":
-        out.update({"spot_size_rad": float(li.spot_size), "spot_blend": float(li.spot_blend)})
+        out.update({"spot_size_rad": float(li.spot_size), "spot_blend": float(li.spot_blend),
+                    "use_square": bool(getattr(li, "use_square", False))})
     if li.type == "SUN":
         out.update({"angle_rad": float(li.angle)})
     return out
@@ -834,6 +979,7 @@ def cmd_pull(args):
             dg.update()
 
     objects = []
+    renders = render_visible_map(sc)
     hidden = [ob.name for ob in objs_sorted if ob.name not in in_vl]
     if hidden:
         warnings.append({"code": "OBJECT_NOT_IN_VIEW_LAYER", "subject": "scene",
@@ -846,6 +992,7 @@ def cmd_pull(args):
              "parent_bone": ob.parent_bone or None,
              "matrix_world": scaled_matrix(ob.matrix_world, k),
              "visible_render": not ob.hide_render, "visible_viewport": not ob.hide_viewport,
+             "visible_render_effective": renders.get(ob.name, False),
              "in_view_layer": ob.name in in_vl,
              "collections": sorted(c.name for c in ob.users_collection),
              "is_instance": False, "instancer": None, "mesh_ref": mesh_ref.get(ob.name),
@@ -895,6 +1042,7 @@ def cmd_pull(args):
                         "data": dname, "parent": None,
                         "parent_type": None, "parent_bone": None,
                         "matrix_world": scaled_matrix(mw, k), "visible_render": True,
+                        "visible_render_effective": renders.get(par, True),
                         "visible_viewport": True, "in_view_layer": True,
                         "collections": [], "is_instance": True, "instancer": par,
                         "mesh_ref": h, "material_slots": slots,
@@ -910,6 +1058,8 @@ def cmd_pull(args):
         for s in ob.material_slots:
             if s.material:
                 mats.add(s.material.name)
+    for o in objects:  # instance prototypes may live outside the scene
+        mats.update(n for n in o["material_slots"] if n and n in bpy.data.materials)
     materials = [material_entry(bpy.data.materials[n]) for n in sorted(mats)]
 
     armatures = [ob for ob in objs_sorted if ob.type == "ARMATURE"]
@@ -917,6 +1067,8 @@ def cmd_pull(args):
     cams = [ob for ob in objs_sorted if ob.type == "CAMERA"]
     cam_entries = [camera_entry(ob, sc, k) for ob in cams]
     light_entries = [light_entry(ob, k) for ob in objs_sorted if ob.type == "LIGHT"]
+    for le in light_entries:
+        le["visible_render"] = renders.get(le["object"], False)
 
     rbs = [o for o in objs_sorted if o.rigid_body]
     if k != 1.0 and rbs:
@@ -979,6 +1131,7 @@ def cmd_pull(args):
         "materials": materials,
         "cameras": cam_entries,
         "lights": light_entries,
+        "world": world_entry(sc),
         "armatures": arm_entries,
         "skins": skins,
         "samples": samples,

@@ -41,10 +41,11 @@ mirror in `schema.rs`). Design background: `docs/world/research/R7_blender_bridg
 | `time` | `fps` (= fps/fps_base), `fps_raw`, `fps_base`, `frame_start`, `frame_end`, `frame_step`, `frame_current`, `frame_map [old,new]` |
 | `physics` | `gravity_raw` (BU/s², as stored), `gravity_m_s2`, `use_gravity`, `rigidbody_world` (`enabled`, `collection`, `time_scale`, `substeps_per_frame`, `solver_iterations`, `use_split_impulse`, `effector_gravity_weight`, `cache{frame_start, frame_end, is_baked}`) or `null` |
 | `objects[]` | see below; includes evaluated instances |
-| `meshes[]` | `id "mesh:N"`, `source`, `n_verts`, `n_tris`, `positions <f4 [V,3]`, `triangles <u4 [T,3]`, `tri_material <u2 [T]`, `space "object"`, `units "m"`, `aabb_m`, `sha256` (content hash) |
-| `materials[]` | `name`, `base_color_linear [r,g,b,a]`, `base_color_source`, `metallic`, `roughness`, `custom_props` |
+| `meshes[]` | `id "mesh:N"`, `source`, `n_verts`, `n_tris`, `positions <f4 [V,3]`, `triangles <u4 [T,3]`, `tri_material <u2 [T]`, `tri_smooth <u2 [T]` (1 = smooth-shaded triangle), `n_sharp_edges`, `custom_normals`, `space "object"`, `units "m"`, `aabb_m`, `sha256` (content hash; see the dedupe note below) |
+| `materials[]` | `name`, `base_color_linear [r,g,b,a]`, `base_color_source`, `metallic`, `roughness`, `custom_props`; shading (for the film snapshot): `surface_node` (type of the node feeding the active output's Surface, `"NONE"` without nodes, `null` when unlinked), `emission_linear [r,g,b]` (colour × strength), `alpha`, `transmission`, `linked_inputs` (surface-node inputs driven by other nodes), `node_types`, Principled only: `lobes {input: value}` (Subsurface/Coat/Sheen/Transmission Weight, Specular IOR Level, Anisotropic, Thin Film Thickness, IOR); Emission/Diffuse/Glossy/Metallic: `surface_color`, `surface_roughness`. Materials named in any object or instance slot are included |
 | `cameras[]` | `object`, `data`, `is_scene_camera`, `type` (`PERSP/ORTHO/PANO`), `lens_mm`, `lens_unit`, `angle_rad`, `angle_x_rad`, `angle_y_rad`, `sensor_width_mm`, `sensor_height_mm`, `sensor_fit`, `shift [x,y]`, `clip_m [near,far]`, `ortho_scale_m`, `dof{use, focus_object, focus_distance_m, fstop}`, `resolution [x,y]`, `resolution_percentage`, `pixel_aspect [x,y]`, `matrix_world`, `samples_ref` |
-| `lights[]` | `object`, `data`, `type`, `color`, `energy`, `energy_unit` (`W`, `W/m2` for sun), `use_shadow`, `shadow_soft_size_m`, `matrix_world`; AREA: `shape`, `size_m`, `size_y_m`; SPOT: `spot_size_rad`, `spot_blend`; SUN: `angle_rad` |
+| `lights[]` | `object`, `data`, `type`, `color`, `energy`, `energy_unit` (`W`, `W/m2` for sun), `use_shadow`, `shadow_soft_size_m`, `matrix_world`, `exposure`, `normalize`, `use_temperature`, `temperature_color`, `use_soft_falloff`, `visible_render` (renders, collections included); AREA: `shape`, `size_m`, `size_y_m`, `spread_rad`; SPOT: `spot_size_rad`, `spot_blend`, `use_square`; SUN: `angle_rad` |
+| `world` | `null` or `{name, color, surface_node, background_color, background_strength, linked_inputs, node_types}` (Background node feeding the world output) |
 | `armatures[]` | see below (`detail: full` only) |
 | `skins[]` | skinned meshes (`detail: full` only) |
 | `samples[]` | per-frame series (when requested) |
@@ -55,6 +56,8 @@ mirror in `schema.rs`). Design background: `docs/world/research/R7_blender_bridg
 
 `name` (instances: `"<instancer>/<object>#<persistent id>"`), `name_full`, `type`, `data`,
 `parent`, `parent_type`, `parent_bone`, `matrix_world` (evaluated, metres), `visible_render`,
+`visible_render_effective` (not `hide_render` and reachable from the scene collection through
+collections none of which is disabled for rendering; instances: their instancer's value),
 `visible_viewport`, `in_view_layer`, `collections`, `is_instance`, `instancer`, `mesh_ref`
 (evaluated mesh incl. modifiers, or `null`), `material_slots` (names, `null` for empty),
 `rigid_body` (`type ACTIVE/PASSIVE`, `enabled`, `kinematic`, `mass_kg`, `friction`,
@@ -96,7 +99,14 @@ matrix_armature, locks}`, `constraints [{name, type, mute, influence, target?, s
 dropped with `SKIN_INFLUENCES_TRUNCATED`), `n_verts`, `n_tris`, `space "armature"`,
 `units "m"`, `topology "original_mesh"`, `weight_topology_matches_eval`,
 `rest_positions <f4 [V,3]`, `triangles <u4 [T,3]`, `joint_index <i2 [V,K]` (−1 = none),
-`joint_weight <f4 [V,K]` (normalised per vertex).
+`joint_weight <f4 [V,K]` (normalised per vertex), `tri_material <u2 [T]`, `tri_smooth <u2 [T]`,
+`modifiers_after` (render-visible modifier types after the armature modifier),
+`n_sharp_edges`, `shape_keys` (count; not applied).
+
+Mesh dedupe note: `meshes[]` are deduplicated by positions, triangles, material indices and
+source. `tri_smooth`, `n_sharp_edges` and `custom_normals` are not part of that key, so two
+objects whose evaluated meshes differ only in shading (e.g. one has a Smooth-by-Angle
+modifier) share the first one's shading flags.
 
 ### `samples[]`
 
@@ -120,7 +130,12 @@ Requested with `scene.pull {samples: {frames: "scene" | "current" | [a, b], obje
 ## Loader (`load_scene`) contract
 
 `LoadedScene { meta, objects, skinned, rigs: Vec<RigDump>, rig_extras, cameras, lights,
-object_samples: Option<Trajectory>, sample_frames, bone_samples, warnings }`.
+object_samples: Option<Trajectory>, sample_frames, bone_samples, warnings, materials,
+world }`.
+
+* Render extras are optional keys: pulls that predate them load with neutral values
+  (`tri_smooth: None`, `render_visible = visible_render`, lights visible, exposure 0,
+  normalize on, materials with `has_shading: false`, `world: None`).
 
 * `objects`: every non-skinned `MESH` object with triangles (instances included). `pose` is
   the rigid part of `matrix_world` (Gram-Schmidt `A = R·K`); `mesh` holds `K · positions`

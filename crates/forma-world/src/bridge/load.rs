@@ -81,6 +81,9 @@ pub struct LoadedObject {
     pub parent: Option<String>,
     pub collections: Vec<String>,
     pub visible_render: bool,
+    /// Renders at all: `visible_render` and not excluded by a collection disabled for
+    /// rendering (equals `visible_render` for pulls that predate the key).
+    pub render_visible: bool,
     /// Object has animation data (keys, NLA or drivers).
     pub animated: bool,
     pub rigid_body: Option<RigidBodyHint>,
@@ -94,6 +97,17 @@ pub struct LoadedObject {
     pub mesh_id: String,
     /// The object's matrix had a negative determinant (winding was flipped to compensate).
     pub mirrored: bool,
+    /// Material slot names in slot order, `None` for empty slots (`tri_material` indexes
+    /// into this list).
+    pub material_slots: Vec<Option<String>>,
+    /// Per-triangle material slot index (empty when the pull predates it).
+    pub tri_material: Arc<Vec<u16>>,
+    /// Per-triangle smooth-shading flag (`None` when the pull predates it).
+    pub tri_smooth: Option<Arc<Vec<bool>>>,
+    /// Edges marked sharp in the evaluated mesh (they split smooth shading in Blender).
+    pub n_sharp_edges: u64,
+    /// The evaluated mesh carries custom split normals.
+    pub custom_normals: bool,
 }
 
 /// A mesh deformed by an armature, in the armature's rest space.
@@ -108,6 +122,26 @@ pub struct SkinnedMesh {
     pub tris: Vec<[u32; 3]>,
     /// Per vertex: (joint index, normalised weight), at most 8, strongest first.
     pub influences: Vec<Vec<(u16, f32)>>,
+    /// Material slot names of the mesh object, `None` for empty slots.
+    pub material_slots: Vec<Option<String>>,
+    /// Per-triangle material slot index (empty when the pull predates it).
+    pub tri_material: Vec<u16>,
+    /// Per-triangle smooth-shading flag (`None` when the pull predates it).
+    pub tri_smooth: Option<Vec<bool>>,
+    /// The mesh object renders (`hide_render` off).
+    pub visible_render: bool,
+    /// The armature modifier uses "Preserve Volume" (dual-quaternion skinning).
+    pub preserve_volume: bool,
+    /// The armature modifier also deforms by bone envelopes.
+    pub use_bone_envelopes: bool,
+    /// Render-visible modifier types that come after the armature modifier.
+    pub modifiers_after: Vec<String>,
+    /// Render-visible modifier types that come before the armature modifier.
+    pub modifiers_before: Vec<String>,
+    /// Number of shape keys on the mesh (they are not applied by the loader).
+    pub shape_keys: u64,
+    /// The mesh object is parented to its armature object.
+    pub parented_to_armature: bool,
 }
 
 /// Armature facts that do not fit [`RigDump`].
@@ -124,6 +158,9 @@ pub struct RigExtras {
     pub control_rig: bool,
     pub family_score: f64,
     pub skins: Vec<String>,
+    /// Bones with more than one B-bone segment (Blender bends them along a curve when
+    /// deforming), name → segments. Empty for pulls that predate the key.
+    pub bbone_segments: BTreeMap<String, u32>,
 }
 
 #[derive(Clone, Debug)]
@@ -166,6 +203,72 @@ pub struct LightDump {
     pub size_m: Option<f64>,
     pub size_y_m: Option<f64>,
     pub spot_size_rad: Option<f64>,
+    /// Spot blend, 0..1.
+    pub spot_blend: Option<f64>,
+    /// Area shape: `SQUARE`, `RECTANGLE`, `DISK`, `ELLIPSE`.
+    pub shape: Option<String>,
+    /// Sun angular diameter, radians.
+    pub sun_angle_rad: Option<f64>,
+    /// Point/spot radius (`shadow_soft_size`), metres.
+    pub radius_m: f64,
+    /// Exposure in stops (`energy · 2^exposure` is emitted).
+    pub exposure: f64,
+    /// Area/point "Normalize" (power independent of size). `true` when not exported.
+    pub normalize: bool,
+    /// Blackbody tint multiplied into `color` when the light uses a temperature.
+    pub temperature_color: Option<[f64; 3]>,
+    /// The light object renders (`hide_render` off).
+    pub visible_render: bool,
+    /// Object scale (diagonal of the scale/shear factor of `matrix_world`); Blender scales
+    /// area-light sizes by it.
+    pub object_scale: [f64; 3],
+    /// Area-light spread, radians (π = no restriction).
+    pub spread_rad: Option<f64>,
+    /// Square spot cone.
+    pub spot_square: bool,
+}
+
+/// A material as the pull describes it (the renderer subset plus what was not captured).
+#[derive(Clone, Debug)]
+pub struct MaterialDump {
+    pub name: String,
+    /// Linear RGBA.
+    pub base_color: [f64; 4],
+    /// `viewport_color`, `principled_input` or `principled_linked_default`.
+    pub base_color_source: String,
+    pub metallic: f64,
+    pub roughness: f64,
+    /// Node feeding the material output's Surface (`BSDF_PRINCIPLED`, `EMISSION`, ...),
+    /// `NONE` without nodes, `None` when not exported or unlinked.
+    pub surface_node: Option<String>,
+    /// Emission colour × strength, linear RGB.
+    pub emission: [f64; 3],
+    pub alpha: f64,
+    pub transmission: f64,
+    /// Inputs of the surface node that are driven by other nodes (textures, maths...).
+    pub linked_inputs: Vec<String>,
+    /// Every node type in the material's tree.
+    pub node_types: Vec<String>,
+    /// Colour of a non-principled surface node (Emission/Diffuse/Glossy colour).
+    pub surface_color: Option<[f64; 3]>,
+    pub surface_roughness: Option<f64>,
+    /// Principled inputs outside the subset (`Coat Weight`, `Sheen Weight`, `IOR`, ...).
+    pub lobes: BTreeMap<String, f64>,
+    /// The manifest carried the shading block (pulls before it only have base colour).
+    pub has_shading: bool,
+}
+
+/// The scene world (environment).
+#[derive(Clone, Debug)]
+pub struct WorldDump {
+    pub name: String,
+    /// Viewport/no-nodes colour, linear.
+    pub color: [f64; 3],
+    pub surface_node: Option<String>,
+    pub background_color: Option<[f64; 3]>,
+    pub background_strength: Option<f64>,
+    pub linked_inputs: Vec<String>,
+    pub node_types: Vec<String>,
 }
 
 /// Sampled bone poses of one armature, armature space, metres (rigid part).
@@ -201,6 +304,10 @@ pub struct LoadedScene {
     pub bone_samples: Vec<BoneSamples>,
     /// Manifest warnings first, then the loader's own.
     pub warnings: Vec<LoadWarning>,
+    /// Materials used by any object, sorted by name.
+    pub materials: Vec<MaterialDump>,
+    /// The scene world, when the scene has one and the pull exported it.
+    pub world: Option<WorldDump>,
 }
 
 impl LoadedScene {
@@ -212,6 +319,9 @@ impl LoadedScene {
     }
     pub fn camera(&self, object: &str) -> Option<&CameraDump> {
         self.cameras.iter().find(|c| c.object == object)
+    }
+    pub fn material(&self, name: &str) -> Option<&MaterialDump> {
+        self.materials.iter().find(|m| m.name == name)
     }
 }
 
@@ -238,11 +348,15 @@ pub fn load_scene(path: &Path) -> Result<LoadedScene> {
             m.schema
         )));
     }
+    // Render-side keys (materials, world, smoothing, light extras) are optional additions
+    // to `forma.scene/1`; they are read from the raw JSON so older pulls still load.
+    let raw: serde_json::Value = serde_json::from_slice(&text)?;
     let bufs = Buffers::load(&dir.join("buffers"), &m.buffers)?;
-    build(&m, &bufs)
+    build(&m, &raw, &bufs)
 }
 
-fn build(m: &SceneManifest, bufs: &Buffers) -> Result<LoadedScene> {
+fn build(m: &SceneManifest, raw: &serde_json::Value, bufs: &Buffers) -> Result<LoadedScene> {
+    let extra = RenderExtras::read(raw, bufs)?;
     let mut warnings: Vec<LoadWarning> = m
         .warnings
         .iter()
@@ -348,6 +462,16 @@ fn build(m: &SceneManifest, bufs: &Buffers) -> Result<LoadedScene> {
                 a
             }
         };
+        let (tri_material, tri_smooth, n_sharp_edges, custom_normals) = match extra.meshes.get(mid)
+        {
+            Some(e) => (
+                Arc::clone(&e.tri_material),
+                e.tri_smooth.as_ref().map(Arc::clone),
+                e.n_sharp_edges,
+                e.custom_normals,
+            ),
+            None => (Arc::new(Vec::new()), None, 0, false),
+        };
         let rigid_body = o.rigid_body.as_ref().map(|rb| RigidBodyHint {
             kind: if rb.kinematic {
                 BodyKind::Kinematic
@@ -372,6 +496,11 @@ fn build(m: &SceneManifest, bufs: &Buffers) -> Result<LoadedScene> {
             parent: o.parent.clone(),
             collections: o.collections.clone(),
             visible_render: o.visible_render,
+            render_visible: extra
+                .render_visible
+                .get(&o.name)
+                .copied()
+                .unwrap_or(o.visible_render),
             animated: o.animated,
             rigid_body,
             materials: o.material_slots.iter().flatten().cloned().collect(),
@@ -379,21 +508,49 @@ fn build(m: &SceneManifest, bufs: &Buffers) -> Result<LoadedScene> {
             mesh,
             mesh_id: mid.to_string(),
             mirrored: x.mirrored,
+            material_slots: o.material_slots.clone(),
+            tri_material,
+            tri_smooth,
+            n_sharp_edges,
+            custom_normals,
         });
     }
 
-    let skinned = m
+    let mut skinned = m
         .skins
         .iter()
         .map(|s| decode_skin(bufs, s))
         .collect::<Result<Vec<_>>>()?;
+    for s in &mut skinned {
+        if let Some(o) = m.objects.iter().find(|o| o.name == s.object) {
+            s.material_slots = o.material_slots.clone();
+            s.visible_render = extra
+                .render_visible
+                .get(&o.name)
+                .copied()
+                .unwrap_or(o.visible_render);
+            s.parented_to_armature = o.parent.as_deref() == Some(s.armature.as_str());
+        }
+        if let Some(e) = extra.skins.get(&s.object) {
+            s.tri_material.clone_from(&e.tri_material);
+            s.tri_smooth.clone_from(&e.tri_smooth);
+            s.preserve_volume = e.preserve_volume;
+            s.use_bone_envelopes = e.use_bone_envelopes;
+            s.modifiers_after.clone_from(&e.modifiers_after);
+            s.modifiers_before.clone_from(&e.modifiers_before);
+            s.shape_keys = e.shape_keys;
+        }
+    }
 
     let mut rigs = Vec::new();
     let mut rig_extras = Vec::new();
     for a in &m.armatures {
-        let (rig, extra) = rig_dump(a)?;
+        let (rig, mut rx) = rig_dump(a)?;
+        if let Some(b) = extra.bbones.get(&a.object) {
+            rx.bbone_segments.clone_from(b);
+        }
         rigs.push(rig);
-        rig_extras.push(extra);
+        rig_extras.push(rx);
     }
 
     // Samples.
@@ -505,15 +662,28 @@ fn build(m: &SceneManifest, bufs: &Buffers) -> Result<LoadedScene> {
         .lights
         .iter()
         .map(|l| {
+            let lx = extra.lights.get(&l.object);
+            let aff = Affine::from_m16(&l.matrix_world, &l.object)?;
             Ok(LightDump {
                 object: l.object.clone(),
                 kind: l.kind.clone(),
                 color: l.color,
                 energy: l.energy,
-                pose: Affine::from_m16(&l.matrix_world, &l.object)?.pose,
+                pose: aff.pose,
+                object_scale: [aff.k[0][0], aff.k[1][1], aff.k[2][2]],
+                spread_rad: lx.and_then(|x| x.spread_rad),
+                spot_square: lx.is_some_and(|x| x.spot_square),
                 size_m: l.size_m,
                 size_y_m: l.size_y_m,
                 spot_size_rad: l.spot_size_rad,
+                spot_blend: l.spot_blend,
+                shape: lx.and_then(|x| x.shape.clone()),
+                sun_angle_rad: l.angle_rad,
+                radius_m: l.shadow_soft_size_m,
+                exposure: lx.map_or(0.0, |x| x.exposure),
+                normalize: lx.is_none_or(|x| x.normalize),
+                temperature_color: lx.and_then(|x| x.temperature_color),
+                visible_render: lx.is_none_or(|x| x.visible_render),
             })
         })
         .collect::<Result<Vec<_>>>()?;
@@ -530,6 +700,8 @@ fn build(m: &SceneManifest, bufs: &Buffers) -> Result<LoadedScene> {
         sample_frames,
         bone_samples,
         warnings,
+        materials: extra.materials,
+        world: extra.world,
     })
 }
 
@@ -603,6 +775,7 @@ fn decode_skin(bufs: &Buffers, s: &schema::SkinEntry) -> Result<SkinnedMesh> {
             influences: vec![Vec::new(); rest_positions.len()],
             rest_positions,
             tris,
+            ..SkinnedMesh::empty_extras(s)
         });
     }
     let idx = bufs.ints(&s.joint_index, &s.id, &[k])?;
@@ -629,13 +802,314 @@ fn decode_skin(bufs: &Buffers, s: &schema::SkinEntry) -> Result<SkinnedMesh> {
         influences.push(v);
     }
     Ok(SkinnedMesh {
-        object: s.mesh_object.clone(),
-        armature: s.armature.clone(),
-        joint_names: s.joint_names.clone(),
         rest_positions,
         tris,
         influences,
+        ..SkinnedMesh::empty_extras(s)
     })
+}
+
+impl SkinnedMesh {
+    /// Binding facts with every optional render extra at its "not exported" value.
+    fn empty_extras(s: &schema::SkinEntry) -> Self {
+        Self {
+            object: s.mesh_object.clone(),
+            armature: s.armature.clone(),
+            joint_names: s.joint_names.clone(),
+            rest_positions: Vec::new(),
+            tris: Vec::new(),
+            influences: Vec::new(),
+            material_slots: Vec::new(),
+            tri_material: Vec::new(),
+            tri_smooth: None,
+            visible_render: true,
+            preserve_volume: false,
+            use_bone_envelopes: false,
+            modifiers_after: Vec::new(),
+            modifiers_before: Vec::new(),
+            shape_keys: 0,
+            parented_to_armature: false,
+        }
+    }
+}
+
+// ---------------------------------------------------------------------------------------
+// Render extras: optional keys read from the raw manifest.
+// ---------------------------------------------------------------------------------------
+
+#[expect(
+    clippy::rc_buffer,
+    reason = "shared with `LoadedMesh`, whose fields are `Arc<Vec<_>>`"
+)]
+struct MeshExtras {
+    tri_material: Arc<Vec<u16>>,
+    tri_smooth: Option<Arc<Vec<bool>>>,
+    n_sharp_edges: u64,
+    custom_normals: bool,
+}
+
+struct SkinExtras {
+    tri_material: Vec<u16>,
+    tri_smooth: Option<Vec<bool>>,
+    preserve_volume: bool,
+    use_bone_envelopes: bool,
+    modifiers_after: Vec<String>,
+    modifiers_before: Vec<String>,
+    shape_keys: u64,
+}
+
+struct LightExtras {
+    shape: Option<String>,
+    spread_rad: Option<f64>,
+    spot_square: bool,
+    exposure: f64,
+    normalize: bool,
+    temperature_color: Option<[f64; 3]>,
+    visible_render: bool,
+}
+
+#[derive(Default)]
+struct RenderExtras {
+    meshes: BTreeMap<String, MeshExtras>,
+    skins: BTreeMap<String, SkinExtras>,
+    lights: BTreeMap<String, LightExtras>,
+    render_visible: BTreeMap<String, bool>,
+    bbones: BTreeMap<String, BTreeMap<String, u32>>,
+    materials: Vec<MaterialDump>,
+    world: Option<WorldDump>,
+}
+
+fn jf(v: &serde_json::Value, k: &str) -> Option<f64> {
+    v.get(k).and_then(serde_json::Value::as_f64)
+}
+
+fn jb(v: &serde_json::Value, k: &str) -> Option<bool> {
+    v.get(k).and_then(serde_json::Value::as_bool)
+}
+
+fn js(v: &serde_json::Value, k: &str) -> Option<String> {
+    v.get(k).and_then(|x| x.as_str()).map(str::to_string)
+}
+
+fn jstrs(v: &serde_json::Value, k: &str) -> Vec<String> {
+    v.get(k)
+        .and_then(|x| x.as_array())
+        .map(|a| {
+            a.iter()
+                .filter_map(|s| s.as_str().map(str::to_string))
+                .collect()
+        })
+        .unwrap_or_default()
+}
+
+fn jrgb(v: &serde_json::Value, k: &str) -> Option<[f64; 3]> {
+    let a = v.get(k)?.as_array()?;
+    if a.len() < 3 {
+        return None;
+    }
+    Some([a[0].as_f64()?, a[1].as_f64()?, a[2].as_f64()?])
+}
+
+fn jbuf(v: &serde_json::Value, k: &str) -> Result<Option<schema::BufRef>> {
+    match v.get(k) {
+        None | Some(serde_json::Value::Null) => Ok(None),
+        Some(x) => Ok(Some(serde_json::from_value(x.clone())?)),
+    }
+}
+
+/// `<u2 [T]` buffer as u16 values, checked against the triangle count.
+fn tri_u16(bufs: &Buffers, r: &schema::BufRef, n_tris: usize, what: &str) -> Result<Vec<u16>> {
+    let v = bufs.ints(r, what, &[])?;
+    if v.len() != n_tris {
+        return Err(bad(format!("{what}: per-triangle array length mismatch")));
+    }
+    v.into_iter()
+        .map(|x| u16::try_from(x).map_err(|_| bad(format!("{what}: value out of range"))))
+        .collect()
+}
+
+impl RenderExtras {
+    fn read(raw: &serde_json::Value, bufs: &Buffers) -> Result<Self> {
+        let mut out = Self::default();
+        let arr = |k: &str| {
+            raw.get(k)
+                .and_then(|x| x.as_array())
+                .cloned()
+                .unwrap_or_default()
+        };
+        for o in arr("objects") {
+            if let (Some(n), Some(v)) = (js(&o, "name"), jb(&o, "visible_render_effective")) {
+                out.render_visible.insert(n, v);
+            }
+        }
+        for a in arr("armatures") {
+            let Some(obj) = js(&a, "object") else {
+                continue;
+            };
+            let mut segs = BTreeMap::new();
+            for b in a
+                .get("bones")
+                .and_then(|x| x.as_array())
+                .into_iter()
+                .flatten()
+            {
+                let n = b
+                    .get("bbone_segments")
+                    .and_then(|x| x.as_u64())
+                    .unwrap_or(1);
+                if let (Some(name), true) = (js(b, "name"), n > 1) {
+                    segs.insert(name, n as u32);
+                }
+            }
+            out.bbones.insert(obj, segs);
+        }
+        for me in arr("meshes") {
+            let (Some(id), Some(nt)) = (js(&me, "id"), me.get("n_tris").and_then(|x| x.as_u64()))
+            else {
+                continue;
+            };
+            let nt = nt as usize;
+            let tri_material = match jbuf(&me, "tri_material")? {
+                Some(r) => tri_u16(bufs, &r, nt, &id)?,
+                None => Vec::new(),
+            };
+            let tri_smooth = match jbuf(&me, "tri_smooth")? {
+                Some(r) => Some(Arc::new(
+                    tri_u16(bufs, &r, nt, &id)?
+                        .into_iter()
+                        .map(|x| x != 0)
+                        .collect(),
+                )),
+                None => None,
+            };
+            out.meshes.insert(
+                id,
+                MeshExtras {
+                    tri_material: Arc::new(tri_material),
+                    tri_smooth,
+                    n_sharp_edges: me
+                        .get("n_sharp_edges")
+                        .and_then(|x| x.as_u64())
+                        .unwrap_or(0),
+                    custom_normals: jb(&me, "custom_normals").unwrap_or(false),
+                },
+            );
+        }
+        for sk in arr("skins") {
+            let (Some(obj), Some(nt)) = (
+                js(&sk, "mesh_object"),
+                sk.get("n_tris").and_then(|x| x.as_u64()),
+            ) else {
+                continue;
+            };
+            let nt = nt as usize;
+            let tri_material = match jbuf(&sk, "tri_material")? {
+                Some(r) => tri_u16(bufs, &r, nt, &obj)?,
+                None => Vec::new(),
+            };
+            let tri_smooth = match jbuf(&sk, "tri_smooth")? {
+                Some(r) => Some(
+                    tri_u16(bufs, &r, nt, &obj)?
+                        .into_iter()
+                        .map(|x| x != 0)
+                        .collect(),
+                ),
+                None => None,
+            };
+            out.skins.insert(
+                obj,
+                SkinExtras {
+                    tri_material,
+                    tri_smooth,
+                    preserve_volume: jb(&sk, "preserve_volume").unwrap_or(false),
+                    use_bone_envelopes: jb(&sk, "use_bone_envelopes").unwrap_or(false),
+                    modifiers_after: jstrs(&sk, "modifiers_after"),
+                    modifiers_before: jstrs(&sk, "modifiers_before"),
+                    shape_keys: sk.get("shape_keys").and_then(|x| x.as_u64()).unwrap_or(0),
+                },
+            );
+        }
+        for l in arr("lights") {
+            let Some(obj) = js(&l, "object") else {
+                continue;
+            };
+            let temperature_color = if jb(&l, "use_temperature").unwrap_or(false) {
+                jrgb(&l, "temperature_color")
+            } else {
+                None
+            };
+            out.lights.insert(
+                obj,
+                LightExtras {
+                    shape: js(&l, "shape"),
+                    spread_rad: jf(&l, "spread_rad"),
+                    spot_square: jb(&l, "use_square").unwrap_or(false),
+                    exposure: jf(&l, "exposure").unwrap_or(0.0),
+                    normalize: jb(&l, "normalize").unwrap_or(true),
+                    temperature_color,
+                    visible_render: jb(&l, "visible_render").unwrap_or(true),
+                },
+            );
+        }
+        for m in arr("materials") {
+            let Some(name) = js(&m, "name") else {
+                continue;
+            };
+            let bc = m
+                .get("base_color_linear")
+                .and_then(|x| x.as_array())
+                .map(|a| {
+                    a.iter()
+                        .filter_map(serde_json::Value::as_f64)
+                        .collect::<Vec<_>>()
+                })
+                .unwrap_or_default();
+            let bcol = [
+                bc.first().copied().unwrap_or(0.8),
+                bc.get(1).copied().unwrap_or(0.8),
+                bc.get(2).copied().unwrap_or(0.8),
+                bc.get(3).copied().unwrap_or(1.0),
+            ];
+            let has_shading = m.get("surface_node").is_some();
+            out.materials.push(MaterialDump {
+                name,
+                base_color: bcol,
+                base_color_source: js(&m, "base_color_source").unwrap_or_default(),
+                metallic: jf(&m, "metallic").unwrap_or(0.0),
+                roughness: jf(&m, "roughness").unwrap_or(0.5),
+                surface_node: js(&m, "surface_node"),
+                emission: jrgb(&m, "emission_linear").unwrap_or([0.0; 3]),
+                alpha: jf(&m, "alpha").unwrap_or(1.0),
+                transmission: jf(&m, "transmission").unwrap_or(0.0),
+                linked_inputs: jstrs(&m, "linked_inputs"),
+                node_types: jstrs(&m, "node_types"),
+                surface_color: jrgb(&m, "surface_color"),
+                surface_roughness: jf(&m, "surface_roughness"),
+                lobes: m
+                    .get("lobes")
+                    .and_then(|x| x.as_object())
+                    .map(|o| {
+                        o.iter()
+                            .filter_map(|(k, v)| v.as_f64().map(|f| (k.clone(), f)))
+                            .collect()
+                    })
+                    .unwrap_or_default(),
+                has_shading,
+            });
+        }
+        if let Some(w) = raw.get("world").filter(|w| w.is_object()) {
+            out.world = Some(WorldDump {
+                name: js(w, "name").unwrap_or_default(),
+                color: jrgb(w, "color").unwrap_or([0.0; 3]),
+                surface_node: js(w, "surface_node"),
+                background_color: jrgb(w, "background_color"),
+                background_strength: jf(w, "background_strength"),
+                linked_inputs: jstrs(w, "linked_inputs"),
+                node_types: jstrs(w, "node_types"),
+            });
+        }
+        Ok(out)
+    }
 }
 
 fn rig_dump(a: &schema::ArmatureEntry) -> Result<(RigDump, RigExtras)> {
@@ -682,6 +1156,7 @@ fn rig_dump(a: &schema::ArmatureEntry) -> Result<(RigDump, RigExtras)> {
         control_rig: family.is_some_and(|f| f.control_rig),
         family_score: family.map_or(0.0, |f| f.score),
         skins: a.skins.clone(),
+        bbone_segments: BTreeMap::new(),
     };
     Ok((rig, extra))
 }

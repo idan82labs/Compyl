@@ -5,6 +5,7 @@
 
 pub mod bridge;
 pub mod film;
+pub mod film_build;
 pub mod geom;
 pub mod ingest;
 pub mod lint;

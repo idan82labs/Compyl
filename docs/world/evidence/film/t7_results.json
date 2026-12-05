@@ -1,0 +1,36 @@
+{
+  "a_world_to_camera_view": {
+    "gate_max_px": 0.01,
+    "max_px": 0.0002978080069202632,
+    "n": 450,
+    "rms_px": 0.00010901811642053
+  },
+  "b_render_centroid": {
+    "gate_rms_px": 0.5,
+    "max_px": 0.14087497167993018,
+    "mean_offset_px": [
+      0.03278399880851143,
+      -0.10511717440094893
+    ],
+    "n": 387,
+    "raw_centre_rms_px": 0.11074502629561801,
+    "rms_px": 0.11060353723314499,
+    "skipped": 63
+  },
+  "blender_version": [
+    5,
+    3,
+    0
+  ],
+  "cameras": 50,
+  "per_kind_rms_px": {
+    "ortho-Auto-pa1": 0.11049406746397526,
+    "ortho-Horizontal-pa!=1": 0.10845806876634503,
+    "ortho-Vertical-pa!=1": 0.11205070539937198,
+    "persp-Auto-pa1": 0.10987138225328281,
+    "persp-Horizontal-pa!=1": 0.11127125331598971,
+    "persp-Vertical-pa!=1": 0.11110091464854942
+  },
+  "radius_m": 0.03,
+  "spheres": 9
+}
