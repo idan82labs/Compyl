@@ -1,0 +1,63 @@
+A cotton refs: xpbd(2000) vs vbd(200x30) rms 8.312e-3 m; ref max strain 7.216e-3 / 6.879e-3
+A cotton xpbd substeps=5   ms/frame=   1.178 rms_err=9.291e-1 max_strain=1.821e1
+A cotton xpbd substeps=10  ms/frame=   2.301 rms_err=5.481e-1 max_strain=9.281e0
+A cotton xpbd substeps=20  ms/frame=   4.562 rms_err=1.864e-1 max_strain=2.429e0
+A cotton xpbd substeps=40  ms/frame=   9.069 rms_err=5.407e-2 max_strain=8.463e-1
+A cotton xpbd substeps=80  ms/frame=  18.025 rms_err=2.540e-2 max_strain=2.778e-1
+A cotton xpbd substeps=160 ms/frame=  35.915 rms_err=1.524e-2 max_strain=8.470e-2
+A cotton xpbd+tethers substeps=5   ms/frame=   1.255 rms_err=4.821e-2 max_strain=1.748e0
+A cotton xpbd+tethers substeps=10  ms/frame=   2.484 rms_err=3.147e-2 max_strain=8.693e-1
+A cotton xpbd+tethers substeps=20  ms/frame=   4.894 rms_err=2.721e-2 max_strain=3.590e-1
+A cotton xpbd+tethers substeps=40  ms/frame=  12.725 rms_err=3.415e-2 max_strain=1.360e-1
+A cotton xpbd+tethers substeps=80  ms/frame=  18.773 rms_err=3.930e-2 max_strain=4.155e-2
+A cotton xpbd+tethers substeps=160 ms/frame=  37.241 rms_err=4.039e-2 max_strain=2.381e-2
+A cotton vbd  substeps=1   iters=10  ms/frame=   2.978 rms_err=1.081e0 max_strain=1.558e1
+A cotton vbd  substeps=1   iters=40  ms/frame=  11.833 rms_err=8.948e-1 max_strain=9.841e0
+A cotton vbd  substeps=2   iters=20  ms/frame=  11.887 rms_err=7.668e-1 max_strain=6.795e0
+A cotton vbd  substeps=5   iters=10  ms/frame=  14.939 rms_err=5.375e-1 max_strain=2.819e0
+A cotton vbd  substeps=5   iters=40  ms/frame=  59.496 rms_err=3.825e-1 max_strain=5.479e-1
+A cotton vbd  substeps=10  iters=20  ms/frame=  62.741 rms_err=3.427e-1 max_strain=2.880e-1
+A denim refs: xpbd(2000) vs vbd(200x30) rms 1.364e-2 m; ref max strain 4.543e-2 / 4.491e-2
+A denim xpbd substeps=5   ms/frame=   1.192 rms_err=9.324e-1 max_strain=1.727e1
+A denim xpbd substeps=10  ms/frame=   2.304 rms_err=5.500e-1 max_strain=9.629e0
+A denim xpbd substeps=20  ms/frame=   4.554 rms_err=1.821e-1 max_strain=2.329e0
+A denim xpbd substeps=40  ms/frame=   9.026 rms_err=5.165e-2 max_strain=9.073e-1
+A denim xpbd substeps=80  ms/frame=  18.086 rms_err=2.048e-2 max_strain=2.942e-1
+A denim xpbd substeps=160 ms/frame=  36.107 rms_err=1.584e-2 max_strain=1.203e-1
+A denim xpbd+tethers substeps=5   ms/frame=   1.260 rms_err=4.692e-2 max_strain=1.764e0
+A denim xpbd+tethers substeps=10  ms/frame=   2.512 rms_err=2.775e-2 max_strain=8.686e-1
+A denim xpbd+tethers substeps=20  ms/frame=   4.868 rms_err=2.362e-2 max_strain=3.618e-1
+A denim xpbd+tethers substeps=40  ms/frame=   9.567 rms_err=2.933e-2 max_strain=1.351e-1
+A denim xpbd+tethers substeps=80  ms/frame=  18.938 rms_err=3.458e-2 max_strain=4.376e-2
+A denim xpbd+tethers substeps=160 ms/frame=  37.545 rms_err=3.588e-2 max_strain=2.505e-2
+A denim vbd  substeps=1   iters=10  ms/frame=   2.990 rms_err=1.083e0 max_strain=1.752e1
+A denim vbd  substeps=1   iters=40  ms/frame=  11.884 rms_err=8.485e-1 max_strain=1.003e1
+A denim vbd  substeps=2   iters=20  ms/frame=  11.906 rms_err=7.016e-1 max_strain=6.548e0
+A denim vbd  substeps=5   iters=10  ms/frame=  14.894 rms_err=4.655e-1 max_strain=2.422e0
+A denim vbd  substeps=5   iters=40  ms/frame=  59.351 rms_err=3.102e-1 max_strain=4.371e-1
+A denim vbd  substeps=10  iters=20  ms/frame=  59.329 rms_err=2.940e-1 max_strain=2.717e-1
+A rubber_sheet refs: xpbd(2000) vs vbd(200x30) rms 3.602e-3 m; ref max strain 2.163e-1 / 2.163e-1
+A rubber_sheet xpbd substeps=5   ms/frame=   1.215 rms_err=9.270e-1 max_strain=1.547e1
+A rubber_sheet xpbd substeps=10  ms/frame=   2.363 rms_err=5.491e-1 max_strain=8.510e0
+A rubber_sheet xpbd substeps=20  ms/frame=   4.556 rms_err=1.811e-1 max_strain=2.763e0
+A rubber_sheet xpbd substeps=40  ms/frame=   9.054 rms_err=5.235e-2 max_strain=1.060e0
+A rubber_sheet xpbd substeps=80  ms/frame=  18.053 rms_err=1.307e-2 max_strain=4.536e-1
+A rubber_sheet xpbd substeps=160 ms/frame=  35.950 rms_err=4.991e-3 max_strain=2.743e-1
+A rubber_sheet xpbd+tethers substeps=5   ms/frame=   1.252 rms_err=3.712e-2 max_strain=1.936e0
+A rubber_sheet xpbd+tethers substeps=10  ms/frame=   2.485 rms_err=2.073e-2 max_strain=8.694e-1
+A rubber_sheet xpbd+tethers substeps=20  ms/frame=   4.894 rms_err=1.975e-2 max_strain=3.689e-1
+A rubber_sheet xpbd+tethers substeps=40  ms/frame=   9.564 rms_err=2.711e-2 max_strain=1.418e-1
+A rubber_sheet xpbd+tethers substeps=80  ms/frame=  18.947 rms_err=3.164e-2 max_strain=7.484e-2
+A rubber_sheet xpbd+tethers substeps=160 ms/frame=  39.057 rms_err=3.240e-2 max_strain=5.036e-2
+A rubber_sheet vbd  substeps=1   iters=10  ms/frame=   3.366 rms_err=1.067e0 max_strain=1.501e1
+A rubber_sheet vbd  substeps=1   iters=40  ms/frame=  11.856 rms_err=8.180e-1 max_strain=8.715e0
+A rubber_sheet vbd  substeps=2   iters=20  ms/frame=  11.865 rms_err=6.721e-1 max_strain=5.980e0
+A rubber_sheet vbd  substeps=5   iters=10  ms/frame=  14.868 rms_err=4.511e-1 max_strain=3.044e0
+A rubber_sheet vbd  substeps=5   iters=40  ms/frame=  61.442 rms_err=2.594e-1 max_strain=1.047e0
+A rubber_sheet vbd  substeps=10  iters=20  ms/frame=  60.399 rms_err=1.817e-1 max_strain=6.154e-1
+B threads=4 xpbd(20 substeps) 20k drape ms/frame=61.4 max_strain=9.703e-1
+B threads=4 vbd(2x10, 19 colours) 20k drape ms/frame=123.0 max_strain=2.700e0
+B threads=4 vbd(5x10, 19 colours) 20k drape ms/frame=334.3 max_strain=1.121e0
+B threads=1 xpbd(20 substeps) 20k drape ms/frame=130.0 max_strain=9.703e-1
+B threads=1 vbd(2x10, 19 colours) 20k drape ms/frame=210.1 max_strain=2.700e0
+B threads=1 vbd(5x10, 19 colours) 20k drape ms/frame=610.8 max_strain=1.121e0

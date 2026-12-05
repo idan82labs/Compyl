@@ -38,6 +38,21 @@ pub struct Params {
     pub sleep: Option<SleepParams>,
     /// Stated maximum particle speed (m/s) for which the collision margin is guaranteed.
     pub max_speed: f64,
+    /// Over-relaxation of the elastic passes (1 = plain Gauss–Seidel).
+    pub sor: f64,
+    /// Extra passes over the unilateral limits (tethers, long-range) after the contacts.
+    pub limit_passes: usize,
+    /// Sweeps over the tetrahedra per iteration.
+    pub solid_sweeps: usize,
+    /// Carry each constraint's λ into the next substep (see `xpbd` warm start).
+    pub warm_start: bool,
+    /// Fraction of the previous impulse re-applied by the warm start.
+    pub warm_factor: f64,
+    /// Settle-only velocity damping (1/s) for static solves: v ← v·e^(−c h) each substep. It
+    /// cannot move a static equilibrium; 0 (off) for every dynamic use.
+    pub settle_damping: f64,
+    /// Include bending in the warm start (unstable when bending modes are stiff for the step).
+    pub warm_bending: bool,
 }
 
 impl Default for Params {
@@ -55,6 +70,14 @@ impl Default for Params {
             air_density: 1.204,
             sleep: None,
             max_speed: 10.0,
+            sor: 1.0,
+            limit_passes: 1,
+            solid_sweeps: 1,
+            warm_start: false,
+            warm_factor: 1.0,
+            warm_bending: false,
+            settle_damping: 0.0,
+            // (env override for experiments)
         }
     }
 }
@@ -90,6 +113,7 @@ pub struct Attachment<R> {
 #[derive(Clone, Debug, Default)]
 pub struct Profile {
     pub predict: f64,
+    pub warm: f64,
     pub broad: f64,
     pub membrane: f64,
     pub bending: f64,
@@ -104,6 +128,7 @@ pub struct Profile {
 impl Profile {
     pub fn total(&self) -> f64 {
         self.predict
+            + self.warm
             + self.broad
             + self.membrane
             + self.bending
@@ -153,9 +178,11 @@ pub struct SoftWorld<R: Real> {
     lam_m: Vec<[R; 3]>,
     lam_h: Vec<R>,
     lam_d: Vec<R>,
-    lam_t: Vec<[R; 2]>,
+    lam_t: Vec<[R; 7]>,
     lam_rs: Vec<V3<R>>,
     lam_rb: Vec<V3<R>>,
+    lam_c: Vec<Vec<R>>,
+    chain_scratch: xpbd::ChainScratch<R>,
     tri_force: Vec<V3<R>>,
     v_tri_off: Vec<u32>,
     v_tri: Vec<u32>,
@@ -230,9 +257,15 @@ impl<R: Real> SoftWorld<R> {
             lam_m: vec![[R::ZERO; 3]; model.membranes.len()],
             lam_h: vec![R::ZERO; model.hinges.len()],
             lam_d: vec![R::ZERO; model.dists.len()],
-            lam_t: vec![[R::ZERO; 2]; model.tets.len()],
+            lam_t: vec![[R::ZERO; 7]; model.tets.len()],
             lam_rs: vec![V3::zero(); model.rod_ss.len()],
             lam_rb: vec![V3::zero(); model.rod_bt.len()],
+            lam_c: model
+                .chains
+                .iter()
+                .map(|c| vec![R::ZERO; c.links()])
+                .collect(),
+            chain_scratch: xpbd::ChainScratch::default(),
             tri_force: vec![V3::zero(); model.tris.len()],
             sleep: vec![SleepState::default(); model.objects.len()],
             wake_flags: vec![false; model.objects.len()],
@@ -406,13 +439,47 @@ impl<R: Real> SoftWorld<R> {
         // ---- constraints ---------------------------------------------------------------
         let mut contacts = 0;
         for _it in 0..self.params.iterations.max(1) {
+            let warm = self.params.warm_start && self.params.frozen_gradients;
             if _it == 0 {
-                self.lam_m.iter_mut().for_each(|l| *l = [R::ZERO; 3]);
-                self.lam_h.iter_mut().for_each(|l| *l = R::ZERO);
-                self.lam_d.iter_mut().for_each(|l| *l = R::ZERO);
-                self.lam_t.iter_mut().for_each(|l| *l = [R::ZERO; 2]);
+                if warm {
+                    let ctx = Ctx {
+                        x: &self.model.x,
+                        xp: &self.model.x_prev,
+                        w: &self.w_eff,
+                        inv_h2: R::ONE / (h * h),
+                        inv_h: R::ONE / h,
+                        frozen: true,
+                        sor: R::f(self.params.warm_factor),
+                    };
+                    let t0 = Instant::now();
+                    run_colored(&self.model.membranes, &mut self.lam_m, |c, l| {
+                        xpbd::membrane_warm(c, l, &ctx)
+                    });
+                    if self.params.warm_bending {
+                        run_colored(&self.model.hinges, &mut self.lam_h, |c, l| {
+                            xpbd::hinge_warm(c, l, &ctx)
+                        });
+                    } else {
+                        self.lam_h.iter_mut().for_each(|l| *l = R::ZERO);
+                    }
+                    run_colored(&self.model.dists, &mut self.lam_d, |c, l| {
+                        xpbd::dist_warm(c, l, &ctx)
+                    });
+                    run_colored(&self.model.tets, &mut self.lam_t, |c, l| {
+                        xpbd::tet_warm(c, l, &ctx)
+                    });
+                    self.profile.warm += t0.elapsed().as_secs_f64();
+                } else {
+                    self.lam_m.iter_mut().for_each(|l| *l = [R::ZERO; 3]);
+                    self.lam_h.iter_mut().for_each(|l| *l = R::ZERO);
+                    self.lam_d.iter_mut().for_each(|l| *l = R::ZERO);
+                    self.lam_t.iter_mut().for_each(|l| *l = [R::ZERO; 7]);
+                }
                 self.lam_rs.iter_mut().for_each(|l| *l = V3::zero());
                 self.lam_rb.iter_mut().for_each(|l| *l = V3::zero());
+                for l in &mut self.lam_c {
+                    l.iter_mut().for_each(|v| *v = R::ZERO);
+                }
             }
             let ctx = Ctx {
                 x: &self.model.x,
@@ -421,6 +488,7 @@ impl<R: Real> SoftWorld<R> {
                 inv_h2: R::ONE / (h * h),
                 inv_h: R::ONE / h,
                 frozen: self.params.frozen_gradients,
+                sor: R::f(self.params.sor),
             };
             let t0 = Instant::now();
             run_colored(&self.model.membranes, &mut self.lam_m, |c, l| {
@@ -436,9 +504,14 @@ impl<R: Real> SoftWorld<R> {
             run_colored(&self.model.dists, &mut self.lam_d, |c, l| {
                 xpbd::dist(c, l, &ctx)
             });
-            run_colored(&self.model.tets, &mut self.lam_t, |c, l| {
-                xpbd::tet(c, l, &ctx)
-            });
+            for (c, l) in self.model.chains.iter().zip(self.lam_c.iter_mut()) {
+                xpbd::chain(c, l, &mut self.chain_scratch, &ctx);
+            }
+            for _ in 0..self.params.solid_sweeps.max(1) {
+                run_colored(&self.model.tets, &mut self.lam_t, |c, l| {
+                    xpbd::tet(c, l, &ctx)
+                });
+            }
             if !self.model.rod_ss.is_empty() {
                 let wq: Vec<R> = self.model.q_inv_inertia.clone();
                 let rc = RodCtx {
@@ -459,6 +532,24 @@ impl<R: Real> SoftWorld<R> {
             let t4 = Instant::now();
             self.profile.rigid += (t4 - t3).as_secs_f64();
             contacts += self.obstacle_pass();
+            if self.params.limit_passes > 0 {
+                let ctx = Ctx {
+                    x: &self.model.x,
+                    xp: &self.model.x_prev,
+                    w: &self.w_eff,
+                    inv_h2: R::ONE / (h * h),
+                    inv_h: R::ONE / h,
+                    frozen: self.params.frozen_gradients,
+                    sor: R::ONE,
+                };
+                for _ in 0..self.params.limit_passes {
+                    run_colored(&self.model.dists, &mut self.lam_d, |c, l| {
+                        if c.unilateral {
+                            xpbd::dist(c, l, &ctx)
+                        }
+                    });
+                }
+            }
             let t5 = Instant::now();
             self.profile.obstacles += (t5 - t4).as_secs_f64();
             if self.selfcol.enabled {
@@ -491,12 +582,13 @@ impl<R: Real> SoftWorld<R> {
         {
             let m = &mut self.model;
             let inv_h = R::ONE / h;
+            let settle = R::f((-self.params.settle_damping * hf).exp());
             let x = &m.x;
             let w_eff = &self.w_eff;
             let kin = &self.kin_vel;
             let upd = |(i, (v, xp)): (usize, (&mut V3<R>, &V3<R>))| {
                 if w_eff[i] > R::ZERO {
-                    *v = (x.get(i) - *xp) * inv_h;
+                    *v = (x.get(i) - *xp) * (inv_h * settle);
                 } else if kin[i] == V3::zero() {
                     *v = V3::zero();
                 }
@@ -871,6 +963,13 @@ impl<R: Real> SoftWorld<R> {
             }
             e += 0.5 * l * l / d.alpha.to_f64();
         }
+        for c in &m.chains {
+            for j in 0..c.links() {
+                let a = c.first + j as u32;
+                let l = (x(a) - x(a + 1)).norm() - c.rest[j].to_f64();
+                e += 0.5 * l * l / c.alpha[j].to_f64();
+            }
+        }
         for t in &m.tets.items {
             let p = [x(t.v[0]), x(t.v[1]), x(t.v[2]), x(t.v[3])];
             let d = [p[1] - p[0], p[2] - p[0], p[3] - p[0]];
@@ -880,11 +979,16 @@ impl<R: Real> SoftWorld<R> {
                     + d[1] * t.dm_inv.r[1].get(j).to_f64()
                     + d[2] * t.dm_inv.r[2].get(j).to_f64();
             }
-            let cd2 = f[0].norm2() + f[1].norm2() + f[2].norm2();
-            let ch = f[0].dot(f[1].cross(f[2])) - t.gamma.to_f64();
-            // stable neo-Hookean: ½μV(tr − 3) + ½λV(J − γ)² (constant offset removed)
-            e += 0.5 * (cd2 - 3.0) / t.alpha_d.to_f64() + 0.5 * ch * ch / t.alpha_h.to_f64()
-                - 0.5 * (1.0 - t.gamma.to_f64()).powi(2) / t.alpha_h.to_f64();
+            let mut ee = 0.0;
+            for a in 0..3 {
+                for b in 0..3 {
+                    let eab = 0.5 * (f[a].dot(f[b]) - if a == b { 1.0 } else { 0.0 });
+                    ee += eab * eab;
+                }
+            }
+            let j = f[0].dot(f[1].cross(f[2])) - 1.0;
+            // μV E:E + ½λV (J − 1)²  with 1/(2μV) = alpha_d
+            e += 0.5 * ee / t.alpha_d.to_f64() + 0.5 * j * j / t.alpha_h.to_f64();
         }
         e
     }
