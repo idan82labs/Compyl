@@ -1,6 +1,6 @@
 # Forma World — master plan
 
-Status: v3 (hybrid + in-engine ray tracing). v2 kept Blender as the only final renderer; v3 adds
+Status: v4 (v3 + the engine as a simulation and data substrate, section 9). v3: hybrid + in-engine ray tracing. v2 kept Blender as the only final renderer; v3 adds
 our own ray-traced renderer that runs on any GPU or CPU and uses hardware ray tracing when present.
 Research behind every decision: `docs/world/research/R1…R7`.
 
@@ -205,3 +205,72 @@ tests; any gate that fails is reported as failed, not tuned until it passes.
 | Scope is large for one build | Tracks are independently shippable; each gate is reported pass/fail on its own |
 | GPU behaviour unverified here | CPU backend is the reference; doctor script on the user's machine times the GPU backends |
 | In-engine renderer will not match Cycles on complex materials | Stated as a non-goal; Blender path stays available; agreement with Cycles is measured on the supported material set |
+
+## 9. Direction v4: a physical layer between models and the world
+
+Added 2026-12-05 from the owner's direction. The same engine that makes a video believable should
+be usable as (a) a simulator for robots and embodied agents and (b) a generator of labelled
+synthetic data for world models. Motion is therefore the first priority, and "looks right" is no
+longer the bar: every trajectory must say how physically valid it is, and the top tier must be
+executable by a simulated body.
+
+### 9.1 Fidelity ladder (provenance for motion)
+
+| Level | Guarantee | Judge | State |
+|---|---|---|---|
+| L0 geometric | contacts planted, no penetration, joint limits | lint M1–M3, M9 | built |
+| L1 centroidal | whole-body COM and angular momentum explained by contact forces inside friction cones and the support polygon | lint M4–M8 (centroidal inverse dynamics) | built; planner passes 4/34 gates |
+| L2 articulated | full rigid-body inverse dynamics: joint torques within actuator limits, per-contact forces; torques and forces exported as labels | new M10 + cross-check against MuJoCo `mj_inverse` | track `idyn` |
+| L3 executed | the trajectory is the state of a torque-driven articulated body in the simulator, two-way coupled with props; `Provenance::Simulated` | replay in our simulator and in MuJoCo; tracking error, time upright | spike in `idyn`, then track `exec` |
+
+Every clip, episode and label carries its level. A clip that reaches only L1 is still useful for
+video; it is never presented as simulation-grade.
+
+### 9.2 What is added
+
+- **Articulated dynamics (`idyn`)**: segment inertias with provenance, recursive Newton–Euler
+  inverse dynamics, contact-force distribution, torque/power limits from published human data
+  (robots: from the model file), MJCF export of character + world so any trajectory can be
+  replayed in MuJoCo.
+- **Execution (`exec`)**: tracking controller (feed-forward inverse-dynamics torques + feedback)
+  on the articulated body in the simulator; loss of balance becomes a simulated fall, not a lint
+  line. Depends on `loco` producing L1-clean references.
+- **Episodes (`gen`)**: one seeded call produces a scene (layout by the relations solver inside
+  declared ranges), an action script, the trajectory, and labels: RGB, depth, normals, instance
+  IDs, optical flow, camera intrinsics/extrinsics, object and joint poses and velocities, contact
+  points and forces, joint torques, physical parameters, text description, provenance per field.
+  Randomization is declared, not ad hoc: gravity, friction and mass ranges, materials, lights,
+  camera, body proportions, motion variation. Same seed, same episode.
+- **Bodies other than humans (`robots`)**: URDF/MJCF import to the same articulated model
+  (arms, quadrupeds, wheeled bases), actuator limits from the file, task primitives for
+  manipulators first (`reach grasp place push`).
+- **Interchange**: MJCF and USD export of worlds and episodes so the data and scenes are usable in
+  MuJoCo, Isaac-class simulators and common dataset loaders (RLDS / LeRobot-style adapters).
+
+### 9.3 Tests added to World-Bench
+
+| Tier | Question | Gate |
+|---|---|---|
+| T12 dynamics | Do our inverse dynamics agree with an independent engine? Are torques within limits? Does the clip survive execution? | RNEA vs MuJoCo `mj_inverse` on 1000 random states: relative error ≤ 1e-6; clip torque labels reproduce the motion in forward simulation over 0.5 s windows; L3 replay: time upright and tracking RMSE reported per scenario |
+| T13 data | Are labels right, episodes reproducible, and the set diverse? | depth vs analytic ≤ 1e-4 relative; instance masks IoU ≥ 0.99 vs Blender ID pass; flow vs reprojection ≤ 0.1 px; Σ contact force = m(a − g) within 1 %BW; same seed → identical state arrays; declared ranges are covered (KS test against the declared distributions); episodes/hour reported |
+| T14 robots | Is an imported robot the same robot? | mass, inertia, joint limits round-trip; forward dynamics agree with MuJoCo on three public models (an arm, a quadruped, a humanoid) |
+
+Real recorded human motion (track `control`) is the positive control for L0–L2: a judge that
+rejects it is fixed before the planner is blamed.
+
+### 9.4 Order
+
+1. `loco` (running): L1-clean walking, turns, stairs on the real pipeline. `control` (running)
+   calibrates the judges. `studio` (running) puts the engine renderer behind `shot`.
+2. `idyn` (now): L2 and the MuJoCo cross-check; independent of `loco`'s files.
+3. `actions`: sit, reach, jump, push, carry on the new locomotion core.
+4. `gen`: episodes and labels, after `studio`.
+5. `exec`, then `robots`.
+
+### 9.5 Honest limits
+
+- L3 for a humanoid is a research-grade control problem; a model-based tracker may hold a walk
+  for seconds, not minutes. The spike will say which.
+- The rigid-body engine agrees with MuJoCo on 55/60 marginal-outcome cases (gate 57). For
+  robotics use the MuJoCo replay is the reference until that gap is closed.
+- No real GPU has run any of this yet; throughput numbers are CPU numbers.
