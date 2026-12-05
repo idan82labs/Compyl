@@ -10,6 +10,7 @@ pub mod ingest;
 pub mod lint;
 pub mod mannequin;
 pub mod math;
+pub mod motion;
 pub mod oracle;
 pub mod relations;
 pub mod rig;
