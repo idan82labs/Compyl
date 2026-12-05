@@ -32,16 +32,42 @@
 //!   `Estimated { VERTEX_DEPTH }`, a lower bound.
 //!
 //! Finding codes: `PENETRATES`, `FLOATING`, `UNSUPPORTED`, `TOPPLES`, `SLIDES` (fail);
-//! `NEUTRAL` (balanced on a point or line), `FRAGILE` (margin under `fragile_margin`),
+//! `NEUTRAL` (balanced on a point or line), `FRAGILE` (stable as posed but by a thin margin,
+//! see below), `FRAGILE_FRICTION` (holds by friction with little to spare),
 //! `STATIC_UNDETERMINED` (non-parallel tilted supports: needs a settle run) (warn).
 //! Lengths in findings are centimetres.
+//!
+//! # Marginal answers are never a clean pass
+//!
+//! A rigid-body margin is exact for the posed geometry, but real (and soft-contact
+//! simulated) contacts are not: compliant contacts let a loaded edge sink, and placement
+//! noise of a millimetre or half a degree is ordinary. A nominally stable answer is
+//! therefore reported as a `Warn` finding carrying the number and a fix hint when
+//!
+//! - `FRAGILE`: the stability margin is below `fragile_margin` (**5 mm**) or the tipping
+//!   angle is below `fragile_tip_deg` (**2°**; the margin criterion alone misses tall
+//!   bodies, where a few millimetres is a fraction of a degree). Fix: the distance to move
+//!   toward the support (to reach the 5 mm margin), or lower/widen the body.
+//! - `FRAGILE_FRICTION`: on a tilted support, friction use `tan θ / μ` is above
+//!   `fragile_friction` (**0.9**: less than 11 % friction to spare). Fix: the friction or
+//!   slope that restores the reserve.
+//! - `NEUTRAL`: balanced on a line or a point (margin cannot be positive). Fix: widen the
+//!   support or seat the body on a face.
+//!
+//! Why 5 mm: in the physics referee's 200 placements (T3b, MuJoCo ground truth), every
+//! collapse with a positive static margin had a margin ≤ 2.2 mm (stack_024 2.2 mm,
+//! stack_045 1.7 mm, stack_027 0.9 mm, ramp_027 2.1 mm) except one perturbation-sensitive
+//! stack at 5.9 mm (stack_047); of the 12 placements with a margin between 0 and 5 mm,
+//! 4 collapse and 9 change outcome under 1 mm / 0.5° perturbations. Below 5 mm the
+//! static answer cannot be trusted either way, so it is a warning, not a pass (and not a
+//! fail: 8 of those 12 stand in MuJoCo).
 
 use std::collections::HashMap;
 
 use rapier3d_f64::parry::query::{contact, PointQuery};
 
 use super::poly2::{self, P2};
-use super::{dir_text, BodyGeo, Frame, WorldGeo};
+use super::{dir_text, Answer, BodyGeo, Frame, WorldGeo};
 use crate::math::{Pose, V3};
 use crate::types::{BodyKind, Finding, Provenance, Report, Severity, World};
 use crate::world::materials::pair_friction;
@@ -60,8 +86,12 @@ pub struct StaticParams {
     pub max_support_slope_deg: f64,
     /// Supports tilted less than this are level (no slide check), degrees.
     pub level_deg: f64,
-    /// Margins below this are reported as `FRAGILE`, metres.
+    /// Margins below this are reported as `FRAGILE`, metres (see module docs).
     pub fragile_margin: f64,
+    /// Tipping angles below this are reported as `FRAGILE`, degrees.
+    pub fragile_tip_deg: f64,
+    /// Friction use `tan θ / μ` above this is reported as `FRAGILE_FRICTION`.
+    pub fragile_friction: f64,
 }
 
 impl Default for StaticParams {
@@ -74,6 +104,8 @@ impl Default for StaticParams {
             max_support_slope_deg: 60.0,
             level_deg: 0.5,
             fragile_margin: 0.005,
+            fragile_tip_deg: 2.0,
+            fragile_friction: 0.9,
         }
     }
 }
@@ -749,6 +781,7 @@ pub fn findings_for(
     let sup = names(world, &s.supporters);
     let toward = s.toward_support.map(dir_text).unwrap_or_default();
     let degenerate = s.polygon.len() < 3;
+    let tip = s.tip_angle.unwrap_or(f64::MAX);
     if degenerate && margin >= -p.contact_tol {
         out.push(f(
             "NEUTRAL",
@@ -765,7 +798,10 @@ pub fn findings_for(
                     "point"
                 }
             ),
-            None,
+            Some(format!(
+                "seat it on a face or widen the support to ≥{:.1} cm around its centre of mass",
+                cm(p.fragile_margin)
+            )),
             &s.how,
         ));
     } else if margin < 0.0 {
@@ -802,6 +838,24 @@ pub fn findings_for(
             )),
             &s.how,
         ));
+    } else if tip < p.fragile_tip_deg.to_radians() {
+        out.push(f(
+            "FRAGILE",
+            Severity::Warn,
+            tip.to_degrees(),
+            p.fragile_tip_deg,
+            "deg",
+            format!(
+                "{} tips at {:.1}° on {sup} (margin {:.1} cm)",
+                a.name,
+                tip.to_degrees(),
+                cm(margin)
+            ),
+            Some(format!(
+                "lower its centre of mass, widen its base or move it toward {toward}"
+            )),
+            &s.how,
+        ));
     }
     if s.slope > p.level_deg.to_radians() {
         let t = s.slope.tan();
@@ -822,6 +876,28 @@ pub fn findings_for(
                 },
             ));
         } else if let Some(mu) = s.mu {
+            if t <= mu && mu > 0.0 && t / mu > p.fragile_friction {
+                out.push(f(
+                    "FRAGILE_FRICTION",
+                    Severity::Warn,
+                    t / mu,
+                    p.fragile_friction,
+                    "ratio",
+                    format!(
+                        "{} holds on a {:.1}° slope using {:.0}% of pair μ {:.2} on {sup}",
+                        a.name,
+                        s.slope.to_degrees(),
+                        100.0 * t / mu,
+                        mu
+                    ),
+                    Some(format!(
+                        "raise friction to ≥{:.2} or reduce slope below {:.1}°",
+                        t / p.fragile_friction,
+                        (mu * p.fragile_friction).atan().to_degrees()
+                    )),
+                    &s.how,
+                ));
+            }
             if t > mu {
                 out.push(f(
                     "SLIDES",
@@ -850,12 +926,74 @@ pub fn findings_for(
 }
 
 /// All static findings for a world at rest, default thresholds. Silent when clean.
+///
+/// A silent [`Report`] carries no provenance; use [`stable_static_answer`] when the answer
+/// needs one (it always has one, stable or not).
 pub fn stable_static(world: &World) -> Report {
     stable_static_with(world, &StaticParams::default())
 }
 
 pub fn stable_static_with(world: &World, p: &StaticParams) -> Report {
     let a = analyze(world, p);
+    report_from(world, &a, p)
+}
+
+/// [`stable_static`] with the provenance of the whole answer, also when it is silent
+/// ("stable"): `Exact` when every analysed body's support analysis and every finding is
+/// exact, otherwise `Estimated` with the sorted, de-duplicated reasons (e.g.
+/// `LOAD_SHARED_BY_AREA,MASS_ESTIMATED mug`).
+pub fn stable_static_answer(world: &World) -> Answer<Report> {
+    stable_static_answer_with(world, &StaticParams::default())
+}
+
+pub fn stable_static_answer_with(world: &World, p: &StaticParams) -> Answer<Report> {
+    let a = analyze(world, p);
+    let value = report_from(world, &a, p);
+    let how = combine_provenance(
+        a.bodies
+            .iter()
+            .map(|b| &b.how)
+            .chain(value.findings.iter().map(|f| &f.how)),
+    );
+    Answer { value, how }
+}
+
+/// Provenance of an answer built from several parts: `Simulated` if any part is simulated
+/// (first one wins), else `Estimated` with every distinct reason (sorted, comma-joined) if
+/// any part is estimated, else `Exact`.
+pub fn combine_provenance<'a>(parts: impl IntoIterator<Item = &'a Provenance>) -> Provenance {
+    let mut reasons: Vec<&str> = Vec::new();
+    let mut sim = None;
+    for p in parts {
+        match p {
+            Provenance::Exact => {}
+            Provenance::Simulated { .. } => {
+                if sim.is_none() {
+                    sim = Some(p.clone());
+                }
+            }
+            Provenance::Estimated { reason } => {
+                for r in reason.split(',') {
+                    if !reasons.contains(&r) {
+                        reasons.push(r);
+                    }
+                }
+            }
+        }
+    }
+    if let Some(s) = sim {
+        return s;
+    }
+    if reasons.is_empty() {
+        return Provenance::Exact;
+    }
+    reasons.sort_unstable();
+    Provenance::Estimated {
+        reason: reasons.join(","),
+    }
+}
+
+fn report_from(world: &World, a: &StaticAnalysis, p: &StaticParams) -> Report {
     let mut findings = Vec::new();
     for s in &a.bodies {
         // A penetration between two dynamic bodies is reported once, on the lower index.

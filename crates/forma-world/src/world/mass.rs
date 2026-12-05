@@ -11,7 +11,21 @@
 //! (`<CAUSE>_HULL`), and if the hull is degenerate, on the axis-aligned bounding box
 //! (`<CAUSE>_BBOX`). Bounding boxes with no volume give zero mass (`<CAUSE>_FLAT`).
 //! Every fallback is labelled [`Provenance::Estimated`] with that reason code;
-//! [`Provenance::Exact`] is returned only when [`check_mesh`] finds the mesh watertight.
+//! [`Provenance::Exact`] is returned only when [`check_mesh`] finds the mesh watertight and
+//! its shells do not overlap.
+//!
+//! **Overlapping shells.** The integrals sum every closed shell, so two shells that overlap
+//! (or a shell crossing another) count the shared volume twice: a watertight mesh is not
+//! enough for exactness. [`check_mesh`] splits the mesh into edge-connected shells and, for
+//! every pair whose bounding boxes overlap with positive volume, runs two tests: (1) the
+//! generalised winding number of the whole mesh at probe points just inside and just outside
+//! sampled faces of both shells (a valid solid has winding 0 or 1 everywhere, a cavity
+//! included; overlapping material gives 2); (2) whether any edge of one shell properly
+//! crosses a triangle of the other (the surfaces intersect). Either one makes the mass
+//! `Estimated { SELF_OVERLAP_HULL }` (convex-hull fallback). Solids welded into one shell
+//! through non-manifold edges (a duplicated surface, boxes glued along an edge) get test (1)
+//! on their own. Shells that only touch (shared faces, stacked boxes) and cavities stay
+//! exact. Self-intersection *within* one manifold shell is not detected.
 
 use std::collections::HashMap;
 
@@ -44,6 +58,12 @@ pub struct MeshCheck {
     pub watertight: bool,
     /// Closed and consistent, but wound inward (volume < 0); integrals are negated.
     pub inward: bool,
+    /// Edge-connected shells (computed for watertight meshes only).
+    pub shells: usize,
+    /// Shell pairs found overlapping or crossing, plus shells glued through non-manifold
+    /// edges whose own probes find overlapping material (see the module docs); the
+    /// integrals of a watertight mesh are exact only when this is zero.
+    pub overlapping_shells: usize,
 }
 
 impl MeshCheck {
@@ -123,7 +143,9 @@ fn weld_map(verts: &[V3]) -> Vec<usize> {
 /// edge) and the enclosed volume is non-zero. That is exactly the condition under which the
 /// divergence-theorem integrals are exact. Balanced non-manifold edges (two solids touching
 /// along an edge or face) are counted in `non_manifold_edges` and noted, but stay exact.
-/// Self-intersection is not detected: overlapping closed shells are summed.
+/// For a watertight mesh, overlapping or crossing shells are counted in
+/// `overlapping_shells` (see the module docs); self-intersection within one shell is not
+/// detected.
 pub fn check_mesh(mesh: &TriMeshData) -> MeshCheck {
     let mut c = MeshCheck {
         triangles: mesh.tris.len(),
@@ -189,7 +211,233 @@ pub fn check_mesh(mesh: &TriMeshData) -> MeshCheck {
     let vol_eps = scale.powi(3) * 1e-12;
     c.watertight = closed && c.signed_volume.abs() > vol_eps;
     c.inward = c.watertight && c.signed_volume < 0.0;
+    if c.watertight {
+        let (shells, joined) = shells_of(mesh, &map, area_eps);
+        c.shells = shells.len();
+        c.overlapping_shells = overlapping_shells(mesh, &shells, &joined, scale, c.signed_volume);
+    }
     c
+}
+
+/// Triangle index lists of the edge-connected components (degenerate triangles skipped),
+/// and per component whether it contains a non-manifold edge (solids glued along an edge or
+/// a face, or a duplicated surface: such a component may hold more than one solid).
+fn shells_of(mesh: &TriMeshData, map: &[usize], area_eps: f64) -> (Vec<Vec<usize>>, Vec<bool>) {
+    fn find(p: &mut [usize], mut x: usize) -> usize {
+        while p[x] != x {
+            p[x] = p[p[x]];
+            x = p[x];
+        }
+        x
+    }
+    let n = mesh.tris.len();
+    let mut parent: Vec<usize> = (0..n).collect();
+    let mut first: HashMap<(usize, usize), usize> = HashMap::new();
+    let mut uses: HashMap<(usize, usize), usize> = HashMap::new();
+    let mut live = vec![false; n];
+    for (k, t) in mesh.tris.iter().enumerate() {
+        let ids = [map[t[0] as usize], map[t[1] as usize], map[t[2] as usize]];
+        let [a, b, cc] = [
+            mesh.verts[t[0] as usize],
+            mesh.verts[t[1] as usize],
+            mesh.verts[t[2] as usize],
+        ];
+        if ids[0] == ids[1]
+            || ids[1] == ids[2]
+            || ids[0] == ids[2]
+            || (b - a).cross(cc - a).length() * 0.5 <= area_eps
+        {
+            continue;
+        }
+        live[k] = true;
+        for e in 0..3 {
+            let (u, v) = (ids[e], ids[(e + 1) % 3]);
+            let key = (u.min(v), u.max(v));
+            *uses.entry(key).or_default() += 1;
+            match first.get(&key) {
+                Some(&o) => {
+                    let (ra, rb) = (find(&mut parent, k), find(&mut parent, o));
+                    if ra != rb {
+                        parent[ra.max(rb)] = ra.min(rb);
+                    }
+                }
+                None => {
+                    first.insert(key, k);
+                }
+            }
+        }
+    }
+    let mut groups: HashMap<usize, Vec<usize>> = HashMap::new();
+    for k in (0..n).filter(|&k| live[k]) {
+        let r = find(&mut parent, k);
+        groups.entry(r).or_default().push(k);
+    }
+    let mut out: Vec<Vec<usize>> = groups.into_values().collect();
+    out.sort_by_key(|g| g[0]);
+    let joined = out
+        .iter()
+        .map(|g| {
+            g.iter().any(|&k| {
+                let t = mesh.tris[k];
+                let ids = [map[t[0] as usize], map[t[1] as usize], map[t[2] as usize]];
+                (0..3).any(|e| {
+                    let (u, v) = (ids[e], ids[(e + 1) % 3]);
+                    uses.get(&(u.min(v), u.max(v))).is_some_and(|&c| c > 2)
+                })
+            })
+        })
+        .collect();
+    (out, joined)
+}
+
+/// Probe faces sampled per shell for the winding test.
+const PROBE_FACES: usize = 24;
+/// Cap on edge–triangle pairs examined per shell pair for the crossing test.
+const CROSS_BUDGET: usize = 4_000_000;
+
+/// Number of shell pairs that overlap or cross, plus glued shells (`joined`: containing a
+/// non-manifold edge) whose own probes find overlapping material (see the module docs).
+fn overlapping_shells(
+    mesh: &TriMeshData,
+    shells: &[Vec<usize>],
+    joined: &[bool],
+    scale: f64,
+    total_volume: f64,
+) -> usize {
+    if shells.len() < 2 && !joined.iter().any(|&j| j) {
+        return 0;
+    }
+    let tri = |k: usize| {
+        let t = mesh.tris[k];
+        [
+            mesh.verts[t[0] as usize],
+            mesh.verts[t[1] as usize],
+            mesh.verts[t[2] as usize],
+        ]
+    };
+    let boxes: Vec<(V3, V3)> = shells
+        .iter()
+        .map(|g| {
+            g.iter().fold(
+                (V3::splat(f64::INFINITY), V3::splat(f64::NEG_INFINITY)),
+                |(lo, hi), &k| {
+                    let [a, b, c] = tri(k);
+                    (lo.min(a).min(b).min(c), hi.max(a).max(b).max(c))
+                },
+            )
+        })
+        .collect();
+    let tol = scale * 1e-9;
+    let sign = if total_volume < 0.0 { -1.0 } else { 1.0 };
+    let all: Vec<usize> = shells.iter().flatten().copied().collect();
+    // Whole-mesh winding number at `p`, oriented so that material is +1.
+    let winding = |p: V3| {
+        sign * all.iter().map(|&k| solid_angle(p, tri(k))).sum::<f64>()
+            / (4.0 * std::f64::consts::PI)
+    };
+    let eps = scale * 1e-6;
+    // Winding outside [0, 1] just inside or outside sampled faces of shell `s`.
+    let probes_bad = |s: usize| {
+        let g = &shells[s];
+        let stride = g.len().div_ceil(PROBE_FACES).max(1);
+        g.iter().step_by(stride).any(|&k| {
+            let [a, b, c] = tri(k);
+            let n = (b - a).cross(c - a).normalize_or_zero();
+            let m = (a + b + c) / 3.0;
+            [m + n * eps, m - n * eps]
+                .iter()
+                .any(|&q| !(-0.5..=1.5).contains(&winding(q)))
+        })
+    };
+    // Solids glued into one edge-connected shell through non-manifold edges (a duplicated
+    // surface, two boxes sharing an edge) are not separated above: probe them on their own.
+    let mut count = (0..shells.len())
+        .filter(|&s| joined[s] && probes_bad(s))
+        .count();
+    for i in 0..shells.len() {
+        for j in (i + 1)..shells.len() {
+            let (lo, hi) = (boxes[i].0.max(boxes[j].0), boxes[i].1.min(boxes[j].1));
+            let ext = hi - lo;
+            if ext.x <= tol || ext.y <= tol || ext.z <= tol {
+                continue;
+            }
+            if probes_bad(i)
+                || probes_bad(j)
+                || shells_cross(&shells[i], &shells[j], &tri, (lo, hi), tol)
+            {
+                count += 1;
+            }
+        }
+    }
+    count
+}
+
+/// Signed solid angle of triangle `t` seen from `p` (Van Oosterom & Strackee).
+fn solid_angle(p: V3, t: [V3; 3]) -> f64 {
+    let (a, b, c) = (t[0] - p, t[1] - p, t[2] - p);
+    let (la, lb, lc) = (a.length(), b.length(), c.length());
+    let num = a.dot(b.cross(c));
+    let den = la * lb * lc + a.dot(b) * lc + b.dot(c) * la + c.dot(a) * lb;
+    2.0 * num.atan2(den)
+}
+
+/// Does any edge of one shell properly cross a triangle of the other inside `region`?
+fn shells_cross(
+    s1: &[usize],
+    s2: &[usize],
+    tri: &dyn Fn(usize) -> [V3; 3],
+    region: (V3, V3),
+    tol: f64,
+) -> bool {
+    let inside = |lo: V3, hi: V3| {
+        lo.x <= region.1.x + tol
+            && hi.x >= region.0.x - tol
+            && lo.y <= region.1.y + tol
+            && hi.y >= region.0.y - tol
+            && lo.z <= region.1.z + tol
+            && hi.z >= region.0.z - tol
+    };
+    let near = |s: &[usize]| -> Vec<[V3; 3]> {
+        s.iter()
+            .map(|&k| tri(k))
+            .filter(|t| inside(t[0].min(t[1]).min(t[2]), t[0].max(t[1]).max(t[2])))
+            .collect()
+    };
+    let (t1, t2) = (near(s1), near(s2));
+    if t1.len().saturating_mul(t2.len()).saturating_mul(3) > CROSS_BUDGET {
+        return false;
+    }
+    let crosses = |edges_of: &[[V3; 3]], tris: &[[V3; 3]]| {
+        edges_of.iter().any(|e| {
+            (0..3).any(|k| {
+                let (p, q) = (e[k], e[(k + 1) % 3]);
+                tris.iter().any(|t| segment_crosses(p, q, t, tol))
+            })
+        })
+    };
+    crosses(&t1, &t2) || crosses(&t2, &t1)
+}
+
+/// Segment `pq` passes strictly through the interior of triangle `t` (endpoints strictly on
+/// opposite sides of its plane, crossing point strictly inside): touching or coplanar
+/// contact is not a crossing.
+fn segment_crosses(p: V3, q: V3, t: &[V3; 3], tol: f64) -> bool {
+    let n = (t[1] - t[0]).cross(t[2] - t[0]);
+    let nl = n.length();
+    if nl == 0.0 {
+        return false;
+    }
+    let n = n / nl;
+    let (dp, dq) = ((p - t[0]).dot(n), (q - t[0]).dot(n));
+    if !((dp > tol && dq < -tol) || (dp < -tol && dq > tol)) {
+        return false;
+    }
+    let x = p + (q - p) * (dp / (dp - dq));
+    (0..3).all(|k| {
+        let (a, b) = (t[k], t[(k + 1) % 3]);
+        let e = b - a;
+        e.cross(x - a).dot(n) > tol * e.length()
+    })
 }
 
 /// Polyhedral integrals (Eberly's form of Mirtich's algorithm) over the triangles, for unit
@@ -330,7 +578,7 @@ fn props(i: &Integrals, density: f64, how: Provenance) -> MassProps {
 pub fn mass_properties(mesh: &TriMeshData, density: f64) -> MassReport {
     let check = check_mesh(mesh);
     let mut notes = Vec::new();
-    if check.watertight {
+    if check.watertight && check.overlapping_shells == 0 {
         if let Some(i) = integrals(&mesh.verts, &mesh.tris) {
             let i = if check.inward {
                 notes.push("MESH_INWARD_WINDING".to_string());
@@ -351,7 +599,15 @@ pub fn mass_properties(mesh: &TriMeshData, density: f64) -> MassReport {
             };
         }
     }
-    let cause = check.cause().unwrap_or("ZERO_VOLUME");
+    let cause = if check.watertight {
+        notes.push(format!(
+            "MESH_SELF_OVERLAP {} overlaps among {} shells",
+            check.overlapping_shells, check.shells
+        ));
+        "SELF_OVERLAP"
+    } else {
+        check.cause().unwrap_or("ZERO_VOLUME")
+    };
     let (i, suffix) = if let Some((i, _, _)) = hull_integrals(&mesh.verts) {
         (i, "HULL")
     } else {

@@ -85,7 +85,14 @@ pub struct EnsembleOptions {
     /// Worker threads; 0 = available parallelism. Does not affect results.
     pub threads: usize,
     pub perturb: Perturbation,
-    /// Per-rollout settle options (default: `fast` profile, 5 s cap).
+    /// Per-rollout settle options (default: `stiff-stack` profile, 5 s cap).
+    ///
+    /// Not `fast`: with no perturbation at all, `fast` (30 Hz contacts, 4 substeps at 1/60)
+    /// makes clear-cut stable offset stacks slide or topple (static margins ≥ 16 mm, MuJoCo
+    /// moves < 0.5 mm). Measured on the referee's 200 T3 placements with the dynamic oracle:
+    /// `fast` precision 0.936 / recall 0.990, `fast` with 60/120 Hz contacts 0.945 / 0.990,
+    /// 6 substeps 0.972 / 0.990, `stiff-stack` 0.981 / 0.990, `accurate` 0.971 / 0.981;
+    /// median oracle latency 39 / 23 / 48 / 68 / 140 ms.
     pub settle: SettleOptions,
 }
 
@@ -97,7 +104,7 @@ impl Default for EnsembleOptions {
             threads: 0,
             perturb: Perturbation::default(),
             settle: SettleOptions {
-                profile: SimProfile::fast(),
+                profile: SimProfile::stiff_stack(),
                 max_time: 5.0,
                 ..SettleOptions::default()
             },

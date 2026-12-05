@@ -21,7 +21,7 @@
     "tag": "simulated"
    },
    "profile": "rapier3d-f64@0.36.1/accurate(dt=1/240,h=1/960)",
-   "wall_ms": 0.602097
+   "wall_ms": 0.589397
   },
   "free_fall_moon": {
    "measured_err_m": 0.0008437499998614761,
@@ -37,7 +37,7 @@
     "tag": "simulated"
    },
    "profile": "rapier3d-f64@0.36.1/accurate(dt=1/240,h=1/960)",
-   "wall_ms": 0.407814
+   "wall_ms": 0.428861
   },
   "projectile_earth_45": {
    "analytic": {
@@ -64,7 +64,7 @@
     "tag": "simulated"
    },
    "profile": "rapier3d-f64@0.36.1/accurate(dt=1/240,h=1/960)",
-   "wall_ms": 0.935442
+   "wall_ms": 0.941572
   },
   "projectile_earth_30": {
    "analytic": {
@@ -91,7 +91,7 @@
     "tag": "simulated"
    },
    "profile": "rapier3d-f64@0.36.1/accurate(dt=1/240,h=1/960)",
-   "wall_ms": 0.943325
+   "wall_ms": 4.998121
   },
   "projectile_moon_45": {
    "analytic": {
@@ -118,7 +118,7 @@
     "tag": "simulated"
    },
    "profile": "rapier3d-f64@0.36.1/accurate(dt=1/240,h=1/960)",
-   "wall_ms": 4.068473
+   "wall_ms": 4.3
   },
   "incline_slide_k0.5": {
    "theta_deg": 29.999999999999996,
@@ -138,7 +138,7 @@
     "tag": "simulated"
    },
    "profile": "rapier3d-f64@0.36.1/accurate(dt=1/240,h=1/960)",
-   "wall_ms": 2.5050369999999997
+   "wall_ms": 6.67562
   },
   "incline_slide_k0.9": {
    "theta_deg": 29.999999999999996,
@@ -158,7 +158,7 @@
     "tag": "simulated"
    },
    "profile": "rapier3d-f64@0.36.1/accurate(dt=1/240,h=1/960)",
-   "wall_ms": 2.268978
+   "wall_ms": 2.5183720000000003
   },
   "incline_slide_moon_k0.5": {
    "theta_deg": 29.999999999999996,
@@ -178,7 +178,7 @@
     "tag": "simulated"
    },
    "profile": "rapier3d-f64@0.36.1/accurate(dt=1/240,h=1/960)",
-   "wall_ms": 4.536093
+   "wall_ms": 5.990555
   },
   "incline_threshold_k0.95": {
    "theta_deg": 29.999999999999996,
@@ -199,7 +199,7 @@
     "tag": "simulated"
    },
    "profile": "rapier3d-f64@0.36.1/accurate(dt=1/240,h=1/960)",
-   "wall_ms": 2.958226
+   "wall_ms": 7.145505
   },
   "incline_threshold_k0.98": {
    "theta_deg": 29.999999999999996,
@@ -220,7 +220,7 @@
     "tag": "simulated"
    },
    "profile": "rapier3d-f64@0.36.1/accurate(dt=1/240,h=1/960)",
-   "wall_ms": 2.893156
+   "wall_ms": 3.044731
   },
   "incline_threshold_k1.02": {
    "theta_deg": 29.999999999999996,
@@ -242,7 +242,7 @@
     "tag": "simulated"
    },
    "profile": "rapier3d-f64@0.36.1/accurate(dt=1/240,h=1/960)",
-   "wall_ms": 4.794487
+   "wall_ms": 2.948133
   },
   "incline_threshold_k1.05": {
    "theta_deg": 29.999999999999996,
@@ -264,7 +264,7 @@
     "tag": "simulated"
    },
    "profile": "rapier3d-f64@0.36.1/accurate(dt=1/240,h=1/960)",
-   "wall_ms": 2.9643740000000003
+   "wall_ms": 7.136117
   },
   "rolling_sphere_earth": {
    "theta_deg": 19.999999999999996,
@@ -281,7 +281,7 @@
     "tag": "simulated"
    },
    "profile": "rapier3d-f64@0.36.1/accurate(dt=1/240,h=1/960)",
-   "wall_ms": 1.505377
+   "wall_ms": 1.596218
   },
   "rolling_sphere_moon": {
    "theta_deg": 19.999999999999996,
@@ -298,7 +298,7 @@
     "tag": "simulated"
    },
    "profile": "rapier3d-f64@0.36.1/accurate(dt=1/240,h=1/960)",
-   "wall_ms": 2.952559
+   "wall_ms": 3.067476
   },
   "restitution_e0.5": {
    "e_pair": 0.5,
@@ -320,7 +320,7 @@
     "tag": "simulated"
    },
    "profile": "rapier3d-f64@0.36.1/accurate(dt=1/240,h=1/960)",
-   "wall_ms": 2.4115130000000002
+   "wall_ms": 2.449207
   },
   "restitution_e0.8": {
    "e_pair": 0.8,
@@ -342,7 +342,7 @@
     "tag": "simulated"
    },
    "profile": "rapier3d-f64@0.36.1/accurate(dt=1/240,h=1/960)",
-   "wall_ms": 1.373634
+   "wall_ms": 1.3964940000000001
   },
   "tipping_tilt_plane": {
    "analytic_deg": 26.56505117707799,
@@ -359,7 +359,7 @@
     "tag": "simulated"
    },
    "profile": "rapier3d-f64@0.36.1/accurate(dt=1/240,h=1/960)",
-   "wall_ms": 59.244637000000004
+   "wall_ms": 71.63501699999999
   },
   "edge_balance_-2deg": {
    "release_deg": 24.565051177077986,
@@ -376,7 +376,7 @@
     "tag": "simulated"
    },
    "profile": "rapier3d-f64@0.36.1/accurate(dt=1/240,h=1/960)",
-   "wall_ms": 4.255356
+   "wall_ms": 9.386360999999999
   },
   "edge_balance_-1deg": {
    "release_deg": 25.565051177077986,
@@ -393,7 +393,7 @@
     "tag": "simulated"
    },
    "profile": "rapier3d-f64@0.36.1/accurate(dt=1/240,h=1/960)",
-   "wall_ms": 4.090245
+   "wall_ms": 5.2627749999999995
   },
   "edge_balance_+1deg": {
    "release_deg": 27.56505117707799,
@@ -410,7 +410,7 @@
     "tag": "simulated"
    },
    "profile": "rapier3d-f64@0.36.1/accurate(dt=1/240,h=1/960)",
-   "wall_ms": 4.0591159999999995
+   "wall_ms": 4.35841
   },
   "edge_balance_+2deg": {
    "release_deg": 28.56505117707799,
@@ -427,11 +427,11 @@
     "tag": "simulated"
    },
    "profile": "rapier3d-f64@0.36.1/accurate(dt=1/240,h=1/960)",
-   "wall_ms": 4.05674
+   "wall_ms": 4.378911
   },
   "stack10": {
-   "drift_m": 0.001045285780540833,
-   "sag_m": 0.006315487451558965,
+   "drift_m": 0.00015051369973152344,
+   "sag_m": 0.00638255507799812,
    "gate": "drift <= 5 mm and sag <= 7 mm at 10 s",
    "pass": true,
    "evidence": "evidence/t1/stack10.png",
@@ -441,7 +441,7 @@
     "tag": "simulated"
    },
    "profile": "rapier3d-f64@0.36.1/accurate(dt=1/240,h=1/960)",
-   "wall_ms": 4.109248
+   "wall_ms": 8.37012
   },
   "energy_torque_free": {
    "max_rel_energy_drift": 7.112176945092367e-05,
@@ -456,7 +456,7 @@
     "tag": "simulated"
    },
    "profile": "rapier3d-f64@0.36.1/accurate(dt=1/240,h=1/960)",
-   "wall_ms": 4.228816
+   "wall_ms": 4.458424
   },
   "collision_e1": {
    "e_pair": 1.0,
@@ -482,7 +482,7 @@
     "tag": "simulated"
    },
    "profile": "rapier3d-f64@0.36.1/accurate(dt=1/240,h=1/960)",
-   "wall_ms": 0.5800500000000001
+   "wall_ms": 0.5957290000000001
   },
   "collision_e0": {
    "e_pair": 0.0,
@@ -508,7 +508,7 @@
     "tag": "simulated"
    },
    "profile": "rapier3d-f64@0.36.1/accurate(dt=1/240,h=1/960)",
-   "wall_ms": 0.795784
+   "wall_ms": 0.868957
   },
   "pendulum_period": {
    "pass": null,

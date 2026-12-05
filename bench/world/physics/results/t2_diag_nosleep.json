@@ -3,7 +3,7 @@
   "scenes": 60,
   "scene_agreement": 0.9166666666666666,
   "scenes_agreeing": 55,
-  "body_agreement": 0.9656652360515021,
+  "body_agreement": 0.9699570815450643,
   "bodies": 233,
   "gate": ">= 95 % scene-level outcome agreement with MuJoCo",
   "pass": false,
@@ -11,7 +11,7 @@
   "clear_cut_scenes": 45,
   "clear_cut_agreement": 1.0,
   "suspect_disagreements": [],
-  "all_runs_scene_agreement": 0.9047619047619048,
+  "all_runs_scene_agreement": 0.9,
   "families": {
    "ramp": {
     "scenes": 12,
@@ -79,9 +79,9 @@
     "marginal": 3,
     "clear_cut_disagreements": 0,
     "class_counts_engine": {
-     "fell": 4,
-     "rests": 16,
-     "slid": 27
+     "slid": 30,
+     "rests": 15,
+     "fell": 2
     },
     "class_counts_mujoco": {
      "slid": 28,
@@ -126,7 +126,7 @@
     }
    },
    "variant_scene_agreement": 0.2857142857142857,
-   "engine_wall_ms": 29.179236,
+   "engine_wall_ms": 54.096894,
    "engine_provenance": {
     "dt": 0.004166666666666667,
     "seed": 0,
@@ -221,7 +221,7 @@
     }
    },
    "variant_scene_agreement": 0.7142857142857143,
-   "engine_wall_ms": 24.126060000000003,
+   "engine_wall_ms": 27.168213,
    "engine_provenance": {
     "dt": 0.004166666666666667,
     "seed": 10,
@@ -372,7 +372,7 @@
     }
    },
    "variant_scene_agreement": 0.2857142857142857,
-   "engine_wall_ms": 26.602982,
+   "engine_wall_ms": 49.509195,
    "engine_provenance": {
     "dt": 0.004166666666666667,
     "seed": 11,
@@ -425,7 +425,7 @@
    "bodies": 6,
    "agree": false,
    "engine": {
-    "item0": "fell",
+    "item0": "slid",
     "item1": "rests",
     "item2": "slid",
     "item3": "slid",
@@ -442,23 +442,23 @@
    },
    "marginal": true,
    "marginal_bodies": {
-    "item0": {
-     "engine": {
-      "fell": 5,
-      "slid": 2
-     },
-     "mujoco": {
-      "slid": 7
-     }
-    },
     "item3": {
      "engine": {
-      "slid": 5,
-      "fell": 1,
-      "rests": 1
+      "slid": 4,
+      "rests": 1,
+      "fell": 2
      },
      "mujoco": {
       "rests": 7
+     }
+    },
+    "item4": {
+     "engine": {
+      "slid": 6,
+      "fell": 1
+     },
+     "mujoco": {
+      "slid": 7
      }
     },
     "item5": {
@@ -472,7 +472,7 @@
     }
    },
    "variant_scene_agreement": 0.14285714285714285,
-   "engine_wall_ms": 46.62794,
+   "engine_wall_ms": 155.176293,
    "engine_provenance": {
     "dt": 0.004166666666666667,
     "seed": 0,
@@ -480,53 +480,17 @@
    },
    "mujoco_nan": false,
    "disagreeing_bodies": {
-    "item0": {
-     "engine": "fell",
-     "mujoco": "slid",
-     "engine_numbers": {
-      "horiz_disp_m": 1.9315969064163792,
-      "drop_m": 0.7570629206749434,
-      "up_axis_tilt_deg": 31.80464813996823,
-      "lowest_point_m": -2.4887805342668767e-05,
-      "final_p": [
-       -1.1102,
-       -2.0388,
-       0.0316
-      ]
-     },
-     "mujoco_numbers": {
-      "horiz_disp_m": 0.0,
-      "drop_m": 0.25740512322981657,
-      "up_axis_tilt_deg": 44.840733612203515,
-      "lowest_point_m": 0.4996329096397842,
-      "final_p": [
-       -0.3192,
-       -0.2766,
-       0.5313
-      ]
-     },
-     "marginal": true,
-     "variant_classes": {
-      "engine": {
-       "fell": 5,
-       "slid": 2
-      },
-      "mujoco": {
-       "slid": 7
-      }
-     }
-    },
     "item3": {
      "engine": "slid",
      "mujoco": "rests",
      "engine_numbers": {
-      "horiz_disp_m": 0.17612424456856193,
-      "drop_m": 0.9429702002572831,
-      "up_axis_tilt_deg": 90.00001742436649,
-      "lowest_point_m": 0.4999804131082108,
+      "horiz_disp_m": 0.19728836361275967,
+      "drop_m": 0.94297054721702,
+      "up_axis_tilt_deg": 90.00044901334881,
+      "lowest_point_m": 0.499979824350618,
       "final_p": [
-       0.327,
-       -0.0335,
+       0.3472,
+       -0.0186,
        0.5255
       ]
      },
@@ -544,9 +508,9 @@
      "marginal": true,
      "variant_classes": {
       "engine": {
-       "slid": 5,
-       "fell": 1,
-       "rests": 1
+       "slid": 4,
+       "rests": 1,
+       "fell": 2
       },
       "mujoco": {
        "rests": 7
@@ -557,76 +521,85 @@
    "verdict": "expected chaos (marginal)"
   },
   {
-   "id": "tray_05_nosleep",
+   "id": "tray_09_nosleep",
    "family": "tray",
    "bodies": 4,
    "agree": false,
    "engine": {
     "item0": "slid",
-    "item1": "rests",
-    "item2": "fell",
+    "item1": "slid",
+    "item2": "rests",
     "item3": "slid"
    },
    "mujoco": {
     "item0": "slid",
-    "item1": "rests",
-    "item2": "slid",
-    "item3": "slid"
+    "item1": "slid",
+    "item2": "rests",
+    "item3": "rests"
    },
    "marginal": true,
    "marginal_bodies": {
-    "item2": {
+    "item0": {
      "engine": {
-      "fell": 1,
-      "slid": 6
+      "slid": 4,
+      "fell": 3
      },
      "mujoco": {
       "slid": 7
      }
+    },
+    "item3": {
+     "engine": {
+      "slid": 3,
+      "rests": 4
+     },
+     "mujoco": {
+      "rests": 7
+     }
     }
    },
-   "variant_scene_agreement": 0.8571428571428571,
-   "engine_wall_ms": 39.15179,
+   "variant_scene_agreement": 0.42857142857142855,
+   "engine_wall_ms": 60.272003999999995,
    "engine_provenance": {
     "dt": 0.004166666666666667,
-    "seed": 5,
+    "seed": 9,
     "tag": "simulated"
    },
    "mujoco_nan": false,
    "disagreeing_bodies": {
-    "item2": {
-     "engine": "fell",
-     "mujoco": "slid",
+    "item3": {
+     "engine": "slid",
+     "mujoco": "rests",
      "engine_numbers": {
-      "horiz_disp_m": 1.0257456748098719,
-      "drop_m": 1.1707492602755114,
-      "up_axis_tilt_deg": 88.51552717362307,
-      "lowest_point_m": -1.6659169085435355e-05,
+      "horiz_disp_m": 0.39793075696554725,
+      "drop_m": 0.9627361123832194,
+      "up_axis_tilt_deg": 89.99999999999994,
+      "lowest_point_m": 0.49997785056217786,
       "final_p": [
-       -1.3741,
-       -0.2966,
-       0.0357
+       0.4796,
+       -0.0464,
+       0.5388
       ]
      },
      "mujoco_numbers": {
-      "horiz_disp_m": 0.18824518121307374,
-      "drop_m": 0.6709397720547898,
-      "up_axis_tilt_deg": 123.72118999054959,
-      "lowest_point_m": 0.4997928290516361,
+      "horiz_disp_m": 0.15612004589827724,
+      "drop_m": 0.9428519245702942,
+      "up_axis_tilt_deg": 89.99652652699206,
+      "lowest_point_m": 0.5198526997337951,
       "final_p": [
-       -0.4312,
-       -0.2008,
-       0.5355
+       0.1969,
+       -0.0839,
+       0.5587
       ]
      },
      "marginal": true,
      "variant_classes": {
       "engine": {
-       "fell": 1,
-       "slid": 6
+       "slid": 3,
+       "rests": 4
       },
       "mujoco": {
-       "slid": 7
+       "rests": 7
       }
      }
     }
@@ -653,7 +626,7 @@
    "marginal": false,
    "marginal_bodies": {},
    "variant_scene_agreement": 1.0,
-   "engine_wall_ms": 15.081365,
+   "engine_wall_ms": 24.15065,
    "engine_provenance": {
     "dt": 0.004166666666666667,
     "seed": 0,
@@ -677,7 +650,7 @@
    "marginal": false,
    "marginal_bodies": {},
    "variant_scene_agreement": 1.0,
-   "engine_wall_ms": 17.489193,
+   "engine_wall_ms": 24.297711,
    "engine_provenance": {
     "dt": 0.004166666666666667,
     "seed": 1,
@@ -713,7 +686,7 @@
     }
    },
    "variant_scene_agreement": 0.8571428571428571,
-   "engine_wall_ms": 15.815218999999999,
+   "engine_wall_ms": 20.819586,
    "engine_provenance": {
     "dt": 0.004166666666666667,
     "seed": 2,
@@ -739,7 +712,7 @@
    "marginal": false,
    "marginal_bodies": {},
    "variant_scene_agreement": 1.0,
-   "engine_wall_ms": 26.41404,
+   "engine_wall_ms": 48.442704000000006,
    "engine_provenance": {
     "dt": 0.004166666666666667,
     "seed": 3,
@@ -763,7 +736,7 @@
    "marginal": false,
    "marginal_bodies": {},
    "variant_scene_agreement": 1.0,
-   "engine_wall_ms": 19.217619,
+   "engine_wall_ms": 28.354927,
    "engine_provenance": {
     "dt": 0.004166666666666667,
     "seed": 4,
@@ -787,7 +760,7 @@
    "marginal": false,
    "marginal_bodies": {},
    "variant_scene_agreement": 1.0,
-   "engine_wall_ms": 28.080136,
+   "engine_wall_ms": 34.796492,
    "engine_provenance": {
     "dt": 0.004166666666666667,
     "seed": 5,
@@ -809,7 +782,7 @@
    "marginal": false,
    "marginal_bodies": {},
    "variant_scene_agreement": 1.0,
-   "engine_wall_ms": 11.439716,
+   "engine_wall_ms": 17.133264,
    "engine_provenance": {
     "dt": 0.004166666666666667,
     "seed": 6,
@@ -833,7 +806,7 @@
    "marginal": false,
    "marginal_bodies": {},
    "variant_scene_agreement": 1.0,
-   "engine_wall_ms": 9.300965,
+   "engine_wall_ms": 14.288974,
    "engine_provenance": {
     "dt": 0.004166666666666667,
     "seed": 7,
@@ -869,7 +842,7 @@
     }
    },
    "variant_scene_agreement": 0.8571428571428571,
-   "engine_wall_ms": 33.720126,
+   "engine_wall_ms": 45.557269999999995,
    "engine_provenance": {
     "dt": 0.004166666666666667,
     "seed": 8,
@@ -891,7 +864,7 @@
    "marginal": false,
    "marginal_bodies": {},
    "variant_scene_agreement": 1.0,
-   "engine_wall_ms": 8.337940999999999,
+   "engine_wall_ms": 12.36808,
    "engine_provenance": {
     "dt": 0.004166666666666667,
     "seed": 9,
@@ -915,7 +888,7 @@
    "marginal": false,
    "marginal_bodies": {},
    "variant_scene_agreement": 1.0,
-   "engine_wall_ms": 20.718395,
+   "engine_wall_ms": 15.100486,
    "engine_provenance": {
     "dt": 0.004166666666666667,
     "seed": 10,
@@ -947,7 +920,7 @@
     }
    },
    "variant_scene_agreement": 0.8571428571428571,
-   "engine_wall_ms": 10.969649,
+   "engine_wall_ms": 11.335787999999999,
    "engine_provenance": {
     "dt": 0.004166666666666667,
     "seed": 11,
@@ -989,7 +962,7 @@
     }
    },
    "variant_scene_agreement": 0.2857142857142857,
-   "engine_wall_ms": 29.179236,
+   "engine_wall_ms": 54.096894,
    "engine_provenance": {
     "dt": 0.004166666666666667,
     "seed": 0,
@@ -1058,7 +1031,7 @@
    "marginal": false,
    "marginal_bodies": {},
    "variant_scene_agreement": 1.0,
-   "engine_wall_ms": 24.101371,
+   "engine_wall_ms": 29.976238,
    "engine_provenance": {
     "dt": 0.004166666666666667,
     "seed": 1,
@@ -1088,7 +1061,7 @@
    "marginal": false,
    "marginal_bodies": {},
    "variant_scene_agreement": 1.0,
-   "engine_wall_ms": 26.026889,
+   "engine_wall_ms": 34.969212999999996,
    "engine_provenance": {
     "dt": 0.004166666666666667,
     "seed": 2,
@@ -1133,7 +1106,7 @@
     }
    },
    "variant_scene_agreement": 0.2857142857142857,
-   "engine_wall_ms": 26.777907,
+   "engine_wall_ms": 36.330757999999996,
    "engine_provenance": {
     "dt": 0.004166666666666667,
     "seed": 3,
@@ -1161,7 +1134,7 @@
    "marginal": false,
    "marginal_bodies": {},
    "variant_scene_agreement": 1.0,
-   "engine_wall_ms": 27.093897,
+   "engine_wall_ms": 27.648125999999998,
    "engine_provenance": {
     "dt": 0.004166666666666667,
     "seed": 4,
@@ -1195,7 +1168,7 @@
    "marginal": false,
    "marginal_bodies": {},
    "variant_scene_agreement": 1.0,
-   "engine_wall_ms": 28.970302,
+   "engine_wall_ms": 38.106632000000005,
    "engine_provenance": {
     "dt": 0.004166666666666667,
     "seed": 5,
@@ -1231,7 +1204,7 @@
    "marginal": false,
    "marginal_bodies": {},
    "variant_scene_agreement": 1.0,
-   "engine_wall_ms": 30.733287,
+   "engine_wall_ms": 40.722715,
    "engine_provenance": {
     "dt": 0.004166666666666667,
     "seed": 6,
@@ -1267,7 +1240,7 @@
    "marginal": false,
    "marginal_bodies": {},
    "variant_scene_agreement": 1.0,
-   "engine_wall_ms": 37.537145,
+   "engine_wall_ms": 47.934329,
    "engine_provenance": {
     "dt": 0.004166666666666667,
     "seed": 7,
@@ -1301,7 +1274,7 @@
    "marginal": false,
    "marginal_bodies": {},
    "variant_scene_agreement": 1.0,
-   "engine_wall_ms": 32.328818000000005,
+   "engine_wall_ms": 43.941468,
    "engine_provenance": {
     "dt": 0.004166666666666667,
     "seed": 8,
@@ -1348,7 +1321,7 @@
     }
    },
    "variant_scene_agreement": 0.2857142857142857,
-   "engine_wall_ms": 32.621359000000005,
+   "engine_wall_ms": 41.946134,
    "engine_provenance": {
     "dt": 0.004166666666666667,
     "seed": 9,
@@ -1401,7 +1374,7 @@
     }
    },
    "variant_scene_agreement": 0.14285714285714285,
-   "engine_wall_ms": 29.384477,
+   "engine_wall_ms": 38.695261,
    "engine_provenance": {
     "dt": 0.004166666666666667,
     "seed": 10,
@@ -1437,7 +1410,7 @@
    "marginal": false,
    "marginal_bodies": {},
    "variant_scene_agreement": 1.0,
-   "engine_wall_ms": 35.268365,
+   "engine_wall_ms": 60.120739,
    "engine_provenance": {
     "dt": 0.004166666666666667,
     "seed": 11,
@@ -1463,7 +1436,7 @@
    "marginal": false,
    "marginal_bodies": {},
    "variant_scene_agreement": 1.0,
-   "engine_wall_ms": 25.365786,
+   "engine_wall_ms": 24.992323,
    "engine_provenance": {
     "dt": 0.004166666666666667,
     "seed": 0,
@@ -1493,7 +1466,7 @@
    "marginal": false,
    "marginal_bodies": {},
    "variant_scene_agreement": 1.0,
-   "engine_wall_ms": 28.881929,
+   "engine_wall_ms": 47.711099,
    "engine_provenance": {
     "dt": 0.004166666666666667,
     "seed": 1,
@@ -1523,7 +1496,7 @@
    "marginal": false,
    "marginal_bodies": {},
    "variant_scene_agreement": 1.0,
-   "engine_wall_ms": 27.980518999999997,
+   "engine_wall_ms": 44.8855,
    "engine_provenance": {
     "dt": 0.004166666666666667,
     "seed": 2,
@@ -1555,7 +1528,7 @@
    "marginal": false,
    "marginal_bodies": {},
    "variant_scene_agreement": 1.0,
-   "engine_wall_ms": 33.241606,
+   "engine_wall_ms": 45.895099,
    "engine_provenance": {
     "dt": 0.004166666666666667,
     "seed": 3,
@@ -1581,7 +1554,7 @@
    "marginal": false,
    "marginal_bodies": {},
    "variant_scene_agreement": 1.0,
-   "engine_wall_ms": 22.899352,
+   "engine_wall_ms": 28.302364999999998,
    "engine_provenance": {
     "dt": 0.004166666666666667,
     "seed": 4,
@@ -1613,7 +1586,7 @@
    "marginal": false,
    "marginal_bodies": {},
    "variant_scene_agreement": 1.0,
-   "engine_wall_ms": 26.640598,
+   "engine_wall_ms": 47.336335,
    "engine_provenance": {
     "dt": 0.004166666666666667,
     "seed": 5,
@@ -1643,7 +1616,7 @@
    "marginal": false,
    "marginal_bodies": {},
    "variant_scene_agreement": 1.0,
-   "engine_wall_ms": 25.40173,
+   "engine_wall_ms": 34.600841,
    "engine_provenance": {
     "dt": 0.004166666666666667,
     "seed": 6,
@@ -1706,7 +1679,7 @@
     }
    },
    "variant_scene_agreement": 1.0,
-   "engine_wall_ms": 28.650089,
+   "engine_wall_ms": 44.876191000000006,
    "engine_provenance": {
     "dt": 0.004166666666666667,
     "seed": 7,
@@ -1738,7 +1711,7 @@
    "marginal": false,
    "marginal_bodies": {},
    "variant_scene_agreement": 1.0,
-   "engine_wall_ms": 33.559173,
+   "engine_wall_ms": 67.35976000000001,
    "engine_provenance": {
     "dt": 0.004166666666666667,
     "seed": 8,
@@ -1766,7 +1739,7 @@
    "marginal": false,
    "marginal_bodies": {},
    "variant_scene_agreement": 1.0,
-   "engine_wall_ms": 26.16873,
+   "engine_wall_ms": 53.056471,
    "engine_provenance": {
     "dt": 0.004166666666666667,
     "seed": 9,
@@ -1822,7 +1795,7 @@
     }
    },
    "variant_scene_agreement": 0.7142857142857143,
-   "engine_wall_ms": 24.126060000000003,
+   "engine_wall_ms": 27.168213,
    "engine_provenance": {
     "dt": 0.004166666666666667,
     "seed": 10,
@@ -1973,7 +1946,7 @@
     }
    },
    "variant_scene_agreement": 0.2857142857142857,
-   "engine_wall_ms": 26.602982,
+   "engine_wall_ms": 49.509195,
    "engine_provenance": {
     "dt": 0.004166666666666667,
     "seed": 11,
@@ -2047,7 +2020,7 @@
     }
    },
    "variant_scene_agreement": 1.0,
-   "engine_wall_ms": 12.666489,
+   "engine_wall_ms": 16.794911,
    "engine_provenance": {
     "dt": 0.004166666666666667,
     "seed": 0,
@@ -2071,7 +2044,7 @@
    "marginal": false,
    "marginal_bodies": {},
    "variant_scene_agreement": 1.0,
-   "engine_wall_ms": 12.627922,
+   "engine_wall_ms": 19.812006,
    "engine_provenance": {
     "dt": 0.004166666666666667,
     "seed": 1,
@@ -2095,7 +2068,7 @@
    "marginal": false,
    "marginal_bodies": {},
    "variant_scene_agreement": 1.0,
-   "engine_wall_ms": 12.543930999999999,
+   "engine_wall_ms": 17.948556,
    "engine_provenance": {
     "dt": 0.004166666666666667,
     "seed": 2,
@@ -2119,7 +2092,7 @@
    "marginal": false,
    "marginal_bodies": {},
    "variant_scene_agreement": 1.0,
-   "engine_wall_ms": 12.55825,
+   "engine_wall_ms": 18.109405,
    "engine_provenance": {
     "dt": 0.004166666666666667,
     "seed": 3,
@@ -2143,7 +2116,7 @@
    "marginal": false,
    "marginal_bodies": {},
    "variant_scene_agreement": 1.0,
-   "engine_wall_ms": 12.620121999999999,
+   "engine_wall_ms": 21.672894000000003,
    "engine_provenance": {
     "dt": 0.004166666666666667,
     "seed": 4,
@@ -2167,7 +2140,7 @@
    "marginal": false,
    "marginal_bodies": {},
    "variant_scene_agreement": 1.0,
-   "engine_wall_ms": 12.682678,
+   "engine_wall_ms": 26.61072,
    "engine_provenance": {
     "dt": 0.004166666666666667,
     "seed": 5,
@@ -2202,7 +2175,7 @@
     }
    },
    "variant_scene_agreement": 1.0,
-   "engine_wall_ms": 12.367372999999999,
+   "engine_wall_ms": 18.428219,
    "engine_provenance": {
     "dt": 0.004166666666666667,
     "seed": 6,
@@ -2226,7 +2199,7 @@
    "marginal": false,
    "marginal_bodies": {},
    "variant_scene_agreement": 1.0,
-   "engine_wall_ms": 12.61838,
+   "engine_wall_ms": 14.45604,
    "engine_provenance": {
     "dt": 0.004166666666666667,
     "seed": 7,
@@ -2250,7 +2223,7 @@
    "marginal": false,
    "marginal_bodies": {},
    "variant_scene_agreement": 1.0,
-   "engine_wall_ms": 12.469503,
+   "engine_wall_ms": 17.472676,
    "engine_provenance": {
     "dt": 0.004166666666666667,
     "seed": 8,
@@ -2274,7 +2247,7 @@
    "marginal": false,
    "marginal_bodies": {},
    "variant_scene_agreement": 1.0,
-   "engine_wall_ms": 12.600342000000001,
+   "engine_wall_ms": 17.40553,
    "engine_provenance": {
     "dt": 0.004166666666666667,
     "seed": 9,
@@ -2298,7 +2271,7 @@
    "marginal": false,
    "marginal_bodies": {},
    "variant_scene_agreement": 1.0,
-   "engine_wall_ms": 12.704521999999999,
+   "engine_wall_ms": 18.5115,
    "engine_provenance": {
     "dt": 0.004166666666666667,
     "seed": 10,
@@ -2322,7 +2295,7 @@
    "marginal": false,
    "marginal_bodies": {},
    "variant_scene_agreement": 1.0,
-   "engine_wall_ms": 12.476075,
+   "engine_wall_ms": 13.338166000000001,
    "engine_provenance": {
     "dt": 0.004166666666666667,
     "seed": 11,
@@ -2336,7 +2309,7 @@
    "bodies": 6,
    "agree": false,
    "engine": {
-    "item0": "fell",
+    "item0": "slid",
     "item1": "rests",
     "item2": "slid",
     "item3": "slid",
@@ -2353,23 +2326,23 @@
    },
    "marginal": true,
    "marginal_bodies": {
-    "item0": {
-     "engine": {
-      "fell": 5,
-      "slid": 2
-     },
-     "mujoco": {
-      "slid": 7
-     }
-    },
     "item3": {
      "engine": {
-      "slid": 5,
-      "fell": 1,
-      "rests": 1
+      "slid": 4,
+      "rests": 1,
+      "fell": 2
      },
      "mujoco": {
       "rests": 7
+     }
+    },
+    "item4": {
+     "engine": {
+      "slid": 6,
+      "fell": 1
+     },
+     "mujoco": {
+      "slid": 7
      }
     },
     "item5": {
@@ -2383,7 +2356,7 @@
     }
    },
    "variant_scene_agreement": 0.14285714285714285,
-   "engine_wall_ms": 46.62794,
+   "engine_wall_ms": 155.176293,
    "engine_provenance": {
     "dt": 0.004166666666666667,
     "seed": 0,
@@ -2391,53 +2364,17 @@
    },
    "mujoco_nan": false,
    "disagreeing_bodies": {
-    "item0": {
-     "engine": "fell",
-     "mujoco": "slid",
-     "engine_numbers": {
-      "horiz_disp_m": 1.9315969064163792,
-      "drop_m": 0.7570629206749434,
-      "up_axis_tilt_deg": 31.80464813996823,
-      "lowest_point_m": -2.4887805342668767e-05,
-      "final_p": [
-       -1.1102,
-       -2.0388,
-       0.0316
-      ]
-     },
-     "mujoco_numbers": {
-      "horiz_disp_m": 0.0,
-      "drop_m": 0.25740512322981657,
-      "up_axis_tilt_deg": 44.840733612203515,
-      "lowest_point_m": 0.4996329096397842,
-      "final_p": [
-       -0.3192,
-       -0.2766,
-       0.5313
-      ]
-     },
-     "marginal": true,
-     "variant_classes": {
-      "engine": {
-       "fell": 5,
-       "slid": 2
-      },
-      "mujoco": {
-       "slid": 7
-      }
-     }
-    },
     "item3": {
      "engine": "slid",
      "mujoco": "rests",
      "engine_numbers": {
-      "horiz_disp_m": 0.17612424456856193,
-      "drop_m": 0.9429702002572831,
-      "up_axis_tilt_deg": 90.00001742436649,
-      "lowest_point_m": 0.4999804131082108,
+      "horiz_disp_m": 0.19728836361275967,
+      "drop_m": 0.94297054721702,
+      "up_axis_tilt_deg": 90.00044901334881,
+      "lowest_point_m": 0.499979824350618,
       "final_p": [
-       0.327,
-       -0.0335,
+       0.3472,
+       -0.0186,
        0.5255
       ]
      },
@@ -2455,9 +2392,9 @@
      "marginal": true,
      "variant_classes": {
       "engine": {
-       "slid": 5,
-       "fell": 1,
-       "rests": 1
+       "slid": 4,
+       "rests": 1,
+       "fell": 2
       },
       "mujoco": {
        "rests": 7
@@ -2485,7 +2422,7 @@
    "marginal": false,
    "marginal_bodies": {},
    "variant_scene_agreement": 1.0,
-   "engine_wall_ms": 36.287975,
+   "engine_wall_ms": 32.814094000000004,
    "engine_provenance": {
     "dt": 0.004166666666666667,
     "seed": 1,
@@ -2517,7 +2454,7 @@
    "marginal": false,
    "marginal_bodies": {},
    "variant_scene_agreement": 1.0,
-   "engine_wall_ms": 44.255173,
+   "engine_wall_ms": 128.921956,
    "engine_provenance": {
     "dt": 0.004166666666666667,
     "seed": 2,
@@ -2547,7 +2484,7 @@
    "marginal": false,
    "marginal_bodies": {},
    "variant_scene_agreement": 1.0,
-   "engine_wall_ms": 51.150276,
+   "engine_wall_ms": 49.786455000000004,
    "engine_provenance": {
     "dt": 0.004166666666666667,
     "seed": 3,
@@ -2573,7 +2510,7 @@
    "marginal": false,
    "marginal_bodies": {},
    "variant_scene_agreement": 1.0,
-   "engine_wall_ms": 29.801938,
+   "engine_wall_ms": 28.66122,
    "engine_provenance": {
     "dt": 0.004166666666666667,
     "seed": 4,
@@ -2585,11 +2522,11 @@
    "id": "tray_05_nosleep",
    "family": "tray",
    "bodies": 4,
-   "agree": false,
+   "agree": true,
    "engine": {
     "item0": "slid",
     "item1": "rests",
-    "item2": "fell",
+    "item2": "slid",
     "item3": "slid"
    },
    "mujoco": {
@@ -2602,8 +2539,8 @@
    "marginal_bodies": {
     "item2": {
      "engine": {
-      "fell": 1,
-      "slid": 6
+      "slid": 6,
+      "fell": 1
      },
      "mujoco": {
       "slid": 7
@@ -2611,52 +2548,13 @@
     }
    },
    "variant_scene_agreement": 0.8571428571428571,
-   "engine_wall_ms": 39.15179,
+   "engine_wall_ms": 49.027184,
    "engine_provenance": {
     "dt": 0.004166666666666667,
     "seed": 5,
     "tag": "simulated"
    },
-   "mujoco_nan": false,
-   "disagreeing_bodies": {
-    "item2": {
-     "engine": "fell",
-     "mujoco": "slid",
-     "engine_numbers": {
-      "horiz_disp_m": 1.0257456748098719,
-      "drop_m": 1.1707492602755114,
-      "up_axis_tilt_deg": 88.51552717362307,
-      "lowest_point_m": -1.6659169085435355e-05,
-      "final_p": [
-       -1.3741,
-       -0.2966,
-       0.0357
-      ]
-     },
-     "mujoco_numbers": {
-      "horiz_disp_m": 0.18824518121307374,
-      "drop_m": 0.6709397720547898,
-      "up_axis_tilt_deg": 123.72118999054959,
-      "lowest_point_m": 0.4997928290516361,
-      "final_p": [
-       -0.4312,
-       -0.2008,
-       0.5355
-      ]
-     },
-     "marginal": true,
-     "variant_classes": {
-      "engine": {
-       "fell": 1,
-       "slid": 6
-      },
-      "mujoco": {
-       "slid": 7
-      }
-     }
-    }
-   },
-   "verdict": "expected chaos (marginal)"
+   "mujoco_nan": false
   },
   {
    "id": "tray_06_nosleep",
@@ -2676,7 +2574,7 @@
    "marginal": false,
    "marginal_bodies": {},
    "variant_scene_agreement": 1.0,
-   "engine_wall_ms": 51.253612,
+   "engine_wall_ms": 62.12766,
    "engine_provenance": {
     "dt": 0.004166666666666667,
     "seed": 6,
@@ -2702,7 +2600,7 @@
    "marginal": false,
    "marginal_bodies": {},
    "variant_scene_agreement": 1.0,
-   "engine_wall_ms": 40.396637,
+   "engine_wall_ms": 141.72733100000002,
    "engine_provenance": {
     "dt": 0.004166666666666667,
     "seed": 7,
@@ -2728,7 +2626,7 @@
    "marginal": false,
    "marginal_bodies": {},
    "variant_scene_agreement": 1.0,
-   "engine_wall_ms": 30.694363999999997,
+   "engine_wall_ms": 44.872914,
    "engine_provenance": {
     "dt": 0.004166666666666667,
     "seed": 8,
@@ -2740,12 +2638,12 @@
    "id": "tray_09_nosleep",
    "family": "tray",
    "bodies": 4,
-   "agree": true,
+   "agree": false,
    "engine": {
     "item0": "slid",
     "item1": "slid",
     "item2": "rests",
-    "item3": "rests"
+    "item3": "slid"
    },
    "mujoco": {
     "item0": "slid",
@@ -2757,22 +2655,70 @@
    "marginal_bodies": {
     "item0": {
      "engine": {
-      "slid": 5,
-      "fell": 2
+      "slid": 4,
+      "fell": 3
      },
      "mujoco": {
       "slid": 7
      }
+    },
+    "item3": {
+     "engine": {
+      "slid": 3,
+      "rests": 4
+     },
+     "mujoco": {
+      "rests": 7
+     }
     }
    },
-   "variant_scene_agreement": 0.7142857142857143,
-   "engine_wall_ms": 66.453309,
+   "variant_scene_agreement": 0.42857142857142855,
+   "engine_wall_ms": 60.272003999999995,
    "engine_provenance": {
     "dt": 0.004166666666666667,
     "seed": 9,
     "tag": "simulated"
    },
-   "mujoco_nan": false
+   "mujoco_nan": false,
+   "disagreeing_bodies": {
+    "item3": {
+     "engine": "slid",
+     "mujoco": "rests",
+     "engine_numbers": {
+      "horiz_disp_m": 0.39793075696554725,
+      "drop_m": 0.9627361123832194,
+      "up_axis_tilt_deg": 89.99999999999994,
+      "lowest_point_m": 0.49997785056217786,
+      "final_p": [
+       0.4796,
+       -0.0464,
+       0.5388
+      ]
+     },
+     "mujoco_numbers": {
+      "horiz_disp_m": 0.15612004589827724,
+      "drop_m": 0.9428519245702942,
+      "up_axis_tilt_deg": 89.99652652699206,
+      "lowest_point_m": 0.5198526997337951,
+      "final_p": [
+       0.1969,
+       -0.0839,
+       0.5587
+      ]
+     },
+     "marginal": true,
+     "variant_classes": {
+      "engine": {
+       "slid": 3,
+       "rests": 4
+      },
+      "mujoco": {
+       "rests": 7
+      }
+     }
+    }
+   },
+   "verdict": "expected chaos (marginal)"
   },
   {
    "id": "tray_10_nosleep",
@@ -2792,7 +2738,7 @@
    "marginal": false,
    "marginal_bodies": {},
    "variant_scene_agreement": 1.0,
-   "engine_wall_ms": 30.68866,
+   "engine_wall_ms": 52.610361000000005,
    "engine_provenance": {
     "dt": 0.004166666666666667,
     "seed": 10,
@@ -2820,7 +2766,7 @@
    "marginal": false,
    "marginal_bodies": {},
    "variant_scene_agreement": 1.0,
-   "engine_wall_ms": 53.417115,
+   "engine_wall_ms": 75.387658,
    "engine_provenance": {
     "dt": 0.004166666666666667,
     "seed": 11,
