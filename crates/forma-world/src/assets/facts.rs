@@ -231,19 +231,35 @@ pub fn dims(g: &Geometry, source_dims: Option<[f64; 3]>) -> DimsRec {
     }
 }
 
-/// Density hints from the asset's own name and tags, checked before the category prior:
-/// (keyword, effective density kg/m³, basis).
-pub const DENSITY_HINTS: &[(&str, f64, &str)] = &[
-    ("cardboard", 40.0, "empty cardboard box (board 0.7 kg/m2)"),
-    ("styrofoam", 30.0, "expanded polystyrene"),
-    ("cushion", 40.0, "fibre/foam fill"),
-    ("pillow", 40.0, "fibre/foam fill"),
-    ("balloon", 5.0, "air-filled"),
+/// Material hints from the asset's own name and tags, checked before the category prior:
+/// (keyword, wall thickness m (0 = solid), density kg/m³, basis).
+pub const DENSITY_HINTS: &[(&str, f64, f64, &str)] = &[
+    ("cardboard", 0.003, 170.0, "corrugated board 3 mm, ~0.5 kg/m2"),
+    ("styrofoam", 0.0, 30.0, "expanded polystyrene"),
+    ("cushion", 0.0, 40.0, "fibre/foam fill"),
+    ("pillow", 0.0, 40.0, "fibre/foam fill"),
+    ("balloon", 0.0, 5.0, "air-filled"),
 ];
 
-/// Volume, mass (density hint or category prior) and principal inertia, plus the density
-/// used. Open shells without a liquid basin take the collision proxy's convex parts as the
-/// closed proxy (their volume, between the shell-only voxel volume and the hull).
+/// Total triangle area, m².
+pub fn surface_area(g: &Geometry) -> f64 {
+    g.tris
+        .iter()
+        .map(|t| {
+            let (a, b, c) = (
+                g.verts[t[0] as usize],
+                g.verts[t[1] as usize],
+                g.verts[t[2] as usize],
+            );
+            0.5 * (b - a).cross(c - a).length()
+        })
+        .sum()
+}
+
+/// Volume, mass and principal inertia, plus the scale from unit-density inertia to the
+/// asset's. Mass = ρ · min(V_solid, A/2 · t) (see [`super::priors`]). Open shells without
+/// a liquid basin take the collision proxy's convex parts as the closed proxy (between the
+/// shell-only voxel volume and the hull).
 pub fn mass_facts(
     g: &Geometry,
     category: &str,
@@ -296,22 +312,33 @@ pub fn mass_facts(
     };
     let hint = DENSITY_HINTS
         .iter()
-        .find(|(k, _, _)| words.iter().any(|w| w.contains(k)));
-    let (rho, basis, src) = match hint {
-        Some((k, d, b)) => (*d, *b, format!("DENSITY_HINT {k}")),
+        .find(|(k, _, _, _)| words.iter().any(|w| w.contains(k)));
+    let (wall, rho, basis, src) = match hint {
+        Some((k, t, d, b)) => (*t, *d, *b, format!("DENSITY_HINT {k}")),
         None => {
-            let (d, b) = prior(category).map_or((500.0, "no prior: generic 500 kg/m3"), |p| {
-                (p.density, p.density_basis)
+            let (t, d, b) = prior(category).map_or((0.0, 500.0, "no prior: generic 500 kg/m3"), |p| {
+                (p.wall, p.density, p.density_basis)
             });
-            (d, b, format!("DENSITY_PRIOR {category}"))
+            (t, d, b, format!("DENSITY_PRIOR {category}"))
         }
     };
-    let m = value * rho;
+    let area = surface_area(g);
+    let shell = 0.5 * area * wall;
+    let capped = wall > 0.0 && shell < value;
+    let v_mass = if capped { shell } else { value };
+    let m = v_mass * rho;
     let mass = Fact {
         value: r(m, 4),
-        err: r(err * rho, 4),
+        err: r(if capped { 0.0 } else { err * rho }, 4),
         how: format!("estimated:{src}"),
-        method: format!("volume x effective density {rho} kg/m3 ({basis}); true mass unknown"),
+        method: if capped {
+            format!(
+                "shell cap: area {area:.3} m2 / 2 x wall {wall} m x {rho} kg/m3 ({basis}); \
+                 true mass unknown"
+            )
+        } else {
+            format!("volume x {rho} kg/m3 ({basis}); true mass unknown")
+        },
     };
     let scale_i = if g.volume > 0.0 { m / g.volume } else { 0.0 };
     let (moments, _) = principal_axes(g.inertia_unit * scale_i);

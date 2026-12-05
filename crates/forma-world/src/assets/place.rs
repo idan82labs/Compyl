@@ -1,0 +1,984 @@
+//! Placement by relation: one statement puts an asset on a named support surface, against
+//! a wall, facing something, centred, in a row, inside a container or scattered — no
+//! coordinates. Resolution uses the measured facts; the result is settled by the physics
+//! engine and verified (no penetration over [`PEN_TOL`], supported, drift from the stated
+//! relation reported). Impossible requests are refused with the limiting number.
+//!
+//! Steps (deterministic in the seed):
+//! 1. **Orientation**: the asset's default pose when it is stable, else its most frequent
+//!    stable pose; yaw from `against` (back to the wall/target), `facing` (front −Y towards
+//!    the target) or the support's long side.
+//! 2. **Support**: `floor`, `<item>` (its `top`, else `seat`, else largest surface),
+//!    `<item>.<surface>`, or `inside <item>` (its container floor). Fit checks: footprint
+//!    inside the surface outline, height within the headroom.
+//! 3. **Position**: `against` → touching the wall plane plus `gap`, free intervals along the
+//!    wall; `centred` → surface centre; `near` → closest free spot; otherwise the free spot
+//!    nearest the surface centre. Candidates are 2 cm grid points; a candidate is free when
+//!    its rotated footprint hull does not overlap another item's at an overlapping height
+//!    and keeps out of door swing zones.
+//! 4. **Settle**: the new item (convex hull: it contains the mesh, so the mesh cannot sink
+//!    into the support) is dropped from 2 mm onto exact-triangle statics and simulated to
+//!    rest (`accurate` profile, ≤ 2 s).
+//! 5. **Verify**: penetration with every other item and the room (vertex depth into the
+//!    other solid, both ways), support (lowest point within [`SUPPORT_TOL`] of a support
+//!    and centre of mass over it), and drift (settled vs resolved pose).
+
+use crate::math::{Pose, Quat, V3};
+use crate::oracle::affordance::min_rect;
+use crate::oracle::poly2::{self, P2};
+use crate::rng::Rng;
+use crate::sim::engine::{Engine, SimProfile};
+
+use super::record::{v3, AssetRecord};
+use super::scene::{penetration, pose_arr, world_of, Item, Library, Room, Scene, WALL_T};
+use crate::{Result, WorldError};
+
+/// Largest allowed penetration after settling, metres.
+pub const PEN_TOL: f64 = 1e-3;
+/// Lowest point within this of the support counts as supported, metres.
+pub const SUPPORT_TOL: f64 = 2e-3;
+/// Largest drift from the resolved pose before a warning, metres.
+pub const DRIFT_TOL: f64 = 5e-3;
+/// Depth of the keep-clear zone in front of a door, metres.
+pub const DOOR_ZONE: f64 = 0.9;
+
+/// A relation as parsed from a statement.
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct Spec {
+    pub on: Option<String>,
+    pub inside: Option<String>,
+    pub against: Option<String>,
+    pub gap: f64,
+    pub facing: Option<String>,
+    pub near: Option<(String, f64)>,
+    pub centred: bool,
+    pub row: Option<(usize, f64)>,
+    pub pose: Option<String>,
+    pub seed: u64,
+}
+
+/// Outcome of one placement.
+#[derive(Clone, Debug)]
+pub struct Placed {
+    pub name: String,
+    pub asset: String,
+    pub pose: Pose,
+    pub drift: f64,
+    pub tilt_deg: f64,
+    pub penetration: f64,
+    pub support_gap: f64,
+    pub supported: bool,
+    pub relation_err: f64,
+    pub notes: Vec<String>,
+}
+
+/// A refusal with its limiting number.
+#[derive(Clone, Debug)]
+pub struct Refusal {
+    pub code: String,
+    pub message: String,
+    pub need: f64,
+    pub have: f64,
+}
+
+impl std::fmt::Display for Refusal {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        write!(f, "{} {}", self.code, self.message)
+    }
+}
+
+fn refuse(code: &str, message: String, need: f64, have: f64) -> Refusal {
+    Refusal {
+        code: code.into(),
+        message,
+        need,
+        have,
+    }
+}
+
+/// A support region in world coordinates.
+#[derive(Clone, Debug)]
+pub struct Support {
+    pub owner: String,
+    pub z: f64,
+    /// Convex outline, counter-clockwise.
+    pub poly: Vec<P2>,
+    pub headroom: Option<f64>,
+    /// Long-side yaw of the region, radians.
+    pub yaw: f64,
+}
+
+fn yaw_quat(yaw: f64) -> Quat {
+    Quat::from_rotation_z(yaw)
+}
+
+fn rect(c: P2, half: P2, yaw: f64) -> Vec<P2> {
+    let (s, co) = yaw.sin_cos();
+    let rot = |x: f64, y: f64| P2::new(c.x + co * x - s * y, c.y + s * x + co * y);
+    vec![
+        rot(-half.x, -half.y),
+        rot(half.x, -half.y),
+        rot(half.x, half.y),
+        rot(-half.x, half.y),
+    ]
+}
+
+/// Inner floor polygon of a room (or a large default floor).
+pub fn floor_support(room: Option<&Room>) -> Support {
+    let (hw, hd) = room.map_or((50.0, 50.0), |r| (r.w * 0.5, r.d * 0.5));
+    Support {
+        owner: "floor".into(),
+        z: 0.0,
+        poly: rect(P2::new(0.0, 0.0), P2::new(hw, hd), 0.0),
+        headroom: room.map(|r| r.h),
+        yaw: 0.0,
+    }
+}
+
+/// The world support of `target` (`floor`, `item`, `item.surface`, or a container with
+/// `inside`).
+pub fn support_of(
+    scene: &Scene,
+    lib: &mut Library,
+    target: &str,
+    inside: bool,
+) -> std::result::Result<Support, Refusal> {
+    if target == "floor" {
+        return Ok(floor_support(scene.room.as_ref()));
+    }
+    let (iname, sname) = match target.split_once('.') {
+        Some((a, b)) => (a, Some(b)),
+        None => (target, None),
+    };
+    let it = scene.item(iname).ok_or_else(|| {
+        let names: Vec<&str> = scene.items.iter().map(|i| i.name.as_str()).take(8).collect();
+        refuse(
+            "UNKNOWN_TARGET",
+            format!("no item '{iname}'; items: {}", names.join(" ")),
+            0.0,
+            0.0,
+        )
+    })?;
+    let rec = lib
+        .record(&it.asset)
+        .map_err(|e| refuse("NO_ASSET", e.to_string(), 0.0, 0.0))?
+        .clone();
+    let pose = it.pose();
+    if inside {
+        let c = rec.containers.first().ok_or_else(|| {
+            refuse(
+                "NOT_A_CONTAINER",
+                format!("{iname} ({}) holds nothing (no liquid-tight basin found)", rec.id),
+                0.0,
+                0.0,
+            )
+        })?;
+        let inner = rec.surface("inside");
+        let (z_local, poly_local, head) = match inner {
+            Some(s) => (
+                s.height,
+                s.outline.iter().map(|p| P2::new(p[0], p[1])).collect::<Vec<_>>(),
+                c.rim_height - s.height,
+            ),
+            None => (
+                c.floor_height,
+                rect(
+                    P2::new(c.center[0], c.center[1]),
+                    P2::new(c.opening[0] * 0.4, c.opening[1] * 0.4),
+                    0.0,
+                ),
+                c.rim_height - c.floor_height,
+            ),
+        };
+        return Ok(world_support(iname, &pose, z_local, &poly_local, Some(head + 1.0)));
+    }
+    let s = match sname {
+        Some(n) => rec.surface(n).ok_or_else(|| {
+            let names: Vec<&str> = rec.surfaces.iter().map(|s| s.name.as_str()).collect();
+            refuse(
+                "UNKNOWN_SURFACE",
+                format!("{iname} has no surface '{n}'; surfaces: {}", names.join(" ")),
+                0.0,
+                0.0,
+            )
+        })?,
+        None => rec
+            .surface("top")
+            .or_else(|| rec.surface("seat"))
+            .or_else(|| {
+                rec.surfaces
+                    .iter()
+                    .filter(|s| !s.name.starts_with("inside"))
+                    .max_by(|a, b| a.area.total_cmp(&b.area))
+            })
+            .ok_or_else(|| {
+                refuse(
+                    "NO_SURFACE",
+                    format!("{iname} ({}) has no support surface", rec.id),
+                    0.0,
+                    0.0,
+                )
+            })?,
+    };
+    let poly: Vec<P2> = s.outline.iter().map(|p| P2::new(p[0], p[1])).collect();
+    Ok(world_support(target, &pose, s.height, &poly, s.headroom))
+}
+
+fn world_support(
+    owner: &str,
+    pose: &Pose,
+    z_local: f64,
+    poly_local: &[P2],
+    headroom: Option<f64>,
+) -> Support {
+    let pts: Vec<P2> = poly_local
+        .iter()
+        .map(|p| {
+            let w = pose.transform_point(V3::new(p.x, p.y, z_local));
+            P2::new(w.x, w.y)
+        })
+        .collect();
+    let poly = poly2::convex_hull(&pts);
+    let (_, _, axis) = min_rect(&poly);
+    let z = pose.transform_point(V3::new(
+        poly_local.first().map_or(0.0, |p| p.x),
+        poly_local.first().map_or(0.0, |p| p.y),
+        z_local,
+    ));
+    Support {
+        owner: owner.to_string(),
+        z: z.z,
+        poly,
+        headroom,
+        yaw: libm::atan2(axis.y, axis.x),
+    }
+}
+
+/// Orientation of an asset at rest: (pose name, rotation).
+pub fn rest_rotation(rec: &AssetRecord, want: Option<&str>) -> (String, Quat) {
+    let pick = |name: &str| {
+        rec.rest.poses.iter().find(|p| p.name == name).map(|p| {
+            (
+                p.name.clone(),
+                Quat::from_xyzw(p.quat[0], p.quat[1], p.quat[2], p.quat[3]).normalize(),
+            )
+        })
+    };
+    if let Some(w) = want.and_then(pick) {
+        return w;
+    }
+    // The as-authored pose is kept when it is stable or only rocks onto a nearby resting
+    // pose (≤ 10°, uneven feet): settling then finds the true contact.
+    let rocks = rec
+        .rest
+        .poses
+        .first()
+        .is_some_and(|p| p.settle_tilt_deg <= 10.0);
+    if rec.rest.default_stable || rocks {
+        return ("default".into(), Quat::IDENTITY);
+    }
+    rec.rest
+        .poses
+        .iter()
+        .skip(1)
+        .max_by(|a, b| {
+            a.drop_share
+                .total_cmp(&b.drop_share)
+                .then(b.name.cmp(&a.name))
+        })
+        .map(|p| {
+            (
+                p.name.clone(),
+                Quat::from_xyzw(p.quat[0], p.quat[1], p.quat[2], p.quat[3]).normalize(),
+            )
+        })
+        .unwrap_or(("default".into(), Quat::IDENTITY))
+}
+
+/// Footprint of the (rotated) asset: hull in world xy relative to the origin, z range.
+fn footprint(verts: &[V3], q: Quat) -> (Vec<P2>, f64, f64) {
+    let pts: Vec<V3> = verts.iter().map(|v| q * *v).collect();
+    let z0 = pts.iter().map(|p| p.z).fold(f64::MAX, f64::min);
+    let z1 = pts.iter().map(|p| p.z).fold(f64::MIN, f64::max);
+    let hull = poly2::convex_hull(&pts.iter().map(|p| P2::new(p.x, p.y)).collect::<Vec<_>>());
+    (hull, z0, z1)
+}
+
+fn shift(poly: &[P2], d: P2) -> Vec<P2> {
+    poly.iter().map(|p| *p + d).collect()
+}
+
+fn inside_poly(inner: &[P2], outer: &[P2], margin: f64) -> f64 {
+    inner
+        .iter()
+        .map(|p| poly2::signed_distance(*p, outer).0)
+        .fold(f64::MAX, f64::min)
+        - margin
+}
+
+fn overlap(a: &[P2], b: &[P2]) -> bool {
+    poly2::area(&poly2::clip(a, b)).abs() > 1e-6
+}
+
+/// Occupied regions: (footprint polygon, z range, owner).
+fn occupancy(
+    scene: &Scene,
+    lib: &mut Library,
+    skip: &str,
+    owner: &str,
+) -> Result<Vec<(Vec<P2>, f64, f64, String)>> {
+    // The support's owner is left out: the item sits within its outline by construction
+    // (shelves inside a case, fruit inside a bowl); headroom and the final penetration
+    // check cover the rest of the owner.
+    let owner = owner.split('.').next().unwrap_or(owner);
+    let mut out = Vec::new();
+    for it in &scene.items {
+        if it.name == skip || it.name == owner {
+            continue;
+        }
+        let g = lib.geom(&it.asset)?;
+        let p = it.pose();
+        let (h, z0, z1) = footprint(&g.hull, p.rotation);
+        out.push((
+            shift(&h, P2::new(p.translation.x, p.translation.y)),
+            p.translation.z + z0,
+            p.translation.z + z1,
+            it.name.clone(),
+        ));
+    }
+    if let Some(r) = &scene.room {
+        for d in &r.doors {
+            let (hw, hd) = (r.w * 0.5, r.d * 0.5);
+            let (c, half, yaw) = match d.wall.as_str() {
+                "n" => (P2::new(d.offset, hd - DOOR_ZONE * 0.5), P2::new(d.width * 0.5, DOOR_ZONE * 0.5), 0.0),
+                "s" => (P2::new(d.offset, -hd + DOOR_ZONE * 0.5), P2::new(d.width * 0.5, DOOR_ZONE * 0.5), 0.0),
+                "e" => (P2::new(hw - DOOR_ZONE * 0.5, d.offset), P2::new(DOOR_ZONE * 0.5, d.width * 0.5), 0.0),
+                _ => (P2::new(-hw + DOOR_ZONE * 0.5, d.offset), P2::new(DOOR_ZONE * 0.5, d.width * 0.5), 0.0),
+            };
+            out.push((rect(c, half, yaw), 0.0, d.height, format!("door_{}", d.wall)));
+        }
+    }
+    Ok(out)
+}
+
+/// Wall geometry: (inner point, inward normal, along-wall unit, half length).
+fn wall_frame(room: &Room, w: &str) -> Option<(P2, P2, P2, f64)> {
+    let (hw, hd) = (room.w * 0.5, room.d * 0.5);
+    match w.trim_start_matches("wall_") {
+        "n" => Some((P2::new(0.0, hd), P2::new(0.0, -1.0), P2::new(1.0, 0.0), hw)),
+        "s" => Some((P2::new(0.0, -hd), P2::new(0.0, 1.0), P2::new(1.0, 0.0), hw)),
+        "e" => Some((P2::new(hw, 0.0), P2::new(-1.0, 0.0), P2::new(0.0, 1.0), hd)),
+        "w" => Some((P2::new(-hw, 0.0), P2::new(1.0, 0.0), P2::new(0.0, 1.0), hd)),
+        _ => None,
+    }
+}
+
+fn item_center(scene: &Scene, lib: &mut Library, name: &str) -> Option<V3> {
+    if let Some(r) = &scene.room {
+        if let Some((p, n, _, _)) = wall_frame(r, name) {
+            let _ = n;
+            return Some(V3::new(p.x, p.y, r.h * 0.5));
+        }
+    }
+    let it = scene.item(name.split('.').next().unwrap_or(name))?;
+    let g = lib.geom(&it.asset).ok()?;
+    Some(it.pose().transform_point(v3(g.rec.com)))
+}
+
+/// Candidate resolution: rotation, position and the support used.
+struct Resolved {
+    q: Quat,
+    pos: V3,
+    support: Support,
+    rest: String,
+}
+
+#[allow(clippy::too_many_arguments)]
+fn resolve(
+    scene: &Scene,
+    lib: &mut Library,
+    asset: &str,
+    name: &str,
+    spec: &Spec,
+    k_in_row: usize,
+) -> std::result::Result<Resolved, Refusal> {
+    let g = lib
+        .geom(asset)
+        .map_err(|e| refuse("NO_ASSET", e.to_string(), 0.0, 0.0))?;
+    let (rest, q_rest) = rest_rotation(&g.rec, spec.pose.as_deref());
+    let target = spec
+        .inside
+        .clone()
+        .or_else(|| spec.on.clone())
+        .unwrap_or_else(|| "floor".into());
+    let support = support_of(scene, lib, &target, spec.inside.is_some())?;
+    // Yaw.
+    let mut yaw_free = true;
+    let mut yaw = support.yaw;
+    let mut wall: Option<(P2, P2, P2, f64)> = None;
+    let mut against_item: Option<P2> = None;
+    if let Some(a) = &spec.against {
+        if let Some(r) = &scene.room {
+            wall = wall_frame(r, a);
+        }
+        match wall {
+            Some((_, n, _, _)) => {
+                // front (−Y) along the inward normal: R(yaw)·(0,−1) = (sin yaw, −cos yaw) = n.
+                yaw = libm::atan2(n.x, -n.y);
+                yaw_free = false;
+            }
+            None => {
+                let c = item_center(scene, lib, a).ok_or_else(|| {
+                    refuse("UNKNOWN_TARGET", format!("nothing called '{a}'"), 0.0, 0.0)
+                })?;
+                // Back to the item: front points from the item towards the support centre.
+                let c0 = poly2_centroid(&support.poly);
+                let d = c0 - P2::new(c.x, c.y);
+                if d.length() > 1e-9 {
+                    yaw = libm::atan2(d.x, -d.y);
+                    yaw_free = false;
+                }
+                against_item = Some(P2::new(c.x, c.y));
+            }
+        }
+    }
+    let q_of = |yaw: f64| (yaw_quat(yaw) * q_rest).normalize();
+    let (fp0, z0, z1) = footprint(&g.hull, q_of(yaw));
+    let height = z1 - z0;
+    if let Some(h) = support.headroom {
+        if height > h + 1e-9 {
+            return Err(refuse(
+                "NO_HEADROOM",
+                format!(
+                    "does not fit: needs {:.3} m height, headroom on {} is {:.3} m",
+                    height, support.owner, h
+                ),
+                height,
+                h,
+            ));
+        }
+    }
+    // Fit (ignoring other items) at the chosen yaw, or the better of yaw / yaw+90 when free.
+    let fits_at = |fp: &[P2]| -> (f64, f64, f64) {
+        let (fl, fs, _) = min_rect(fp);
+        let (sl, ss, _) = min_rect(&support.poly);
+        (fl, fs, (sl - fl).min(ss - fs))
+    };
+    let mut fp = fp0.clone();
+    if yaw_free {
+        let (_, _, m0) = fits_at(&fp0);
+        if m0 < 0.0 {
+            let (fp90, _, _) = footprint(&g.hull, q_of(yaw + std::f64::consts::FRAC_PI_2));
+            if fits_at(&fp90).2 > m0 {
+                yaw += std::f64::consts::FRAC_PI_2;
+                fp = fp90;
+            }
+        }
+    }
+    let (fl, fs, margin) = fits_at(&fp);
+    if margin < -1e-9 {
+        let (sl, ss, _) = min_rect(&support.poly);
+        let (need, have) = if fl - sl > fs - ss { (fl, sl) } else { (fs, ss) };
+        return Err(refuse(
+            "DOES_NOT_FIT",
+            format!(
+                "does not fit: needs {need:.2} m, {} is {have:.2} m",
+                support.owner
+            ),
+            need,
+            have,
+        ));
+    }
+    // Facing overrides the yaw (keeps the fit check above conservative for rectangles).
+    if let Some(f) = &spec.facing {
+        let c = item_center(scene, lib, f).ok_or_else(|| {
+            refuse("UNKNOWN_TARGET", format!("nothing called '{f}' to face"), 0.0, 0.0)
+        })?;
+        let c0 = poly2_centroid(&support.poly);
+        let d = P2::new(c.x - c0.x, c.y - c0.y);
+        if d.length() > 1e-9 {
+            yaw = libm::atan2(d.x, -d.y);
+            fp = footprint(&g.hull, q_of(yaw)).0;
+        }
+    }
+    let q = q_of(yaw);
+    let occ = occupancy(scene, lib, name, &support.owner)
+        .map_err(|e| refuse("NO_ASSET", e.to_string(), 0.0, 0.0))?;
+    let zb = support.z - z0;
+    let free = |p: P2| -> bool {
+        let poly = shift(&fp, p);
+        if inside_poly(&poly, &support.poly, 0.0) < -1e-9 {
+            return false;
+        }
+        !occ.iter().any(|(o, a, b, _)| {
+            let (lo, hi) = (zb + z0, zb + z1);
+            lo < *b - 1e-3 && hi > *a + 1e-3 && overlap(&poly, o)
+        })
+    };
+    // Candidate positions.
+    let mut cands: Vec<P2> = Vec::new();
+    if let Some((wp, n, t, half)) = wall {
+        // Back touching the wall + gap: the footprint's extent against the normal.
+        let back = fp.iter().map(|p| -(p.dot(n))).fold(f64::MIN, f64::max);
+        let base = wp + n * (back + spec.gap.max(0.0) + 1e-3);
+        let along_w = fp.iter().map(|p| p.dot(t)).fold(f64::MIN, f64::max)
+            - fp.iter().map(|p| p.dot(t)).fold(f64::MAX, f64::min);
+        let want = if let Some((row_n, spacing)) = spec.row {
+            let total = row_n as f64 * along_w + (row_n as f64 - 1.0) * spacing;
+            -total * 0.5 + along_w * 0.5 + k_in_row as f64 * (along_w + spacing)
+        } else if let Some((nm, _)) = &spec.near {
+            item_center(scene, lib, nm).map_or(0.0, |c| P2::new(c.x, c.y).dot(t) - wp.dot(t))
+        } else {
+            0.0
+        };
+        let steps = ((half * 2.0) / 0.02) as i64;
+        let mut s: Vec<f64> = (-steps..=steps).map(|k| k as f64 * 0.02).collect();
+        s.sort_by(|a, b| (a - want).abs().total_cmp(&(b - want).abs()).then(a.total_cmp(b)));
+        cands.extend(s.into_iter().map(|u| base + t * u));
+        if !cands.iter().any(|c| free(*c)) {
+            // Limiting number: largest free interval along the wall.
+            let mut occ1: Vec<(f64, f64)> = occ
+                .iter()
+                .filter(|(o, _, _, _)| {
+                    o.iter().map(|p| (*p - wp).dot(n)).fold(f64::MAX, f64::min)
+                        < back * 2.0 + spec.gap + 0.01
+                })
+                .map(|(o, _, _, _)| {
+                    let a = o.iter().map(|p| p.dot(t)).fold(f64::MAX, f64::min) - wp.dot(t);
+                    let b = o.iter().map(|p| p.dot(t)).fold(f64::MIN, f64::max) - wp.dot(t);
+                    (a, b)
+                })
+                .collect();
+            occ1.sort_by(|a, b| a.0.total_cmp(&b.0));
+            let mut gap_best = 0.0f64;
+            let mut cur = -half;
+            for (a, b) in occ1 {
+                gap_best = gap_best.max(a - cur);
+                cur = cur.max(b);
+            }
+            gap_best = gap_best.max(half - cur);
+            return Err(refuse(
+                "DOES_NOT_FIT",
+                format!(
+                    "does not fit against {}: needs {along_w:.2} m, largest gap is {:.2} m",
+                    spec.against.clone().unwrap_or_default(),
+                    gap_best.max(0.0)
+                ),
+                along_w,
+                gap_best.max(0.0),
+            ));
+        }
+    } else {
+        let c0 = poly2_centroid(&support.poly);
+        let anchor = if let Some(a) = against_item {
+            a
+        } else if let Some((nm, _)) = &spec.near {
+            item_center(scene, lib, nm).map_or(c0, |c| P2::new(c.x, c.y))
+        } else {
+            c0
+        };
+        // Offset so that the footprint centre (not the asset origin) lands on the anchor.
+        let fc = poly2_centroid(&fp);
+        let (lo, hi) = support
+            .poly
+            .iter()
+            .fold((P2::new(f64::MAX, f64::MAX), P2::new(f64::MIN, f64::MIN)), |(a, b), p| {
+                (P2::new(a.x.min(p.x), a.y.min(p.y)), P2::new(b.x.max(p.x), b.y.max(p.y)))
+            });
+        let step = 0.02;
+        let nx = ((hi.x - lo.x) / step) as i64 + 1;
+        let ny = ((hi.y - lo.y) / step) as i64 + 1;
+        let mut grid: Vec<P2> = Vec::new();
+        for i in 0..=nx {
+            for j in 0..=ny {
+                grid.push(P2::new(lo.x + i as f64 * step, lo.y + j as f64 * step) - fc);
+            }
+        }
+        let a = anchor - fc;
+        grid.push(a);
+        let mut rng = Rng::stream(spec.seed, 0x5eed);
+        let jit: Vec<f64> = grid.iter().map(|_| rng.uniform() * 1e-9).collect();
+        let mut idx: Vec<usize> = (0..grid.len()).collect();
+        idx.sort_by(|&x, &y| {
+            ((grid[x] - a).length() + jit[x]).total_cmp(&((grid[y] - a).length() + jit[y]))
+        });
+        cands.extend(idx.into_iter().map(|k| grid[k]));
+        if let Some((nm, max)) = &spec.near {
+            let _ = nm;
+            cands.retain(|c| (*c - a).length() <= *max);
+        }
+    }
+    let pos = cands.into_iter().find(|c| free(*c)).ok_or_else(|| {
+        let used: f64 = occ
+            .iter()
+            .map(|(o, _, _, _)| poly2::area(&poly2::clip(o, &support.poly)).abs())
+            .sum();
+        let have = (poly2::area(&support.poly).abs() - used).max(0.0);
+        let need = poly2::area(&fp).abs();
+        refuse(
+            "NO_FREE_SPOT",
+            format!(
+                "no free spot on {}: footprint needs {need:.3} m2, {have:.3} m2 is free but not in one piece",
+                support.owner
+            ),
+            need,
+            have,
+        )
+    })?;
+    Ok(Resolved {
+        q,
+        pos: V3::new(pos.x, pos.y, zb),
+        support,
+        rest,
+    })
+}
+
+fn poly2_centroid(p: &[P2]) -> P2 {
+    if p.is_empty() {
+        return P2::new(0.0, 0.0);
+    }
+    let s = p.iter().fold(P2::new(0.0, 0.0), |a, b| a + *b);
+    s / p.len() as f64
+}
+
+/// Settles the named items together (others static) and returns their final poses.
+pub fn settle(scene: &Scene, lib: &mut Library, names: &[&str]) -> Result<Vec<Pose>> {
+    let world = world_of(scene, lib, names)?;
+    let mut eng = Engine::new(&world, &SimProfile::accurate())?;
+    let idx: Vec<usize> = names
+        .iter()
+        .map(|n| eng.index_of(n).ok_or_else(|| WorldError::NotFound(n.to_string())))
+        .collect::<Result<_>>()?;
+    let dt = eng.profile().dt;
+    let (mut t, mut quiet) = (0.0, 0.0);
+    while t < 2.0 {
+        eng.step(&[]);
+        t += dt;
+        let moving = idx
+            .iter()
+            .any(|&i| eng.linvel(i).length() + eng.angvel(i).length() * 0.1 > 3e-3);
+        quiet = if moving { 0.0 } else { quiet + dt };
+        if t >= 0.3 && quiet >= 0.2 {
+            break;
+        }
+    }
+    Ok(idx.iter().map(|&i| eng.pose(i)).collect())
+}
+
+/// Penetration of an item into the room's floor and walls, metres.
+pub fn room_penetration(room: Option<&Room>, verts: &[V3], pose: &Pose) -> f64 {
+    let mut d = 0.0f64;
+    for v in verts {
+        let w = pose.transform_point(*v);
+        d = d.max(-w.z);
+        if let Some(r) = room {
+            let (hw, hd) = (r.w * 0.5, r.d * 0.5);
+            if w.z < r.h && w.z > 0.0 {
+                let in_door = |wall: &str, u: f64| {
+                    r.doors
+                        .iter()
+                        .any(|dd| dd.wall == wall && (u - dd.offset).abs() < dd.width * 0.5 && w.z < dd.height)
+                };
+                if w.y > hd && w.y < hd + WALL_T && !in_door("n", w.x) {
+                    d = d.max(w.y - hd);
+                }
+                if w.y < -hd && w.y > -hd - WALL_T && !in_door("s", w.x) {
+                    d = d.max(-hd - w.y);
+                }
+                if w.x > hw && w.x < hw + WALL_T && !in_door("e", w.y) {
+                    d = d.max(w.x - hw);
+                }
+                if w.x < -hw && w.x > -hw - WALL_T && !in_door("w", w.y) {
+                    d = d.max(-hw - w.x);
+                }
+            }
+        }
+    }
+    d
+}
+
+/// Verifies one placed item against the scene: (penetration, support gap, supported).
+pub fn verify(scene: &Scene, lib: &mut Library, name: &str, support: &Support) -> Result<(f64, f64, bool)> {
+    let it = scene
+        .item(name)
+        .ok_or_else(|| WorldError::NotFound(name.into()))?
+        .clone();
+    let g = lib.geom(&it.asset)?;
+    let p = it.pose();
+    let mut pen = room_penetration(scene.room.as_ref(), &g.mesh.verts, &p);
+    for o in &scene.items {
+        if o.name == name {
+            continue;
+        }
+        let go = lib.geom(&o.asset)?;
+        pen = pen.max(penetration(&g, &p, &go, &o.pose()));
+    }
+    let low = g
+        .hull
+        .iter()
+        .map(|v| p.transform_point(*v).z)
+        .fold(f64::MAX, f64::min);
+    let gap = low - support.z;
+    let com = p.transform_point(v3(g.rec.com));
+    let over = poly2::signed_distance(P2::new(com.x, com.y), &support.poly).0 >= -0.005;
+    Ok((pen, gap, gap.abs() <= SUPPORT_TOL && over))
+}
+
+/// Places one asset (or a row of them) and settles; the scene is changed only on success.
+pub fn add(
+    scene: &mut Scene,
+    lib: &mut Library,
+    asset: &str,
+    name: &str,
+    spec: &Spec,
+    text: &str,
+) -> std::result::Result<Vec<Placed>, Refusal> {
+    let n = spec.row.map_or(1, |r| r.0.max(1));
+    let names: Vec<String> = if n == 1 {
+        vec![name.to_string()]
+    } else {
+        (1..=n).map(|k| format!("{name}_{k}")).collect()
+    };
+    for nm in &names {
+        if scene.item(nm).is_some() {
+            return Err(refuse("NAME_TAKEN", format!("'{nm}' already exists"), 0.0, 0.0));
+        }
+    }
+    let mut trial = scene.clone();
+    let mut resolved = Vec::new();
+    for (k, nm) in names.iter().enumerate() {
+        let r = resolve(&trial, lib, asset, nm, spec, k)?;
+        trial.items.push(Item {
+            name: nm.clone(),
+            asset: asset.to_string(),
+            pose: pose_arr(&Pose::from_parts(r.pos + V3::new(0.0, 0.0, 2e-3), r.q)),
+            rest: r.rest.clone(),
+            how: text.to_string(),
+        });
+        resolved.push(r);
+    }
+    settle_and_check(scene, trial, lib, &names, &resolved)
+}
+
+fn settle_and_check(
+    scene: &mut Scene,
+    mut trial: Scene,
+    lib: &mut Library,
+    names: &[String],
+    resolved: &[Resolved],
+) -> std::result::Result<Vec<Placed>, Refusal> {
+    let refs: Vec<&str> = names.iter().map(String::as_str).collect();
+    let poses = settle(&trial, lib, &refs)
+        .map_err(|e| refuse("SETTLE_FAILED", e.to_string(), 0.0, 0.0))?;
+    // The solver leaves contacts up to its allowed error (~1 mm) deep; the vertical part of
+    // that slop is removed analytically: each settled item is lifted so that its lowest
+    // hull point is no lower than its support (reported as `snap`).
+    let mut poses = poses;
+    let mut snaps = Vec::new();
+    for ((nm, p), r) in names.iter().zip(poses.iter_mut()).zip(resolved) {
+        let asset = trial.item(nm).map(|i| i.asset.clone()).unwrap_or_default();
+        let g = lib
+            .geom(&asset)
+            .map_err(|e| refuse("NO_ASSET", e.to_string(), 0.0, 0.0))?;
+        let low = g
+            .hull
+            .iter()
+            .map(|v| p.transform_point(*v).z)
+            .fold(f64::MAX, f64::min);
+        let dz = (r.support.z - low).max(0.0);
+        p.translation.z += dz;
+        snaps.push(dz);
+        if let Some(it) = trial.items.iter_mut().find(|i| &i.name == nm) {
+            it.pose = pose_arr(p);
+        }
+    }
+    let mut out = Vec::new();
+    for (((nm, r), p), snap) in names.iter().zip(resolved).zip(&poses).zip(&snaps) {
+        let (pen, gap, supported) = verify(&trial, lib, nm, &r.support)
+            .map_err(|e| refuse("VERIFY_FAILED", e.to_string(), 0.0, 0.0))?;
+        let drift = (V3::new(p.translation.x, p.translation.y, 0.0)
+            - V3::new(r.pos.x, r.pos.y, 0.0))
+        .length();
+        let tilt = {
+            let a = r.q * V3::Z;
+            let b = p.rotation * V3::Z;
+            libm::atan2(a.cross(b).length(), a.dot(b)).to_degrees()
+        };
+        if pen > PEN_TOL {
+            return Err(refuse(
+                "PENETRATES",
+                format!("{nm} would penetrate {:.1} mm after settling", pen * 1000.0),
+                PEN_TOL,
+                pen,
+            ));
+        }
+        if !supported {
+            return Err(refuse(
+                "UNSUPPORTED",
+                format!(
+                    "{nm} does not rest on {} (gap {:.1} mm or centre of mass off it)",
+                    r.support.owner,
+                    gap * 1000.0
+                ),
+                SUPPORT_TOL,
+                gap.abs(),
+            ));
+        }
+        let mut notes = Vec::new();
+        if *snap > 0.0 {
+            notes.push(format!("snap {:.2} mm", snap * 1000.0));
+        }
+        if drift > DRIFT_TOL {
+            notes.push(format!("DRIFT {:.1} mm while settling", drift * 1000.0));
+        }
+        out.push(Placed {
+            name: nm.clone(),
+            asset: trial.item(nm).map(|i| i.asset.clone()).unwrap_or_default(),
+            pose: *p,
+            drift,
+            tilt_deg: tilt,
+            penetration: pen,
+            support_gap: gap,
+            supported,
+            relation_err: drift,
+            notes,
+        });
+    }
+    trial.rev += 1;
+    *scene = trial;
+    Ok(out)
+}
+
+#[allow(clippy::too_many_arguments)]
+/// Stochastic dressing: `n` assets (cycled from `assets`, chosen per seed) at uniform
+/// random positions and yaws on a support, non-overlapping footprints, settled together.
+pub fn scatter(
+    scene: &mut Scene,
+    lib: &mut Library,
+    assets: &[String],
+    n: usize,
+    target: &str,
+    inside: bool,
+    prefix: &str,
+    seed: u64,
+    text: &str,
+) -> std::result::Result<Vec<Placed>, Refusal> {
+    if assets.is_empty() || n == 0 {
+        return Err(refuse("NOTHING_TO_SCATTER", "no assets".into(), 0.0, 0.0));
+    }
+    let support = support_of(scene, lib, target, inside)?;
+    // Keep only assets that can fit the surface at some yaw and under its headroom.
+    let (sl, ss, _) = min_rect(&support.poly);
+    let mut pool = Vec::new();
+    let mut limit = (f64::MAX, String::new(), 0.0, 0.0);
+    for a in assets {
+        let g = lib
+            .geom(a)
+            .map_err(|e| refuse("NO_ASSET", e.to_string(), 0.0, 0.0))?;
+        let (_, q_rest) = rest_rotation(&g.rec, None);
+        let (fp, z0, z1) = footprint(&g.hull, q_rest);
+        let (fl, fs, _) = min_rect(&fp);
+        let short_by = (fl - sl).max(fs - ss);
+        let head_by = support.headroom.map_or(f64::MIN, |h| (z1 - z0) - h);
+        if short_by <= 0.0 && head_by <= 0.0 {
+            pool.push(a.clone());
+        } else if short_by.max(head_by) < limit.0 {
+            limit = if head_by > short_by {
+                (head_by, format!("{a} needs {:.2} m height, headroom is {:.2} m", z1 - z0, support.headroom.unwrap_or(0.0)), z1 - z0, support.headroom.unwrap_or(0.0))
+            } else if fl - sl > fs - ss {
+                (short_by, format!("{a} needs {fl:.2} m, {} is {sl:.2} m", support.owner), fl, sl)
+            } else {
+                (short_by, format!("{a} needs {fs:.2} m, {} is {ss:.2} m", support.owner), fs, ss)
+            };
+        }
+    }
+    if pool.is_empty() {
+        return Err(refuse("DOES_NOT_FIT", format!("does not fit: {}", limit.1), limit.2, limit.3));
+    }
+    let assets = &pool;
+    let mut rng = Rng::stream(seed, 0x5ca7);
+    let mut trial = scene.clone();
+    let mut names = Vec::new();
+    let mut resolved = Vec::new();
+    let (lo, hi) = support
+        .poly
+        .iter()
+        .fold((P2::new(f64::MAX, f64::MAX), P2::new(f64::MIN, f64::MIN)), |(a, b), p| {
+            (P2::new(a.x.min(p.x), a.y.min(p.y)), P2::new(b.x.max(p.x), b.y.max(p.y)))
+        });
+    let mut k = 1;
+    for i in 0..n {
+        let asset = &assets[(rng.next_u64() % assets.len() as u64) as usize];
+        let g = lib
+            .geom(asset)
+            .map_err(|e| refuse("NO_ASSET", e.to_string(), 0.0, 0.0))?;
+        let (rest, q_rest) = rest_rotation(&g.rec, None);
+        while scene.item(&format!("{prefix}_{k}")).is_some() {
+            k += 1;
+        }
+        let name = format!("{prefix}_{k}");
+        k += 1;
+        let occ = occupancy(&trial, lib, &name, &support.owner)
+            .map_err(|e| refuse("NO_ASSET", e.to_string(), 0.0, 0.0))?;
+        let mut placed = None;
+        for _ in 0..400 {
+            let quarter = (rng.next_u64() % 4) as f64 * std::f64::consts::FRAC_PI_2;
+            let yaw = support.yaw + quarter + rng.range(-0.26, 0.26);
+            let q = (yaw_quat(yaw) * q_rest).normalize();
+            let (fp, z0, z1) = footprint(&g.hull, q);
+            if let Some(h) = support.headroom {
+                if z1 - z0 > h {
+                    return Err(refuse(
+                        "NO_HEADROOM",
+                        format!(
+                            "does not fit: needs {:.3} m height, headroom is {h:.3} m",
+                            z1 - z0
+                        ),
+                        z1 - z0,
+                        h,
+                    ));
+                }
+            }
+            let c = P2::new(rng.range(lo.x, hi.x), rng.range(lo.y, hi.y));
+            let poly = shift(&fp, c);
+            if inside_poly(&poly, &support.poly, 0.0) < 0.0 {
+                continue;
+            }
+            let zb = support.z - z0;
+            if occ
+                .iter()
+                .any(|(o, a, b, _)| zb + z0 < *b - 1e-3 && zb + z1 > *a + 1e-3 && overlap(&poly, o))
+            {
+                continue;
+            }
+            placed = Some((q, V3::new(c.x, c.y, zb)));
+            break;
+        }
+        let Some((q, pos)) = placed else {
+            return Err(refuse(
+                "NO_FREE_SPOT",
+                format!(
+                    "placed {i} of {n}: no free spot left on {} after 400 seeded tries",
+                    support.owner
+                ),
+                n as f64,
+                i as f64,
+            ));
+        };
+        trial.items.push(Item {
+            name: name.clone(),
+            asset: asset.clone(),
+            pose: pose_arr(&Pose::from_parts(pos + V3::new(0.0, 0.0, 2e-3), q)),
+            rest: rest.clone(),
+            how: text.to_string(),
+        });
+        resolved.push(Resolved {
+            q,
+            pos,
+            support: support.clone(),
+            rest,
+        });
+        names.push(name);
+    }
+    settle_and_check(scene, trial, lib, &names, &resolved)
+}

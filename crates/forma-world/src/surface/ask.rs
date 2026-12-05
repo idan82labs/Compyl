@@ -72,6 +72,9 @@ impl Cx {
 
 /// Runs an `ask` text. Returns the output and whether it must be rendered uncapped.
 pub fn run(s: &mut Session, text: &str) -> (Out, bool) {
+    if let Some(r) = crate::assets::surface::ask(s, text) {
+        return r; // CONTRACT CHANGE (assets)
+    }
     let mut out = Out::new("ask");
     out.header = format!("ASK r{} seed={}", s.state.revision, s.seed());
     let calls = match parse_ask(text) {

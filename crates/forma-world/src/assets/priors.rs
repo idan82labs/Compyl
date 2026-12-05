@@ -12,10 +12,13 @@
 //! - **[RET]** typical retail product ranges for small household objects: an engineering
 //!   estimate made for this table, not a published standard.
 //!
-//! Effective density = mass ÷ the volume the engine measures for the mesh (solid proxy). It
-//! folds in hollowness: an upholstered sofa modelled as a closed block is ≈ 120 kg/m³ even
-//! though wood is ≈ 600. Every mass derived from it is `Estimated { DENSITY_PRIOR }`; the
-//! ABO product weights in `bench/world/assets` measure how wrong it is.
+//! **Mass model.** `mass = ρ · min(V_solid, A/2 · t)`: `V_solid` the measured solid volume,
+//! `A` the mesh surface area, `t` the category's wall thickness and `ρ` its material
+//! density. The cap makes board furniture, vessels and casings modelled as closed boxes
+//! weigh what their walls weigh (a bookcase is boards, not a block of wood); `t = 0` means
+//! the object is treated as solid (food, upholstery blocks, filled bottles) and `ρ` is then
+//! an effective density. Every mass is `Estimated { DENSITY_PRIOR }`; the ABO product
+//! weights in `bench/world/assets` measure how wrong it is.
 
 /// Which dimension the size range applies to.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
@@ -33,7 +36,9 @@ pub struct Prior {
     pub dim: Dim,
     pub lo: f64,
     pub hi: f64,
-    /// Effective density, kg/m³ (see module docs).
+    /// Wall thickness for the shell cap, metres (0 = treat as solid, no cap).
+    pub wall: f64,
+    /// Material density (or effective density when `wall` is 0), kg/m³.
     pub density: f64,
     /// What the effective density assumes.
     pub density_basis: &'static str,
@@ -45,9 +50,10 @@ pub struct Prior {
 }
 
 macro_rules! p {
-    ($c:expr, $d:ident, $lo:expr, $hi:expr, $rho:expr, $basis:expr, $src:expr, $load:expr, $syn:expr) => {
+    ($c:expr, $wall:expr, $d:ident, $lo:expr, $hi:expr, $rho:expr, $basis:expr, $src:expr, $load:expr, $syn:expr) => {
         Prior {
             category: $c,
+            wall: $wall,
             dim: Dim::$d,
             lo: $lo,
             hi: $hi,
@@ -62,69 +68,69 @@ macro_rules! p {
 
 /// One row per engine category (the taxonomy `fetch.py` assigns).
 pub const PRIORS: &[Prior] = &[
-    p!("chair", Height, 0.70, 1.25, 450.0, "wood/metal frame, thin upholstery", "NEU,BIFMA", "seat: BIFMA X5.1 static test 2225 N (227 kg); design for 1 adult", "seat seating armchair office dining"),
-    p!("sofa", Height, 0.60, 1.10, 120.0, "foam over frame, closed block", "NEU,PZ", "seat: 1 adult per 0.6 m width", "couch settee loveseat seating"),
-    p!("stool", Height, 0.40, 0.95, 500.0, "wood/metal", "NEU", "seat: 1 adult", "seat bar seating"),
-    p!("bench", Height, 0.35, 1.00, 550.0, "wood/metal", "NEU", "seat: 1 adult per 0.6 m", "seat seating"),
-    p!("ottoman", Height, 0.25, 0.55, 100.0, "foam/upholstered block", "PZ", "seat or footrest: 1 adult", "footstool pouf beanbag seat"),
-    p!("bed", Max, 1.85, 2.40, 150.0, "mattress foam over frame", "NEU", "1-2 adults", "mattress bedframe"),
-    p!("coffee_table", Height, 0.25, 0.60, 600.0, "solid wood/MDF", "NEU,PZ", "top: ~25 kg distributed [estimated]", "table low"),
-    p!("side_table", Height, 0.40, 0.90, 600.0, "solid wood/MDF", "NEU", "top: ~15 kg distributed [estimated]", "table end nightstand console"),
-    p!("desk", Height, 0.62, 1.60, 550.0, "MDF/wood, hutch included", "BIFMA X5.5,NEU", "top: BIFMA X5.5 functional load ~ 90 kg distributed", "table workstation writing"),
-    p!("dining_table", Height, 0.60, 1.10, 600.0, "solid wood/MDF", "NEU", "top: ~50 kg distributed [estimated]", "table kitchen"),
-    p!("shelving", Height, 0.40, 2.50, 600.0, "wood/MDF boards", "BIFMA X5.9,NEU", "per shelf: BIFMA X5.9 ~ 0.7 kg per 25 mm width (~ 25 kg per 0.9 m board)", "shelf bookcase bookshelf rack"),
-    p!("cabinet", Height, 0.40, 2.40, 350.0, "hollow carcass modelled closed", "BIFMA X5.9,NEU", "top: ~25 kg [estimated]", "cupboard dresser drawers sideboard wardrobe storage"),
-    p!("cart", Height, 0.50, 1.20, 400.0, "metal/wood frame", "RET", "per shelf: ~15 kg [estimated]", "trolley"),
-    p!("rack", Height, 1.00, 2.00, 400.0, "metal tube", "RET", "rail: ~20 kg [estimated]", "clothes hanger stand"),
-    p!("lamp", Height, 0.25, 2.00, 500.0, "metal stand + shade", "RET", "not a support", "light floor desk table lamp"),
-    p!("ceiling_light", Max, 0.15, 1.50, 500.0, "metal/glass fitting", "RET", "not a support", "pendant chandelier light"),
-    p!("wall_light", Max, 0.10, 0.80, 600.0, "metal/glass fitting", "RET", "not a support", "sconce light"),
-    p!("street_light", Height, 2.50, 12.0, 800.0, "steel pole", "RET", "not a support", "lamp post lamppost floodlight"),
-    p!("small_light", Max, 0.03, 0.60, 800.0, "metal/glass, small", "RET", "not a support", "lantern torch flashlight candle bulb"),
-    p!("cookware", Max, 0.12, 0.60, 4000.0, "steel/iron walls modelled with thickness", "RET", "contents only", "pot pan saucepan skillet kitchen"),
-    p!("tableware", Max, 0.05, 0.45, 2300.0, "ceramic/glass walls modelled with thickness", "RET", "contents only", "mug cup bowl plate dish kitchen"),
-    p!("utensil", Max, 0.10, 0.60, 700.0, "wood", "RET", "not a support", "spoon board kitchen tool"),
-    p!("bottle", Height, 0.10, 0.45, 1100.0, "filled with liquid", "RET", "not a support", "wine flask thermos drink"),
-    p!("produce", Max, 0.02, 0.40, 950.0, "fruit/vegetable tissue", "RET", "not a support", "fruit vegetable food"),
-    p!("baked_food", Max, 0.04, 0.50, 300.0, "bread/cake crumb", "RET", "not a support", "bread cake pastry food"),
-    p!("packaged_food", Max, 0.05, 0.45, 400.0, "box/tin contents", "RET", "not a support", "food box can snack cereal"),
-    p!("appliance", Max, 0.15, 2.00, 300.0, "hollow sheet-metal/plastic body", "RET", "top: ~10 kg [estimated]", "kettle stove heater fan fridge"),
-    p!("electronics", Max, 0.05, 1.60, 600.0, "plastic case + boards", "RET", "not a support", "tv radio camera computer projector device"),
-    p!("floor_clock", Height, 1.60, 2.50, 300.0, "hollow wooden case", "RET", "not a support", "clock grandfather"),
-    p!("clock", Max, 0.08, 0.60, 500.0, "case + movement", "RET", "not a support", "alarm mantel wall"),
-    p!("hand_tool", Max, 0.08, 1.20, 3000.0, "steel head + wooden handle", "RET", "not a support", "hammer wrench saw screwdriver axe pliers"),
-    p!("power_tool", Max, 0.15, 2.00, 1200.0, "motor + plastic/metal case", "RET", "not a support", "drill machine grinder"),
-    p!("ladder", Height, 0.50, 4.00, 1000.0, "aluminium/wood rails", "RET", "steps: 1 adult", "stepladder steps"),
-    p!("workshop", Max, 0.10, 2.00, 1500.0, "steel equipment", "RET", "top: ~30 kg [estimated]", "vice clamp toolbox chest pump torch welding"),
-    p!("planter", Max, 0.10, 1.20, 1300.0, "terracotta/ceramic or soil-filled", "RET", "contents only", "pot flowerpot plant"),
-    p!("garden_tool", Max, 0.20, 1.90, 1500.0, "steel head + wooden handle", "RET", "not a support", "shovel rake broom watering can"),
-    p!("box", Max, 0.10, 1.50, 300.0, "crate/box, walls or closed", "RET", "top: ~20 kg [estimated]", "crate chest trunk container storage"),
-    p!("barrel", Height, 0.30, 1.20, 400.0, "empty drum/barrel modelled closed", "RET", "top: ~30 kg [estimated]", "drum keg container"),
-    p!("basket", Max, 0.15, 0.80, 300.0, "woven/plastic walls", "RET", "contents only", "bucket container"),
-    p!("bag", Max, 0.20, 1.20, 300.0, "filled sack", "RET", "not a support", "sack"),
-    p!("bin", Height, 0.30, 1.40, 200.0, "hollow plastic/metal", "RET", "contents only", "trash can waste garbage"),
-    p!("can_bottle", Height, 0.10, 0.80, 600.0, "partly filled can/canister", "RET", "not a support", "jerrycan spray aerosol tin canister cylinder"),
-    p!("vase", Height, 0.08, 1.20, 2000.0, "ceramic/metal walls", "RET", "not a support", "vessel urn"),
-    p!("wall_decor", Max, 0.10, 2.00, 600.0, "framed panel", "RET", "not a support", "picture frame mirror art painting"),
-    p!("figurine", Max, 0.05, 1.20, 1500.0, "resin/stone/ceramic", "RET", "not a support", "statue sculpture ornament"),
-    p!("pillow", Max, 0.30, 0.90, 40.0, "fibre fill", "RET", "not a support", "cushion"),
-    p!("screen", Height, 1.20, 2.20, 400.0, "framed panels", "RET", "not a support", "divider partition"),
-    p!("book", Max, 0.12, 0.45, 700.0, "paper", "RET", "top: ~5 kg [estimated]", "books novel"),
-    p!("stationery", Max, 0.05, 0.50, 700.0, "paper/plastic", "RET", "not a support", "pen notebook clipboard office supplies"),
-    p!("toy", Max, 0.03, 0.80, 500.0, "plastic/wood", "RET", "not a support", "game lego figure doll board"),
-    p!("sports", Max, 0.04, 1.00, 150.0, "air-filled balls, bats", "RET", "not a support", "ball bat racket"),
-    p!("instrument", Max, 0.30, 2.00, 400.0, "hollow wooden body", "RET", "not a support", "guitar music"),
-    p!("shoe", Max, 0.12, 0.40, 350.0, "leather/rubber with cavity", "RET", "not a support", "boot sneaker footwear"),
-    p!("personal_item", Max, 0.03, 1.20, 800.0, "mixed", "RET", "not a support", "watch glasses bag helmet"),
-    p!("potted_plant", Height, 0.10, 2.50, 600.0, "pot with soil and foliage", "RET", "not a support", "plant houseplant succulent cactus"),
-    p!("plant", Height, 0.05, 5.00, 400.0, "foliage and stems", "RET", "not a support", "shrub bush flower fern"),
-    p!("door", Height, 1.90, 2.60, 500.0, "wood door leaf", "NEU", "not a support", "gate"),
-    p!("window", Max, 0.40, 3.00, 500.0, "frame and glazing", "NEU", "not a support", "shutter"),
-    p!("fence", Max, 0.50, 5.00, 600.0, "wood/metal panel", "RET", "not a support", "barrier gate"),
-    p!("outdoor_prop", Max, 0.20, 4.00, 800.0, "mixed outdoor equipment", "RET", "top: ~30 kg [estimated]", "hydrant barrier sign aircon box pipe"),
-    p!("vehicle", Max, 2.50, 6.00, 250.0, "car body modelled closed", "RET", "not a support", "car truck"),
-    p!("wheel", Max, 0.30, 1.20, 900.0, "rim + tyre", "RET", "not a support", "tyre tire rim"),
-    p!("rug", Max, 0.60, 4.00, 300.0, "pile textile", "RET", "floor covering", "carpet mat"),
+    p!("chair", 0.025, Height, 0.70, 1.25, 600.0, "wood/MDF parts 25 mm", "NEU,BIFMA", "seat: BIFMA X5.1 static test 2225 N (227 kg); design for 1 adult", "seat seating armchair office dining"),
+    p!("sofa", 0.0, Height, 0.60, 1.10, 120.0, "foam over frame, closed block", "NEU,PZ", "seat: 1 adult per 0.6 m width", "couch settee loveseat seating"),
+    p!("stool", 0.025, Height, 0.40, 0.95, 600.0, "wood/MDF parts 25 mm", "NEU", "seat: 1 adult", "seat bar seating"),
+    p!("bench", 0.03, Height, 0.35, 1.00, 600.0, "wood boards 30 mm", "NEU", "seat: 1 adult per 0.6 m", "seat seating"),
+    p!("ottoman", 0.0, Height, 0.25, 0.55, 100.0, "foam/upholstered block", "PZ", "seat or footrest: 1 adult", "footstool pouf beanbag seat"),
+    p!("bed", 0.0, Max, 1.85, 2.40, 150.0, "mattress foam over frame", "NEU", "1-2 adults", "mattress bedframe"),
+    p!("coffee_table", 0.018, Height, 0.25, 0.60, 650.0, "18 mm particleboard/MDF (EN 312)", "NEU,PZ", "top: ~25 kg distributed [estimated]", "table low"),
+    p!("side_table", 0.018, Height, 0.40, 0.90, 650.0, "18 mm particleboard/MDF (EN 312)", "NEU", "top: ~15 kg distributed [estimated]", "table end nightstand console"),
+    p!("desk", 0.018, Height, 0.62, 1.60, 650.0, "18 mm particleboard/MDF (EN 312)", "BIFMA X5.5,NEU", "top: BIFMA X5.5 functional load ~ 90 kg distributed", "table workstation writing"),
+    p!("dining_table", 0.02, Height, 0.60, 1.10, 650.0, "20 mm particleboard/solid wood", "NEU", "top: ~50 kg distributed [estimated]", "table kitchen"),
+    p!("shelving", 0.018, Height, 0.40, 2.50, 650.0, "18 mm particleboard/MDF (EN 312)", "BIFMA X5.9,NEU", "per shelf: BIFMA X5.9 ~ 0.7 kg per 25 mm width (~ 25 kg per 0.9 m board)", "shelf bookcase bookshelf rack"),
+    p!("cabinet", 0.018, Height, 0.40, 2.40, 650.0, "18 mm particleboard/MDF (EN 312)", "BIFMA X5.9,NEU", "top: ~25 kg [estimated]", "cupboard dresser drawers sideboard wardrobe storage"),
+    p!("cart", 0.01, Height, 0.50, 1.20, 1000.0, "tube frame + boards", "RET", "per shelf: ~15 kg [estimated]", "trolley"),
+    p!("rack", 0.002, Height, 1.00, 2.00, 7850.0, "steel tube 2 mm", "RET", "rail: ~20 kg [estimated]", "clothes hanger stand"),
+    p!("lamp", 0.004, Height, 0.25, 2.00, 1500.0, "metal/plastic 4 mm", "RET", "not a support", "light floor desk table lamp"),
+    p!("ceiling_light", 0.003, Max, 0.15, 1.50, 2000.0, "metal/glass 3 mm", "RET", "not a support", "pendant chandelier light"),
+    p!("wall_light", 0.003, Max, 0.10, 0.80, 2000.0, "metal/glass 3 mm", "RET", "not a support", "sconce light"),
+    p!("street_light", 0.006, Height, 2.50, 12.0, 7850.0, "steel 6 mm", "RET", "not a support", "lamp post lamppost floodlight"),
+    p!("small_light", 0.003, Max, 0.03, 0.60, 2000.0, "metal/glass 3 mm", "RET", "not a support", "lantern torch flashlight candle bulb"),
+    p!("cookware", 0.003, Max, 0.12, 0.60, 7800.0, "steel/brass 3 mm", "RET", "contents only", "pot pan saucepan skillet kitchen"),
+    p!("tableware", 0.005, Max, 0.05, 0.45, 2400.0, "ceramic/glass 5 mm", "RET", "contents only", "mug cup bowl plate dish kitchen"),
+    p!("utensil", 0.0, Max, 0.10, 0.60, 700.0, "wood", "RET", "not a support", "spoon board kitchen tool"),
+    p!("bottle", 0.0, Height, 0.10, 0.45, 1100.0, "filled with liquid", "RET", "not a support", "wine flask thermos drink"),
+    p!("produce", 0.0, Max, 0.02, 0.40, 950.0, "fruit/vegetable tissue", "RET", "not a support", "fruit vegetable food"),
+    p!("baked_food", 0.0, Max, 0.04, 0.50, 300.0, "bread/cake crumb", "RET", "not a support", "bread cake pastry food"),
+    p!("packaged_food", 0.0, Max, 0.05, 0.45, 400.0, "box/tin contents", "RET", "not a support", "food box can snack cereal"),
+    p!("appliance", 0.003, Max, 0.15, 2.00, 2500.0, "sheet metal + internals, 3 mm equivalent", "RET", "top: ~10 kg [estimated]", "kettle stove heater fan fridge"),
+    p!("electronics", 0.006, Max, 0.05, 1.60, 1800.0, "plastic case + boards, 6 mm equivalent", "RET", "not a support", "tv radio camera computer projector device"),
+    p!("floor_clock", 0.015, Height, 1.60, 2.50, 650.0, "15 mm wood case", "RET", "not a support", "clock grandfather"),
+    p!("clock", 0.004, Max, 0.08, 0.60, 1200.0, "4 mm case", "RET", "not a support", "alarm mantel wall"),
+    p!("hand_tool", 0.0, Max, 0.08, 1.20, 3000.0, "steel head + wooden handle", "RET", "not a support", "hammer wrench saw screwdriver axe pliers"),
+    p!("power_tool", 0.0, Max, 0.15, 2.00, 1200.0, "motor + plastic/metal case", "RET", "not a support", "drill machine grinder"),
+    p!("ladder", 0.002, Height, 0.50, 4.00, 2700.0, "aluminium 2 mm", "RET", "steps: 1 adult", "stepladder steps"),
+    p!("workshop", 0.003, Max, 0.10, 2.00, 7850.0, "steel 3 mm", "RET", "top: ~30 kg [estimated]", "vice clamp toolbox chest pump torch welding"),
+    p!("planter", 0.01, Max, 0.10, 1.20, 1800.0, "terracotta/ceramic 10 mm (empty)", "RET", "contents only", "pot flowerpot plant"),
+    p!("garden_tool", 0.0, Max, 0.20, 1.90, 1500.0, "steel head + wooden handle", "RET", "not a support", "shovel rake broom watering can"),
+    p!("box", 0.012, Max, 0.10, 1.50, 500.0, "wood/plastic boards 12 mm", "RET", "top: ~20 kg [estimated]", "crate chest trunk container storage"),
+    p!("barrel", 0.01, Height, 0.30, 1.20, 900.0, "staves/drum wall 10 mm equivalent", "RET", "top: ~30 kg [estimated]", "drum keg container"),
+    p!("basket", 0.005, Max, 0.15, 0.80, 500.0, "woven/plastic 5 mm", "RET", "contents only", "bucket container"),
+    p!("bag", 0.0, Max, 0.20, 1.20, 300.0, "filled sack", "RET", "not a support", "sack"),
+    p!("bin", 0.003, Height, 0.30, 1.40, 1000.0, "plastic/metal 3 mm", "RET", "contents only", "trash can waste garbage"),
+    p!("can_bottle", 0.0, Height, 0.10, 0.80, 600.0, "partly filled can/canister", "RET", "not a support", "jerrycan spray aerosol tin canister cylinder"),
+    p!("vase", 0.008, Height, 0.08, 1.20, 2200.0, "ceramic 8 mm", "RET", "not a support", "vessel urn"),
+    p!("wall_decor", 0.02, Max, 0.10, 2.00, 600.0, "framed panel 20 mm", "RET", "not a support", "picture frame mirror art painting"),
+    p!("figurine", 0.0, Max, 0.05, 1.20, 1500.0, "resin/stone/ceramic", "RET", "not a support", "statue sculpture ornament"),
+    p!("pillow", 0.0, Max, 0.30, 0.90, 40.0, "fibre fill", "RET", "not a support", "cushion"),
+    p!("screen", 0.02, Height, 1.20, 2.20, 500.0, "framed panels 20 mm", "RET", "not a support", "divider partition"),
+    p!("book", 0.0, Max, 0.12, 0.45, 700.0, "paper", "RET", "top: ~5 kg [estimated]", "books novel"),
+    p!("stationery", 0.0, Max, 0.05, 0.50, 700.0, "paper/plastic", "RET", "not a support", "pen notebook clipboard supplies"),
+    p!("toy", 0.003, Max, 0.03, 0.80, 1100.0, "hollow plastic 3 mm", "RET", "not a support", "game lego figure doll board"),
+    p!("sports", 0.003, Max, 0.04, 1.00, 1100.0, "hollow ball/shell 3 mm", "RET", "not a support", "ball bat racket"),
+    p!("instrument", 0.004, Max, 0.30, 2.00, 600.0, "thin wooden body 4 mm", "RET", "not a support", "guitar music"),
+    p!("shoe", 0.008, Max, 0.12, 0.40, 900.0, "leather/rubber 8 mm", "RET", "not a support", "boot sneaker footwear"),
+    p!("personal_item", 0.0, Max, 0.03, 1.20, 800.0, "mixed", "RET", "not a support", "watch glasses bag helmet"),
+    p!("potted_plant", 0.0, Height, 0.10, 2.50, 600.0, "pot with soil and foliage", "RET", "not a support", "plant houseplant succulent cactus"),
+    p!("plant", 0.0, Height, 0.05, 5.00, 400.0, "foliage and stems", "RET", "not a support", "shrub bush flower fern"),
+    p!("door", 0.04, Height, 1.90, 2.60, 500.0, "40 mm door leaf", "NEU", "not a support", "gate"),
+    p!("window", 0.03, Max, 0.40, 3.00, 1500.0, "frame and glazing 30 mm", "NEU", "not a support", "shutter"),
+    p!("fence", 0.02, Max, 0.50, 5.00, 600.0, "20 mm boards", "RET", "not a support", "barrier gate"),
+    p!("outdoor_prop", 0.004, Max, 0.20, 4.00, 7850.0, "steel 4 mm", "RET", "top: ~30 kg [estimated]", "hydrant barrier sign aircon box pipe"),
+    p!("vehicle", 0.0, Max, 2.50, 6.00, 250.0, "car body modelled closed", "RET", "not a support", "car truck"),
+    p!("wheel", 0.0, Max, 0.30, 1.20, 900.0, "rim + tyre", "RET", "not a support", "tyre tire rim"),
+    p!("rug", 0.0, Max, 0.60, 4.00, 300.0, "pile textile", "RET", "floor covering", "carpet mat"),
 ];
 
 /// Prior for a category, if known.
@@ -183,7 +189,17 @@ pub fn scale_verdict(category: &str, height: f64, max_dim: f64) -> ScaleVerdict 
     } else if d >= p.lo / 1.5 && d <= p.hi * 1.5 {
         ("borderline", None)
     } else {
-        match UNIT_FACTORS.iter().find(|(f, _)| inside(d * f)) {
+        // Of the unit factors that land inside the range, the one closest (in log) to the
+        // range's geometric centre.
+        let centre = (p.lo * p.hi).sqrt().ln();
+        match UNIT_FACTORS
+            .iter()
+            .filter(|(f, _)| inside(d * f))
+            .min_by(|a, b| {
+                ((d * a.0).ln() - centre)
+                    .abs()
+                    .total_cmp(&((d * b.0).ln() - centre).abs())
+            }) {
             Some((f, why)) => ("wrong_scale", Some((*f, (*why).to_string()))),
             None => ("out_of_prior", None),
         }

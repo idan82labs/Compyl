@@ -120,9 +120,14 @@ fn ingest_cmd(words: &[&str], out: &mut Out) {
     }
 }
 
-/// `world assets …` commands. `None` when the text is not an asset command.
-pub fn world(_s: &mut Session, text: &str) -> Option<Out> {
+/// `world assets …`, `world room …`, `world add …`, `world scatter …`, `world drop …`.
+/// `None` when the text is not an asset command.
+pub fn world(s: &mut Session, text: &str) -> Option<Out> {
     let t = text.trim();
+    let first = t.split_whitespace().next().unwrap_or("");
+    if matches!(first, "room" | "add" | "scatter" | "drop") {
+        return Some(scene_cmds(s, t));
+    }
     let rest = t.strip_prefix("assets ")?;
     let words: Vec<&str> = rest.split_whitespace().collect();
     let mut out = Out::new("world");
@@ -138,7 +143,396 @@ pub fn world(_s: &mut Session, text: &str) -> Option<Out> {
     Some(out)
 }
 
-/// Placeholder so callers can link; filled by the catalogue.
-pub fn library_exists() -> bool {
-    Path::new(&lib_dir()).exists()
+/// Loads the catalogue of the library folder.
+pub fn catalog() -> crate::Result<super::catalog::Catalog> {
+    super::catalog::Catalog::load(Path::new(&lib_dir()))
+}
+
+/// `ask assets …`. `None` when the text is not an asset query.
+pub fn ask(_s: &mut Session, text: &str) -> Option<(Out, bool)> {
+    let t = text.trim();
+    let rest = t.strip_prefix("assets")?;
+    if !(rest.is_empty() || rest.starts_with([' ', '('])) {
+        return None;
+    }
+    let rest = rest.trim().trim_start_matches('(').trim_end_matches(')').trim();
+    let mut out = Out::new("ask");
+    out.header = "ASK assets".into();
+    let cat = match catalog() {
+        Ok(c) => c,
+        Err(e) => {
+            out.fail(
+                "NO_LIBRARY",
+                vec![format!("{e}"), "-> world assets ingest".into()],
+                json!({}),
+            );
+            return Some((out, false));
+        }
+    };
+    if rest == "categories" {
+        let m = super::catalog::categories(&cat);
+        let line = m
+            .iter()
+            .map(|(k, v)| format!("{k} {v}"))
+            .collect::<Vec<_>>()
+            .join(", ");
+        out.answer(Answer::one(
+            format!("{} assets in {} categories: {line}", cat.entries.len(), m.len()),
+            json!(m),
+        ));
+        return Some((out, false));
+    }
+    match super::catalog::parse(rest) {
+        Ok(q) => {
+            let (lines, ids) = super::catalog::reply(&cat, &q, rest);
+            out.answer(Answer {
+                lines,
+                json: json!({"ids": ids}),
+                more: None,
+            });
+        }
+        Err(e) => out.fail(
+            "PARSE",
+            vec![
+                e,
+                "example: ask assets \"office chair\" where height<1.2m and mass<20kg".into(),
+            ],
+            json!({}),
+        ),
+    }
+    Some((out, false))
+}
+
+// --------------------------------------------------------------------------------------
+// Scene statements
+// --------------------------------------------------------------------------------------
+
+/// Parses a length with unit (`0.6m`, `60cm`, `600mm`; bare numbers are metres).
+pub fn length(s: &str) -> Option<f64> {
+    let s = s.trim().to_ascii_lowercase();
+    let (num, k) = if let Some(x) = s.strip_suffix("mm") {
+        (x, 1e-3)
+    } else if let Some(x) = s.strip_suffix("cm") {
+        (x, 1e-2)
+    } else if let Some(x) = s.strip_suffix('m') {
+        (x, 1.0)
+    } else {
+        (s.as_str(), 1.0)
+    };
+    num.parse::<f64>().ok().filter(|v| v.is_finite()).map(|v| v * k)
+}
+
+/// Splits on whitespace but keeps `"quoted words"` together (quotes kept).
+pub fn tokens(s: &str) -> Vec<String> {
+    let mut out = Vec::new();
+    let mut cur = String::new();
+    let mut q = false;
+    for c in s.chars() {
+        if c == '"' {
+            q = !q;
+            cur.push(c);
+        } else if c.is_whitespace() && !q {
+            if !cur.is_empty() {
+                out.push(std::mem::take(&mut cur));
+            }
+        } else {
+            cur.push(c);
+        }
+    }
+    if !cur.is_empty() {
+        out.push(cur);
+    }
+    out
+}
+
+/// Resolves an asset word: an id, or a `"query"` (top result).
+pub fn resolve_asset(word: &str) -> std::result::Result<(String, Option<String>), String> {
+    let cat = catalog().map_err(|e| format!("no library: {e}"))?;
+    if let Some(q) = word.strip_prefix('"').and_then(|w| w.strip_suffix('"')) {
+        let parsed = super::catalog::parse(&format!("\"{q}\"")).map_err(|e| e.to_string())?;
+        let hits = cat.search(&parsed);
+        let (i, _) = hits
+            .first()
+            .ok_or_else(|| format!("no asset matches \"{q}\" (ask assets categories)"))?;
+        return Ok((cat.entries[*i].id.clone(), Some(q.to_string())));
+    }
+    if cat.get(word).is_some() {
+        return Ok((word.to_string(), None));
+    }
+    let near: Vec<&str> = cat
+        .entries
+        .iter()
+        .filter(|e| e.id.contains(word))
+        .map(|e| e.id.as_str())
+        .take(5)
+        .collect();
+    Err(format!(
+        "unknown asset '{word}'{}",
+        if near.is_empty() {
+            "; quote words to search: \"office chair\"".to_string()
+        } else {
+            format!("; close: {}", near.join(" "))
+        }
+    ))
+}
+
+/// Parses relation words into a spec.
+pub fn parse_spec(words: &[String]) -> std::result::Result<super::place::Spec, String> {
+    let mut sp = super::place::Spec::default();
+    let mut i = 0;
+    let next = |i: &mut usize, what: &str| -> std::result::Result<String, String> {
+        *i += 1;
+        words
+            .get(*i)
+            .cloned()
+            .ok_or_else(|| format!("'{what}' needs a target"))
+    };
+    while i < words.len() {
+        let w = words[i].as_str();
+        match w {
+            "on" => sp.on = Some(next(&mut i, "on")?),
+            "inside" | "in" => sp.inside = Some(next(&mut i, "inside")?),
+            "against" => sp.against = Some(next(&mut i, "against")?),
+            "facing" => sp.facing = Some(next(&mut i, "facing")?),
+            "near" => {
+                let t = next(&mut i, "near")?;
+                sp.near = Some((t, 10.0));
+            }
+            "centred" | "centered" | "centre" | "center" => sp.centred = true,
+            _ => {
+                if let Some((k, v)) = w.split_once('=') {
+                    match k {
+                        "gap" => sp.gap = length(v).ok_or(format!("bad gap '{v}'"))?,
+                        "max" => {
+                            let m = length(v).ok_or(format!("bad max '{v}'"))?;
+                            if let Some(n) = sp.near.as_mut() {
+                                n.1 = m;
+                            }
+                        }
+                        "row" => {
+                            let n: usize = v.parse().map_err(|_| format!("bad row '{v}'"))?;
+                            sp.row = Some((n.clamp(1, 50), sp.row.map_or(0.0, |r| r.1)));
+                        }
+                        "spacing" => {
+                            let d = length(v).ok_or(format!("bad spacing '{v}'"))?;
+                            sp.row = Some((sp.row.map_or(1, |r| r.0), d));
+                        }
+                        "pose" => sp.pose = Some(v.to_string()),
+                        "seed" => sp.seed = v.parse().map_err(|_| format!("bad seed '{v}'"))?,
+                        _ => return Err(format!("unknown option '{k}'")),
+                    }
+                } else {
+                    return Err(format!(
+                        "unknown word '{w}'; relations: on inside against facing near centred \
+                         row=N spacing=D gap=D pose=P seed=N"
+                    ));
+                }
+            }
+        }
+        i += 1;
+    }
+    if sp.on.is_some() && sp.inside.is_some() {
+        return Err("use either 'on' or 'inside'".into());
+    }
+    Ok(sp)
+}
+
+fn mm(x: f64) -> String {
+    format!("{:.1}mm", x * 1000.0)
+}
+
+fn placed_line(p: &super::place::Placed) -> String {
+    let t = p.pose.translation;
+    let mut s = format!(
+        "+{} {} at ({:.2},{:.2},{:.2}) settled drift {} pen {} gap {}",
+        p.name,
+        p.asset,
+        t.x,
+        t.y,
+        t.z,
+        mm(p.drift),
+        mm(p.penetration),
+        mm(p.support_gap)
+    );
+    for n in &p.notes {
+        if n.starts_with("DRIFT") {
+            s.push_str(&format!(" WARN {n}"));
+        }
+    }
+    s
+}
+
+fn scene_cmds(s: &mut Session, text: &str) -> Out {
+    use super::place;
+    use super::scene::{Door, Library, Room, Scene};
+    let mut out = Out::new("world");
+    let dir = s.dir.clone();
+    let mut scene = match Scene::load(&dir) {
+        Ok(x) => x,
+        Err(e) => {
+            out.header = "WORLD room".into();
+            out.fail("SCENE_UNREADABLE", vec![e.to_string()], json!({}));
+            return out;
+        }
+    };
+    let mut lib = Library::open(&lib_dir());
+    let mut lines: Vec<String> = Vec::new();
+    let mut err: Option<(String, String, f64, f64)> = None;
+    for stmt in text.split(';').map(str::trim).filter(|x| !x.is_empty()) {
+        let w = tokens(stmt);
+        let verb = w.first().map(String::as_str).unwrap_or("");
+        let r: std::result::Result<(), (String, String, f64, f64)> = (|| match verb {
+            "room" => {
+                if w.get(1).map(String::as_str) == Some("show") {
+                    lines.extend(show(&scene, &mut lib));
+                    return Ok(());
+                }
+                let dims = w.get(1).ok_or(("PARSE".into(), "room WxD[m] [h=2.7m] [door=s[:offset[:width]]]".into(), 0.0, 0.0))?;
+                let (a, b) = dims.trim_end_matches('m').split_once('x').ok_or((
+                    "PARSE".into(),
+                    format!("room size '{dims}' should look like 4x5m"),
+                    0.0,
+                    0.0,
+                ))?;
+                let (wd, dp) = (length(a), length(b));
+                let (Some(wd), Some(dp)) = (wd, dp) else {
+                    return Err(("PARSE".into(), format!("bad room size '{dims}'"), 0.0, 0.0));
+                };
+                let mut room = Room { w: wd, d: dp, h: 2.7, doors: Vec::new() };
+                for o in &w[2..] {
+                    if let Some(v) = o.strip_prefix("h=") {
+                        room.h = length(v).ok_or(("PARSE".into(), format!("bad height {v}"), 0.0, 0.0))?;
+                    } else if let Some(v) = o.strip_prefix("door=") {
+                        let mut it = v.split(':');
+                        let wall = it.next().unwrap_or("s").to_string();
+                        if !matches!(wall.as_str(), "n" | "e" | "s" | "w") {
+                            return Err(("PARSE".into(), format!("door wall '{wall}' must be n, e, s or w"), 0.0, 0.0));
+                        }
+                        let offset = it.next().and_then(length).unwrap_or(0.0);
+                        let width = it.next().and_then(length).unwrap_or(0.9);
+                        room.doors.push(Door { wall, offset, width, height: 2.05 });
+                    } else {
+                        return Err(("PARSE".into(), format!("unknown room option '{o}'"), 0.0, 0.0));
+                    }
+                }
+                lines.push(format!(
+                    "room {}x{} m h {} m, {} door(s); floor, wall_n wall_e wall_s wall_w",
+                    room.w, room.d, room.h, room.doors.len()
+                ));
+                scene.room = Some(room);
+                scene.rev += 1;
+                Ok(())
+            }
+            "add" => {
+                let as_at = w.iter().position(|x| x == "as").ok_or((
+                    "PARSE".into(),
+                    "add <asset|\"query\"> as <name> [on T] [against T] [facing T] …".into(),
+                    0.0,
+                    0.0,
+                ))?;
+                let aw = w[1..as_at].join(" ");
+                let name = w.get(as_at + 1).cloned().ok_or(("PARSE".into(), "missing name after 'as'".into(), 0.0, 0.0))?;
+                let (asset, q) = resolve_asset(&aw).map_err(|e| ("UNKNOWN_ASSET".to_string(), e, 0.0, 0.0))?;
+                let spec = parse_spec(&w[as_at + 2..]).map_err(|e| ("PARSE".to_string(), e, 0.0, 0.0))?;
+                let placed = place::add(&mut scene, &mut lib, &asset, &name, &spec, stmt)
+                    .map_err(|r| (r.code, r.message, r.need, r.have))?;
+                if let Some(q) = q {
+                    lines.push(format!("\"{q}\" -> {asset}"));
+                }
+                lines.extend(placed.iter().map(placed_line));
+                Ok(())
+            }
+            "scatter" => {
+                let n: usize = w.get(1).and_then(|x| x.parse().ok()).ok_or((
+                    "PARSE".into(),
+                    "scatter <N> <asset|\"query\"> on <target> [as prefix] [seed=N]".into(),
+                    0.0,
+                    0.0,
+                ))?;
+                let what = w.get(2).cloned().unwrap_or_default();
+                let inside = w.iter().any(|x| x == "inside");
+                let on = w.iter().position(|x| x == "on" || x == "inside").and_then(|i| w.get(i + 1)).cloned().ok_or(("PARSE".into(), "scatter needs 'on <target>' or 'inside <target>'".into(), 0.0, 0.0))?;
+                let prefix = w.iter().position(|x| x == "as").and_then(|i| w.get(i + 1)).cloned().unwrap_or_else(|| "item".into());
+                let seed = w.iter().find_map(|x| x.strip_prefix("seed=")).and_then(|x| x.parse().ok()).unwrap_or(0u64);
+                let pool: Vec<String> = if let Some(q) = what.strip_prefix('"').and_then(|x| x.strip_suffix('"')) {
+                    let cat = catalog().map_err(|e| ("NO_LIBRARY".to_string(), e.to_string(), 0.0, 0.0))?;
+                    let parsed = super::catalog::parse(&format!("\"{q}\"")).map_err(|e| ("PARSE".to_string(), e, 0.0, 0.0))?;
+                    cat.search(&parsed).iter().take(5).map(|(i, _)| cat.entries[*i].id.clone()).collect()
+                } else {
+                    vec![resolve_asset(&what).map_err(|e| ("UNKNOWN_ASSET".to_string(), e, 0.0, 0.0))?.0]
+                };
+                if pool.is_empty() {
+                    return Err(("UNKNOWN_ASSET".into(), format!("nothing matches {what}"), 0.0, 0.0));
+                }
+                let placed = place::scatter(&mut scene, &mut lib, &pool, n, &on, inside, &prefix, seed, stmt)
+                    .map_err(|r| (r.code, r.message, r.need, r.have))?;
+                let worst_pen = placed.iter().map(|p| p.penetration).fold(0.0, f64::max);
+                let worst_drift = placed.iter().map(|p| p.drift).fold(0.0, f64::max);
+                lines.push(format!(
+                    "+{} x{} on {on} seed={seed} from {} asset(s): max pen {} max drift {}",
+                    prefix,
+                    placed.len(),
+                    pool.len(),
+                    mm(worst_pen),
+                    mm(worst_drift)
+                ));
+                Ok(())
+            }
+            "drop" => {
+                let name = w.get(1).cloned().unwrap_or_default();
+                let before = scene.items.len();
+                scene.items.retain(|i| i.name != name && !i.name.starts_with(&format!("{name}_")));
+                if scene.items.len() == before {
+                    return Err(("UNKNOWN_TARGET".into(), format!("no item '{name}'"), 0.0, 0.0));
+                }
+                scene.rev += 1;
+                lines.push(format!("-{name} ({} removed)", before - scene.items.len()));
+                Ok(())
+            }
+            v => Err(("PARSE".into(), format!("unknown verb '{v}'"), 0.0, 0.0)),
+        })();
+        if let Err(e) = r {
+            err = Some(e);
+            break;
+        }
+    }
+    out.header = format!("WORLD room r{}", scene.rev);
+    match err {
+        Some((code, msg, need, have)) => {
+            out.fail(&code, vec![msg], json!({"need": need, "have": have}));
+        }
+        None => {
+            if let Err(e) = scene.save(&dir) {
+                out.fail("SAVE_FAILED", vec![e.to_string()], json!({}));
+            }
+        }
+    }
+    if !lines.is_empty() {
+        out.answer(Answer {
+            json: json!({"lines": lines}),
+            lines,
+            more: None,
+        });
+    }
+    out
+}
+
+/// One line per item: name, asset, size, position, support.
+pub fn show(scene: &super::scene::Scene, lib: &mut super::scene::Library) -> Vec<String> {
+    let mut v = Vec::new();
+    if let Some(r) = &scene.room {
+        v.push(format!("room {}x{}x{} m, {} items", r.w, r.d, r.h, scene.items.len()));
+    }
+    for it in &scene.items {
+        let t = it.pose();
+        let dims = lib
+            .record(&it.asset)
+            .map(|r| r.dims.obb)
+            .unwrap_or([0.0; 3]);
+        v.push(format!(
+            "{} {} {:.2}x{:.2}x{:.2}m at ({:.2},{:.2},{:.2})",
+            it.name, it.asset, dims[0], dims[1], dims[2], t.translation.x, t.translation.y, t.translation.z
+        ));
+    }
+    v
 }

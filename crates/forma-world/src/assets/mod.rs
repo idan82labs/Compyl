@@ -10,12 +10,15 @@
 //! See `docs/world/assets.md`.
 
 pub mod body;
+pub mod catalog;
 pub mod facts;
 pub mod ingest;
 pub mod lod;
+pub mod place;
 pub mod priors;
 pub mod record;
 pub mod rest;
+pub mod scene;
 pub mod source;
 pub mod voxel;
 pub mod surface;

@@ -1,0 +1,546 @@
+//! Local catalogue and search over the asset library. No external service.
+//!
+//! **Query.** `"words" [where <field><op><value>[unit] (and …)*] [limit=N]`, e.g.
+//! `"office chair" where height<1.2m and mass<20kg`. Fields: `height` `width` `depth`
+//! `length` (`length` ≥ `width`: upright oriented box), `size` (largest extent), `mass`,
+//! `volume` (L), `capacity` (L, largest container), `tris`, `seat` / `top` (height of that
+//! surface), `category`, `source`, `has` (`seat` `top` `shelf` `container` `grasp`), `scale`
+//! (`ok` …). Ops `<` `<=` `>` `>=` `=`; units `m cm mm kg g l`.
+//!
+//! **Ranking** (exactly): Okapi BM25 (k1 = 1.2, b = 0.75) of the query words over one
+//! weighted bag per asset — category name and its synonyms ×3, name ×2, tags ×1 — with
+//! words lower-cased, split on non-letters and singularised by dropping one trailing `s`
+//! (words longer than 3 letters). Filters are hard. Ties: scale verdict `ok` first, then
+//! id ascending. Assets with zero score are dropped when the query has words.
+//!
+//! **Reply budget.** At most 5 lines plus a header, ≤ [`BUDGET`] tokens (characters / 4,
+//! the crate's budget unit); fields are dropped in a fixed order until it fits.
+
+use std::collections::{BTreeMap, HashMap};
+use std::path::Path;
+
+use super::priors::prior;
+use super::record::{self, AssetRecord};
+use crate::{Result, WorldError};
+
+/// Token budget of one search reply.
+pub const BUDGET: usize = 120;
+
+/// What the catalogue keeps per asset (from its sidecar).
+#[derive(Clone, Debug, serde::Serialize, serde::Deserialize)]
+pub struct Entry {
+    pub id: String,
+    pub name: String,
+    pub category: String,
+    pub source: String,
+    pub tags: Vec<String>,
+    /// (length, width, height) of the upright oriented box, metres.
+    pub obb: [f64; 3],
+    pub size: f64,
+    pub mass: f64,
+    pub volume_l: f64,
+    pub capacity_l: f64,
+    pub tris: usize,
+    pub poses: usize,
+    pub default_stable: bool,
+    /// (name, height) of support surfaces, highest first.
+    pub surfaces: Vec<(String, f64)>,
+    pub grasp: bool,
+    pub scale: String,
+}
+
+impl Entry {
+    pub fn from_record(r: &AssetRecord) -> Self {
+        Entry {
+            id: r.id.clone(),
+            name: r.name.clone(),
+            category: r.category.clone(),
+            source: r.source.clone(),
+            tags: r.tags.clone(),
+            obb: r.dims.obb,
+            size: r.dims.aabb.iter().fold(0.0f64, |a, &b| a.max(b)),
+            mass: r.mass.value,
+            volume_l: r.volume.value * 1000.0,
+            capacity_l: r.containers.first().map_or(0.0, |c| c.capacity_l),
+            tris: r.mesh.tris,
+            poses: r
+                .rest
+                .poses
+                .iter()
+                .filter(|p| p.name != "default" || r.rest.default_stable)
+                .count(),
+            default_stable: r.rest.default_stable,
+            surfaces: r
+                .surfaces
+                .iter()
+                .map(|s| (s.name.clone(), s.height))
+                .collect(),
+            grasp: !r.grasp.is_empty(),
+            scale: r.scale.verdict.clone(),
+        }
+    }
+}
+
+/// Lower-case alphabetic words, singularised by dropping one trailing `s` (len > 3).
+pub fn words(s: &str) -> Vec<String> {
+    let mut out = Vec::new();
+    let mut cur = String::new();
+    let flush = |cur: &mut String, out: &mut Vec<String>| {
+        if !cur.is_empty() {
+            let mut w = std::mem::take(cur);
+            if w.len() > 3 && w.ends_with('s') && !w.ends_with("ss") {
+                w.pop();
+            }
+            out.push(w);
+        }
+    };
+    for ch in s.chars() {
+        if ch.is_alphabetic() {
+            cur.extend(ch.to_lowercase());
+        } else {
+            flush(&mut cur, &mut out);
+        }
+    }
+    flush(&mut cur, &mut out);
+    out
+}
+
+/// The searchable catalogue.
+pub struct Catalog {
+    pub entries: Vec<Entry>,
+    bags: Vec<HashMap<String, f64>>,
+    lens: Vec<f64>,
+    df: HashMap<String, usize>,
+    avg_len: f64,
+}
+
+fn bag(e: &Entry) -> HashMap<String, f64> {
+    let mut b: HashMap<String, f64> = HashMap::new();
+    let mut add = |text: &str, w: f64| {
+        for t in words(text) {
+            *b.entry(t).or_insert(0.0) += w;
+        }
+    };
+    add(&e.category.replace('_', " "), 3.0);
+    if let Some(p) = prior(&e.category) {
+        add(p.synonyms, 3.0);
+    }
+    add(&e.name, 2.0);
+    for t in &e.tags {
+        add(t, 1.0);
+    }
+    b
+}
+
+impl Catalog {
+    pub fn new(mut entries: Vec<Entry>) -> Self {
+        entries.sort_by(|a, b| a.id.cmp(&b.id));
+        let bags: Vec<_> = entries.iter().map(bag).collect();
+        let lens: Vec<f64> = bags.iter().map(|b| b.values().sum()).collect();
+        let mut df: HashMap<String, usize> = HashMap::new();
+        for b in &bags {
+            for k in b.keys() {
+                *df.entry(k.clone()).or_insert(0) += 1;
+            }
+        }
+        let avg_len = if lens.is_empty() {
+            1.0
+        } else {
+            lens.iter().sum::<f64>() / lens.len() as f64
+        };
+        Catalog {
+            entries,
+            bags,
+            lens,
+            df,
+            avg_len,
+        }
+    }
+
+    /// Loads every sidecar of a library folder.
+    pub fn load(lib: &Path) -> Result<Self> {
+        let mut entries = Vec::new();
+        let rd = std::fs::read_dir(lib)
+            .map_err(|e| WorldError::NotFound(format!("{}: {e}", lib.display())))?;
+        let mut paths: Vec<_> = rd
+            .filter_map(|d| d.ok().map(|d| d.path()))
+            .filter(|p| {
+                p.extension().is_some_and(|x| x == "json")
+                    && p.file_name().is_some_and(|n| n != "ingest_rows.json" && n != "index.json")
+            })
+            .collect();
+        paths.sort();
+        for p in paths {
+            if let Ok(r) = record::read(&p) {
+                entries.push(Entry::from_record(&r));
+            }
+        }
+        Ok(Self::new(entries))
+    }
+
+    /// BM25 score of entry `i` for query words.
+    pub fn score(&self, i: usize, q: &[String]) -> f64 {
+        let (k1, b) = (1.2, 0.75);
+        let n = self.entries.len() as f64;
+        let mut s = 0.0;
+        for t in q {
+            let tf = self.bags[i].get(t).copied().unwrap_or(0.0);
+            if tf == 0.0 {
+                continue;
+            }
+            let df = self.df.get(t).copied().unwrap_or(0) as f64;
+            let idf = ((n - df + 0.5) / (df + 0.5) + 1.0).ln();
+            s += idf * tf * (k1 + 1.0) / (tf + k1 * (1.0 - b + b * self.lens[i] / self.avg_len));
+        }
+        s
+    }
+
+    /// Runs a parsed query: matching entries in rank order with their scores.
+    pub fn search(&self, q: &Query) -> Vec<(usize, f64)> {
+        let qw: Vec<String> = q.text.iter().flat_map(|w| words(w)).collect();
+        let mut hits: Vec<(usize, f64)> = (0..self.entries.len())
+            .filter(|&i| q.filters.iter().all(|f| f.test(&self.entries[i])))
+            .map(|i| (i, self.score(i, &qw)))
+            .filter(|(_, s)| qw.is_empty() || *s > 0.0)
+            .collect();
+        hits.sort_by(|a, b| {
+            b.1.total_cmp(&a.1)
+                .then_with(|| {
+                    (self.entries[b.0].scale == "ok").cmp(&(self.entries[a.0].scale == "ok"))
+                })
+                .then_with(|| self.entries[a.0].id.cmp(&self.entries[b.0].id))
+        });
+        hits
+    }
+
+    pub fn get(&self, id: &str) -> Option<&Entry> {
+        self.entries
+            .binary_search_by(|e| e.id.as_str().cmp(id))
+            .ok()
+            .map(|i| &self.entries[i])
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub enum Op {
+    Lt,
+    Le,
+    Gt,
+    Ge,
+    Eq,
+}
+
+#[derive(Clone, Debug, PartialEq)]
+pub enum Filter {
+    Num { field: String, op: Op, value: f64 },
+    Text { field: String, value: String },
+}
+
+fn cmp(op: Op, a: f64, b: f64) -> bool {
+    match op {
+        Op::Lt => a < b,
+        Op::Le => a <= b,
+        Op::Gt => a > b,
+        Op::Ge => a >= b,
+        Op::Eq => (a - b).abs() <= 1e-9_f64.max(b.abs() * 1e-6),
+    }
+}
+
+impl Filter {
+    pub fn test(&self, e: &Entry) -> bool {
+        match self {
+            Filter::Num { field, op, value } => {
+                let surf = |n: &str| e.surfaces.iter().find(|s| s.0 == n).map(|s| s.1);
+                let v = match field.as_str() {
+                    "height" => Some(e.obb[2]),
+                    "width" => Some(e.obb[1]),
+                    "length" | "depth" => Some(e.obb[0]),
+                    "size" => Some(e.size),
+                    "mass" => Some(e.mass),
+                    "volume" => Some(e.volume_l),
+                    "capacity" => Some(e.capacity_l),
+                    "tris" => Some(e.tris as f64),
+                    "seat" => surf("seat"),
+                    "top" => surf("top"),
+                    _ => None,
+                };
+                v.is_some_and(|v| cmp(*op, v, *value))
+            }
+            Filter::Text { field, value } => match field.as_str() {
+                "category" => e.category == *value,
+                "source" => e.source == *value,
+                "scale" => e.scale == *value,
+                "has" => match value.as_str() {
+                    "container" => e.capacity_l > 0.0,
+                    "grasp" => e.grasp,
+                    v => e.surfaces.iter().any(|s| s.0.starts_with(v)),
+                },
+                _ => false,
+            },
+        }
+    }
+}
+
+/// A parsed search.
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct Query {
+    pub text: Vec<String>,
+    pub filters: Vec<Filter>,
+    pub limit: usize,
+}
+
+const NUM_FIELDS: &[&str] = &[
+    "height", "width", "length", "depth", "size", "mass", "volume", "capacity", "tris", "seat",
+    "top",
+];
+const TEXT_FIELDS: &[&str] = &["category", "source", "has", "scale"];
+
+fn parse_value(field: &str, raw: &str) -> std::result::Result<f64, String> {
+    let raw = raw.trim().to_ascii_lowercase();
+    let split = raw
+        .find(|c: char| c.is_ascii_alphabetic())
+        .unwrap_or(raw.len());
+    let (num, unit) = raw.split_at(split);
+    let v: f64 = num
+        .trim()
+        .parse()
+        .map_err(|_| format!("bad number '{raw}' for {field}"))?;
+    let k = match (field, unit) {
+        (_, "") => 1.0,
+        ("mass", "kg") => 1.0,
+        ("mass", "g") => 1e-3,
+        ("volume" | "capacity", "l") => 1.0,
+        ("volume" | "capacity", "ml") => 1e-3,
+        ("tris", "k") => 1e3,
+        ("tris", "m") => 1e6,
+        (_, "m") => 1.0,
+        (_, "cm") => 0.01,
+        (_, "mm") => 0.001,
+        (f, u) => return Err(format!("unit '{u}' does not fit {f}")),
+    };
+    Ok(v * k)
+}
+
+/// Parses `"words" where a<1m and b>2kg limit=5`. Unquoted leading words are text too.
+pub fn parse(q: &str) -> std::result::Result<Query, String> {
+    let mut out = Query {
+        limit: 5,
+        ..Default::default()
+    };
+    let mut rest = q.trim();
+    if let Some(r) = rest.strip_prefix('"') {
+        let end = r.find('"').ok_or("unclosed quote")?;
+        out.text.push(r[..end].to_string());
+        rest = r[end + 1..].trim();
+    }
+    let lower = rest.to_ascii_lowercase();
+    let (head, cond) = match lower.find("where") {
+        Some(i) if i == 0 || lower.as_bytes()[i - 1] == b' ' => (&rest[..i], &rest[i + 5..]),
+        _ => (rest, ""),
+    };
+    for w in head.split_whitespace() {
+        if let Some(n) = w.strip_prefix("limit=") {
+            out.limit = n.parse::<usize>().map_err(|_| "bad limit")?.clamp(1, 5);
+        } else {
+            out.text.push(w.to_string());
+        }
+    }
+    let mut conds: Vec<String> = Vec::new();
+    for part in cond.split_whitespace() {
+        if part.eq_ignore_ascii_case("and") {
+            continue;
+        }
+        if let Some(n) = part.strip_prefix("limit=") {
+            out.limit = n.parse::<usize>().map_err(|_| "bad limit")?.clamp(1, 5);
+            continue;
+        }
+        // Allow `height < 1.2m` with spaces.
+        if matches!(part, "<" | "<=" | ">" | ">=" | "=") || part.starts_with(['<', '>', '='])
+        {
+            if let Some(last) = conds.last_mut() {
+                last.push_str(part);
+                continue;
+            }
+        }
+        if let Some(last) = conds.last_mut() {
+            if last.ends_with(['<', '>', '=']) {
+                last.push_str(part);
+                continue;
+            }
+        }
+        conds.push(part.to_string());
+    }
+    for c in conds {
+        let pos = c
+            .find(['<', '>', '='])
+            .ok_or_else(|| format!("condition '{c}' needs <, <=, >, >= or ="))?;
+        let field = c[..pos].to_ascii_lowercase();
+        let tail = &c[pos..];
+        let (op, val) = if let Some(v) = tail.strip_prefix("<=") {
+            (Op::Le, v)
+        } else if let Some(v) = tail.strip_prefix(">=") {
+            (Op::Ge, v)
+        } else if let Some(v) = tail.strip_prefix('<') {
+            (Op::Lt, v)
+        } else if let Some(v) = tail.strip_prefix('>') {
+            (Op::Gt, v)
+        } else {
+            (Op::Eq, tail.trim_start_matches('='))
+        };
+        if TEXT_FIELDS.contains(&field.as_str()) {
+            if op != Op::Eq {
+                return Err(format!("{field} takes =, e.g. {field}=chair"));
+            }
+            out.filters.push(Filter::Text {
+                field,
+                value: val.to_ascii_lowercase(),
+            });
+        } else if NUM_FIELDS.contains(&field.as_str()) {
+            out.filters.push(Filter::Num {
+                value: parse_value(&field, val)?,
+                field,
+                op,
+            });
+        } else {
+            return Err(format!(
+                "unknown field '{field}'; fields: {} {}",
+                NUM_FIELDS.join(" "),
+                TEXT_FIELDS.join(" ")
+            ));
+        }
+    }
+    Ok(out)
+}
+
+fn fmt_m(x: f64) -> String {
+    let s = format!("{x:.2}");
+    s.trim_start_matches('0').to_string().replace("-.", "-0.")
+}
+
+/// One result line at a detail level (0 = full … 3 = id and size only).
+pub fn line(e: &Entry, level: usize) -> String {
+    let mut s = format!(
+        "{} {} {}x{}x{}m",
+        e.id,
+        e.category,
+        fmt_m(e.obb[0]),
+        fmt_m(e.obb[1]),
+        fmt_m(e.obb[2])
+    );
+    if level <= 2 {
+        let m = if e.mass >= 10.0 {
+            format!("{:.0}", e.mass)
+        } else {
+            format!("{:.1}", e.mass)
+        };
+        s.push_str(&format!(" {m}kg~"));
+    }
+    if level <= 1 {
+        let t = if e.tris >= 1000 {
+            format!("{}k", e.tris / 1000)
+        } else {
+            e.tris.to_string()
+        };
+        s.push_str(&format!(" {t}tri {}pose", e.poses));
+    }
+    if level == 0 {
+        let surf: Vec<String> = e
+            .surfaces
+            .iter()
+            .filter(|x| x.0 == "seat" || x.0 == "top" || x.0.starts_with("shelf"))
+            .take(2)
+            .map(|x| format!("{}@{}", x.0, fmt_m(x.1)))
+            .collect();
+        if !surf.is_empty() {
+            s.push(' ');
+            s.push_str(&surf.join(","));
+        }
+        if e.capacity_l > 0.0 {
+            s.push_str(&format!(" holds{:.1}L", e.capacity_l));
+        }
+    }
+    s
+}
+
+/// Text reply for a query: header + ≤ 5 lines, ≤ [`BUDGET`] tokens.
+pub fn reply(cat: &Catalog, q: &Query, raw: &str) -> (Vec<String>, Vec<String>) {
+    let hits = cat.search(q);
+    let shown: Vec<&Entry> = hits
+        .iter()
+        .take(q.limit)
+        .map(|(i, _)| &cat.entries[*i])
+        .collect();
+    let mut qtxt: String = raw.chars().take(48).collect();
+    if raw.chars().count() > 48 {
+        qtxt.push('…');
+    }
+    let header = format!("assets {qtxt}: {} match", hits.len());
+    let ids = shown.iter().map(|e| e.id.clone()).collect();
+    for level in 0..=3 {
+        let mut lines = vec![header.clone()];
+        lines.extend(shown.iter().map(|e| format!(" {}", line(e, level))));
+        let total: usize = lines.iter().map(|l| crate::surface::approx_tokens(l) + 1).sum();
+        if total <= BUDGET {
+            return (lines, ids);
+        }
+    }
+    // Last resort: fewer lines.
+    let mut lines = vec![header];
+    for e in shown {
+        let l = format!(" {}", line(e, 3));
+        let total: usize = lines
+            .iter()
+            .chain(std::iter::once(&l))
+            .map(|x| crate::surface::approx_tokens(x) + 1)
+            .sum();
+        if total > BUDGET {
+            break;
+        }
+        lines.push(l);
+    }
+    (lines, ids)
+}
+
+/// Category counts (for `ask assets categories`).
+pub fn categories(cat: &Catalog) -> BTreeMap<String, usize> {
+    let mut m = BTreeMap::new();
+    for e in &cat.entries {
+        *m.entry(e.category.clone()).or_insert(0) += 1;
+    }
+    m
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn parses_brief_example() {
+        let q = parse("\"office chair\" where height<1.2m and mass<20kg").expect("parses");
+        assert_eq!(q.text, vec!["office chair".to_string()]);
+        assert_eq!(q.filters.len(), 2);
+        assert_eq!(
+            q.filters[0],
+            Filter::Num {
+                field: "height".into(),
+                op: Op::Lt,
+                value: 1.2
+            }
+        );
+        let q = parse("mug where capacity >= 300 ml").expect("parses");
+        assert_eq!(
+            q.filters[0],
+            Filter::Num {
+                field: "capacity".into(),
+                op: Op::Ge,
+                value: 0.3
+            }
+        );
+        assert!(parse("chair where colour=red").is_err());
+    }
+
+    #[test]
+    fn singular_words() {
+        assert_eq!(words("Office Chairs, glass"), vec!["office", "chair", "glass"]);
+    }
+}

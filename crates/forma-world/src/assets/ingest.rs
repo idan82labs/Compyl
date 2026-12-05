@@ -182,6 +182,21 @@ pub fn measure(cache: &Path, e: &LockEntry) -> Result<Measured> {
         })
         .collect();
     let mut findings = Vec::new();
+    if let (Some(sd), Some(diff)) = (e.source_dims_m, dims.source_dims_diff_mm) {
+        let smax = sd.iter().fold(0.0f64, |a, &b| a.max(b));
+        let mmax = dims.aabb.iter().fold(0.0f64, |a, &b| a.max(b));
+        if diff > 0.05 * smax * 1000.0 && smax > 0.0 {
+            findings.push(FindingRec {
+                code: "SOURCE_DIMS_DISAGREE".into(),
+                value: diff,
+                limit: 0.05 * smax * 1000.0,
+                message: format!(
+                    "mesh is {mmax:.3} m, publisher states {smax:.3} m (x{:.3})",
+                    smax / mmax.max(1e-9)
+                ),
+            });
+        }
+    }
     if scale.verdict == "wrong_scale" || scale.verdict == "out_of_prior" {
         findings.push(FindingRec {
             code: "SCALE_SUSPECT".into(),
@@ -268,9 +283,13 @@ pub fn measure(cache: &Path, e: &LockEntry) -> Result<Measured> {
             code: "DEFAULT_POSE_UNSTABLE".into(),
             value: tilt,
             limit: rest::TOL_DEG,
-            message: format!(
-                "as-authored pose tips {tilt:.1} deg when released (hangs, leans or needs support)"
-            ),
+            message: if tilt <= 10.0 {
+                format!("as-authored pose rocks {tilt:.1} deg onto a resting pose (uneven base)")
+            } else {
+                format!(
+                    "as-authored pose tips {tilt:.0} deg when released (hangs, leans or needs support)"
+                )
+            },
         });
     }
     // LOD chain (files written by the caller).
