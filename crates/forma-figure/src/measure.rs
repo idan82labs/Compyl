@@ -25,6 +25,9 @@ pub struct Landmarks {
     pub limb: [[Vec<u32>; 4]; 2],
     /// Skin vertex on the shoulder shelf (used only for shoulder height).
     pub acromion: [u32; 2],
+    /// Armpit apex: the highest trunk skin vertex under the shoulder joint, near its coronal
+    /// plane (the acromion–axilla segment boundary of the upper arm).
+    pub axilla: [u32; 2],
     pub radiale: [u32; 2],
     pub stylion: [u32; 2],
     /// Body vertices on the sagittal midline (x = 0 in the asset).
@@ -114,6 +117,7 @@ pub fn choose_landmarks(
     let n = nb;
     let pos = &pos[..nb];
     let mut acromion = [0u32; 2];
+    let mut axilla = [0u32; 2];
     let mut radiale = [0u32; 2];
     let mut stylion = [0u32; 2];
     for (k, s) in ["L", "R"].iter().enumerate() {
@@ -133,6 +137,18 @@ pub fn choose_landmarks(
             }
         }
         acromion[k] = best.1;
+        let mut best = (f64::NEG_INFINITY, 0u32);
+        for (i, p) in pos.iter().enumerate() {
+            if seg[i] == Segment::Trunk
+                && (p.y - gh.y).abs() < 0.04
+                && p.x * sign > (gh.x * sign - 0.07)
+                && p.z < gh.z - 0.02
+                && p.z > best.0
+            {
+                best = (p.z, i as u32);
+            }
+        }
+        axilla[k] = best.1;
         // Radiale: the most lateral point of the ring within 1.5 cm of the elbow centre's
         // plane normal to the upper arm.
         let a = (el - gh).normalize_or(-V3::Z);
@@ -189,6 +205,7 @@ pub fn choose_landmarks(
     };
     Landmarks {
         acromion,
+        axilla,
         radiale,
         stylion,
         midline,
@@ -584,7 +601,7 @@ pub fn mass_report(b: &BodyView, h: f64, lung: f64) -> MassReport {
     let si = |s: Segment| segments::ALL.iter().position(|x| *x == s).unwrap_or(1);
     for k in 0..2 {
         let c = |ids: &[u32]| centroid(b.pos, ids);
-        let (gh, hip) = (b.lm.gh_centre(b.pos, k), b.lm.hip_centre(b.pos, k));
+        let hip = b.lm.hip_centre(b.pos, k);
         let [el, wr, kn, an] = [
             c(&b.lm.limb[k][0]),
             c(&b.lm.limb[k][1]),
@@ -611,10 +628,24 @@ pub fn mass_report(b: &BodyView, h: f64, lung: f64) -> MassReport {
             )
         };
         let d = |a: V3, b: V3| (b - a).normalize_or(-V3::Z);
-        // Upper arm: lateral of the sagittal plane through the shoulder joint centre (the
-        // axilla–acromion boundary is near-vertical; the rest pose holds the arm abducted).
+        // Upper arm: distal of the plane through the acromion and the axilla, containing the
+        // antero-posterior axis (de Leva 1996 / Zatsiorsky's shoulder boundary).
+        let stature = {
+            let (mut lo, mut hi) = (f64::INFINITY, f64::NEG_INFINITY);
+            for p in &b.pos[..b.lm.nb] {
+                lo = lo.min(p.z);
+                hi = hi.max(p.z);
+            }
+            hi - lo
+        };
+        let acr = b.lm.acromion_point(b.pos, k, stature);
+        let ax = b.pos[b.lm.axilla[k] as usize];
+        let mut nrm = (ax - acr).cross(V3::Y).normalize_or(V3::X);
         let lat = if k == 0 { V3::X } else { -V3::X };
-        cuts.push((si(ua), gh, lat, si(Segment::Trunk)));
+        if nrm.dot(lat) < 0.0 {
+            nrm = -nrm;
+        }
+        cuts.push((si(ua), acr, nrm, si(Segment::Trunk)));
         cuts.push((si(fa), el, d(el, wr), si(ua)));
         cuts.push((si(ha), wr, d(el, wr), si(fa)));
         cuts.push((si(th), hip, d(hip, kn), si(Segment::Trunk)));
@@ -633,12 +664,20 @@ pub fn mass_report(b: &BodyView, h: f64, lung: f64) -> MassReport {
                 if !inside[q] {
                     continue;
                 }
-                let s = if label[q] == NONE {
+                let mut s = if label[q] == NONE {
                     1
                 } else {
                     label[q] as usize
                 };
                 let p = V3::new(cx(i), cy(j), cz(k));
+                // Proximal cut of the segment (repeat: a voxel cut from the hand may also lie
+                // proximal of the forearm's cut).
+                for _ in 0..3 {
+                    match cuts.iter().find(|c| c.0 == s) {
+                        Some(c) if (p - c.1).dot(c.2) < 0.0 => s = c.3,
+                        _ => break,
+                    }
+                }
                 vol[s] += cell;
                 first[s] += p * cell;
                 second[s] = second[s].add(&M3::outer(p, p).scale(cell));

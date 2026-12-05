@@ -8,6 +8,7 @@
 //!   skinning has no collision response), ≤ 10 mm elsewhere;
 //! - twist: forearm/wrist cross-section area retained ≥ 85 % at ±80°.
 
+use crate::contact;
 use crate::figure::Figure;
 use crate::math::{Quat, V3};
 use crate::measure;
@@ -19,6 +20,8 @@ use crate::skin::{self, Pose};
 pub enum Method {
     Lbs,
     Dqs,
+    /// Dual quaternion followed by the contact pass ([`crate::contact`]).
+    Contact,
 }
 
 impl Method {
@@ -26,8 +29,103 @@ impl Method {
         match self {
             Method::Lbs => "lbs",
             Method::Dqs => "dqs",
+            Method::Contact => "contact",
         }
     }
+    pub const ALL: [Method; 3] = [Method::Lbs, Method::Dqs, Method::Contact];
+}
+
+/// Per-figure data shared by every pose: triangles, neighbours, rest creases.
+pub struct Deformer<'a> {
+    pub f: &'a Figure,
+    pub tris: Vec<[u32; 3]>,
+    pub nb: Vec<Vec<u32>>,
+    pub crease: Vec<bool>,
+    /// Body segment of each vertex (dominant weight), for the contact pass.
+    pub label: Vec<u8>,
+    pub options: contact::ContactOptions,
+}
+
+impl<'a> Deformer<'a> {
+    pub fn new(f: &'a Figure) -> Deformer<'a> {
+        let tris = f.tris();
+        Deformer {
+            nb: contact::neighbours(f.positions.len(), &tris),
+            crease: contact::rest_creases(&f.positions, &tris),
+            label: (0..f.positions.len())
+                .map(|v| {
+                    let seg = f
+                        .weights
+                        .of(v)
+                        .next()
+                        .map(|(b, _)| f.skeleton.bones[b].segment)
+                        .unwrap_or(Segment::Trunk);
+                    crate::segments::ALL
+                        .iter()
+                        .position(|s| *s == seg)
+                        .unwrap_or(1) as u8
+                })
+                .collect(),
+            tris,
+            f,
+            options: contact::ContactOptions {
+                preserve_volume: std::env::var_os("FORMA_FIGURE_NO_BULGE").is_none(),
+                ..contact::ContactOptions::default()
+            },
+        }
+    }
+
+    /// Posed skin for a pose; `centre` is the moved joint (rest), used by the contact pass.
+    pub fn deform(&self, pose: &Pose, method: Method, centre: V3) -> Vec<V3> {
+        let mats = skin::matrices(&self.f.skeleton, pose);
+        match method {
+            Method::Lbs => skin::lbs(&self.f.positions, &self.f.weights, &mats),
+            Method::Dqs => skin::dqs(&self.f.positions, &self.f.weights, &mats),
+            Method::Contact => {
+                let p = skin::dqs(&self.f.positions, &self.f.weights, &mats);
+                // Bones moved by the pose (and their descendants) and the skin they own.
+                let sk = &self.f.skeleton;
+                let mut mv = vec![false; sk.bones.len()];
+                for (i, b) in sk.bones.iter().enumerate() {
+                    let own = pose.delta.get(i).is_some_and(|q| q.angle() > 1e-9);
+                    mv[i] = own || b.parent.is_some_and(|p| mv[p]);
+                }
+                let moving: Vec<bool> = (0..self.f.positions.len())
+                    .map(|v| self.f.weights.of(v).next().is_some_and(|(b, _)| mv[b]))
+                    .collect();
+                contact::resolve(
+                    &self.f.positions,
+                    &p,
+                    &self.tris,
+                    &self.nb,
+                    &self.crease,
+                    &self.label,
+                    &moving,
+                    centre,
+                    &self.options,
+                )
+                .pos
+            }
+        }
+    }
+
+    /// Deepest self-penetration near `centre`, rest creases excluded.
+    pub fn depth(&self, posed: &[V3], centre: V3) -> f64 {
+        contact::depth(
+            &self.f.positions,
+            posed,
+            &self.tris,
+            &self.crease,
+            &self.label,
+            centre,
+            0.15,
+        )
+    }
+}
+
+/// Rest-pose centre of the joint a motion moves.
+pub fn centre_of(f: &Figure, m: Motion) -> V3 {
+    setup(f, m).centre
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -183,14 +281,6 @@ pub fn pose_for(f: &Figure, m: Motion, angle: f64) -> Pose {
 /// Rest anatomical angle of a motion (to report what the rest pose is).
 pub fn rest_angle(f: &Figure, m: Motion) -> f64 {
     setup(f, m).rest_angle
-}
-
-fn deform(f: &Figure, pose: &Pose, method: Method) -> Vec<V3> {
-    let mats = skin::matrices(&f.skeleton, pose);
-    match method {
-        Method::Lbs => skin::lbs(&f.positions, &f.weights, &mats),
-        Method::Dqs => skin::dqs(&f.positions, &f.weights, &mats),
-    }
 }
 
 /// Distance from a point to a triangle.
@@ -394,9 +484,15 @@ fn hull_area(pts: &[(f64, f64)]) -> f64 {
 
 /// Measure one motion at all its standard angles with one method.
 pub fn measure_motion(f: &Figure, m: Motion, method: Method) -> Vec<Sample> {
+    measure_motion_with(&Deformer::new(f), m, method)
+}
+
+/// [`measure_motion`] with shared per-figure data.
+pub fn measure_motion_with(dfm: &Deformer, m: Motion, method: Method) -> Vec<Sample> {
+    let f = dfm.f;
     let s = setup(f, m);
-    let tris = f.tris();
-    let v0 = measure::volume(&f.positions, &tris);
+    let tris = &dfm.tris;
+    let v0 = measure::volume(&f.positions, tris);
     let adj: f64 = f
         .mass
         .segments
@@ -407,14 +503,14 @@ pub fn measure_motion(f: &Figure, m: Motion, method: Method) -> Vec<Sample> {
     let mut out = Vec::new();
     for &a in m.angles() {
         let pose = pose_for(f, m, a);
-        let posed = deform(f, &pose, method);
-        let v1 = measure::volume(&posed, &tris);
-        let normals = skin::normals(&posed, &tris);
+        let posed = dfm.deform(&pose, method, s.centre);
+        let v1 = measure::volume(&posed, tris);
+        let normals = skin::normals(&posed, tris);
         let valid = posed.iter().all(|p| p.is_finite())
             && normals
                 .iter()
                 .all(|n| n.is_finite() && (n.length() - 1.0).abs() < 1e-6);
-        let penetration = penetration(&f.positions, &posed, &tris, s.centre, 0.15);
+        let penetration = dfm.depth(&posed, s.centre);
         let twist = (m == Motion::WristTwist).then(|| {
             let el = f.skeleton.bones[bone(f, "lowerarm01.L")].head;
             let len = (s.centre - el).length();
@@ -448,10 +544,11 @@ pub fn measure_motion(f: &Figure, m: Motion, method: Method) -> Vec<Sample> {
 
 /// All motions, both methods.
 pub fn measure_all(f: &Figure) -> Vec<Sample> {
+    let dfm = Deformer::new(f);
     let mut out = Vec::new();
     for m in Motion::ALL {
-        for method in [Method::Lbs, Method::Dqs] {
-            out.extend(measure_motion(f, m, method));
+        for method in Method::ALL {
+            out.extend(measure_motion_with(&dfm, m, method));
         }
     }
     out
@@ -459,5 +556,5 @@ pub fn measure_all(f: &Figure) -> Vec<Sample> {
 
 /// Posed vertex positions (for pictures and exports).
 pub fn posed(f: &Figure, m: Motion, angle: f64, method: Method) -> Vec<V3> {
-    deform(f, &pose_for(f, m, angle), method)
+    Deformer::new(f).deform(&pose_for(f, m, angle), method, centre_of(f, m))
 }

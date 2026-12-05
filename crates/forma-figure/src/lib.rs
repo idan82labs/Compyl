@@ -12,7 +12,9 @@
 #![forbid(unsafe_code)]
 
 pub mod assets;
+pub mod bvh;
 pub mod clothes;
+pub mod contact;
 pub mod export;
 pub mod figure;
 pub mod math;

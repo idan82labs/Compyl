@@ -242,22 +242,28 @@ pub fn solve(
     let mut f = cost(&r, &theta);
     let mut lambda = 1e-3;
     let mut iters = 0usize;
+    // Jacobian: forward differences every few iterations (and after a rejected step), Broyden
+    // rank-one updates in between (fewer mesh evaluations; same converged answer).
+    let mut jac = [[0.0f64; N]; NT];
+    let mut fresh_in = 0usize;
     for _ in 0..15 {
         iters += 1;
-        // Forward-difference Jacobian, stepping inward from a bound.
-        let mut jac = [[0.0f64; N]; NT];
-        for i in 0..N {
-            let h = 1e-3;
-            let mut tp = theta;
-            let step = if tp[i] + h > HI[i] { -h } else { h };
-            tp[i] += step;
-            let (_, cp) = evaluate(prep, &tp, t);
-            evals += 1;
-            let rp = residuals(&cp, mm, t);
-            for k in 0..NT {
-                jac[k][i] = (rp[k] - r[k]) / step;
+        if fresh_in == 0 {
+            fresh_in = 4;
+            for i in 0..N {
+                let h = 1e-3;
+                let mut tp = theta;
+                let step = if tp[i] + h > HI[i] { -h } else { h };
+                tp[i] += step;
+                let (_, cp) = evaluate(prep, &tp, t);
+                evals += 1;
+                let rp = residuals(&cp, mm, t);
+                for k in 0..NT {
+                    jac[k][i] = (rp[k] - r[k]) / step;
+                }
             }
         }
+        fresh_in -= 1;
         let mut a = [[0.0f64; N]; N];
         let mut g = [0.0f64; N];
         for i in 0..N {
@@ -296,6 +302,18 @@ pub fn solve(
             let fnew = cost(&rn, &tn);
             if fnew < f {
                 let gain = f - fnew;
+                // Broyden update with the step actually taken (after bounds).
+                let dth: [f64; N] = std::array::from_fn(|i| tn[i] - theta[i]);
+                let dd: f64 = dth.iter().map(|x| x * x).sum();
+                if dd > 1e-18 {
+                    for k in 0..NT {
+                        let pred: f64 = (0..N).map(|i| jac[k][i] * dth[i]).sum();
+                        let e = (rn[k] - r[k]) - pred;
+                        for i in 0..N {
+                            jac[k][i] += e * dth[i] / dd;
+                        }
+                    }
+                }
                 theta = tn;
                 all = alln;
                 c = cn;
@@ -310,6 +328,7 @@ pub fn solve(
                 break;
             }
             lambda *= 10.0;
+            fresh_in = 0;
         }
         if !improved || lambda < 0.0 {
             break;

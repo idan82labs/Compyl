@@ -32,6 +32,9 @@ pub struct Prep {
     pub bone_names: Vec<String>,
     /// Targets restricted to body vertices (body-local indices), for the solver's inner loop.
     pub body_targets: std::collections::BTreeMap<String, crate::assets::Target>,
+    /// Triangles of each side's foot and hand (digit-joint depth checks).
+    pub foot_tris: [Vec<[u32; 3]>; 2],
+    pub hand_tris: [Vec<[u32; 3]>; 2],
     /// Neutral positions of the extended solver set.
     pub body_base: Vec<V3>,
     /// Base index of each extended solver vertex (body first, then joint cubes).
@@ -133,7 +136,17 @@ impl Prep {
             }
             body_targets.insert(name.clone(), bt);
         }
+        let pick = |set: &[u32]| -> Vec<[u32; 3]> {
+            tris.iter()
+                .copied()
+                .filter(|t| t.iter().all(|v| set.binary_search(v).is_ok()))
+                .collect()
+        };
+        let foot_tris = [pick(&lm.foot[0]), pick(&lm.foot[1])];
+        let hand_tris = [pick(&lm.hand[0]), pick(&lm.hand[1])];
         Ok(Prep {
+            foot_tris,
+            hand_tris,
             ext,
             body_targets,
             body_base: pos0,
@@ -262,7 +275,7 @@ fn deepen_digits(prep: &Prep, pos: &[V3], sk: &mut Skeleton) {
             .collect();
         let head = sk.bones[i].head;
         let mut best = (f64::INFINITY, V3::ZERO);
-        for t in &tris {
+        for t in tris {
             let (a, b, c) = (pos[t[0] as usize], pos[t[1] as usize], pos[t[2] as usize]);
             let d = crate::quality::point_tri_dist(head, a, b, c);
             if d < best.0 {
@@ -352,7 +365,7 @@ pub fn build(prep: &Prep, spec: &FigureSpec) -> Result<Figure> {
     let th0 = start(prep, &targets);
     let lung = measure::lung_gas(targets.stature, targets.age, targets.sex.gender());
     // Mass model from the starting body's segment fractions; refreshed from the solved body
-    // at the final voxel size and re-solved when the mass misses by more than 0.2 %.
+    // at the final voxel size and re-solved when the mass misses by more than 0.5 %.
     let (body0, _) = solve::evaluate(prep, &th0, &targets);
     lap("start");
     let rep0 = measure::mass_report(&prep.view(&body0), VOXEL * 2.0, lung);
@@ -367,7 +380,7 @@ pub fn build(prep: &Prep, spec: &FigureSpec) -> Result<Figure> {
         lap("fine voxels");
         let mm1 = measure::mass_model(&segment_volumes(&r), lung);
         let v = measure::volume(&body1, &prep.tris);
-        if (mm1.mass(v) - targets.mass).abs() / targets.mass <= 2e-3 || tries == 2 {
+        if (mm1.mass(v) - targets.mass).abs() / targets.mass <= 5e-3 || tries == 2 {
             break r;
         }
         tries += 1;
