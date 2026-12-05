@@ -1239,6 +1239,7 @@ pub fn deform_mesh(
         };
         b.nodes = bvh.nodes;
         b.prim_idx = bvh.prim_idx;
+        b.enc = normals.iter().map(|n| oct_encode(n.norm())).collect();
         b.normals = normals;
         st.stats.blas_refits += 1;
         st.stats.worst_refit_ratio = st.stats.worst_refit_ratio.max(sah / b.build_sah.max(1e-12));

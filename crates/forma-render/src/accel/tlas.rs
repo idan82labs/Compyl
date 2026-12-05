@@ -74,6 +74,9 @@ pub struct Blas {
     pub prim_idx: Vec<u32>,
     /// Local per-vertex shading normals (smooth meshes; empty otherwise).
     pub normals: Vec<V3>,
+    /// `oct_encode(normal.norm())` per vertex, computed once on the CPU: identity instances
+    /// use it on every backend, so their shading normals are bit-identical to the flat path.
+    pub enc: Vec<u32>,
     /// Local bounds.
     pub bounds: Aabb,
     /// SAH cost right after the last full build (refit-quality reference).
@@ -88,6 +91,7 @@ impl Default for Aabb {
 
 impl Blas {
     pub fn from_bvh(bvh: Bvh, tris: Vec<TriRec>, normals: Vec<V3>) -> Blas {
+        let enc = normals.iter().map(|n| oct_encode(n.norm())).collect();
         let bounds = Aabb {
             min: bvh.nodes[0].bmin,
             max: bvh.nodes[0].bmax,
@@ -98,6 +102,7 @@ impl Blas {
             tris,
             prim_idx: bvh.prim_idx,
             normals,
+            enc,
             bounds,
             build_sah,
         }
@@ -109,6 +114,7 @@ impl Blas {
             + std::mem::size_of_val(self.tris.as_slice())
             + std::mem::size_of_val(self.prim_idx.as_slice())
             + std::mem::size_of_val(self.normals.as_slice())
+            + std::mem::size_of_val(self.enc.as_slice())
     }
 
     pub fn sah_cost(&self) -> f32 {
@@ -367,10 +373,10 @@ impl TwoLevel {
         }
         if t.flags & SMOOTH_BIT != 0 {
             for n in &mut t.n {
-                let v = b.normals[*n as usize];
                 *n = if ident {
-                    oct_encode(v.norm())
+                    b.enc[*n as usize]
                 } else {
+                    let v = b.normals[*n as usize];
                     oct_encode(r.inv.transpose_vector(v).norm().norm())
                 };
             }

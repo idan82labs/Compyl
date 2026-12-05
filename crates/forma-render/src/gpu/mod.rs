@@ -180,6 +180,8 @@ pub struct GpuContext {
     max_binding: u64,
     errors: Arc<Mutex<Vec<String>>>,
     cache: Mutex<Option<GpuScene>>,
+    /// Two-level scenes (instances): kernel and buffers, see `pipeline.rs`.
+    tl: Mutex<Option<pipeline::TlState>>,
 }
 
 pub(crate) fn panic_text(p: &(dyn std::any::Any + Send)) -> String {
@@ -331,6 +333,7 @@ impl GpuContext {
                 .map_or(max_binding, |c| c.min(max_binding)),
             errors,
             cache: Mutex::new(None),
+            tl: Mutex::new(None),
         })
     }
 

@@ -37,7 +37,7 @@ fn tri_hit(i: u32, o: vec3f, d: vec3f) -> vec3f {
 }
 fn traverse(o: vec3f, d: vec3f, tmax: f32, anyhit: bool) -> Hit {
     let inv = safe_inv(d);
-    var best = Hit(tmax, NO_HIT, 0.0, 0.0);
+    var best = Hit(tmax, NO_HIT, 0.0, 0.0, NO_HIT);
     var best_prim = NO_HIT;
     if (P.n_tris == 0u || ray_aabb(o, inv, nodes[0].bmin, nodes[0].bmax, tmax) == BIG) { return best; }
     var stack: array<u32, STACK>;
@@ -50,7 +50,7 @@ fn traverse(o: vec3f, d: vec3f, tmax: f32, anyhit: bool) -> Hit {
                 let r = tri_hit(i, o, d);
                 let prim = tris[i].flags & ~SMOOTH_BIT;
                 if (r.x < best.t || (r.x == best.t && r.x < tmax && prim < best_prim)) {
-                    best = Hit(r.x, i, r.y, r.z);
+                    best = Hit(r.x, i, r.y, r.z, NO_HIT);
                     best_prim = prim;
                     if (anyhit) { return best; }
                 }
@@ -78,3 +78,5 @@ fn traverse(o: vec3f, d: vec3f, tmax: f32, anyhit: bool) -> Hit {
 }
 fn trace_closest(o: vec3f, d: vec3f, tmax: f32) -> Hit { return traverse(o, d, tmax, false); }
 fn trace_any(o: vec3f, d: vec3f, tmax: f32) -> bool { return traverse(o, d, tmax, true).tri != NO_HIT; }
+fn hit_tri(h: Hit) -> Tri { return tris[h.tri]; }
+fn light_tri(i: u32) -> Tri { return tris[i]; }

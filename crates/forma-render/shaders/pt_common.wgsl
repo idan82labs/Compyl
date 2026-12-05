@@ -2,7 +2,8 @@
 // src/shading/{bsdf,lights}.rs and src/scene/camera.rs with the same buffers, RNG and
 // random-draw order, so CPU and GPU images agree to float rounding on the same seed.
 // trace_closest / trace_any come from bvh_sw.wgsl (software BVH, any adapter) or bvh_rq.wgsl
-// (hardware ray query), appended after this file.
+// (hardware ray query), appended after this file; hit_tri / light_tri too (the two-level
+// kernels tlas_sw.wgsl / tlas_rq.wgsl resolve instances there).
 
 struct Node { bmin: vec3f, left_first: u32, bmax: vec3f, count: u32 }
 struct Tri { v0: vec3f, mat: u32, e1: vec3f, obj: u32, e2: vec3f, light: u32, n0: u32, n1: u32, n2: u32, flags: u32 }
@@ -15,7 +16,8 @@ struct Params {
     env: vec3f, p_env: f32,
     p_sel: f32, p_tri: f32, n_tris: u32, pad1: u32,
 }
-struct Hit { t: f32, tri: u32, u: f32, v: f32 }
+// `inst`: TLAS slot of the hit instance (two-level kernels), NO_HIT otherwise.
+struct Hit { t: f32, tri: u32, u: f32, v: f32, inst: u32 }
 struct Mat { base: vec3f, metallic: f32, emission: vec3f, roughness: f32 }
 struct LightRec { p: vec3f, p_w: f32, q: vec3f, q_w: f32, r: vec3f, r_w: f32, rad: vec3f, kind: u32 }
 struct LightTri { tri: u32, cdf: f32, pdf_sel: f32, area: f32 }
@@ -404,7 +406,7 @@ fn radiance(o_in: vec3f, d_in: vec3f, tmax0: f32) -> PathOut {
             if (depth == 0u) { albedo = clamp(P.env, vec3f(0.0), vec3f(1.0)); }
             break;
         }
-        let tr = tris[hit.tri];
+        let tr = hit_tri(hit);
         let pos = o + d * hit.t;
         let nn = normals(tr, d, hit.u, hit.v);
         let m = mat_at(tr.mat);
@@ -439,7 +441,7 @@ fn radiance(o_in: vec3f, d_in: vec3f, tmax0: f32) -> PathOut {
         let u3 = rnd();
         if (P.n_ltris > 0u) {
             let lt = ltri_at(pick_ltri(u3));
-            let ltr = tris[lt.tri];
+            let ltr = light_tri(lt.tri);
             var b1 = u1;
             var b2 = u2;
             if (b1 + b2 > 1.0) { b1 = 1.0 - b1; b2 = 1.0 - b2; }
@@ -517,7 +519,7 @@ fn main(@builtin(global_invocation_id) gid: vec3u) {
             a2.w = bitcast<f32>(0u);
         } else {
             a1.w = P.cam.near + hit.t * r.depth_k;
-            a2.w = bitcast<f32>(tris[hit.tri].obj);
+            a2.w = bitcast<f32>(hit_tri(hit).obj);
         }
         a3.x += 1.0;
     }

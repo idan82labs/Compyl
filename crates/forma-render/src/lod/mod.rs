@@ -2,12 +2,15 @@
 //!
 //! * **Chains** ([`build_chain`]): per mesh, levels of ½, ¼, … the triangles by deterministic
 //!   quadric-error simplification ([`simplify`]), each with its measured two-sided Hausdorff
-//!   error `ε` (local units) and watertightness (open edges before/after).
+//!   error `ε` (local units), its mean shading-normal deviation, and watertightness (open edges
+//!   before/after).
 //! * **Selection** ([`LodState::select`]): per instance, the coarsest level whose error
 //!   projected from the camera is at most `pixel_error` pixels:
 //!   `ε · s_max / (dist · pixel_angle) ≤ pixel_error`, where `s_max` is the largest scale of
 //!   the instance transform and `dist` the distance from the camera to the nearest point of the
-//!   instance's world bounds (0 inside → full detail). One level per instance per frame is used
+//!   instance's world bounds (0 inside → full detail); and, unless the instance projects to at
+//!   most `small_px` pixels, whose mean shading-normal deviation is at most `normal_error`
+//!   radians (facets that turn change reflections even when the surface moves < 1 px). One level per instance per frame is used
 //!   by every ray, so primary and secondary rays see the same surface (no cross-level
 //!   self-intersection), and nothing is coarsened for lying outside the view frustum.
 //! * **Hysteresis**: an instance moves to a coarser level only when that level's projected
@@ -31,7 +34,7 @@ use crate::scene::pack::CamPack;
 use crate::scene::Prepared;
 use crate::RenderError;
 
-pub use simplify::{hausdorff, simplify, Simplified};
+pub use simplify::{deviation, hausdorff, simplify, Deviation, Simplified};
 
 /// LOD settings.
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -46,6 +49,12 @@ pub struct LodOptions {
     pub min_mesh_triangles: usize,
     /// At most this many levels below full detail.
     pub max_levels: usize,
+    /// Largest mean shading-normal deviation (radians) of a level used on an instance that
+    /// covers more than [`LodOptions::small_px`] pixels: geometry within the pixel budget can
+    /// still reflect differently when its facets turn.
+    pub normal_error: f32,
+    /// Instances whose projected diameter is at most this many pixels ignore `normal_error`.
+    pub small_px: f32,
 }
 
 impl Default for LodOptions {
@@ -56,6 +65,8 @@ impl Default for LodOptions {
             min_triangles: 32,
             min_mesh_triangles: 256,
             max_levels: 8,
+            normal_error: 0.035,
+            small_px: 4.0,
         }
     }
 }
@@ -67,6 +78,8 @@ pub struct Level {
     pub blas: u32,
     /// Measured two-sided Hausdorff distance to level 0 (local units).
     pub error: f32,
+    /// Measured mean shading-normal deviation from level 0 (radians, the larger direction).
+    pub normal_error: f32,
     pub triangles: usize,
     /// Open (boundary or non-manifold) edges of level 0 and of this level, after welding.
     pub open_edges: (usize, usize),
@@ -90,7 +103,7 @@ pub struct LodState {
 /// Build the chain of `m` (level 0 excluded): repeated halving until `min_triangles`, a
 /// level that cannot be simplified further, or `max_levels`. Each level's error is measured
 /// against `m` itself.
-pub fn build_chain(m: &MeshData, opts: &LodOptions) -> Vec<(MeshData, f32, (usize, usize))> {
+pub fn build_chain(m: &MeshData, opts: &LodOptions) -> Vec<(MeshData, Deviation, (usize, usize))> {
     let mut out = Vec::new();
     if m.tris.len() < opts.min_mesh_triangles {
         return out;
@@ -107,8 +120,12 @@ pub fn build_chain(m: &MeshData, opts: &LodOptions) -> Vec<(MeshData, f32, (usiz
         if s.mesh.tris.len() as f64 > 0.9 * cur.tris.len() as f64 {
             break; // constraints block further simplification
         }
-        let err = hausdorff(m, &s.mesh).max(hausdorff(&s.mesh, m));
-        out.push((s.mesh.clone(), err, s.open_edges));
+        let (a, b) = (deviation(m, &s.mesh), deviation(&s.mesh, m));
+        let dev = Deviation {
+            distance: a.distance.max(b.distance),
+            normal_mean: a.normal_mean.max(b.normal_mean),
+        };
+        out.push((s.mesh.clone(), dev, s.open_edges));
         cur = s.mesh;
     }
     out
@@ -129,12 +146,12 @@ pub fn enable(prep: &mut Prepared, opts: &LodOptions) -> Result<(), RenderError>
     let t0 = std::time::Instant::now();
     let meshes = &st.meshes[..st.n_meshes];
     #[cfg(feature = "cpu")]
-    let chains: Vec<Vec<(MeshData, f32, (usize, usize))>> = {
+    let chains: Vec<Vec<(MeshData, Deviation, (usize, usize))>> = {
         use rayon::prelude::*;
         meshes.par_iter().map(|m| build_chain(m, opts)).collect()
     };
     #[cfg(not(feature = "cpu"))]
-    let chains: Vec<Vec<(MeshData, f32, (usize, usize))>> =
+    let chains: Vec<Vec<(MeshData, Deviation, (usize, usize))>> =
         meshes.iter().map(|m| build_chain(m, opts)).collect();
     let mut lod = LodState {
         opts: Some(*opts),
@@ -144,6 +161,7 @@ pub fn enable(prep: &mut Prepared, opts: &LodOptions) -> Result<(), RenderError>
         let mut levels = vec![Level {
             blas: mi as u32,
             error: 0.0,
+            normal_error: 0.0,
             triangles: st.two.blas[mi].tris.len(),
             open_edges: (0, 0),
         }];
@@ -156,7 +174,8 @@ pub fn enable(prep: &mut Prepared, opts: &LodOptions) -> Result<(), RenderError>
             st.two.blas.push(b);
             levels.push(Level {
                 blas: st.two.blas.len() as u32 - 1,
-                error: err,
+                error: err.distance,
+                normal_error: err.normal_mean,
                 triangles: m.tris.len(),
                 open_edges: open,
             });
@@ -249,6 +268,8 @@ impl LodState {
                 }
             };
             let cur = (self.prev[id] as usize).min(chain.len() - 1);
+            let diam = (wb.max - wb.min).len() / smax.max(1e-30);
+            let small = proj(diam) <= o.small_px;
             // Coarsest level within the budget (with hysteresis for going coarser).
             let mut lv = 0;
             for (k, l) in chain.iter().enumerate() {
@@ -257,7 +278,12 @@ impl LodState {
                 } else {
                     o.pixel_error
                 };
-                if proj(l.error) <= limit {
+                let nlim = if k > cur {
+                    (1.0 - o.hysteresis) * o.normal_error
+                } else {
+                    o.normal_error
+                };
+                if proj(l.error) <= limit && (small || l.normal_error <= nlim) {
                     lv = k;
                 } else {
                     break;

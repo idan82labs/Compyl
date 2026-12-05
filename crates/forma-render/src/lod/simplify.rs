@@ -6,8 +6,8 @@
 //! * **Boundary preservation**: every boundary edge and every edge between two material slots
 //!   adds a heavily weighted plane perpendicular to its face through the edge; a boundary vertex
 //!   may only slide along a boundary edge.
-//! * **Attribute preservation**: collapsing `u → v` adds `area(u) · (1 − n_u·n_v)` to the cost,
-//!   so smooth-shaded regions keep their normal field.
+//! * **Attribute preservation**: collapsing `u → v` adds `area(u) · (1 − n_u·n_v) · |u − v|²` to
+//!   the cost (the quadric's units), so smooth-shaded regions keep their normal field.
 //! * **Topology**: the link condition is enforced (manifold, watertight input stays watertight),
 //!   and collapses that flip or fold a face (normal turning by more than ~78°) or create a
 //!   degenerate face are refused.
@@ -66,8 +66,6 @@ impl Q {
 #[derive(Clone, Debug)]
 pub struct Simplified {
     pub mesh: MeshData,
-    /// Two-sided sampled Hausdorff distance to the input surface (local units).
-    pub error: f32,
     /// Boundary + non-manifold edges after welding: input, output.
     pub open_edges: (usize, usize),
 }
@@ -274,7 +272,10 @@ pub fn simplify(m: &MeshData, target: usize) -> Option<Simplified> {
         s.add(&q[v]);
         let mut c = s.eval(w.pos[v]).max(0.0);
         if w.smooth {
-            c += area[u] * f64::from(1.0 - w.nrm[u].dot(w.nrm[v])).max(0.0);
+            // Same units as the quadric (area × length²): normal change times the squared
+            // length of the collapsed edge.
+            let e = w.pos[u] - w.pos[v];
+            c += area[u] * f64::from(1.0 - w.nrm[u].dot(w.nrm[v])).max(0.0) * f64::from(e.dot(e));
         }
         c
     };
@@ -303,6 +304,8 @@ pub fn simplify(m: &MeshData, target: usize) -> Option<Simplified> {
         };
         let (ui, vi) = (u as usize, v as usize);
         if dead[ui] || dead[vi] || stamp[ui] != su || stamp[vi] != sv {
+            // Stale: v (or u) changed since this entry was pushed; edges at the changed vertex
+            // were re-pushed with the new stamps.
             continue;
         }
         // Faces around u; shared faces (contain v).
@@ -383,22 +386,14 @@ pub fn simplify(m: &MeshData, target: usize) -> Option<Simplified> {
         vf[vi].retain(|&f| alive[f as usize]);
         vf[vi].sort_unstable();
         vf[vi].dedup();
+        // Half-edge collapse moves no vertex, so only edges at v change cost.
         neigh(&vf, &alive, &faces, vi, &mut nbr_v);
         for &x in &nbr_v {
-            stamp[x as usize] += 1;
-        }
-        let nb = nbr_v.clone();
-        for &x in &nb {
-            // Refresh every edge around x (its stamp changed).
-            neigh(&vf, &alive, &faces, x as usize, &mut nbr_u);
-            let around = nbr_u.clone();
-            for &y in &around {
-                if !w.locked[x as usize] {
-                    push(&mut heap, x, y, &stamp, &q, &area);
-                }
-                if !w.locked[y as usize] && !dead[y as usize] {
-                    push(&mut heap, y, x, &stamp, &q, &area);
-                }
+            if !w.locked[vi] {
+                push(&mut heap, v, x, &stamp, &q, &area);
+            }
+            if !w.locked[x as usize] {
+                push(&mut heap, x, v, &stamp, &q, &area);
             }
         }
     }
@@ -443,11 +438,9 @@ pub fn simplify(m: &MeshData, target: usize) -> Option<Simplified> {
             slots
         }),
     };
-    let error = hausdorff(m, &out).max(hausdorff(&out, m));
     let _ = diag;
     Some(Simplified {
         mesh: out,
-        error,
         open_edges: (open_in, open_out),
     })
 }
@@ -497,6 +490,150 @@ fn box_dist2(p: V3, mn: V3, mx: V3) -> f32 {
         (mn.z - p.z).max(0.0).max(p.z - mx.z),
     );
     d.dot(d)
+}
+
+/// Distances and normal deviations from samples of `a` (vertices for distance, triangle
+/// centroids for both) to the closest points of `b`'s surface.
+pub struct Deviation {
+    /// One-sided sampled Hausdorff distance (local units).
+    pub distance: f32,
+    /// Area-weighted mean angle (radians) between `a`'s shading normal at a triangle centroid
+    /// and `b`'s shading normal (interpolated when smooth, else the face normal) at the
+    /// closest point.
+    pub normal_mean: f32,
+}
+
+fn shading_normal(m: &MeshData, t: usize, p: V3) -> V3 {
+    let tri = m.tris[t];
+    let q = |i: u32| V3::from_arr(m.positions[i as usize]);
+    let (a, b, c) = (q(tri[0]), q(tri[1]), q(tri[2]));
+    let fnm = (b - a).cross(c - a);
+    match &m.normals {
+        Some(n) if n.len() == m.positions.len() => {
+            // Barycentrics of p (on the triangle) by sub-areas.
+            let ar = fnm.len().max(1e-30);
+            let wa = (b - p).cross(c - p).len() / ar;
+            let wb = (c - p).cross(a - p).len() / ar;
+            let wc = 1.0 - wa - wb;
+            let nn = V3::from_arr(n[tri[0] as usize]) * wa
+                + V3::from_arr(n[tri[1] as usize]) * wb
+                + V3::from_arr(n[tri[2] as usize]) * wc.max(0.0);
+            let nn = nn.norm();
+            if nn.is_finite() {
+                nn
+            } else {
+                fnm.norm()
+            }
+        }
+        _ => fnm.norm(),
+    }
+}
+
+/// Distance and normal deviation from `a` to `b` (see [`Deviation`]).
+pub fn deviation(a: &MeshData, b: &MeshData) -> Deviation {
+    let bp: Vec<V3> = b.positions.iter().map(|p| V3::from_arr(*p)).collect();
+    if b.tris.is_empty() {
+        return Deviation {
+            distance: f32::INFINITY,
+            normal_mean: std::f32::consts::PI,
+        };
+    }
+    let (bounds, cents): (Vec<Aabb>, Vec<V3>) = b
+        .tris
+        .iter()
+        .map(|t| {
+            let mut bb = Aabb::EMPTY;
+            for &i in t {
+                bb.grow(bp[i as usize]);
+            }
+            (bb, (bb.min + bb.max) * 0.5)
+        })
+        .unzip();
+    let bvh = Bvh::build(&bounds, &cents);
+    let nearest = |p: V3| -> (f32, usize, V3) {
+        let mut best = (f32::MAX, 0usize, p);
+        let mut stack = vec![0u32];
+        while let Some(ni) = stack.pop() {
+            let n = &bvh.nodes[ni as usize];
+            if box_dist2(p, n.bmin, n.bmax) >= best.0 {
+                continue;
+            }
+            if n.count > 0 {
+                for k in n.left_first..n.left_first + n.count {
+                    let ti = bvh.prim_idx[k as usize] as usize;
+                    let t = b.tris[ti];
+                    let c =
+                        closest_on_tri(p, bp[t[0] as usize], bp[t[1] as usize], bp[t[2] as usize]);
+                    let d = (c - p).dot(c - p);
+                    if d < best.0 {
+                        best = (d, ti, c);
+                    }
+                }
+            } else {
+                let (l, r) = (n.left_first, n.left_first + 1);
+                let dl = box_dist2(p, bvh.nodes[l as usize].bmin, bvh.nodes[l as usize].bmax);
+                let dr = box_dist2(p, bvh.nodes[r as usize].bmin, bvh.nodes[r as usize].bmax);
+                if dl < dr {
+                    stack.push(r);
+                    stack.push(l);
+                } else {
+                    stack.push(l);
+                    stack.push(r);
+                }
+            }
+        }
+        (best.0.sqrt(), best.1, best.2)
+    };
+    let ap: Vec<V3> = a.positions.iter().map(|p| V3::from_arr(*p)).collect();
+    let vert_max = {
+        #[cfg(feature = "cpu")]
+        {
+            use rayon::prelude::*;
+            ap.par_iter()
+                .map(|&p| nearest(p).0)
+                .reduce(|| 0.0, f32::max)
+        }
+        #[cfg(not(feature = "cpu"))]
+        {
+            ap.iter().map(|&p| nearest(p).0).fold(0.0, f32::max)
+        }
+    };
+    let per_tri = |ti: usize| -> (f32, f64, f64) {
+        let t = a.tris[ti];
+        let (p0, p1, p2) = (ap[t[0] as usize], ap[t[1] as usize], ap[t[2] as usize]);
+        let c = (p0 + p1 + p2) * (1.0 / 3.0);
+        let area = f64::from(0.5 * (p1 - p0).cross(p2 - p0).len());
+        let (d, bt, q) = nearest(c);
+        let na = shading_normal(a, ti, c);
+        let nb = shading_normal(b, bt, q);
+        // Orientation-free: two-sided shading.
+        let ang = f64::from(na.dot(nb).abs().clamp(0.0, 1.0)).acos();
+        (d, area * ang, area)
+    };
+    let (dmax, wsum, asum) = {
+        #[cfg(feature = "cpu")]
+        {
+            use rayon::prelude::*;
+            (0..a.tris.len()).into_par_iter().map(per_tri).reduce(
+                || (0.0, 0.0, 0.0),
+                |x, y| (x.0.max(y.0), x.1 + y.1, x.2 + y.2),
+            )
+        }
+        #[cfg(not(feature = "cpu"))]
+        {
+            (0..a.tris.len())
+                .map(per_tri)
+                .fold((0.0, 0.0, 0.0), |x, y| (x.0.max(y.0), x.1 + y.1, x.2 + y.2))
+        }
+    };
+    Deviation {
+        distance: vert_max.max(dmax),
+        normal_mean: if asum > 0.0 {
+            (wsum / asum) as f32
+        } else {
+            0.0
+        },
+    }
 }
 
 /// One-sided sampled Hausdorff distance from `a` (its vertices and triangle centroids) to the
