@@ -366,6 +366,7 @@ mod tests {
     use super::*;
 
     #[test]
+    #[expect(clippy::needless_range_loop, reason = "matrix indices")]
     fn cholesky_solves_spd_system() {
         let mut a = [[0.0; N]; N];
         let mut x = [0.0; N];
