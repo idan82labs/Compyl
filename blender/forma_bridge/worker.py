@@ -55,7 +55,7 @@ from forma_bridge.core import CTX, BridgeError, Jail, check_args  # noqa: E402
 # Order matters only for duplicate detection. Modules owned by other tracks are optional.
 MODULES = [
     "pull", "push_anim", "push_physics", "parts", "save", "ids", "revert",
-    "preflight", "presets", "render", "camera", "lighting",
+    "preflight", "fixes", "presets", "devices", "render", "camera", "lighting", "shotcheck",
 ]
 MAX_LINE = 64 * 1024 * 1024
 REGISTRY = {}

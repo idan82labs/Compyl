@@ -1,0 +1,673 @@
+[
+ {
+  "scenario": "no_camera",
+  "target_check": "NO_CAMERA",
+  "steps": [
+   {
+    "preflight.fix": [],
+    "failed": []
+   },
+   {
+    "camera.push": {
+     "push_id": "kh-camera-1",
+     "orbit": 0
+    }
+   },
+   {
+    "auto_exposure": {
+     "push_id": "kh-exposure-2",
+     "old": 0.0,
+     "new": -0.28600001335144043
+    }
+   }
+  ],
+  "before": null,
+  "found": [
+   "NO_CAMERA"
+  ],
+  "after": {
+   "coverage": 0.0957,
+   "occlusion": 0.0,
+   "key": 0.1802,
+   "ev_off": 0.0,
+   "clipped_pct": 0.0,
+   "black": false
+  },
+  "open_after": [],
+  "target_closed": true,
+  "found_target": true,
+  "pass_before": false,
+  "pass_after": true
+ },
+ {
+  "scenario": "subject_out_of_frame",
+  "target_check": "CAM_NOT_FRAMING",
+  "steps": [
+   {
+    "preflight.fix": [],
+    "failed": []
+   },
+   {
+    "camera.push": {
+     "push_id": "kh-camera-1",
+     "orbit": 0
+    }
+   },
+   {
+    "auto_exposure": {
+     "push_id": "kh-exposure-2",
+     "old": 0.0,
+     "new": -0.28600001335144043
+    }
+   }
+  ],
+  "before": {
+   "coverage": 0.0,
+   "occlusion": null,
+   "key": null,
+   "ev_off": null,
+   "clipped_pct": 0.0,
+   "black": false
+  },
+  "found": [
+   "CAM_NOT_FRAMING"
+  ],
+  "after": {
+   "coverage": 0.0957,
+   "occlusion": 0.0,
+   "key": 0.1802,
+   "ev_off": 0.0,
+   "clipped_pct": 0.0,
+   "black": false
+  },
+  "open_after": [],
+  "target_closed": true,
+  "found_target": true,
+  "pass_before": false,
+  "pass_after": true
+ },
+ {
+  "scenario": "occluded_by_wall",
+  "target_check": "CAM_OCCLUDED",
+  "steps": [
+   {
+    "preflight.fix": [],
+    "failed": []
+   },
+   {
+    "camera.push": {
+     "push_id": "kh-camera-1",
+     "orbit": 45
+    }
+   },
+   {
+    "auto_exposure": {
+     "push_id": "kh-exposure-2",
+     "old": 0.0,
+     "new": 0.5080000162124634
+    }
+   }
+  ],
+  "before": {
+   "coverage": 0.0554,
+   "occlusion": 1.0,
+   "key": 0.2443,
+   "ev_off": 0.44,
+   "clipped_pct": 0.0,
+   "black": false
+  },
+  "found": [
+   "CAM_OCCLUDED"
+  ],
+  "after": {
+   "coverage": 0.081,
+   "occlusion": 0.0,
+   "key": 0.1805,
+   "ev_off": 0.0,
+   "clipped_pct": 0.0,
+   "black": false
+  },
+  "open_after": [],
+  "target_closed": true,
+  "found_target": true,
+  "pass_before": false,
+  "pass_after": true
+ },
+ {
+  "scenario": "near_clip_slices_subject",
+  "target_check": "CLIP_PLANES",
+  "steps": [
+   {
+    "preflight.fix": [
+     "CLIP_PLANES"
+    ],
+    "failed": []
+   },
+   {
+    "auto_exposure": {
+     "push_id": "kh-exposure-2",
+     "old": 0.0,
+     "new": -0.2370000034570694
+    }
+   }
+  ],
+  "before": {
+   "coverage": 0.0554,
+   "occlusion": 0.0,
+   "key": 0.019,
+   "ev_off": -3.24,
+   "clipped_pct": 0.0,
+   "black": false
+  },
+  "found": [
+   "CLIP_PLANES",
+   "EXPOSURE"
+  ],
+  "after": {
+   "coverage": 0.0554,
+   "occlusion": 0.0,
+   "key": 0.1798,
+   "ev_off": -0.0,
+   "clipped_pct": 0.0,
+   "black": false
+  },
+  "open_after": [],
+  "target_closed": true,
+  "found_target": true,
+  "pass_before": false,
+  "pass_after": true
+ },
+ {
+  "scenario": "far_clip_cuts_set",
+  "target_check": "CLIP_PLANES",
+  "steps": [
+   {
+    "preflight.fix": [
+     "CLIP_PLANES"
+    ],
+    "failed": []
+   },
+   {
+    "auto_exposure": {
+     "push_id": "kh-exposure-2",
+     "old": 0.0,
+     "new": -0.23800000548362732
+    }
+   }
+  ],
+  "before": {
+   "coverage": 0.0554,
+   "occlusion": 0.0,
+   "key": 0.0501,
+   "ev_off": -1.85,
+   "clipped_pct": 0.0,
+   "black": false
+  },
+  "found": [
+   "CLIP_PLANES",
+   "EXPOSURE"
+  ],
+  "after": {
+   "coverage": 0.0554,
+   "occlusion": 0.0,
+   "key": 0.1799,
+   "ev_off": -0.0,
+   "clipped_pct": 0.0,
+   "black": false
+  },
+  "open_after": [],
+  "target_closed": true,
+  "found_target": true,
+  "pass_before": false,
+  "pass_after": true
+ },
+ {
+  "scenario": "lights_disabled_black",
+  "target_check": "NO_LIGHT_SOURCES",
+  "steps": [
+   {
+    "preflight.fix": [],
+    "failed": []
+   },
+   {
+    "lighting.apply": {
+     "push_id": "kh-lighting-1",
+     "rig": "studio_soft",
+     "user_lights": "keep"
+    }
+   },
+   {
+    "auto_exposure": {
+     "push_id": "kh-exposure-2",
+     "old": 0.0,
+     "new": 0.6539999842643738
+    }
+   }
+  ],
+  "before": {
+   "coverage": 0.0554,
+   "occlusion": 0.0,
+   "key": 0.0001,
+   "ev_off": -10.81,
+   "clipped_pct": 0.0,
+   "black": true
+  },
+  "found": [
+   "BLACK_FRAME",
+   "NO_LIGHT_SOURCES"
+  ],
+  "after": {
+   "coverage": 0.0554,
+   "occlusion": 0.0,
+   "key": 0.1798,
+   "ev_off": -0.0,
+   "clipped_pct": 0.0,
+   "black": false
+  },
+  "open_after": [],
+  "target_closed": true,
+  "found_target": true,
+  "pass_before": false,
+  "pass_after": true
+ },
+ {
+  "scenario": "lights_100x_too_bright",
+  "target_check": "EXPOSURE",
+  "steps": [
+   {
+    "preflight.fix": [
+     "EXPOSURE"
+    ],
+    "failed": []
+   },
+   {
+    "lighting.apply": {
+     "push_id": "kh-lighting-2",
+     "rig": "studio_soft",
+     "user_lights": "hide"
+    }
+   },
+   {
+    "auto_exposure": {
+     "push_id": "kh-exposure-3",
+     "old": -4.0,
+     "new": 0.6539999842643738
+    }
+   }
+  ],
+  "before": {
+   "coverage": 0.0554,
+   "occlusion": 0.0,
+   "key": 20.2013,
+   "ev_off": 6.81,
+   "clipped_pct": 37.245,
+   "black": false
+  },
+  "found": [
+   "CLIPPED_HIGHLIGHTS",
+   "EXPOSURE",
+   "EXPOSURE_OUT_OF_RANGE"
+  ],
+  "after": {
+   "coverage": 0.0554,
+   "occlusion": 0.0,
+   "key": 0.1798,
+   "ev_off": -0.0,
+   "clipped_pct": 0.0,
+   "black": false
+  },
+  "open_after": [],
+  "target_closed": true,
+  "found_target": true,
+  "pass_before": false,
+  "pass_after": true
+ },
+ {
+  "scenario": "standard_view_blown",
+  "target_check": "COLOR_VIEW_STANDARD",
+  "steps": [
+   {
+    "preflight.fix": [
+     "EXPOSURE"
+    ],
+    "failed": []
+   },
+   {
+    "auto_exposure": {
+     "push_id": "kh-exposure-2",
+     "old": -2.683664321899414,
+     "new": -2.684000015258789
+    }
+   }
+  ],
+  "before": {
+   "coverage": 0.0554,
+   "occlusion": 0.0,
+   "key": 1.1565,
+   "ev_off": 2.68,
+   "clipped_pct": 36.586,
+   "black": false
+  },
+  "found": [
+   "CLIPPED_HIGHLIGHTS",
+   "COLOR_VIEW_STANDARD",
+   "EXPOSURE"
+  ],
+  "after": {
+   "coverage": 0.0554,
+   "occlusion": 0.0,
+   "key": 0.1799,
+   "ev_off": -0.0,
+   "clipped_pct": 0.0,
+   "black": false
+  },
+  "open_after": [
+   "COLOR_VIEW_STANDARD"
+  ],
+  "target_closed": false,
+  "found_target": true,
+  "pass_before": false,
+  "pass_after": false
+ },
+ {
+  "scenario": "armature_rest_position",
+  "target_check": "REST_POSITION_ON",
+  "steps": [
+   {
+    "preflight.fix": [
+     "REST_POSITION_ON:hero"
+    ],
+    "failed": []
+   },
+   {
+    "auto_exposure": {
+     "push_id": "kh-exposure-2",
+     "old": 0.0,
+     "new": -0.23800000548362732
+    }
+   }
+  ],
+  "before": {
+   "coverage": 0.0555,
+   "occlusion": 0.0,
+   "key": 0.2137,
+   "ev_off": 0.25,
+   "clipped_pct": 0.0,
+   "black": false
+  },
+  "found": [
+   "REST_POSITION_ON"
+  ],
+  "after": {
+   "coverage": 0.0554,
+   "occlusion": 0.0,
+   "key": 0.1799,
+   "ev_off": -0.0,
+   "clipped_pct": 0.0,
+   "black": false
+  },
+  "open_after": [],
+  "target_closed": true,
+  "found_target": true,
+  "pass_before": true,
+  "pass_after": true
+ },
+ {
+  "scenario": "resolution_50pct",
+  "target_check": "RES_PERCENT",
+  "steps": [
+   {
+    "preflight.fix": [
+     "RES_PERCENT"
+    ],
+    "failed": []
+   },
+   {
+    "auto_exposure": {
+     "push_id": "kh-exposure-2",
+     "old": 0.0,
+     "new": -0.23800000548362732
+    }
+   }
+  ],
+  "before": {
+   "coverage": 0.0554,
+   "occlusion": 0.0,
+   "key": 0.2123,
+   "ev_off": 0.24,
+   "clipped_pct": 0.0,
+   "black": false
+  },
+  "found": [
+   "RES_PERCENT"
+  ],
+  "after": {
+   "coverage": 0.0554,
+   "occlusion": 0.0,
+   "key": 0.1799,
+   "ev_off": -0.0,
+   "clipped_pct": 0.0,
+   "black": false
+  },
+  "open_after": [],
+  "target_closed": true,
+  "found_target": true,
+  "pass_before": true,
+  "pass_after": true
+ },
+ {
+  "scenario": "simplify_left_on",
+  "target_check": "SIMPLIFY_LEFT_ON",
+  "steps": [
+   {
+    "preflight.fix": [
+     "SIMPLIFY_LEFT_ON"
+    ],
+    "failed": []
+   },
+   {
+    "auto_exposure": {
+     "push_id": "kh-exposure-2",
+     "old": 0.0,
+     "new": -0.23800000548362732
+    }
+   }
+  ],
+  "before": {
+   "coverage": 0.0554,
+   "occlusion": 0.0,
+   "key": 0.2123,
+   "ev_off": 0.24,
+   "clipped_pct": 0.0,
+   "black": false
+  },
+  "found": [
+   "SIMPLIFY_LEFT_ON"
+  ],
+  "after": {
+   "coverage": 0.0554,
+   "occlusion": 0.0,
+   "key": 0.1799,
+   "ev_off": -0.0,
+   "clipped_pct": 0.0,
+   "black": false
+  },
+  "open_after": [],
+  "target_closed": true,
+  "found_target": true,
+  "pass_before": true,
+  "pass_after": true
+ },
+ {
+  "scenario": "absurd_samples_no_adaptive",
+  "target_check": "SAMPLES_ABSURD",
+  "steps": [
+   {
+    "preflight.fix": [
+     "SAMPLES_ABSURD"
+    ],
+    "failed": []
+   },
+   {
+    "auto_exposure": {
+     "push_id": "kh-exposure-2",
+     "old": 0.0,
+     "new": -0.23800000548362732
+    }
+   }
+  ],
+  "before": {
+   "coverage": 0.0554,
+   "occlusion": 0.0,
+   "key": 0.2123,
+   "ev_off": 0.24,
+   "clipped_pct": 0.0,
+   "black": false
+  },
+  "found": [
+   "SAMPLES_ABSURD"
+  ],
+  "after": {
+   "coverage": 0.0554,
+   "occlusion": 0.0,
+   "key": 0.1799,
+   "ev_off": -0.0,
+   "clipped_pct": 0.0,
+   "black": false
+  },
+  "open_after": [],
+  "target_closed": true,
+  "found_target": true,
+  "pass_before": true,
+  "pass_after": true
+ },
+ {
+  "scenario": "dof_focused_far_behind",
+  "target_check": "DOF_UNFOCUSED",
+  "steps": [
+   {
+    "preflight.fix": [
+     "DOF_UNFOCUSED"
+    ],
+    "failed": []
+   },
+   {
+    "auto_exposure": {
+     "push_id": "kh-exposure-2",
+     "old": 0.0,
+     "new": -0.23800000548362732
+    }
+   }
+  ],
+  "before": {
+   "coverage": 0.0554,
+   "occlusion": 0.0,
+   "key": 0.2102,
+   "ev_off": 0.22,
+   "clipped_pct": 0.0,
+   "black": false
+  },
+  "found": [
+   "DOF_UNFOCUSED"
+  ],
+  "after": {
+   "coverage": 0.0554,
+   "occlusion": 0.0,
+   "key": 0.1797,
+   "ev_off": -0.0,
+   "clipped_pct": 0.0,
+   "black": false
+  },
+  "open_after": [],
+  "target_closed": true,
+  "found_target": true,
+  "pass_before": true,
+  "pass_after": true
+ },
+ {
+  "scenario": "frame_range_short",
+  "target_check": "FRAME_RANGE",
+  "steps": [
+   {
+    "preflight.fix": [],
+    "failed": []
+   },
+   {
+    "auto_exposure": {
+     "push_id": "kh-exposure-1",
+     "old": 0.0,
+     "new": -0.23800000548362732
+    }
+   }
+  ],
+  "before": {
+   "coverage": 0.0554,
+   "occlusion": 0.0,
+   "key": 0.2123,
+   "ev_off": 0.24,
+   "clipped_pct": 0.0,
+   "black": false
+  },
+  "found": [
+   "FRAME_RANGE"
+  ],
+  "after": {
+   "coverage": 0.0554,
+   "occlusion": 0.0,
+   "key": 0.1799,
+   "ev_off": -0.0,
+   "clipped_pct": 0.0,
+   "black": false
+  },
+  "open_after": [
+   "FRAME_RANGE"
+  ],
+  "target_closed": false,
+  "found_target": true,
+  "pass_before": true,
+  "pass_after": false
+ },
+ {
+  "scenario": "denoiser_off_low_samples",
+  "target_check": "DENOISE_OFF",
+  "steps": [
+   {
+    "preflight.fix": [
+     "DENOISE_OFF"
+    ],
+    "failed": []
+   },
+   {
+    "auto_exposure": {
+     "push_id": "kh-exposure-2",
+     "old": 0.0,
+     "new": -0.23800000548362732
+    }
+   }
+  ],
+  "before": {
+   "coverage": 0.0554,
+   "occlusion": 0.0,
+   "key": 0.2123,
+   "ev_off": 0.24,
+   "clipped_pct": 0.0,
+   "black": false
+  },
+  "found": [
+   "DENOISE_OFF"
+  ],
+  "after": {
+   "coverage": 0.0554,
+   "occlusion": 0.0,
+   "key": 0.1799,
+   "ev_off": -0.0,
+   "clipped_pct": 0.0,
+   "black": false
+  },
+  "open_after": [],
+  "target_closed": true,
+  "found_target": true,
+  "pass_before": true,
+  "pass_after": true
+ }
+]
