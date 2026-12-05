@@ -6,6 +6,7 @@
 pub mod geom;
 pub mod mannequin;
 pub mod math;
+pub mod rng;
 pub mod skeleton;
 pub mod types;
 

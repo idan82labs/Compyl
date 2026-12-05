@@ -1,0 +1,158 @@
+
+## (i) free fall of a sphere, 1 s, y0 = 100 m (no ground)
+dt	substeps	y(1s)	analytic	abs_err_m	predicted_err g*t*h/2
+1/60	1	95.013250	95.095000	8.175e-2	8.175e-2
+1/60	4	95.074562	95.095000	2.044e-2	2.044e-2
+1/240	1	95.074562	95.095000	2.044e-2	2.044e-2
+1/240	4	95.089891	95.095000	5.109e-3	5.109e-3
+1/1000	1	95.090095	95.095000	4.905e-3	4.905e-3
+
+## (ii) unit box on 30 deg incline, mu = k * tan(30)
+dt	substeps	friction_model	k	mu	a_sim	a_analytic	abs_err	disp_2s_m	verdict
+1/60	4	Simplified	0.50	0.2887	2.45761	2.45250	5.11e-3	6.1456	OK
+1/60	4	Simplified	0.90	0.5196	0.49152	0.49050	1.02e-3	1.2498	OK
+1/60	4	Simplified	0.98	0.5658	0.09830	0.09810	2.04e-4	0.2737	OK
+1/60	4	Simplified	1.02	0.5889	0.00000	0.00000	2.68e-7	0.0000	OK
+1/60	4	Simplified	1.10	0.6351	-0.00000	0.00000	1.04e-6	0.0000	OK
+1/60	4	Coulomb	0.50	0.2887	2.61410	2.45250	1.62e-1	6.5346	OK
+1/60	4	Coulomb	0.90	0.5196	0.77319	0.49050	2.83e-1	1.9502	OK
+1/60	4	Coulomb	0.98	0.5658	0.40501	0.09810	3.07e-1	1.0347	OK
+1/60	4	Coulomb	1.02	0.5889	0.22092	0.00000	2.21e-1	0.5773	WRONG
+1/60	4	Coulomb	1.10	0.6351	-0.00000	0.00000	1.20e-6	0.0000	OK
+1/240	1	Simplified	0.50	0.2887	2.45761	2.45250	5.11e-3	6.1456	OK
+1/240	1	Simplified	0.90	0.5196	0.49152	0.49050	1.02e-3	1.2498	OK
+1/240	1	Simplified	0.98	0.5658	0.09830	0.09810	2.04e-4	0.2737	OK
+1/240	1	Simplified	1.02	0.5889	0.00000	0.00000	2.68e-7	0.0000	OK
+1/240	1	Simplified	1.10	0.6351	-0.00000	0.00000	1.04e-6	0.0000	OK
+1/240	1	Coulomb	0.50	0.2887	2.61410	2.45250	1.62e-1	6.5346	OK
+1/240	1	Coulomb	0.90	0.5196	0.77319	0.49050	2.83e-1	1.9502	OK
+1/240	1	Coulomb	0.98	0.5658	0.40501	0.09810	3.07e-1	1.0347	OK
+1/240	1	Coulomb	1.02	0.5889	0.22092	0.00000	2.21e-1	0.5773	WRONG
+1/240	1	Coulomb	1.10	0.6351	-0.00000	0.00000	1.20e-6	0.0000	OK
+1/240	4	Simplified	0.50	0.2887	2.45378	2.45250	1.28e-3	6.1349	OK
+1/240	4	Simplified	0.90	0.5196	0.49075	0.49050	2.55e-4	1.2322	OK
+1/240	4	Simplified	0.98	0.5658	0.09815	0.09810	5.03e-5	0.2524	OK
+1/240	4	Simplified	1.02	0.5889	-0.00000	0.00000	1.32e-6	0.0000	OK
+1/240	4	Simplified	1.10	0.6351	-0.00000	0.00000	1.32e-6	0.0000	OK
+1/240	4	Coulomb	0.50	0.2887	2.61002	2.45250	1.58e-1	6.5249	OK
+1/240	4	Coulomb	0.90	0.5196	0.77199	0.49050	2.81e-1	1.9343	OK
+1/240	4	Coulomb	0.98	0.5658	0.40438	0.09810	3.06e-1	1.0165	OK
+1/240	4	Coulomb	1.02	0.5889	0.22057	0.00000	2.21e-1	0.5578	WRONG
+1/240	4	Coulomb	1.10	0.6351	-0.00000	0.00000	1.32e-6	0.0000	OK
+
+## (iii) ball (r=0.1) dropped from 1 m (bottom) onto ground, e = 0.5 (both colliders)
+dt	substeps	h1/h0	h2/h1	analytic e^2	err1	err2
+1/60	4	0.24127	0.21066	0.25	8.73e-3	3.93e-2
+1/240	1	0.24090	0.22977	0.25	9.10e-3	2.02e-2
+1/240	4	0.23815	0.24404	0.25	1.19e-2	5.96e-3
+1/1000	1	0.24732	0.24479	0.25	2.68e-3	5.21e-3
+
+## (iv) stack of 10 unit boxes (1 m cubes, mu 0.5), 5 s
+dt	substeps	max_horiz_drift_m	top_box_sag_m	max_tilt_deg	sleeping/10	ray_top_hit_err
+1/60	4	2.972e-2	2.199e-2	2.380e-1	10	1.2e-4
+1/60	8	2.523e-3	2.361e-2	1.787e-2	10	8.0e-7
+1/240	1	2.912e-2	2.194e-2	2.356e-1	10	1.1e-4
+1/240	4	3.367e-3	2.242e-2	7.042e-2	10	4.4e-6
+
+## (v) pendulum L=1 m, bob ball r=0.05 (physical pendulum, exact K(k) formula), 10 periods
+joint	dt	substeps	theta0_deg	T_analytic_s	period_rel_err	amp_ratio_after_10T
+revolute-impulse	1/60	4	10	2.01090	-1.61e-5	0.9957
+revolute-impulse	1/60	4	45	2.08730	-3.56e-3	0.9196
+revolute-impulse	1/60	4	90	2.36903	-4.78e-2	0.7539
+revolute-impulse	1/240	1	10	2.01090	-1.61e-5	0.9957
+revolute-impulse	1/240	1	45	2.08730	-3.56e-3	0.9197
+revolute-impulse	1/240	1	90	2.36903	-4.78e-2	0.7539
+revolute-impulse	1/240	4	10	2.01090	-2.76e-6	0.9989
+revolute-impulse	1/240	4	45	2.08730	-9.74e-4	0.9779
+revolute-impulse	1/240	4	90	2.36903	-1.66e-2	0.9155
+revolute-impulse	1/1000	4	10	2.01090	-5.87e-7	0.9997
+revolute-impulse	1/1000	4	45	2.08730	-2.39e-4	0.9948
+revolute-impulse	1/1000	4	90	2.36903	-4.46e-3	0.9775
+spherical-impulse	1/60	4	10	2.01090	-1.61e-5	0.9957
+spherical-impulse	1/60	4	45	2.08730	-3.56e-3	0.9196
+spherical-impulse	1/60	4	90	2.36903	-4.78e-2	0.7539
+spherical-impulse	1/240	1	10	2.01090	-1.61e-5	0.9957
+spherical-impulse	1/240	1	45	2.08730	-3.56e-3	0.9197
+spherical-impulse	1/240	1	90	2.36903	-4.78e-2	0.7539
+spherical-impulse	1/240	4	10	2.01090	-2.76e-6	0.9989
+spherical-impulse	1/240	4	45	2.08730	-9.74e-4	0.9779
+spherical-impulse	1/240	4	90	2.36903	-1.66e-2	0.9155
+spherical-impulse	1/1000	4	10	2.01090	-5.87e-7	0.9997
+spherical-impulse	1/1000	4	45	2.08730	-2.39e-4	0.9948
+spherical-impulse	1/1000	4	90	2.36903	-4.46e-3	0.9775
+revolute-multibody	1/60	4	10	2.01090	-8.49e-4	0.1779
+revolute-multibody	1/60	4	45	2.08730	-3.02e-2	0.1566
+revolute-multibody	1/60	4	90	2.36903	-1.30e-1	0.1167
+revolute-multibody	1/240	1	10	2.01090	-8.49e-4	0.1779
+revolute-multibody	1/240	1	45	2.08730	-3.02e-2	0.1566
+revolute-multibody	1/240	1	90	2.36903	-1.30e-1	0.1167
+revolute-multibody	1/240	4	10	2.01090	-9.91e-4	0.1778
+revolute-multibody	1/240	4	45	2.08730	-3.04e-2	0.1566
+revolute-multibody	1/240	4	90	2.36903	-1.30e-1	0.1167
+revolute-multibody	1/1000	4	10	2.01090	-1.03e-3	0.1778
+revolute-multibody	1/1000	4	45	2.08730	-3.04e-2	0.1566
+revolute-multibody	1/1000	4	90	2.36903	-1.31e-1	0.1167
+revolute-multibody-nodamp	1/60	4	10	2.01090	-6.97e-6	1.0000
+revolute-multibody-nodamp	1/60	4	45	2.08730	-4.99e-6	0.9999
+revolute-multibody-nodamp	1/60	4	90	2.36903	-3.67e-8	1.0000
+revolute-multibody-nodamp	1/240	1	10	2.01090	-6.98e-6	1.0000
+revolute-multibody-nodamp	1/240	1	45	2.08730	-5.01e-6	1.0000
+revolute-multibody-nodamp	1/240	1	90	2.36903	+4.95e-10	1.0000
+revolute-multibody-nodamp	1/240	4	10	2.01090	-4.35e-7	1.0000
+revolute-multibody-nodamp	1/240	4	45	2.08730	-3.12e-7	1.0000
+revolute-multibody-nodamp	1/240	4	90	2.36903	-1.87e-10	1.0000
+revolute-multibody-nodamp	1/1000	4	10	2.01090	-2.51e-8	1.0000
+revolute-multibody-nodamp	1/1000	4	45	2.08730	-1.80e-8	1.0000
+revolute-multibody-nodamp	1/1000	4	90	2.36903	-1.23e-12	1.0000
+
+## (vi) determinism: 50-box pile, 600 steps (10 s) at 1/60 x4 substeps
+run1 seed42 hash = 9e29d507d17d6397
+run2 seed42 hash = 9e29d507d17d6397  identical = true
+run3 seed43 hash = 60eef0adbc6340eb  differs = true
+4 concurrent threads seed42: all identical to run1 = true
+
+## (vii) throughput: 50-box pile (0.5 m cubes, dropped), single thread
+dt	substeps	sim_s	steps	wall_ms	steps_per_s	sleeping_at_end
+1/60	4	5	300	20.7	14473	49
+1/60	8	5	300	28.4	10573	49
+1/240	1	5	1200	40.3	29742	50
+1/240	4	5	1200	64.5	18618	50
+ensemble: 64 x 5 s rollouts of 50-box pile at 1/60 x4, 4 threads: 312.9 ms wall (64 results)
+ensemble: 64 x 5 s rollouts of 5-box simple scene at 1/60 x4, 4 threads: 19.3 ms wall (64 results)
+
+## mass-property oracle check: closed hemispherical bowl ro=1, ri=0.9 (unit density)
+mesh_res	tris	vol_err_rel	com_y	com_y_analytic	Ixx_rel_err	Iyy_rel_err	parry_vol_rel_err
+16x32	2048	-8.81e-3	-0.47549	-0.47588	-1.55e-2	-1.67e-2	-8.81e-3
+64x128	32768	-5.52e-4	-0.47585	-0.47588	-9.73e-4	-1.05e-3	-5.52e-4
+256x512	524288	-3.45e-5	-0.47587	-0.47588	-6.09e-5	-6.59e-5	-3.45e-5
+unit cube: vol=1 com=DVec3(0.0, 0.0, 0.0) Ixx=0.16666666666666666 (exact 1/6=0.166667) Ixy=-0
+
+## (viii) concave: sphere r=0.1 dropped into hemispherical bowl (ro=1, ri=0.9, 32x64 mesh)
+mesh: 4098 verts, 8192 tris
+A1 undamped fixed trimesh bowl: final DVec3(0.3660, -0.6677, 0.2451); last 5 s: |p| in [0.7997,0.8026] (contact => 0.8), max y -0.640 (rim 0); dist to bottom rest 4.60e-1 m; trans.energy t=2s -22.236 J -> t=20s -27.382 J; sleeping false
+A2 ang.damping 2.0 fixed trimesh bowl: final DVec3(-0.0274, -0.7994, -0.0026); last 5 s: |p| in [0.7999,0.7999] (contact => 0.8), max y -0.799 (rim 0); dist to bottom rest 2.76e-2 m; trans.energy t=2s -28.506 J -> t=20s -32.848 J; sleeping true
+B dynamic VHACD bowl (concavity 0.01): 23 convex parts, decomposition 397 ms; bowl pos DVec3(-0.112, 1.000, -0.144) tilt 9.93 deg; sphere rel DVec3(0.1030, -0.7737, 0.0286), dist to expected 0.110 m, inside true
+C dynamic trimesh bowl on box ground: bowl y 0.9999 (expect 1.0), sphere rel DVec3(-0.1407, -0.7844, -0.0850), dist to expected 0.165 m
+D dynamic trimesh bowl dropped 0.5 m onto FIXED TRIMESH floor: final y 0.9996 (expect 1.0), min y 0.9995, tilt 1.55 deg
+
+## extra: solid sphere rolling (no slip) down 20 deg incline, mu=0.8; a = 5/7 g sin(theta)
+dt	substeps	a_sim	a_analytic	rel_err
+1/60	4	2.39888	2.39658	+9.57e-4
+1/240	4	2.39756	2.39658	+4.09e-4
+
+## extra: kinematic paddle (1 m/s) pushes a 1 kg-ish box on frictionless ground
+after 3 s: paddle x 2.000, box x 2.424, gap (box_left - paddle_right) 0.0738 m, box vx 1.037 m/s
+deterministic mp: MassProperties { local_com: DVec3(-3.0886307035972455e-17, -0.4757807905331838, 3.1096322157984707e-17), inv_mass: 0.0035315194293880055, inv_principal_inertia: DVec3(0.009358790609202283, 0.005854346500186389, 0.00935879060920226), principal_inertia_local_frame: DQuat(-2.5309537231236044e-17, -0.004187116551954156, -8.493492039280669e-18, 0.9999912339890686) }
+ball=false compound=true det_mp=false: e505 e505 e505 e505 e505 e505 e505 e505 e505 e505 e505 e505
+ball=true compound=true det_mp=false: f89c e98c 76d1 2837 3732 72bb cb07 3bd1 2a8f bf2b 3eaf 4bd0
+ball=true compound=false det_mp=false: f210 a937 130b 777e 4573 fb32 ea09 b3ae 3d33 01f7 c7b5 9546
+ball=false compound=true det_mp=true: 2580 2580 2580 2580 2580 2580 2580 2580 2580 2580 2580 2580
+ball=true compound=true det_mp=true: 256f ade9 e614 2d1a 1845 f12c 0b99 6b0c 0e24 5541 30c6 64b5
+vhacd parts 23 hull verts 3335 hash 1dc78d022e850148
+compound mass props: MassProperties { local_com: DVec3(0.0028633511431876758, -0.46884105854432884, -0.0073527532347177895), inv_mass: 0.0024488149963303157, inv_principal_inertia: DVec3(0.007004607221179922, 0.006779425808250248, 0.0043071813523239974), principal_inertia_local_frame: DQuat(-0.5351126130700973, -0.46219037787479206, -0.4598486218450127, 0.5371906467172449) }
+part pose DPose3 { rotation: DQuat(0.0, 0.0, 0.0, 1.0), translation: DVec3(0.0, 0.0, 0.0) } mp MassProperties { local_com: DVec3(-0.2735007169806783, -0.6504941988806704, -0.5714511955473248), inv_mass: 0.054177432214514765, inv_principal_inertia: DVec3(3.368355968442029, 1.645836805913541, 1.1968403072380136), principal_inertia_local_frame: DQuat(-0.4066598506559956, 0.1543398652518257, -0.03913678946698983, 0.8995972896628291) }
+part pose DPose3 { rotation: DQuat(0.0, 0.0, 0.0, 1.0), translation: DVec3(0.0, 0.0, 0.0) } mp MassProperties { local_com: DVec3(-0.39354233613401, -0.7521131972584073, -0.23227139402334734), inv_mass: 0.03776983939296322, inv_principal_inertia: DVec3(2.86866191649, 0.679770463360612, 0.5977721559806134), principal_inertia_local_frame: DQuat(0.7818247205801566, -0.18115703371960964, -0.14736152821486265, 0.5781148808202852) }
+part pose DPose3 { rotation: DQuat(0.0, 0.0, 0.0, 1.0), translation: DVec3(0.0, 0.0, 0.0) } mp MassProperties { local_com: DVec3(-0.26234815211070944, -0.26233416548391225, -0.8126824854158041), inv_mass: 0.043296089387466506, inv_principal_inertia: DVec3(1.9577908724624242, 1.5868454767848987, 0.9674720565533644), principal_inertia_local_frame: DQuat(-0.08983444734210021, 0.21724462295372746, 0.37174811435429883, 0.8980745433105515) }
+input mesh hash 84032d5abbf10d67
+std trig hash 6cf736d30ff5b40f | libm trig hash f9d524147402e5ae | std!=libm on this platform: 78390 of 500000
+9e29d507d17d6397

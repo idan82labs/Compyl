@@ -2,6 +2,7 @@
 name = "forma-world"
 version = "0.1.0"
 edition = "2021"
+rust-version = "1.90"
 license = "GPL-3.0-or-later"
 description = "Opt-in physical world layer for Forma: physics, oracle queries, grounded character motion, motion lint, and a headless Blender bridge"
 
