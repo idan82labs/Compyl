@@ -457,3 +457,32 @@ generators are a draft that `lift` turns into an editable program plus residual.
 and tiers T19–T22 are in `MODELING.md` §10; tracks and order in §11. First slice: `ir` + `look`
 + geometry and prior critics + 6 archetypes + `fit`. Research R15 (generative 3D, incl. how Tripo works) and R16
 (agent modelling loops) are in and folded into `MODELING.md` v2.
+
+## 13. The bar (v8): best on every axis, proven
+
+Added 2026-12-05 from the owner's direction: solve what is unsolved for everyone, rewrite
+whatever stands in the way (a new language is allowed), and be the best engine for realism and
+world simulation of any kind — robots, drones, mechanisms, rooms, games. "Best" has four
+measurable meanings; each has an owner document, a head-to-head, and a number to beat.
+
+| Axis | "Best" means | Proven by | Plan |
+|---|---|---|---|
+| **Understanding** | an agent works on worlds far beyond its context, with the fewest tokens and tool calls, without depending on screenshots | T28 scale, T29 locality, T30 no-look, T31 persistence; trials against a Blender-Python agent and a game-engine agent; published benchmarks where runnable | `LANGUAGE.md` — the World Graph: the world is a database, text is a budgeted view, edits are patches, expectations persist |
+| **Mechanisms and complex models** | hundreds of parts and dozens of joints that move correctly, from a brief | T23 closed forms, T23c continuous clearance, T25 engine trial, T25b 20-mechanism suite against the published 60 % / 0.50 | `ASSEMBLIES.md` |
+| **Physics** | accuracy and speed at or beyond the reference simulators, for articulated robots, contact, drones and vehicles, deterministic | closed-form and conservation suite, parity with MuJoCo on public models, step-rate protocol (T14, T16, T27), aerodynamic and tyre validation data | research R18 → `DYNAMICS.md`; decision pending its evidence: our own articulated-dynamics and contact core, with the current library kept for collision detection |
+| **Realism and density** | photographic surfaces and dense geometry rendered faster than Blender on the same hardware | T17 materials vs Cycles, T24 density scaling, trial one (moka pot) and its successors, equal-quality time (R-markers) | `MODELING.md`, PLAN §11, `ASSEMBLIES.md` §5 |
+
+Rules that follow from this bar:
+
+- No claim of "best" without a baseline we ran or a published number with its protocol; a draw
+  is reported as a draw.
+- Every checker has positive and negative controls and tolerances fixed before results.
+- Where a public benchmark exists we run it; costly runs (external APIs, weeks of compute) are
+  put to the owner first.
+- Redesign is preferred to patching when a measured limit is structural (the legacy modelling
+  language; tree-only multibodies; a flat scene without instances).
+
+Track order from here (CPU-bound on this machine, so at most five builders at once):
+running — `model`, `mech`, `materials`, `soft`; next — `actions` (motion passes its own judge),
+`graph` (World Graph read side, T28/T29), `dyn` (physics core, after R18); then `dense`,
+`lang`, `expect`, `figures`, `robots`, `exec`.
