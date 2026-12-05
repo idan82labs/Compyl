@@ -1,0 +1,1675 @@
+{
+ "schema": "forma-world-bench/controls-retarget@1",
+ "rig": "a (mixamo, build_rig.py)",
+ "runs": {
+  "16_15_24": {
+   "scale": 1.0294941421909083,
+   "frames": 91,
+   "ik_unreached_max_m": 6.212490274270611e-17,
+   "keying_readback_max_pos_err_m": 6.597971020991486e-07,
+   "h_cmu": 0.06631207817541004,
+   "h_a": 0.06825,
+   "referee": {
+    "schema": "forma-world-bench/metrics@1",
+    "verifier": "wb-verifier 1.0",
+    "label": "16_15 retarget mixamo 24 fps",
+    "blend": "retarget/16_15_24/control.blend",
+    "instance": "CTRL_RT_16_15_24",
+    "scenario": "CTRL_walk",
+    "verdict": "FAIL",
+    "score_r3": 0.0312,
+    "key_metrics": null,
+    "key_verdict": "FAIL",
+    "key_score_r3": 0.0312,
+    "verdict_rule": "FAIL if any applicable metric FAILs; WARN if any WARNs; else PASS. key_verdict: same rule over the R3 \u00a76 key metrics of the scenario plus M13. score_r3 = prod(PASS 1, WARN 0.9, FAIL 0.5).",
+    "info": {
+     "fps": 24.0,
+     "frames": [
+      1,
+      91
+     ],
+     "gravity": [
+      0.0,
+      0.0,
+      -9.81
+     ],
+     "body_mass_kg": 73.0,
+     "static_objects": [
+      "floor"
+     ],
+     "props": [],
+     "hull_approx_objects": [],
+     "scene_gravity_matches_task": true
+    },
+    "metrics": [
+     {
+      "id": "M1_skate",
+      "name": "Foot skate",
+      "verdict": "FAIL",
+      "value": 0.3414,
+      "limit": 0.01,
+      "unit": "m (max per-contact-phase drift)",
+      "worst_frames": [
+       35,
+       37
+      ],
+      "message": "max contact-phase drift 34.1 cm, mean 6.11 mm/frame@30fps",
+      "details": {
+       "mean_mm_per_frame_30fps": 6.115,
+       "phases": 29,
+       "phases_over_2cm": 13,
+       "r3_strict_label_mean_mm_per_frame_30fps": 1.73,
+       "sliding_fraction_of_contact_frames": 0.292
+      }
+     },
+     {
+      "id": "M2_penetration",
+      "name": "Scene penetration",
+      "verdict": "FAIL",
+      "value": 0.035,
+      "limit": 0.005,
+      "unit": "m (max depth)",
+      "worst_frames": [
+       72,
+       83
+      ],
+      "message": "max depth 3.5 cm at frame 75, up to 1.0% of body vertices inside",
+      "details": {
+       "max_pct_vertices_inside": 0.96,
+       "mean_max_depth_m": 0.0258,
+       "frames_over_2cm": 77,
+       "parts_at_worst": {
+        "shoe_front.R": 0.017,
+        "sole_rear.R": 0.02,
+        "sole_front.R": 0.035
+       },
+       "objects_at_worst": [
+        "floor"
+       ]
+      }
+     },
+     {
+      "id": "M3_float",
+      "name": "Float (non-ballistic whole-body)",
+      "verdict": "PASS",
+      "value": 0.0,
+      "limit": 0.005,
+      "unit": "m",
+      "worst_frames": null,
+      "message": "no non-ballistic whole-body float",
+      "details": {}
+     },
+     {
+      "id": "M4_ballistic",
+      "name": "Ballistic consistency",
+      "verdict": "N/A",
+      "value": null,
+      "limit": 0.05,
+      "unit": "BW",
+      "worst_frames": null,
+      "message": "no flight phase with interior frames",
+      "details": {}
+     },
+     {
+      "id": "M5_zmp",
+      "name": "ZMP support margin",
+      "verdict": "FAIL",
+      "value": -0.1415,
+      "limit": 0.01,
+      "unit": "m (min signed margin, + inside)",
+      "worst_frames": [
+       86,
+       90
+      ],
+      "message": "ZMP 14.2 cm outside the support polygon at frame 52",
+      "details": {
+       "frames_outside_2cm": 38,
+       "evaluated_frames": 89,
+       "multilevel_frames": 86,
+       "note": "point-mass segments (rotational inertia neglected); multi-level contacts use the lowest contact plane and the hull of all contacts [approximation]"
+      }
+     },
+     {
+      "id": "M7u_unilateral",
+      "name": "Ground must pull (unilaterality)",
+      "verdict": "PASS",
+      "value": 0.4919,
+      "limit": 0.0,
+      "unit": "BW (min normal reaction in contact)",
+      "worst_frames": [
+       79,
+       79
+      ],
+      "message": "normal reaction always pushes",
+      "details": {
+       "n_frames": 0
+      }
+     },
+     {
+      "id": "M8_grf",
+      "name": "Peak ground reaction",
+      "verdict": "PASS",
+      "value": 1.426,
+      "limit": 1.6,
+      "unit": "BW",
+      "worst_frames": [
+       55,
+       55
+      ],
+      "message": "peak normal reaction 1.43 BW (walk/stand phase, limit 1.6)",
+      "details": {
+       "peak_non_landing_BW": 1.426,
+       "peak_landing_BW": null
+      }
+     },
+     {
+      "id": "M11_pops",
+      "name": "Joint velocity spikes / pops",
+      "verdict": "FAIL",
+      "value": 9.76,
+      "limit": 25.0,
+      "unit": "rad/s (max joint angular velocity)",
+      "worst_frames": [
+       30,
+       31
+      ],
+      "message": "1 joint-velocity spikes (worst toe.R 9.8 rad/s at frame 30)",
+      "details": {
+       "spikes": 1,
+       "discontinuities": 0,
+       "first_events": [
+        [
+         "toe.R",
+         30,
+         9.76
+        ]
+       ]
+      }
+     },
+     {
+      "id": "M13_task",
+      "name": "Task achievement",
+      "verdict": "FAIL",
+      "value": 0.0,
+      "limit": 0.25,
+      "unit": "m",
+      "worst_frames": [
+       91,
+       91
+      ],
+      "message": "final pelvis 0.00 m from goal; feet not on 'floor' at the end (L: floor -2.8 cm, R: floor +0.2 cm)",
+      "details": {
+       "final_pelvis_to_goal_m": 0.0,
+       "feet_at_end": {
+        "L": [
+         -0.028,
+         "floor"
+        ],
+        "R": [
+         0.002,
+         "floor"
+        ]
+       }
+      }
+     },
+     {
+      "id": "M14_gait_gravity",
+      "name": "Gait vs gravity (Froude)",
+      "verdict": "PASS",
+      "value": 0.14,
+      "limit": 1.0,
+      "unit": "Fr = v^2/(gL)",
+      "worst_frames": null,
+      "message": "walk at 1.13 m/s under g=9.81: Fr=0.14 (walk-run transition Fr_tr=0.45, inverted-pendulum walking impossible above 1)",
+      "details": {
+       "mean_speed_mps": 1.131,
+       "leg_length_m": 0.929,
+       "fr_transition": 0.45,
+       "gait": "walk",
+       "locomotion_s": 3.79,
+       "body_height_m": 1.737
+      }
+     },
+     {
+      "id": "M15_props",
+      "name": "Prop consistency",
+      "verdict": "N/A",
+      "value": null,
+      "limit": null,
+      "unit": "",
+      "worst_frames": null,
+      "message": "",
+      "details": {}
+     }
+    ],
+    "timing_s": {
+     "extract": 0.05,
+     "metrics": 0.06
+    }
+   }
+  },
+  "16_15_120": {
+   "scale": 1.0294941421909083,
+   "frames": 451,
+   "ik_unreached_max_m": 6.212490274270611e-17,
+   "keying_readback_max_pos_err_m": 5.76558243745306e-07,
+   "h_cmu": 0.06631207817541004,
+   "h_a": 0.06825,
+   "referee": {
+    "schema": "forma-world-bench/metrics@1",
+    "verifier": "wb-verifier 1.0",
+    "label": "16_15 retarget mixamo 120 fps",
+    "blend": "retarget/16_15_120/control.blend",
+    "instance": "CTRL_RT_16_15_120",
+    "scenario": "CTRL_walk",
+    "verdict": "FAIL",
+    "score_r3": 0.0141,
+    "key_metrics": null,
+    "key_verdict": "FAIL",
+    "key_score_r3": 0.0141,
+    "verdict_rule": "FAIL if any applicable metric FAILs; WARN if any WARNs; else PASS. key_verdict: same rule over the R3 \u00a76 key metrics of the scenario plus M13. score_r3 = prod(PASS 1, WARN 0.9, FAIL 0.5).",
+    "info": {
+     "fps": 120.0,
+     "frames": [
+      1,
+      451
+     ],
+     "gravity": [
+      0.0,
+      0.0,
+      -9.81
+     ],
+     "body_mass_kg": 73.0,
+     "static_objects": [
+      "floor"
+     ],
+     "props": [],
+     "hull_approx_objects": [],
+     "scene_gravity_matches_task": true
+    },
+    "metrics": [
+     {
+      "id": "M1_skate",
+      "name": "Foot skate",
+      "verdict": "FAIL",
+      "value": 0.4397,
+      "limit": 0.01,
+      "unit": "m (max per-contact-phase drift)",
+      "worst_frames": [
+       169,
+       182
+      ],
+      "message": "max contact-phase drift 44.0 cm, mean 8.24 mm/frame@30fps",
+      "details": {
+       "mean_mm_per_frame_30fps": 8.244,
+       "phases": 29,
+       "phases_over_2cm": 19,
+       "r3_strict_label_mean_mm_per_frame_30fps": 1.983,
+       "sliding_fraction_of_contact_frames": 0.43
+      }
+     },
+     {
+      "id": "M2_penetration",
+      "name": "Scene penetration",
+      "verdict": "FAIL",
+      "value": 0.0351,
+      "limit": 0.005,
+      "unit": "m (max depth)",
+      "worst_frames": [
+       354,
+       413
+      ],
+      "message": "max depth 3.5 cm at frame 373, up to 1.0% of body vertices inside",
+      "details": {
+       "max_pct_vertices_inside": 0.96,
+       "mean_max_depth_m": 0.0258,
+       "frames_over_2cm": 384,
+       "parts_at_worst": {
+        "shoe_front.R": 0.017,
+        "sole_rear.R": 0.021,
+        "sole_front.R": 0.035
+       },
+       "objects_at_worst": [
+        "floor"
+       ]
+      }
+     },
+     {
+      "id": "M3_float",
+      "name": "Float (non-ballistic whole-body)",
+      "verdict": "PASS",
+      "value": 0.0,
+      "limit": 0.005,
+      "unit": "m",
+      "worst_frames": null,
+      "message": "no non-ballistic whole-body float",
+      "details": {}
+     },
+     {
+      "id": "M4_ballistic",
+      "name": "Ballistic consistency",
+      "verdict": "N/A",
+      "value": null,
+      "limit": 0.05,
+      "unit": "BW",
+      "worst_frames": null,
+      "message": "no flight phase with interior frames",
+      "details": {}
+     },
+     {
+      "id": "M5_zmp",
+      "name": "ZMP support margin",
+      "verdict": "FAIL",
+      "value": -24.7622,
+      "limit": 0.01,
+      "unit": "m (min signed margin, + inside)",
+      "worst_frames": [
+       284,
+       337
+      ],
+      "message": "ZMP 2476.2 cm outside the support polygon at frame 433",
+      "details": {
+       "frames_outside_2cm": 402,
+       "evaluated_frames": 429,
+       "multilevel_frames": 410,
+       "note": "point-mass segments (rotational inertia neglected); multi-level contacts use the lowest contact plane and the hull of all contacts [approximation]"
+      }
+     },
+     {
+      "id": "M7u_unilateral",
+      "name": "Ground must pull (unilaterality)",
+      "verdict": "FAIL",
+      "value": -2.753,
+      "limit": 0.0,
+      "unit": "BW (min normal reaction in contact)",
+      "worst_frames": [
+       447,
+       448
+      ],
+      "message": "20 contact frames need a pulling ground",
+      "details": {
+       "n_frames": 20
+      }
+     },
+     {
+      "id": "M8_grf",
+      "name": "Peak ground reaction",
+      "verdict": "WARN",
+      "value": 3.058,
+      "limit": 1.6,
+      "unit": "BW",
+      "worst_frames": [
+       398,
+       398
+      ],
+      "message": "peak normal reaction 3.06 BW (walk/stand phase, limit 1.6)",
+      "details": {
+       "peak_non_landing_BW": 3.058,
+       "peak_landing_BW": null
+      }
+     },
+     {
+      "id": "M11_pops",
+      "name": "Joint velocity spikes / pops",
+      "verdict": "FAIL",
+      "value": 41.58,
+      "limit": 25.0,
+      "unit": "rad/s (max joint angular velocity)",
+      "worst_frames": [
+       2,
+       451
+      ],
+      "message": "41 joint-velocity spikes (worst hand.L 41.6 rad/s at frame 106); 467 velocity discontinuities (worst hand.R 0.22 m/s per frame@30fps at frame 450)",
+      "details": {
+       "spikes": 41,
+       "discontinuities": 467,
+       "first_events": [
+        [
+         "hand.R",
+         2,
+         10.69
+        ],
+        [
+         "hand.R",
+         33,
+         19.02
+        ],
+        [
+         "hand.R",
+         34,
+         11.44
+        ],
+        [
+         "toe.L",
+         76,
+         11.95
+        ],
+        [
+         "hand.L",
+         82,
+         28.3
+        ],
+        [
+         "hand.L",
+         83,
+         17.54
+        ],
+        [
+         "hand.L",
+         99,
+         16.22
+        ],
+        [
+         "hand.L",
+         100,
+         19.16
+        ],
+        [
+         "hand.L",
+         106,
+         41.58
+        ],
+        [
+         "hand.L",
+         107,
+         27.49
+        ],
+        [
+         "hand.R",
+         119,
+         11.71
+        ],
+        [
+         "hand.R",
+         120,
+         23.67
+        ]
+       ]
+      }
+     },
+     {
+      "id": "M13_task",
+      "name": "Task achievement",
+      "verdict": "FAIL",
+      "value": 0.0,
+      "limit": 0.25,
+      "unit": "m",
+      "worst_frames": [
+       451,
+       451
+      ],
+      "message": "final pelvis 0.00 m from goal; feet not on 'floor' at the end (L: floor -2.8 cm, R: floor +0.2 cm)",
+      "details": {
+       "final_pelvis_to_goal_m": 0.0,
+       "feet_at_end": {
+        "L": [
+         -0.028,
+         "floor"
+        ],
+        "R": [
+         0.002,
+         "floor"
+        ]
+       }
+      }
+     },
+     {
+      "id": "M14_gait_gravity",
+      "name": "Gait vs gravity (Froude)",
+      "verdict": "PASS",
+      "value": 0.141,
+      "limit": 1.0,
+      "unit": "Fr = v^2/(gL)",
+      "worst_frames": null,
+      "message": "walk at 1.13 m/s under g=9.81: Fr=0.14 (walk-run transition Fr_tr=0.45, inverted-pendulum walking impossible above 1)",
+      "details": {
+       "mean_speed_mps": 1.133,
+       "leg_length_m": 0.929,
+       "fr_transition": 0.45,
+       "gait": "walk",
+       "locomotion_s": 3.76,
+       "body_height_m": 1.737
+      }
+     },
+     {
+      "id": "M15_props",
+      "name": "Prop consistency",
+      "verdict": "N/A",
+      "value": null,
+      "limit": null,
+      "unit": "",
+      "worst_frames": null,
+      "message": "",
+      "details": {}
+     }
+    ],
+    "timing_s": {
+     "extract": 0.22,
+     "metrics": 0.28
+    }
+   }
+  },
+  "35_01_24": {
+   "scale": 0.9946707442204191,
+   "frames": 68,
+   "ik_unreached_max_m": 0.013567773918136126,
+   "keying_readback_max_pos_err_m": 4.521269790783009e-07,
+   "h_cmu": 0.06924616724955944,
+   "h_a": 0.06825,
+   "referee": {
+    "schema": "forma-world-bench/metrics@1",
+    "verifier": "wb-verifier 1.0",
+    "label": "35_01 retarget mixamo 24 fps",
+    "blend": "retarget/35_01_24/control.blend",
+    "instance": "CTRL_RT_35_01_24",
+    "scenario": "CTRL_walk",
+    "verdict": "FAIL",
+    "score_r3": 0.0312,
+    "key_metrics": null,
+    "key_verdict": "FAIL",
+    "key_score_r3": 0.0312,
+    "verdict_rule": "FAIL if any applicable metric FAILs; WARN if any WARNs; else PASS. key_verdict: same rule over the R3 \u00a76 key metrics of the scenario plus M13. score_r3 = prod(PASS 1, WARN 0.9, FAIL 0.5).",
+    "info": {
+     "fps": 24.0,
+     "frames": [
+      1,
+      68
+     ],
+     "gravity": [
+      0.0,
+      0.0,
+      -9.81
+     ],
+     "body_mass_kg": 73.0,
+     "static_objects": [
+      "floor"
+     ],
+     "props": [],
+     "hull_approx_objects": [],
+     "scene_gravity_matches_task": true
+    },
+    "metrics": [
+     {
+      "id": "M1_skate",
+      "name": "Foot skate",
+      "verdict": "FAIL",
+      "value": 0.5311,
+      "limit": 0.01,
+      "unit": "m (max per-contact-phase drift)",
+      "worst_frames": [
+       36,
+       39
+      ],
+      "message": "max contact-phase drift 53.1 cm, mean 11.21 mm/frame@30fps",
+      "details": {
+       "mean_mm_per_frame_30fps": 11.213,
+       "phases": 28,
+       "phases_over_2cm": 15,
+       "r3_strict_label_mean_mm_per_frame_30fps": 2.047,
+       "sliding_fraction_of_contact_frames": 0.323
+      }
+     },
+     {
+      "id": "M2_penetration",
+      "name": "Scene penetration",
+      "verdict": "FAIL",
+      "value": 0.0406,
+      "limit": 0.005,
+      "unit": "m (max depth)",
+      "worst_frames": [
+       35,
+       68
+      ],
+      "message": "max depth 4.1 cm at frame 47, up to 0.9% of body vertices inside",
+      "details": {
+       "max_pct_vertices_inside": 0.89,
+       "mean_max_depth_m": 0.029,
+       "frames_over_2cm": 64,
+       "parts_at_worst": {
+        "shoe_rear.R": 0.005,
+        "shoe_front.R": 0.023,
+        "sole_rear.R": 0.024,
+        "sole_front.R": 0.041
+       },
+       "objects_at_worst": [
+        "floor"
+       ]
+      }
+     },
+     {
+      "id": "M3_float",
+      "name": "Float (non-ballistic whole-body)",
+      "verdict": "PASS",
+      "value": 0.0,
+      "limit": 0.005,
+      "unit": "m",
+      "worst_frames": null,
+      "message": "no non-ballistic whole-body float",
+      "details": {}
+     },
+     {
+      "id": "M4_ballistic",
+      "name": "Ballistic consistency",
+      "verdict": "N/A",
+      "value": null,
+      "limit": 0.05,
+      "unit": "BW",
+      "worst_frames": null,
+      "message": "no flight phase with interior frames",
+      "details": {}
+     },
+     {
+      "id": "M5_zmp",
+      "name": "ZMP support margin",
+      "verdict": "FAIL",
+      "value": -0.1307,
+      "limit": 0.01,
+      "unit": "m (min signed margin, + inside)",
+      "worst_frames": [
+       58,
+       62
+      ],
+      "message": "ZMP 13.1 cm outside the support polygon at frame 67",
+      "details": {
+       "frames_outside_2cm": 23,
+       "evaluated_frames": 66,
+       "multilevel_frames": 63,
+       "note": "point-mass segments (rotational inertia neglected); multi-level contacts use the lowest contact plane and the hull of all contacts [approximation]"
+      }
+     },
+     {
+      "id": "M7u_unilateral",
+      "name": "Ground must pull (unilaterality)",
+      "verdict": "PASS",
+      "value": 0.564,
+      "limit": 0.0,
+      "unit": "BW (min normal reaction in contact)",
+      "worst_frames": [
+       48,
+       48
+      ],
+      "message": "normal reaction always pushes",
+      "details": {
+       "n_frames": 0
+      }
+     },
+     {
+      "id": "M8_grf",
+      "name": "Peak ground reaction",
+      "verdict": "PASS",
+      "value": 1.578,
+      "limit": 1.6,
+      "unit": "BW",
+      "worst_frames": [
+       42,
+       42
+      ],
+      "message": "peak normal reaction 1.58 BW (walk/stand phase, limit 1.6)",
+      "details": {
+       "peak_non_landing_BW": 1.578,
+       "peak_landing_BW": null
+      }
+     },
+     {
+      "id": "M11_pops",
+      "name": "Joint velocity spikes / pops",
+      "verdict": "FAIL",
+      "value": 14.99,
+      "limit": 25.0,
+      "unit": "rad/s (max joint angular velocity)",
+      "worst_frames": [
+       18,
+       46
+      ],
+      "message": "4 joint-velocity spikes (worst toe.L 15.0 rad/s at frame 20)",
+      "details": {
+       "spikes": 4,
+       "discontinuities": 0,
+       "first_events": [
+        [
+         "toe.L",
+         18,
+         8.46
+        ],
+        [
+         "toe.L",
+         20,
+         14.99
+        ],
+        [
+         "toe.R",
+         32,
+         9.22
+        ],
+        [
+         "toe.L",
+         45,
+         8.13
+        ]
+       ]
+      }
+     },
+     {
+      "id": "M13_task",
+      "name": "Task achievement",
+      "verdict": "FAIL",
+      "value": 0.0,
+      "limit": 0.25,
+      "unit": "m",
+      "worst_frames": [
+       68,
+       68
+      ],
+      "message": "final pelvis 0.00 m from goal; feet not on 'floor' at the end (L: floor -1.2 cm, R: floor -2.6 cm)",
+      "details": {
+       "final_pelvis_to_goal_m": 0.0,
+       "feet_at_end": {
+        "L": [
+         -0.012,
+         "floor"
+        ],
+        "R": [
+         -0.026,
+         "floor"
+        ]
+       }
+      }
+     },
+     {
+      "id": "M14_gait_gravity",
+      "name": "Gait vs gravity (Froude)",
+      "verdict": "PASS",
+      "value": 0.181,
+      "limit": 1.0,
+      "unit": "Fr = v^2/(gL)",
+      "worst_frames": null,
+      "message": "walk at 1.28 m/s under g=9.81: Fr=0.18 (walk-run transition Fr_tr=0.45, inverted-pendulum walking impossible above 1)",
+      "details": {
+       "mean_speed_mps": 1.284,
+       "leg_length_m": 0.929,
+       "fr_transition": 0.45,
+       "gait": "walk",
+       "locomotion_s": 2.83,
+       "body_height_m": 1.727
+      }
+     },
+     {
+      "id": "M15_props",
+      "name": "Prop consistency",
+      "verdict": "N/A",
+      "value": null,
+      "limit": null,
+      "unit": "",
+      "worst_frames": null,
+      "message": "",
+      "details": {}
+     }
+    ],
+    "timing_s": {
+     "extract": 0.04,
+     "metrics": 0.04
+    }
+   }
+  },
+  "35_01_120": {
+   "scale": 0.9946707442204191,
+   "frames": 338,
+   "ik_unreached_max_m": 0.014265421044739022,
+   "keying_readback_max_pos_err_m": 5.371149189649776e-07,
+   "h_cmu": 0.06924616724955944,
+   "h_a": 0.06825,
+   "referee": {
+    "schema": "forma-world-bench/metrics@1",
+    "verifier": "wb-verifier 1.0",
+    "label": "35_01 retarget mixamo 120 fps",
+    "blend": "retarget/35_01_120/control.blend",
+    "instance": "CTRL_RT_35_01_120",
+    "scenario": "CTRL_walk",
+    "verdict": "FAIL",
+    "score_r3": 0.0078,
+    "key_metrics": null,
+    "key_verdict": "FAIL",
+    "key_score_r3": 0.0078,
+    "verdict_rule": "FAIL if any applicable metric FAILs; WARN if any WARNs; else PASS. key_verdict: same rule over the R3 \u00a76 key metrics of the scenario plus M13. score_r3 = prod(PASS 1, WARN 0.9, FAIL 0.5).",
+    "info": {
+     "fps": 120.0,
+     "frames": [
+      1,
+      338
+     ],
+     "gravity": [
+      0.0,
+      0.0,
+      -9.81
+     ],
+     "body_mass_kg": 73.0,
+     "static_objects": [
+      "floor"
+     ],
+     "props": [],
+     "hull_approx_objects": [],
+     "scene_gravity_matches_task": true
+    },
+    "metrics": [
+     {
+      "id": "M1_skate",
+      "name": "Foot skate",
+      "verdict": "FAIL",
+      "value": 0.5268,
+      "limit": 0.01,
+      "unit": "m (max per-contact-phase drift)",
+      "worst_frames": [
+       311,
+       325
+      ],
+      "message": "max contact-phase drift 52.7 cm, mean 12.87 mm/frame@30fps",
+      "details": {
+       "mean_mm_per_frame_30fps": 12.871,
+       "phases": 26,
+       "phases_over_2cm": 16,
+       "r3_strict_label_mean_mm_per_frame_30fps": 2.232,
+       "sliding_fraction_of_contact_frames": 0.529
+      }
+     },
+     {
+      "id": "M2_penetration",
+      "name": "Scene penetration",
+      "verdict": "FAIL",
+      "value": 0.0409,
+      "limit": 0.005,
+      "unit": "m (max depth)",
+      "worst_frames": [
+       171,
+       287
+      ],
+      "message": "max depth 4.1 cm at frame 232, up to 0.9% of body vertices inside",
+      "details": {
+       "max_pct_vertices_inside": 0.89,
+       "mean_max_depth_m": 0.0288,
+       "frames_over_2cm": 315,
+       "parts_at_worst": {
+        "shoe_rear.R": 0.005,
+        "shoe_front.R": 0.023,
+        "sole_rear.R": 0.024,
+        "sole_front.R": 0.041
+       },
+       "objects_at_worst": [
+        "floor"
+       ]
+      }
+     },
+     {
+      "id": "M3_float",
+      "name": "Float (non-ballistic whole-body)",
+      "verdict": "PASS",
+      "value": 0.0,
+      "limit": 0.005,
+      "unit": "m",
+      "worst_frames": null,
+      "message": "no non-ballistic whole-body float",
+      "details": {}
+     },
+     {
+      "id": "M4_ballistic",
+      "name": "Ballistic consistency",
+      "verdict": "N/A",
+      "value": null,
+      "limit": 0.05,
+      "unit": "BW",
+      "worst_frames": null,
+      "message": "no flight phase with interior frames",
+      "details": {}
+     },
+     {
+      "id": "M5_zmp",
+      "name": "ZMP support margin",
+      "verdict": "FAIL",
+      "value": -824.5353,
+      "limit": 0.01,
+      "unit": "m (min signed margin, + inside)",
+      "worst_frames": [
+       20,
+       40
+      ],
+      "message": "ZMP 82453.5 cm outside the support polygon at frame 163",
+      "details": {
+       "frames_outside_2cm": 260,
+       "evaluated_frames": 288,
+       "multilevel_frames": 280,
+       "note": "point-mass segments (rotational inertia neglected); multi-level contacts use the lowest contact plane and the hull of all contacts [approximation]"
+      }
+     },
+     {
+      "id": "M7u_unilateral",
+      "name": "Ground must pull (unilaterality)",
+      "verdict": "FAIL",
+      "value": -15.4082,
+      "limit": 0.0,
+      "unit": "BW (min normal reaction in contact)",
+      "worst_frames": [
+       83,
+       86
+      ],
+      "message": "48 contact frames need a pulling ground",
+      "details": {
+       "n_frames": 48
+      }
+     },
+     {
+      "id": "M8_grf",
+      "name": "Peak ground reaction",
+      "verdict": "FAIL",
+      "value": 15.532,
+      "limit": 1.6,
+      "unit": "BW",
+      "worst_frames": [
+       87,
+       87
+      ],
+      "message": "peak normal reaction 15.53 BW (walk/stand phase, limit 1.6)",
+      "details": {
+       "peak_non_landing_BW": 15.532,
+       "peak_landing_BW": null
+      }
+     },
+     {
+      "id": "M11_pops",
+      "name": "Joint velocity spikes / pops",
+      "verdict": "FAIL",
+      "value": 87.43,
+      "limit": 25.0,
+      "unit": "rad/s (max joint angular velocity)",
+      "worst_frames": [
+       2,
+       338
+      ],
+      "message": "56 joint-velocity spikes (worst toe.L 87.4 rad/s at frame 90); 483 velocity discontinuities (worst pelvis 0.62 m/s per frame@30fps at frame 2)",
+      "details": {
+       "spikes": 56,
+       "discontinuities": 483,
+       "first_events": [
+        [
+         "foot.L",
+         2,
+         9.0
+        ],
+        [
+         "foot.L",
+         3,
+         8.72
+        ],
+        [
+         "toe.L",
+         7,
+         27.43
+        ],
+        [
+         "hand.L",
+         19,
+         31.9
+        ],
+        [
+         "hand.L",
+         22,
+         25.33
+        ],
+        [
+         "hand.L",
+         52,
+         33.61
+        ],
+        [
+         "shin.R",
+         59,
+         14.29
+        ],
+        [
+         "shin.R",
+         60,
+         14.99
+        ],
+        [
+         "foot.L",
+         82,
+         11.2
+        ],
+        [
+         "toe.L",
+         82,
+         50.65
+        ],
+        [
+         "foot.L",
+         83,
+         24.47
+        ],
+        [
+         "toe.L",
+         83,
+         51.07
+        ]
+       ]
+      }
+     },
+     {
+      "id": "M13_task",
+      "name": "Task achievement",
+      "verdict": "FAIL",
+      "value": 0.0,
+      "limit": 0.25,
+      "unit": "m",
+      "worst_frames": [
+       338,
+       338
+      ],
+      "message": "final pelvis 0.00 m from goal; feet not on 'floor' at the end (L: floor -1.6 cm, R: floor -3.2 cm)",
+      "details": {
+       "final_pelvis_to_goal_m": 0.0,
+       "feet_at_end": {
+        "L": [
+         -0.016,
+         "floor"
+        ],
+        "R": [
+         -0.032,
+         "floor"
+        ]
+       }
+      }
+     },
+     {
+      "id": "M14_gait_gravity",
+      "name": "Gait vs gravity (Froude)",
+      "verdict": "PASS",
+      "value": 0.181,
+      "limit": 1.0,
+      "unit": "Fr = v^2/(gL)",
+      "worst_frames": null,
+      "message": "walk at 1.29 m/s under g=9.81: Fr=0.18 (walk-run transition Fr_tr=0.45, inverted-pendulum walking impossible above 1)",
+      "details": {
+       "mean_speed_mps": 1.286,
+       "leg_length_m": 0.929,
+       "fr_transition": 0.45,
+       "gait": "walk",
+       "locomotion_s": 2.82,
+       "body_height_m": 1.727
+      }
+     },
+     {
+      "id": "M15_props",
+      "name": "Prop consistency",
+      "verdict": "N/A",
+      "value": null,
+      "limit": null,
+      "unit": "",
+      "worst_frames": null,
+      "message": "",
+      "details": {}
+     }
+    ],
+    "timing_s": {
+     "extract": 0.18,
+     "metrics": 0.2
+    }
+   }
+  },
+  "07_01_24": {
+   "scale": 1.0644984186895396,
+   "frames": 60,
+   "ik_unreached_max_m": 7.850462293418876e-17,
+   "keying_readback_max_pos_err_m": 4.095449398761928e-07,
+   "h_cmu": 0.06403921717500338,
+   "h_a": 0.06825,
+   "referee": {
+    "schema": "forma-world-bench/metrics@1",
+    "verifier": "wb-verifier 1.0",
+    "label": "07_01 retarget mixamo 24 fps",
+    "blend": "retarget/07_01_24/control.blend",
+    "instance": "CTRL_RT_07_01_24",
+    "scenario": "CTRL_walk",
+    "verdict": "FAIL",
+    "score_r3": 0.0625,
+    "key_metrics": null,
+    "key_verdict": "FAIL",
+    "key_score_r3": 0.0625,
+    "verdict_rule": "FAIL if any applicable metric FAILs; WARN if any WARNs; else PASS. key_verdict: same rule over the R3 \u00a76 key metrics of the scenario plus M13. score_r3 = prod(PASS 1, WARN 0.9, FAIL 0.5).",
+    "info": {
+     "fps": 24.0,
+     "frames": [
+      1,
+      60
+     ],
+     "gravity": [
+      0.0,
+      0.0,
+      -9.81
+     ],
+     "body_mass_kg": 73.0,
+     "static_objects": [
+      "floor"
+     ],
+     "props": [],
+     "hull_approx_objects": [],
+     "scene_gravity_matches_task": true
+    },
+    "metrics": [
+     {
+      "id": "M1_skate",
+      "name": "Foot skate",
+      "verdict": "FAIL",
+      "value": 0.3464,
+      "limit": 0.01,
+      "unit": "m (max per-contact-phase drift)",
+      "worst_frames": [
+       34,
+       47
+      ],
+      "message": "max contact-phase drift 34.6 cm, mean 7.23 mm/frame@30fps",
+      "details": {
+       "mean_mm_per_frame_30fps": 7.229,
+       "phases": 20,
+       "phases_over_2cm": 13,
+       "r3_strict_label_mean_mm_per_frame_30fps": 1.451,
+       "sliding_fraction_of_contact_frames": 0.311
+      }
+     },
+     {
+      "id": "M2_penetration",
+      "name": "Scene penetration",
+      "verdict": "FAIL",
+      "value": 0.0296,
+      "limit": 0.005,
+      "unit": "m (max depth)",
+      "worst_frames": [
+       37,
+       39
+      ],
+      "message": "max depth 3.0 cm at frame 39, up to 0.7% of body vertices inside",
+      "details": {
+       "max_pct_vertices_inside": 0.74,
+       "mean_max_depth_m": 0.0175,
+       "frames_over_2cm": 18,
+       "parts_at_worst": {
+        "sole_rear.L": 0.008,
+        "sole_front.L": 0.007,
+        "shoe_front.R": 0.016,
+        "sole_front.R": 0.03
+       },
+       "objects_at_worst": [
+        "floor"
+       ]
+      }
+     },
+     {
+      "id": "M3_float",
+      "name": "Float (non-ballistic whole-body)",
+      "verdict": "PASS",
+      "value": 0.0,
+      "limit": 0.005,
+      "unit": "m",
+      "worst_frames": null,
+      "message": "no non-ballistic whole-body float",
+      "details": {}
+     },
+     {
+      "id": "M4_ballistic",
+      "name": "Ballistic consistency",
+      "verdict": "N/A",
+      "value": null,
+      "limit": 0.05,
+      "unit": "BW",
+      "worst_frames": null,
+      "message": "no flight phase with interior frames",
+      "details": {}
+     },
+     {
+      "id": "M5_zmp",
+      "name": "ZMP support margin",
+      "verdict": "FAIL",
+      "value": -0.2732,
+      "limit": 0.01,
+      "unit": "m (min signed margin, + inside)",
+      "worst_frames": [
+       12,
+       18
+      ],
+      "message": "ZMP 27.3 cm outside the support polygon at frame 51",
+      "details": {
+       "frames_outside_2cm": 45,
+       "evaluated_frames": 58,
+       "multilevel_frames": 21,
+       "note": "point-mass segments (rotational inertia neglected); multi-level contacts use the lowest contact plane and the hull of all contacts [approximation]"
+      }
+     },
+     {
+      "id": "M7u_unilateral",
+      "name": "Ground must pull (unilaterality)",
+      "verdict": "PASS",
+      "value": 0.5353,
+      "limit": 0.0,
+      "unit": "BW (min normal reaction in contact)",
+      "worst_frames": [
+       17,
+       17
+      ],
+      "message": "normal reaction always pushes",
+      "details": {
+       "n_frames": 0
+      }
+     },
+     {
+      "id": "M8_grf",
+      "name": "Peak ground reaction",
+      "verdict": "PASS",
+      "value": 1.544,
+      "limit": 1.6,
+      "unit": "BW",
+      "worst_frames": [
+       50,
+       50
+      ],
+      "message": "peak normal reaction 1.54 BW (walk/stand phase, limit 1.6)",
+      "details": {
+       "peak_non_landing_BW": 1.544,
+       "peak_landing_BW": null
+      }
+     },
+     {
+      "id": "M11_pops",
+      "name": "Joint velocity spikes / pops",
+      "verdict": "FAIL",
+      "value": 14.77,
+      "limit": 25.0,
+      "unit": "rad/s (max joint angular velocity)",
+      "worst_frames": [
+       13,
+       53
+      ],
+      "message": "3 joint-velocity spikes (worst shin.L 14.8 rad/s at frame 52)",
+      "details": {
+       "spikes": 3,
+       "discontinuities": 0,
+       "first_events": [
+        [
+         "shin.R",
+         13,
+         11.68
+        ],
+        [
+         "shin.R",
+         39,
+         10.89
+        ],
+        [
+         "shin.L",
+         52,
+         14.77
+        ]
+       ]
+      }
+     },
+     {
+      "id": "M13_task",
+      "name": "Task achievement",
+      "verdict": "PASS",
+      "value": 0.0,
+      "limit": 0.25,
+      "unit": "m",
+      "worst_frames": [
+       60,
+       60
+      ],
+      "message": "final pelvis 0.00 m from goal; standing on 'floor'",
+      "details": {
+       "final_pelvis_to_goal_m": 0.0,
+       "feet_at_end": {
+        "L": [
+         -0.013,
+         "floor"
+        ],
+        "R": [
+         -0.015,
+         "floor"
+        ]
+       }
+      }
+     },
+     {
+      "id": "M14_gait_gravity",
+      "name": "Gait vs gravity (Froude)",
+      "verdict": "PASS",
+      "value": 0.23,
+      "limit": 1.0,
+      "unit": "Fr = v^2/(gL)",
+      "worst_frames": null,
+      "message": "walk at 1.45 m/s under g=9.81: Fr=0.23 (walk-run transition Fr_tr=0.45, inverted-pendulum walking impossible above 1)",
+      "details": {
+       "mean_speed_mps": 1.449,
+       "leg_length_m": 0.929,
+       "fr_transition": 0.45,
+       "gait": "walk",
+       "locomotion_s": 2.5,
+       "body_height_m": 1.703
+      }
+     },
+     {
+      "id": "M15_props",
+      "name": "Prop consistency",
+      "verdict": "N/A",
+      "value": null,
+      "limit": null,
+      "unit": "",
+      "worst_frames": null,
+      "message": "",
+      "details": {}
+     }
+    ],
+    "timing_s": {
+     "extract": 0.04,
+     "metrics": 0.04
+    }
+   }
+  },
+  "07_01_120": {
+   "scale": 1.0644984186895396,
+   "frames": 296,
+   "ik_unreached_max_m": 1.2412670766236366e-16,
+   "keying_readback_max_pos_err_m": 5.456012398979997e-07,
+   "h_cmu": 0.06403921717500338,
+   "h_a": 0.06825,
+   "referee": {
+    "schema": "forma-world-bench/metrics@1",
+    "verifier": "wb-verifier 1.0",
+    "label": "07_01 retarget mixamo 120 fps",
+    "blend": "retarget/07_01_120/control.blend",
+    "instance": "CTRL_RT_07_01_120",
+    "scenario": "CTRL_walk",
+    "verdict": "FAIL",
+    "score_r3": 0.0281,
+    "key_metrics": null,
+    "key_verdict": "FAIL",
+    "key_score_r3": 0.0281,
+    "verdict_rule": "FAIL if any applicable metric FAILs; WARN if any WARNs; else PASS. key_verdict: same rule over the R3 \u00a76 key metrics of the scenario plus M13. score_r3 = prod(PASS 1, WARN 0.9, FAIL 0.5).",
+    "info": {
+     "fps": 120.0,
+     "frames": [
+      1,
+      296
+     ],
+     "gravity": [
+      0.0,
+      0.0,
+      -9.81
+     ],
+     "body_mass_kg": 73.0,
+     "static_objects": [
+      "floor"
+     ],
+     "props": [],
+     "hull_approx_objects": [],
+     "scene_gravity_matches_task": true
+    },
+    "metrics": [
+     {
+      "id": "M1_skate",
+      "name": "Foot skate",
+      "verdict": "FAIL",
+      "value": 0.4352,
+      "limit": 0.01,
+      "unit": "m (max per-contact-phase drift)",
+      "worst_frames": [
+       164,
+       233
+      ],
+      "message": "max contact-phase drift 43.5 cm, mean 10.12 mm/frame@30fps",
+      "details": {
+       "mean_mm_per_frame_30fps": 10.118,
+       "phases": 21,
+       "phases_over_2cm": 12,
+       "r3_strict_label_mean_mm_per_frame_30fps": 1.989,
+       "sliding_fraction_of_contact_frames": 0.47
+      }
+     },
+     {
+      "id": "M2_penetration",
+      "name": "Scene penetration",
+      "verdict": "FAIL",
+      "value": 0.0361,
+      "limit": 0.005,
+      "unit": "m (max depth)",
+      "worst_frames": [
+       181,
+       192
+      ],
+      "message": "max depth 3.6 cm at frame 189, up to 0.9% of body vertices inside",
+      "details": {
+       "max_pct_vertices_inside": 0.89,
+       "mean_max_depth_m": 0.0174,
+       "frames_over_2cm": 93,
+       "parts_at_worst": {
+        "sole_rear.L": 0.009,
+        "shoe_front.R": 0.022,
+        "sole_front.R": 0.036
+       },
+       "objects_at_worst": [
+        "floor"
+       ]
+      }
+     },
+     {
+      "id": "M3_float",
+      "name": "Float (non-ballistic whole-body)",
+      "verdict": "PASS",
+      "value": 0.0,
+      "limit": 0.005,
+      "unit": "m",
+      "worst_frames": null,
+      "message": "no non-ballistic whole-body float",
+      "details": {}
+     },
+     {
+      "id": "M4_ballistic",
+      "name": "Ballistic consistency",
+      "verdict": "N/A",
+      "value": null,
+      "limit": 0.05,
+      "unit": "BW",
+      "worst_frames": null,
+      "message": "no flight phase with interior frames",
+      "details": {}
+     },
+     {
+      "id": "M5_zmp",
+      "name": "ZMP support margin",
+      "verdict": "FAIL",
+      "value": -75.9929,
+      "limit": 0.01,
+      "unit": "m (min signed margin, + inside)",
+      "worst_frames": [
+       76,
+       123
+      ],
+      "message": "ZMP 7599.3 cm outside the support polygon at frame 200",
+      "details": {
+       "frames_outside_2cm": 253,
+       "evaluated_frames": 262,
+       "multilevel_frames": 95,
+       "note": "point-mass segments (rotational inertia neglected); multi-level contacts use the lowest contact plane and the hull of all contacts [approximation]"
+      }
+     },
+     {
+      "id": "M7u_unilateral",
+      "name": "Ground must pull (unilaterality)",
+      "verdict": "FAIL",
+      "value": -2.362,
+      "limit": 0.0,
+      "unit": "BW (min normal reaction in contact)",
+      "worst_frames": [
+       74,
+       75
+      ],
+      "message": "32 contact frames need a pulling ground",
+      "details": {
+       "n_frames": 32
+      }
+     },
+     {
+      "id": "M8_grf",
+      "name": "Peak ground reaction",
+      "verdict": "WARN",
+      "value": 4.444,
+      "limit": 1.6,
+      "unit": "BW",
+      "worst_frames": [
+       248,
+       248
+      ],
+      "message": "peak normal reaction 4.44 BW (walk/stand phase, limit 1.6)",
+      "details": {
+       "peak_non_landing_BW": 4.444,
+       "peak_landing_BW": null
+      }
+     },
+     {
+      "id": "M11_pops",
+      "name": "Joint velocity spikes / pops",
+      "verdict": "FAIL",
+      "value": 46.95,
+      "limit": 25.0,
+      "unit": "rad/s (max joint angular velocity)",
+      "worst_frames": [
+       2,
+       296
+      ],
+      "message": "63 joint-velocity spikes (worst shin.L 46.9 rad/s at frame 253); 454 velocity discontinuities (worst pelvis 0.43 m/s per frame@30fps at frame 278)",
+      "details": {
+       "spikes": 63,
+       "discontinuities": 454,
+       "first_events": [
+        [
+         "head",
+         4,
+         13.17
+        ],
+        [
+         "head",
+         5,
+         12.43
+        ],
+        [
+         "foot.L",
+         13,
+         22.91
+        ],
+        [
+         "foot.L",
+         14,
+         25.87
+        ],
+        [
+         "foot.L",
+         17,
+         22.67
+        ],
+        [
+         "foot.L",
+         18,
+         16.11
+        ],
+        [
+         "toe.L",
+         20,
+         15.0
+        ],
+        [
+         "foot.L",
+         21,
+         12.38
+        ],
+        [
+         "toe.L",
+         21,
+         15.9
+        ],
+        [
+         "foot.L",
+         22,
+         14.54
+        ],
+        [
+         "hand.L",
+         22,
+         22.87
+        ],
+        [
+         "foot.L",
+         23,
+         13.12
+        ]
+       ]
+      }
+     },
+     {
+      "id": "M13_task",
+      "name": "Task achievement",
+      "verdict": "PASS",
+      "value": 0.0,
+      "limit": 0.25,
+      "unit": "m",
+      "worst_frames": [
+       296,
+       296
+      ],
+      "message": "final pelvis 0.00 m from goal; standing on 'floor'",
+      "details": {
+       "final_pelvis_to_goal_m": 0.0,
+       "feet_at_end": {
+        "L": [
+         -0.013,
+         "floor"
+        ],
+        "R": [
+         -0.015,
+         "floor"
+        ]
+       }
+      }
+     },
+     {
+      "id": "M14_gait_gravity",
+      "name": "Gait vs gravity (Froude)",
+      "verdict": "PASS",
+      "value": 0.231,
+      "limit": 1.0,
+      "unit": "Fr = v^2/(gL)",
+      "worst_frames": null,
+      "message": "walk at 1.45 m/s under g=9.81: Fr=0.23 (walk-run transition Fr_tr=0.45, inverted-pendulum walking impossible above 1)",
+      "details": {
+       "mean_speed_mps": 1.452,
+       "leg_length_m": 0.929,
+       "fr_transition": 0.45,
+       "gait": "walk",
+       "locomotion_s": 2.47,
+       "body_height_m": 1.703
+      }
+     },
+     {
+      "id": "M15_props",
+      "name": "Prop consistency",
+      "verdict": "N/A",
+      "value": null,
+      "limit": null,
+      "unit": "",
+      "worst_frames": null,
+      "message": "",
+      "details": {}
+     }
+    ],
+    "timing_s": {
+     "extract": 0.16,
+     "metrics": 0.17
+    }
+   }
+  }
+ }
+}

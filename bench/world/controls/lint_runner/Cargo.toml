@@ -1,0 +1,13 @@
+[package]
+name = "control-lint-runner"
+version = "0.1.0"
+edition = "2021"
+publish = false
+description = "Runs the forma-world motion lint on an imported clip through its public library API (no engine edits)"
+
+# Its own workspace: this crate is a bench tool, not a member of the engine workspace.
+[workspace]
+
+[dependencies]
+forma-world = { path = "../../../../crates/forma-world" }
+serde_json = "1.0"
