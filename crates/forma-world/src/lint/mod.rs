@@ -23,6 +23,7 @@ mod m06_friction;
 mod m07_residual;
 mod m08_grf;
 mod m09_joints;
+mod m10_torque;
 mod m11_pops;
 mod m13_task;
 mod m14_scale;
@@ -32,6 +33,7 @@ pub mod poly;
 mod report;
 pub mod scene;
 
+pub use m10_torque::M10Options;
 pub use report::{format_report, score, summary_values, Header, SummaryValues};
 
 use crate::math::{up_of, Pose, V3};
@@ -268,6 +270,8 @@ pub struct LintOptions {
     /// M13 targets; empty = M13 not evaluated.
     pub targets: Vec<TaskTarget>,
     pub source: SourceMode,
+    /// M10 joint torques (articulated inverse dynamics); `None` = not evaluated (default).
+    pub m10: Option<M10Options>,
 }
 
 /// Lint a character clip against the world. Never panics on bad input: problems with the
@@ -331,6 +335,9 @@ pub fn lint_clip(
     out.extend(m07_residual::run(&ctx, &dynamics));
     out.extend(m08_grf::run(&ctx, &dynamics));
     out.extend(m09_joints::run(&ctx));
+    if let Some(m10) = &opts.m10 {
+        out.extend(m10_torque::run(&ctx, m10));
+    }
     out.extend(m11_pops::run(&ctx));
     out.extend(m13_task::run(&ctx));
     out.extend(m14_scale::run(&ctx, &dynamics));

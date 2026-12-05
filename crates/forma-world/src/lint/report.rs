@@ -203,6 +203,15 @@ fn pass_token(fam: u32, report: &Report) -> Option<String> {
         ),
         8 => format!("M8 grf {:.1}BW", get("M8_GRF")?.value),
         9 => "M9 joints ok".to_string(),
+        10 => format!(
+            "M10 tau {:.0}%",
+            report
+                .findings
+                .iter()
+                .filter(|f| f.code == "M10_TORQUE" && f.limit > 0.0)
+                .map(|f| 100.0 * f.value / f.limit)
+                .reduce(f64::max)?
+        ),
         11 => "M11 smooth".to_string(),
         13 => format!("M13 task {:.1}cm", max_of("M13_TASK")?),
         14 => match max_of("M14_FROUDE") {
@@ -257,7 +266,7 @@ pub fn format_report(report: &Report, header: &Header) -> String {
     }
 
     let worst = worst_by_family(report);
-    let order = [1u32, 2, 5, 13, 7, 6, 4, 8, 3, 9, 11, 14, 15];
+    let order = [1u32, 2, 5, 13, 7, 6, 4, 8, 3, 9, 10, 11, 14, 15];
     let mut pass = String::from("PASS");
     for fam in order {
         if worst.get(&fam) != Some(&Severity::Pass) {

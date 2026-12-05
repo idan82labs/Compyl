@@ -1,0 +1,29 @@
+{
+ "criterion": "pelvis height within 0.25 m of the reference at every label row, from frame 0",
+ "band_success": true,
+ "band_time_to_failure_s": null,
+ "mpjpe_mm_until_failure": 0.8273494882331194,
+ "mpjpe_root_relative_mm_until_failure": 0.782681186465699,
+ "mpjpe_mm_whole_clip": 0.8273494882331194,
+ "longest_flight_s": 0.0,
+ "flight_bucket": "<0.2s",
+ "stem": "stand_still",
+ "assist": "full",
+ "pd_hz": 10.0,
+ "zeta": 1.0,
+ "gains": "eff",
+ "sim_dt_s": 0.0005208333333333333,
+ "clip_s": 1.0,
+ "time_upright_s": 1.0,
+ "fell": false,
+ "joint_rmse_deg": 0.30503715016044586,
+ "root_rmse_m": 0.00012554554736633828,
+ "peak_joint_torque_nm": 19.67778853058733,
+ "worst_joints_rmse_deg": {
+  "LeftLowerLeg": 0.59,
+  "RightLowerLeg": 0.59,
+  "RightToes": 0.59
+ },
+ "first_event": "none",
+ "mujoco": "4.1.0"
+}

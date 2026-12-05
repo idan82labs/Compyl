@@ -1,0 +1,136 @@
+stand_still/mannequin: M10 Pass (other lint FAILs: 0)
+    Pass left ankle       Some((25, 25)) 20/192 N·m peak 10% of limit: left ankle plantarflexion 20 N·m (19 directions judged) | 
+flat_walk/mannequin: M10 Fail (other lint FAILs: 15)
+    Fail left hip         Some((114, 115)) 300/240 N·m left hip extension 300 N·m = 125% of 240 N·m | slow f1-f157 by x1.29 (+1.88 s): dynamic part 273 N·m, static 27 N·m
+    Fail left hip         Some((103, 104)) 331/173 N·m left hip flexion 331 N·m = 192% of 173 N·m | slow f1-f157 by x1.53 (+3.45 s): dynamic part 338 N·m, static -7 N·m
+    Warn left knee        Some((115, 115)) 131/115 N·m left knee flexion 131 N·m = 113% of 115 N·m | slow f1-f157 by x1.10 (+0.66 s): dynamic part 220 N·m, static -90 N·m
+    Warn left knee        Some((117, 117)) 226/240 N·m left knee extension 226 N·m = 94% of 240 N·m | slow f1-f157 by x1.16 (+1.02 s): dynamic part 136 N·m, static 90 N·m
+    Warn left ankle       Some((117, 117)) 55/48 N·m left ankle dorsiflexion 55 N·m = 116% of 48 N·m | slow f1-f157 by x1.56 (+3.65 s): dynamic part 29 N·m, static 26 N·m
+    Fail right hip        Some((103, 104)) 361/240 N·m right hip extension 361 N·m = 151% of 240 N·m | slow f1-f157 by x1.40 (+2.61 s): dynamic part 347 N·m, static 14 N·m
+    Fail right hip        Some((106, 106)) 307/173 N·m right hip flexion 307 N·m = 178% of 173 N·m | slow f1-f157 by x1.45 (+2.91 s): dynamic part 323 N·m, static -17 N·m
+    Fail right knee       Some((104, 104)) 182/115 N·m right knee flexion 182 N·m = 158% of 115 N·m | slow f1-f157 by x1.21 (+1.37 s): dynamic part 284 N·m, static -102 N·m
+    Warn right knee       Some((106, 106)) 257/240 N·m right knee extension 257 N·m = 107% of 240 N·m | slow f1-f157 by x1.27 (+1.75 s): dynamic part 173 N·m, static 84 N·m
+    Fail right ankle      Some((106, 106)) 59/48 N·m right ankle dorsiflexion 59 N·m = 124% of 48 N·m | slow f1-f157 by x1.23 (+1.52 s): dynamic part 61 N·m, static -2 N·m
+turn_90/mannequin: M10 Pass (other lint FAILs: 0)
+    Pass right ankle      Some((2, 2)) 14/48 N·m peak 30% of limit: right ankle dorsiflexion 14 N·m (19 directions judged) | 
+stairs_up/mannequin: M10 Fail (other lint FAILs: 19)
+    Warn left hip         Some((19, 19)) 206/173 N·m left hip flexion 206 N·m = 119% of 173 N·m | slow f1-f174 by x1.21 (+1.53 s): dynamic part 213 N·m, static -7 N·m
+    Fail left knee        Some((126, 127)) 333/240 N·m left knee extension 333 N·m = 139% of 240 N·m | the pose alone needs 208 N·m (87%): change the pose or add support; slowing will not help
+    Fail left ankle       Some((63, 63)) 262/192 N·m left ankle plantarflexion 262 N·m = 137% of 192 N·m | slow f1-f174 by x1.47 (+3.42 s): dynamic part 202 N·m, static 60 N·m
+    Warn right hip        Some((68, 68)) 216/240 N·m right hip extension 216 N·m = 90% of 240 N·m | slow f1-f174 by x1.06 (+0.43 s): dynamic part 224 N·m, static -8 N·m
+    Warn right hip        Some((44, 44)) 170/173 N·m right hip flexion 170 N·m = 99% of 173 N·m | slow f1-f174 by x1.18 (+1.29 s): dynamic part 116 N·m, static 55 N·m
+    Fail right knee       Some((44, 45)) 383/240 N·m right knee extension 383 N·m = 160% of 240 N·m | slow f1-f174 by x1.68 (+4.94 s): dynamic part 295 N·m, static 87 N·m
+    Fail right ankle      Some((43, 44)) 295/192 N·m right ankle plantarflexion 295 N·m = 154% of 192 N·m | slow f1-f174 by x1.61 (+4.39 s): dynamic part 231 N·m, static 64 N·m
+    Warn right ankle      Some((29, 29)) 39/48 N·m right ankle dorsiflexion 39 N·m = 82% of 48 N·m | the pose alone needs 49 N·m (102%): change the pose or add support; slowing will not help
+stairs_down/mannequin: M10 Fail (other lint FAILs: 27)
+    Warn left hip         Some((145, 145)) 209/240 N·m left hip extension 209 N·m = 87% of 240 N·m | slow f1-f185 by x1.04 (+0.31 s): dynamic part 225 N·m, static -16 N·m
+    Warn left hip         Some((143, 143)) 173/173 N·m left hip flexion 173 N·m = 100% of 173 N·m | slow f1-f185 by x1.12 (+0.91 s): dynamic part 173 N·m, static 0 N·m
+    Fail left knee        Some((125, 125)) 356/240 N·m left knee extension 356 N·m = 148% of 240 N·m | mostly static (60% of the limit in this pose): change the pose or add support; slowing alone needs x2.1
+    Warn left ankle       Some((62, 62)) 213/192 N·m left ankle plantarflexion 213 N·m = 111% of 192 N·m | slow f1-f185 by x1.68 (+5.28 s): dynamic part 92 N·m, static 121 N·m
+    Warn right hip        Some((142, 142)) 212/240 N·m right hip extension 212 N·m = 88% of 240 N·m | slow f1-f185 by x1.05 (+0.39 s): dynamic part 216 N·m, static -4 N·m
+    Fail right hip        Some((145, 145)) 240/173 N·m right hip flexion 240 N·m = 139% of 173 N·m | slow f1-f185 by x1.29 (+2.22 s): dynamic part 256 N·m, static -16 N·m
+    Warn right knee       Some((142, 142)) 98/115 N·m right knee flexion 98 N·m = 85% of 115 N·m | slow f1-f185 by x1.04 (+0.29 s): dynamic part 84 N·m, static 14 N·m
+    Warn right knee       Some((106, 106)) 252/240 N·m right knee extension 252 N·m = 105% of 240 N·m | slow f1-f185 by x1.41 (+3.16 s): dynamic part 121 N·m, static 131 N·m
+    Warn right ankle      Some((81, 81)) 205/192 N·m right ankle plantarflexion 205 N·m = 107% of 192 N·m | slow f1-f185 by x1.66 (+5.08 s): dynamic part 81 N·m, static 124 N·m
+sit_stand/mannequin: M10 Fail (other lint FAILs: 13)
+    Warn left hip         Some((17, 17)) 209/240 N·m left hip extension 209 N·m = 87% of 240 N·m | slow f1-f191 by x1.04 (+0.35 s): dynamic part 214 N·m, static -5 N·m
+    Warn left hip         Some((27, 27)) 198/173 N·m left hip flexion 198 N·m = 115% of 173 N·m | slow f1-f191 by x1.19 (+1.50 s): dynamic part 206 N·m, static -8 N·m
+    Warn left knee        Some((17, 17)) 92/115 N·m left knee flexion 92 N·m = 80% of 115 N·m | slow f1-f191 by x1.00 (+0.02 s): dynamic part 103 N·m, static -10 N·m
+    Warn right hip        Some((27, 27)) 247/240 N·m right hip extension 247 N·m = 103% of 240 N·m | slow f1-f191 by x1.14 (+1.12 s): dynamic part 239 N·m, static 8 N·m
+    Fail right hip        Some((30, 30)) 218/173 N·m right hip flexion 218 N·m = 126% of 173 N·m | slow f1-f191 by x1.23 (+1.82 s): dynamic part 236 N·m, static -18 N·m
+    Warn right ankle      Some((26, 26)) 46/48 N·m right ankle dorsiflexion 46 N·m = 96% of 48 N·m | slow f1-f191 by x1.05 (+0.43 s): dynamic part 75 N·m, static -29 N·m
+    Fail trunk            Some((226, 227)) 415/240 N·m trunk extension 415 N·m = 173% of 240 N·m | slow f192-f231 by x1.64 (+1.06 s): dynamic part 356 N·m, static 59 N·m
+reach_in_place/mannequin: M10 Pass (other lint FAILs: 1)
+    Pass left hip         Some((37, 37)) 84/240 N·m peak 35% of limit: left hip extension 84 N·m (19 directions judged) | 
+jump_down_earth/mannequin: M10 Warn (other lint FAILs: 14)
+    Warn left hip         Some((29, 29)) 181/173 N·m left hip flexion 181 N·m = 105% of 173 N·m | slow f28-f41 by x1.14 (+0.08 s): dynamic part 187 N·m, static -6 N·m
+    Warn left knee        Some((43, 46)) 275/240 N·m left knee extension 275 N·m = 115% of 240 N·m | slow f42-f75 by x1.27 (+0.39 s): dynamic part 217 N·m, static 58 N·m
+    Warn left ankle       Some((42, 46)) 212/192 N·m left ankle plantarflexion 212 N·m = 111% of 192 N·m | slow f42-f75 by x1.27 (+0.38 s): dynamic part 155 N·m, static 58 N·m
+    Warn left ankle       Some((27, 27)) 52/48 N·m left ankle dorsiflexion 52 N·m = 109% of 48 N·m | slow f1-f27 by x1.10 (+0.12 s): dynamic part 78 N·m, static -26 N·m
+    Warn right hip        Some((29, 29)) 181/173 N·m right hip flexion 181 N·m = 105% of 173 N·m | slow f28-f41 by x1.14 (+0.08 s): dynamic part 187 N·m, static -6 N·m
+    Warn right knee       Some((43, 46)) 275/240 N·m right knee extension 275 N·m = 115% of 240 N·m | slow f42-f75 by x1.27 (+0.39 s): dynamic part 217 N·m, static 58 N·m
+    Warn right ankle      Some((42, 46)) 212/192 N·m right ankle plantarflexion 212 N·m = 111% of 192 N·m | slow f42-f75 by x1.27 (+0.38 s): dynamic part 155 N·m, static 58 N·m
+    Warn right ankle      Some((27, 27)) 52/48 N·m right ankle dorsiflexion 52 N·m = 109% of 48 N·m | slow f1-f27 by x1.10 (+0.12 s): dynamic part 78 N·m, static -26 N·m
+    Warn trunk            Some((46, 46)) 217/240 N·m trunk extension 217 N·m = 90% of 240 N·m | slow f42-f75 by x1.08 (+0.11 s): dynamic part 181 N·m, static 36 N·m
+lunar_walk/mannequin: M10 Pass (other lint FAILs: 11)
+    Pass left hip         Some((254, 254)) 54/173 N·m peak 31% of limit: left hip flexion 54 N·m (19 directions judged) | 
+tilted_walk/mannequin: M10 Fail (other lint FAILs: 9)
+    Fail left hip         Some((87, 87)) 356/240 N·m left hip extension 356 N·m = 148% of 240 N·m | slow f1-f140 by x1.40 (+2.31 s): dynamic part 337 N·m, static 19 N·m
+    Fail left hip         Some((98, 98)) 278/173 N·m left hip flexion 278 N·m = 161% of 173 N·m | slow f1-f140 by x1.41 (+2.37 s): dynamic part 282 N·m, static -4 N·m
+    Fail left knee        Some((87, 87)) 168/115 N·m left knee flexion 168 N·m = 146% of 115 N·m | slow f1-f140 by x1.19 (+1.09 s): dynamic part 261 N·m, static -93 N·m
+    Warn left knee        Some((89, 89)) 221/240 N·m left knee extension 221 N·m = 92% of 240 N·m | slow f1-f140 by x1.13 (+0.76 s): dynamic part 134 N·m, static 87 N·m
+    Fail right hip        Some((98, 98)) 320/240 N·m right hip extension 320 N·m = 134% of 240 N·m | slow f1-f140 by x1.33 (+1.95 s): dynamic part 294 N·m, static 27 N·m
+    Fail right hip        Some((87, 87)) 314/173 N·m right hip flexion 314 N·m = 182% of 173 N·m | slow f1-f140 by x1.48 (+2.83 s): dynamic part 322 N·m, static -8 N·m
+    Warn right knee       Some((98, 98)) 136/115 N·m right knee flexion 136 N·m = 118% of 115 N·m | slow f1-f140 by x1.12 (+0.69 s): dynamic part 219 N·m, static -83 N·m
+    Warn right knee       Some((78, 78)) 221/240 N·m right knee extension 221 N·m = 92% of 240 N·m | slow f1-f140 by x1.11 (+0.63 s): dynamic part 157 N·m, static 64 N·m
+    Warn right ankle      Some((78, 78)) 43/48 N·m right ankle dorsiflexion 43 N·m = 90% of 48 N·m | slow f1-f140 by x1.03 (+0.20 s): dynamic part 69 N·m, static -26 N·m
+stand_still/rig_b: M10 Pass (other lint FAILs: 0)
+    Pass left ankle       Some((25, 25)) 18/139 N·m peak 13% of limit: left ankle plantarflexion 18 N·m (19 directions judged) | 
+flat_walk/rig_b: M10 Fail (other lint FAILs: 8)
+    Fail left hip         Some((116, 117)) 232/174 N·m left hip extension 232 N·m = 133% of 174 N·m | slow f1-f158 by x1.33 (+2.19 s): dynamic part 212 N·m, static 20 N·m
+    Fail left hip         Some((105, 106)) 222/126 N·m left hip flexion 222 N·m = 177% of 126 N·m | slow f1-f158 by x1.47 (+3.08 s): dynamic part 227 N·m, static -5 N·m
+    Fail left knee        Some((117, 117)) 114/84 N·m left knee flexion 114 N·m = 136% of 84 N·m | slow f1-f158 by x1.16 (+1.05 s): dynamic part 182 N·m, static -68 N·m
+    Warn left knee        Some((119, 119)) 169/174 N·m left knee extension 169 N·m = 97% of 174 N·m | slow f1-f158 by x1.18 (+1.20 s): dynamic part 102 N·m, static 66 N·m
+    Warn left ankle       Some((100, 101)) 125/139 N·m left ankle plantarflexion 125 N·m = 89% of 139 N·m | mostly static (77% of the limit in this pose): change the pose or add support; slowing alone needs x2.1
+    Warn left ankle       Some((119, 119)) 39/35 N·m left ankle dorsiflexion 39 N·m = 111% of 35 N·m | slow f1-f158 by x1.30 (+1.98 s): dynamic part 26 N·m, static 12 N·m
+    Fail right hip        Some((105, 106)) 234/174 N·m right hip extension 234 N·m = 134% of 174 N·m | slow f1-f158 by x1.32 (+2.12 s): dynamic part 222 N·m, static 12 N·m
+    Fail right hip        Some((108, 108)) 215/126 N·m right hip flexion 215 N·m = 172% of 126 N·m | slow f1-f158 by x1.42 (+2.76 s): dynamic part 228 N·m, static -13 N·m
+    Fail right knee       Some((106, 106)) 120/84 N·m right knee flexion 120 N·m = 144% of 84 N·m | slow f1-f158 by x1.17 (+1.14 s): dynamic part 196 N·m, static -76 N·m
+    Warn right knee       Some((108, 108)) 183/174 N·m right knee extension 183 N·m = 105% of 174 N·m | slow f1-f158 by x1.25 (+1.62 s): dynamic part 121 N·m, static 62 N·m
+    Warn right ankle      Some((87, 89)) 138/139 N·m right ankle plantarflexion 138 N·m = 99% of 139 N·m | mostly static (75% of the limit in this pose): change the pose or add support; slowing alone needs x2.3
+    Warn right ankle      Some((108, 108)) 36/35 N·m right ankle dorsiflexion 36 N·m = 103% of 35 N·m | slow f1-f158 by x1.11 (+0.71 s): dynamic part 44 N·m, static -8 N·m
+turn_90/rig_b: M10 Pass (other lint FAILs: 1)
+    Pass right ankle      Some((46, 46)) 51/139 N·m peak 36% of limit: right ankle plantarflexion 51 N·m (19 directions judged) | 
+stairs_up/rig_b: M10 Fail (other lint FAILs: 21)
+    Fail left hip         Some((82, 82)) 279/174 N·m left hip extension 279 N·m = 160% of 174 N·m | slow f1-f173 by x1.46 (+3.33 s): dynamic part 262 N·m, static 17 N·m
+    Fail left hip         Some((100, 101)) 276/126 N·m left hip flexion 276 N·m = 220% of 126 N·m | slow f1-f173 by x1.75 (+5.40 s): dynamic part 261 N·m, static 15 N·m
+    Warn left knee        Some((16, 16)) 68/84 N·m left knee flexion 68 N·m = 81% of 84 N·m | slow f1-f173 by x1.01 (+0.05 s): dynamic part 69 N·m, static -1 N·m
+    Fail left knee        Some((49, 51)) 238/174 N·m left knee extension 238 N·m = 136% of 174 N·m | the pose alone needs 172 N·m (99%): change the pose or add support; slowing will not help
+    Warn left ankle       Some((62, 62)) 167/139 N·m left ankle plantarflexion 167 N·m = 120% of 139 N·m | mostly static (77% of the limit in this pose): change the pose or add support; slowing alone needs x4.1
+    Fail right hip        Some((101, 101)) 255/174 N·m right hip extension 255 N·m = 146% of 174 N·m | slow f1-f173 by x1.39 (+2.84 s): dynamic part 238 N·m, static 17 N·m
+    Fail right hip        Some((81, 82)) 301/126 N·m right hip flexion 301 N·m = 240% of 126 N·m | slow f1-f173 by x1.83 (+6.00 s): dynamic part 286 N·m, static 15 N·m
+    Fail right knee       Some((82, 82)) 238/174 N·m right knee extension 238 N·m = 137% of 174 N·m | slow f1-f173 by x1.38 (+2.74 s): dynamic part 209 N·m, static 30 N·m
+    Fail right ankle      Some((42, 45)) 305/139 N·m right ankle plantarflexion 305 N·m = 219% of 139 N·m | mostly static (48% of the limit in this pose): change the pose or add support; slowing alone needs x2.3
+    Warn right ankle      Some((28, 28)) 30/35 N·m right ankle dorsiflexion 30 N·m = 87% of 35 N·m | slow f1-f173 by x1.03 (+0.23 s): dynamic part 38 N·m, static -8 N·m
+stairs_down/rig_b: M10 Fail (other lint FAILs: 27)
+    Fail left hip         Some((100, 100)) 243/174 N·m left hip extension 243 N·m = 139% of 174 N·m | slow f1-f183 by x1.35 (+2.70 s): dynamic part 227 N·m, static 15 N·m
+    Fail left hip         Some((81, 81)) 225/126 N·m left hip flexion 225 N·m = 179% of 126 N·m | slow f1-f183 by x1.56 (+4.30 s): dynamic part 211 N·m, static 14 N·m
+    Warn left knee        Some((17, 17)) 71/84 N·m left knee flexion 71 N·m = 84% of 84 N·m | slow f1-f183 by x1.03 (+0.24 s): dynamic part 63 N·m, static 8 N·m
+    Fail left knee        Some((47, 48)) 261/174 N·m left knee extension 261 N·m = 150% of 174 N·m | mostly static (70% of the limit in this pose): change the pose or add support; slowing alone needs x2.9
+    Fail left ankle       Some((97, 100)) 206/139 N·m left ankle plantarflexion 206 N·m = 148% of 139 N·m | mostly static (77% of the limit in this pose): change the pose or add support; slowing alone needs x5.3
+    Fail right hip        Some((81, 81)) 241/174 N·m right hip extension 241 N·m = 138% of 174 N·m | slow f1-f183 by x1.35 (+2.66 s): dynamic part 225 N·m, static 16 N·m
+    Fail right hip        Some((100, 100)) 235/126 N·m right hip flexion 235 N·m = 187% of 126 N·m | slow f1-f183 by x1.60 (+4.56 s): dynamic part 221 N·m, static 14 N·m
+    Fail right knee       Some((104, 105)) 226/174 N·m right knee extension 226 N·m = 130% of 174 N·m | slow f1-f183 by x1.46 (+3.52 s): dynamic part 163 N·m, static 63 N·m
+    Fail right ankle      Some((116, 119)) 210/139 N·m right ankle plantarflexion 210 N·m = 150% of 139 N·m | mostly static (78% of the limit in this pose): change the pose or add support; slowing alone needs x5.8
+    Warn right ankle      Some((100, 100)) 39/35 N·m right ankle dorsiflexion 39 N·m = 112% of 35 N·m | slow f1-f183 by x1.29 (+2.24 s): dynamic part 28 N·m, static 11 N·m
+sit_stand/rig_b: M10 Fail (other lint FAILs: 11)
+    Fail left hip         Some((27, 27)) 175/126 N·m left hip flexion 175 N·m = 140% of 126 N·m | slow f1-f189 by x1.59 (+4.61 s): dynamic part 124 N·m, static 51 N·m
+    Warn left ankle       Some((21, 23)) 121/139 N·m left ankle plantarflexion 121 N·m = 87% of 139 N·m | mostly static (78% of the limit in this pose): change the pose or add support; slowing alone needs x2.2
+    Warn right hip        Some((27, 27)) 202/174 N·m right hip extension 202 N·m = 116% of 174 N·m | slow f1-f189 by x1.21 (+1.68 s): dynamic part 195 N·m, static 7 N·m
+    Warn right hip        Some((29, 29)) 143/126 N·m right hip flexion 143 N·m = 114% of 126 N·m | slow f1-f189 by x1.18 (+1.41 s): dynamic part 152 N·m, static -9 N·m
+    Warn right knee       Some((27, 27)) 98/84 N·m right knee flexion 98 N·m = 117% of 84 N·m | slow f1-f189 by x1.26 (+2.05 s): dynamic part 84 N·m, static 14 N·m
+    Fail trunk            Some((224, 225)) 247/174 N·m trunk extension 247 N·m = 142% of 174 N·m | slow f190-f229 by x1.44 (+0.74 s): dynamic part 207 N·m, static 40 N·m
+reach_in_place/rig_b: M10 Pass (other lint FAILs: 1)
+    Pass left hip         Some((36, 36)) 56/174 N·m peak 32% of limit: left hip extension 56 N·m (19 directions judged) | 
+jump_down_earth/rig_b: M10 Fail (other lint FAILs: 16)
+    Warn left hip         Some((30, 30)) 141/126 N·m left hip flexion 141 N·m = 112% of 126 N·m | slow f29-f43 by x1.18 (+0.11 s): dynamic part 146 N·m, static -5 N·m
+    Warn left knee        Some((45, 47)) 199/174 N·m left knee extension 199 N·m = 114% of 174 N·m | slow f44-f76 by x1.27 (+0.38 s): dynamic part 155 N·m, static 44 N·m
+    Fail left ankle       Some((44, 48)) 184/139 N·m left ankle plantarflexion 184 N·m = 132% of 139 N·m | slow f44-f76 by x1.45 (+0.62 s): dynamic part 138 N·m, static 46 N·m
+    Warn left ankle       Some((28, 28)) 33/35 N·m left ankle dorsiflexion 33 N·m = 94% of 35 N·m | slow f1-f28 by x1.05 (+0.06 s): dynamic part 54 N·m, static -22 N·m
+    Warn right hip        Some((30, 30)) 141/126 N·m right hip flexion 141 N·m = 112% of 126 N·m | slow f29-f43 by x1.18 (+0.11 s): dynamic part 146 N·m, static -5 N·m
+    Warn right knee       Some((45, 47)) 199/174 N·m right knee extension 199 N·m = 114% of 174 N·m | slow f44-f76 by x1.27 (+0.38 s): dynamic part 155 N·m, static 44 N·m
+    Fail right ankle      Some((44, 48)) 184/139 N·m right ankle plantarflexion 184 N·m = 132% of 139 N·m | slow f44-f76 by x1.45 (+0.62 s): dynamic part 138 N·m, static 46 N·m
+    Warn right ankle      Some((28, 28)) 33/35 N·m right ankle dorsiflexion 33 N·m = 94% of 35 N·m | slow f1-f28 by x1.05 (+0.06 s): dynamic part 54 N·m, static -22 N·m
+    Warn trunk            Some((47, 47)) 156/174 N·m trunk extension 156 N·m = 89% of 174 N·m | slow f44-f76 by x1.07 (+0.10 s): dynamic part 130 N·m, static 26 N·m
+lunar_walk/rig_b: M10 Pass (other lint FAILs: 11)
+    Pass right hip        Some((286, 286)) 47/126 N·m peak 38% of limit: right hip flexion 47 N·m (19 directions judged) | 
+tilted_walk/rig_b: M10 Fail (other lint FAILs: 8)
+    Fail left hip         Some((88, 89)) 234/174 N·m left hip extension 234 N·m = 134% of 174 N·m | slow f1-f140 by x1.31 (+1.82 s): dynamic part 226 N·m, static 9 N·m
+    Fail left hip         Some((28, 29)) 210/126 N·m left hip flexion 210 N·m = 167% of 126 N·m | slow f1-f140 by x1.43 (+2.50 s): dynamic part 215 N·m, static -5 N·m
+    Fail left knee        Some((89, 89)) 122/84 N·m left knee flexion 122 N·m = 146% of 84 N·m | slow f1-f140 by x1.18 (+1.05 s): dynamic part 197 N·m, static -74 N·m
+    Warn left ankle       Some((21, 24)) 126/139 N·m left ankle plantarflexion 126 N·m = 91% of 139 N·m | mostly static (78% of the limit in this pose): change the pose or add support; slowing alone needs x2.8
+    Fail right hip        Some((77, 77)) 226/174 N·m right hip extension 226 N·m = 130% of 174 N·m | slow f1-f140 by x1.29 (+1.67 s): dynamic part 219 N·m, static 7 N·m
+    Fail right hip        Some((89, 89)) 220/126 N·m right hip flexion 220 N·m = 175% of 126 N·m | slow f1-f140 by x1.46 (+2.67 s): dynamic part 226 N·m, static -6 N·m
+    Fail right knee       Some((77, 77)) 103/84 N·m right knee flexion 103 N·m = 123% of 84 N·m | slow f1-f140 by x1.12 (+0.71 s): dynamic part 177 N·m, static -74 N·m
+    Warn right knee       Some((31, 31)) 160/174 N·m right knee extension 160 N·m = 92% of 174 N·m | slow f1-f140 by x1.10 (+0.58 s): dynamic part 117 N·m, static 43 N·m
+    Warn right ankle      Some((106, 106)) 126/139 N·m right ankle plantarflexion 126 N·m = 91% of 139 N·m | slow f1-f140 by x1.82 (+4.78 s): dynamic part 21 N·m, static 105 N·m

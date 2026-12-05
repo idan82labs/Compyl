@@ -7,6 +7,7 @@ pub mod bridge;
 pub mod film;
 pub mod film_build;
 pub mod geom;
+pub mod idyn;
 pub mod ingest;
 pub mod lint;
 pub mod mannequin;
