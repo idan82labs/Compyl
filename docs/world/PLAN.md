@@ -300,17 +300,17 @@ step rate (we export to them).
 | A2 | Tries, turns, tokens, cost per passing task | 45.6 turns / 84.5k output tokens at the top previs score; $2.00 and 382 s per object | not run | ≤ 1/3 of the baseline agent's tokens and turns at equal or better pass rate | T9, T15 |
 | A3 | Silent-failure rate (agent claims success on a failing result) | 0 % in one CAD study; unmeasured in 3D; in one previs benchmark agents said the render matched in 53 % of commented runs, with no lower error rate than the rest | not run | ≤ 2 % with our verifier in the loop; publish the measurement (field gap) | T9 |
 | A4 | Scene physical plausibility: collision / out-of-bounds / stability | 1.2 % / 0.2 % (SceneSmith); 99.9 % stable (SAGE) | relations solver + static/simulated stability oracle (P/R 1.000/0.952, 0.981/1.000 on own set) | ≤ 1 % collision, ≥ 99.9 % stable by one stated simulation definition, with tries and tokens reported | T15 |
-| M1 | Kinematic contact quality (skate, penetration, float) | reported as "close to real mocap": real skate ratio 0.057; best generators 0.058, 0 mm penetration | planner fails own gates; judges being repaired against real mocap | at real-mocap level by our repaired estimators on every scenario | T4 |
+| M1 | Kinematic contact quality (skate, penetration, float) | reported as "close to real mocap": real skate ratio 0.057; best generators 0.058, 0 mm penetration | judges repaired against real mocap and injected defects (referee v2, lint v2); old planner passes 6 / 34 lint gates; rebuild in progress (`loco`) | at real-mocap level by our repaired estimators on every scenario | T4 |
 | M2 | Clip survives execution in simulation (torso within 0.25 m) | 89.5 % of generated clips (best-of-8, G1 robot, pretrained tracker); 23–26 % when flight ≥ 0.4 s | not run | ≥ 90 % on our scenario set with a public tracker as external referee; report per flight band | T12 |
 | M3 | Execution on any rig, any gravity, within torque limits | unreported by anyone | L1 only | L2 on every scenario (torque limits, MuJoCo-checked inverse dynamics); L3 on our own model at Earth, Moon and one other gravity, 3 body proportions | T12 |
 | M4 | Scene-interaction success (sit, climb, carry, stairs) | 99.6 / 99.8 / 92.2 % (TokenHSI, one body, trained on GPU); stairs 96.2 % | 0 / 13 scenarios (old judges) | ≥ 10 / 12 scenarios on the independent referee, then ≥ 95 % over seeded layout variations | T4 |
 | M5 | Compute per second of motion (CPU) | whole-body MPC ≈ 2.4 s/s (8 cores); MJPC humanoid ≈ 186 s/s | 6 m walk planned in 0.54–0.59 s (L1 planner only) | L1 ≤ 0.2 s/s; L2 projection ≤ 10 s/s on 4 cores | T12 |
-| R1 | Cold start to first labelled proof frame | Blender 1–3 s process start + scene sync; GPU kernel compiles 20–210 s | not measured cleanly | ≤ 0.5 s CPU cold | T8 |
-| R2 | Warm proof frame, 640×360 character | Cycles + OIDN in-process 0.61 s | 1.08 s | ≥ 10× vs `blender -b`, ≥ 3× vs warm bpy | T8 |
-| R3 | Time to equal quality, final, same CPU (FLIP ≤ 0.05 / 44 dB) | tuned Cycles (Embree, light tree, adaptive, OIDN) | 1–2× slower (measured under load; to be re-measured) | ≥ 3× faster than tuned Cycles, geometric mean over the suite | T11 |
+| R1 | Cold start to first labelled proof frame | Blender 1–3 s process start + scene sync; GPU kernel compiles 20–210 s | 7.0 s cold through the tool (1.0 s of it Blender worker + .blend + ingest, 0.9 s render; rest display and contact sheet), under load | ≤ 0.5 s CPU cold | T8 |
+| R2 | Warm proof frame, 640×360 character | Cycles + OIDN in-process 0.61 s | 6-frame proof sheet 5.6 s warm vs Blender 30.7 s cold / 27.6 s warm: 5.5× and 4.95× (provisional, load 10–24) | ≥ 10× vs `blender -b`, ≥ 3× vs warm bpy | T8 |
+| R3 | Time to equal quality, final, same CPU (FLIP ≤ 0.05 / 44 dB) | tuned Cycles (Embree, light tree, adaptive, OIDN) | per-sample parity with Cycles CPU; vs fixed-sample Cycles at equal quality 2.7–2.8× faster at 44 dB on two character scenes, 0.8× at 50 dB, 0.45× on the interior; **bias floor vs Cycles** (FLIP ≥ 0.016, interior +4.3 % luminance, cause open) so FLIP ≤ 0.01 is never reached; all provisional (load 10–24) | ≥ 3× faster than tuned Cycles, geometric mean over the suite | T11 |
 | R4 | Same, on GPU | Cycles OptiX | no real GPU run yet | parity with OptiX first; ≥ 2× with sample reuse | T11 |
-| R5 | Labels only (ID, depth, normal), 720p | needs a full render in Blender | passes exist, not timed alone | ≤ 50 ms on 8 cores | T13 |
-| R6 | Animation frame update | seconds of re-sync per frame | refit 1.9–6.1 ms | ≤ 10 ms | T8 |
+| R5 | Labels only (ID, depth, normal), 720p | needs a full render in Blender | 0.28 s warm on 4 loaded cores (≈ 3.3 M rays/s) | ≤ 50 ms on 8 cores | T13 |
+| R6 | Animation frame update | seconds of re-sync per frame | refit 0.24 ms vs rebuild 4.96 ms on the walk clip; engine 1.13 s/frame vs Cycles 1.61 s (persistent data) at 16 spp | ≤ 10 ms | T8 |
 | S1 | Single-environment CPU step rate, humanoid | MuJoCo ≈ 14k steps/s per thread | not measured | within 2× of MuJoCo at matched accuracy (a draw is acceptable) | T16 |
 | S2 | Accuracy on analytic tests / agreement with MuJoCo | no maintained cross-engine suite | 26/26 analytic; 55/60 marginal outcomes vs MuJoCo (gate 57) | keep 26/26; ≥ 57/60; publish the suite | T1, T2 |
 | S3 | Determinism | bitwise across platforms shown only for Rapier | same seed → identical plan and simulation on one machine | hash-identical run-to-run, 1 vs 4 threads, debug vs release | T16 |
@@ -443,3 +443,17 @@ caches; imports come back labelled as imported.
 `materials` right after `studio` (same crate; affects every frame and the data product).
 `soft` as soon as a build slot frees (cheap, disjoint files). `mpm` and `volumes` after the
 motion tracks, which stay the critical path.
+
+## 12. Realistic modelling for agents (v7)
+
+Added 2026-12-05 from the owner's direction: models must be realistic and layered, and the agent
+must not model in triangles or iterate by eye. Full plan: `MODELING.md`. In one paragraph: an
+asset is six layers (structure, form, detail, surface, physical, rig) written as parts,
+relations and semantic parameters; five form kernels (solid, signed-distance field, subdivision
+cage, sheet, latent) evaluate it; `look` shows annotated views and a numeric sketch; a critic
+stack (geometry, real-object priors, embeddings, realism), validated on real assets and injected
+defects, returns findings with fixes; `fit` runs the search inside the engine; learned
+generators are a draft that `lift` turns into an editable program plus residual. Markers G1–G9
+and tiers T19–T22 are in `MODELING.md` §10; tracks and order in §11. First slice: `ir` + `look`
++ geometry and prior critics + 6 archetypes + `fit`. Research R15 (generative 3D, incl. how Tripo works) and R16
+(agent modelling loops) are in and folded into `MODELING.md` v2.
