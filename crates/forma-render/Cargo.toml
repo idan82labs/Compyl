@@ -1,0 +1,40 @@
+[package]
+name = "forma-render"
+version = "0.1.0"
+edition = "2021"
+rust-version = "1.90"          # wgpu 31 needs 1.87; match forma-world
+license = "GPL-3.0-or-later"
+description = "Path-tracing renderer for Forma World frames: one integrator on CPU (rayon) and on any GPU (WGSL compute, software BVH), with optional hardware ray queries"
+
+[lib]
+name = "forma_render"
+path = "src/lib.rs"
+
+[[bin]]
+name = "forma-render"
+path = "src/main.rs"
+
+[features]
+default = ["cpu"]
+cpu = ["dep:rayon"]
+gpu = ["dep:wgpu", "dep:bytemuck", "dep:pollster"]
+hw-rt = ["gpu"]                 # compiles bvh_rq.wgsl + BLAS/TLAS path; still runtime-gated
+oidn = ["dep:oidn"]             # system or Blender-shipped libOpenImageDenoise via OIDN_DIR
+exr = ["dep:exr"]
+
+[dependencies]
+forma-world = { path = "../forma-world" }
+rayon    = { version = "1.12", optional = true }
+png      = "0.18"
+exr      = { version = "1.74", optional = true }
+wgpu     = { version = "=31.0.1", optional = true, default-features = false, features = ["std", "wgsl", "vulkan", "metal", "dx12", "gles"] }
+bytemuck = { version = "1.25", optional = true, features = ["derive"] }
+pollster = { version = "1.0", optional = true }
+oidn     = { version = "2.5.1", optional = true }   # NOT the "bundled" feature (downloads at build time)
+
+[dev-dependencies]
+naga  = { version = "=31.0.1", features = ["wgsl-in", "spv-out", "msl-out", "hlsl-out", "glsl-out"] }
+rayon = "1.12"
+
+[lints]
+workspace = true
