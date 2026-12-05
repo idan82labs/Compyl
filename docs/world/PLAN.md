@@ -1,13 +1,15 @@
 # Forma World — master plan
 
-Status: v2 (hybrid). Supersedes the Forma-only draft.
+Status: v3 (hybrid + in-engine ray tracing). v2 kept Blender as the only final renderer; v3 adds
+our own ray-traced renderer that runs on any GPU or CPU and uses hardware ray tracing when present.
 Research behind every decision: `docs/world/research/R1…R7`.
 
 ## 1. Goal
 
 An agent states **intent** ("she walks to the table, sits, picks up the mug; medium shot, soft light")
-and gets a physically believable, correctly framed, correctly exposed Blender render in **one or two
-tries**, with no Blender expertise in the prompt.
+and gets a physically believable, correctly framed, correctly exposed ray-traced render in **one or two
+tries**, with no Blender or renderer expertise in the prompt. Frames come from the engine's own
+renderer by default; Blender Cycles/EEVEE remains an optional alternative.
 
 ### North-star metric
 
@@ -24,7 +26,9 @@ tries**, with no Blender expertise in the prompt.
 
 ### Non-goals (v1)
 
-- Replacing Cycles/EEVEE. Blender renders every final frame.
+- Matching Cycles feature for feature. The in-engine renderer covers glTF-class PBR materials,
+  area/sun/environment lights and skinned characters; hair, true subsurface scattering, volumes,
+  displacement and shader node graphs are out of v1 and stay available through the Blender path.
 - Mocap-natural motion. v1 motion is physically consistent and will look somewhat mechanical.
 - Cloth, hair, fluids, soft bodies, facial animation, quadrupeds, multi-character contact.
 - Running agent-written Python inside Blender.
@@ -36,7 +40,8 @@ tries**, with no Blender expertise in the prompt.
 | Blender runs headless | user | Primary transport is a long-lived `blender -b` worker; no interactive add-on needed |
 | Any user, not one setup | user | Rig type, Blender version, OS, GPU are auto-detected; ambiguity is reported, never guessed silently |
 | Remove know-how and trial loops | user | Expert defaults live in presets and preflight checks; checks run before any render |
-| Final frames on the user's GPU | user | GPU paths cannot be verified in this container; a "doctor" script verifies them on the user's machine |
+| Ray tracing must not need RTX | user | One path-tracing core with three backends: CPU, GPU software traversal (any Vulkan/Metal/DX12 GPU), GPU hardware ray queries when available |
+| No GPU in this container | environment | CPU backend is fully testable here; GPU backends are validated functionally where a software adapter exists and timed on the user's machine by a "doctor" script |
 | GPL-3.0-or-later | Forma licence; code in Blender is GPL | The fork stays GPL |
 | Forma core stays tiny | upstream rules | Everything lives in the opt-in crate `crates/forma-world`; core gets two accessors only |
 
@@ -56,6 +61,7 @@ tries**, with no Blender expertise in the prompt.
 | D10 | Rigid-body props via Rapier `rapier3d-f64 =0.36.1` (`enhanced-determinism`) inside the opt-in crate; mass properties always supplied by our own exact solver; multibody joints; default friction model | Measured spike: incline slide/stick right in 5 of 5, rolling +0.04–0.10%, pendulum period error ≤1e-5 (multibody), bit-identical repeat runs; 64 rollouts × 5 s of a 5-body scene in 46 ms (R4) | High for measurements; medium for dynamic concave props |
 | D11 | Our CPU preview uses Blender's exact camera model; acceptance is a 9-sphere calibration at ≤0.5 px RMS | Framing and occlusion decisions must transfer 1:1 (R5) | High |
 | D12 | Five agent tools, compact text replies, images opt-in | Tool-selection accuracy drops with tool count and schema size (R2) | High |
+| D14 | The engine owns a ray-traced renderer (`forma-render`, separate opt-in crate): shared scene/BVH/material/light code, CPU reference backend, GPU compute-shader traversal, hardware ray queries as an accelerator; quality tiers `proof` / `preview` / `final`; the `proof` tier replaces the separate CPU rasterizer and supplies ID/depth/normal passes | User direction; BVH traversal in ordinary shaders is how three.js-class path tracers run on any GPU. Exact crates and measured numbers pending R8 spike | Medium until R8 lands |
 | D13 | Supported Blender: 5.3, 5.2 LTS, 4.5 LTS; 4.2 best effort | 5.0 removed the legacy animation API; 4.2 is past end of life (R7) | High |
 
 ## 4. Architecture
@@ -67,7 +73,8 @@ tries**, with no Blender expertise in the prompt.
                       ├─ oracle    stable? supported? reach? line of sight? fits? affordances
                       ├─ motion    footsteps → centre-of-mass plan → IK → clip (on the rig's skeleton)
                       ├─ lint      motion + prop findings (M1–M16), shot checks
-                      ├─ render    Blender-matched camera, contact sheet, strobe, plan view
+                      ├─ render    ray-traced: CPU | GPU compute | GPU hardware RT; proof/preview/final
+                      │            Blender-matched camera, contact sheet, strobe, plan view
                       └─ bridge    scene manifest in, bake package out, worker supervisor
                                │ JSON lines over stdio
                                ▼
@@ -76,7 +83,7 @@ tries**, with no Blender expertise in the prompt.
                       preflight + safe fixes · proof render · final render jobs · save copy
                                │
                                ▼
-                    Final frames: Cycles/EEVEE on the user's GPU
+                    Optional alternative final frames: Cycles/EEVEE
 ```
 
 A Forma-Pipe script is a second scene source: model in Forma, then `parts.push` into the `.blend`.
@@ -117,7 +124,7 @@ Hard rules (non-penetration, support, in-bounds) are enforced; unmet soft relati
 | B Simulation | Rapier wrapper, static/dynamic/kinematic bodies, settle/drop/predict, contact events, seeded ensembles with Wilson intervals, custom gravity/drag/wind | Joints for articulated props, ragdolls |
 | C Oracle + lint | `mass com inertia support stable tip slide settle reach los fits affordances`; relations solver; lint M1–M9, M11, M13–M15; lint of motion pulled from an existing Blender action | M10 torques, M12 self-collision, M16 |
 | D Motion | Skeleton from rig manifest or built-in mannequin; walkable grid + footstep A*; DCM planning with declared gravity; Froude gait choice; IK; `walk turn stairs sit stand reach jump`; seeded variation; best-of-8 by lint | `push carry step_over` (v1.1 unless time allows) |
-| E Preview render | Blender-matched perspective camera, ID buffer, simple shadows, overlays, contact sheet, strobe, top-down plan view, mp4 via ffmpeg | Control passes for video models |
+| E Renderer (`forma-render`) | Path-tracing core (BVH, glTF-class PBR, area/sun/environment light, next-event estimation, denoise, tone mapping), CPU backend, GPU compute backend, hardware ray-query backend, skinned characters, Blender-matched camera, ID/depth/normal passes, contact sheet, strobe, plan view, PNG/mp4 | Hair, subsurface, volumes, displacement, node graphs; control passes for video models |
 | F Bridge | Python worker; `hello open summary pull rig.map rig.confirm_map motion.push physics.push camera.push lighting.apply parts.push preflight.run preflight.fix render.proof render.final job.status save undo.revert`; Rust schema, loader, bake writer, supervisor | Interactive add-on, cross-machine runner |
 | G Surface | CLI, MCP (5 tools), `SKILL.md`, spec under a token budget | WASM build |
 | V Verification | World-Bench (section 6), independent verifier, evidence report | — |
@@ -156,6 +163,7 @@ our lint.
 | T5 Bridge fidelity | Round trip pull→push→pull, keyframe error per rig style, user F-curves hashed before/after, idempotent push, revert, rig-role mapping incl. a deliberately ambiguous rig | Deform rigs <0.05° / 0.1 mm; control rigs <0.5° / 1 mm; user data byte-identical; ambiguous rig refused | Overlay render of target skeleton vs Blender result |
 | T6 Know-how removal | 20 deliberately broken `.blend` shots (no camera, CPU-only device, black frame, blown exposure, subject out of frame, occluded, clip planes, rest position, NLA override, wrong fps…) | Preflight + safe fixes yield an acceptable proof frame for ≥18 of 20 with zero agent edits; every check has a trigger and a non-trigger fixture | Before/after frame grid for all 20 |
 | T7 Preview = Blender camera | 9-sphere calibration; subject mask from our preview vs Blender render on 50 random cameras | ≤0.5 px RMS; mask IoU ≥0.9 | Difference images |
+| T11 Renderer | Furnace test, analytic irradiance, convergence vs samples, CPU-vs-GPU backend agreement, agreement with Cycles on a scene set after exposure matching (PSNR/SSIM vs a high-sample reference), flicker across frames, time-to-quality vs Cycles CPU on this machine | Thresholds from R8; GPU timings marked "needs user machine" | Side-by-side ours vs Cycles at equal time and at equal quality; difference images |
 | T8 Speed | Preview ms/frame, oracle query latency, time to verified motion; Blender Workbench and Cycles CPU on the same scenes | Reported, no gate; GPU numbers marked "needs user machine" | Bar chart |
 | T9 North star | 8 task briefs × {BL-raw, ours} × 2 models × 2 seeds, graded by the independent verifier | Reported honestly; target is ≥2× fewer iterations and higher Pass@1 | Final frames from both arms side by side, per task |
 | T10 No regression | Core tests still 182/182; core binaries byte-identical in size; same seed gives identical output hashes; clippy 0 warnings | All hold | — |
@@ -173,8 +181,8 @@ report in one run.
 | Phase | Work | Who | Exit gate |
 |---|---|---|---|
 | 0 | Plan, crate scaffold, shared contracts (types, JSON schemas), worktrees | lead | `cargo check -p forma-world` green; core untouched |
-| 1a | Track A foundations · Track F Python worker · Track V fixtures and independent verifier | 3 workers | A: unit tests green; F: T5 round trip on bpy 5.3; V: BL-key/BL-ik reproduce the predicted failures |
-| 1b | Tracks B, C, D, E in parallel, one worktree each, disjoint files | 4 workers | Per-track tests green, clippy clean |
+| 1a | Tracks A (world), B (sim), D (motion), H (rig), F1 (bridge core), V1 (motion referee) · renderer spike R8 | 7 workers | A: unit tests green; F: T5 round trip on bpy 5.3; V: BL-key/BL-ik reproduce the predicted failures |
+| 1b | Tracks C (lint), E (renderer, 2–3 workers), F2 (preflight and presets), V2 (physics and render referee), one worktree each, disjoint files | 5–6 workers | Per-track tests green, clippy clean |
 | 2 | Merge, Track G surface, end-to-end smoke | lead + 1 | One command sequence goes `.blend` → verified motion → proof frame |
 | 3 | World-Bench T1–T10 | 3 workers, none of whom wrote the code they grade | Gates above |
 | 4 | Red-team review of physics claims, provenance labels, security of the command set; fix findings | 2 reviewers + fixers | No open high-severity finding |
@@ -195,4 +203,5 @@ tests; any gate that fails is reported as failed, not tuned until it passes.
 | Preview diverges from Blender (subdivision, displacement, alpha cut-outs) | Flag such scenes; confirm with one proof frame |
 | Real meshes are not watertight | Colliders never require it; mass falls back to hull or voxel volume and is labelled estimated |
 | Scope is large for one build | Tracks are independently shippable; each gate is reported pass/fail on its own |
-| GPU behaviour unverified here | Doctor script on the user's machine |
+| GPU behaviour unverified here | CPU backend is the reference; doctor script on the user's machine times the GPU backends |
+| In-engine renderer will not match Cycles on complex materials | Stated as a non-goal; Blender path stays available; agreement with Cycles is measured on the supported material set |
