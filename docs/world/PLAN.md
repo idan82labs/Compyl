@@ -1,0 +1,198 @@
+# Forma World — master plan
+
+Status: v2 (hybrid). Supersedes the Forma-only draft.
+Research behind every decision: `docs/world/research/R1…R7`.
+
+## 1. Goal
+
+An agent states **intent** ("she walks to the table, sits, picks up the mug; medium shot, soft light")
+and gets a physically believable, correctly framed, correctly exposed Blender render in **one or two
+tries**, with no Blender expertise in the prompt.
+
+### North-star metric
+
+**Tries-to-good-output** against an agent driving stock headless Blender with raw `bpy`
+(the same thing the official Blender MCP server exposes).
+
+| Measure | Definition |
+|---|---|
+| Pass@1 / Pass@3 | Independent verifier passes after 1 / 3 agent attempts |
+| Iterations | Render-inspect-fix cycles until pass (cap 6) |
+| Tokens | Total input + output tokens until pass |
+| Wall time | Start to passing frames |
+| Know-how load | Count of Blender-specific settings/API facts the agent had to state |
+
+### Non-goals (v1)
+
+- Replacing Cycles/EEVEE. Blender renders every final frame.
+- Mocap-natural motion. v1 motion is physically consistent and will look somewhat mechanical.
+- Cloth, hair, fluids, soft bodies, facial animation, quadrupeds, multi-character contact.
+- Running agent-written Python inside Blender.
+
+## 2. Fixed constraints
+
+| Constraint | Source | Consequence |
+|---|---|---|
+| Blender runs headless | user | Primary transport is a long-lived `blender -b` worker; no interactive add-on needed |
+| Any user, not one setup | user | Rig type, Blender version, OS, GPU are auto-detected; ambiguity is reported, never guessed silently |
+| Remove know-how and trial loops | user | Expert defaults live in presets and preflight checks; checks run before any render |
+| Final frames on the user's GPU | user | GPU paths cannot be verified in this container; a "doctor" script verifies them on the user's machine |
+| GPL-3.0-or-later | Forma licence; code in Blender is GPL | The fork stays GPL |
+| Forma core stays tiny | upstream rules | Everything lives in the opt-in crate `crates/forma-world`; core gets two accessors only |
+
+## 3. Decisions and the evidence for them
+
+| # | Decision | Evidence | Confidence |
+|---|---|---|---|
+| D1 | The LLM chooses structure (objects, relations, actions); the engine sets numbers and enforces physics | Direct-coordinate LLM layouts stay in bounds 24% of the time; simulator-checked pipelines reach 99.9% stable vs 64–68% without (R2) | High |
+| D2 | Checks run automatically on every action and report itemized, located, numeric findings with a fix hint; silent when clean | Numeric solver feedback was the best feedback type; agents rarely fix what they only see in their own renders (R2) | High |
+| D3 | Every answer is labelled `exact`, `simulated` or `estimated`, with seeds and tolerances | Real Blender meshes are often open; mass from a hull is an estimate (R1) | High |
+| D4 | One long-lived headless Blender worker speaking ~20 fixed JSON commands; no `exec` | Per-call restarts measured 6–19× slower; both existing Blender MCP servers execute LLM code unguarded (R7) | High |
+| D5 | User work is never overwritten: motion goes to a new Action on an NLA track `FORMA`, saved to a copy or side library, with a revert log | R7 | High |
+| D6 | Motion is planned on the rig's own measured skeleton, so retargeting only changes bone-frame conventions | Removes proportion mismatch as a source of foot skate (R3 §9) | High |
+| D7 | Plain deform-bone rigs get keys directly; control rigs (Rigify, Auto-Rig Pro) go through a constraint-free proxy and Blender's visual bake; every bake is read back and its error reported | Keys on constraint-driven deform bones are silently overridden (R3, R7) | High for the mechanism, low for name tables until tested |
+| D8 | Training-free motion: footstep planning on scene geometry, capture-point (DCM) centre-of-mass planning using the declared gravity, Froude-number gait scaling, analytic + whole-body IK | Every learned controller needs GPU training on licensed mocap (R3) | High for the maths, low for how natural it looks |
+| D9 | Motion lint by inverse dynamics: skate, penetration, float, ballistic consistency, balance margin, friction feasibility, residual "invisible support" force | Thresholds from PhysDiff, Rempe 2020, Hicks 2015 (R3 §4) | High |
+| D10 | Rigid-body props via Rapier (f64, enhanced determinism) inside the opt-in crate | Spike builds and matches analytic free fall and rolling (R4, final settings pending) | Medium until R4 lands |
+| D11 | Our CPU preview uses Blender's exact camera model; acceptance is a 9-sphere calibration at ≤0.5 px RMS | Framing and occlusion decisions must transfer 1:1 (R5) | High |
+| D12 | Five agent tools, compact text replies, images opt-in | Tool-selection accuracy drops with tool count and schema size (R2) | High |
+| D13 | Supported Blender: 5.3, 5.2 LTS, 4.5 LTS; 4.2 best effort | 5.0 removed the legacy animation API; 4.2 is past end of life (R7) | High |
+
+## 4. Architecture
+
+```
+ Agent ──MCP/CLI──> forma-world (Rust, headless, ms-fast)
+                      ├─ world     mass, materials, gravity, bodies, provenance
+                      ├─ sim       rigid props, kinematic character colliders, seeded ensembles
+                      ├─ oracle    stable? supported? reach? line of sight? fits? affordances
+                      ├─ motion    footsteps → centre-of-mass plan → IK → clip (on the rig's skeleton)
+                      ├─ lint      motion + prop findings (M1–M16), shot checks
+                      ├─ render    Blender-matched camera, contact sheet, strobe, plan view
+                      └─ bridge    scene manifest in, bake package out, worker supervisor
+                               │ JSON lines over stdio
+                               ▼
+                    Blender worker (Python inside `blender -b`, fixed commands)
+                      pull scene · map rig · push motion/physics/camera/lights
+                      preflight + safe fixes · proof render · final render jobs · save copy
+                               │
+                               ▼
+                    Final frames: Cycles/EEVEE on the user's GPU
+```
+
+A Forma-Pipe script is a second scene source: model in Forma, then `parts.push` into the `.blend`.
+
+### 4.1 Agent surface (5 tools, CLI mirrors them)
+
+| Tool | Purpose | Example |
+|---|---|---|
+| `world` | Open a `.blend` or Forma script, set rules and body roles, place by relation | `world open shot.blend` · `world set gravity=1.62` · `world place mug on(table) near(edge,0.1)` |
+| `ask` | Read-only physics and geometry queries | `ask stable()` · `ask reach(hero, mug)` · `ask settle(seeds=64)` |
+| `act` | Character actions and prop simulation; plans, lints, previews, pushes | `act hero: walk(to=chair) > sit(on=chair) > reach(R, mug)` |
+| `shot` | Camera, light, preflight, proof, final render | `shot frame(hero, medium) light(three_point) render(proof)` |
+| `tx` | Checkpoint and revert | `tx revert push_12` |
+
+Target reply shape (compact, failures first, silent when clean):
+
+```
+WORLD r3 blender=5.3 fps=24 g=(0,0,-9.81) bodies=14 (static 9, dynamic 4, unknown 1) chars=1
+ hero rig=mixamo conf=0.97 H=1.74m mass=70kg[estimated] roles 21/21
+ WARN MASS_EST crate: open mesh, hull volume x wood density [estimated]
+ACT hero 6.2s 149f seed=0  LINT PASS skate 0.3mm/f  pen 2mm  zmp>=1.8cm  bake 0.04deg
+ FAIL M6 friction f88-f97: needs mu 0.71, floor 'ice' has 0.05 -> shorten steps or change surface
+```
+
+### 4.2 Relation vocabulary (one published predicate each, shared by language, solver and verifier)
+
+`on` (contact + centre of mass inside support polygon) · `in` · `against(margin)` · `near(min,max)` ·
+`facing(target, offset)` · `aligned(axis)` · `beside`.
+Hard rules (non-penetration, support, in-bounds) are enforced; unmet soft relations are listed.
+
+## 5. Scope
+
+### v1 — this build
+
+| Track | Contents | Out of v1 |
+|---|---|---|
+| A Foundations | Math, BVH with ray cast, convex hull, mass properties with provenance, physical material table, world model | Convex decomposition |
+| B Simulation | Rapier wrapper, static/dynamic/kinematic bodies, settle/drop/predict, contact events, seeded ensembles with Wilson intervals, custom gravity/drag/wind | Joints for articulated props, ragdolls |
+| C Oracle + lint | `mass com inertia support stable tip slide settle reach los fits affordances`; relations solver; lint M1–M9, M11, M13–M15; lint of motion pulled from an existing Blender action | M10 torques, M12 self-collision, M16 |
+| D Motion | Skeleton from rig manifest or built-in mannequin; walkable grid + footstep A*; DCM planning with declared gravity; Froude gait choice; IK; `walk turn stairs sit stand reach jump`; seeded variation; best-of-8 by lint | `push carry step_over` (v1.1 unless time allows) |
+| E Preview render | Blender-matched perspective camera, ID buffer, simple shadows, overlays, contact sheet, strobe, top-down plan view, mp4 via ffmpeg | Control passes for video models |
+| F Bridge | Python worker; `hello open summary pull rig.map rig.confirm_map motion.push physics.push camera.push lighting.apply parts.push preflight.run preflight.fix render.proof render.final job.status save undo.revert`; Rust schema, loader, bake writer, supervisor | Interactive add-on, cross-machine runner |
+| G Surface | CLI, MCP (5 tools), `SKILL.md`, spec under a token budget | WASM build |
+| V Verification | World-Bench (section 6), independent verifier, evidence report | — |
+
+### Later
+
+- **v1.1:** push/carry/step-over, ragdoll on loss of balance, interactive add-on, cross-machine runner, GPU doctor run on the user's machine.
+- **v2:** learned motion priors as optional data, control passes for video models, USD, articulated props.
+
+## 6. World-Bench: tests against baselines, with visual evidence
+
+Rule: **the verifier is independent of the thing it grades.** Motion and physics are measured by a
+Python verifier that reads evaluated data from Blender and uses MuJoCo and trimesh. It never calls
+our lint.
+
+### Baselines
+
+| ID | Baseline | Used in |
+|---|---|---|
+| BL-raw | LLM agent with headless Blender and raw `bpy`, may render and look, ≤6 iterations | T9 |
+| BL-key | Scripted naive keyframes: linear root, canned walk cycle, eased poses, no IK, gravity ignored (R3 §6 B0) | T4 |
+| BL-ik | BL-key + per-frame foot ray-cast IK (typical game retargeting) | T4 |
+| BL-bullet | Blender's own rigid-body bake | T2 |
+| Ref-mujoco | MuJoCo 4.1 as independent referee | T2, T3 |
+| Ref-analytic | Closed-form solutions | T1 |
+| BL-stock | Stock Forma at `5cecae8`: 182/182 tests, no time/physics/skeleton/camera | T10 |
+
+### Tracks, gates and evidence
+
+| Track | What is measured | Gate | Visual evidence |
+|---|---|---|---|
+| T1 Physics vs analytic | Free fall, projectile, incline slide/stick at μ = tan θ ± 5%, rolling sphere 5/7 g sin θ, restitution e², pendulum period, box tipping angle, 10-box stack drift, energy drift, momentum in collision, lunar gravity scaling | Each within its stated tolerance (from R4) | Strobe image with the analytic curve overlaid, per experiment |
+| T2 Cross-engine outcomes | 60 randomized scenes (stack, topple, slide, drop into bowl, shelf clutter): final rest/topple/slide outcome vs MuJoCo and Blender Bullet | ≥95% outcome agreement with MuJoCo; disagreements listed | Side-by-side final-pose renders for every disagreement |
+| T3 Oracle correctness | Mass, COM, inertia vs trimesh on watertight meshes; `stable()` vs MuJoCo on 200 randomized placements; provenance label present on every answer | Mass props relative error ≤1e-6; stability precision and recall ≥0.95; 100% labelled | Confusion-matrix figure; gallery of misclassified scenes |
+| T4 Motion plausibility | 12 scenarios (flat walk, turns, stairs up/down, sit+stand, reach, jump down, jump up Earth vs Moon, lunar walk, plus v1.1 items when built) × BL-key / BL-ik / ours × 4 rig styles; metrics measured from Blender's evaluated bones and meshes | Ours passes ≥10 of 12; BL-key fails ≥8 of 12 (proves the test discriminates); Monte-Carlo pass rate over 32 seeds reported | Side-by-side contact sheets and mp4 per scenario with contact markers and penetration highlighted; Cycles frames for 3 hero scenarios |
+| T5 Bridge fidelity | Round trip pull→push→pull, keyframe error per rig style, user F-curves hashed before/after, idempotent push, revert, rig-role mapping incl. a deliberately ambiguous rig | Deform rigs <0.05° / 0.1 mm; control rigs <0.5° / 1 mm; user data byte-identical; ambiguous rig refused | Overlay render of target skeleton vs Blender result |
+| T6 Know-how removal | 20 deliberately broken `.blend` shots (no camera, CPU-only device, black frame, blown exposure, subject out of frame, occluded, clip planes, rest position, NLA override, wrong fps…) | Preflight + safe fixes yield an acceptable proof frame for ≥18 of 20 with zero agent edits; every check has a trigger and a non-trigger fixture | Before/after frame grid for all 20 |
+| T7 Preview = Blender camera | 9-sphere calibration; subject mask from our preview vs Blender render on 50 random cameras | ≤0.5 px RMS; mask IoU ≥0.9 | Difference images |
+| T8 Speed | Preview ms/frame, oracle query latency, time to verified motion; Blender Workbench and Cycles CPU on the same scenes | Reported, no gate; GPU numbers marked "needs user machine" | Bar chart |
+| T9 North star | 8 task briefs × {BL-raw, ours} × 2 models × 2 seeds, graded by the independent verifier | Reported honestly; target is ≥2× fewer iterations and higher Pass@1 | Final frames from both arms side by side, per task |
+| T10 No regression | Core tests still 182/182; core binaries byte-identical in size; same seed gives identical output hashes; clippy 0 warnings | All hold | — |
+
+All evidence lands in `bench/world/evidence/` and in one HTML report.
+
+### What cannot be verified here
+
+No GPU in this container: OptiX/CUDA device selection, GPU denoise, EEVEE timings and the 5.3
+viewport-contention issue need the user's machine. A `forma-world doctor` script produces that
+report in one run.
+
+## 7. Orchestration
+
+| Phase | Work | Who | Exit gate |
+|---|---|---|---|
+| 0 | Plan, crate scaffold, shared contracts (types, JSON schemas), worktrees | lead | `cargo check -p forma-world` green; core untouched |
+| 1a | Track A foundations · Track F Python worker · Track V fixtures and independent verifier | 3 workers | A: unit tests green; F: T5 round trip on bpy 5.3; V: BL-key/BL-ik reproduce the predicted failures |
+| 1b | Tracks B, C, D, E in parallel, one worktree each, disjoint files | 4 workers | Per-track tests green, clippy clean |
+| 2 | Merge, Track G surface, end-to-end smoke | lead + 1 | One command sequence goes `.blend` → verified motion → proof frame |
+| 3 | World-Bench T1–T10 | 3 workers, none of whom wrote the code they grade | Gates above |
+| 4 | Red-team review of physics claims, provenance labels, security of the command set; fix findings | 2 reviewers + fixers | No open high-severity finding |
+| 5 | Evidence report, docs, push | lead | — |
+
+Rules: one owner per file cluster; workers are Opus at medium/high effort; every merge needs green
+tests; any gate that fails is reported as failed, not tuned until it passes.
+
+## 8. Risks and honest limits
+
+| Risk | Mitigation |
+|---|---|
+| Motion looks mechanical | State it; best-of-N by lint; seeded variation; learned priors are a v2 option |
+| Rig name tables are wrong for some rigs | Topology fallback with confidence; refuse to push on ambiguity; fixtures per rig family |
+| Control-rig bakes drift | Read-back error is measured and reported on every push |
+| Silent CPU rendering | Device discovery plus a tiny confirming render on every worker start |
+| Blender API changes every ~4 months | All version branches in one compatibility module; matrix tested on 4.5 / 5.2 / 5.3 |
+| Preview diverges from Blender (subdivision, displacement, alpha cut-outs) | Flag such scenes; confirm with one proof frame |
+| Real meshes are not watertight | Colliders never require it; mass falls back to hull or voxel volume and is labelled estimated |
+| Scope is large for one build | Tracks are independently shippable; each gate is reported pass/fail on its own |
+| GPU behaviour unverified here | Doctor script on the user's machine |
