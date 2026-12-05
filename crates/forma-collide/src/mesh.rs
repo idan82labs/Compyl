@@ -1,0 +1,642 @@
+//! Mesh files and convex hulls.
+//!
+//! The reference collides a mesh geom with the convex hull of the mesh's vertices (scaled by
+//! the asset's `scale`), so that is what this module builds: [`read_vertices`] reads OBJ, STL
+//! (binary or ASCII) and MuJoCo's binary MSH and fails loudly on anything malformed;
+//! [`ConvexHull::new`] computes the hull with a deterministic quickhull and merges coplanar
+//! triangles into polygons (used by the multi-point manifolds).
+
+use crate::math::{add, cross, dot, norm, scl, sub, V3};
+use crate::CollideError;
+use std::path::Path;
+
+/// Read the vertices of a mesh file; the format is chosen by extension (`.obj`, `.stl`,
+/// `.msh`, case-insensitive). Only vertices referenced by at least one face are kept when the
+/// file has faces (OBJ, MSH); STL vertices are deduplicated exactly.
+pub fn read_vertices(path: &Path) -> Result<Vec<V3>, CollideError> {
+    let ext = path
+        .extension()
+        .and_then(|e| e.to_str())
+        .map(|e| e.to_ascii_lowercase())
+        .unwrap_or_default();
+    let bytes = std::fs::read(path)
+        .map_err(|e| CollideError::Io(format!("{}: {e}", path.display())))?;
+    let v = match ext.as_str() {
+        "obj" => read_obj(&bytes),
+        "stl" => read_stl(&bytes),
+        "msh" => read_msh(&bytes),
+        other => Err(format!("unsupported mesh format '.{other}' (OBJ, STL, MSH only)")),
+    }
+    .map_err(|e| CollideError::Mesh(format!("{}: {e}", path.display())))?;
+    if v.is_empty() {
+        return Err(CollideError::Mesh(format!("{}: no vertices", path.display())));
+    }
+    if v.iter().any(|p| p.iter().any(|x| !x.is_finite())) {
+        return Err(CollideError::Mesh(format!("{}: non-finite vertex", path.display())));
+    }
+    Ok(v)
+}
+
+fn parse_f(tok: Option<&str>, line: usize) -> Result<f64, String> {
+    tok.ok_or_else(|| format!("line {line}: missing coordinate"))?
+        .parse::<f64>()
+        .map_err(|e| format!("line {line}: {e}"))
+}
+
+/// Wavefront OBJ: `v x y z [w]` and `f` records (vertex references may be `i`, `i/t`, `i//n`,
+/// `i/t/n`, negative = relative). Everything else is ignored.
+pub fn read_obj(bytes: &[u8]) -> Result<Vec<V3>, String> {
+    let text = std::str::from_utf8(bytes).map_err(|e| format!("not UTF-8: {e}"))?;
+    let mut verts = Vec::new();
+    let mut used: Vec<bool> = Vec::new();
+    let mut any_face = false;
+    for (ln, raw) in text.lines().enumerate() {
+        let line = ln + 1;
+        let l = raw.trim();
+        let mut it = l.split_whitespace();
+        match it.next() {
+            Some("v") => {
+                let x = parse_f(it.next(), line)?;
+                let y = parse_f(it.next(), line)?;
+                let z = parse_f(it.next(), line)?;
+                verts.push([x, y, z]);
+                used.push(false);
+            }
+            Some("f") => {
+                any_face = true;
+                let mut n = 0;
+                for t in it {
+                    let idx = t.split('/').next().unwrap_or("");
+                    let i: i64 =
+                        idx.parse().map_err(|e| format!("line {line}: bad face index '{t}': {e}"))?;
+                    let k = if i > 0 {
+                        i - 1
+                    } else if i < 0 {
+                        verts.len() as i64 + i
+                    } else {
+                        return Err(format!("line {line}: face index 0"));
+                    };
+                    if k < 0 || k as usize >= verts.len() {
+                        return Err(format!("line {line}: face index {i} out of range"));
+                    }
+                    used[k as usize] = true;
+                    n += 1;
+                }
+                if n < 3 {
+                    return Err(format!("line {line}: face with {n} vertices"));
+                }
+            }
+            _ => {}
+        }
+    }
+    if any_face {
+        Ok(verts.into_iter().zip(used).filter(|(_, u)| *u).map(|(v, _)| v).collect())
+    } else {
+        Ok(verts)
+    }
+}
+
+fn dedup_exact(v: Vec<V3>) -> Vec<V3> {
+    let mut keyed: Vec<([u64; 3], usize)> =
+        v.iter().enumerate().map(|(i, p)| ([p[0].to_bits(), p[1].to_bits(), p[2].to_bits()], i)).collect();
+    keyed.sort();
+    keyed.dedup_by(|a, b| a.0 == b.0);
+    let mut idx: Vec<usize> = keyed.into_iter().map(|(_, i)| i).collect();
+    idx.sort_unstable();
+    idx.into_iter().map(|i| v[i]).collect()
+}
+
+/// STL, binary or ASCII (ASCII is recognised by a leading `solid` and a `facet` keyword).
+pub fn read_stl(bytes: &[u8]) -> Result<Vec<V3>, String> {
+    let is_ascii = bytes.len() >= 5
+        && bytes[..5].eq_ignore_ascii_case(b"solid")
+        && std::str::from_utf8(bytes).map(|t| t.contains("facet")).unwrap_or(false);
+    if is_ascii {
+        let text = std::str::from_utf8(bytes).map_err(|e| e.to_string())?;
+        let mut v = Vec::new();
+        for (ln, raw) in text.lines().enumerate() {
+            let mut it = raw.split_whitespace();
+            if it.next() == Some("vertex") {
+                let x = parse_f(it.next(), ln + 1)?;
+                let y = parse_f(it.next(), ln + 1)?;
+                let z = parse_f(it.next(), ln + 1)?;
+                v.push([x, y, z]);
+            }
+        }
+        if v.len() % 3 != 0 {
+            return Err("ASCII STL vertex count is not a multiple of 3".into());
+        }
+        return Ok(dedup_exact(v));
+    }
+    if bytes.len() < 84 {
+        return Err(format!("binary STL too short ({} bytes)", bytes.len()));
+    }
+    let n = u32::from_le_bytes([bytes[80], bytes[81], bytes[82], bytes[83]]) as usize;
+    let need = 84 + n * 50;
+    if bytes.len() != need {
+        return Err(format!("binary STL size {} does not match {} triangles ({need})", bytes.len(), n));
+    }
+    let mut v = Vec::with_capacity(3 * n);
+    for t in 0..n {
+        let base = 84 + 50 * t + 12;
+        for k in 0..3 {
+            let mut p = [0.0; 3];
+            for c in 0..3 {
+                let o = base + 12 * k + 4 * c;
+                p[c] = f32::from_le_bytes([bytes[o], bytes[o + 1], bytes[o + 2], bytes[o + 3]]) as f64;
+            }
+            v.push(p);
+        }
+    }
+    Ok(dedup_exact(v))
+}
+
+/// MuJoCo's legacy binary MSH: four `int32` counts (vertices, normals, texcoords, faces), then
+/// `float32` vertices, normals, texcoords and `int32` faces; the size must match exactly.
+pub fn read_msh(bytes: &[u8]) -> Result<Vec<V3>, String> {
+    if bytes.len() < 16 {
+        return Err("MSH header truncated".into());
+    }
+    let rd = |o: usize| i32::from_le_bytes([bytes[o], bytes[o + 1], bytes[o + 2], bytes[o + 3]]);
+    let (nv, nn, nt, nf) = (rd(0), rd(4), rd(8), rd(12));
+    if nv < 1 || nn < 0 || nt < 0 || nf < 0 {
+        return Err(format!("MSH bad counts {nv} {nn} {nt} {nf}"));
+    }
+    let (nv, nn, nt, nf) = (nv as usize, nn as usize, nt as usize, nf as usize);
+    let need = 16 + 4 * (3 * nv + 3 * nn + 2 * nt + 3 * nf);
+    if bytes.len() != need {
+        return Err(format!("MSH size {} does not match header ({need})", bytes.len()));
+    }
+    let mut v = Vec::with_capacity(nv);
+    for i in 0..nv {
+        let mut p = [0.0; 3];
+        for c in 0..3 {
+            let o = 16 + 4 * (3 * i + c);
+            p[c] = f32::from_le_bytes([bytes[o], bytes[o + 1], bytes[o + 2], bytes[o + 3]]) as f64;
+        }
+        v.push(p);
+    }
+    if nf > 0 {
+        let fo = 16 + 4 * (3 * nv + 3 * nn + 2 * nt);
+        let mut used = vec![false; nv];
+        for k in 0..3 * nf {
+            let i = rd(fo + 4 * k);
+            if i < 0 || i as usize >= nv {
+                return Err(format!("MSH face index {i} out of range"));
+            }
+            used[i as usize] = true;
+        }
+        v = v.into_iter().zip(used).filter(|(_, u)| *u).map(|(p, _)| p).collect();
+    }
+    Ok(v)
+}
+
+/// A convex polytope in its own frame: hull vertices, outward triangles and merged polygons.
+#[derive(Clone, Debug)]
+pub struct ConvexHull {
+    /// Hull vertices (only vertices on the hull).
+    pub verts: Vec<V3>,
+    /// Triangles, counter-clockwise seen from outside.
+    pub tris: Vec<[u32; 3]>,
+    /// Polygons (coplanar triangles merged), counter-clockwise seen from outside.
+    pub polys: Vec<Vec<u32>>,
+    /// Unit outward normal of each polygon.
+    pub poly_normals: Vec<V3>,
+    /// Plane offset of each polygon (`n·x = d` on the face).
+    pub poly_offsets: Vec<f64>,
+    /// Hull edges per vertex (sorted), for hill-climbing support queries.
+    pub neighbors: Vec<Vec<u32>>,
+    /// Polygons incident on each vertex.
+    pub vert_polys: Vec<Vec<u32>>,
+    /// Largest distance of a vertex from the frame origin.
+    pub rbound: f64,
+    /// Axis-aligned bounds in the hull frame: centre and half-sizes.
+    pub aabb: (V3, V3),
+    /// Volume and centroid of the solid hull.
+    pub volume: f64,
+    pub centroid: V3,
+}
+
+/// Cosine of the angle within which adjacent hull triangles are merged into one polygon
+/// (0.01 rad, the reference's polygon angle tolerance).
+const POLY_COS: f64 = 0.999_950_000_416_665_3;
+
+impl ConvexHull {
+    /// Hull of a point set (at least 4 points not coplanar). Fails loudly on degenerate input.
+    pub fn new(points: &[V3]) -> Result<ConvexHull, CollideError> {
+        let tris = quickhull(points).map_err(CollideError::Mesh)?;
+        // compact to hull vertices, in order of first use
+        let mut map = vec![u32::MAX; points.len()];
+        let mut verts = Vec::new();
+        let mut ctris = Vec::with_capacity(tris.len());
+        for t in &tris {
+            let mut ct = [0u32; 3];
+            for k in 0..3 {
+                let i = t[k] as usize;
+                if map[i] == u32::MAX {
+                    map[i] = verts.len() as u32;
+                    verts.push(points[i]);
+                }
+                ct[k] = map[i];
+            }
+            ctris.push(ct);
+        }
+        Ok(Self::from_triangles(verts, ctris))
+    }
+
+    /// Build from hull vertices and outward triangles (assumed convex and closed).
+    pub fn from_triangles(verts: Vec<V3>, tris: Vec<[u32; 3]>) -> ConvexHull {
+        let nv = verts.len();
+        let tri_n: Vec<V3> = tris
+            .iter()
+            .map(|t| {
+                let a = verts[t[0] as usize];
+                let n = cross(&sub(&verts[t[1] as usize], &a), &sub(&verts[t[2] as usize], &a));
+                let l = norm(&n);
+                if l > 0.0 {
+                    scl(&n, 1.0 / l)
+                } else {
+                    [0.0; 3]
+                }
+            })
+            .collect();
+        // edge -> triangle map for adjacency
+        let mut edges: Vec<(u32, u32, u32)> = Vec::with_capacity(3 * tris.len());
+        for (f, t) in tris.iter().enumerate() {
+            for k in 0..3 {
+                edges.push((t[k], t[(k + 1) % 3], f as u32));
+            }
+        }
+        edges.sort_unstable();
+        let find = |a: u32, b: u32| -> Option<u32> {
+            edges
+                .binary_search_by(|e| (e.0, e.1).cmp(&(a, b)))
+                .ok()
+                .map(|i| edges[i].2)
+        };
+        // union-find merge of coplanar neighbours
+        let mut parent: Vec<usize> = (0..tris.len()).collect();
+        fn root(p: &mut [usize], mut i: usize) -> usize {
+            while p[i] != i {
+                p[i] = p[p[i]];
+                i = p[i];
+            }
+            i
+        }
+        for (f, t) in tris.iter().enumerate() {
+            for k in 0..3 {
+                if let Some(g) = find(t[(k + 1) % 3], t[k]) {
+                    let g = g as usize;
+                    if dot(&tri_n[f], &tri_n[g]) > POLY_COS {
+                        let (rf, rg) = (root(&mut parent, f), root(&mut parent, g));
+                        if rf != rg {
+                            parent[rf.max(rg)] = rf.min(rg);
+                        }
+                    }
+                }
+            }
+        }
+        // collect boundary loops of each group
+        let mut groups: Vec<Vec<usize>> = vec![Vec::new(); tris.len()];
+        for f in 0..tris.len() {
+            let r = root(&mut parent, f);
+            groups[r].push(f);
+        }
+        let mut polys = Vec::new();
+        let mut poly_normals = Vec::new();
+        let mut poly_offsets = Vec::new();
+        for g in groups.iter().filter(|g| !g.is_empty()) {
+            // boundary half-edges: those whose twin is outside the group
+            let in_group = |f: u32| g.binary_search(&(f as usize)).is_ok();
+            let mut next: Vec<(u32, u32)> = Vec::new();
+            for &f in g {
+                let t = tris[f];
+                for k in 0..3 {
+                    let (a, b) = (t[k], t[(k + 1) % 3]);
+                    let twin = find(b, a);
+                    if twin.map(|tw| !in_group(tw)).unwrap_or(true) {
+                        next.push((a, b));
+                    }
+                }
+            }
+            next.sort_unstable();
+            if next.is_empty() {
+                continue;
+            }
+            let start = next[0].0;
+            let mut poly = vec![start];
+            let mut cur = next[0].1;
+            let mut guard = 0;
+            while cur != start && guard <= next.len() {
+                poly.push(cur);
+                let i = next.partition_point(|e| e.0 < cur);
+                if i >= next.len() || next[i].0 != cur {
+                    break;
+                }
+                cur = next[i].1;
+                guard += 1;
+            }
+            // area-weighted normal
+            let mut n = [0.0; 3];
+            for &f in g {
+                let t = tris[f];
+                let a = verts[t[0] as usize];
+                let c = cross(&sub(&verts[t[1] as usize], &a), &sub(&verts[t[2] as usize], &a));
+                n = add(&n, &c);
+            }
+            let l = norm(&n);
+            let n = if l > 0.0 { scl(&n, 1.0 / l) } else { tri_n[g[0]] };
+            let d = poly.iter().map(|&i| dot(&n, &verts[i as usize])).fold(f64::MIN, f64::max);
+            polys.push(poly);
+            poly_normals.push(n);
+            poly_offsets.push(d);
+        }
+        let mut neighbors = vec![Vec::new(); nv];
+        for t in &tris {
+            for k in 0..3 {
+                let (a, b) = (t[k], t[(k + 1) % 3]);
+                neighbors[a as usize].push(b);
+                neighbors[b as usize].push(a);
+            }
+        }
+        for n in &mut neighbors {
+            n.sort_unstable();
+            n.dedup();
+        }
+        let mut vert_polys = vec![Vec::new(); nv];
+        for (p, poly) in polys.iter().enumerate() {
+            for &v in poly {
+                vert_polys[v as usize].push(p as u32);
+            }
+        }
+        let mut lo = [f64::MAX; 3];
+        let mut hi = [f64::MIN; 3];
+        let mut rbound: f64 = 0.0;
+        for v in &verts {
+            for c in 0..3 {
+                lo[c] = lo[c].min(v[c]);
+                hi[c] = hi[c].max(v[c]);
+            }
+            rbound = rbound.max(norm(v));
+        }
+        let aabb = (scl(&add(&lo, &hi), 0.5), scl(&sub(&hi, &lo), 0.5));
+        // volume and centroid by tetrahedra from the first vertex
+        let o = verts[0];
+        let mut vol = 0.0;
+        let mut c = [0.0; 3];
+        for t in &tris {
+            let (a, b, cc) = (verts[t[0] as usize], verts[t[1] as usize], verts[t[2] as usize]);
+            let v6 = dot(&sub(&a, &o), &cross(&sub(&b, &o), &sub(&cc, &o)));
+            vol += v6;
+            let s = add(&add(&a, &b), &add(&cc, &o));
+            c = add(&c, &scl(&s, v6));
+        }
+        let volume = vol / 6.0;
+        let centroid = if vol.abs() > 0.0 { scl(&c, 1.0 / (4.0 * vol)) } else { o };
+        ConvexHull {
+            verts,
+            tris,
+            polys,
+            poly_normals,
+            poly_offsets,
+            neighbors,
+            vert_polys,
+            rbound,
+            aabb,
+            volume,
+            centroid,
+        }
+    }
+
+    /// Index of the vertex with the largest projection on `dir` (lowest index on ties), by
+    /// hill climbing from `start` (exact on a convex hull).
+    pub fn support_index(&self, dir: &V3, start: usize) -> usize {
+        if self.verts.len() <= 32 {
+            let mut best = 0;
+            let mut bd = dot(&self.verts[0], dir);
+            for (i, v) in self.verts.iter().enumerate().skip(1) {
+                let d = dot(v, dir);
+                if d > bd {
+                    bd = d;
+                    best = i;
+                }
+            }
+            return best;
+        }
+        let mut cur = start.min(self.verts.len() - 1);
+        let mut cd = dot(&self.verts[cur], dir);
+        loop {
+            let mut moved = false;
+            for &n in &self.neighbors[cur] {
+                let d = dot(&self.verts[n as usize], dir);
+                if d > cd || (d == cd && (n as usize) < cur) {
+                    cd = d;
+                    cur = n as usize;
+                    moved = true;
+                }
+            }
+            if !moved {
+                return cur;
+            }
+        }
+    }
+}
+
+/// Deterministic quickhull; returns outward counter-clockwise triangles over input indices.
+fn quickhull(p: &[V3]) -> Result<Vec<[u32; 3]>, String> {
+    let n = p.len();
+    if n < 4 {
+        return Err(format!("{n} vertices: a convex hull needs at least 4"));
+    }
+    let mut lo = [f64::MAX; 3];
+    let mut hi = [f64::MIN; 3];
+    for v in p {
+        for c in 0..3 {
+            lo[c] = lo[c].min(v[c]);
+            hi[c] = hi[c].max(v[c]);
+        }
+    }
+    let scale = norm(&sub(&hi, &lo)).max(f64::MIN_POSITIVE);
+    let eps = 1e-12 * scale.max(hi.iter().chain(lo.iter()).fold(0.0f64, |a, b| a.max(b.abs())));
+    // initial simplex: extreme pair, farthest from line, farthest from plane
+    let mut i0 = 0;
+    let mut i1 = 0;
+    let mut best = -1.0;
+    for c in 0..3 {
+        let (mut a, mut b) = (0, 0);
+        for i in 0..n {
+            if p[i][c] < p[a][c] {
+                a = i;
+            }
+            if p[i][c] > p[b][c] {
+                b = i;
+            }
+        }
+        let d = norm(&sub(&p[b], &p[a]));
+        if d > best {
+            best = d;
+            i0 = a;
+            i1 = b;
+        }
+    }
+    if best <= eps {
+        return Err("vertices are colocated: cannot compute a convex hull".into());
+    }
+    let u = sub(&p[i1], &p[i0]);
+    let mut i2 = n;
+    let mut bd = 0.0;
+    for i in 0..n {
+        let d = norm(&cross(&u, &sub(&p[i], &p[i0])));
+        if d > bd {
+            bd = d;
+            i2 = i;
+        }
+    }
+    if i2 == n || bd <= eps * best {
+        return Err("vertices are collinear: cannot compute a convex hull".into());
+    }
+    let nrm = cross(&u, &sub(&p[i2], &p[i0]));
+    let mut i3 = n;
+    let mut bd = 0.0;
+    for i in 0..n {
+        let d = dot(&nrm, &sub(&p[i], &p[i0])).abs();
+        if d > bd {
+            bd = d;
+            i3 = i;
+        }
+    }
+    if i3 == n || bd <= eps * norm(&nrm) {
+        return Err("vertices are coplanar: cannot compute a convex hull".into());
+    }
+
+    struct Face {
+        v: [usize; 3],
+        n: V3,
+        d: f64,
+        outside: Vec<usize>,
+        alive: bool,
+    }
+    let mk = |a: usize, b: usize, c: usize| -> Face {
+        let mut nn = cross(&sub(&p[b], &p[a]), &sub(&p[c], &p[a]));
+        let l = norm(&nn);
+        if l > 0.0 {
+            nn = scl(&nn, 1.0 / l);
+        }
+        Face { v: [a, b, c], n: nn, d: dot(&nn, &p[a]), outside: Vec::new(), alive: true }
+    };
+    let mut faces: Vec<Face> = Vec::new();
+    let (a, b, c, d) = (i0, i1, i2, i3);
+    let above = dot(&nrm, &sub(&p[d], &p[a])) > 0.0;
+    if above {
+        faces.push(mk(a, c, b));
+        faces.push(mk(a, b, d));
+        faces.push(mk(b, c, d));
+        faces.push(mk(c, a, d));
+    } else {
+        faces.push(mk(a, b, c));
+        faces.push(mk(a, d, b));
+        faces.push(mk(b, d, c));
+        faces.push(mk(c, d, a));
+    }
+    // assign points
+    for i in 0..n {
+        if i == a || i == b || i == c || i == d {
+            continue;
+        }
+        let mut bf = usize::MAX;
+        let mut bdist = eps;
+        for (f, face) in faces.iter().enumerate() {
+            let dd = dot(&face.n, &p[i]) - face.d;
+            if dd > bdist {
+                bdist = dd;
+                bf = f;
+            }
+        }
+        if bf != usize::MAX {
+            faces[bf].outside.push(i);
+        }
+    }
+    let mut iter = 0usize;
+    loop {
+        iter += 1;
+        if iter > 4 * n + 16 {
+            return Err("quickhull did not converge".into());
+        }
+        // face with an outside set (lowest index), and its farthest point
+        let Some(fi) = faces.iter().position(|f| f.alive && !f.outside.is_empty()) else {
+            break;
+        };
+        let mut ep = faces[fi].outside[0];
+        let mut ed = f64::MIN;
+        for &i in &faces[fi].outside {
+            let dd = dot(&faces[fi].n, &p[i]) - faces[fi].d;
+            if dd > ed {
+                ed = dd;
+                ep = i;
+            }
+        }
+        // visible faces
+        let visible: Vec<usize> = (0..faces.len())
+            .filter(|&f| faces[f].alive && dot(&faces[f].n, &p[ep]) - faces[f].d > eps)
+            .collect();
+        // horizon: directed edges of visible faces whose reverse is not in a visible face
+        let mut vedges: Vec<(usize, usize)> = Vec::new();
+        for &f in &visible {
+            let v = faces[f].v;
+            for k in 0..3 {
+                vedges.push((v[k], v[(k + 1) % 3]));
+            }
+        }
+        vedges.sort_unstable();
+        let horizon: Vec<(usize, usize)> = vedges
+            .iter()
+            .copied()
+            .filter(|&(x, y)| vedges.binary_search(&(y, x)).is_err())
+            .collect();
+        let mut orphans: Vec<usize> = Vec::new();
+        for &f in &visible {
+            faces[f].alive = false;
+            orphans.append(&mut faces[f].outside);
+        }
+        let first_new = faces.len();
+        for &(x, y) in &horizon {
+            faces.push(mk(x, y, ep));
+        }
+        for i in orphans {
+            if i == ep {
+                continue;
+            }
+            let mut bf = usize::MAX;
+            let mut bdist = eps;
+            for f in first_new..faces.len() {
+                let dd = dot(&faces[f].n, &p[i]) - faces[f].d;
+                if dd > bdist {
+                    bdist = dd;
+                    bf = f;
+                }
+            }
+            if bf != usize::MAX {
+                faces[bf].outside.push(i);
+            }
+        }
+    }
+    let out: Vec<[u32; 3]> = faces
+        .iter()
+        .filter(|f| f.alive)
+        .map(|f| [f.v[0] as u32, f.v[1] as u32, f.v[2] as u32])
+        .collect();
+    // closedness check: every directed edge has its twin
+    let mut e: Vec<(u32, u32)> = Vec::new();
+    for t in &out {
+        for k in 0..3 {
+            e.push((t[k], t[(k + 1) % 3]));
+        }
+    }
+    e.sort_unstable();
+    for &(x, y) in &e {
+        if e.binary_search(&(y, x)).is_err() {
+            return Err("quickhull produced an open surface (degenerate input)".into());
+        }
+    }
+    Ok(out)
+}

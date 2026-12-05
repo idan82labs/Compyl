@@ -1,0 +1,19 @@
+[package]
+name = "forma-collide"
+version = "0.1.0"
+edition = "2021"
+rust-version = "1.90"
+license = "GPL-3.0-or-later"
+description = "Collision layer for forma-dyn: MuJoCo-convention contacts (filtering, broadphase, analytic and convex narrowphase), distance, ray and time-of-impact queries"
+
+[lib]
+name = "forma_collide"
+path = "src/lib.rs"
+
+[dependencies]
+forma-dyn = { path = "../forma-dyn" }
+# Pure-Rust transcendental functions: identical results on every platform (determinism).
+libm = "0.2"
+
+[lints]
+workspace = true

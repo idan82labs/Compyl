@@ -1,0 +1,606 @@
+//! Convex–convex distance and penetration: GJK with the signed-volume distance subalgorithm
+//! (Montanari, Petrinic and Barbieri, ACM TOG 36(3), 2017) and the expanding polytope algorithm
+//! (van den Bergen, 2001), both in f64 with termination on a certified gap.
+//!
+//! The query returns the signed distance between the two surfaces, a unit normal from shape 1
+//! to shape 2 and a witness point on each surface. Both algorithms bound their own error:
+//! GJK's lower bound `v·w/|v|` and upper bound `|v|`, EPA's face distance (lower) and support
+//! distance (upper); iteration stops when the bounds are within `tol`, which is reported.
+
+use crate::math::{add, add_scl, cross, dot, mul_mtv, mul_mv, norm, scl, sub, M3, V3};
+use crate::mesh::ConvexHull;
+use crate::shape::{support_local, Shape};
+
+/// A shape placed in the world, optionally reduced to its core and inflated.
+#[derive(Clone, Copy, Debug)]
+pub struct Placed<'a> {
+    pub shape: &'a Shape,
+    pub pos: V3,
+    pub mat: M3,
+}
+
+/// What a support query returns.
+#[derive(Clone, Copy, Debug)]
+struct Sup {
+    p: V3,
+    feat: usize,
+}
+
+/// Core of a shape for GJK: spheres become points and capsules segments (the radius is added
+/// afterwards, which is exact), everything else is itself.
+#[derive(Clone, Copy, Debug)]
+struct Core<'a> {
+    obj: Placed<'a>,
+    /// 0: full shape; 1: point (sphere centre); 2: segment (capsule axis).
+    kind: u8,
+    radius: f64,
+}
+
+impl<'a> Core<'a> {
+    fn new(obj: Placed<'a>) -> Core<'a> {
+        match obj.shape {
+            Shape::Sphere { radius } => Core { obj, kind: 1, radius: *radius },
+            Shape::Capsule { radius, .. } => Core { obj, kind: 2, radius: *radius },
+            _ => Core { obj, kind: 0, radius: 0.0 },
+        }
+    }
+    fn full(obj: Placed<'a>) -> Core<'a> {
+        Core { obj, kind: 0, radius: 0.0 }
+    }
+    fn support(&self, dir: &V3, hint: usize) -> Sup {
+        let o = &self.obj;
+        match self.kind {
+            1 => Sup { p: o.pos, feat: 0 },
+            2 => {
+                let hl = match o.shape {
+                    Shape::Capsule { half_length, .. } => *half_length,
+                    _ => 0.0,
+                };
+                let ax = [o.mat[2], o.mat[5], o.mat[8]];
+                let s = if dot(&ax, dir) >= 0.0 { hl } else { -hl };
+                Sup { p: add_scl(&o.pos, &ax, s), feat: usize::from(s < 0.0) }
+            }
+            _ => {
+                let ld = mul_mtv(&o.mat, dir);
+                let (lp, feat) = support_local(o.shape, &ld, hint);
+                Sup { p: add(&mul_mv(&o.mat, &lp), &o.pos), feat }
+            }
+        }
+    }
+    fn center(&self) -> V3 {
+        match self.obj.shape {
+            Shape::Convex(h) => add(&mul_mv(&self.obj.mat, &h.centroid), &self.obj.pos),
+            _ => self.obj.pos,
+        }
+    }
+}
+
+/// Result of a convex query.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct ConvexResult {
+    /// Signed distance between the surfaces (negative: penetration depth).
+    pub dist: f64,
+    /// Unit normal from shape 1 to shape 2.
+    pub normal: V3,
+    /// Witness points on the surfaces of shape 1 and shape 2.
+    pub p1: V3,
+    pub p2: V3,
+    /// Bound on `|dist − exact|` certified by the algorithm at termination.
+    pub err: f64,
+    /// Iterations used (GJK + EPA).
+    pub iterations: usize,
+}
+
+/// Options of the convex solver.
+#[derive(Clone, Copy, Debug)]
+pub struct ConvexOptions {
+    /// Absolute tolerance on the distance (m); the default 1e-12 m is far below the
+    /// reference's `ccd_tolerance` (1e-6).
+    pub tol: f64,
+    pub max_gjk: usize,
+    pub max_epa: usize,
+}
+
+impl Default for ConvexOptions {
+    fn default() -> Self {
+        ConvexOptions { tol: 1e-12, max_gjk: 200, max_epa: 400 }
+    }
+}
+
+#[derive(Clone, Copy, Debug, Default)]
+struct SV {
+    w: V3,
+    a: V3,
+    b: V3,
+}
+
+/// Signed distance between two placed convex shapes.
+pub fn query(o1: &Placed, o2: &Placed, opt: &ConvexOptions) -> ConvexResult {
+    let c1 = Core::new(*o1);
+    let c2 = Core::new(*o2);
+    let rsum = c1.radius + c2.radius;
+    let scale = scale_of(&c1, &c2);
+    let tol = opt.tol.max(4.0 * f64::EPSILON * scale);
+    if rsum > 0.0 {
+        let g = gjk(&c1, &c2, opt.max_gjk, tol);
+        if g.dist > tol.max(1e-9 * scale) {
+            // separated cores: exact inflation by the radii
+            let n = scl(&sub(&g.b, &g.a), 1.0 / g.dist);
+            let p1 = add_scl(&g.a, &n, c1.radius);
+            let p2 = add_scl(&g.b, &n, -c2.radius);
+            return ConvexResult {
+                dist: g.dist - rsum,
+                normal: n,
+                p1,
+                p2,
+                err: g.err,
+                iterations: g.iters,
+            };
+        }
+    }
+    let f1 = Core::full(*o1);
+    let f2 = Core::full(*o2);
+    let g = gjk(&f1, &f2, opt.max_gjk, tol);
+    if !g.inside {
+        let n = if g.dist > 0.0 { scl(&sub(&g.b, &g.a), 1.0 / g.dist) } else { [0.0, 0.0, 1.0] };
+        return ConvexResult { dist: g.dist, normal: n, p1: g.a, p2: g.b, err: g.err, iterations: g.iters };
+    }
+    let mut r = epa(&f1, &f2, &g.simplex[..g.n], opt.max_epa, tol);
+    r.iterations += g.iters;
+    r
+}
+
+fn scale_of(c1: &Core, c2: &Core) -> f64 {
+    let r1 = c1.obj.shape.rbound();
+    let r2 = c2.obj.shape.rbound();
+    let d = norm(&sub(&c1.obj.pos, &c2.obj.pos));
+    (r1 + r2 + d).max(1e-300)
+}
+
+struct Gjk {
+    dist: f64,
+    a: V3,
+    b: V3,
+    err: f64,
+    iters: usize,
+    inside: bool,
+    simplex: [SV; 4],
+    n: usize,
+}
+
+fn gjk(c1: &Core, c2: &Core, max_iter: usize, tol: f64) -> Gjk {
+    let mut s = [SV::default(); 4];
+    let mut n = 0usize;
+    let mut v = sub(&c1.center(), &c2.center());
+    if dot(&v, &v) == 0.0 {
+        v = [1.0, 0.0, 0.0];
+    }
+    let mut h1 = 0usize;
+    let mut h2 = 0usize;
+    let mut lam = [1.0, 0.0, 0.0, 0.0];
+    let mut iters = 0;
+    let mut lower: f64 = 0.0;
+    loop {
+        iters += 1;
+        let d = scl(&v, -1.0);
+        let sa = c1.support(&d, h1);
+        let sb = c2.support(&v, h2);
+        h1 = sa.feat;
+        h2 = sb.feat;
+        let w = sub(&sa.p, &sb.p);
+        let vv = dot(&v, &v);
+        let vn = vv.sqrt();
+        // lower bound on the distance from the support plane
+        let vw = dot(&v, &w);
+        if vn > 0.0 {
+            lower = lower.max(vw / vn);
+        }
+        // termination: certified gap, or a repeated support point
+        let repeated = s[..n].iter().any(|x| x.w == w);
+        if n > 0 && (vn - lower <= tol || repeated || iters > max_iter) {
+            let (a, b) = witness(&s[..n], &lam[..n]);
+            return Gjk {
+                dist: vn,
+                a,
+                b,
+                err: (vn - lower).max(0.0),
+                iters,
+                inside: false,
+                simplex: s,
+                n,
+            };
+        }
+        s[n] = SV { w, a: sa.p, b: sb.p };
+        n += 1;
+        let (nn, l, vnew) = signed_volumes(&mut s, n);
+        n = nn;
+        lam = l;
+        v = vnew;
+        if n == 4 || dot(&v, &v) <= (tol * 1e-3).powi(2) {
+            // origin inside (or on) the simplex
+            return Gjk { dist: 0.0, a: [0.0; 3], b: [0.0; 3], err: 0.0, iters, inside: true, simplex: s, n };
+        }
+    }
+}
+
+fn witness(s: &[SV], lam: &[f64]) -> (V3, V3) {
+    let mut a = [0.0; 3];
+    let mut b = [0.0; 3];
+    for (x, l) in s.iter().zip(lam) {
+        a = add_scl(&a, &x.a, *l);
+        b = add_scl(&b, &x.b, *l);
+    }
+    (a, b)
+}
+
+/// Signed-volume subalgorithm: reduce the simplex to the smallest sub-simplex containing the
+/// point closest to the origin; returns (size, barycentric weights, closest point).
+fn signed_volumes(s: &mut [SV; 4], n: usize) -> (usize, [f64; 4], V3) {
+    match n {
+        1 => (1, [1.0, 0.0, 0.0, 0.0], s[0].w),
+        2 => {
+            let (keep, l) = s1d(&s[0].w, &s[1].w);
+            compact(s, &keep, &l)
+        }
+        3 => {
+            let (keep, l) = s2d(&s[0].w, &s[1].w, &s[2].w);
+            compact(s, &keep, &l)
+        }
+        _ => {
+            let (keep, l) = s3d(&s[0].w, &s[1].w, &s[2].w, &s[3].w);
+            compact(s, &keep, &l)
+        }
+    }
+}
+
+fn compact(s: &mut [SV; 4], keep: &[bool; 4], l: &[f64; 4]) -> (usize, [f64; 4], V3) {
+    let mut out = [SV::default(); 4];
+    let mut lo = [0.0; 4];
+    let mut k = 0;
+    let mut v = [0.0; 3];
+    for i in 0..4 {
+        if keep[i] {
+            out[k] = s[i];
+            lo[k] = l[i];
+            v = add_scl(&v, &s[i].w, l[i]);
+            k += 1;
+        }
+    }
+    *s = out;
+    (k, lo, v)
+}
+
+fn s1d(p: &V3, q: &V3) -> ([bool; 4], [f64; 4]) {
+    let d = sub(q, p);
+    let dd = dot(&d, &d);
+    if dd == 0.0 {
+        return ([true, false, false, false], [1.0, 0.0, 0.0, 0.0]);
+    }
+    let t = -dot(p, &d) / dd;
+    if t <= 0.0 {
+        ([true, false, false, false], [1.0, 0.0, 0.0, 0.0])
+    } else if t >= 1.0 {
+        ([false, true, false, false], [0.0, 1.0, 0.0, 0.0])
+    } else {
+        ([true, true, false, false], [1.0 - t, t, 0.0, 0.0])
+    }
+}
+
+/// Closest point of a triangle to the origin by Voronoi regions (Ericson §5.1.5).
+fn s2d(a: &V3, b: &V3, c: &V3) -> ([bool; 4], [f64; 4]) {
+    let ab = sub(b, a);
+    let ac = sub(c, a);
+    let ap = scl(a, -1.0);
+    let d1 = dot(&ab, &ap);
+    let d2 = dot(&ac, &ap);
+    if d1 <= 0.0 && d2 <= 0.0 {
+        return ([true, false, false, false], [1.0, 0.0, 0.0, 0.0]);
+    }
+    let bp = scl(b, -1.0);
+    let d3 = dot(&ab, &bp);
+    let d4 = dot(&ac, &bp);
+    if d3 >= 0.0 && d4 <= d3 {
+        return ([false, true, false, false], [0.0, 1.0, 0.0, 0.0]);
+    }
+    let vc = d1 * d4 - d3 * d2;
+    if vc <= 0.0 && d1 >= 0.0 && d3 <= 0.0 {
+        let v = d1 / (d1 - d3);
+        return ([true, true, false, false], [1.0 - v, v, 0.0, 0.0]);
+    }
+    let cp = scl(c, -1.0);
+    let d5 = dot(&ab, &cp);
+    let d6 = dot(&ac, &cp);
+    if d6 >= 0.0 && d5 <= d6 {
+        return ([false, false, true, false], [0.0, 0.0, 1.0, 0.0]);
+    }
+    let vb = d5 * d2 - d1 * d6;
+    if vb <= 0.0 && d2 >= 0.0 && d6 <= 0.0 {
+        let w = d2 / (d2 - d6);
+        return ([true, false, true, false], [1.0 - w, 0.0, w, 0.0]);
+    }
+    let va = d3 * d6 - d5 * d4;
+    if va <= 0.0 && (d4 - d3) >= 0.0 && (d5 - d6) >= 0.0 {
+        let w = (d4 - d3) / ((d4 - d3) + (d5 - d6));
+        return ([false, true, true, false], [0.0, 1.0 - w, w, 0.0]);
+    }
+    let denom = va + vb + vc;
+    if denom <= 0.0 {
+        // degenerate triangle: best edge
+        return best_edge(&[*a, *b, *c]);
+    }
+    let v = vb / denom;
+    let w = vc / denom;
+    ([true, true, true, false], [1.0 - v - w, v, w, 0.0])
+}
+
+fn best_edge(p: &[V3; 3]) -> ([bool; 4], [f64; 4]) {
+    let mut best = ([true, false, false, false], [1.0, 0.0, 0.0, 0.0]);
+    let mut bd = f64::MAX;
+    for (i, j) in [(0usize, 1usize), (0, 2), (1, 2)] {
+        let (k, l) = s1d(&p[i], &p[j]);
+        let mut keep = [false; 4];
+        let mut lam = [0.0; 4];
+        let mut v = [0.0; 3];
+        if k[0] {
+            keep[i] = true;
+            lam[i] = l[0];
+            v = add_scl(&v, &p[i], l[0]);
+        }
+        if k[1] {
+            keep[j] = true;
+            lam[j] = l[1];
+            v = add_scl(&v, &p[j], l[1]);
+        }
+        let d = dot(&v, &v);
+        if d < bd {
+            bd = d;
+            best = (keep, lam);
+        }
+    }
+    best
+}
+
+fn det3(a: &V3, b: &V3, c: &V3) -> f64 {
+    dot(a, &cross(b, c))
+}
+
+/// Closest point of a tetrahedron to the origin.
+fn s3d(a: &V3, b: &V3, c: &V3, d: &V3) -> ([bool; 4], [f64; 4]) {
+    let p = [*a, *b, *c, *d];
+    let vol = det3(&sub(b, a), &sub(c, a), &sub(d, a));
+    // barycentric coordinates of the origin
+    if vol != 0.0 {
+        let l0 = det3(&sub(b, &[0.0; 3]), &sub(c, &[0.0; 3]), &sub(d, &[0.0; 3]));
+        let l1 = -det3(a, c, d);
+        let l2 = det3(a, b, d);
+        let l3 = -det3(a, b, c);
+        // with the sign convention vol = det(b-a, c-a, d-a) = l0 + l1 + l2 + l3
+        let lam = [l0 / vol, l1 / vol, l2 / vol, l3 / vol];
+        if lam.iter().all(|&x| x > 0.0) {
+            return ([true; 4], lam);
+        }
+    }
+    // origin outside (or degenerate): best face
+    let faces = [(0usize, 1usize, 2usize), (0, 1, 3), (0, 2, 3), (1, 2, 3)];
+    let mut best = ([true, false, false, false], [1.0, 0.0, 0.0, 0.0]);
+    let mut bd = f64::MAX;
+    for (i, j, k) in faces {
+        let (kk, l) = s2d(&p[i], &p[j], &p[k]);
+        let idx = [i, j, k];
+        let mut keep = [false; 4];
+        let mut lam = [0.0; 4];
+        let mut v = [0.0; 3];
+        for m in 0..3 {
+            if kk[m] {
+                keep[idx[m]] = true;
+                lam[idx[m]] = l[m];
+                v = add_scl(&v, &p[idx[m]], l[m]);
+            }
+        }
+        let dd = dot(&v, &v);
+        if dd < bd {
+            bd = dd;
+            best = (keep, lam);
+        }
+    }
+    best
+}
+
+#[derive(Clone, Copy, Debug)]
+struct Face {
+    v: [u32; 3],
+    n: V3,
+    d: f64,
+    alive: bool,
+}
+
+fn make_face(pts: &[SV], i: u32, j: u32, k: u32) -> Option<Face> {
+    let a = pts[i as usize].w;
+    let n = cross(&sub(&pts[j as usize].w, &a), &sub(&pts[k as usize].w, &a));
+    let l = norm(&n);
+    if l == 0.0 || !l.is_finite() {
+        return None;
+    }
+    let n = scl(&n, 1.0 / l);
+    Some(Face { v: [i, j, k], n, d: dot(&n, &a), alive: true })
+}
+
+/// EPA from a GJK simplex that encloses (or touches) the origin.
+fn epa(c1: &Core, c2: &Core, init: &[SV], max_iter: usize, tol: f64) -> ConvexResult {
+    let mut pts: Vec<SV> = init.to_vec();
+    let sup = |dir: &V3| -> SV {
+        let a = c1.support(dir, 0);
+        let b = c2.support(&scl(dir, -1.0), 0);
+        SV { w: sub(&a.p, &b.p), a: a.p, b: b.p }
+    };
+    // grow to a tetrahedron
+    let axes = [[1.0, 0.0, 0.0], [0.0, 1.0, 0.0], [0.0, 0.0, 1.0]];
+    if pts.len() == 1 {
+        for ax in &axes {
+            let s = sup(ax);
+            if norm(&sub(&s.w, &pts[0].w)) > tol {
+                pts.push(s);
+                break;
+            }
+            let s = sup(&scl(ax, -1.0));
+            if norm(&sub(&s.w, &pts[0].w)) > tol {
+                pts.push(s);
+                break;
+            }
+        }
+    }
+    if pts.len() == 2 {
+        let d = sub(&pts[1].w, &pts[0].w);
+        let mut best = axes[0];
+        let mut bm = f64::MAX;
+        for ax in &axes {
+            let m = dot(ax, &d).abs();
+            if m < bm {
+                bm = m;
+                best = *ax;
+            }
+        }
+        let e1 = cross(&d, &best);
+        let e2 = cross(&d, &e1);
+        for dir in [e1, scl(&e1, -1.0), e2, scl(&e2, -1.0)] {
+            let s = sup(&dir);
+            let off = norm(&cross(&sub(&s.w, &pts[0].w), &d));
+            if off > tol * norm(&d) {
+                pts.push(s);
+                break;
+            }
+        }
+    }
+    if pts.len() == 3 {
+        let n = cross(&sub(&pts[1].w, &pts[0].w), &sub(&pts[2].w, &pts[0].w));
+        let s1 = sup(&n);
+        let s2 = sup(&scl(&n, -1.0));
+        let d1 = dot(&n, &sub(&s1.w, &pts[0].w)).abs();
+        let d2 = dot(&n, &sub(&s2.w, &pts[0].w)).abs();
+        pts.push(if d1 >= d2 { s1 } else { s2 });
+    }
+    if pts.len() < 4 {
+        // touching at a lower-dimensional configuration: zero depth
+        let (a, b) = (pts[0].a, pts[0].b);
+        return ConvexResult { dist: 0.0, normal: [0.0, 0.0, 1.0], p1: a, p2: b, err: tol, iterations: 0 };
+    }
+    // orient the tetrahedron
+    let vol = det3(&sub(&pts[1].w, &pts[0].w), &sub(&pts[2].w, &pts[0].w), &sub(&pts[3].w, &pts[0].w));
+    if vol < 0.0 {
+        pts.swap(1, 2);
+    }
+    let mut faces: Vec<Face> = Vec::with_capacity(2 * max_iter + 8);
+    for (i, j, k) in [(0u32, 2u32, 1u32), (0, 1, 3), (1, 2, 3), (0, 3, 2)] {
+        if let Some(f) = make_face(&pts, i, j, k) {
+            faces.push(f);
+        }
+    }
+    if faces.len() < 4 {
+        let (a, b) = (pts[0].a, pts[0].b);
+        return ConvexResult { dist: 0.0, normal: [0.0, 0.0, 1.0], p1: a, p2: b, err: tol, iterations: 0 };
+    }
+    let mut upper = f64::MAX;
+    let mut best_face = faces[0];
+    let mut iters = 0;
+    let mut edges: Vec<(u32, u32)> = Vec::new();
+    loop {
+        iters += 1;
+        // closest live face
+        let mut fi = usize::MAX;
+        let mut fd = f64::MAX;
+        for (i, f) in faces.iter().enumerate() {
+            if f.alive && f.d < fd {
+                fd = f.d;
+                fi = i;
+            }
+        }
+        if fi == usize::MAX {
+            break;
+        }
+        let f = faces[fi];
+        best_face = f;
+        let s = sup(&f.n);
+        let sd = dot(&s.w, &f.n);
+        upper = upper.min(sd);
+        if sd - f.d <= tol || iters >= max_iter {
+            break;
+        }
+        // remove faces visible from the new point; horizon from unmatched edges
+        let k = pts.len() as u32;
+        pts.push(s);
+        edges.clear();
+        for face in faces.iter_mut().filter(|x| x.alive) {
+            if dot(&face.n, &s.w) - face.d > 0.0 {
+                face.alive = false;
+                for e in 0..3 {
+                    edges.push((face.v[e], face.v[(e + 1) % 3]));
+                }
+            }
+        }
+        edges.sort_unstable();
+        let horizon: Vec<(u32, u32)> =
+            edges.iter().copied().filter(|&(x, y)| edges.binary_search(&(y, x)).is_err()).collect();
+        let mut ok = true;
+        for (x, y) in horizon {
+            match make_face(&pts, x, y, k) {
+                Some(nf) => faces.push(nf),
+                None => ok = false,
+            }
+        }
+        if !ok {
+            break;
+        }
+        faces.retain(|x| x.alive);
+    }
+    // witness on the best face
+    let f = best_face;
+    let p = scl(&f.n, f.d);
+    let (a, b, c) = (pts[f.v[0] as usize], pts[f.v[1] as usize], pts[f.v[2] as usize]);
+    let l = bary(&p, &a.w, &b.w, &c.w);
+    let p1 = add(&add(&scl(&a.a, l[0]), &scl(&b.a, l[1])), &scl(&c.a, l[2]));
+    let p2 = add(&add(&scl(&a.b, l[0]), &scl(&b.b, l[1])), &scl(&c.b, l[2]));
+    ConvexResult {
+        dist: -f.d,
+        normal: f.n,
+        p1,
+        p2,
+        err: (upper - f.d).max(0.0),
+        iterations: iters,
+    }
+}
+
+fn bary(p: &V3, a: &V3, b: &V3, c: &V3) -> [f64; 3] {
+    let v0 = sub(b, a);
+    let v1 = sub(c, a);
+    let v2 = sub(p, a);
+    let d00 = dot(&v0, &v0);
+    let d01 = dot(&v0, &v1);
+    let d11 = dot(&v1, &v1);
+    let d20 = dot(&v2, &v0);
+    let d21 = dot(&v2, &v1);
+    let den = d00 * d11 - d01 * d01;
+    if den == 0.0 {
+        return [1.0, 0.0, 0.0];
+    }
+    let v = (d11 * d20 - d01 * d21) / den;
+    let w = (d00 * d21 - d01 * d20) / den;
+    [1.0 - v - w, v, w]
+}
+
+/// Distance from an outside point to a convex hull (exact: closest point on the boundary).
+pub fn point_hull_distance(h: &ConvexHull, p: &V3) -> f64 {
+    let mut best = f64::MAX;
+    for t in &h.tris {
+        let (a, b, c) = (h.verts[t[0] as usize], h.verts[t[1] as usize], h.verts[t[2] as usize]);
+        let (keep, l) = s2d(&sub(&a, p), &sub(&b, p), &sub(&c, p));
+        let pts = [a, b, c];
+        let mut q = [0.0; 3];
+        for m in 0..3 {
+            if keep[m] {
+                q = add_scl(&q, &pts[m], l[m]);
+            }
+        }
+        best = best.min(norm(&sub(&q, p)));
+    }
+    best
+}

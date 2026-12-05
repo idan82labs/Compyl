@@ -13,6 +13,7 @@ members = [
     "crates/forma-studio",
     "crates/forma-soft",
     "crates/forma-dyn",
+    "crates/forma-collide",
 ]
 default-members = [
     "crates/forma-core",

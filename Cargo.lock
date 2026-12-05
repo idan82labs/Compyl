@@ -298,6 +298,14 @@ dependencies = [
 ]
 
 [[package]]
+name = "forma-collide"
+version = "0.1.0"
+dependencies = [
+ "forma-dyn",
+ "libm",
+]
+
+[[package]]
 name = "forma-core"
 version = "0.4.5"
 dependencies = [
