@@ -264,7 +264,7 @@ fn main() {
     )
     .expect("walker");
     let acts = [forma_world::motion::Action::Walk {
-        to: forma_world::motion::Target::Point(V3::new(3.0, 0.0, 0.0)),
+        to: forma_world::motion::Target::Point(V3::new(6.0, 0.0, 0.0)),
         speed: forma_world::motion::Speed::Auto,
     }];
     let plan = forma_world::motion::plan(
@@ -284,7 +284,7 @@ fn main() {
         let p = skin::dqs(&fig.positions, &fig.weights, &mats);
         meshes.push(mesh(&format!("walker_{k}"), 10 + k as u32, &p, &ft, 0));
     }
-    meshes.push(floor(2, 6.0, 1.5));
+    meshes.push(floor(2, 8.0, 3.0));
     render(
         meshes,
         cam(
@@ -297,7 +297,7 @@ fn main() {
         &out.join("walk_strobe.png"),
         48,
     );
-    println!("walk strobe: {n} frames, 8 shown");
+    println!("walk strobe: 6 m, {n} frames, 8 shown");
 }
 
 fn floor_body() -> forma_world::types::Body {

@@ -193,7 +193,8 @@ fn deform(f: &Figure, pose: &Pose, method: Method) -> Vec<V3> {
     }
 }
 
-fn point_tri_dist(p: V3, a: V3, b: V3, c: V3) -> f64 {
+/// Distance from a point to a triangle.
+pub fn point_tri_dist(p: V3, a: V3, b: V3, c: V3) -> f64 {
     // Ericson, Real-Time Collision Detection §5.1.5.
     let ab = b - a;
     let ac = c - a;

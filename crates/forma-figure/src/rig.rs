@@ -128,7 +128,17 @@ pub fn build_skeleton(assets: &Assets, pos: &[V3]) -> Skeleton {
     let mut bones = Vec::with_capacity(defs.len());
     for &i in &order {
         let d = &defs[i];
-        let head = joint_pos(assets, pos, &d.head).unwrap_or(V3::ZERO);
+        let mut head = joint_pos(assets, pos, &d.head).unwrap_or(V3::ZERO);
+        if d.name == "root" {
+            // The asset puts the hips joint on one skin vertex; the engine needs the pelvis
+            // centre: the midpoint of the two hip-joint centres.
+            if let (Some(l), Some(r)) = (
+                joint_pos(assets, pos, "upperleg01.L____head"),
+                joint_pos(assets, pos, "upperleg01.R____head"),
+            ) {
+                head = (l + r) * 0.5;
+            }
+        }
         let tail = joint_pos(assets, pos, &d.tail).unwrap_or(head + V3::Z * 0.01);
         let normal = assets
             .skel
@@ -365,6 +375,31 @@ pub fn ray_tri(o: V3, d: V3, a: V3, b: V3, c: V3) -> Option<f64> {
     (t > 1e-12).then_some(t)
 }
 
+/// Minimum depth of a joint centre under the skin, metres (digits: 1 mm).
+pub const MIN_DEPTH: f64 = 0.005;
+pub const MIN_DEPTH_DIGIT: f64 = 0.001;
+
+/// Unsigned distance from `p` to the nearest triangle.
+pub fn surface_distance(p: V3, pos: &[V3], tris: &[[u32; 3]]) -> f64 {
+    let mut best = f64::INFINITY;
+    for t in tris {
+        let a = pos[t[0] as usize];
+        let b = pos[t[1] as usize];
+        let c = pos[t[2] as usize];
+        // Cheap bound: skip triangles whose vertices are all farther than the best.
+        let near = (a - p)
+            .length_sq()
+            .min((b - p).length_sq())
+            .min((c - p).length_sq());
+        let edge = (b - a).length_sq().max((c - a).length_sq());
+        if near > (best + edge.sqrt()).powi(2) {
+            continue;
+        }
+        best = best.min(crate::quality::point_tri_dist(p, a, b, c));
+    }
+    best
+}
+
 /// Bones whose head must lie inside the body (the major deforming joints; facial, tongue
 /// and breast helpers sit at or near the surface by design and are excluded).
 pub fn interior_joint(name: &str) -> bool {
@@ -477,13 +512,30 @@ pub fn check_rig(r: &RigView) -> Vec<Defect> {
                 message: format!("bone {} has length {:.2e} m", b.name, b.length()),
             });
         }
-        if interior_joint(&b.name) && !inside(b.head, r.positions, r.tris) {
-            out.push(Defect {
-                code: "JOINT_OUTSIDE_BODY",
-                value: 1.0,
-                limit: 0.0,
-                message: format!("joint centre of {} lies outside the skin", b.name),
-            });
+        if interior_joint(&b.name) {
+            let depth = if inside(b.head, r.positions, r.tris) {
+                surface_distance(b.head, r.positions, r.tris)
+            } else {
+                -surface_distance(b.head, r.positions, r.tris)
+            };
+            let min = if b.name.starts_with("finger") || b.name.starts_with("toe") {
+                MIN_DEPTH_DIGIT
+            } else {
+                MIN_DEPTH
+            };
+            if depth < min {
+                out.push(Defect {
+                    code: "JOINT_OUTSIDE_BODY",
+                    value: depth,
+                    limit: min,
+                    message: format!(
+                        "joint centre of {} is {:.1} mm inside the skin (needs {:.1} mm)",
+                        b.name,
+                        depth * 1e3,
+                        min * 1e3
+                    ),
+                });
+            }
         }
     }
     let roots = r

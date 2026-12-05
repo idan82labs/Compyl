@@ -234,6 +234,62 @@ impl Figure {
     }
 }
 
+/// Finger and toe joint centres at least this deep under the skin (asset toes can be thinner).
+pub const DIGIT_DEPTH: f64 = 0.0015;
+
+/// Move finger and toe joint centres that lie shallower than [`DIGIT_DEPTH`] inward, away
+/// from the nearest skin point, so every joint is inside the body by construction. Only the
+/// hand and foot skin of the same side is searched.
+fn deepen_digits(prep: &Prep, pos: &[V3], sk: &mut Skeleton) {
+    for i in 0..sk.bones.len() {
+        let name = sk.bones[i].name.clone();
+        let base = name.trim_end_matches(".L").trim_end_matches(".R");
+        let digit = base.starts_with("toe") || base.starts_with("finger");
+        if !digit {
+            continue;
+        }
+        let side = usize::from(name.ends_with(".R"));
+        let set = if base.starts_with("toe") {
+            &prep.lm.foot[side]
+        } else {
+            &prep.lm.hand[side]
+        };
+        let tris: Vec<[u32; 3]> = prep
+            .tris
+            .iter()
+            .copied()
+            .filter(|t| t.iter().all(|v| set.binary_search(v).is_ok()))
+            .collect();
+        let head = sk.bones[i].head;
+        let mut best = (f64::INFINITY, V3::ZERO);
+        for t in &tris {
+            let (a, b, c) = (pos[t[0] as usize], pos[t[1] as usize], pos[t[2] as usize]);
+            let d = crate::quality::point_tri_dist(head, a, b, c);
+            if d < best.0 {
+                // Outward normal of the nearest triangle.
+                best = (d, (b - a).cross(c - a).normalize_or(V3::Z));
+            }
+        }
+        if best.0 < DIGIT_DEPTH && best.0.is_finite() {
+            let moved = head - best.1 * (DIGIT_DEPTH - best.0);
+            let delta = moved - head;
+            sk.bones[i].head = moved;
+            sk.bones[i].rest.trans = moved;
+            // Keep the parent's tail on this head when they were connected.
+            if let Some(p) = sk.bones[i].parent {
+                if (sk.bones[p].tail - head).length() < 1e-9 {
+                    sk.bones[p].tail = moved;
+                }
+            }
+            let _ = delta;
+            let b = &sk.bones[i];
+            let x = b.rest.rot.rotate(V3::X);
+            let q = rig::bone_frame(b.head, b.tail, x);
+            sk.bones[i].rest.rot = q;
+        }
+    }
+}
+
 /// Voxel size for the mass distribution, metres.
 pub const VOXEL: f64 = 0.006;
 
@@ -330,7 +386,8 @@ pub fn build(prep: &Prep, spec: &FigureSpec) -> Result<Figure> {
     let all: Vec<V3> = all.iter().map(|p| *p + shift).collect();
     let ext_pos = prep.body_positions(&all);
     let positions: Vec<V3> = ext_pos[..prep.body.len()].to_vec();
-    let skeleton = rig::build_skeleton(&prep.assets, &all);
+    let mut skeleton = rig::build_skeleton(&prep.assets, &all);
+    deepen_digits(prep, &positions, &mut skeleton);
     debug_assert!(skeleton
         .bones
         .iter()

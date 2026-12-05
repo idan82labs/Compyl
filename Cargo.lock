@@ -311,6 +311,8 @@ dependencies = [
 name = "forma-figure"
 version = "0.1.0"
 dependencies = [
+ "forma-render",
+ "forma-world",
  "serde_json",
 ]
 

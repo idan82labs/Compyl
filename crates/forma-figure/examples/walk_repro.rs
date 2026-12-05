@@ -1,4 +1,4 @@
-//! Reproduction for the lead (motion/rig owners): pelvis height over a planned 3 m walk for
+//! Reproduction for the lead (motion/rig owners): pelvis height over planned 3 m and 6 m walks for
 //! the built-in mannequin (hand-built character) and for characters built through the import
 //! path (`map_roles` → `build_character`): the Mixamo-style rig fixture and an engine figure.
 //! On this revision the import-path characters walk with the pelvis near the floor while the
@@ -74,9 +74,9 @@ fn floor() -> Body {
     }
 }
 
-fn pelvis(name: &str, w: &World, ch: &Character) {
+fn pelvis(name: &str, w: &World, ch: &Character, dist: f64) {
     let acts = [Action::Walk {
-        to: Target::Point(V3::new(3.0, 0.0, 0.0)),
+        to: Target::Point(V3::new(dist, 0.0, 0.0)),
         speed: Speed::Auto,
     }];
     let h = ch.skeleton.joint(Role::Hips).expect("hips");
@@ -111,24 +111,52 @@ fn main() {
         frame_start: 1,
     };
     let facing_x = Pose::from_parts(V3::ZERO, Quat::from_rotation_z(std::f64::consts::FRAC_PI_2));
-    pelvis(
-        "mannequin",
-        &w,
-        &forma_world::mannequin::mannequin("m", 1.68, 62.0, facing_x),
-    );
+    let man = forma_world::mannequin::mannequin("m", 1.68, 62.0, facing_x);
     let mut s = fixtures::mixamo().spec;
     s.world_from_armature = facing_x;
     s.soles = true;
     s.skin = true;
     let f = fixtures::build(&s);
     let r = map_roles(&f.dump, &Overrides::default());
-    pelvis(
-        "mixamo",
-        &w,
-        &build_character(&f.dump, &r, &BuildOptions::default()).expect("mixamo"),
-    );
+    let mix = build_character(&f.dump, &r, &BuildOptions::default()).expect("mixamo");
     let prep = forma_world::figure::prep().expect("assets");
     let fc = forma_world::figure::make(&prep, "f", "female age=30 height=1.68m seed=21", facing_x)
         .expect("figure");
-    pelvis("figure", &w, &fc.character);
+    for (name, stmt) in [
+        ("seed21", "female age=30 height=1.68m seed=21"),
+        ("short", "female age=40 height=1.52m seed=11"),
+    ] {
+        let fc = forma_world::figure::make(&prep, "f", stmt, facing_x).expect("figure");
+        let ch = &fc.character;
+        let wr = ch.skeleton.fk(&ch.skeleton.rest_frame(ch.root_rest));
+        let pts = ch.skeleton.contact_positions(&wr);
+        println!(
+            "{name}: {} contacts, leg {:.3} height {:.3}",
+            pts.len(),
+            ch.leg_length,
+            ch.height
+        );
+        for (c, p) in ch.skeleton.contacts.iter().zip(&pts) {
+            println!(
+                "   {:?} joint {} world ({:.3},{:.3},{:.3})",
+                c.kind, ch.skeleton.joints[c.joint].name, p.x, p.y, p.z
+            );
+        }
+        for n in &ch.notes {
+            println!("   note {n}");
+        }
+    }
+    for dist in [3.0, 6.0] {
+        pelvis("mannequin", &w, &man, dist);
+        pelvis("mixamo", &w, &mix, dist);
+        pelvis("figure", &w, &fc.character, dist);
+        for (name, stmt) in [
+            ("short", "female age=40 height=1.52m seed=11"),
+            ("f168s11", "female age=30 height=1.68m seed=11"),
+            ("f168s21a40", "female age=40 height=1.68m seed=21"),
+        ] {
+            let c = forma_world::figure::make(&prep, "f", stmt, facing_x).expect("figure");
+            pelvis(name, &w, &c.character, dist);
+        }
+    }
 }

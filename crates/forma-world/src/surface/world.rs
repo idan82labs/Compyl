@@ -19,6 +19,9 @@ use crate::types::{BodyKind, ColliderShape, Finding, Provenance, Severity};
 use crate::world::materials;
 
 pub fn run(s: &mut Session, text: &str) -> Out {
+    if crate::figure::surface::is_make(text) {
+        return crate::figure::surface::make(s, text);
+    }
     let mut out = Out::new("world");
     let cmds = match parse_world(text) {
         Ok(c) => c,

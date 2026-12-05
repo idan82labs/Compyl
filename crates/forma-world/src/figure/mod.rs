@@ -5,6 +5,8 @@
 //! because MakeHuman's `shoulder01` deltoid bone sits between clavicle and upper arm) are
 //! settled from that table through the mapper's override input.
 
+pub mod surface;
+
 use forma_figure::figure::{Figure, Prep};
 use forma_figure::math as fm;
 use forma_figure::FigureSpec;
