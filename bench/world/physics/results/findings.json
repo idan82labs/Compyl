@@ -1,0 +1,1271 @@
+{
+ "F1_sleep_freezes_nonequilibrium_pose": {
+  "repro": "target/release/examples/bench_physics repro-sleep --out /dev/stdout",
+  "what": "box w 0.2 h 0.4 on a floor released past its critical tilt; with sleeping on (production default) it is put to sleep mid-topple and settle() answers 'rests'",
+  "rows": [
+   {
+    "critical_deg": 26.56505117707799,
+    "delta_deg": 0.05,
+    "release_tilt_deg": 26.61505117707799,
+    "settle_query": {
+     "asleep": true,
+     "t_end": 0.5083333333333333,
+     "tilt_deg": 0.39950657583157895,
+     "verdict": "rests"
+    },
+    "sleep_off": {
+     "final_tilt_deg": 89.99999999912681
+    },
+    "sleep_on": {
+     "final_tilt_deg": 27.014557752909564
+    }
+   },
+   {
+    "critical_deg": 26.56505117707799,
+    "delta_deg": 0.1,
+    "release_tilt_deg": 26.665051177077988,
+    "settle_query": {
+     "asleep": true,
+     "t_end": 0.5083333333333333,
+     "tilt_deg": 0.7990437957489643,
+     "verdict": "rests"
+    },
+    "sleep_off": {
+     "final_tilt_deg": 89.99999999911302
+    },
+    "sleep_on": {
+     "final_tilt_deg": 27.464094972826942
+    }
+   },
+   {
+    "critical_deg": 26.56505117707799,
+    "delta_deg": 0.25,
+    "release_tilt_deg": 26.81505117707799,
+    "settle_query": {
+     "asleep": true,
+     "t_end": 1.0125,
+     "tilt_deg": 63.18494882468081,
+     "verdict": "topples"
+    },
+    "sleep_off": {
+     "final_tilt_deg": 89.99999999902596
+    },
+    "sleep_on": {
+     "final_tilt_deg": 90.00000000175879
+    }
+   },
+   {
+    "critical_deg": 26.56505117707799,
+    "delta_deg": 0.5,
+    "release_tilt_deg": 27.06505117707799,
+    "settle_query": {
+     "asleep": true,
+     "t_end": 1.5208333333333333,
+     "tilt_deg": 62.934948823932245,
+     "verdict": "topples"
+    },
+    "sleep_off": {
+     "final_tilt_deg": 89.99999999830176
+    },
+    "sleep_on": {
+     "final_tilt_deg": 90.00000000101025
+    }
+   },
+   {
+    "critical_deg": 26.56505117707799,
+    "delta_deg": 1.0,
+    "release_tilt_deg": 27.56505117707799,
+    "settle_query": {
+     "asleep": true,
+     "t_end": 1.4,
+     "tilt_deg": 62.43494882442856,
+     "verdict": "topples"
+    },
+    "sleep_off": {
+     "final_tilt_deg": 89.99999999886859
+    },
+    "sleep_on": {
+     "final_tilt_deg": 90.00000000150655
+    }
+   },
+   {
+    "critical_deg": 26.56505117707799,
+    "delta_deg": 2.0,
+    "release_tilt_deg": 28.56505117707799,
+    "settle_query": {
+     "asleep": true,
+     "t_end": 1.2791666666666666,
+     "tilt_deg": 61.43494882380997,
+     "verdict": "topples"
+    },
+    "sleep_off": {
+     "final_tilt_deg": 89.99999999828492
+    },
+    "sleep_on": {
+     "final_tilt_deg": 90.00000000088797
+    }
+   }
+  ],
+  "frozen_cases": [
+   0.05,
+   0.1
+  ]
+ },
+ "F2_phantom_grazing_contact": {
+  "repro": "target/release/examples/bench_physics repro-graze --out /dev/stdout",
+  "what": "sphere r 0.03 falls past a static box edge with a horizontal gap (no geometric contact); accurate profile imparts large horizontal velocity for gaps <= 2 mm",
+  "rows": [
+   {
+    "final_xy": [
+     0.2917382920492184,
+     0.2917382920492184
+    ],
+    "gap_mm": 0.25,
+    "horizontal_speed_m_s": 0.7594024080740802,
+    "profile": "accurate",
+    "start_xy": [
+     0.12138998013089307,
+     0.12138998013089307
+    ]
+   },
+   {
+    "final_xy": [
+     0.1333051288217002,
+     0.1333051288217002
+    ],
+    "gap_mm": 0.25,
+    "horizontal_speed_m_s": 0.05400065212133012,
+    "profile": "fast",
+    "start_xy": [
+     0.12138998013089307,
+     0.12138998013089307
+    ]
+   },
+   {
+    "final_xy": [
+     0.29172646906564514,
+     0.29172646906564514
+    ],
+    "gap_mm": 0.25,
+    "horizontal_speed_m_s": 0.7594024080740802,
+    "profile": "accurate_static_box_collider",
+    "start_xy": [
+     0.12138998013089307,
+     0.12138998013089307
+    ]
+   },
+   {
+    "final_xy": [
+     0.29983165673711343,
+     0.29983165673711343
+    ],
+    "gap_mm": 0.5,
+    "horizontal_speed_m_s": 0.7950682204259772,
+    "profile": "accurate",
+    "start_xy": [
+     0.1215667568261897,
+     0.1215667568261897
+    ]
+   },
+   {
+    "final_xy": [
+     0.13334046250766746,
+     0.13334046250766746
+    ],
+    "gap_mm": 0.5,
+    "horizontal_speed_m_s": 0.05415805332540646,
+    "profile": "fast",
+    "start_xy": [
+     0.1215667568261897,
+     0.1215667568261897
+    ]
+   },
+   {
+    "final_xy": [
+     0.29980069618797894,
+     0.29980069618797894
+    ],
+    "gap_mm": 0.5,
+    "horizontal_speed_m_s": 0.7950682204259772,
+    "profile": "accurate_static_box_collider",
+    "start_xy": [
+     0.1215667568261897,
+     0.1215667568261897
+    ]
+   },
+   {
+    "final_xy": [
+     0.3119208286809704,
+     0.3119208286809704
+    ],
+    "gap_mm": 1.0,
+    "horizontal_speed_m_s": 0.8481232389520736,
+    "profile": "accurate",
+    "start_xy": [
+     0.12192031021678298,
+     0.12192031021678298
+    ]
+   },
+   {
+    "final_xy": [
+     0.12839446586772676,
+     0.12839446586772676
+    ],
+    "gap_mm": 1.0,
+    "horizontal_speed_m_s": 0.030519462421597025,
+    "profile": "fast",
+    "start_xy": [
+     0.12192031021678298,
+     0.12192031021678298
+    ]
+   },
+   {
+    "final_xy": [
+     0.31186427828308455,
+     0.31186427828308455
+    ],
+    "gap_mm": 1.0,
+    "horizontal_speed_m_s": 0.8481232389520736,
+    "profile": "accurate_static_box_collider",
+    "start_xy": [
+     0.12192031021678298,
+     0.12192031021678298
+    ]
+   },
+   {
+    "final_xy": [
+     0.28205823811483155,
+     0.28205823811483155
+    ],
+    "gap_mm": 1.5,
+    "horizontal_speed_m_s": 0.7135870404749851,
+    "profile": "accurate",
+    "start_xy": [
+     0.12227386360737624,
+     0.12227386360737624
+    ]
+   },
+   {
+    "final_xy": [
+     0.12227386360737624,
+     0.12227386360737624
+    ],
+    "gap_mm": 1.5,
+    "horizontal_speed_m_s": 0.0,
+    "profile": "fast",
+    "start_xy": [
+     0.12227386360737624,
+     0.12227386360737624
+    ]
+   },
+   {
+    "final_xy": [
+     0.2819995440550759,
+     0.2819995440550759
+    ],
+    "gap_mm": 1.5,
+    "horizontal_speed_m_s": 0.7135870404749851,
+    "profile": "accurate_static_box_collider",
+    "start_xy": [
+     0.12227386360737624,
+     0.12227386360737624
+    ]
+   },
+   {
+    "final_xy": [
+     0.20904575151331073,
+     0.20904575151331073
+    ],
+    "gap_mm": 2.0,
+    "horizontal_speed_m_s": 0.3859388864503915,
+    "profile": "accurate",
+    "start_xy": [
+     0.12262741699796953,
+     0.12262741699796953
+    ]
+   },
+   {
+    "final_xy": [
+     0.12262741699796953,
+     0.12262741699796953
+    ],
+    "gap_mm": 2.0,
+    "horizontal_speed_m_s": 0.0,
+    "profile": "fast",
+    "start_xy": [
+     0.12262741699796953,
+     0.12262741699796953
+    ]
+   },
+   {
+    "final_xy": [
+     0.2090147243790314,
+     0.2090147243790314
+    ],
+    "gap_mm": 2.0,
+    "horizontal_speed_m_s": 0.3859388864503915,
+    "profile": "accurate_static_box_collider",
+    "start_xy": [
+     0.12262741699796953,
+     0.12262741699796953
+    ]
+   },
+   {
+    "final_xy": [
+     0.12333452377915607,
+     0.12333452377915607
+    ],
+    "gap_mm": 3.0,
+    "horizontal_speed_m_s": 0.0,
+    "profile": "accurate",
+    "start_xy": [
+     0.12333452377915607,
+     0.12333452377915607
+    ]
+   },
+   {
+    "final_xy": [
+     0.12333452377915607,
+     0.12333452377915607
+    ],
+    "gap_mm": 3.0,
+    "horizontal_speed_m_s": 0.0,
+    "profile": "fast",
+    "start_xy": [
+     0.12333452377915607,
+     0.12333452377915607
+    ]
+   },
+   {
+    "final_xy": [
+     0.12333452377915607,
+     0.12333452377915607
+    ],
+    "gap_mm": 3.0,
+    "horizontal_speed_m_s": 0.0,
+    "profile": "accurate_static_box_collider",
+    "start_xy": [
+     0.12333452377915607,
+     0.12333452377915607
+    ]
+   },
+   {
+    "final_xy": [
+     0.12474873734152916,
+     0.12474873734152916
+    ],
+    "gap_mm": 5.0,
+    "horizontal_speed_m_s": 0.0,
+    "profile": "accurate",
+    "start_xy": [
+     0.12474873734152916,
+     0.12474873734152916
+    ]
+   },
+   {
+    "final_xy": [
+     0.12474873734152916,
+     0.12474873734152916
+    ],
+    "gap_mm": 5.0,
+    "horizontal_speed_m_s": 0.0,
+    "profile": "fast",
+    "start_xy": [
+     0.12474873734152916,
+     0.12474873734152916
+    ]
+   },
+   {
+    "final_xy": [
+     0.12474873734152916,
+     0.12474873734152916
+    ],
+    "gap_mm": 5.0,
+    "horizontal_speed_m_s": 0.0,
+    "profile": "accurate_static_box_collider",
+    "start_xy": [
+     0.12474873734152916,
+     0.12474873734152916
+    ]
+   }
+  ]
+ },
+ "F3_fast_profile_collapses_stable_stacks": {
+  "repro": "target/release/examples/bench_physics diag-ensemble --family 1 --seed 43 --out /dev/stdout",
+  "what": "the stable() ensemble settles with SimProfile::fast(); with NO perturbation the fast profile alone makes clear-cut stable 4-box stacks (static margins >= 16 mm, MuJoCo moves < 0.5 mm) slide or topple, while accurate and stiff_stack say rests",
+  "by_seed": {
+   "11": [
+    {
+     "run": "settle_unperturbed",
+     "profile": "accurate",
+     "bodies": {
+      "box0": "rests",
+      "box1": "rests",
+      "box2": "rests",
+      "box3": "rests"
+     }
+    },
+    {
+     "run": "ensemble",
+     "profile": "accurate",
+     "perturb": "default",
+     "bodies": {
+      "box0": "rests",
+      "box1": "rests",
+      "box2": "rests",
+      "box3": "rests"
+     }
+    },
+    {
+     "run": "ensemble",
+     "profile": "accurate",
+     "perturb": "none",
+     "bodies": {
+      "box0": "rests",
+      "box1": "rests",
+      "box2": "rests",
+      "box3": "rests"
+     }
+    },
+    {
+     "run": "ensemble",
+     "profile": "accurate",
+     "perturb": "pose_only",
+     "bodies": {
+      "box0": "rests",
+      "box1": "rests",
+      "box2": "rests",
+      "box3": "rests"
+     }
+    },
+    {
+     "run": "ensemble",
+     "profile": "accurate",
+     "perturb": "com_only",
+     "bodies": {
+      "box0": "rests",
+      "box1": "rests",
+      "box2": "rests",
+      "box3": "rests"
+     }
+    },
+    {
+     "run": "settle_unperturbed",
+     "profile": "fast",
+     "bodies": {
+      "box0": "rests",
+      "box1": "rests",
+      "box2": "rests",
+      "box3": "slides"
+     }
+    },
+    {
+     "run": "ensemble",
+     "profile": "fast",
+     "perturb": "default",
+     "bodies": {
+      "box0": "rests",
+      "box1": "rests",
+      "box2": "rests",
+      "box3": "slides"
+     }
+    },
+    {
+     "run": "ensemble",
+     "profile": "fast",
+     "perturb": "none",
+     "bodies": {
+      "box0": "rests",
+      "box1": "rests",
+      "box2": "rests",
+      "box3": "slides"
+     }
+    },
+    {
+     "run": "ensemble",
+     "profile": "fast",
+     "perturb": "pose_only",
+     "bodies": {
+      "box0": "rests",
+      "box1": "rests",
+      "box2": "rests",
+      "box3": "slides"
+     }
+    },
+    {
+     "run": "ensemble",
+     "profile": "fast",
+     "perturb": "com_only",
+     "bodies": {
+      "box0": "rests",
+      "box1": "rests",
+      "box2": "rests",
+      "box3": "slides"
+     }
+    },
+    {
+     "run": "settle_unperturbed",
+     "profile": "fast_nosleep",
+     "bodies": {
+      "box0": "rests",
+      "box1": "rests",
+      "box2": "rests",
+      "box3": "slides"
+     }
+    },
+    {
+     "run": "ensemble",
+     "profile": "fast_nosleep",
+     "perturb": "default",
+     "bodies": {
+      "box0": "rests",
+      "box1": "rests",
+      "box2": "rests",
+      "box3": "slides"
+     }
+    },
+    {
+     "run": "ensemble",
+     "profile": "fast_nosleep",
+     "perturb": "none",
+     "bodies": {
+      "box0": "rests",
+      "box1": "rests",
+      "box2": "rests",
+      "box3": "slides"
+     }
+    },
+    {
+     "run": "ensemble",
+     "profile": "fast_nosleep",
+     "perturb": "pose_only",
+     "bodies": {
+      "box0": "rests",
+      "box1": "rests",
+      "box2": "rests",
+      "box3": "slides"
+     }
+    },
+    {
+     "run": "ensemble",
+     "profile": "fast_nosleep",
+     "perturb": "com_only",
+     "bodies": {
+      "box0": "rests",
+      "box1": "rests",
+      "box2": "rests",
+      "box3": "slides"
+     }
+    },
+    {
+     "run": "settle_unperturbed",
+     "profile": "stiff_stack",
+     "bodies": {
+      "box0": "rests",
+      "box1": "rests",
+      "box2": "rests",
+      "box3": "rests"
+     }
+    },
+    {
+     "run": "ensemble",
+     "profile": "stiff_stack",
+     "perturb": "default",
+     "bodies": {
+      "box0": "rests",
+      "box1": "rests",
+      "box2": "rests",
+      "box3": "rests"
+     }
+    },
+    {
+     "run": "ensemble",
+     "profile": "stiff_stack",
+     "perturb": "none",
+     "bodies": {
+      "box0": "rests",
+      "box1": "rests",
+      "box2": "rests",
+      "box3": "rests"
+     }
+    },
+    {
+     "run": "ensemble",
+     "profile": "stiff_stack",
+     "perturb": "pose_only",
+     "bodies": {
+      "box0": "rests",
+      "box1": "rests",
+      "box2": "rests",
+      "box3": "rests"
+     }
+    },
+    {
+     "run": "ensemble",
+     "profile": "stiff_stack",
+     "perturb": "com_only",
+     "bodies": {
+      "box0": "rests",
+      "box1": "rests",
+      "box2": "rests",
+      "box3": "rests"
+     }
+    }
+   ],
+   "16": [
+    {
+     "run": "settle_unperturbed",
+     "profile": "accurate",
+     "bodies": {
+      "box0": "rests",
+      "box1": "rests",
+      "box2": "rests",
+      "box3": "rests"
+     }
+    },
+    {
+     "run": "ensemble",
+     "profile": "accurate",
+     "perturb": "default",
+     "bodies": {
+      "box0": "rests",
+      "box1": "rests",
+      "box2": "rests",
+      "box3": "rests"
+     }
+    },
+    {
+     "run": "ensemble",
+     "profile": "accurate",
+     "perturb": "none",
+     "bodies": {
+      "box0": "rests",
+      "box1": "rests",
+      "box2": "rests",
+      "box3": "rests"
+     }
+    },
+    {
+     "run": "ensemble",
+     "profile": "accurate",
+     "perturb": "pose_only",
+     "bodies": {
+      "box0": "rests",
+      "box1": "rests",
+      "box2": "rests",
+      "box3": "rests"
+     }
+    },
+    {
+     "run": "ensemble",
+     "profile": "accurate",
+     "perturb": "com_only",
+     "bodies": {
+      "box0": "rests",
+      "box1": "rests",
+      "box2": "rests",
+      "box3": "rests"
+     }
+    },
+    {
+     "run": "settle_unperturbed",
+     "profile": "fast",
+     "bodies": {
+      "box0": "rests",
+      "box1": "rests",
+      "box2": "rests",
+      "box3": "slides"
+     }
+    },
+    {
+     "run": "ensemble",
+     "profile": "fast",
+     "perturb": "default",
+     "bodies": {
+      "box0": "rests",
+      "box1": "rests",
+      "box2": "rests",
+      "box3": "slides"
+     }
+    },
+    {
+     "run": "ensemble",
+     "profile": "fast",
+     "perturb": "none",
+     "bodies": {
+      "box0": "rests",
+      "box1": "rests",
+      "box2": "rests",
+      "box3": "slides"
+     }
+    },
+    {
+     "run": "ensemble",
+     "profile": "fast",
+     "perturb": "pose_only",
+     "bodies": {
+      "box0": "rests",
+      "box1": "rests",
+      "box2": "rests",
+      "box3": "slides"
+     }
+    },
+    {
+     "run": "ensemble",
+     "profile": "fast",
+     "perturb": "com_only",
+     "bodies": {
+      "box0": "rests",
+      "box1": "rests",
+      "box2": "rests",
+      "box3": "slides"
+     }
+    },
+    {
+     "run": "settle_unperturbed",
+     "profile": "fast_nosleep",
+     "bodies": {
+      "box0": "rests",
+      "box1": "rests",
+      "box2": "rests",
+      "box3": "slides"
+     }
+    },
+    {
+     "run": "ensemble",
+     "profile": "fast_nosleep",
+     "perturb": "default",
+     "bodies": {
+      "box0": "rests",
+      "box1": "rests",
+      "box2": "rests",
+      "box3": "slides"
+     }
+    },
+    {
+     "run": "ensemble",
+     "profile": "fast_nosleep",
+     "perturb": "none",
+     "bodies": {
+      "box0": "rests",
+      "box1": "rests",
+      "box2": "rests",
+      "box3": "slides"
+     }
+    },
+    {
+     "run": "ensemble",
+     "profile": "fast_nosleep",
+     "perturb": "pose_only",
+     "bodies": {
+      "box0": "rests",
+      "box1": "rests",
+      "box2": "rests",
+      "box3": "slides"
+     }
+    },
+    {
+     "run": "ensemble",
+     "profile": "fast_nosleep",
+     "perturb": "com_only",
+     "bodies": {
+      "box0": "rests",
+      "box1": "rests",
+      "box2": "rests",
+      "box3": "slides"
+     }
+    },
+    {
+     "run": "settle_unperturbed",
+     "profile": "stiff_stack",
+     "bodies": {
+      "box0": "rests",
+      "box1": "rests",
+      "box2": "rests",
+      "box3": "rests"
+     }
+    },
+    {
+     "run": "ensemble",
+     "profile": "stiff_stack",
+     "perturb": "default",
+     "bodies": {
+      "box0": "rests",
+      "box1": "rests",
+      "box2": "rests",
+      "box3": "rests"
+     }
+    },
+    {
+     "run": "ensemble",
+     "profile": "stiff_stack",
+     "perturb": "none",
+     "bodies": {
+      "box0": "rests",
+      "box1": "rests",
+      "box2": "rests",
+      "box3": "rests"
+     }
+    },
+    {
+     "run": "ensemble",
+     "profile": "stiff_stack",
+     "perturb": "pose_only",
+     "bodies": {
+      "box0": "rests",
+      "box1": "rests",
+      "box2": "rests",
+      "box3": "rests"
+     }
+    },
+    {
+     "run": "ensemble",
+     "profile": "stiff_stack",
+     "perturb": "com_only",
+     "bodies": {
+      "box0": "rests",
+      "box1": "rests",
+      "box2": "rests",
+      "box3": "rests"
+     }
+    }
+   ],
+   "17": [
+    {
+     "run": "settle_unperturbed",
+     "profile": "accurate",
+     "bodies": {
+      "box0": "rests",
+      "box1": "rests",
+      "box2": "rests",
+      "box3": "rests"
+     }
+    },
+    {
+     "run": "ensemble",
+     "profile": "accurate",
+     "perturb": "default",
+     "bodies": {
+      "box0": "rests",
+      "box1": "rests",
+      "box2": "rests",
+      "box3": "rests"
+     }
+    },
+    {
+     "run": "ensemble",
+     "profile": "accurate",
+     "perturb": "none",
+     "bodies": {
+      "box0": "rests",
+      "box1": "rests",
+      "box2": "rests",
+      "box3": "rests"
+     }
+    },
+    {
+     "run": "ensemble",
+     "profile": "accurate",
+     "perturb": "pose_only",
+     "bodies": {
+      "box0": "rests",
+      "box1": "rests",
+      "box2": "rests",
+      "box3": "rests"
+     }
+    },
+    {
+     "run": "ensemble",
+     "profile": "accurate",
+     "perturb": "com_only",
+     "bodies": {
+      "box0": "rests",
+      "box1": "rests",
+      "box2": "rests",
+      "box3": "rests"
+     }
+    },
+    {
+     "run": "settle_unperturbed",
+     "profile": "fast",
+     "bodies": {
+      "box0": "rests",
+      "box1": "rests",
+      "box2": "slides",
+      "box3": "slides"
+     }
+    },
+    {
+     "run": "ensemble",
+     "profile": "fast",
+     "perturb": "default",
+     "bodies": {
+      "box0": "rests",
+      "box1": "rests",
+      "box2": "slides",
+      "box3": "slides"
+     }
+    },
+    {
+     "run": "ensemble",
+     "profile": "fast",
+     "perturb": "none",
+     "bodies": {
+      "box0": "rests",
+      "box1": "rests",
+      "box2": "slides",
+      "box3": "slides"
+     }
+    },
+    {
+     "run": "ensemble",
+     "profile": "fast",
+     "perturb": "pose_only",
+     "bodies": {
+      "box0": "rests",
+      "box1": "rests",
+      "box2": "slides",
+      "box3": "slides"
+     }
+    },
+    {
+     "run": "ensemble",
+     "profile": "fast",
+     "perturb": "com_only",
+     "bodies": {
+      "box0": "rests",
+      "box1": "rests",
+      "box2": "slides",
+      "box3": "slides"
+     }
+    },
+    {
+     "run": "settle_unperturbed",
+     "profile": "fast_nosleep",
+     "bodies": {
+      "box0": "rests",
+      "box1": "rests",
+      "box2": "slides",
+      "box3": "slides"
+     }
+    },
+    {
+     "run": "ensemble",
+     "profile": "fast_nosleep",
+     "perturb": "default",
+     "bodies": {
+      "box0": "rests",
+      "box1": "rests",
+      "box2": "slides",
+      "box3": "slides"
+     }
+    },
+    {
+     "run": "ensemble",
+     "profile": "fast_nosleep",
+     "perturb": "none",
+     "bodies": {
+      "box0": "rests",
+      "box1": "rests",
+      "box2": "slides",
+      "box3": "slides"
+     }
+    },
+    {
+     "run": "ensemble",
+     "profile": "fast_nosleep",
+     "perturb": "pose_only",
+     "bodies": {
+      "box0": "rests",
+      "box1": "rests",
+      "box2": "slides",
+      "box3": "slides"
+     }
+    },
+    {
+     "run": "ensemble",
+     "profile": "fast_nosleep",
+     "perturb": "com_only",
+     "bodies": {
+      "box0": "rests",
+      "box1": "rests",
+      "box2": "slides",
+      "box3": "slides"
+     }
+    },
+    {
+     "run": "settle_unperturbed",
+     "profile": "stiff_stack",
+     "bodies": {
+      "box0": "rests",
+      "box1": "rests",
+      "box2": "rests",
+      "box3": "rests"
+     }
+    },
+    {
+     "run": "ensemble",
+     "profile": "stiff_stack",
+     "perturb": "default",
+     "bodies": {
+      "box0": "rests",
+      "box1": "rests",
+      "box2": "rests",
+      "box3": "rests"
+     }
+    },
+    {
+     "run": "ensemble",
+     "profile": "stiff_stack",
+     "perturb": "none",
+     "bodies": {
+      "box0": "rests",
+      "box1": "rests",
+      "box2": "rests",
+      "box3": "rests"
+     }
+    },
+    {
+     "run": "ensemble",
+     "profile": "stiff_stack",
+     "perturb": "pose_only",
+     "bodies": {
+      "box0": "rests",
+      "box1": "rests",
+      "box2": "rests",
+      "box3": "rests"
+     }
+    },
+    {
+     "run": "ensemble",
+     "profile": "stiff_stack",
+     "perturb": "com_only",
+     "bodies": {
+      "box0": "rests",
+      "box1": "rests",
+      "box2": "rests",
+      "box3": "rests"
+     }
+    }
+   ],
+   "43": [
+    {
+     "run": "settle_unperturbed",
+     "profile": "accurate",
+     "bodies": {
+      "box0": "rests",
+      "box1": "rests",
+      "box2": "rests",
+      "box3": "rests"
+     }
+    },
+    {
+     "run": "ensemble",
+     "profile": "accurate",
+     "perturb": "default",
+     "bodies": {
+      "box0": "rests",
+      "box1": "rests",
+      "box2": "rests",
+      "box3": "rests"
+     }
+    },
+    {
+     "run": "ensemble",
+     "profile": "accurate",
+     "perturb": "none",
+     "bodies": {
+      "box0": "rests",
+      "box1": "rests",
+      "box2": "rests",
+      "box3": "rests"
+     }
+    },
+    {
+     "run": "ensemble",
+     "profile": "accurate",
+     "perturb": "pose_only",
+     "bodies": {
+      "box0": "rests",
+      "box1": "rests",
+      "box2": "rests",
+      "box3": "rests"
+     }
+    },
+    {
+     "run": "ensemble",
+     "profile": "accurate",
+     "perturb": "com_only",
+     "bodies": {
+      "box0": "rests",
+      "box1": "rests",
+      "box2": "rests",
+      "box3": "rests"
+     }
+    },
+    {
+     "run": "settle_unperturbed",
+     "profile": "fast",
+     "bodies": {
+      "box0": "rests",
+      "box1": "rests",
+      "box2": "topples",
+      "box3": "topples"
+     }
+    },
+    {
+     "run": "ensemble",
+     "profile": "fast",
+     "perturb": "default",
+     "bodies": {
+      "box0": "rests",
+      "box1": "rests",
+      "box2": "topples",
+      "box3": "topples"
+     }
+    },
+    {
+     "run": "ensemble",
+     "profile": "fast",
+     "perturb": "none",
+     "bodies": {
+      "box0": "rests",
+      "box1": "rests",
+      "box2": "topples",
+      "box3": "topples"
+     }
+    },
+    {
+     "run": "ensemble",
+     "profile": "fast",
+     "perturb": "pose_only",
+     "bodies": {
+      "box0": "rests",
+      "box1": "rests",
+      "box2": "topples",
+      "box3": "topples"
+     }
+    },
+    {
+     "run": "ensemble",
+     "profile": "fast",
+     "perturb": "com_only",
+     "bodies": {
+      "box0": "rests",
+      "box1": "rests",
+      "box2": "topples",
+      "box3": "topples"
+     }
+    },
+    {
+     "run": "settle_unperturbed",
+     "profile": "fast_nosleep",
+     "bodies": {
+      "box0": "rests",
+      "box1": "slides",
+      "box2": "topples",
+      "box3": "topples"
+     }
+    },
+    {
+     "run": "ensemble",
+     "profile": "fast_nosleep",
+     "perturb": "default",
+     "bodies": {
+      "box0": "rests",
+      "box1": "topples",
+      "box2": "topples",
+      "box3": "topples"
+     }
+    },
+    {
+     "run": "ensemble",
+     "profile": "fast_nosleep",
+     "perturb": "none",
+     "bodies": {
+      "box0": "rests",
+      "box1": "slides",
+      "box2": "topples",
+      "box3": "topples"
+     }
+    },
+    {
+     "run": "ensemble",
+     "profile": "fast_nosleep",
+     "perturb": "pose_only",
+     "bodies": {
+      "box0": "rests",
+      "box1": "rests",
+      "box2": "topples",
+      "box3": "topples"
+     }
+    },
+    {
+     "run": "ensemble",
+     "profile": "fast_nosleep",
+     "perturb": "com_only",
+     "bodies": {
+      "box0": "rests",
+      "box1": "topples",
+      "box2": "topples",
+      "box3": "topples"
+     }
+    },
+    {
+     "run": "settle_unperturbed",
+     "profile": "stiff_stack",
+     "bodies": {
+      "box0": "rests",
+      "box1": "rests",
+      "box2": "rests",
+      "box3": "rests"
+     }
+    },
+    {
+     "run": "ensemble",
+     "profile": "stiff_stack",
+     "perturb": "default",
+     "bodies": {
+      "box0": "rests",
+      "box1": "rests",
+      "box2": "rests",
+      "box3": "rests"
+     }
+    },
+    {
+     "run": "ensemble",
+     "profile": "stiff_stack",
+     "perturb": "none",
+     "bodies": {
+      "box0": "rests",
+      "box1": "rests",
+      "box2": "rests",
+      "box3": "rests"
+     }
+    },
+    {
+     "run": "ensemble",
+     "profile": "stiff_stack",
+     "perturb": "pose_only",
+     "bodies": {
+      "box0": "rests",
+      "box1": "rests",
+      "box2": "rests",
+      "box3": "rests"
+     }
+    },
+    {
+     "run": "ensemble",
+     "profile": "stiff_stack",
+     "perturb": "com_only",
+     "bodies": {
+      "box0": "rests",
+      "box1": "rests",
+      "box2": "rests",
+      "box3": "rests"
+     }
+    }
+   ]
+  }
+ }
+}

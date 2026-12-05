@@ -1,0 +1,542 @@
+{
+ "summary": {
+  "experiments": 26,
+  "passed": 26,
+  "not_exposed": [
+   "pendulum_period"
+  ]
+ },
+ "rows": {
+  "free_fall_earth": {
+   "measured_err_m": 0.0051076302083101766,
+   "expected_bias_m": 0.005107630208333333,
+   "err_minus_bias_m": -2.3156823680814398e-14,
+   "lateral_drift_m": 0.0,
+   "gate": "|err - g t h/2| < 1e-9 m and |err| <= 2.1e-2 m",
+   "pass": true,
+   "evidence": "evidence/t1/free_fall_earth.png",
+   "provenance": {
+    "dt": 0.004166666666666667,
+    "seed": 1,
+    "tag": "simulated"
+   },
+   "profile": "rapier3d-f64@0.36.1/accurate(dt=1/240,h=1/960)",
+   "wall_ms": 0.602097
+  },
+  "free_fall_moon": {
+   "measured_err_m": 0.0008437499998614761,
+   "expected_bias_m": 0.00084375,
+   "err_minus_bias_m": -1.3852384950913121e-13,
+   "lateral_drift_m": 0.0,
+   "gate": "|err - g t h/2| < 1e-9 m and |err| <= 2.1e-2 m",
+   "pass": true,
+   "evidence": "evidence/t1/free_fall_moon.png",
+   "provenance": {
+    "dt": 0.004166666666666667,
+    "seed": 1,
+    "tag": "simulated"
+   },
+   "profile": "rapier3d-f64@0.36.1/accurate(dt=1/240,h=1/960)",
+   "wall_ms": 0.407814
+  },
+  "projectile_earth_45": {
+   "analytic": {
+    "range_m": 10.197162129779283,
+    "apex_m": 2.5492905324448203,
+    "tof_s": 1.4420964981651176
+   },
+   "measured": {
+    "range_m": 10.18978574000365,
+    "apex_m": 2.5456090147381967,
+    "tof_s": 1.4410533191189125
+   },
+   "rel_err": {
+    "range": -0.0007233767279321013,
+    "apex": -0.0014441342247064615,
+    "time_of_flight": -0.0007233767279321013
+   },
+   "gate": "each <= 0.5 %",
+   "pass": true,
+   "evidence": "evidence/t1/projectile_earth_45.png",
+   "provenance": {
+    "dt": 0.004166666666666667,
+    "seed": 2,
+    "tag": "simulated"
+   },
+   "profile": "rapier3d-f64@0.36.1/accurate(dt=1/240,h=1/960)",
+   "wall_ms": 0.935442
+  },
+  "projectile_earth_30": {
+   "analytic": {
+    "range_m": 8.831001450897489,
+    "apex_m": 1.2746452662224095,
+    "tof_s": 1.019716212977928
+   },
+   "measured": {
+    "range_m": 8.821943507962091,
+    "apex_m": 1.2720424296677966,
+    "tof_s": 1.0186702918194948
+   },
+   "rel_err": {
+    "range": -0.0010256982728132913,
+    "apex": -0.002042008567863629,
+    "time_of_flight": -0.0010256982728349406
+   },
+   "gate": "each <= 0.5 %",
+   "pass": true,
+   "evidence": "evidence/t1/projectile_earth_30.png",
+   "provenance": {
+    "dt": 0.004166666666666667,
+    "seed": 2,
+    "tag": "simulated"
+   },
+   "profile": "rapier3d-f64@0.36.1/accurate(dt=1/240,h=1/960)",
+   "wall_ms": 0.943325
+  },
+  "projectile_moon_45": {
+   "analytic": {
+    "range_m": 61.72839506172839,
+    "apex_m": 15.432098765432096,
+    "tof_s": 8.729713347982067
+   },
+   "measured": {
+    "range_m": 61.72102789326768,
+    "apex_m": 15.42841613733934,
+    "tof_s": 8.728671473025694
+   },
+   "rel_err": {
+    "range": -0.00011934812906355674,
+    "apex": -0.00023863430041060063,
+    "time_of_flight": -0.00011934812918157345
+   },
+   "gate": "each <= 0.5 %",
+   "pass": true,
+   "evidence": "evidence/t1/projectile_moon_45.png",
+   "provenance": {
+    "dt": 0.004166666666666667,
+    "seed": 2,
+    "tag": "simulated"
+   },
+   "profile": "rapier3d-f64@0.36.1/accurate(dt=1/240,h=1/960)",
+   "wall_ms": 4.068473
+  },
+  "incline_slide_k0.5": {
+   "theta_deg": 29.999999999999996,
+   "mu_pair": 0.28867513459481287,
+   "mu_over_tan": 0.5,
+   "a_analytic": 2.4516624999999994,
+   "a_measured": 2.451671150393742,
+   "disp_end_m": 2.7607068941567228,
+   "duration_s": 1.5,
+   "abs_err": 8.650393742648532e-06,
+   "gate": "|a - a_analytic| <= 0.01 m/s^2",
+   "pass": true,
+   "evidence": "evidence/t1/incline_slide_k0.5.png",
+   "provenance": {
+    "dt": 0.004166666666666667,
+    "seed": 3,
+    "tag": "simulated"
+   },
+   "profile": "rapier3d-f64@0.36.1/accurate(dt=1/240,h=1/960)",
+   "wall_ms": 2.5050369999999997
+  },
+  "incline_slide_k0.9": {
+   "theta_deg": 29.999999999999996,
+   "mu_pair": 0.5196152422706631,
+   "mu_over_tan": 0.8999999999999999,
+   "a_analytic": 0.49033249999999934,
+   "a_measured": 0.49033249841009624,
+   "disp_end_m": 0.5557978618705917,
+   "duration_s": 1.5,
+   "abs_err": -1.5899030980648376e-09,
+   "gate": "|a - a_analytic| <= 0.01 m/s^2",
+   "pass": true,
+   "evidence": "evidence/t1/incline_slide_k0.9.png",
+   "provenance": {
+    "dt": 0.004166666666666667,
+    "seed": 3,
+    "tag": "simulated"
+   },
+   "profile": "rapier3d-f64@0.36.1/accurate(dt=1/240,h=1/960)",
+   "wall_ms": 2.268978
+  },
+  "incline_slide_moon_k0.5": {
+   "theta_deg": 29.999999999999996,
+   "mu_pair": 0.28867513459481287,
+   "mu_over_tan": 0.5,
+   "a_analytic": 0.4049999999999999,
+   "a_measured": 0.4050000933547198,
+   "disp_end_m": 1.8233534848631023,
+   "duration_s": 3.0,
+   "abs_err": 9.33547198989082e-08,
+   "gate": "|a - a_analytic| <= 0.01 m/s^2",
+   "pass": true,
+   "evidence": "evidence/t1/incline_slide_moon_k0.5.png",
+   "provenance": {
+    "dt": 0.004166666666666667,
+    "seed": 3,
+    "tag": "simulated"
+   },
+   "profile": "rapier3d-f64@0.36.1/accurate(dt=1/240,h=1/960)",
+   "wall_ms": 4.536093
+  },
+  "incline_threshold_k0.95": {
+   "theta_deg": 29.999999999999996,
+   "mu_pair": 0.5484827557301444,
+   "mu_over_tan": 0.9499999999999998,
+   "a_analytic": 0.2451662500000002,
+   "a_measured": 0.24516624952876864,
+   "disp_end_m": 0.49665641008282946,
+   "duration_s": 2.0,
+   "verdict_expected": "slides",
+   "verdict_measured": "slides",
+   "gate": "correct slide/stick verdict; creep < 1 mm over 2 s when sticking",
+   "pass": true,
+   "evidence": "evidence/t1/incline_threshold_k0.95.png",
+   "provenance": {
+    "dt": 0.004166666666666667,
+    "seed": 3,
+    "tag": "simulated"
+   },
+   "profile": "rapier3d-f64@0.36.1/accurate(dt=1/240,h=1/960)",
+   "wall_ms": 2.958226
+  },
+  "incline_threshold_k0.98": {
+   "theta_deg": 29.999999999999996,
+   "mu_pair": 0.5658032638058332,
+   "mu_over_tan": 0.98,
+   "a_analytic": 0.09806649999999899,
+   "a_measured": 0.09806649971114285,
+   "disp_end_m": 0.20291341320686473,
+   "duration_s": 2.0,
+   "verdict_expected": "slides",
+   "verdict_measured": "slides",
+   "gate": "correct slide/stick verdict; creep < 1 mm over 2 s when sticking",
+   "pass": true,
+   "evidence": "evidence/t1/incline_threshold_k0.98.png",
+   "provenance": {
+    "dt": 0.004166666666666667,
+    "seed": 3,
+    "tag": "simulated"
+   },
+   "profile": "rapier3d-f64@0.36.1/accurate(dt=1/240,h=1/960)",
+   "wall_ms": 2.893156
+  },
+  "incline_threshold_k1.02": {
+   "theta_deg": 29.999999999999996,
+   "mu_pair": 0.5888972745734182,
+   "mu_over_tan": 1.02,
+   "a_analytic": 0.0,
+   "a_measured": 1.6844386949082795e-10,
+   "disp_end_m": 7.432902789171505e-05,
+   "duration_s": 2.0,
+   "verdict_expected": "sticks",
+   "verdict_measured": "sticks",
+   "creep_m": 7.432902789171505e-05,
+   "gate": "correct slide/stick verdict; creep < 1 mm over 2 s when sticking",
+   "pass": true,
+   "evidence": "evidence/t1/incline_threshold_k1.02.png",
+   "provenance": {
+    "dt": 0.004166666666666667,
+    "seed": 3,
+    "tag": "simulated"
+   },
+   "profile": "rapier3d-f64@0.36.1/accurate(dt=1/240,h=1/960)",
+   "wall_ms": 4.794487
+  },
+  "incline_threshold_k1.05": {
+   "theta_deg": 29.999999999999996,
+   "mu_pair": 0.6062177826491071,
+   "mu_over_tan": 1.05,
+   "a_analytic": 0.0,
+   "a_measured": 1.6916247959790192e-10,
+   "disp_end_m": 3.464406040873075e-05,
+   "duration_s": 2.0,
+   "verdict_expected": "sticks",
+   "verdict_measured": "sticks",
+   "creep_m": 3.464406040873075e-05,
+   "gate": "correct slide/stick verdict; creep < 1 mm over 2 s when sticking",
+   "pass": true,
+   "evidence": "evidence/t1/incline_threshold_k1.05.png",
+   "provenance": {
+    "dt": 0.004166666666666667,
+    "seed": 3,
+    "tag": "simulated"
+   },
+   "profile": "rapier3d-f64@0.36.1/accurate(dt=1/240,h=1/960)",
+   "wall_ms": 2.9643740000000003
+  },
+  "rolling_sphere_earth": {
+   "theta_deg": 19.999999999999996,
+   "a_analytic": 2.3957655989604776,
+   "a_measured": 2.3944210775606036,
+   "rel_err": -0.000561207407125841,
+   "contact_slip_m_s": 0.0013406540965074352,
+   "gate": "<= 1 %",
+   "pass": true,
+   "evidence": "evidence/t1/rolling_sphere_earth.png",
+   "provenance": {
+    "dt": 0.004166666666666667,
+    "seed": 4,
+    "tag": "simulated"
+   },
+   "profile": "rapier3d-f64@0.36.1/accurate(dt=1/240,h=1/960)",
+   "wall_ms": 1.505377
+  },
+  "rolling_sphere_moon": {
+   "theta_deg": 19.999999999999996,
+   "a_analytic": 0.3957661658482738,
+   "a_measured": 0.3957848735653207,
+   "rel_err": 4.7269621966883335e-05,
+   "contact_slip_m_s": 9.81127380219196e-05,
+   "gate": "<= 1 %",
+   "pass": true,
+   "evidence": "evidence/t1/rolling_sphere_moon.png",
+   "provenance": {
+    "dt": 0.004166666666666667,
+    "seed": 4,
+    "tag": "simulated"
+   },
+   "profile": "rapier3d-f64@0.36.1/accurate(dt=1/240,h=1/960)",
+   "wall_ms": 2.952559
+  },
+  "restitution_e0.5": {
+   "e_pair": 0.5,
+   "e2": 0.25,
+   "ratios": [
+    0.2470817349092339,
+    0.2396668602877339
+   ],
+   "errors": [
+    -0.0029182650907660923,
+    -0.010333139712266098
+   ],
+   "gate": "|h(n+1)/h(n) - e^2| <= 0.02 for the first two bounces",
+   "pass": true,
+   "evidence": "evidence/t1/restitution_e0.5.png",
+   "provenance": {
+    "dt": 0.004166666666666667,
+    "seed": 5,
+    "tag": "simulated"
+   },
+   "profile": "rapier3d-f64@0.36.1/accurate(dt=1/240,h=1/960)",
+   "wall_ms": 2.4115130000000002
+  },
+  "restitution_e0.8": {
+   "e_pair": 0.8,
+   "e2": 0.6400000000000001,
+   "ratios": [
+    0.6336322967061099,
+    0.627726980641693
+   ],
+   "errors": [
+    -0.006367703293890248,
+    -0.012273019358307158
+   ],
+   "gate": "|h(n+1)/h(n) - e^2| <= 0.02 for the first two bounces",
+   "pass": true,
+   "evidence": "evidence/t1/restitution_e0.8.png",
+   "provenance": {
+    "dt": 0.004166666666666667,
+    "seed": 5,
+    "tag": "simulated"
+   },
+   "profile": "rapier3d-f64@0.36.1/accurate(dt=1/240,h=1/960)",
+   "wall_ms": 1.373634
+  },
+  "tipping_tilt_plane": {
+   "analytic_deg": 26.56505117707799,
+   "tip_plane_angle_deg_at_rel_tilt_0.5deg": 26.96666666666667,
+   "tip_plane_angle_deg_at_rel_tilt_2.0deg": 27.166666666666668,
+   "measured_deg": 26.96666666666667,
+   "err_deg": 0.40161548958867854,
+   "gate": "|tip angle - atan(w/h)| <= 1 deg",
+   "pass": true,
+   "evidence": "evidence/t1/tipping_tilt_plane.png",
+   "provenance": {
+    "dt": 0.004166666666666667,
+    "seed": 6,
+    "tag": "simulated"
+   },
+   "profile": "rapier3d-f64@0.36.1/accurate(dt=1/240,h=1/960)",
+   "wall_ms": 59.244637000000004
+  },
+  "edge_balance_-2deg": {
+   "release_deg": 24.565051177077986,
+   "critical_deg": 26.56505117707799,
+   "expected": "tips back",
+   "measured": "tips back",
+   "final_tilt_deg": 6.080505635360824e-10,
+   "gate": "correct outcome",
+   "pass": true,
+   "evidence": "evidence/t1/edge_balance_-2deg.png",
+   "provenance": {
+    "dt": 0.004166666666666667,
+    "seed": 7,
+    "tag": "simulated"
+   },
+   "profile": "rapier3d-f64@0.36.1/accurate(dt=1/240,h=1/960)",
+   "wall_ms": 4.255356
+  },
+  "edge_balance_-1deg": {
+   "release_deg": 25.565051177077986,
+   "critical_deg": 26.56505117707799,
+   "expected": "tips back",
+   "measured": "tips back",
+   "final_tilt_deg": 7.609041538842055e-08,
+   "gate": "correct outcome",
+   "pass": true,
+   "evidence": "evidence/t1/edge_balance_-1deg.png",
+   "provenance": {
+    "dt": 0.004166666666666667,
+    "seed": 7,
+    "tag": "simulated"
+   },
+   "profile": "rapier3d-f64@0.36.1/accurate(dt=1/240,h=1/960)",
+   "wall_ms": 4.090245
+  },
+  "edge_balance_+1deg": {
+   "release_deg": 27.56505117707799,
+   "critical_deg": 26.56505117707799,
+   "expected": "tips over",
+   "measured": "tips over",
+   "final_tilt_deg": 89.99999999886855,
+   "gate": "correct outcome",
+   "pass": true,
+   "evidence": "evidence/t1/edge_balance_+1deg.png",
+   "provenance": {
+    "dt": 0.004166666666666667,
+    "seed": 7,
+    "tag": "simulated"
+   },
+   "profile": "rapier3d-f64@0.36.1/accurate(dt=1/240,h=1/960)",
+   "wall_ms": 4.0591159999999995
+  },
+  "edge_balance_+2deg": {
+   "release_deg": 28.56505117707799,
+   "critical_deg": 26.56505117707799,
+   "expected": "tips over",
+   "measured": "tips over",
+   "final_tilt_deg": 89.99999999832772,
+   "gate": "correct outcome",
+   "pass": true,
+   "evidence": "evidence/t1/edge_balance_+2deg.png",
+   "provenance": {
+    "dt": 0.004166666666666667,
+    "seed": 7,
+    "tag": "simulated"
+   },
+   "profile": "rapier3d-f64@0.36.1/accurate(dt=1/240,h=1/960)",
+   "wall_ms": 4.05674
+  },
+  "stack10": {
+   "drift_m": 0.001045285780540833,
+   "sag_m": 0.006315487451558965,
+   "gate": "drift <= 5 mm and sag <= 7 mm at 10 s",
+   "pass": true,
+   "evidence": "evidence/t1/stack10.png",
+   "provenance": {
+    "dt": 0.004166666666666667,
+    "seed": 8,
+    "tag": "simulated"
+   },
+   "profile": "rapier3d-f64@0.36.1/accurate(dt=1/240,h=1/960)",
+   "wall_ms": 4.109248
+  },
+  "energy_torque_free": {
+   "max_rel_energy_drift": 7.112176945092367e-05,
+   "max_rel_L_magnitude_drift": 4.36499615710846e-05,
+   "max_rel_L_vector_drift": 0.001127654496781902,
+   "gate": "<= 1 % (R4 #13)",
+   "pass": true,
+   "evidence": "evidence/t1/energy_torque_free.png",
+   "provenance": {
+    "dt": 0.004166666666666667,
+    "seed": 9,
+    "tag": "simulated"
+   },
+   "profile": "rapier3d-f64@0.36.1/accurate(dt=1/240,h=1/960)",
+   "wall_ms": 4.228816
+  },
+  "collision_e1": {
+   "e_pair": 1.0,
+   "momentum_rel_err": 7.172040739078935e-14,
+   "v_after": [
+    -1.3333333333333288,
+    1.1666666666666707
+   ],
+   "v_after_analytic": [
+    -1.3333333333333661,
+    1.1666666666666536
+   ],
+   "v_rel_err": [
+    2.7977620220553257e-14,
+    1.465494392505223e-14
+   ],
+   "gate": "|dp|/|p| <= 1e-9 and velocities <= 2 %",
+   "pass": true,
+   "evidence": "evidence/t1/collision_e1.png",
+   "provenance": {
+    "dt": 0.004166666666666667,
+    "seed": 10,
+    "tag": "simulated"
+   },
+   "profile": "rapier3d-f64@0.36.1/accurate(dt=1/240,h=1/960)",
+   "wall_ms": 0.5800500000000001
+  },
+  "collision_e0": {
+   "e_pair": 0.0,
+   "momentum_rel_err": 1.3367085216487675e-13,
+   "v_after": [
+    0.3333333333333321,
+    0.3333333333333713
+   ],
+   "v_after_analytic": [
+    0.33333333333331366,
+    0.33333333333331366
+   ],
+   "v_rel_err": [
+    5.528910662633606e-14,
+    1.7286172493414707e-13
+   ],
+   "gate": "|dp|/|p| <= 1e-9 and velocities <= 2 %",
+   "pass": true,
+   "evidence": "evidence/t1/collision_e0.png",
+   "provenance": {
+    "dt": 0.004166666666666667,
+    "seed": 10,
+    "tag": "simulated"
+   },
+   "profile": "rapier3d-f64@0.36.1/accurate(dt=1/240,h=1/960)",
+   "wall_ms": 0.795784
+  },
+  "pendulum_period": {
+   "pass": null,
+   "status": "not exposed",
+   "why": "the World contract (types.rs) has no joints; only the raw engine escape hatch Engine::physics_mut can build one, which is not the engine API under test"
+  },
+  "lunar_scaling": {
+   "ratios": {
+    "rolling_sphere_moon": {
+     "ratio": 0.1652945997153265,
+     "expected": 0.1651940265024244,
+     "rel_err": 0.0006088187026582759
+    },
+    "incline_slide_moon_k0.5": {
+     "ratio": 0.16519348171539083,
+     "expected": 0.1651940265024244,
+     "rel_err": -3.2978615819301282e-06
+    }
+   },
+   "moon_cases": [
+    "free_fall_moon",
+    "projectile_moon_45",
+    "rolling_sphere_moon",
+    "incline_slide_moon_k0.5"
+   ],
+   "gate": "ratios within 1 % and Moon cases pass their own gates",
+   "pass": true,
+   "evidence": "evidence/t1/lunar_scaling.png"
+  }
+ }
+}

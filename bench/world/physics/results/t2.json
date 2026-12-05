@@ -1,0 +1,2895 @@
+{
+ "summary": {
+  "scenes": 60,
+  "scene_agreement": 0.9,
+  "scenes_agreeing": 54,
+  "body_agreement": 0.9613733905579399,
+  "bodies": 233,
+  "gate": ">= 95 % scene-level outcome agreement with MuJoCo",
+  "pass": false,
+  "marginal_scenes": 12,
+  "clear_cut_scenes": 48,
+  "clear_cut_agreement": 1.0,
+  "suspect_disagreements": [],
+  "all_runs_scene_agreement": 0.9333333333333333,
+  "families": {
+   "ramp": {
+    "scenes": 12,
+    "agree": 12,
+    "marginal": 4,
+    "clear_cut_disagreements": 0,
+    "class_counts_engine": {
+     "fell": 8,
+     "rests": 9,
+     "slid": 4,
+     "toppled": 4
+    },
+    "class_counts_mujoco": {
+     "fell": 8,
+     "rests": 9,
+     "slid": 4,
+     "toppled": 4
+    }
+   },
+   "shelf": {
+    "scenes": 12,
+    "agree": 12,
+    "marginal": 0,
+    "clear_cut_disagreements": 0,
+    "class_counts_engine": {
+     "fell": 21,
+     "rests": 58
+    },
+    "class_counts_mujoco": {
+     "fell": 21,
+     "rests": 58
+    }
+   },
+   "stack": {
+    "scenes": 12,
+    "agree": 10,
+    "marginal": 3,
+    "clear_cut_disagreements": 0,
+    "class_counts_engine": {
+     "rests": 32,
+     "fell": 26
+    },
+    "class_counts_mujoco": {
+     "rests": 28,
+     "fell": 30
+    }
+   },
+   "topple": {
+    "scenes": 12,
+    "agree": 10,
+    "marginal": 3,
+    "clear_cut_disagreements": 0,
+    "class_counts_engine": {
+     "toppled": 12,
+     "rests": 12
+    },
+    "class_counts_mujoco": {
+     "toppled": 14,
+     "rests": 10
+    }
+   },
+   "tray": {
+    "scenes": 12,
+    "agree": 10,
+    "marginal": 2,
+    "clear_cut_disagreements": 0,
+    "class_counts_engine": {
+     "fell": 4,
+     "rests": 16,
+     "slid": 27
+    },
+    "class_counts_mujoco": {
+     "slid": 28,
+     "rests": 17,
+     "fell": 2
+    }
+   }
+  }
+ },
+ "disagreements": [
+  {
+   "id": "stack_10",
+   "family": "stack",
+   "bodies": 4,
+   "agree": false,
+   "engine": {
+    "box0": "rests",
+    "box1": "rests",
+    "box2": "rests",
+    "box3": "rests"
+   },
+   "mujoco": {
+    "box0": "rests",
+    "box1": "fell",
+    "box2": "fell",
+    "box3": "fell"
+   },
+   "marginal": true,
+   "marginal_bodies": {
+    "box1": {
+     "engine": {
+      "rests": 2,
+      "fell": 5
+     },
+     "mujoco": {
+      "fell": 7
+     }
+    },
+    "box2": {
+     "engine": {
+      "rests": 2,
+      "fell": 5
+     },
+     "mujoco": {
+      "fell": 7
+     }
+    },
+    "box3": {
+     "engine": {
+      "rests": 2,
+      "fell": 5
+     },
+     "mujoco": {
+      "fell": 7
+     }
+    }
+   },
+   "variant_scene_agreement": 0.7142857142857143,
+   "engine_wall_ms": 2.321927,
+   "engine_provenance": {
+    "dt": 0.004166666666666667,
+    "seed": 10,
+    "tag": "simulated"
+   },
+   "mujoco_nan": false,
+   "disagreeing_bodies": {
+    "box1": {
+     "engine": "rests",
+     "mujoco": "fell",
+     "engine_numbers": {
+      "horiz_disp_m": 0.00043885247859699216,
+      "drop_m": 0.0003385188945854156,
+      "up_axis_tilt_deg": 0.28478430190904236,
+      "lowest_point_m": 0.1815396937106611,
+      "final_p": [
+       -0.1378,
+       -0.025,
+       0.2512
+      ]
+     },
+     "mujoco_numbers": {
+      "horiz_disp_m": 0.28945026922922273,
+      "drop_m": 0.04435657300423024,
+      "up_axis_tilt_deg": 116.1947184512198,
+      "lowest_point_m": -0.0001976348756189683,
+      "final_p": [
+       -0.421,
+       -0.0826,
+       0.2072
+      ]
+     },
+     "marginal": true,
+     "variant_classes": {
+      "engine": {
+       "rests": 2,
+       "fell": 5
+      },
+      "mujoco": {
+       "fell": 7
+      }
+     }
+    },
+    "box2": {
+     "engine": "rests",
+     "mujoco": "fell",
+     "engine_numbers": {
+      "horiz_disp_m": 0.001448966263868188,
+      "drop_m": 0.0011004610614569477,
+      "up_axis_tilt_deg": 0.35092152273548205,
+      "lowest_point_m": 0.31826504451426074,
+      "final_p": [
+       -0.2372,
+       -0.0294,
+       0.4304
+      ]
+     },
+     "mujoco_numbers": {
+      "horiz_disp_m": 0.35539205474179164,
+      "drop_m": 0.32736464691498707,
+      "up_axis_tilt_deg": 90.00883501697317,
+      "lowest_point_m": -0.00014482326759888975,
+      "final_p": [
+       -0.584,
+       0.0416,
+       0.1042
+      ]
+     },
+     "marginal": true,
+     "variant_classes": {
+      "engine": {
+       "rests": 2,
+       "fell": 5
+      },
+      "mujoco": {
+       "fell": 7
+      }
+     }
+    },
+    "box3": {
+     "engine": "rests",
+     "mujoco": "fell",
+     "engine_numbers": {
+      "horiz_disp_m": 0.0025523652093601785,
+      "drop_m": 0.0014690713578988657,
+      "up_axis_tilt_deg": 0.37232324544931733,
+      "lowest_point_m": 0.5401583523397655,
+      "final_p": [
+       -0.2718,
+       -0.0246,
+       0.6005
+      ]
+     },
+     "mujoco_numbers": {
+      "horiz_disp_m": 0.7334096166594368,
+      "drop_m": 0.5431046088095974,
+      "up_axis_tilt_deg": 180.0,
+      "lowest_point_m": -0.00010771964734786893,
+      "final_p": [
+       -0.9833,
+       0.1427,
+       0.0588
+      ]
+     },
+     "marginal": true,
+     "variant_classes": {
+      "engine": {
+       "rests": 2,
+       "fell": 5
+      },
+      "mujoco": {
+       "fell": 7
+      }
+     }
+    }
+   },
+   "verdict": "expected chaos (marginal)"
+  },
+  {
+   "id": "stack_11",
+   "family": "stack",
+   "bodies": 5,
+   "agree": false,
+   "engine": {
+    "box0": "rests",
+    "box1": "rests",
+    "box2": "fell",
+    "box3": "fell",
+    "box4": "fell"
+   },
+   "mujoco": {
+    "box0": "rests",
+    "box1": "fell",
+    "box2": "fell",
+    "box3": "fell",
+    "box4": "fell"
+   },
+   "marginal": true,
+   "marginal_bodies": {
+    "box1": {
+     "engine": {
+      "rests": 7
+     },
+     "mujoco": {
+      "fell": 5,
+      "rests": 2
+     }
+    }
+   },
+   "variant_scene_agreement": 0.2857142857142857,
+   "engine_wall_ms": 7.911632,
+   "engine_provenance": {
+    "dt": 0.004166666666666667,
+    "seed": 11,
+    "tag": "simulated"
+   },
+   "mujoco_nan": false,
+   "disagreeing_bodies": {
+    "box1": {
+     "engine": "rests",
+     "mujoco": "fell",
+     "engine_numbers": {
+      "horiz_disp_m": 0.01164582972192956,
+      "drop_m": 0.000994888791197468,
+      "up_axis_tilt_deg": 0.2462126291572521,
+      "lowest_point_m": 0.08184937517768982,
+      "final_p": [
+       0.0659,
+       -0.0722,
+       0.1901
+      ]
+     },
+     "mujoco_numbers": {
+      "horiz_disp_m": 0.26370459642929733,
+      "drop_m": 0.007044399872528001,
+      "up_axis_tilt_deg": 89.99999999972516,
+      "lowest_point_m": -0.00010771964786279731,
+      "final_p": [
+       0.3162,
+       -0.1026,
+       0.1841
+      ]
+     },
+     "marginal": true,
+     "variant_classes": {
+      "engine": {
+       "rests": 7
+      },
+      "mujoco": {
+       "fell": 5,
+       "rests": 2
+      }
+     }
+    }
+   },
+   "verdict": "expected chaos (marginal)"
+  },
+  {
+   "id": "topple_00",
+   "family": "topple",
+   "bodies": 2,
+   "agree": false,
+   "engine": {
+    "block0": "toppled",
+    "block1": "rests"
+   },
+   "mujoco": {
+    "block0": "toppled",
+    "block1": "toppled"
+   },
+   "marginal": true,
+   "marginal_bodies": {
+    "block1": {
+     "engine": {
+      "rests": 6,
+      "toppled": 1
+     },
+     "mujoco": {
+      "toppled": 6,
+      "rests": 1
+     }
+    }
+   },
+   "variant_scene_agreement": 0.2857142857142857,
+   "engine_wall_ms": 1.973393,
+   "engine_provenance": {
+    "dt": 0.004166666666666667,
+    "seed": 0,
+    "tag": "simulated"
+   },
+   "mujoco_nan": false,
+   "disagreeing_bodies": {
+    "block1": {
+     "engine": "rests",
+     "mujoco": "toppled",
+     "engine_numbers": {
+      "horiz_disp_m": 0.0039682027140189495,
+      "drop_m": 5.69918296690064e-05,
+      "up_axis_tilt_deg": 15.669204168417988,
+      "lowest_point_m": -1.280963118746592e-05,
+      "final_p": [
+       0.6013,
+       0.0043,
+       0.2225
+      ]
+     },
+     "mujoco_numbers": {
+      "horiz_disp_m": 0.22978884929051882,
+      "drop_m": 0.1668758302596935,
+      "up_axis_tilt_deg": 90.00000000000016,
+      "lowest_point_m": -0.00010771964734886813,
+      "final_p": [
+       0.6651,
+       0.2209,
+       0.0557
+      ]
+     },
+     "marginal": true,
+     "variant_classes": {
+      "engine": {
+       "rests": 6,
+       "toppled": 1
+      },
+      "mujoco": {
+       "toppled": 6,
+       "rests": 1
+      }
+     }
+    }
+   },
+   "verdict": "expected chaos (marginal)"
+  },
+  {
+   "id": "topple_06",
+   "family": "topple",
+   "bodies": 2,
+   "agree": false,
+   "engine": {
+    "block0": "rests",
+    "block1": "rests"
+   },
+   "mujoco": {
+    "block0": "toppled",
+    "block1": "rests"
+   },
+   "marginal": true,
+   "marginal_bodies": {
+    "block0": {
+     "engine": {
+      "rests": 7
+     },
+     "mujoco": {
+      "toppled": 3,
+      "rests": 4
+     }
+    }
+   },
+   "variant_scene_agreement": 0.5714285714285714,
+   "engine_wall_ms": 3.107024,
+   "engine_provenance": {
+    "dt": 0.004166666666666667,
+    "seed": 6,
+    "tag": "simulated"
+   },
+   "mujoco_nan": false,
+   "disagreeing_bodies": {
+    "block0": {
+     "engine": "rests",
+     "mujoco": "toppled",
+     "engine_numbers": {
+      "horiz_disp_m": 0.000800905640663911,
+      "drop_m": 1.4495196247771291e-05,
+      "up_axis_tilt_deg": 18.810478123969364,
+      "lowest_point_m": -1.2784690050809955e-05,
+      "final_p": [
+       -0.5995,
+       -0.0008,
+       0.2401
+      ]
+     },
+     "mujoco_numbers": {
+      "horiz_disp_m": 0.2392518575458414,
+      "drop_m": 0.16368391086212808,
+      "up_axis_tilt_deg": 90.00000000000021,
+      "lowest_point_m": -0.00010771964734915263,
+      "final_p": [
+       -0.4665,
+       -0.1987,
+       0.0765
+      ]
+     },
+     "marginal": true,
+     "variant_classes": {
+      "engine": {
+       "rests": 7
+      },
+      "mujoco": {
+       "toppled": 3,
+       "rests": 4
+      }
+     }
+    }
+   },
+   "verdict": "expected chaos (marginal)"
+  },
+  {
+   "id": "tray_00",
+   "family": "tray",
+   "bodies": 6,
+   "agree": false,
+   "engine": {
+    "item0": "fell",
+    "item1": "rests",
+    "item2": "slid",
+    "item3": "slid",
+    "item4": "slid",
+    "item5": "slid"
+   },
+   "mujoco": {
+    "item0": "slid",
+    "item1": "rests",
+    "item2": "slid",
+    "item3": "rests",
+    "item4": "slid",
+    "item5": "slid"
+   },
+   "marginal": true,
+   "marginal_bodies": {
+    "item0": {
+     "engine": {
+      "fell": 5,
+      "slid": 2
+     },
+     "mujoco": {
+      "slid": 7
+     }
+    },
+    "item3": {
+     "engine": {
+      "slid": 5,
+      "fell": 1,
+      "rests": 1
+     },
+     "mujoco": {
+      "rests": 7
+     }
+    },
+    "item5": {
+     "engine": {
+      "slid": 6,
+      "fell": 1
+     },
+     "mujoco": {
+      "slid": 7
+     }
+    }
+   },
+   "variant_scene_agreement": 0.14285714285714285,
+   "engine_wall_ms": 16.229818,
+   "engine_provenance": {
+    "dt": 0.004166666666666667,
+    "seed": 0,
+    "tag": "simulated"
+   },
+   "mujoco_nan": false,
+   "disagreeing_bodies": {
+    "item0": {
+     "engine": "fell",
+     "mujoco": "slid",
+     "engine_numbers": {
+      "horiz_disp_m": 1.9315969064163792,
+      "drop_m": 0.7570629206749434,
+      "up_axis_tilt_deg": 31.80464813996823,
+      "lowest_point_m": -2.4887805342668767e-05,
+      "final_p": [
+       -1.1102,
+       -2.0388,
+       0.0316
+      ]
+     },
+     "mujoco_numbers": {
+      "horiz_disp_m": 0.0,
+      "drop_m": 0.25740512322981657,
+      "up_axis_tilt_deg": 44.840733612203515,
+      "lowest_point_m": 0.4996329096397842,
+      "final_p": [
+       -0.3192,
+       -0.2766,
+       0.5313
+      ]
+     },
+     "marginal": true,
+     "variant_classes": {
+      "engine": {
+       "fell": 5,
+       "slid": 2
+      },
+      "mujoco": {
+       "slid": 7
+      }
+     }
+    },
+    "item3": {
+     "engine": "slid",
+     "mujoco": "rests",
+     "engine_numbers": {
+      "horiz_disp_m": 0.18940731537612907,
+      "drop_m": 0.9429747020635157,
+      "up_axis_tilt_deg": 89.99999999003242,
+      "lowest_point_m": 0.49997592105840033,
+      "final_p": [
+       0.3571,
+       -0.0319,
+       0.5255
+      ]
+     },
+     "mujoco_numbers": {
+      "horiz_disp_m": 0.6313111133527347,
+      "drop_m": 0.9017634179539401,
+      "up_axis_tilt_deg": 47.884253767364896,
+      "lowest_point_m": 0.5196599809973924,
+      "final_p": [
+       -0.2334,
+       0.181,
+       0.5667
+      ]
+     },
+     "marginal": true,
+     "variant_classes": {
+      "engine": {
+       "slid": 5,
+       "fell": 1,
+       "rests": 1
+      },
+      "mujoco": {
+       "rests": 7
+      }
+     }
+    }
+   },
+   "verdict": "expected chaos (marginal)"
+  },
+  {
+   "id": "tray_05",
+   "family": "tray",
+   "bodies": 4,
+   "agree": false,
+   "engine": {
+    "item0": "slid",
+    "item1": "rests",
+    "item2": "fell",
+    "item3": "slid"
+   },
+   "mujoco": {
+    "item0": "slid",
+    "item1": "rests",
+    "item2": "slid",
+    "item3": "slid"
+   },
+   "marginal": true,
+   "marginal_bodies": {
+    "item2": {
+     "engine": {
+      "fell": 1,
+      "slid": 6
+     },
+     "mujoco": {
+      "slid": 7
+     }
+    }
+   },
+   "variant_scene_agreement": 0.8571428571428571,
+   "engine_wall_ms": 17.554712,
+   "engine_provenance": {
+    "dt": 0.004166666666666667,
+    "seed": 5,
+    "tag": "simulated"
+   },
+   "mujoco_nan": false,
+   "disagreeing_bodies": {
+    "item2": {
+     "engine": "fell",
+     "mujoco": "slid",
+     "engine_numbers": {
+      "horiz_disp_m": 1.0257456748098719,
+      "drop_m": 1.1707492602755114,
+      "up_axis_tilt_deg": 88.51552717362307,
+      "lowest_point_m": -1.6659169085435355e-05,
+      "final_p": [
+       -1.3741,
+       -0.2966,
+       0.0357
+      ]
+     },
+     "mujoco_numbers": {
+      "horiz_disp_m": 0.18824518121307374,
+      "drop_m": 0.6709397720547898,
+      "up_axis_tilt_deg": 123.72118999054959,
+      "lowest_point_m": 0.4997928290516361,
+      "final_p": [
+       -0.4312,
+       -0.2008,
+       0.5355
+      ]
+     },
+     "marginal": true,
+     "variant_classes": {
+      "engine": {
+       "fell": 1,
+       "slid": 6
+      },
+      "mujoco": {
+       "slid": 7
+      }
+     }
+    }
+   },
+   "verdict": "expected chaos (marginal)"
+  }
+ ],
+ "scenes": [
+  {
+   "id": "ramp_00",
+   "family": "ramp",
+   "bodies": 3,
+   "agree": true,
+   "engine": {
+    "item0": "fell",
+    "item1": "rests",
+    "item2": "rests"
+   },
+   "mujoco": {
+    "item0": "fell",
+    "item1": "rests",
+    "item2": "rests"
+   },
+   "marginal": false,
+   "marginal_bodies": {},
+   "variant_scene_agreement": 1.0,
+   "engine_wall_ms": 8.488231,
+   "engine_provenance": {
+    "dt": 0.004166666666666667,
+    "seed": 0,
+    "tag": "simulated"
+   },
+   "mujoco_nan": false
+  },
+  {
+   "id": "ramp_01",
+   "family": "ramp",
+   "bodies": 2,
+   "agree": true,
+   "engine": {
+    "item0": "slid",
+    "item1": "rests"
+   },
+   "mujoco": {
+    "item0": "slid",
+    "item1": "rests"
+   },
+   "marginal": true,
+   "marginal_bodies": {
+    "item0": {
+     "engine": {
+      "slid": 6,
+      "rests": 1
+     },
+     "mujoco": {
+      "slid": 7
+     }
+    }
+   },
+   "variant_scene_agreement": 0.8571428571428571,
+   "engine_wall_ms": 4.824943,
+   "engine_provenance": {
+    "dt": 0.004166666666666667,
+    "seed": 1,
+    "tag": "simulated"
+   },
+   "mujoco_nan": false
+  },
+  {
+   "id": "ramp_02",
+   "family": "ramp",
+   "bodies": 3,
+   "agree": true,
+   "engine": {
+    "item0": "fell",
+    "item1": "rests",
+    "item2": "rests"
+   },
+   "mujoco": {
+    "item0": "fell",
+    "item1": "rests",
+    "item2": "rests"
+   },
+   "marginal": true,
+   "marginal_bodies": {
+    "item1": {
+     "engine": {
+      "rests": 7
+     },
+     "mujoco": {
+      "rests": 6,
+      "toppled": 1
+     }
+    }
+   },
+   "variant_scene_agreement": 0.8571428571428571,
+   "engine_wall_ms": 8.524068,
+   "engine_provenance": {
+    "dt": 0.004166666666666667,
+    "seed": 2,
+    "tag": "simulated"
+   },
+   "mujoco_nan": false
+  },
+  {
+   "id": "ramp_03",
+   "family": "ramp",
+   "bodies": 3,
+   "agree": true,
+   "engine": {
+    "item0": "fell",
+    "item1": "fell",
+    "item2": "toppled"
+   },
+   "mujoco": {
+    "item0": "fell",
+    "item1": "fell",
+    "item2": "toppled"
+   },
+   "marginal": false,
+   "marginal_bodies": {},
+   "variant_scene_agreement": 1.0,
+   "engine_wall_ms": 18.811931,
+   "engine_provenance": {
+    "dt": 0.004166666666666667,
+    "seed": 3,
+    "tag": "simulated"
+   },
+   "mujoco_nan": false
+  },
+  {
+   "id": "ramp_04",
+   "family": "ramp",
+   "bodies": 2,
+   "agree": true,
+   "engine": {
+    "item0": "fell",
+    "item1": "toppled"
+   },
+   "mujoco": {
+    "item0": "fell",
+    "item1": "toppled"
+   },
+   "marginal": false,
+   "marginal_bodies": {},
+   "variant_scene_agreement": 1.0,
+   "engine_wall_ms": 12.956077,
+   "engine_provenance": {
+    "dt": 0.004166666666666667,
+    "seed": 4,
+    "tag": "simulated"
+   },
+   "mujoco_nan": false
+  },
+  {
+   "id": "ramp_05",
+   "family": "ramp",
+   "bodies": 2,
+   "agree": true,
+   "engine": {
+    "item0": "slid",
+    "item1": "slid"
+   },
+   "mujoco": {
+    "item0": "slid",
+    "item1": "slid"
+   },
+   "marginal": false,
+   "marginal_bodies": {},
+   "variant_scene_agreement": 1.0,
+   "engine_wall_ms": 7.299134,
+   "engine_provenance": {
+    "dt": 0.004166666666666667,
+    "seed": 5,
+    "tag": "simulated"
+   },
+   "mujoco_nan": false
+  },
+  {
+   "id": "ramp_06",
+   "family": "ramp",
+   "bodies": 1,
+   "agree": true,
+   "engine": {
+    "item0": "rests"
+   },
+   "mujoco": {
+    "item0": "rests"
+   },
+   "marginal": false,
+   "marginal_bodies": {},
+   "variant_scene_agreement": 1.0,
+   "engine_wall_ms": 1.295329,
+   "engine_provenance": {
+    "dt": 0.004166666666666667,
+    "seed": 6,
+    "tag": "simulated"
+   },
+   "mujoco_nan": false
+  },
+  {
+   "id": "ramp_07",
+   "family": "ramp",
+   "bodies": 2,
+   "agree": true,
+   "engine": {
+    "item0": "fell",
+    "item1": "fell"
+   },
+   "mujoco": {
+    "item0": "fell",
+    "item1": "fell"
+   },
+   "marginal": false,
+   "marginal_bodies": {},
+   "variant_scene_agreement": 1.0,
+   "engine_wall_ms": 9.375398,
+   "engine_provenance": {
+    "dt": 0.004166666666666667,
+    "seed": 7,
+    "tag": "simulated"
+   },
+   "mujoco_nan": false
+  },
+  {
+   "id": "ramp_08",
+   "family": "ramp",
+   "bodies": 3,
+   "agree": true,
+   "engine": {
+    "item0": "toppled",
+    "item1": "toppled",
+    "item2": "slid"
+   },
+   "mujoco": {
+    "item0": "toppled",
+    "item1": "toppled",
+    "item2": "slid"
+   },
+   "marginal": true,
+   "marginal_bodies": {
+    "item2": {
+     "engine": {
+      "slid": 7
+     },
+     "mujoco": {
+      "slid": 6,
+      "toppled": 1
+     }
+    }
+   },
+   "variant_scene_agreement": 0.8571428571428571,
+   "engine_wall_ms": 6.226235,
+   "engine_provenance": {
+    "dt": 0.004166666666666667,
+    "seed": 8,
+    "tag": "simulated"
+   },
+   "mujoco_nan": false
+  },
+  {
+   "id": "ramp_09",
+   "family": "ramp",
+   "bodies": 1,
+   "agree": true,
+   "engine": {
+    "item0": "fell"
+   },
+   "mujoco": {
+    "item0": "fell"
+   },
+   "marginal": false,
+   "marginal_bodies": {},
+   "variant_scene_agreement": 1.0,
+   "engine_wall_ms": 7.880115999999999,
+   "engine_provenance": {
+    "dt": 0.004166666666666667,
+    "seed": 9,
+    "tag": "simulated"
+   },
+   "mujoco_nan": false
+  },
+  {
+   "id": "ramp_10",
+   "family": "ramp",
+   "bodies": 2,
+   "agree": true,
+   "engine": {
+    "item0": "rests",
+    "item1": "rests"
+   },
+   "mujoco": {
+    "item0": "rests",
+    "item1": "rests"
+   },
+   "marginal": false,
+   "marginal_bodies": {},
+   "variant_scene_agreement": 1.0,
+   "engine_wall_ms": 3.238178,
+   "engine_provenance": {
+    "dt": 0.004166666666666667,
+    "seed": 10,
+    "tag": "simulated"
+   },
+   "mujoco_nan": false
+  },
+  {
+   "id": "ramp_11",
+   "family": "ramp",
+   "bodies": 1,
+   "agree": true,
+   "engine": {
+    "item0": "rests"
+   },
+   "mujoco": {
+    "item0": "rests"
+   },
+   "marginal": true,
+   "marginal_bodies": {
+    "item0": {
+     "engine": {
+      "rests": 7
+     },
+     "mujoco": {
+      "rests": 6,
+      "toppled": 1
+     }
+    }
+   },
+   "variant_scene_agreement": 0.8571428571428571,
+   "engine_wall_ms": 1.2288489999999999,
+   "engine_provenance": {
+    "dt": 0.004166666666666667,
+    "seed": 11,
+    "tag": "simulated"
+   },
+   "mujoco_nan": false
+  },
+  {
+   "id": "shelf_00",
+   "family": "shelf",
+   "bodies": 6,
+   "agree": true,
+   "engine": {
+    "item0": "fell",
+    "item1": "rests",
+    "item2": "rests",
+    "item3": "fell",
+    "item4": "fell",
+    "item5": "fell"
+   },
+   "mujoco": {
+    "item0": "fell",
+    "item1": "rests",
+    "item2": "rests",
+    "item3": "fell",
+    "item4": "fell",
+    "item5": "fell"
+   },
+   "marginal": false,
+   "marginal_bodies": {},
+   "variant_scene_agreement": 1.0,
+   "engine_wall_ms": 16.717538,
+   "engine_provenance": {
+    "dt": 0.004166666666666667,
+    "seed": 0,
+    "tag": "simulated"
+   },
+   "mujoco_nan": false
+  },
+  {
+   "id": "shelf_01",
+   "family": "shelf",
+   "bodies": 5,
+   "agree": true,
+   "engine": {
+    "item0": "rests",
+    "item1": "fell",
+    "item2": "fell",
+    "item3": "fell",
+    "item4": "rests"
+   },
+   "mujoco": {
+    "item0": "rests",
+    "item1": "fell",
+    "item2": "fell",
+    "item3": "fell",
+    "item4": "rests"
+   },
+   "marginal": false,
+   "marginal_bodies": {},
+   "variant_scene_agreement": 1.0,
+   "engine_wall_ms": 15.669339,
+   "engine_provenance": {
+    "dt": 0.004166666666666667,
+    "seed": 1,
+    "tag": "simulated"
+   },
+   "mujoco_nan": false
+  },
+  {
+   "id": "shelf_02",
+   "family": "shelf",
+   "bodies": 5,
+   "agree": true,
+   "engine": {
+    "item0": "rests",
+    "item1": "rests",
+    "item2": "rests",
+    "item3": "rests",
+    "item4": "fell"
+   },
+   "mujoco": {
+    "item0": "rests",
+    "item1": "rests",
+    "item2": "rests",
+    "item3": "rests",
+    "item4": "fell"
+   },
+   "marginal": false,
+   "marginal_bodies": {},
+   "variant_scene_agreement": 1.0,
+   "engine_wall_ms": 3.950152,
+   "engine_provenance": {
+    "dt": 0.004166666666666667,
+    "seed": 2,
+    "tag": "simulated"
+   },
+   "mujoco_nan": false
+  },
+  {
+   "id": "shelf_03",
+   "family": "shelf",
+   "bodies": 7,
+   "agree": true,
+   "engine": {
+    "item0": "rests",
+    "item1": "rests",
+    "item2": "rests",
+    "item3": "rests",
+    "item4": "rests",
+    "item5": "rests",
+    "item6": "rests"
+   },
+   "mujoco": {
+    "item0": "rests",
+    "item1": "rests",
+    "item2": "rests",
+    "item3": "rests",
+    "item4": "rests",
+    "item5": "rests",
+    "item6": "rests"
+   },
+   "marginal": false,
+   "marginal_bodies": {},
+   "variant_scene_agreement": 1.0,
+   "engine_wall_ms": 4.661758,
+   "engine_provenance": {
+    "dt": 0.004166666666666667,
+    "seed": 3,
+    "tag": "simulated"
+   },
+   "mujoco_nan": false
+  },
+  {
+   "id": "shelf_04",
+   "family": "shelf",
+   "bodies": 4,
+   "agree": true,
+   "engine": {
+    "item0": "rests",
+    "item1": "rests",
+    "item2": "fell",
+    "item3": "rests"
+   },
+   "mujoco": {
+    "item0": "rests",
+    "item1": "rests",
+    "item2": "fell",
+    "item3": "rests"
+   },
+   "marginal": false,
+   "marginal_bodies": {},
+   "variant_scene_agreement": 1.0,
+   "engine_wall_ms": 9.325598,
+   "engine_provenance": {
+    "dt": 0.004166666666666667,
+    "seed": 4,
+    "tag": "simulated"
+   },
+   "mujoco_nan": false
+  },
+  {
+   "id": "shelf_05",
+   "family": "shelf",
+   "bodies": 7,
+   "agree": true,
+   "engine": {
+    "item0": "rests",
+    "item1": "rests",
+    "item2": "rests",
+    "item3": "rests",
+    "item4": "rests",
+    "item5": "rests",
+    "item6": "rests"
+   },
+   "mujoco": {
+    "item0": "rests",
+    "item1": "rests",
+    "item2": "rests",
+    "item3": "rests",
+    "item4": "rests",
+    "item5": "rests",
+    "item6": "rests"
+   },
+   "marginal": false,
+   "marginal_bodies": {},
+   "variant_scene_agreement": 1.0,
+   "engine_wall_ms": 4.817768,
+   "engine_provenance": {
+    "dt": 0.004166666666666667,
+    "seed": 5,
+    "tag": "simulated"
+   },
+   "mujoco_nan": false
+  },
+  {
+   "id": "shelf_06",
+   "family": "shelf",
+   "bodies": 8,
+   "agree": true,
+   "engine": {
+    "item0": "fell",
+    "item1": "fell",
+    "item2": "rests",
+    "item3": "fell",
+    "item4": "rests",
+    "item5": "rests",
+    "item6": "fell",
+    "item7": "fell"
+   },
+   "mujoco": {
+    "item0": "fell",
+    "item1": "fell",
+    "item2": "rests",
+    "item3": "fell",
+    "item4": "rests",
+    "item5": "rests",
+    "item6": "fell",
+    "item7": "fell"
+   },
+   "marginal": false,
+   "marginal_bodies": {},
+   "variant_scene_agreement": 1.0,
+   "engine_wall_ms": 21.854197,
+   "engine_provenance": {
+    "dt": 0.004166666666666667,
+    "seed": 6,
+    "tag": "simulated"
+   },
+   "mujoco_nan": false
+  },
+  {
+   "id": "shelf_07",
+   "family": "shelf",
+   "bodies": 8,
+   "agree": true,
+   "engine": {
+    "item0": "fell",
+    "item1": "fell",
+    "item2": "rests",
+    "item3": "fell",
+    "item4": "rests",
+    "item5": "fell",
+    "item6": "rests",
+    "item7": "rests"
+   },
+   "mujoco": {
+    "item0": "fell",
+    "item1": "fell",
+    "item2": "rests",
+    "item3": "fell",
+    "item4": "rests",
+    "item5": "fell",
+    "item6": "rests",
+    "item7": "rests"
+   },
+   "marginal": false,
+   "marginal_bodies": {},
+   "variant_scene_agreement": 1.0,
+   "engine_wall_ms": 18.088843999999998,
+   "engine_provenance": {
+    "dt": 0.004166666666666667,
+    "seed": 7,
+    "tag": "simulated"
+   },
+   "mujoco_nan": false
+  },
+  {
+   "id": "shelf_08",
+   "family": "shelf",
+   "bodies": 7,
+   "agree": true,
+   "engine": {
+    "item0": "rests",
+    "item1": "rests",
+    "item2": "rests",
+    "item3": "rests",
+    "item4": "rests",
+    "item5": "rests",
+    "item6": "rests"
+   },
+   "mujoco": {
+    "item0": "rests",
+    "item1": "rests",
+    "item2": "rests",
+    "item3": "rests",
+    "item4": "rests",
+    "item5": "rests",
+    "item6": "rests"
+   },
+   "marginal": false,
+   "marginal_bodies": {},
+   "variant_scene_agreement": 1.0,
+   "engine_wall_ms": 4.990931,
+   "engine_provenance": {
+    "dt": 0.004166666666666667,
+    "seed": 8,
+    "tag": "simulated"
+   },
+   "mujoco_nan": false
+  },
+  {
+   "id": "shelf_09",
+   "family": "shelf",
+   "bodies": 8,
+   "agree": true,
+   "engine": {
+    "item0": "rests",
+    "item1": "rests",
+    "item2": "rests",
+    "item3": "rests",
+    "item4": "rests",
+    "item5": "rests",
+    "item6": "rests",
+    "item7": "rests"
+   },
+   "mujoco": {
+    "item0": "rests",
+    "item1": "rests",
+    "item2": "rests",
+    "item3": "rests",
+    "item4": "rests",
+    "item5": "rests",
+    "item6": "rests",
+    "item7": "rests"
+   },
+   "marginal": false,
+   "marginal_bodies": {},
+   "variant_scene_agreement": 1.0,
+   "engine_wall_ms": 5.245724,
+   "engine_provenance": {
+    "dt": 0.004166666666666667,
+    "seed": 9,
+    "tag": "simulated"
+   },
+   "mujoco_nan": false
+  },
+  {
+   "id": "shelf_10",
+   "family": "shelf",
+   "bodies": 6,
+   "agree": true,
+   "engine": {
+    "item0": "rests",
+    "item1": "rests",
+    "item2": "rests",
+    "item3": "rests",
+    "item4": "rests",
+    "item5": "rests"
+   },
+   "mujoco": {
+    "item0": "rests",
+    "item1": "rests",
+    "item2": "rests",
+    "item3": "rests",
+    "item4": "rests",
+    "item5": "rests"
+   },
+   "marginal": false,
+   "marginal_bodies": {},
+   "variant_scene_agreement": 1.0,
+   "engine_wall_ms": 4.737606,
+   "engine_provenance": {
+    "dt": 0.004166666666666667,
+    "seed": 10,
+    "tag": "simulated"
+   },
+   "mujoco_nan": false
+  },
+  {
+   "id": "shelf_11",
+   "family": "shelf",
+   "bodies": 8,
+   "agree": true,
+   "engine": {
+    "item0": "rests",
+    "item1": "rests",
+    "item2": "fell",
+    "item3": "rests",
+    "item4": "rests",
+    "item5": "fell",
+    "item6": "fell",
+    "item7": "rests"
+   },
+   "mujoco": {
+    "item0": "rests",
+    "item1": "rests",
+    "item2": "fell",
+    "item3": "rests",
+    "item4": "rests",
+    "item5": "fell",
+    "item6": "fell",
+    "item7": "rests"
+   },
+   "marginal": false,
+   "marginal_bodies": {},
+   "variant_scene_agreement": 1.0,
+   "engine_wall_ms": 16.726959,
+   "engine_provenance": {
+    "dt": 0.004166666666666667,
+    "seed": 11,
+    "tag": "simulated"
+   },
+   "mujoco_nan": false
+  },
+  {
+   "id": "stack_00",
+   "family": "stack",
+   "bodies": 3,
+   "agree": true,
+   "engine": {
+    "box0": "rests",
+    "box1": "rests",
+    "box2": "rests"
+   },
+   "mujoco": {
+    "box0": "rests",
+    "box1": "rests",
+    "box2": "rests"
+   },
+   "marginal": false,
+   "marginal_bodies": {},
+   "variant_scene_agreement": 1.0,
+   "engine_wall_ms": 2.407899,
+   "engine_provenance": {
+    "dt": 0.004166666666666667,
+    "seed": 0,
+    "tag": "simulated"
+   },
+   "mujoco_nan": false
+  },
+  {
+   "id": "stack_01",
+   "family": "stack",
+   "bodies": 5,
+   "agree": true,
+   "engine": {
+    "box0": "rests",
+    "box1": "fell",
+    "box2": "fell",
+    "box3": "fell",
+    "box4": "fell"
+   },
+   "mujoco": {
+    "box0": "rests",
+    "box1": "fell",
+    "box2": "fell",
+    "box3": "fell",
+    "box4": "fell"
+   },
+   "marginal": false,
+   "marginal_bodies": {},
+   "variant_scene_agreement": 1.0,
+   "engine_wall_ms": 6.055531,
+   "engine_provenance": {
+    "dt": 0.004166666666666667,
+    "seed": 1,
+    "tag": "simulated"
+   },
+   "mujoco_nan": false
+  },
+  {
+   "id": "stack_02",
+   "family": "stack",
+   "bodies": 5,
+   "agree": true,
+   "engine": {
+    "box0": "rests",
+    "box1": "fell",
+    "box2": "fell",
+    "box3": "fell",
+    "box4": "fell"
+   },
+   "mujoco": {
+    "box0": "rests",
+    "box1": "fell",
+    "box2": "fell",
+    "box3": "fell",
+    "box4": "fell"
+   },
+   "marginal": false,
+   "marginal_bodies": {},
+   "variant_scene_agreement": 1.0,
+   "engine_wall_ms": 7.495423000000001,
+   "engine_provenance": {
+    "dt": 0.004166666666666667,
+    "seed": 2,
+    "tag": "simulated"
+   },
+   "mujoco_nan": false
+  },
+  {
+   "id": "stack_03",
+   "family": "stack",
+   "bodies": 6,
+   "agree": true,
+   "engine": {
+    "box0": "rests",
+    "box1": "fell",
+    "box2": "fell",
+    "box3": "fell",
+    "box4": "fell",
+    "box5": "fell"
+   },
+   "mujoco": {
+    "box0": "rests",
+    "box1": "fell",
+    "box2": "fell",
+    "box3": "fell",
+    "box4": "fell",
+    "box5": "fell"
+   },
+   "marginal": false,
+   "marginal_bodies": {},
+   "variant_scene_agreement": 1.0,
+   "engine_wall_ms": 10.021367,
+   "engine_provenance": {
+    "dt": 0.004166666666666667,
+    "seed": 3,
+    "tag": "simulated"
+   },
+   "mujoco_nan": false
+  },
+  {
+   "id": "stack_04",
+   "family": "stack",
+   "bodies": 3,
+   "agree": true,
+   "engine": {
+    "box0": "rests",
+    "box1": "rests",
+    "box2": "rests"
+   },
+   "mujoco": {
+    "box0": "rests",
+    "box1": "rests",
+    "box2": "rests"
+   },
+   "marginal": false,
+   "marginal_bodies": {},
+   "variant_scene_agreement": 1.0,
+   "engine_wall_ms": 2.285409,
+   "engine_provenance": {
+    "dt": 0.004166666666666667,
+    "seed": 4,
+    "tag": "simulated"
+   },
+   "mujoco_nan": false
+  },
+  {
+   "id": "stack_05",
+   "family": "stack",
+   "bodies": 6,
+   "agree": true,
+   "engine": {
+    "box0": "rests",
+    "box1": "rests",
+    "box2": "rests",
+    "box3": "rests",
+    "box4": "rests",
+    "box5": "rests"
+   },
+   "mujoco": {
+    "box0": "rests",
+    "box1": "rests",
+    "box2": "rests",
+    "box3": "rests",
+    "box4": "rests",
+    "box5": "rests"
+   },
+   "marginal": false,
+   "marginal_bodies": {},
+   "variant_scene_agreement": 1.0,
+   "engine_wall_ms": 3.0142979999999997,
+   "engine_provenance": {
+    "dt": 0.004166666666666667,
+    "seed": 5,
+    "tag": "simulated"
+   },
+   "mujoco_nan": false
+  },
+  {
+   "id": "stack_06",
+   "family": "stack",
+   "bodies": 5,
+   "agree": true,
+   "engine": {
+    "box0": "rests",
+    "box1": "rests",
+    "box2": "rests",
+    "box3": "rests",
+    "box4": "rests"
+   },
+   "mujoco": {
+    "box0": "rests",
+    "box1": "rests",
+    "box2": "rests",
+    "box3": "rests",
+    "box4": "rests"
+   },
+   "marginal": false,
+   "marginal_bodies": {},
+   "variant_scene_agreement": 1.0,
+   "engine_wall_ms": 2.541919,
+   "engine_provenance": {
+    "dt": 0.004166666666666667,
+    "seed": 6,
+    "tag": "simulated"
+   },
+   "mujoco_nan": false
+  },
+  {
+   "id": "stack_07",
+   "family": "stack",
+   "bodies": 6,
+   "agree": true,
+   "engine": {
+    "box0": "rests",
+    "box1": "rests",
+    "box2": "rests",
+    "box3": "rests",
+    "box4": "fell",
+    "box5": "fell"
+   },
+   "mujoco": {
+    "box0": "rests",
+    "box1": "rests",
+    "box2": "rests",
+    "box3": "rests",
+    "box4": "fell",
+    "box5": "fell"
+   },
+   "marginal": true,
+   "marginal_bodies": {
+    "box1": {
+     "engine": {
+      "rests": 6,
+      "fell": 1
+     },
+     "mujoco": {
+      "rests": 5,
+      "fell": 2
+     }
+    },
+    "box2": {
+     "engine": {
+      "rests": 6,
+      "fell": 1
+     },
+     "mujoco": {
+      "rests": 5,
+      "fell": 2
+     }
+    },
+    "box3": {
+     "engine": {
+      "rests": 6,
+      "fell": 1
+     },
+     "mujoco": {
+      "rests": 5,
+      "fell": 2
+     }
+    }
+   },
+   "variant_scene_agreement": 0.8571428571428571,
+   "engine_wall_ms": 7.4806539999999995,
+   "engine_provenance": {
+    "dt": 0.004166666666666667,
+    "seed": 7,
+    "tag": "simulated"
+   },
+   "mujoco_nan": false
+  },
+  {
+   "id": "stack_08",
+   "family": "stack",
+   "bodies": 6,
+   "agree": true,
+   "engine": {
+    "box0": "rests",
+    "box1": "fell",
+    "box2": "fell",
+    "box3": "fell",
+    "box4": "fell",
+    "box5": "fell"
+   },
+   "mujoco": {
+    "box0": "rests",
+    "box1": "fell",
+    "box2": "fell",
+    "box3": "fell",
+    "box4": "fell",
+    "box5": "fell"
+   },
+   "marginal": false,
+   "marginal_bodies": {},
+   "variant_scene_agreement": 1.0,
+   "engine_wall_ms": 7.3692660000000005,
+   "engine_provenance": {
+    "dt": 0.004166666666666667,
+    "seed": 8,
+    "tag": "simulated"
+   },
+   "mujoco_nan": false
+  },
+  {
+   "id": "stack_09",
+   "family": "stack",
+   "bodies": 4,
+   "agree": true,
+   "engine": {
+    "box0": "rests",
+    "box1": "fell",
+    "box2": "fell",
+    "box3": "fell"
+   },
+   "mujoco": {
+    "box0": "rests",
+    "box1": "fell",
+    "box2": "fell",
+    "box3": "fell"
+   },
+   "marginal": false,
+   "marginal_bodies": {},
+   "variant_scene_agreement": 1.0,
+   "engine_wall_ms": 7.269674999999999,
+   "engine_provenance": {
+    "dt": 0.004166666666666667,
+    "seed": 9,
+    "tag": "simulated"
+   },
+   "mujoco_nan": false
+  },
+  {
+   "id": "stack_10",
+   "family": "stack",
+   "bodies": 4,
+   "agree": false,
+   "engine": {
+    "box0": "rests",
+    "box1": "rests",
+    "box2": "rests",
+    "box3": "rests"
+   },
+   "mujoco": {
+    "box0": "rests",
+    "box1": "fell",
+    "box2": "fell",
+    "box3": "fell"
+   },
+   "marginal": true,
+   "marginal_bodies": {
+    "box1": {
+     "engine": {
+      "rests": 2,
+      "fell": 5
+     },
+     "mujoco": {
+      "fell": 7
+     }
+    },
+    "box2": {
+     "engine": {
+      "rests": 2,
+      "fell": 5
+     },
+     "mujoco": {
+      "fell": 7
+     }
+    },
+    "box3": {
+     "engine": {
+      "rests": 2,
+      "fell": 5
+     },
+     "mujoco": {
+      "fell": 7
+     }
+    }
+   },
+   "variant_scene_agreement": 0.7142857142857143,
+   "engine_wall_ms": 2.321927,
+   "engine_provenance": {
+    "dt": 0.004166666666666667,
+    "seed": 10,
+    "tag": "simulated"
+   },
+   "mujoco_nan": false,
+   "disagreeing_bodies": {
+    "box1": {
+     "engine": "rests",
+     "mujoco": "fell",
+     "engine_numbers": {
+      "horiz_disp_m": 0.00043885247859699216,
+      "drop_m": 0.0003385188945854156,
+      "up_axis_tilt_deg": 0.28478430190904236,
+      "lowest_point_m": 0.1815396937106611,
+      "final_p": [
+       -0.1378,
+       -0.025,
+       0.2512
+      ]
+     },
+     "mujoco_numbers": {
+      "horiz_disp_m": 0.28945026922922273,
+      "drop_m": 0.04435657300423024,
+      "up_axis_tilt_deg": 116.1947184512198,
+      "lowest_point_m": -0.0001976348756189683,
+      "final_p": [
+       -0.421,
+       -0.0826,
+       0.2072
+      ]
+     },
+     "marginal": true,
+     "variant_classes": {
+      "engine": {
+       "rests": 2,
+       "fell": 5
+      },
+      "mujoco": {
+       "fell": 7
+      }
+     }
+    },
+    "box2": {
+     "engine": "rests",
+     "mujoco": "fell",
+     "engine_numbers": {
+      "horiz_disp_m": 0.001448966263868188,
+      "drop_m": 0.0011004610614569477,
+      "up_axis_tilt_deg": 0.35092152273548205,
+      "lowest_point_m": 0.31826504451426074,
+      "final_p": [
+       -0.2372,
+       -0.0294,
+       0.4304
+      ]
+     },
+     "mujoco_numbers": {
+      "horiz_disp_m": 0.35539205474179164,
+      "drop_m": 0.32736464691498707,
+      "up_axis_tilt_deg": 90.00883501697317,
+      "lowest_point_m": -0.00014482326759888975,
+      "final_p": [
+       -0.584,
+       0.0416,
+       0.1042
+      ]
+     },
+     "marginal": true,
+     "variant_classes": {
+      "engine": {
+       "rests": 2,
+       "fell": 5
+      },
+      "mujoco": {
+       "fell": 7
+      }
+     }
+    },
+    "box3": {
+     "engine": "rests",
+     "mujoco": "fell",
+     "engine_numbers": {
+      "horiz_disp_m": 0.0025523652093601785,
+      "drop_m": 0.0014690713578988657,
+      "up_axis_tilt_deg": 0.37232324544931733,
+      "lowest_point_m": 0.5401583523397655,
+      "final_p": [
+       -0.2718,
+       -0.0246,
+       0.6005
+      ]
+     },
+     "mujoco_numbers": {
+      "horiz_disp_m": 0.7334096166594368,
+      "drop_m": 0.5431046088095974,
+      "up_axis_tilt_deg": 180.0,
+      "lowest_point_m": -0.00010771964734786893,
+      "final_p": [
+       -0.9833,
+       0.1427,
+       0.0588
+      ]
+     },
+     "marginal": true,
+     "variant_classes": {
+      "engine": {
+       "rests": 2,
+       "fell": 5
+      },
+      "mujoco": {
+       "fell": 7
+      }
+     }
+    }
+   },
+   "verdict": "expected chaos (marginal)"
+  },
+  {
+   "id": "stack_11",
+   "family": "stack",
+   "bodies": 5,
+   "agree": false,
+   "engine": {
+    "box0": "rests",
+    "box1": "rests",
+    "box2": "fell",
+    "box3": "fell",
+    "box4": "fell"
+   },
+   "mujoco": {
+    "box0": "rests",
+    "box1": "fell",
+    "box2": "fell",
+    "box3": "fell",
+    "box4": "fell"
+   },
+   "marginal": true,
+   "marginal_bodies": {
+    "box1": {
+     "engine": {
+      "rests": 7
+     },
+     "mujoco": {
+      "fell": 5,
+      "rests": 2
+     }
+    }
+   },
+   "variant_scene_agreement": 0.2857142857142857,
+   "engine_wall_ms": 7.911632,
+   "engine_provenance": {
+    "dt": 0.004166666666666667,
+    "seed": 11,
+    "tag": "simulated"
+   },
+   "mujoco_nan": false,
+   "disagreeing_bodies": {
+    "box1": {
+     "engine": "rests",
+     "mujoco": "fell",
+     "engine_numbers": {
+      "horiz_disp_m": 0.01164582972192956,
+      "drop_m": 0.000994888791197468,
+      "up_axis_tilt_deg": 0.2462126291572521,
+      "lowest_point_m": 0.08184937517768982,
+      "final_p": [
+       0.0659,
+       -0.0722,
+       0.1901
+      ]
+     },
+     "mujoco_numbers": {
+      "horiz_disp_m": 0.26370459642929733,
+      "drop_m": 0.007044399872528001,
+      "up_axis_tilt_deg": 89.99999999972516,
+      "lowest_point_m": -0.00010771964786279731,
+      "final_p": [
+       0.3162,
+       -0.1026,
+       0.1841
+      ]
+     },
+     "marginal": true,
+     "variant_classes": {
+      "engine": {
+       "rests": 7
+      },
+      "mujoco": {
+       "fell": 5,
+       "rests": 2
+      }
+     }
+    }
+   },
+   "verdict": "expected chaos (marginal)"
+  },
+  {
+   "id": "topple_00",
+   "family": "topple",
+   "bodies": 2,
+   "agree": false,
+   "engine": {
+    "block0": "toppled",
+    "block1": "rests"
+   },
+   "mujoco": {
+    "block0": "toppled",
+    "block1": "toppled"
+   },
+   "marginal": true,
+   "marginal_bodies": {
+    "block1": {
+     "engine": {
+      "rests": 6,
+      "toppled": 1
+     },
+     "mujoco": {
+      "toppled": 6,
+      "rests": 1
+     }
+    }
+   },
+   "variant_scene_agreement": 0.2857142857142857,
+   "engine_wall_ms": 1.973393,
+   "engine_provenance": {
+    "dt": 0.004166666666666667,
+    "seed": 0,
+    "tag": "simulated"
+   },
+   "mujoco_nan": false,
+   "disagreeing_bodies": {
+    "block1": {
+     "engine": "rests",
+     "mujoco": "toppled",
+     "engine_numbers": {
+      "horiz_disp_m": 0.0039682027140189495,
+      "drop_m": 5.69918296690064e-05,
+      "up_axis_tilt_deg": 15.669204168417988,
+      "lowest_point_m": -1.280963118746592e-05,
+      "final_p": [
+       0.6013,
+       0.0043,
+       0.2225
+      ]
+     },
+     "mujoco_numbers": {
+      "horiz_disp_m": 0.22978884929051882,
+      "drop_m": 0.1668758302596935,
+      "up_axis_tilt_deg": 90.00000000000016,
+      "lowest_point_m": -0.00010771964734886813,
+      "final_p": [
+       0.6651,
+       0.2209,
+       0.0557
+      ]
+     },
+     "marginal": true,
+     "variant_classes": {
+      "engine": {
+       "rests": 6,
+       "toppled": 1
+      },
+      "mujoco": {
+       "toppled": 6,
+       "rests": 1
+      }
+     }
+    }
+   },
+   "verdict": "expected chaos (marginal)"
+  },
+  {
+   "id": "topple_01",
+   "family": "topple",
+   "bodies": 2,
+   "agree": true,
+   "engine": {
+    "block0": "rests",
+    "block1": "toppled"
+   },
+   "mujoco": {
+    "block0": "rests",
+    "block1": "toppled"
+   },
+   "marginal": true,
+   "marginal_bodies": {
+    "block1": {
+     "engine": {
+      "toppled": 6,
+      "rests": 1
+     },
+     "mujoco": {
+      "toppled": 7
+     }
+    }
+   },
+   "variant_scene_agreement": 0.8571428571428571,
+   "engine_wall_ms": 4.088895,
+   "engine_provenance": {
+    "dt": 0.004166666666666667,
+    "seed": 1,
+    "tag": "simulated"
+   },
+   "mujoco_nan": false
+  },
+  {
+   "id": "topple_02",
+   "family": "topple",
+   "bodies": 2,
+   "agree": true,
+   "engine": {
+    "block0": "rests",
+    "block1": "rests"
+   },
+   "mujoco": {
+    "block0": "rests",
+    "block1": "rests"
+   },
+   "marginal": false,
+   "marginal_bodies": {},
+   "variant_scene_agreement": 1.0,
+   "engine_wall_ms": 3.450487,
+   "engine_provenance": {
+    "dt": 0.004166666666666667,
+    "seed": 2,
+    "tag": "simulated"
+   },
+   "mujoco_nan": false
+  },
+  {
+   "id": "topple_03",
+   "family": "topple",
+   "bodies": 2,
+   "agree": true,
+   "engine": {
+    "block0": "toppled",
+    "block1": "rests"
+   },
+   "mujoco": {
+    "block0": "toppled",
+    "block1": "rests"
+   },
+   "marginal": false,
+   "marginal_bodies": {},
+   "variant_scene_agreement": 1.0,
+   "engine_wall_ms": 4.319380000000001,
+   "engine_provenance": {
+    "dt": 0.004166666666666667,
+    "seed": 3,
+    "tag": "simulated"
+   },
+   "mujoco_nan": false
+  },
+  {
+   "id": "topple_04",
+   "family": "topple",
+   "bodies": 2,
+   "agree": true,
+   "engine": {
+    "block0": "rests",
+    "block1": "toppled"
+   },
+   "mujoco": {
+    "block0": "rests",
+    "block1": "toppled"
+   },
+   "marginal": false,
+   "marginal_bodies": {},
+   "variant_scene_agreement": 1.0,
+   "engine_wall_ms": 2.707331,
+   "engine_provenance": {
+    "dt": 0.004166666666666667,
+    "seed": 4,
+    "tag": "simulated"
+   },
+   "mujoco_nan": false
+  },
+  {
+   "id": "topple_05",
+   "family": "topple",
+   "bodies": 2,
+   "agree": true,
+   "engine": {
+    "block0": "toppled",
+    "block1": "rests"
+   },
+   "mujoco": {
+    "block0": "toppled",
+    "block1": "rests"
+   },
+   "marginal": false,
+   "marginal_bodies": {},
+   "variant_scene_agreement": 1.0,
+   "engine_wall_ms": 5.786894,
+   "engine_provenance": {
+    "dt": 0.004166666666666667,
+    "seed": 5,
+    "tag": "simulated"
+   },
+   "mujoco_nan": false
+  },
+  {
+   "id": "topple_06",
+   "family": "topple",
+   "bodies": 2,
+   "agree": false,
+   "engine": {
+    "block0": "rests",
+    "block1": "rests"
+   },
+   "mujoco": {
+    "block0": "toppled",
+    "block1": "rests"
+   },
+   "marginal": true,
+   "marginal_bodies": {
+    "block0": {
+     "engine": {
+      "rests": 7
+     },
+     "mujoco": {
+      "toppled": 3,
+      "rests": 4
+     }
+    }
+   },
+   "variant_scene_agreement": 0.5714285714285714,
+   "engine_wall_ms": 3.107024,
+   "engine_provenance": {
+    "dt": 0.004166666666666667,
+    "seed": 6,
+    "tag": "simulated"
+   },
+   "mujoco_nan": false,
+   "disagreeing_bodies": {
+    "block0": {
+     "engine": "rests",
+     "mujoco": "toppled",
+     "engine_numbers": {
+      "horiz_disp_m": 0.000800905640663911,
+      "drop_m": 1.4495196247771291e-05,
+      "up_axis_tilt_deg": 18.810478123969364,
+      "lowest_point_m": -1.2784690050809955e-05,
+      "final_p": [
+       -0.5995,
+       -0.0008,
+       0.2401
+      ]
+     },
+     "mujoco_numbers": {
+      "horiz_disp_m": 0.2392518575458414,
+      "drop_m": 0.16368391086212808,
+      "up_axis_tilt_deg": 90.00000000000021,
+      "lowest_point_m": -0.00010771964734915263,
+      "final_p": [
+       -0.4665,
+       -0.1987,
+       0.0765
+      ]
+     },
+     "marginal": true,
+     "variant_classes": {
+      "engine": {
+       "rests": 7
+      },
+      "mujoco": {
+       "toppled": 3,
+       "rests": 4
+      }
+     }
+    }
+   },
+   "verdict": "expected chaos (marginal)"
+  },
+  {
+   "id": "topple_07",
+   "family": "topple",
+   "bodies": 2,
+   "agree": true,
+   "engine": {
+    "block0": "rests",
+    "block1": "toppled"
+   },
+   "mujoco": {
+    "block0": "rests",
+    "block1": "toppled"
+   },
+   "marginal": false,
+   "marginal_bodies": {},
+   "variant_scene_agreement": 1.0,
+   "engine_wall_ms": 2.700601,
+   "engine_provenance": {
+    "dt": 0.004166666666666667,
+    "seed": 7,
+    "tag": "simulated"
+   },
+   "mujoco_nan": false
+  },
+  {
+   "id": "topple_08",
+   "family": "topple",
+   "bodies": 2,
+   "agree": true,
+   "engine": {
+    "block0": "rests",
+    "block1": "toppled"
+   },
+   "mujoco": {
+    "block0": "rests",
+    "block1": "toppled"
+   },
+   "marginal": false,
+   "marginal_bodies": {},
+   "variant_scene_agreement": 1.0,
+   "engine_wall_ms": 5.789446,
+   "engine_provenance": {
+    "dt": 0.004166666666666667,
+    "seed": 8,
+    "tag": "simulated"
+   },
+   "mujoco_nan": false
+  },
+  {
+   "id": "topple_09",
+   "family": "topple",
+   "bodies": 2,
+   "agree": true,
+   "engine": {
+    "block0": "toppled",
+    "block1": "toppled"
+   },
+   "mujoco": {
+    "block0": "toppled",
+    "block1": "toppled"
+   },
+   "marginal": false,
+   "marginal_bodies": {},
+   "variant_scene_agreement": 1.0,
+   "engine_wall_ms": 2.352643,
+   "engine_provenance": {
+    "dt": 0.004166666666666667,
+    "seed": 9,
+    "tag": "simulated"
+   },
+   "mujoco_nan": false
+  },
+  {
+   "id": "topple_10",
+   "family": "topple",
+   "bodies": 2,
+   "agree": true,
+   "engine": {
+    "block0": "toppled",
+    "block1": "rests"
+   },
+   "mujoco": {
+    "block0": "toppled",
+    "block1": "rests"
+   },
+   "marginal": false,
+   "marginal_bodies": {},
+   "variant_scene_agreement": 1.0,
+   "engine_wall_ms": 3.3775649999999997,
+   "engine_provenance": {
+    "dt": 0.004166666666666667,
+    "seed": 10,
+    "tag": "simulated"
+   },
+   "mujoco_nan": false
+  },
+  {
+   "id": "topple_11",
+   "family": "topple",
+   "bodies": 2,
+   "agree": true,
+   "engine": {
+    "block0": "toppled",
+    "block1": "toppled"
+   },
+   "mujoco": {
+    "block0": "toppled",
+    "block1": "toppled"
+   },
+   "marginal": false,
+   "marginal_bodies": {},
+   "variant_scene_agreement": 1.0,
+   "engine_wall_ms": 2.4563469999999996,
+   "engine_provenance": {
+    "dt": 0.004166666666666667,
+    "seed": 11,
+    "tag": "simulated"
+   },
+   "mujoco_nan": false
+  },
+  {
+   "id": "tray_00",
+   "family": "tray",
+   "bodies": 6,
+   "agree": false,
+   "engine": {
+    "item0": "fell",
+    "item1": "rests",
+    "item2": "slid",
+    "item3": "slid",
+    "item4": "slid",
+    "item5": "slid"
+   },
+   "mujoco": {
+    "item0": "slid",
+    "item1": "rests",
+    "item2": "slid",
+    "item3": "rests",
+    "item4": "slid",
+    "item5": "slid"
+   },
+   "marginal": true,
+   "marginal_bodies": {
+    "item0": {
+     "engine": {
+      "fell": 5,
+      "slid": 2
+     },
+     "mujoco": {
+      "slid": 7
+     }
+    },
+    "item3": {
+     "engine": {
+      "slid": 5,
+      "fell": 1,
+      "rests": 1
+     },
+     "mujoco": {
+      "rests": 7
+     }
+    },
+    "item5": {
+     "engine": {
+      "slid": 6,
+      "fell": 1
+     },
+     "mujoco": {
+      "slid": 7
+     }
+    }
+   },
+   "variant_scene_agreement": 0.14285714285714285,
+   "engine_wall_ms": 16.229818,
+   "engine_provenance": {
+    "dt": 0.004166666666666667,
+    "seed": 0,
+    "tag": "simulated"
+   },
+   "mujoco_nan": false,
+   "disagreeing_bodies": {
+    "item0": {
+     "engine": "fell",
+     "mujoco": "slid",
+     "engine_numbers": {
+      "horiz_disp_m": 1.9315969064163792,
+      "drop_m": 0.7570629206749434,
+      "up_axis_tilt_deg": 31.80464813996823,
+      "lowest_point_m": -2.4887805342668767e-05,
+      "final_p": [
+       -1.1102,
+       -2.0388,
+       0.0316
+      ]
+     },
+     "mujoco_numbers": {
+      "horiz_disp_m": 0.0,
+      "drop_m": 0.25740512322981657,
+      "up_axis_tilt_deg": 44.840733612203515,
+      "lowest_point_m": 0.4996329096397842,
+      "final_p": [
+       -0.3192,
+       -0.2766,
+       0.5313
+      ]
+     },
+     "marginal": true,
+     "variant_classes": {
+      "engine": {
+       "fell": 5,
+       "slid": 2
+      },
+      "mujoco": {
+       "slid": 7
+      }
+     }
+    },
+    "item3": {
+     "engine": "slid",
+     "mujoco": "rests",
+     "engine_numbers": {
+      "horiz_disp_m": 0.18940731537612907,
+      "drop_m": 0.9429747020635157,
+      "up_axis_tilt_deg": 89.99999999003242,
+      "lowest_point_m": 0.49997592105840033,
+      "final_p": [
+       0.3571,
+       -0.0319,
+       0.5255
+      ]
+     },
+     "mujoco_numbers": {
+      "horiz_disp_m": 0.6313111133527347,
+      "drop_m": 0.9017634179539401,
+      "up_axis_tilt_deg": 47.884253767364896,
+      "lowest_point_m": 0.5196599809973924,
+      "final_p": [
+       -0.2334,
+       0.181,
+       0.5667
+      ]
+     },
+     "marginal": true,
+     "variant_classes": {
+      "engine": {
+       "slid": 5,
+       "fell": 1,
+       "rests": 1
+      },
+      "mujoco": {
+       "rests": 7
+      }
+     }
+    }
+   },
+   "verdict": "expected chaos (marginal)"
+  },
+  {
+   "id": "tray_01",
+   "family": "tray",
+   "bodies": 3,
+   "agree": true,
+   "engine": {
+    "item0": "slid",
+    "item1": "slid",
+    "item2": "rests"
+   },
+   "mujoco": {
+    "item0": "slid",
+    "item1": "slid",
+    "item2": "rests"
+   },
+   "marginal": false,
+   "marginal_bodies": {},
+   "variant_scene_agreement": 1.0,
+   "engine_wall_ms": 4.327862,
+   "engine_provenance": {
+    "dt": 0.004166666666666667,
+    "seed": 1,
+    "tag": "simulated"
+   },
+   "mujoco_nan": false
+  },
+  {
+   "id": "tray_02",
+   "family": "tray",
+   "bodies": 6,
+   "agree": true,
+   "engine": {
+    "item0": "rests",
+    "item1": "fell",
+    "item2": "slid",
+    "item3": "slid",
+    "item4": "slid",
+    "item5": "slid"
+   },
+   "mujoco": {
+    "item0": "rests",
+    "item1": "fell",
+    "item2": "slid",
+    "item3": "slid",
+    "item4": "slid",
+    "item5": "slid"
+   },
+   "marginal": false,
+   "marginal_bodies": {},
+   "variant_scene_agreement": 1.0,
+   "engine_wall_ms": 27.667571,
+   "engine_provenance": {
+    "dt": 0.004166666666666667,
+    "seed": 2,
+    "tag": "simulated"
+   },
+   "mujoco_nan": false
+  },
+  {
+   "id": "tray_03",
+   "family": "tray",
+   "bodies": 5,
+   "agree": true,
+   "engine": {
+    "item0": "slid",
+    "item1": "slid",
+    "item2": "rests",
+    "item3": "slid",
+    "item4": "slid"
+   },
+   "mujoco": {
+    "item0": "slid",
+    "item1": "slid",
+    "item2": "rests",
+    "item3": "slid",
+    "item4": "slid"
+   },
+   "marginal": false,
+   "marginal_bodies": {},
+   "variant_scene_agreement": 1.0,
+   "engine_wall_ms": 6.537254,
+   "engine_provenance": {
+    "dt": 0.004166666666666667,
+    "seed": 3,
+    "tag": "simulated"
+   },
+   "mujoco_nan": false
+  },
+  {
+   "id": "tray_04",
+   "family": "tray",
+   "bodies": 3,
+   "agree": true,
+   "engine": {
+    "item0": "slid",
+    "item1": "slid",
+    "item2": "slid"
+   },
+   "mujoco": {
+    "item0": "slid",
+    "item1": "slid",
+    "item2": "slid"
+   },
+   "marginal": false,
+   "marginal_bodies": {},
+   "variant_scene_agreement": 1.0,
+   "engine_wall_ms": 4.926682,
+   "engine_provenance": {
+    "dt": 0.004166666666666667,
+    "seed": 4,
+    "tag": "simulated"
+   },
+   "mujoco_nan": false
+  },
+  {
+   "id": "tray_05",
+   "family": "tray",
+   "bodies": 4,
+   "agree": false,
+   "engine": {
+    "item0": "slid",
+    "item1": "rests",
+    "item2": "fell",
+    "item3": "slid"
+   },
+   "mujoco": {
+    "item0": "slid",
+    "item1": "rests",
+    "item2": "slid",
+    "item3": "slid"
+   },
+   "marginal": true,
+   "marginal_bodies": {
+    "item2": {
+     "engine": {
+      "fell": 1,
+      "slid": 6
+     },
+     "mujoco": {
+      "slid": 7
+     }
+    }
+   },
+   "variant_scene_agreement": 0.8571428571428571,
+   "engine_wall_ms": 17.554712,
+   "engine_provenance": {
+    "dt": 0.004166666666666667,
+    "seed": 5,
+    "tag": "simulated"
+   },
+   "mujoco_nan": false,
+   "disagreeing_bodies": {
+    "item2": {
+     "engine": "fell",
+     "mujoco": "slid",
+     "engine_numbers": {
+      "horiz_disp_m": 1.0257456748098719,
+      "drop_m": 1.1707492602755114,
+      "up_axis_tilt_deg": 88.51552717362307,
+      "lowest_point_m": -1.6659169085435355e-05,
+      "final_p": [
+       -1.3741,
+       -0.2966,
+       0.0357
+      ]
+     },
+     "mujoco_numbers": {
+      "horiz_disp_m": 0.18824518121307374,
+      "drop_m": 0.6709397720547898,
+      "up_axis_tilt_deg": 123.72118999054959,
+      "lowest_point_m": 0.4997928290516361,
+      "final_p": [
+       -0.4312,
+       -0.2008,
+       0.5355
+      ]
+     },
+     "marginal": true,
+     "variant_classes": {
+      "engine": {
+       "fell": 1,
+       "slid": 6
+      },
+      "mujoco": {
+       "slid": 7
+      }
+     }
+    }
+   },
+   "verdict": "expected chaos (marginal)"
+  },
+  {
+   "id": "tray_06",
+   "family": "tray",
+   "bodies": 3,
+   "agree": true,
+   "engine": {
+    "item0": "rests",
+    "item1": "rests",
+    "item2": "rests"
+   },
+   "mujoco": {
+    "item0": "rests",
+    "item1": "rests",
+    "item2": "rests"
+   },
+   "marginal": false,
+   "marginal_bodies": {},
+   "variant_scene_agreement": 1.0,
+   "engine_wall_ms": 14.23672,
+   "engine_provenance": {
+    "dt": 0.004166666666666667,
+    "seed": 6,
+    "tag": "simulated"
+   },
+   "mujoco_nan": false
+  },
+  {
+   "id": "tray_07",
+   "family": "tray",
+   "bodies": 3,
+   "agree": true,
+   "engine": {
+    "item0": "slid",
+    "item1": "slid",
+    "item2": "rests"
+   },
+   "mujoco": {
+    "item0": "slid",
+    "item1": "slid",
+    "item2": "rests"
+   },
+   "marginal": false,
+   "marginal_bodies": {},
+   "variant_scene_agreement": 1.0,
+   "engine_wall_ms": 4.819271,
+   "engine_provenance": {
+    "dt": 0.004166666666666667,
+    "seed": 7,
+    "tag": "simulated"
+   },
+   "mujoco_nan": false
+  },
+  {
+   "id": "tray_08",
+   "family": "tray",
+   "bodies": 3,
+   "agree": true,
+   "engine": {
+    "item0": "slid",
+    "item1": "slid",
+    "item2": "rests"
+   },
+   "mujoco": {
+    "item0": "slid",
+    "item1": "slid",
+    "item2": "rests"
+   },
+   "marginal": false,
+   "marginal_bodies": {},
+   "variant_scene_agreement": 1.0,
+   "engine_wall_ms": 4.198922,
+   "engine_provenance": {
+    "dt": 0.004166666666666667,
+    "seed": 8,
+    "tag": "simulated"
+   },
+   "mujoco_nan": false
+  },
+  {
+   "id": "tray_09",
+   "family": "tray",
+   "bodies": 4,
+   "agree": true,
+   "engine": {
+    "item0": "slid",
+    "item1": "slid",
+    "item2": "rests",
+    "item3": "rests"
+   },
+   "mujoco": {
+    "item0": "slid",
+    "item1": "slid",
+    "item2": "rests",
+    "item3": "rests"
+   },
+   "marginal": false,
+   "marginal_bodies": {},
+   "variant_scene_agreement": 1.0,
+   "engine_wall_ms": 8.916036,
+   "engine_provenance": {
+    "dt": 0.004166666666666667,
+    "seed": 9,
+    "tag": "simulated"
+   },
+   "mujoco_nan": false
+  },
+  {
+   "id": "tray_10",
+   "family": "tray",
+   "bodies": 3,
+   "agree": true,
+   "engine": {
+    "item0": "rests",
+    "item1": "rests",
+    "item2": "slid"
+   },
+   "mujoco": {
+    "item0": "rests",
+    "item1": "rests",
+    "item2": "slid"
+   },
+   "marginal": false,
+   "marginal_bodies": {},
+   "variant_scene_agreement": 1.0,
+   "engine_wall_ms": 25.614060000000002,
+   "engine_provenance": {
+    "dt": 0.004166666666666667,
+    "seed": 10,
+    "tag": "simulated"
+   },
+   "mujoco_nan": false
+  },
+  {
+   "id": "tray_11",
+   "family": "tray",
+   "bodies": 4,
+   "agree": true,
+   "engine": {
+    "item0": "rests",
+    "item1": "rests",
+    "item2": "fell",
+    "item3": "slid"
+   },
+   "mujoco": {
+    "item0": "rests",
+    "item1": "rests",
+    "item2": "fell",
+    "item3": "slid"
+   },
+   "marginal": false,
+   "marginal_bodies": {},
+   "variant_scene_agreement": 1.0,
+   "engine_wall_ms": 29.916845000000002,
+   "engine_provenance": {
+    "dt": 0.004166666666666667,
+    "seed": 11,
+    "tag": "simulated"
+   },
+   "mujoco_nan": false
+  }
+ ]
+}
