@@ -9,9 +9,17 @@ edition = "2021"
 publish = false
 license = "GPL-3.0-or-later"
 
+[lib]
+path = "src/walk.rs"
+name = "verify_walk"
+
+[[bin]]
+name = "figure-verify-dump"
+path = "src/main.rs"
+
 [workspace]
 
 [dependencies]
 forma-figure = { path = "../../../../../crates/forma-figure" }
 forma-world = { path = "../../../../../crates/forma-world" }
-serde_json = "1.0"
+serde_json = { version = "1.0", features = ["float_roundtrip"] }
