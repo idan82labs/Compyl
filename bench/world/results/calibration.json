@@ -14,8 +14,8 @@
   "case": "C1 free fall g=1.62",
   "metric": "M4 residual",
   "expected": 0.0,
-  "measured": 0.0002,
-  "abs_error": 0.0002,
+  "measured": 0.0,
+  "abs_error": 0.0,
   "unit": "BW",
   "tolerance": 0.005,
   "ok": true,
@@ -24,13 +24,13 @@
  {
   "case": "C2 eased 'jump' (smoothstep, 0.5 m)",
   "metric": "M4 residual",
-  "expected": 3.6428,
-  "measured": 3.6428,
+  "expected": 2.7139,
+  "measured": 2.7139,
   "abs_error": 0.0,
   "unit": "BW",
   "tolerance": 0.01,
   "ok": true,
-  "note": "discrete analytic max |z''+g|/g of the keyed curve; whole clip airborne"
+  "note": "v2 estimator (local quadratic, +-0.1 s) on the exact keyed curve; per-frame central differences give 3.64 (v1); whole clip airborne"
  },
  {
   "case": "C3 foot slid 5 cm while planted",
@@ -63,7 +63,7 @@
   "unit": "m",
   "tolerance": 0.001,
   "ok": true,
-  "note": "R3 strict label mean = 0.0 mm/frame (blind to sliding)"
+  "note": "pivot faster than 0.1 m/s during the slide (sliding fraction 0.321); the planted interval runs from the first to the last slow frame"
  },
  {
   "case": "C4 body sunk 3 cm",
@@ -124,8 +124,8 @@
   "case": "C6b accel 1 m/s^2 (ZMP shift)",
   "metric": "M5 margin",
   "expected": -0.03827,
-  "measured": -0.0383,
-  "abs_error": 3.0000000000002247e-05,
+  "measured": -0.0384,
+  "abs_error": 0.00012999999999999817,
   "unit": "m",
   "tolerance": 0.001,
   "ok": true,
@@ -134,24 +134,24 @@
  {
   "case": "C7 vertical oscillation (3 Hz, 4 mm)",
   "metric": "M8 peak GRF",
-  "expected": 1.07009,
+  "expected": 1.07061,
   "measured": 1.07,
-  "abs_error": 8.999999999992347e-05,
+  "abs_error": 0.0006099999999999994,
   "unit": "BW",
   "tolerance": 0.002,
   "ok": true,
-  "note": ""
+  "note": "6 Hz filter gain at 3 Hz = 0.9748"
  },
  {
   "case": "C8 one-frame 90 deg forearm pop",
-  "metric": "M11 spike frame",
+  "metric": "M11 worst frame",
   "expected": 21,
   "measured": 21,
   "abs_error": 0,
   "unit": "frame",
   "tolerance": 0,
   "ok": true,
-  "note": "verdict FAIL, 2 spike samples"
+  "note": "verdict FAIL, 71.46 deg unexplained; 4 flagged samples (frames 17-24: the 6 Hz trend spreads a 90 deg spike onto its neighbours)"
  },
  {
   "case": "C8b smooth 90 deg raise over 1.3 s",
@@ -162,7 +162,7 @@
   "unit": "count",
   "tolerance": 0,
   "ok": true,
-  "note": "max 1.81 rad/s"
+  "note": "max unexplained rotation 0.0 deg in one frame"
  },
  {
   "case": "C9 cup resting on floor",

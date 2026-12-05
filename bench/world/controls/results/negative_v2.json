@@ -1,0 +1,7439 @@
+{
+ "judge_version": "2.0",
+ "defects": {
+  "slide": {
+   "target": "M1_skate",
+   "unit": "m",
+   "sizes": [
+    0.005,
+    0.01,
+    0.02,
+    0.03,
+    0.05,
+    0.1
+   ],
+   "clips": {
+    "clip:16_15": {
+     "profile": "captured",
+     "base": {
+      "M1_skate": "PASS",
+      "M2_penetration": "PASS",
+      "M3_float": "PASS",
+      "M4_ballistic": "N/A",
+      "M5_zmp": "PASS",
+      "M7u_unilateral": "PASS",
+      "M8_grf": "PASS",
+      "M11_pops": "PASS",
+      "M13_task": "N/A",
+      "M14_gait_gravity": "PASS"
+     },
+     "base_value": 0.0497,
+     "runs": [
+      {
+       "size": 0.005,
+       "meta": {
+        "interval": [
+         54,
+         69
+        ]
+       },
+       "verdicts": {
+        "M1_skate": "PASS",
+        "M2_penetration": "PASS",
+        "M3_float": "PASS",
+        "M4_ballistic": "N/A",
+        "M5_zmp": "PASS",
+        "M7u_unilateral": "PASS",
+        "M8_grf": "PASS",
+        "M11_pops": "PASS",
+        "M13_task": "N/A",
+        "M14_gait_gravity": "PASS"
+       },
+       "target_value": 0.0497
+      },
+      {
+       "size": 0.01,
+       "meta": {
+        "interval": [
+         54,
+         69
+        ]
+       },
+       "verdicts": {
+        "M1_skate": "PASS",
+        "M2_penetration": "PASS",
+        "M3_float": "PASS",
+        "M4_ballistic": "N/A",
+        "M5_zmp": "PASS",
+        "M7u_unilateral": "PASS",
+        "M8_grf": "PASS",
+        "M11_pops": "PASS",
+        "M13_task": "N/A",
+        "M14_gait_gravity": "PASS"
+       },
+       "target_value": 0.0497
+      },
+      {
+       "size": 0.02,
+       "meta": {
+        "interval": [
+         54,
+         69
+        ]
+       },
+       "verdicts": {
+        "M1_skate": "PASS",
+        "M2_penetration": "PASS",
+        "M3_float": "PASS",
+        "M4_ballistic": "N/A",
+        "M5_zmp": "PASS",
+        "M7u_unilateral": "PASS",
+        "M8_grf": "PASS",
+        "M11_pops": "PASS",
+        "M13_task": "N/A",
+        "M14_gait_gravity": "PASS"
+       },
+       "target_value": 0.0498
+      },
+      {
+       "size": 0.03,
+       "meta": {
+        "interval": [
+         54,
+         69
+        ]
+       },
+       "verdicts": {
+        "M1_skate": "WARN",
+        "M2_penetration": "PASS",
+        "M3_float": "PASS",
+        "M4_ballistic": "N/A",
+        "M5_zmp": "PASS",
+        "M7u_unilateral": "PASS",
+        "M8_grf": "PASS",
+        "M11_pops": "PASS",
+        "M13_task": "N/A",
+        "M14_gait_gravity": "PASS"
+       },
+       "target_value": 0.0585
+      },
+      {
+       "size": 0.05,
+       "meta": {
+        "interval": [
+         54,
+         69
+        ]
+       },
+       "verdicts": {
+        "M1_skate": "FAIL",
+        "M2_penetration": "PASS",
+        "M3_float": "PASS",
+        "M4_ballistic": "N/A",
+        "M5_zmp": "PASS",
+        "M7u_unilateral": "PASS",
+        "M8_grf": "PASS",
+        "M11_pops": "PASS",
+        "M13_task": "N/A",
+        "M14_gait_gravity": "PASS"
+       },
+       "target_value": 0.077
+      },
+      {
+       "size": 0.1,
+       "meta": {
+        "interval": [
+         54,
+         69
+        ]
+       },
+       "verdicts": {
+        "M1_skate": "FAIL",
+        "M2_penetration": "PASS",
+        "M3_float": "PASS",
+        "M4_ballistic": "N/A",
+        "M5_zmp": "PASS",
+        "M7u_unilateral": "PASS",
+        "M8_grf": "PASS",
+        "M11_pops": "PASS",
+        "M13_task": "N/A",
+        "M14_gait_gravity": "PASS"
+       },
+       "target_value": 0.1255
+      }
+     ]
+    },
+    "clip:35_01": {
+     "profile": "captured",
+     "base": {
+      "M1_skate": "PASS",
+      "M2_penetration": "PASS",
+      "M3_float": "PASS",
+      "M4_ballistic": "N/A",
+      "M5_zmp": "PASS",
+      "M7u_unilateral": "PASS",
+      "M8_grf": "PASS",
+      "M11_pops": "PASS",
+      "M13_task": "N/A",
+      "M14_gait_gravity": "PASS"
+     },
+     "base_value": 0.042,
+     "runs": [
+      {
+       "size": 0.005,
+       "meta": {
+        "interval": [
+         41,
+         56
+        ]
+       },
+       "verdicts": {
+        "M1_skate": "PASS",
+        "M2_penetration": "PASS",
+        "M3_float": "PASS",
+        "M4_ballistic": "N/A",
+        "M5_zmp": "PASS",
+        "M7u_unilateral": "PASS",
+        "M8_grf": "PASS",
+        "M11_pops": "PASS",
+        "M13_task": "N/A",
+        "M14_gait_gravity": "PASS"
+       },
+       "target_value": 0.046
+      },
+      {
+       "size": 0.01,
+       "meta": {
+        "interval": [
+         41,
+         56
+        ]
+       },
+       "verdicts": {
+        "M1_skate": "WARN",
+        "M2_penetration": "PASS",
+        "M3_float": "PASS",
+        "M4_ballistic": "N/A",
+        "M5_zmp": "PASS",
+        "M7u_unilateral": "PASS",
+        "M8_grf": "PASS",
+        "M11_pops": "PASS",
+        "M13_task": "N/A",
+        "M14_gait_gravity": "PASS"
+       },
+       "target_value": 0.0503
+      },
+      {
+       "size": 0.02,
+       "meta": {
+        "interval": [
+         41,
+         56
+        ]
+       },
+       "verdicts": {
+        "M1_skate": "WARN",
+        "M2_penetration": "PASS",
+        "M3_float": "PASS",
+        "M4_ballistic": "N/A",
+        "M5_zmp": "PASS",
+        "M7u_unilateral": "PASS",
+        "M8_grf": "PASS",
+        "M11_pops": "PASS",
+        "M13_task": "N/A",
+        "M14_gait_gravity": "PASS"
+       },
+       "target_value": 0.0593
+      },
+      {
+       "size": 0.03,
+       "meta": {
+        "interval": [
+         41,
+         56
+        ]
+       },
+       "verdicts": {
+        "M1_skate": "FAIL",
+        "M2_penetration": "PASS",
+        "M3_float": "PASS",
+        "M4_ballistic": "N/A",
+        "M5_zmp": "PASS",
+        "M7u_unilateral": "PASS",
+        "M8_grf": "PASS",
+        "M11_pops": "PASS",
+        "M13_task": "N/A",
+        "M14_gait_gravity": "PASS"
+       },
+       "target_value": 0.0686
+      },
+      {
+       "size": 0.05,
+       "meta": {
+        "interval": [
+         41,
+         56
+        ]
+       },
+       "verdicts": {
+        "M1_skate": "FAIL",
+        "M2_penetration": "PASS",
+        "M3_float": "PASS",
+        "M4_ballistic": "N/A",
+        "M5_zmp": "PASS",
+        "M7u_unilateral": "PASS",
+        "M8_grf": "PASS",
+        "M11_pops": "PASS",
+        "M13_task": "N/A",
+        "M14_gait_gravity": "PASS"
+       },
+       "target_value": 0.0878
+      },
+      {
+       "size": 0.1,
+       "meta": {
+        "interval": [
+         41,
+         56
+        ]
+       },
+       "verdicts": {
+        "M1_skate": "FAIL",
+        "M2_penetration": "PASS",
+        "M3_float": "PASS",
+        "M4_ballistic": "N/A",
+        "M5_zmp": "PASS",
+        "M7u_unilateral": "PASS",
+        "M8_grf": "PASS",
+        "M11_pops": "PASS",
+        "M13_task": "N/A",
+        "M14_gait_gravity": "PASS"
+       },
+       "target_value": 0.1368
+      }
+     ]
+    },
+    "clip:02_01": {
+     "profile": "captured",
+     "base": {
+      "M1_skate": "PASS",
+      "M2_penetration": "PASS",
+      "M3_float": "PASS",
+      "M4_ballistic": "N/A",
+      "M5_zmp": "PASS",
+      "M7u_unilateral": "PASS",
+      "M8_grf": "PASS",
+      "M11_pops": "PASS",
+      "M13_task": "N/A",
+      "M14_gait_gravity": "PASS"
+     },
+     "base_value": 0.0226,
+     "runs": [
+      {
+       "size": 0.005,
+       "meta": {
+        "interval": [
+         0,
+         14
+        ]
+       },
+       "verdicts": {
+        "M1_skate": "PASS",
+        "M2_penetration": "PASS",
+        "M3_float": "PASS",
+        "M4_ballistic": "N/A",
+        "M5_zmp": "PASS",
+        "M7u_unilateral": "PASS",
+        "M8_grf": "PASS",
+        "M11_pops": "PASS",
+        "M13_task": "N/A",
+        "M14_gait_gravity": "PASS"
+       },
+       "target_value": 0.0226
+      },
+      {
+       "size": 0.01,
+       "meta": {
+        "interval": [
+         0,
+         14
+        ]
+       },
+       "verdicts": {
+        "M1_skate": "PASS",
+        "M2_penetration": "PASS",
+        "M3_float": "PASS",
+        "M4_ballistic": "N/A",
+        "M5_zmp": "PASS",
+        "M7u_unilateral": "PASS",
+        "M8_grf": "PASS",
+        "M11_pops": "PASS",
+        "M13_task": "N/A",
+        "M14_gait_gravity": "PASS"
+       },
+       "target_value": 0.0263
+      },
+      {
+       "size": 0.02,
+       "meta": {
+        "interval": [
+         0,
+         14
+        ]
+       },
+       "verdicts": {
+        "M1_skate": "PASS",
+        "M2_penetration": "PASS",
+        "M3_float": "PASS",
+        "M4_ballistic": "N/A",
+        "M5_zmp": "PASS",
+        "M7u_unilateral": "PASS",
+        "M8_grf": "PASS",
+        "M11_pops": "PASS",
+        "M13_task": "N/A",
+        "M14_gait_gravity": "PASS"
+       },
+       "target_value": 0.0358
+      },
+      {
+       "size": 0.03,
+       "meta": {
+        "interval": [
+         0,
+         14
+        ]
+       },
+       "verdicts": {
+        "M1_skate": "PASS",
+        "M2_penetration": "PASS",
+        "M3_float": "PASS",
+        "M4_ballistic": "N/A",
+        "M5_zmp": "PASS",
+        "M7u_unilateral": "PASS",
+        "M8_grf": "PASS",
+        "M11_pops": "PASS",
+        "M13_task": "N/A",
+        "M14_gait_gravity": "PASS"
+       },
+       "target_value": 0.0455
+      },
+      {
+       "size": 0.05,
+       "meta": {
+        "interval": [
+         0,
+         14
+        ]
+       },
+       "verdicts": {
+        "M1_skate": "FAIL",
+        "M2_penetration": "PASS",
+        "M3_float": "PASS",
+        "M4_ballistic": "N/A",
+        "M5_zmp": "PASS",
+        "M7u_unilateral": "PASS",
+        "M8_grf": "PASS",
+        "M11_pops": "PASS",
+        "M13_task": "N/A",
+        "M14_gait_gravity": "PASS"
+       },
+       "target_value": 0.0647
+      },
+      {
+       "size": 0.1,
+       "meta": {
+        "interval": [
+         0,
+         14
+        ]
+       },
+       "verdicts": {
+        "M1_skate": "FAIL",
+        "M2_penetration": "PASS",
+        "M3_float": "PASS",
+        "M4_ballistic": "N/A",
+        "M5_zmp": "PASS",
+        "M7u_unilateral": "PASS",
+        "M8_grf": "PASS",
+        "M11_pops": "PASS",
+        "M13_task": "N/A",
+        "M14_gait_gravity": "PASS"
+       },
+       "target_value": 0.1136
+      }
+     ]
+    },
+    "clip:140_07": {
+     "profile": "captured",
+     "base": {
+      "M1_skate": "PASS",
+      "M2_penetration": "PASS",
+      "M3_float": "PASS",
+      "M4_ballistic": "N/A",
+      "M5_zmp": "PASS",
+      "M7u_unilateral": "PASS",
+      "M8_grf": "PASS",
+      "M11_pops": "PASS",
+      "M13_task": "N/A",
+      "M14_gait_gravity": "N/A"
+     },
+     "base_value": 0.0105,
+     "runs": [
+      {
+       "size": 0.005,
+       "meta": {
+        "interval": [
+         0,
+         242
+        ]
+       },
+       "verdicts": {
+        "M1_skate": "PASS",
+        "M2_penetration": "PASS",
+        "M3_float": "PASS",
+        "M4_ballistic": "N/A",
+        "M5_zmp": "PASS",
+        "M7u_unilateral": "PASS",
+        "M8_grf": "PASS",
+        "M11_pops": "PASS",
+        "M13_task": "N/A",
+        "M14_gait_gravity": "N/A"
+       },
+       "target_value": 0.0075
+      },
+      {
+       "size": 0.01,
+       "meta": {
+        "interval": [
+         0,
+         242
+        ]
+       },
+       "verdicts": {
+        "M1_skate": "PASS",
+        "M2_penetration": "PASS",
+        "M3_float": "PASS",
+        "M4_ballistic": "N/A",
+        "M5_zmp": "PASS",
+        "M7u_unilateral": "PASS",
+        "M8_grf": "PASS",
+        "M11_pops": "PASS",
+        "M13_task": "N/A",
+        "M14_gait_gravity": "N/A"
+       },
+       "target_value": 0.0122
+      },
+      {
+       "size": 0.02,
+       "meta": {
+        "interval": [
+         0,
+         242
+        ]
+       },
+       "verdicts": {
+        "M1_skate": "PASS",
+        "M2_penetration": "PASS",
+        "M3_float": "PASS",
+        "M4_ballistic": "N/A",
+        "M5_zmp": "PASS",
+        "M7u_unilateral": "PASS",
+        "M8_grf": "PASS",
+        "M11_pops": "PASS",
+        "M13_task": "N/A",
+        "M14_gait_gravity": "N/A"
+       },
+       "target_value": 0.0221
+      },
+      {
+       "size": 0.03,
+       "meta": {
+        "interval": [
+         0,
+         242
+        ]
+       },
+       "verdicts": {
+        "M1_skate": "PASS",
+        "M2_penetration": "PASS",
+        "M3_float": "PASS",
+        "M4_ballistic": "N/A",
+        "M5_zmp": "PASS",
+        "M7u_unilateral": "PASS",
+        "M8_grf": "PASS",
+        "M11_pops": "PASS",
+        "M13_task": "N/A",
+        "M14_gait_gravity": "N/A"
+       },
+       "target_value": 0.032
+      },
+      {
+       "size": 0.05,
+       "meta": {
+        "interval": [
+         0,
+         242
+        ]
+       },
+       "verdicts": {
+        "M1_skate": "WARN",
+        "M2_penetration": "PASS",
+        "M3_float": "PASS",
+        "M4_ballistic": "N/A",
+        "M5_zmp": "PASS",
+        "M7u_unilateral": "PASS",
+        "M8_grf": "PASS",
+        "M11_pops": "PASS",
+        "M13_task": "N/A",
+        "M14_gait_gravity": "N/A"
+       },
+       "target_value": 0.0519
+      },
+      {
+       "size": 0.1,
+       "meta": {
+        "interval": [
+         0,
+         242
+        ]
+       },
+       "verdicts": {
+        "M1_skate": "FAIL",
+        "M2_penetration": "PASS",
+        "M3_float": "PASS",
+        "M4_ballistic": "N/A",
+        "M5_zmp": "PASS",
+        "M7u_unilateral": "PASS",
+        "M8_grf": "PASS",
+        "M11_pops": "PASS",
+        "M13_task": "N/A",
+        "M14_gait_gravity": "N/A"
+       },
+       "target_value": 0.1019
+      }
+     ]
+    },
+    "clip:113_21": {
+     "profile": "captured",
+     "base": {
+      "M1_skate": "PASS",
+      "M2_penetration": "PASS",
+      "M3_float": "PASS",
+      "M4_ballistic": "N/A",
+      "M5_zmp": "PASS",
+      "M7u_unilateral": "PASS",
+      "M8_grf": "PASS",
+      "M11_pops": "PASS",
+      "M13_task": "N/A",
+      "M14_gait_gravity": "N/A"
+     },
+     "base_value": 0.0064,
+     "runs": [
+      {
+       "size": 0.005,
+       "meta": {
+        "interval": [
+         0,
+         269
+        ]
+       },
+       "verdicts": {
+        "M1_skate": "PASS",
+        "M2_penetration": "PASS",
+        "M3_float": "PASS",
+        "M4_ballistic": "N/A",
+        "M5_zmp": "PASS",
+        "M7u_unilateral": "PASS",
+        "M8_grf": "PASS",
+        "M11_pops": "PASS",
+        "M13_task": "N/A",
+        "M14_gait_gravity": "N/A"
+       },
+       "target_value": 0.0111
+      },
+      {
+       "size": 0.01,
+       "meta": {
+        "interval": [
+         0,
+         269
+        ]
+       },
+       "verdicts": {
+        "M1_skate": "PASS",
+        "M2_penetration": "PASS",
+        "M3_float": "PASS",
+        "M4_ballistic": "N/A",
+        "M5_zmp": "PASS",
+        "M7u_unilateral": "PASS",
+        "M8_grf": "PASS",
+        "M11_pops": "PASS",
+        "M13_task": "N/A",
+        "M14_gait_gravity": "N/A"
+       },
+       "target_value": 0.016
+      },
+      {
+       "size": 0.02,
+       "meta": {
+        "interval": [
+         0,
+         269
+        ]
+       },
+       "verdicts": {
+        "M1_skate": "PASS",
+        "M2_penetration": "PASS",
+        "M3_float": "PASS",
+        "M4_ballistic": "N/A",
+        "M5_zmp": "PASS",
+        "M7u_unilateral": "PASS",
+        "M8_grf": "PASS",
+        "M11_pops": "PASS",
+        "M13_task": "N/A",
+        "M14_gait_gravity": "N/A"
+       },
+       "target_value": 0.0259
+      },
+      {
+       "size": 0.03,
+       "meta": {
+        "interval": [
+         0,
+         269
+        ]
+       },
+       "verdicts": {
+        "M1_skate": "PASS",
+        "M2_penetration": "PASS",
+        "M3_float": "PASS",
+        "M4_ballistic": "N/A",
+        "M5_zmp": "PASS",
+        "M7u_unilateral": "PASS",
+        "M8_grf": "PASS",
+        "M11_pops": "PASS",
+        "M13_task": "N/A",
+        "M14_gait_gravity": "N/A"
+       },
+       "target_value": 0.0358
+      },
+      {
+       "size": 0.05,
+       "meta": {
+        "interval": [
+         0,
+         269
+        ]
+       },
+       "verdicts": {
+        "M1_skate": "WARN",
+        "M2_penetration": "PASS",
+        "M3_float": "PASS",
+        "M4_ballistic": "N/A",
+        "M5_zmp": "PASS",
+        "M7u_unilateral": "PASS",
+        "M8_grf": "PASS",
+        "M11_pops": "PASS",
+        "M13_task": "N/A",
+        "M14_gait_gravity": "N/A"
+       },
+       "target_value": 0.0558
+      },
+      {
+       "size": 0.1,
+       "meta": {
+        "interval": [
+         0,
+         269
+        ]
+       },
+       "verdicts": {
+        "M1_skate": "FAIL",
+        "M2_penetration": "PASS",
+        "M3_float": "PASS",
+        "M4_ballistic": "N/A",
+        "M5_zmp": "PASS",
+        "M7u_unilateral": "PASS",
+        "M8_grf": "PASS",
+        "M11_pops": "PASS",
+        "M13_task": "N/A",
+        "M14_gait_gravity": "N/A"
+       },
+       "target_value": 0.1058
+      }
+     ]
+    },
+    "clip:140_06": {
+     "profile": "captured",
+     "base": {
+      "M1_skate": "FAIL",
+      "M2_penetration": "PASS",
+      "M3_float": "PASS",
+      "M4_ballistic": "N/A",
+      "M5_zmp": "PASS",
+      "M7u_unilateral": "PASS",
+      "M8_grf": "PASS",
+      "M11_pops": "PASS",
+      "M13_task": "N/A",
+      "M14_gait_gravity": "PASS"
+     },
+     "base_value": 0.0659,
+     "runs": [
+      {
+       "size": 0.005,
+       "meta": {
+        "interval": [
+         61,
+         235
+        ]
+       },
+       "verdicts": {
+        "M1_skate": "FAIL",
+        "M2_penetration": "PASS",
+        "M3_float": "PASS",
+        "M4_ballistic": "N/A",
+        "M5_zmp": "PASS",
+        "M7u_unilateral": "PASS",
+        "M8_grf": "PASS",
+        "M11_pops": "PASS",
+        "M13_task": "N/A",
+        "M14_gait_gravity": "PASS"
+       },
+       "target_value": 0.0683
+      },
+      {
+       "size": 0.01,
+       "meta": {
+        "interval": [
+         61,
+         235
+        ]
+       },
+       "verdicts": {
+        "M1_skate": "FAIL",
+        "M2_penetration": "PASS",
+        "M3_float": "PASS",
+        "M4_ballistic": "N/A",
+        "M5_zmp": "PASS",
+        "M7u_unilateral": "PASS",
+        "M8_grf": "PASS",
+        "M11_pops": "PASS",
+        "M13_task": "N/A",
+        "M14_gait_gravity": "PASS"
+       },
+       "target_value": 0.0708
+      },
+      {
+       "size": 0.02,
+       "meta": {
+        "interval": [
+         61,
+         235
+        ]
+       },
+       "verdicts": {
+        "M1_skate": "FAIL",
+        "M2_penetration": "PASS",
+        "M3_float": "PASS",
+        "M4_ballistic": "N/A",
+        "M5_zmp": "PASS",
+        "M7u_unilateral": "PASS",
+        "M8_grf": "PASS",
+        "M11_pops": "PASS",
+        "M13_task": "N/A",
+        "M14_gait_gravity": "PASS"
+       },
+       "target_value": 0.0767
+      },
+      {
+       "size": 0.03,
+       "meta": {
+        "interval": [
+         61,
+         235
+        ]
+       },
+       "verdicts": {
+        "M1_skate": "FAIL",
+        "M2_penetration": "PASS",
+        "M3_float": "PASS",
+        "M4_ballistic": "N/A",
+        "M5_zmp": "PASS",
+        "M7u_unilateral": "PASS",
+        "M8_grf": "PASS",
+        "M11_pops": "PASS",
+        "M13_task": "N/A",
+        "M14_gait_gravity": "PASS"
+       },
+       "target_value": 0.0834
+      },
+      {
+       "size": 0.05,
+       "meta": {
+        "interval": [
+         61,
+         235
+        ]
+       },
+       "verdicts": {
+        "M1_skate": "FAIL",
+        "M2_penetration": "PASS",
+        "M3_float": "PASS",
+        "M4_ballistic": "N/A",
+        "M5_zmp": "PASS",
+        "M7u_unilateral": "PASS",
+        "M8_grf": "PASS",
+        "M11_pops": "PASS",
+        "M13_task": "N/A",
+        "M14_gait_gravity": "PASS"
+       },
+       "target_value": 0.0984
+      },
+      {
+       "size": 0.1,
+       "meta": {
+        "interval": [
+         61,
+         235
+        ]
+       },
+       "verdicts": {
+        "M1_skate": "FAIL",
+        "M2_penetration": "PASS",
+        "M3_float": "PASS",
+        "M4_ballistic": "N/A",
+        "M5_zmp": "PASS",
+        "M7u_unilateral": "PASS",
+        "M8_grf": "PASS",
+        "M11_pops": "PASS",
+        "M13_task": "N/A",
+        "M14_gait_gravity": "PASS"
+       },
+       "target_value": 0.1415
+      }
+     ]
+    },
+    "hold:S1_flat_walk__mixamo__s0__HOLD": {
+     "profile": "planned",
+     "base": {
+      "M1_skate": "PASS",
+      "M2_penetration": "PASS",
+      "M3_float": "PASS",
+      "M4_ballistic": "N/A",
+      "M5_zmp": "PASS",
+      "M7u_unilateral": "PASS",
+      "M8_grf": "PASS",
+      "M11_pops": "PASS",
+      "M13_task": "FAIL",
+      "M14_gait_gravity": "N/A"
+     },
+     "base_value": 0.0,
+     "runs": [
+      {
+       "size": 0.005,
+       "meta": {
+        "interval": [
+         0,
+         90
+        ]
+       },
+       "verdicts": {
+        "M1_skate": "PASS",
+        "M2_penetration": "PASS",
+        "M3_float": "PASS",
+        "M4_ballistic": "N/A",
+        "M5_zmp": "PASS",
+        "M7u_unilateral": "PASS",
+        "M8_grf": "PASS",
+        "M11_pops": "PASS",
+        "M13_task": "FAIL",
+        "M14_gait_gravity": "N/A"
+       },
+       "target_value": 0.005
+      },
+      {
+       "size": 0.01,
+       "meta": {
+        "interval": [
+         0,
+         90
+        ]
+       },
+       "verdicts": {
+        "M1_skate": "WARN",
+        "M2_penetration": "PASS",
+        "M3_float": "PASS",
+        "M4_ballistic": "N/A",
+        "M5_zmp": "PASS",
+        "M7u_unilateral": "PASS",
+        "M8_grf": "PASS",
+        "M11_pops": "PASS",
+        "M13_task": "FAIL",
+        "M14_gait_gravity": "N/A"
+       },
+       "target_value": 0.01
+      },
+      {
+       "size": 0.02,
+       "meta": {
+        "interval": [
+         0,
+         90
+        ]
+       },
+       "verdicts": {
+        "M1_skate": "WARN",
+        "M2_penetration": "PASS",
+        "M3_float": "PASS",
+        "M4_ballistic": "N/A",
+        "M5_zmp": "PASS",
+        "M7u_unilateral": "PASS",
+        "M8_grf": "PASS",
+        "M11_pops": "PASS",
+        "M13_task": "FAIL",
+        "M14_gait_gravity": "N/A"
+       },
+       "target_value": 0.02
+      },
+      {
+       "size": 0.03,
+       "meta": {
+        "interval": [
+         0,
+         90
+        ]
+       },
+       "verdicts": {
+        "M1_skate": "FAIL",
+        "M2_penetration": "PASS",
+        "M3_float": "PASS",
+        "M4_ballistic": "N/A",
+        "M5_zmp": "PASS",
+        "M7u_unilateral": "PASS",
+        "M8_grf": "PASS",
+        "M11_pops": "PASS",
+        "M13_task": "FAIL",
+        "M14_gait_gravity": "N/A"
+       },
+       "target_value": 0.03
+      },
+      {
+       "size": 0.05,
+       "meta": {
+        "interval": [
+         0,
+         90
+        ]
+       },
+       "verdicts": {
+        "M1_skate": "FAIL",
+        "M2_penetration": "PASS",
+        "M3_float": "PASS",
+        "M4_ballistic": "N/A",
+        "M5_zmp": "PASS",
+        "M7u_unilateral": "PASS",
+        "M8_grf": "PASS",
+        "M11_pops": "PASS",
+        "M13_task": "FAIL",
+        "M14_gait_gravity": "N/A"
+       },
+       "target_value": 0.05
+      },
+      {
+       "size": 0.1,
+       "meta": {
+        "interval": [
+         0,
+         90
+        ]
+       },
+       "verdicts": {
+        "M1_skate": "FAIL",
+        "M2_penetration": "PASS",
+        "M3_float": "PASS",
+        "M4_ballistic": "N/A",
+        "M5_zmp": "PASS",
+        "M7u_unilateral": "PASS",
+        "M8_grf": "PASS",
+        "M11_pops": "PASS",
+        "M13_task": "FAIL",
+        "M14_gait_gravity": "N/A"
+       },
+       "target_value": 0.1
+      }
+     ]
+    },
+    "hold:S6_sit_stand__mixamo__s0__HOLD": {
+     "profile": "planned",
+     "base": {
+      "M1_skate": "PASS",
+      "M2_penetration": "PASS",
+      "M3_float": "PASS",
+      "M4_ballistic": "N/A",
+      "M5_zmp": "PASS",
+      "M7u_unilateral": "PASS",
+      "M8_grf": "PASS",
+      "M11_pops": "PASS",
+      "M13_task": "FAIL",
+      "M14_gait_gravity": "N/A"
+     },
+     "base_value": 0.0,
+     "runs": [
+      {
+       "size": 0.005,
+       "meta": {
+        "interval": [
+         0,
+         90
+        ]
+       },
+       "verdicts": {
+        "M1_skate": "PASS",
+        "M2_penetration": "PASS",
+        "M3_float": "PASS",
+        "M4_ballistic": "N/A",
+        "M5_zmp": "PASS",
+        "M7u_unilateral": "PASS",
+        "M8_grf": "PASS",
+        "M11_pops": "PASS",
+        "M13_task": "FAIL",
+        "M14_gait_gravity": "N/A"
+       },
+       "target_value": 0.005
+      },
+      {
+       "size": 0.01,
+       "meta": {
+        "interval": [
+         0,
+         90
+        ]
+       },
+       "verdicts": {
+        "M1_skate": "WARN",
+        "M2_penetration": "PASS",
+        "M3_float": "PASS",
+        "M4_ballistic": "N/A",
+        "M5_zmp": "PASS",
+        "M7u_unilateral": "PASS",
+        "M8_grf": "PASS",
+        "M11_pops": "PASS",
+        "M13_task": "FAIL",
+        "M14_gait_gravity": "N/A"
+       },
+       "target_value": 0.01
+      },
+      {
+       "size": 0.02,
+       "meta": {
+        "interval": [
+         0,
+         90
+        ]
+       },
+       "verdicts": {
+        "M1_skate": "WARN",
+        "M2_penetration": "PASS",
+        "M3_float": "PASS",
+        "M4_ballistic": "N/A",
+        "M5_zmp": "PASS",
+        "M7u_unilateral": "PASS",
+        "M8_grf": "PASS",
+        "M11_pops": "PASS",
+        "M13_task": "FAIL",
+        "M14_gait_gravity": "N/A"
+       },
+       "target_value": 0.02
+      },
+      {
+       "size": 0.03,
+       "meta": {
+        "interval": [
+         0,
+         90
+        ]
+       },
+       "verdicts": {
+        "M1_skate": "FAIL",
+        "M2_penetration": "PASS",
+        "M3_float": "PASS",
+        "M4_ballistic": "N/A",
+        "M5_zmp": "PASS",
+        "M7u_unilateral": "PASS",
+        "M8_grf": "PASS",
+        "M11_pops": "PASS",
+        "M13_task": "FAIL",
+        "M14_gait_gravity": "N/A"
+       },
+       "target_value": 0.03
+      },
+      {
+       "size": 0.05,
+       "meta": {
+        "interval": [
+         0,
+         90
+        ]
+       },
+       "verdicts": {
+        "M1_skate": "FAIL",
+        "M2_penetration": "PASS",
+        "M3_float": "PASS",
+        "M4_ballistic": "N/A",
+        "M5_zmp": "PASS",
+        "M7u_unilateral": "PASS",
+        "M8_grf": "PASS",
+        "M11_pops": "PASS",
+        "M13_task": "FAIL",
+        "M14_gait_gravity": "N/A"
+       },
+       "target_value": 0.05
+      },
+      {
+       "size": 0.1,
+       "meta": {
+        "interval": [
+         0,
+         90
+        ]
+       },
+       "verdicts": {
+        "M1_skate": "FAIL",
+        "M2_penetration": "PASS",
+        "M3_float": "PASS",
+        "M4_ballistic": "N/A",
+        "M5_zmp": "PASS",
+        "M7u_unilateral": "PASS",
+        "M8_grf": "PASS",
+        "M11_pops": "PASS",
+        "M13_task": "FAIL",
+        "M14_gait_gravity": "N/A"
+       },
+       "target_value": 0.1
+      }
+     ]
+    },
+    "hold:S8_jump_down__mixamo__s0__HOLD": {
+     "profile": "planned",
+     "base": {
+      "M1_skate": "PASS",
+      "M2_penetration": "PASS",
+      "M3_float": "PASS",
+      "M4_ballistic": "N/A",
+      "M5_zmp": "PASS",
+      "M7u_unilateral": "PASS",
+      "M8_grf": "PASS",
+      "M11_pops": "PASS",
+      "M13_task": "FAIL",
+      "M14_gait_gravity": "N/A"
+     },
+     "base_value": 0.0,
+     "runs": [
+      {
+       "size": 0.005,
+       "meta": {
+        "interval": [
+         0,
+         90
+        ]
+       },
+       "verdicts": {
+        "M1_skate": "PASS",
+        "M2_penetration": "PASS",
+        "M3_float": "PASS",
+        "M4_ballistic": "N/A",
+        "M5_zmp": "PASS",
+        "M7u_unilateral": "PASS",
+        "M8_grf": "PASS",
+        "M11_pops": "PASS",
+        "M13_task": "FAIL",
+        "M14_gait_gravity": "N/A"
+       },
+       "target_value": 0.005
+      },
+      {
+       "size": 0.01,
+       "meta": {
+        "interval": [
+         0,
+         90
+        ]
+       },
+       "verdicts": {
+        "M1_skate": "WARN",
+        "M2_penetration": "PASS",
+        "M3_float": "PASS",
+        "M4_ballistic": "N/A",
+        "M5_zmp": "PASS",
+        "M7u_unilateral": "PASS",
+        "M8_grf": "PASS",
+        "M11_pops": "PASS",
+        "M13_task": "FAIL",
+        "M14_gait_gravity": "N/A"
+       },
+       "target_value": 0.01
+      },
+      {
+       "size": 0.02,
+       "meta": {
+        "interval": [
+         0,
+         90
+        ]
+       },
+       "verdicts": {
+        "M1_skate": "WARN",
+        "M2_penetration": "PASS",
+        "M3_float": "PASS",
+        "M4_ballistic": "N/A",
+        "M5_zmp": "PASS",
+        "M7u_unilateral": "PASS",
+        "M8_grf": "PASS",
+        "M11_pops": "PASS",
+        "M13_task": "FAIL",
+        "M14_gait_gravity": "N/A"
+       },
+       "target_value": 0.02
+      },
+      {
+       "size": 0.03,
+       "meta": {
+        "interval": [
+         0,
+         90
+        ]
+       },
+       "verdicts": {
+        "M1_skate": "FAIL",
+        "M2_penetration": "PASS",
+        "M3_float": "PASS",
+        "M4_ballistic": "N/A",
+        "M5_zmp": "PASS",
+        "M7u_unilateral": "PASS",
+        "M8_grf": "PASS",
+        "M11_pops": "PASS",
+        "M13_task": "FAIL",
+        "M14_gait_gravity": "N/A"
+       },
+       "target_value": 0.03
+      },
+      {
+       "size": 0.05,
+       "meta": {
+        "interval": [
+         0,
+         90
+        ]
+       },
+       "verdicts": {
+        "M1_skate": "FAIL",
+        "M2_penetration": "PASS",
+        "M3_float": "PASS",
+        "M4_ballistic": "N/A",
+        "M5_zmp": "PASS",
+        "M7u_unilateral": "PASS",
+        "M8_grf": "PASS",
+        "M11_pops": "PASS",
+        "M13_task": "FAIL",
+        "M14_gait_gravity": "N/A"
+       },
+       "target_value": 0.05
+      },
+      {
+       "size": 0.1,
+       "meta": {
+        "interval": [
+         0,
+         90
+        ]
+       },
+       "verdicts": {
+        "M1_skate": "FAIL",
+        "M2_penetration": "PASS",
+        "M3_float": "PASS",
+        "M4_ballistic": "N/A",
+        "M5_zmp": "PASS",
+        "M7u_unilateral": "PASS",
+        "M8_grf": "PASS",
+        "M11_pops": "PASS",
+        "M13_task": "FAIL",
+        "M14_gait_gravity": "N/A"
+       },
+       "target_value": 0.1
+      }
+     ]
+    }
+   },
+   "detect": {
+    "clip": {
+     "FAIL": 0.1,
+     "FAIL_base_clips": 5,
+     "WARN": 0.05,
+     "WARN_base_clips": 5,
+     "cross_talk": {},
+     "profile": "captured"
+    },
+    "hold": {
+     "FAIL": 0.03,
+     "FAIL_base_clips": 3,
+     "WARN": 0.01,
+     "WARN_base_clips": 3,
+     "cross_talk": {},
+     "profile": "planned"
+    }
+   }
+  },
+  "lower": {
+   "target": "M2_penetration",
+   "unit": "m",
+   "sizes": [
+    0.0025,
+    0.005,
+    0.01,
+    0.02,
+    0.04,
+    0.08
+   ],
+   "clips": {
+    "clip:16_15": {
+     "profile": "captured",
+     "base": {
+      "M1_skate": "PASS",
+      "M2_penetration": "PASS",
+      "M3_float": "PASS",
+      "M4_ballistic": "N/A",
+      "M5_zmp": "PASS",
+      "M7u_unilateral": "PASS",
+      "M8_grf": "PASS",
+      "M11_pops": "PASS",
+      "M13_task": "N/A",
+      "M14_gait_gravity": "PASS"
+     },
+     "base_value": 0.0,
+     "runs": [
+      {
+       "size": 0.0025,
+       "meta": {},
+       "verdicts": {
+        "M1_skate": "PASS",
+        "M2_penetration": "PASS",
+        "M3_float": "PASS",
+        "M4_ballistic": "N/A",
+        "M5_zmp": "PASS",
+        "M7u_unilateral": "PASS",
+        "M8_grf": "PASS",
+        "M11_pops": "PASS",
+        "M13_task": "N/A",
+        "M14_gait_gravity": "PASS"
+       },
+       "target_value": 0.0
+      },
+      {
+       "size": 0.005,
+       "meta": {},
+       "verdicts": {
+        "M1_skate": "PASS",
+        "M2_penetration": "PASS",
+        "M3_float": "PASS",
+        "M4_ballistic": "N/A",
+        "M5_zmp": "PASS",
+        "M7u_unilateral": "PASS",
+        "M8_grf": "PASS",
+        "M11_pops": "PASS",
+        "M13_task": "N/A",
+        "M14_gait_gravity": "PASS"
+       },
+       "target_value": 0.0
+      },
+      {
+       "size": 0.01,
+       "meta": {},
+       "verdicts": {
+        "M1_skate": "PASS",
+        "M2_penetration": "PASS",
+        "M3_float": "PASS",
+        "M4_ballistic": "N/A",
+        "M5_zmp": "PASS",
+        "M7u_unilateral": "PASS",
+        "M8_grf": "PASS",
+        "M11_pops": "PASS",
+        "M13_task": "N/A",
+        "M14_gait_gravity": "PASS"
+       },
+       "target_value": 0.0
+      },
+      {
+       "size": 0.02,
+       "meta": {},
+       "verdicts": {
+        "M1_skate": "PASS",
+        "M2_penetration": "WARN",
+        "M3_float": "PASS",
+        "M4_ballistic": "N/A",
+        "M5_zmp": "PASS",
+        "M7u_unilateral": "PASS",
+        "M8_grf": "PASS",
+        "M11_pops": "PASS",
+        "M13_task": "N/A",
+        "M14_gait_gravity": "PASS"
+       },
+       "target_value": 0.0055
+      },
+      {
+       "size": 0.04,
+       "meta": {},
+       "verdicts": {
+        "M1_skate": "FAIL",
+        "M2_penetration": "FAIL",
+        "M3_float": "PASS",
+        "M4_ballistic": "N/A",
+        "M5_zmp": "PASS",
+        "M7u_unilateral": "PASS",
+        "M8_grf": "PASS",
+        "M11_pops": "PASS",
+        "M13_task": "N/A",
+        "M14_gait_gravity": "PASS"
+       },
+       "target_value": 0.0255
+      },
+      {
+       "size": 0.08,
+       "meta": {},
+       "verdicts": {
+        "M1_skate": "FAIL",
+        "M2_penetration": "FAIL",
+        "M3_float": "PASS",
+        "M4_ballistic": "N/A",
+        "M5_zmp": "PASS",
+        "M7u_unilateral": "PASS",
+        "M8_grf": "PASS",
+        "M11_pops": "PASS",
+        "M13_task": "N/A",
+        "M14_gait_gravity": "PASS"
+       },
+       "target_value": 0.0655
+      }
+     ]
+    },
+    "clip:35_01": {
+     "profile": "captured",
+     "base": {
+      "M1_skate": "PASS",
+      "M2_penetration": "PASS",
+      "M3_float": "PASS",
+      "M4_ballistic": "N/A",
+      "M5_zmp": "PASS",
+      "M7u_unilateral": "PASS",
+      "M8_grf": "PASS",
+      "M11_pops": "PASS",
+      "M13_task": "N/A",
+      "M14_gait_gravity": "PASS"
+     },
+     "base_value": 0.0,
+     "runs": [
+      {
+       "size": 0.0025,
+       "meta": {},
+       "verdicts": {
+        "M1_skate": "PASS",
+        "M2_penetration": "PASS",
+        "M3_float": "PASS",
+        "M4_ballistic": "N/A",
+        "M5_zmp": "PASS",
+        "M7u_unilateral": "PASS",
+        "M8_grf": "PASS",
+        "M11_pops": "PASS",
+        "M13_task": "N/A",
+        "M14_gait_gravity": "PASS"
+       },
+       "target_value": 0.0
+      },
+      {
+       "size": 0.005,
+       "meta": {},
+       "verdicts": {
+        "M1_skate": "PASS",
+        "M2_penetration": "PASS",
+        "M3_float": "PASS",
+        "M4_ballistic": "N/A",
+        "M5_zmp": "PASS",
+        "M7u_unilateral": "PASS",
+        "M8_grf": "PASS",
+        "M11_pops": "PASS",
+        "M13_task": "N/A",
+        "M14_gait_gravity": "PASS"
+       },
+       "target_value": 0.0
+      },
+      {
+       "size": 0.01,
+       "meta": {},
+       "verdicts": {
+        "M1_skate": "PASS",
+        "M2_penetration": "PASS",
+        "M3_float": "PASS",
+        "M4_ballistic": "N/A",
+        "M5_zmp": "PASS",
+        "M7u_unilateral": "PASS",
+        "M8_grf": "PASS",
+        "M11_pops": "PASS",
+        "M13_task": "N/A",
+        "M14_gait_gravity": "PASS"
+       },
+       "target_value": 0.0044
+      },
+      {
+       "size": 0.02,
+       "meta": {},
+       "verdicts": {
+        "M1_skate": "PASS",
+        "M2_penetration": "WARN",
+        "M3_float": "PASS",
+        "M4_ballistic": "N/A",
+        "M5_zmp": "PASS",
+        "M7u_unilateral": "PASS",
+        "M8_grf": "PASS",
+        "M11_pops": "PASS",
+        "M13_task": "N/A",
+        "M14_gait_gravity": "PASS"
+       },
+       "target_value": 0.0144
+      },
+      {
+       "size": 0.04,
+       "meta": {},
+       "verdicts": {
+        "M1_skate": "FAIL",
+        "M2_penetration": "FAIL",
+        "M3_float": "PASS",
+        "M4_ballistic": "N/A",
+        "M5_zmp": "PASS",
+        "M7u_unilateral": "PASS",
+        "M8_grf": "PASS",
+        "M11_pops": "PASS",
+        "M13_task": "N/A",
+        "M14_gait_gravity": "PASS"
+       },
+       "target_value": 0.0344
+      },
+      {
+       "size": 0.08,
+       "meta": {},
+       "verdicts": {
+        "M1_skate": "FAIL",
+        "M2_penetration": "FAIL",
+        "M3_float": "PASS",
+        "M4_ballistic": "N/A",
+        "M5_zmp": "PASS",
+        "M7u_unilateral": "PASS",
+        "M8_grf": "PASS",
+        "M11_pops": "PASS",
+        "M13_task": "N/A",
+        "M14_gait_gravity": "PASS"
+       },
+       "target_value": 0.0744
+      }
+     ]
+    },
+    "clip:02_01": {
+     "profile": "captured",
+     "base": {
+      "M1_skate": "PASS",
+      "M2_penetration": "PASS",
+      "M3_float": "PASS",
+      "M4_ballistic": "N/A",
+      "M5_zmp": "PASS",
+      "M7u_unilateral": "PASS",
+      "M8_grf": "PASS",
+      "M11_pops": "PASS",
+      "M13_task": "N/A",
+      "M14_gait_gravity": "PASS"
+     },
+     "base_value": 0.0,
+     "runs": [
+      {
+       "size": 0.0025,
+       "meta": {},
+       "verdicts": {
+        "M1_skate": "PASS",
+        "M2_penetration": "PASS",
+        "M3_float": "PASS",
+        "M4_ballistic": "N/A",
+        "M5_zmp": "PASS",
+        "M7u_unilateral": "PASS",
+        "M8_grf": "PASS",
+        "M11_pops": "PASS",
+        "M13_task": "N/A",
+        "M14_gait_gravity": "PASS"
+       },
+       "target_value": 0.0
+      },
+      {
+       "size": 0.005,
+       "meta": {},
+       "verdicts": {
+        "M1_skate": "PASS",
+        "M2_penetration": "PASS",
+        "M3_float": "PASS",
+        "M4_ballistic": "N/A",
+        "M5_zmp": "PASS",
+        "M7u_unilateral": "PASS",
+        "M8_grf": "PASS",
+        "M11_pops": "PASS",
+        "M13_task": "N/A",
+        "M14_gait_gravity": "PASS"
+       },
+       "target_value": 0.0
+      },
+      {
+       "size": 0.01,
+       "meta": {},
+       "verdicts": {
+        "M1_skate": "PASS",
+        "M2_penetration": "PASS",
+        "M3_float": "PASS",
+        "M4_ballistic": "N/A",
+        "M5_zmp": "PASS",
+        "M7u_unilateral": "PASS",
+        "M8_grf": "PASS",
+        "M11_pops": "PASS",
+        "M13_task": "N/A",
+        "M14_gait_gravity": "PASS"
+       },
+       "target_value": 0.0
+      },
+      {
+       "size": 0.02,
+       "meta": {},
+       "verdicts": {
+        "M1_skate": "PASS",
+        "M2_penetration": "PASS",
+        "M3_float": "PASS",
+        "M4_ballistic": "N/A",
+        "M5_zmp": "PASS",
+        "M7u_unilateral": "PASS",
+        "M8_grf": "PASS",
+        "M11_pops": "PASS",
+        "M13_task": "N/A",
+        "M14_gait_gravity": "PASS"
+       },
+       "target_value": 0.0023
+      },
+      {
+       "size": 0.04,
+       "meta": {},
+       "verdicts": {
+        "M1_skate": "FAIL",
+        "M2_penetration": "FAIL",
+        "M3_float": "PASS",
+        "M4_ballistic": "N/A",
+        "M5_zmp": "PASS",
+        "M7u_unilateral": "PASS",
+        "M8_grf": "PASS",
+        "M11_pops": "PASS",
+        "M13_task": "N/A",
+        "M14_gait_gravity": "PASS"
+       },
+       "target_value": 0.0223
+      },
+      {
+       "size": 0.08,
+       "meta": {},
+       "verdicts": {
+        "M1_skate": "FAIL",
+        "M2_penetration": "FAIL",
+        "M3_float": "PASS",
+        "M4_ballistic": "N/A",
+        "M5_zmp": "PASS",
+        "M7u_unilateral": "PASS",
+        "M8_grf": "PASS",
+        "M11_pops": "PASS",
+        "M13_task": "N/A",
+        "M14_gait_gravity": "PASS"
+       },
+       "target_value": 0.0623
+      }
+     ]
+    },
+    "clip:140_07": {
+     "profile": "captured",
+     "base": {
+      "M1_skate": "PASS",
+      "M2_penetration": "PASS",
+      "M3_float": "PASS",
+      "M4_ballistic": "N/A",
+      "M5_zmp": "PASS",
+      "M7u_unilateral": "PASS",
+      "M8_grf": "PASS",
+      "M11_pops": "PASS",
+      "M13_task": "N/A",
+      "M14_gait_gravity": "N/A"
+     },
+     "base_value": 0.0,
+     "runs": [
+      {
+       "size": 0.0025,
+       "meta": {},
+       "verdicts": {
+        "M1_skate": "PASS",
+        "M2_penetration": "PASS",
+        "M3_float": "PASS",
+        "M4_ballistic": "N/A",
+        "M5_zmp": "PASS",
+        "M7u_unilateral": "PASS",
+        "M8_grf": "PASS",
+        "M11_pops": "PASS",
+        "M13_task": "N/A",
+        "M14_gait_gravity": "N/A"
+       },
+       "target_value": 0.0
+      },
+      {
+       "size": 0.005,
+       "meta": {},
+       "verdicts": {
+        "M1_skate": "PASS",
+        "M2_penetration": "PASS",
+        "M3_float": "PASS",
+        "M4_ballistic": "N/A",
+        "M5_zmp": "PASS",
+        "M7u_unilateral": "PASS",
+        "M8_grf": "PASS",
+        "M11_pops": "PASS",
+        "M13_task": "N/A",
+        "M14_gait_gravity": "N/A"
+       },
+       "target_value": 0.0008
+      },
+      {
+       "size": 0.01,
+       "meta": {},
+       "verdicts": {
+        "M1_skate": "PASS",
+        "M2_penetration": "WARN",
+        "M3_float": "PASS",
+        "M4_ballistic": "N/A",
+        "M5_zmp": "PASS",
+        "M7u_unilateral": "PASS",
+        "M8_grf": "PASS",
+        "M11_pops": "PASS",
+        "M13_task": "N/A",
+        "M14_gait_gravity": "N/A"
+       },
+       "target_value": 0.0058
+      },
+      {
+       "size": 0.02,
+       "meta": {},
+       "verdicts": {
+        "M1_skate": "PASS",
+        "M2_penetration": "WARN",
+        "M3_float": "PASS",
+        "M4_ballistic": "N/A",
+        "M5_zmp": "PASS",
+        "M7u_unilateral": "PASS",
+        "M8_grf": "PASS",
+        "M11_pops": "PASS",
+        "M13_task": "N/A",
+        "M14_gait_gravity": "N/A"
+       },
+       "target_value": 0.0158
+      },
+      {
+       "size": 0.04,
+       "meta": {},
+       "verdicts": {
+        "M1_skate": "PASS",
+        "M2_penetration": "FAIL",
+        "M3_float": "PASS",
+        "M4_ballistic": "N/A",
+        "M5_zmp": "PASS",
+        "M7u_unilateral": "PASS",
+        "M8_grf": "PASS",
+        "M11_pops": "PASS",
+        "M13_task": "N/A",
+        "M14_gait_gravity": "N/A"
+       },
+       "target_value": 0.0358
+      },
+      {
+       "size": 0.08,
+       "meta": {},
+       "verdicts": {
+        "M1_skate": "PASS",
+        "M2_penetration": "FAIL",
+        "M3_float": "PASS",
+        "M4_ballistic": "N/A",
+        "M5_zmp": "PASS",
+        "M7u_unilateral": "PASS",
+        "M8_grf": "PASS",
+        "M11_pops": "PASS",
+        "M13_task": "N/A",
+        "M14_gait_gravity": "N/A"
+       },
+       "target_value": 0.0758
+      }
+     ]
+    },
+    "clip:113_21": {
+     "profile": "captured",
+     "base": {
+      "M1_skate": "PASS",
+      "M2_penetration": "PASS",
+      "M3_float": "PASS",
+      "M4_ballistic": "N/A",
+      "M5_zmp": "PASS",
+      "M7u_unilateral": "PASS",
+      "M8_grf": "PASS",
+      "M11_pops": "PASS",
+      "M13_task": "N/A",
+      "M14_gait_gravity": "N/A"
+     },
+     "base_value": 0.0,
+     "runs": [
+      {
+       "size": 0.0025,
+       "meta": {},
+       "verdicts": {
+        "M1_skate": "PASS",
+        "M2_penetration": "PASS",
+        "M3_float": "PASS",
+        "M4_ballistic": "N/A",
+        "M5_zmp": "PASS",
+        "M7u_unilateral": "PASS",
+        "M8_grf": "PASS",
+        "M11_pops": "PASS",
+        "M13_task": "N/A",
+        "M14_gait_gravity": "N/A"
+       },
+       "target_value": 0.0
+      },
+      {
+       "size": 0.005,
+       "meta": {},
+       "verdicts": {
+        "M1_skate": "PASS",
+        "M2_penetration": "PASS",
+        "M3_float": "PASS",
+        "M4_ballistic": "N/A",
+        "M5_zmp": "PASS",
+        "M7u_unilateral": "PASS",
+        "M8_grf": "PASS",
+        "M11_pops": "PASS",
+        "M13_task": "N/A",
+        "M14_gait_gravity": "N/A"
+       },
+       "target_value": 0.0
+      },
+      {
+       "size": 0.01,
+       "meta": {},
+       "verdicts": {
+        "M1_skate": "PASS",
+        "M2_penetration": "PASS",
+        "M3_float": "PASS",
+        "M4_ballistic": "N/A",
+        "M5_zmp": "PASS",
+        "M7u_unilateral": "PASS",
+        "M8_grf": "PASS",
+        "M11_pops": "PASS",
+        "M13_task": "N/A",
+        "M14_gait_gravity": "N/A"
+       },
+       "target_value": 0.0
+      },
+      {
+       "size": 0.02,
+       "meta": {},
+       "verdicts": {
+        "M1_skate": "PASS",
+        "M2_penetration": "WARN",
+        "M3_float": "PASS",
+        "M4_ballistic": "N/A",
+        "M5_zmp": "PASS",
+        "M7u_unilateral": "PASS",
+        "M8_grf": "PASS",
+        "M11_pops": "PASS",
+        "M13_task": "N/A",
+        "M14_gait_gravity": "N/A"
+       },
+       "target_value": 0.0071
+      },
+      {
+       "size": 0.04,
+       "meta": {},
+       "verdicts": {
+        "M1_skate": "PASS",
+        "M2_penetration": "FAIL",
+        "M3_float": "PASS",
+        "M4_ballistic": "N/A",
+        "M5_zmp": "PASS",
+        "M7u_unilateral": "PASS",
+        "M8_grf": "PASS",
+        "M11_pops": "PASS",
+        "M13_task": "N/A",
+        "M14_gait_gravity": "N/A"
+       },
+       "target_value": 0.0271
+      },
+      {
+       "size": 0.08,
+       "meta": {},
+       "verdicts": {
+        "M1_skate": "PASS",
+        "M2_penetration": "FAIL",
+        "M3_float": "PASS",
+        "M4_ballistic": "N/A",
+        "M5_zmp": "PASS",
+        "M7u_unilateral": "PASS",
+        "M8_grf": "PASS",
+        "M11_pops": "PASS",
+        "M13_task": "N/A",
+        "M14_gait_gravity": "N/A"
+       },
+       "target_value": 0.0671
+      }
+     ]
+    },
+    "clip:140_06": {
+     "profile": "captured",
+     "base": {
+      "M1_skate": "FAIL",
+      "M2_penetration": "PASS",
+      "M3_float": "PASS",
+      "M4_ballistic": "N/A",
+      "M5_zmp": "PASS",
+      "M7u_unilateral": "PASS",
+      "M8_grf": "PASS",
+      "M11_pops": "PASS",
+      "M13_task": "N/A",
+      "M14_gait_gravity": "PASS"
+     },
+     "base_value": 0.0,
+     "runs": [
+      {
+       "size": 0.0025,
+       "meta": {},
+       "verdicts": {
+        "M1_skate": "FAIL",
+        "M2_penetration": "PASS",
+        "M3_float": "PASS",
+        "M4_ballistic": "N/A",
+        "M5_zmp": "PASS",
+        "M7u_unilateral": "PASS",
+        "M8_grf": "PASS",
+        "M11_pops": "PASS",
+        "M13_task": "N/A",
+        "M14_gait_gravity": "PASS"
+       },
+       "target_value": 0.0
+      },
+      {
+       "size": 0.005,
+       "meta": {},
+       "verdicts": {
+        "M1_skate": "FAIL",
+        "M2_penetration": "PASS",
+        "M3_float": "PASS",
+        "M4_ballistic": "N/A",
+        "M5_zmp": "PASS",
+        "M7u_unilateral": "PASS",
+        "M8_grf": "PASS",
+        "M11_pops": "PASS",
+        "M13_task": "N/A",
+        "M14_gait_gravity": "PASS"
+       },
+       "target_value": 0.0
+      },
+      {
+       "size": 0.01,
+       "meta": {},
+       "verdicts": {
+        "M1_skate": "FAIL",
+        "M2_penetration": "PASS",
+        "M3_float": "PASS",
+        "M4_ballistic": "N/A",
+        "M5_zmp": "PASS",
+        "M7u_unilateral": "PASS",
+        "M8_grf": "PASS",
+        "M11_pops": "PASS",
+        "M13_task": "N/A",
+        "M14_gait_gravity": "PASS"
+       },
+       "target_value": 0.0
+      },
+      {
+       "size": 0.02,
+       "meta": {},
+       "verdicts": {
+        "M1_skate": "FAIL",
+        "M2_penetration": "PASS",
+        "M3_float": "PASS",
+        "M4_ballistic": "N/A",
+        "M5_zmp": "PASS",
+        "M7u_unilateral": "PASS",
+        "M8_grf": "PASS",
+        "M11_pops": "PASS",
+        "M13_task": "N/A",
+        "M14_gait_gravity": "PASS"
+       },
+       "target_value": 0.0
+      },
+      {
+       "size": 0.04,
+       "meta": {},
+       "verdicts": {
+        "M1_skate": "FAIL",
+        "M2_penetration": "WARN",
+        "M3_float": "PASS",
+        "M4_ballistic": "N/A",
+        "M5_zmp": "PASS",
+        "M7u_unilateral": "PASS",
+        "M8_grf": "PASS",
+        "M11_pops": "PASS",
+        "M13_task": "N/A",
+        "M14_gait_gravity": "PASS"
+       },
+       "target_value": 0.014
+      },
+      {
+       "size": 0.08,
+       "meta": {},
+       "verdicts": {
+        "M1_skate": "FAIL",
+        "M2_penetration": "FAIL",
+        "M3_float": "PASS",
+        "M4_ballistic": "N/A",
+        "M5_zmp": "PASS",
+        "M7u_unilateral": "PASS",
+        "M8_grf": "PASS",
+        "M11_pops": "PASS",
+        "M13_task": "N/A",
+        "M14_gait_gravity": "PASS"
+       },
+       "target_value": 0.054
+      }
+     ]
+    },
+    "hold:S1_flat_walk__mixamo__s0__HOLD": {
+     "profile": "planned",
+     "base": {
+      "M1_skate": "PASS",
+      "M2_penetration": "PASS",
+      "M3_float": "PASS",
+      "M4_ballistic": "N/A",
+      "M5_zmp": "PASS",
+      "M7u_unilateral": "PASS",
+      "M8_grf": "PASS",
+      "M11_pops": "PASS",
+      "M13_task": "FAIL",
+      "M14_gait_gravity": "N/A"
+     },
+     "base_value": 0.0,
+     "runs": [
+      {
+       "size": 0.0025,
+       "meta": {},
+       "verdicts": {
+        "M1_skate": "PASS",
+        "M2_penetration": "FAIL",
+        "M3_float": "PASS",
+        "M4_ballistic": "N/A",
+        "M5_zmp": "PASS",
+        "M7u_unilateral": "PASS",
+        "M8_grf": "PASS",
+        "M11_pops": "PASS",
+        "M13_task": "FAIL",
+        "M14_gait_gravity": "N/A"
+       },
+       "target_value": 0.0025
+      },
+      {
+       "size": 0.005,
+       "meta": {},
+       "verdicts": {
+        "M1_skate": "PASS",
+        "M2_penetration": "FAIL",
+        "M3_float": "PASS",
+        "M4_ballistic": "N/A",
+        "M5_zmp": "PASS",
+        "M7u_unilateral": "PASS",
+        "M8_grf": "PASS",
+        "M11_pops": "PASS",
+        "M13_task": "FAIL",
+        "M14_gait_gravity": "N/A"
+       },
+       "target_value": 0.005
+      },
+      {
+       "size": 0.01,
+       "meta": {},
+       "verdicts": {
+        "M1_skate": "PASS",
+        "M2_penetration": "FAIL",
+        "M3_float": "PASS",
+        "M4_ballistic": "N/A",
+        "M5_zmp": "PASS",
+        "M7u_unilateral": "PASS",
+        "M8_grf": "PASS",
+        "M11_pops": "PASS",
+        "M13_task": "FAIL",
+        "M14_gait_gravity": "N/A"
+       },
+       "target_value": 0.01
+      },
+      {
+       "size": 0.02,
+       "meta": {},
+       "verdicts": {
+        "M1_skate": "PASS",
+        "M2_penetration": "FAIL",
+        "M3_float": "PASS",
+        "M4_ballistic": "N/A",
+        "M5_zmp": "PASS",
+        "M7u_unilateral": "PASS",
+        "M8_grf": "PASS",
+        "M11_pops": "PASS",
+        "M13_task": "FAIL",
+        "M14_gait_gravity": "N/A"
+       },
+       "target_value": 0.02
+      },
+      {
+       "size": 0.04,
+       "meta": {},
+       "verdicts": {
+        "M1_skate": "PASS",
+        "M2_penetration": "FAIL",
+        "M3_float": "PASS",
+        "M4_ballistic": "N/A",
+        "M5_zmp": "PASS",
+        "M7u_unilateral": "PASS",
+        "M8_grf": "PASS",
+        "M11_pops": "PASS",
+        "M13_task": "FAIL",
+        "M14_gait_gravity": "N/A"
+       },
+       "target_value": 0.04
+      },
+      {
+       "size": 0.08,
+       "meta": {},
+       "verdicts": {
+        "M1_skate": "PASS",
+        "M2_penetration": "FAIL",
+        "M3_float": "PASS",
+        "M4_ballistic": "N/A",
+        "M5_zmp": "PASS",
+        "M7u_unilateral": "PASS",
+        "M8_grf": "PASS",
+        "M11_pops": "PASS",
+        "M13_task": "FAIL",
+        "M14_gait_gravity": "N/A"
+       },
+       "target_value": 0.08
+      }
+     ]
+    },
+    "hold:S6_sit_stand__mixamo__s0__HOLD": {
+     "profile": "planned",
+     "base": {
+      "M1_skate": "PASS",
+      "M2_penetration": "PASS",
+      "M3_float": "PASS",
+      "M4_ballistic": "N/A",
+      "M5_zmp": "PASS",
+      "M7u_unilateral": "PASS",
+      "M8_grf": "PASS",
+      "M11_pops": "PASS",
+      "M13_task": "FAIL",
+      "M14_gait_gravity": "N/A"
+     },
+     "base_value": 0.0,
+     "runs": [
+      {
+       "size": 0.0025,
+       "meta": {},
+       "verdicts": {
+        "M1_skate": "PASS",
+        "M2_penetration": "FAIL",
+        "M3_float": "PASS",
+        "M4_ballistic": "N/A",
+        "M5_zmp": "PASS",
+        "M7u_unilateral": "PASS",
+        "M8_grf": "PASS",
+        "M11_pops": "PASS",
+        "M13_task": "FAIL",
+        "M14_gait_gravity": "N/A"
+       },
+       "target_value": 0.0025
+      },
+      {
+       "size": 0.005,
+       "meta": {},
+       "verdicts": {
+        "M1_skate": "PASS",
+        "M2_penetration": "FAIL",
+        "M3_float": "PASS",
+        "M4_ballistic": "N/A",
+        "M5_zmp": "PASS",
+        "M7u_unilateral": "PASS",
+        "M8_grf": "PASS",
+        "M11_pops": "PASS",
+        "M13_task": "FAIL",
+        "M14_gait_gravity": "N/A"
+       },
+       "target_value": 0.005
+      },
+      {
+       "size": 0.01,
+       "meta": {},
+       "verdicts": {
+        "M1_skate": "PASS",
+        "M2_penetration": "FAIL",
+        "M3_float": "PASS",
+        "M4_ballistic": "N/A",
+        "M5_zmp": "PASS",
+        "M7u_unilateral": "PASS",
+        "M8_grf": "PASS",
+        "M11_pops": "PASS",
+        "M13_task": "FAIL",
+        "M14_gait_gravity": "N/A"
+       },
+       "target_value": 0.01
+      },
+      {
+       "size": 0.02,
+       "meta": {},
+       "verdicts": {
+        "M1_skate": "PASS",
+        "M2_penetration": "FAIL",
+        "M3_float": "PASS",
+        "M4_ballistic": "N/A",
+        "M5_zmp": "PASS",
+        "M7u_unilateral": "PASS",
+        "M8_grf": "PASS",
+        "M11_pops": "PASS",
+        "M13_task": "FAIL",
+        "M14_gait_gravity": "N/A"
+       },
+       "target_value": 0.02
+      },
+      {
+       "size": 0.04,
+       "meta": {},
+       "verdicts": {
+        "M1_skate": "PASS",
+        "M2_penetration": "FAIL",
+        "M3_float": "PASS",
+        "M4_ballistic": "N/A",
+        "M5_zmp": "PASS",
+        "M7u_unilateral": "PASS",
+        "M8_grf": "PASS",
+        "M11_pops": "PASS",
+        "M13_task": "FAIL",
+        "M14_gait_gravity": "N/A"
+       },
+       "target_value": 0.04
+      },
+      {
+       "size": 0.08,
+       "meta": {},
+       "verdicts": {
+        "M1_skate": "PASS",
+        "M2_penetration": "FAIL",
+        "M3_float": "PASS",
+        "M4_ballistic": "N/A",
+        "M5_zmp": "PASS",
+        "M7u_unilateral": "PASS",
+        "M8_grf": "PASS",
+        "M11_pops": "PASS",
+        "M13_task": "FAIL",
+        "M14_gait_gravity": "N/A"
+       },
+       "target_value": 0.08
+      }
+     ]
+    },
+    "hold:S8_jump_down__mixamo__s0__HOLD": {
+     "profile": "planned",
+     "base": {
+      "M1_skate": "PASS",
+      "M2_penetration": "PASS",
+      "M3_float": "PASS",
+      "M4_ballistic": "N/A",
+      "M5_zmp": "PASS",
+      "M7u_unilateral": "PASS",
+      "M8_grf": "PASS",
+      "M11_pops": "PASS",
+      "M13_task": "FAIL",
+      "M14_gait_gravity": "N/A"
+     },
+     "base_value": 0.0,
+     "runs": [
+      {
+       "size": 0.0025,
+       "meta": {},
+       "verdicts": {
+        "M1_skate": "PASS",
+        "M2_penetration": "FAIL",
+        "M3_float": "PASS",
+        "M4_ballistic": "N/A",
+        "M5_zmp": "PASS",
+        "M7u_unilateral": "PASS",
+        "M8_grf": "PASS",
+        "M11_pops": "PASS",
+        "M13_task": "FAIL",
+        "M14_gait_gravity": "N/A"
+       },
+       "target_value": 0.0025
+      },
+      {
+       "size": 0.005,
+       "meta": {},
+       "verdicts": {
+        "M1_skate": "PASS",
+        "M2_penetration": "FAIL",
+        "M3_float": "PASS",
+        "M4_ballistic": "N/A",
+        "M5_zmp": "PASS",
+        "M7u_unilateral": "PASS",
+        "M8_grf": "PASS",
+        "M11_pops": "PASS",
+        "M13_task": "FAIL",
+        "M14_gait_gravity": "N/A"
+       },
+       "target_value": 0.005
+      },
+      {
+       "size": 0.01,
+       "meta": {},
+       "verdicts": {
+        "M1_skate": "PASS",
+        "M2_penetration": "FAIL",
+        "M3_float": "PASS",
+        "M4_ballistic": "N/A",
+        "M5_zmp": "PASS",
+        "M7u_unilateral": "PASS",
+        "M8_grf": "PASS",
+        "M11_pops": "PASS",
+        "M13_task": "FAIL",
+        "M14_gait_gravity": "N/A"
+       },
+       "target_value": 0.01
+      },
+      {
+       "size": 0.02,
+       "meta": {},
+       "verdicts": {
+        "M1_skate": "PASS",
+        "M2_penetration": "FAIL",
+        "M3_float": "PASS",
+        "M4_ballistic": "N/A",
+        "M5_zmp": "PASS",
+        "M7u_unilateral": "PASS",
+        "M8_grf": "PASS",
+        "M11_pops": "PASS",
+        "M13_task": "FAIL",
+        "M14_gait_gravity": "N/A"
+       },
+       "target_value": 0.02
+      },
+      {
+       "size": 0.04,
+       "meta": {},
+       "verdicts": {
+        "M1_skate": "PASS",
+        "M2_penetration": "FAIL",
+        "M3_float": "PASS",
+        "M4_ballistic": "N/A",
+        "M5_zmp": "PASS",
+        "M7u_unilateral": "PASS",
+        "M8_grf": "PASS",
+        "M11_pops": "PASS",
+        "M13_task": "FAIL",
+        "M14_gait_gravity": "N/A"
+       },
+       "target_value": 0.04
+      },
+      {
+       "size": 0.08,
+       "meta": {},
+       "verdicts": {
+        "M1_skate": "PASS",
+        "M2_penetration": "FAIL",
+        "M3_float": "PASS",
+        "M4_ballistic": "N/A",
+        "M5_zmp": "PASS",
+        "M7u_unilateral": "PASS",
+        "M8_grf": "PASS",
+        "M11_pops": "PASS",
+        "M13_task": "FAIL",
+        "M14_gait_gravity": "N/A"
+       },
+       "target_value": 0.08
+      }
+     ]
+    }
+   },
+   "detect": {
+    "clip": {
+     "FAIL": 0.08,
+     "FAIL_base_clips": 6,
+     "WARN": 0.04,
+     "WARN_base_clips": 6,
+     "cross_talk": {
+      "0.04": {
+       "M1_skate": 3
+      },
+      "0.08": {
+       "M1_skate": 3
+      }
+     },
+     "profile": "captured"
+    },
+    "hold": {
+     "FAIL": 0.0025,
+     "FAIL_base_clips": 3,
+     "WARN": 0.0025,
+     "WARN_base_clips": 3,
+     "cross_talk": {},
+     "profile": "planned"
+    }
+   }
+  },
+  "raise": {
+   "target": "M3_float",
+   "unit": "m",
+   "sizes": [
+    0.005,
+    0.01,
+    0.02,
+    0.04,
+    0.08
+   ],
+   "clips": {
+    "clip:16_15": {
+     "profile": "captured",
+     "base": {
+      "M1_skate": "PASS",
+      "M2_penetration": "PASS",
+      "M3_float": "PASS",
+      "M4_ballistic": "N/A",
+      "M5_zmp": "PASS",
+      "M7u_unilateral": "PASS",
+      "M8_grf": "PASS",
+      "M11_pops": "PASS",
+      "M13_task": "N/A",
+      "M14_gait_gravity": "PASS"
+     },
+     "base_value": 0.0,
+     "runs": [
+      {
+       "size": 0.005,
+       "meta": {},
+       "verdicts": {
+        "M1_skate": "PASS",
+        "M2_penetration": "PASS",
+        "M3_float": "PASS",
+        "M4_ballistic": "N/A",
+        "M5_zmp": "PASS",
+        "M7u_unilateral": "PASS",
+        "M8_grf": "PASS",
+        "M11_pops": "PASS",
+        "M13_task": "N/A",
+        "M14_gait_gravity": "PASS"
+       },
+       "target_value": 0.0
+      },
+      {
+       "size": 0.01,
+       "meta": {},
+       "verdicts": {
+        "M1_skate": "PASS",
+        "M2_penetration": "PASS",
+        "M3_float": "PASS",
+        "M4_ballistic": "N/A",
+        "M5_zmp": "PASS",
+        "M7u_unilateral": "PASS",
+        "M8_grf": "PASS",
+        "M11_pops": "PASS",
+        "M13_task": "N/A",
+        "M14_gait_gravity": "PASS"
+       },
+       "target_value": 0.0
+      },
+      {
+       "size": 0.02,
+       "meta": {},
+       "verdicts": {
+        "M1_skate": "PASS",
+        "M2_penetration": "PASS",
+        "M3_float": "FAIL",
+        "M4_ballistic": "FAIL",
+        "M5_zmp": "FAIL",
+        "M7u_unilateral": "PASS",
+        "M8_grf": "PASS",
+        "M11_pops": "PASS",
+        "M13_task": "N/A",
+        "M14_gait_gravity": "PASS"
+       },
+       "target_value": 0.0259
+      },
+      {
+       "size": 0.04,
+       "meta": {},
+       "verdicts": {
+        "M1_skate": "N/A",
+        "M2_penetration": "PASS",
+        "M3_float": "FAIL",
+        "M4_ballistic": "FAIL",
+        "M5_zmp": "N/A",
+        "M7u_unilateral": "N/A",
+        "M8_grf": "N/A",
+        "M11_pops": "PASS",
+        "M13_task": "N/A",
+        "M14_gait_gravity": "PASS"
+       },
+       "target_value": 0.0459
+      },
+      {
+       "size": 0.08,
+       "meta": {},
+       "verdicts": {
+        "M1_skate": "N/A",
+        "M2_penetration": "PASS",
+        "M3_float": "FAIL",
+        "M4_ballistic": "FAIL",
+        "M5_zmp": "N/A",
+        "M7u_unilateral": "N/A",
+        "M8_grf": "N/A",
+        "M11_pops": "PASS",
+        "M13_task": "N/A",
+        "M14_gait_gravity": "PASS"
+       },
+       "target_value": 0.0859
+      }
+     ]
+    },
+    "clip:35_01": {
+     "profile": "captured",
+     "base": {
+      "M1_skate": "PASS",
+      "M2_penetration": "PASS",
+      "M3_float": "PASS",
+      "M4_ballistic": "N/A",
+      "M5_zmp": "PASS",
+      "M7u_unilateral": "PASS",
+      "M8_grf": "PASS",
+      "M11_pops": "PASS",
+      "M13_task": "N/A",
+      "M14_gait_gravity": "PASS"
+     },
+     "base_value": 0.0,
+     "runs": [
+      {
+       "size": 0.005,
+       "meta": {},
+       "verdicts": {
+        "M1_skate": "PASS",
+        "M2_penetration": "PASS",
+        "M3_float": "PASS",
+        "M4_ballistic": "N/A",
+        "M5_zmp": "PASS",
+        "M7u_unilateral": "PASS",
+        "M8_grf": "PASS",
+        "M11_pops": "PASS",
+        "M13_task": "N/A",
+        "M14_gait_gravity": "PASS"
+       },
+       "target_value": 0.0
+      },
+      {
+       "size": 0.01,
+       "meta": {},
+       "verdicts": {
+        "M1_skate": "PASS",
+        "M2_penetration": "PASS",
+        "M3_float": "PASS",
+        "M4_ballistic": "N/A",
+        "M5_zmp": "PASS",
+        "M7u_unilateral": "PASS",
+        "M8_grf": "PASS",
+        "M11_pops": "PASS",
+        "M13_task": "N/A",
+        "M14_gait_gravity": "PASS"
+       },
+       "target_value": 0.0
+      },
+      {
+       "size": 0.02,
+       "meta": {},
+       "verdicts": {
+        "M1_skate": "PASS",
+        "M2_penetration": "PASS",
+        "M3_float": "PASS",
+        "M4_ballistic": "N/A",
+        "M5_zmp": "FAIL",
+        "M7u_unilateral": "PASS",
+        "M8_grf": "PASS",
+        "M11_pops": "PASS",
+        "M13_task": "N/A",
+        "M14_gait_gravity": "PASS"
+       },
+       "target_value": 0.0
+      },
+      {
+       "size": 0.04,
+       "meta": {},
+       "verdicts": {
+        "M1_skate": "N/A",
+        "M2_penetration": "PASS",
+        "M3_float": "FAIL",
+        "M4_ballistic": "FAIL",
+        "M5_zmp": "N/A",
+        "M7u_unilateral": "N/A",
+        "M8_grf": "N/A",
+        "M11_pops": "PASS",
+        "M13_task": "N/A",
+        "M14_gait_gravity": "PASS"
+       },
+       "target_value": 0.0444
+      },
+      {
+       "size": 0.08,
+       "meta": {},
+       "verdicts": {
+        "M1_skate": "N/A",
+        "M2_penetration": "PASS",
+        "M3_float": "FAIL",
+        "M4_ballistic": "FAIL",
+        "M5_zmp": "N/A",
+        "M7u_unilateral": "N/A",
+        "M8_grf": "N/A",
+        "M11_pops": "PASS",
+        "M13_task": "N/A",
+        "M14_gait_gravity": "PASS"
+       },
+       "target_value": 0.0844
+      }
+     ]
+    },
+    "clip:02_01": {
+     "profile": "captured",
+     "base": {
+      "M1_skate": "PASS",
+      "M2_penetration": "PASS",
+      "M3_float": "PASS",
+      "M4_ballistic": "N/A",
+      "M5_zmp": "PASS",
+      "M7u_unilateral": "PASS",
+      "M8_grf": "PASS",
+      "M11_pops": "PASS",
+      "M13_task": "N/A",
+      "M14_gait_gravity": "PASS"
+     },
+     "base_value": 0.0,
+     "runs": [
+      {
+       "size": 0.005,
+       "meta": {},
+       "verdicts": {
+        "M1_skate": "PASS",
+        "M2_penetration": "PASS",
+        "M3_float": "PASS",
+        "M4_ballistic": "N/A",
+        "M5_zmp": "PASS",
+        "M7u_unilateral": "PASS",
+        "M8_grf": "PASS",
+        "M11_pops": "PASS",
+        "M13_task": "N/A",
+        "M14_gait_gravity": "PASS"
+       },
+       "target_value": 0.0
+      },
+      {
+       "size": 0.01,
+       "meta": {},
+       "verdicts": {
+        "M1_skate": "PASS",
+        "M2_penetration": "PASS",
+        "M3_float": "PASS",
+        "M4_ballistic": "N/A",
+        "M5_zmp": "PASS",
+        "M7u_unilateral": "PASS",
+        "M8_grf": "PASS",
+        "M11_pops": "PASS",
+        "M13_task": "N/A",
+        "M14_gait_gravity": "PASS"
+       },
+       "target_value": 0.0
+      },
+      {
+       "size": 0.02,
+       "meta": {},
+       "verdicts": {
+        "M1_skate": "PASS",
+        "M2_penetration": "PASS",
+        "M3_float": "FAIL",
+        "M4_ballistic": "FAIL",
+        "M5_zmp": "FAIL",
+        "M7u_unilateral": "PASS",
+        "M8_grf": "PASS",
+        "M11_pops": "PASS",
+        "M13_task": "N/A",
+        "M14_gait_gravity": "PASS"
+       },
+       "target_value": 0.0243
+      },
+      {
+       "size": 0.04,
+       "meta": {},
+       "verdicts": {
+        "M1_skate": "N/A",
+        "M2_penetration": "PASS",
+        "M3_float": "FAIL",
+        "M4_ballistic": "FAIL",
+        "M5_zmp": "N/A",
+        "M7u_unilateral": "N/A",
+        "M8_grf": "N/A",
+        "M11_pops": "PASS",
+        "M13_task": "N/A",
+        "M14_gait_gravity": "PASS"
+       },
+       "target_value": 0.0443
+      },
+      {
+       "size": 0.08,
+       "meta": {},
+       "verdicts": {
+        "M1_skate": "N/A",
+        "M2_penetration": "PASS",
+        "M3_float": "FAIL",
+        "M4_ballistic": "FAIL",
+        "M5_zmp": "N/A",
+        "M7u_unilateral": "N/A",
+        "M8_grf": "N/A",
+        "M11_pops": "PASS",
+        "M13_task": "N/A",
+        "M14_gait_gravity": "PASS"
+       },
+       "target_value": 0.0843
+      }
+     ]
+    },
+    "clip:140_07": {
+     "profile": "captured",
+     "base": {
+      "M1_skate": "PASS",
+      "M2_penetration": "PASS",
+      "M3_float": "PASS",
+      "M4_ballistic": "N/A",
+      "M5_zmp": "PASS",
+      "M7u_unilateral": "PASS",
+      "M8_grf": "PASS",
+      "M11_pops": "PASS",
+      "M13_task": "N/A",
+      "M14_gait_gravity": "N/A"
+     },
+     "base_value": 0.0,
+     "runs": [
+      {
+       "size": 0.005,
+       "meta": {},
+       "verdicts": {
+        "M1_skate": "PASS",
+        "M2_penetration": "PASS",
+        "M3_float": "PASS",
+        "M4_ballistic": "N/A",
+        "M5_zmp": "PASS",
+        "M7u_unilateral": "PASS",
+        "M8_grf": "PASS",
+        "M11_pops": "PASS",
+        "M13_task": "N/A",
+        "M14_gait_gravity": "N/A"
+       },
+       "target_value": 0.0
+      },
+      {
+       "size": 0.01,
+       "meta": {},
+       "verdicts": {
+        "M1_skate": "PASS",
+        "M2_penetration": "PASS",
+        "M3_float": "PASS",
+        "M4_ballistic": "N/A",
+        "M5_zmp": "PASS",
+        "M7u_unilateral": "PASS",
+        "M8_grf": "PASS",
+        "M11_pops": "PASS",
+        "M13_task": "N/A",
+        "M14_gait_gravity": "N/A"
+       },
+       "target_value": 0.0
+      },
+      {
+       "size": 0.02,
+       "meta": {},
+       "verdicts": {
+        "M1_skate": "PASS",
+        "M2_penetration": "PASS",
+        "M3_float": "PASS",
+        "M4_ballistic": "N/A",
+        "M5_zmp": "FAIL",
+        "M7u_unilateral": "PASS",
+        "M8_grf": "PASS",
+        "M11_pops": "PASS",
+        "M13_task": "N/A",
+        "M14_gait_gravity": "N/A"
+       },
+       "target_value": 0.0
+      },
+      {
+       "size": 0.04,
+       "meta": {},
+       "verdicts": {
+        "M1_skate": "PASS",
+        "M2_penetration": "PASS",
+        "M3_float": "FAIL",
+        "M4_ballistic": "FAIL",
+        "M5_zmp": "FAIL",
+        "M7u_unilateral": "PASS",
+        "M8_grf": "PASS",
+        "M11_pops": "PASS",
+        "M13_task": "N/A",
+        "M14_gait_gravity": "N/A"
+       },
+       "target_value": 0.0415
+      },
+      {
+       "size": 0.08,
+       "meta": {},
+       "verdicts": {
+        "M1_skate": "N/A",
+        "M2_penetration": "PASS",
+        "M3_float": "FAIL",
+        "M4_ballistic": "FAIL",
+        "M5_zmp": "N/A",
+        "M7u_unilateral": "N/A",
+        "M8_grf": "N/A",
+        "M11_pops": "PASS",
+        "M13_task": "N/A",
+        "M14_gait_gravity": "N/A"
+       },
+       "target_value": 0.0815
+      }
+     ]
+    },
+    "clip:113_21": {
+     "profile": "captured",
+     "base": {
+      "M1_skate": "PASS",
+      "M2_penetration": "PASS",
+      "M3_float": "PASS",
+      "M4_ballistic": "N/A",
+      "M5_zmp": "PASS",
+      "M7u_unilateral": "PASS",
+      "M8_grf": "PASS",
+      "M11_pops": "PASS",
+      "M13_task": "N/A",
+      "M14_gait_gravity": "N/A"
+     },
+     "base_value": 0.0,
+     "runs": [
+      {
+       "size": 0.005,
+       "meta": {},
+       "verdicts": {
+        "M1_skate": "PASS",
+        "M2_penetration": "PASS",
+        "M3_float": "PASS",
+        "M4_ballistic": "N/A",
+        "M5_zmp": "PASS",
+        "M7u_unilateral": "PASS",
+        "M8_grf": "PASS",
+        "M11_pops": "PASS",
+        "M13_task": "N/A",
+        "M14_gait_gravity": "N/A"
+       },
+       "target_value": 0.0
+      },
+      {
+       "size": 0.01,
+       "meta": {},
+       "verdicts": {
+        "M1_skate": "FAIL",
+        "M2_penetration": "PASS",
+        "M3_float": "PASS",
+        "M4_ballistic": "N/A",
+        "M5_zmp": "PASS",
+        "M7u_unilateral": "PASS",
+        "M8_grf": "PASS",
+        "M11_pops": "PASS",
+        "M13_task": "N/A",
+        "M14_gait_gravity": "N/A"
+       },
+       "target_value": 0.0
+      },
+      {
+       "size": 0.02,
+       "meta": {},
+       "verdicts": {
+        "M1_skate": "PASS",
+        "M2_penetration": "PASS",
+        "M3_float": "FAIL",
+        "M4_ballistic": "FAIL",
+        "M5_zmp": "FAIL",
+        "M7u_unilateral": "PASS",
+        "M8_grf": "PASS",
+        "M11_pops": "PASS",
+        "M13_task": "N/A",
+        "M14_gait_gravity": "N/A"
+       },
+       "target_value": 0.0273
+      },
+      {
+       "size": 0.04,
+       "meta": {},
+       "verdicts": {
+        "M1_skate": "N/A",
+        "M2_penetration": "PASS",
+        "M3_float": "FAIL",
+        "M4_ballistic": "FAIL",
+        "M5_zmp": "N/A",
+        "M7u_unilateral": "N/A",
+        "M8_grf": "N/A",
+        "M11_pops": "PASS",
+        "M13_task": "N/A",
+        "M14_gait_gravity": "N/A"
+       },
+       "target_value": 0.0473
+      },
+      {
+       "size": 0.08,
+       "meta": {},
+       "verdicts": {
+        "M1_skate": "N/A",
+        "M2_penetration": "PASS",
+        "M3_float": "FAIL",
+        "M4_ballistic": "FAIL",
+        "M5_zmp": "N/A",
+        "M7u_unilateral": "N/A",
+        "M8_grf": "N/A",
+        "M11_pops": "PASS",
+        "M13_task": "N/A",
+        "M14_gait_gravity": "N/A"
+       },
+       "target_value": 0.0873
+      }
+     ]
+    },
+    "clip:140_06": {
+     "profile": "captured",
+     "base": {
+      "M1_skate": "FAIL",
+      "M2_penetration": "PASS",
+      "M3_float": "PASS",
+      "M4_ballistic": "N/A",
+      "M5_zmp": "PASS",
+      "M7u_unilateral": "PASS",
+      "M8_grf": "PASS",
+      "M11_pops": "PASS",
+      "M13_task": "N/A",
+      "M14_gait_gravity": "PASS"
+     },
+     "base_value": 0.0,
+     "runs": [
+      {
+       "size": 0.005,
+       "meta": {},
+       "verdicts": {
+        "M1_skate": "FAIL",
+        "M2_penetration": "PASS",
+        "M3_float": "PASS",
+        "M4_ballistic": "N/A",
+        "M5_zmp": "FAIL",
+        "M7u_unilateral": "PASS",
+        "M8_grf": "PASS",
+        "M11_pops": "PASS",
+        "M13_task": "N/A",
+        "M14_gait_gravity": "PASS"
+       },
+       "target_value": 0.0
+      },
+      {
+       "size": 0.01,
+       "meta": {},
+       "verdicts": {
+        "M1_skate": "PASS",
+        "M2_penetration": "PASS",
+        "M3_float": "FAIL",
+        "M4_ballistic": "FAIL",
+        "M5_zmp": "FAIL",
+        "M7u_unilateral": "PASS",
+        "M8_grf": "PASS",
+        "M11_pops": "PASS",
+        "M13_task": "N/A",
+        "M14_gait_gravity": "PASS"
+       },
+       "target_value": 0.0151
+      },
+      {
+       "size": 0.02,
+       "meta": {},
+       "verdicts": {
+        "M1_skate": "PASS",
+        "M2_penetration": "PASS",
+        "M3_float": "FAIL",
+        "M4_ballistic": "FAIL",
+        "M5_zmp": "FAIL",
+        "M7u_unilateral": "PASS",
+        "M8_grf": "PASS",
+        "M11_pops": "PASS",
+        "M13_task": "N/A",
+        "M14_gait_gravity": "PASS"
+       },
+       "target_value": 0.0253
+      },
+      {
+       "size": 0.04,
+       "meta": {},
+       "verdicts": {
+        "M1_skate": "N/A",
+        "M2_penetration": "PASS",
+        "M3_float": "FAIL",
+        "M4_ballistic": "FAIL",
+        "M5_zmp": "N/A",
+        "M7u_unilateral": "N/A",
+        "M8_grf": "N/A",
+        "M11_pops": "PASS",
+        "M13_task": "N/A",
+        "M14_gait_gravity": "PASS"
+       },
+       "target_value": 0.0453
+      },
+      {
+       "size": 0.08,
+       "meta": {},
+       "verdicts": {
+        "M1_skate": "N/A",
+        "M2_penetration": "PASS",
+        "M3_float": "FAIL",
+        "M4_ballistic": "FAIL",
+        "M5_zmp": "N/A",
+        "M7u_unilateral": "N/A",
+        "M8_grf": "N/A",
+        "M11_pops": "PASS",
+        "M13_task": "N/A",
+        "M14_gait_gravity": "PASS"
+       },
+       "target_value": 0.0853
+      }
+     ]
+    },
+    "hold:S1_flat_walk__mixamo__s0__HOLD": {
+     "profile": "planned",
+     "base": {
+      "M1_skate": "PASS",
+      "M2_penetration": "PASS",
+      "M3_float": "PASS",
+      "M4_ballistic": "N/A",
+      "M5_zmp": "PASS",
+      "M7u_unilateral": "PASS",
+      "M8_grf": "PASS",
+      "M11_pops": "PASS",
+      "M13_task": "FAIL",
+      "M14_gait_gravity": "N/A"
+     },
+     "base_value": 0.0,
+     "runs": [
+      {
+       "size": 0.005,
+       "meta": {},
+       "verdicts": {
+        "M1_skate": "PASS",
+        "M2_penetration": "PASS",
+        "M3_float": "PASS",
+        "M4_ballistic": "N/A",
+        "M5_zmp": "PASS",
+        "M7u_unilateral": "PASS",
+        "M8_grf": "PASS",
+        "M11_pops": "PASS",
+        "M13_task": "FAIL",
+        "M14_gait_gravity": "N/A"
+       },
+       "target_value": 0.0
+      },
+      {
+       "size": 0.01,
+       "meta": {},
+       "verdicts": {
+        "M1_skate": "PASS",
+        "M2_penetration": "PASS",
+        "M3_float": "PASS",
+        "M4_ballistic": "N/A",
+        "M5_zmp": "PASS",
+        "M7u_unilateral": "PASS",
+        "M8_grf": "PASS",
+        "M11_pops": "PASS",
+        "M13_task": "FAIL",
+        "M14_gait_gravity": "N/A"
+       },
+       "target_value": 0.0
+      },
+      {
+       "size": 0.02,
+       "meta": {},
+       "verdicts": {
+        "M1_skate": "N/A",
+        "M2_penetration": "PASS",
+        "M3_float": "FAIL",
+        "M4_ballistic": "FAIL",
+        "M5_zmp": "N/A",
+        "M7u_unilateral": "N/A",
+        "M8_grf": "N/A",
+        "M11_pops": "PASS",
+        "M13_task": "FAIL",
+        "M14_gait_gravity": "N/A"
+       },
+       "target_value": 0.02
+      },
+      {
+       "size": 0.04,
+       "meta": {},
+       "verdicts": {
+        "M1_skate": "N/A",
+        "M2_penetration": "PASS",
+        "M3_float": "FAIL",
+        "M4_ballistic": "FAIL",
+        "M5_zmp": "N/A",
+        "M7u_unilateral": "N/A",
+        "M8_grf": "N/A",
+        "M11_pops": "PASS",
+        "M13_task": "FAIL",
+        "M14_gait_gravity": "N/A"
+       },
+       "target_value": 0.04
+      },
+      {
+       "size": 0.08,
+       "meta": {},
+       "verdicts": {
+        "M1_skate": "N/A",
+        "M2_penetration": "PASS",
+        "M3_float": "FAIL",
+        "M4_ballistic": "FAIL",
+        "M5_zmp": "N/A",
+        "M7u_unilateral": "N/A",
+        "M8_grf": "N/A",
+        "M11_pops": "PASS",
+        "M13_task": "FAIL",
+        "M14_gait_gravity": "N/A"
+       },
+       "target_value": 0.08
+      }
+     ]
+    },
+    "hold:S6_sit_stand__mixamo__s0__HOLD": {
+     "profile": "planned",
+     "base": {
+      "M1_skate": "PASS",
+      "M2_penetration": "PASS",
+      "M3_float": "PASS",
+      "M4_ballistic": "N/A",
+      "M5_zmp": "PASS",
+      "M7u_unilateral": "PASS",
+      "M8_grf": "PASS",
+      "M11_pops": "PASS",
+      "M13_task": "FAIL",
+      "M14_gait_gravity": "N/A"
+     },
+     "base_value": 0.0,
+     "runs": [
+      {
+       "size": 0.005,
+       "meta": {},
+       "verdicts": {
+        "M1_skate": "PASS",
+        "M2_penetration": "PASS",
+        "M3_float": "PASS",
+        "M4_ballistic": "N/A",
+        "M5_zmp": "PASS",
+        "M7u_unilateral": "PASS",
+        "M8_grf": "PASS",
+        "M11_pops": "PASS",
+        "M13_task": "FAIL",
+        "M14_gait_gravity": "N/A"
+       },
+       "target_value": 0.0
+      },
+      {
+       "size": 0.01,
+       "meta": {},
+       "verdicts": {
+        "M1_skate": "PASS",
+        "M2_penetration": "PASS",
+        "M3_float": "PASS",
+        "M4_ballistic": "N/A",
+        "M5_zmp": "PASS",
+        "M7u_unilateral": "PASS",
+        "M8_grf": "PASS",
+        "M11_pops": "PASS",
+        "M13_task": "FAIL",
+        "M14_gait_gravity": "N/A"
+       },
+       "target_value": 0.0
+      },
+      {
+       "size": 0.02,
+       "meta": {},
+       "verdicts": {
+        "M1_skate": "N/A",
+        "M2_penetration": "PASS",
+        "M3_float": "FAIL",
+        "M4_ballistic": "FAIL",
+        "M5_zmp": "N/A",
+        "M7u_unilateral": "N/A",
+        "M8_grf": "N/A",
+        "M11_pops": "PASS",
+        "M13_task": "FAIL",
+        "M14_gait_gravity": "N/A"
+       },
+       "target_value": 0.02
+      },
+      {
+       "size": 0.04,
+       "meta": {},
+       "verdicts": {
+        "M1_skate": "N/A",
+        "M2_penetration": "PASS",
+        "M3_float": "FAIL",
+        "M4_ballistic": "FAIL",
+        "M5_zmp": "N/A",
+        "M7u_unilateral": "N/A",
+        "M8_grf": "N/A",
+        "M11_pops": "PASS",
+        "M13_task": "FAIL",
+        "M14_gait_gravity": "N/A"
+       },
+       "target_value": 0.04
+      },
+      {
+       "size": 0.08,
+       "meta": {},
+       "verdicts": {
+        "M1_skate": "N/A",
+        "M2_penetration": "PASS",
+        "M3_float": "FAIL",
+        "M4_ballistic": "FAIL",
+        "M5_zmp": "N/A",
+        "M7u_unilateral": "N/A",
+        "M8_grf": "N/A",
+        "M11_pops": "PASS",
+        "M13_task": "FAIL",
+        "M14_gait_gravity": "N/A"
+       },
+       "target_value": 0.08
+      }
+     ]
+    },
+    "hold:S8_jump_down__mixamo__s0__HOLD": {
+     "profile": "planned",
+     "base": {
+      "M1_skate": "PASS",
+      "M2_penetration": "PASS",
+      "M3_float": "PASS",
+      "M4_ballistic": "N/A",
+      "M5_zmp": "PASS",
+      "M7u_unilateral": "PASS",
+      "M8_grf": "PASS",
+      "M11_pops": "PASS",
+      "M13_task": "FAIL",
+      "M14_gait_gravity": "N/A"
+     },
+     "base_value": 0.0,
+     "runs": [
+      {
+       "size": 0.005,
+       "meta": {},
+       "verdicts": {
+        "M1_skate": "PASS",
+        "M2_penetration": "PASS",
+        "M3_float": "PASS",
+        "M4_ballistic": "N/A",
+        "M5_zmp": "PASS",
+        "M7u_unilateral": "PASS",
+        "M8_grf": "PASS",
+        "M11_pops": "PASS",
+        "M13_task": "FAIL",
+        "M14_gait_gravity": "N/A"
+       },
+       "target_value": 0.0
+      },
+      {
+       "size": 0.01,
+       "meta": {},
+       "verdicts": {
+        "M1_skate": "PASS",
+        "M2_penetration": "PASS",
+        "M3_float": "PASS",
+        "M4_ballistic": "N/A",
+        "M5_zmp": "PASS",
+        "M7u_unilateral": "PASS",
+        "M8_grf": "PASS",
+        "M11_pops": "PASS",
+        "M13_task": "FAIL",
+        "M14_gait_gravity": "N/A"
+       },
+       "target_value": 0.0
+      },
+      {
+       "size": 0.02,
+       "meta": {},
+       "verdicts": {
+        "M1_skate": "N/A",
+        "M2_penetration": "PASS",
+        "M3_float": "FAIL",
+        "M4_ballistic": "FAIL",
+        "M5_zmp": "N/A",
+        "M7u_unilateral": "N/A",
+        "M8_grf": "N/A",
+        "M11_pops": "PASS",
+        "M13_task": "FAIL",
+        "M14_gait_gravity": "N/A"
+       },
+       "target_value": 0.02
+      },
+      {
+       "size": 0.04,
+       "meta": {},
+       "verdicts": {
+        "M1_skate": "N/A",
+        "M2_penetration": "PASS",
+        "M3_float": "FAIL",
+        "M4_ballistic": "FAIL",
+        "M5_zmp": "N/A",
+        "M7u_unilateral": "N/A",
+        "M8_grf": "N/A",
+        "M11_pops": "PASS",
+        "M13_task": "FAIL",
+        "M14_gait_gravity": "N/A"
+       },
+       "target_value": 0.04
+      },
+      {
+       "size": 0.08,
+       "meta": {},
+       "verdicts": {
+        "M1_skate": "N/A",
+        "M2_penetration": "PASS",
+        "M3_float": "FAIL",
+        "M4_ballistic": "FAIL",
+        "M5_zmp": "N/A",
+        "M7u_unilateral": "N/A",
+        "M8_grf": "N/A",
+        "M11_pops": "PASS",
+        "M13_task": "FAIL",
+        "M14_gait_gravity": "N/A"
+       },
+       "target_value": 0.08
+      }
+     ]
+    }
+   },
+   "detect": {
+    "clip": {
+     "FAIL": 0.04,
+     "FAIL_base_clips": 6,
+     "WARN": 0.04,
+     "WARN_base_clips": 6,
+     "cross_talk": {
+      "0.02": {
+       "M4_ballistic": 4,
+       "M5_zmp": 6
+      },
+      "0.04": {
+       "M4_ballistic": 6,
+       "M5_zmp": 1
+      },
+      "0.08": {
+       "M4_ballistic": 6
+      },
+      "0.01": {
+       "M1_skate": 1,
+       "M4_ballistic": 1,
+       "M5_zmp": 1
+      },
+      "0.005": {
+       "M5_zmp": 1
+      }
+     },
+     "profile": "captured"
+    },
+    "hold": {
+     "FAIL": 0.02,
+     "FAIL_base_clips": 3,
+     "WARN": 0.02,
+     "WARN_base_clips": 3,
+     "cross_talk": {
+      "0.02": {
+       "M4_ballistic": 3
+      },
+      "0.04": {
+       "M4_ballistic": 3
+      },
+      "0.08": {
+       "M4_ballistic": 3
+      }
+     },
+     "profile": "planned"
+    }
+   }
+  },
+  "jetpack": {
+   "target": "M4_ballistic",
+   "unit": "fraction of g removed",
+   "sizes": [
+    0.05,
+    0.1,
+    0.2,
+    0.3,
+    0.5
+   ],
+   "clips": {
+    "clip:16_05": {
+     "profile": "captured",
+     "base": {
+      "M1_skate": "PASS",
+      "M2_penetration": "PASS",
+      "M3_float": "PASS",
+      "M4_ballistic": "WARN",
+      "M5_zmp": "PASS",
+      "M7u_unilateral": "PASS",
+      "M8_grf": "PASS",
+      "M11_pops": "PASS",
+      "M13_task": "N/A",
+      "M14_gait_gravity": "PASS"
+     },
+     "base_value": 0.3487,
+     "runs": [
+      {
+       "size": 0.05,
+       "meta": {},
+       "verdicts": {
+        "M1_skate": "PASS",
+        "M2_penetration": "PASS",
+        "M3_float": "PASS",
+        "M4_ballistic": "FAIL",
+        "M5_zmp": "PASS",
+        "M7u_unilateral": "PASS",
+        "M8_grf": "PASS",
+        "M11_pops": "PASS",
+        "M13_task": "N/A",
+        "M14_gait_gravity": "PASS"
+       },
+       "target_value": 0.3975
+      },
+      {
+       "size": 0.1,
+       "meta": {},
+       "verdicts": {
+        "M1_skate": "PASS",
+        "M2_penetration": "PASS",
+        "M3_float": "PASS",
+        "M4_ballistic": "FAIL",
+        "M5_zmp": "PASS",
+        "M7u_unilateral": "PASS",
+        "M8_grf": "PASS",
+        "M11_pops": "PASS",
+        "M13_task": "N/A",
+        "M14_gait_gravity": "PASS"
+       },
+       "target_value": 0.4466
+      },
+      {
+       "size": 0.2,
+       "meta": {},
+       "verdicts": {
+        "M1_skate": "PASS",
+        "M2_penetration": "PASS",
+        "M3_float": "PASS",
+        "M4_ballistic": "FAIL",
+        "M5_zmp": "PASS",
+        "M7u_unilateral": "PASS",
+        "M8_grf": "PASS",
+        "M11_pops": "PASS",
+        "M13_task": "N/A",
+        "M14_gait_gravity": "PASS"
+       },
+       "target_value": 0.5453
+      },
+      {
+       "size": 0.3,
+       "meta": {},
+       "verdicts": {
+        "M1_skate": "PASS",
+        "M2_penetration": "PASS",
+        "M3_float": "PASS",
+        "M4_ballistic": "FAIL",
+        "M5_zmp": "PASS",
+        "M7u_unilateral": "PASS",
+        "M8_grf": "PASS",
+        "M11_pops": "PASS",
+        "M13_task": "N/A",
+        "M14_gait_gravity": "PASS"
+       },
+       "target_value": 0.6444
+      },
+      {
+       "size": 0.5,
+       "meta": {},
+       "verdicts": {
+        "M1_skate": "PASS",
+        "M2_penetration": "PASS",
+        "M3_float": "FAIL",
+        "M4_ballistic": "FAIL",
+        "M5_zmp": "PASS",
+        "M7u_unilateral": "PASS",
+        "M8_grf": "PASS",
+        "M11_pops": "PASS",
+        "M13_task": "N/A",
+        "M14_gait_gravity": "PASS"
+       },
+       "target_value": 0.8432
+      }
+     ]
+    },
+    "clip:118_10": {
+     "profile": "captured",
+     "base": {
+      "M1_skate": "PASS",
+      "M2_penetration": "PASS",
+      "M3_float": "PASS",
+      "M4_ballistic": "PASS",
+      "M5_zmp": "PASS",
+      "M7u_unilateral": "PASS",
+      "M8_grf": "PASS",
+      "M11_pops": "PASS",
+      "M13_task": "N/A",
+      "M14_gait_gravity": "PASS"
+     },
+     "base_value": 0.1025,
+     "runs": [
+      {
+       "size": 0.05,
+       "meta": {},
+       "verdicts": {
+        "M1_skate": "PASS",
+        "M2_penetration": "PASS",
+        "M3_float": "PASS",
+        "M4_ballistic": "PASS",
+        "M5_zmp": "PASS",
+        "M7u_unilateral": "PASS",
+        "M8_grf": "PASS",
+        "M11_pops": "PASS",
+        "M13_task": "N/A",
+        "M14_gait_gravity": "PASS"
+       },
+       "target_value": 0.1348
+      },
+      {
+       "size": 0.1,
+       "meta": {},
+       "verdicts": {
+        "M1_skate": "PASS",
+        "M2_penetration": "PASS",
+        "M3_float": "PASS",
+        "M4_ballistic": "PASS",
+        "M5_zmp": "PASS",
+        "M7u_unilateral": "PASS",
+        "M8_grf": "PASS",
+        "M11_pops": "PASS",
+        "M13_task": "N/A",
+        "M14_gait_gravity": "PASS"
+       },
+       "target_value": 0.1756
+      },
+      {
+       "size": 0.2,
+       "meta": {},
+       "verdicts": {
+        "M1_skate": "PASS",
+        "M2_penetration": "PASS",
+        "M3_float": "PASS",
+        "M4_ballistic": "WARN",
+        "M5_zmp": "PASS",
+        "M7u_unilateral": "PASS",
+        "M8_grf": "PASS",
+        "M11_pops": "PASS",
+        "M13_task": "N/A",
+        "M14_gait_gravity": "PASS"
+       },
+       "target_value": 0.2699
+      },
+      {
+       "size": 0.3,
+       "meta": {},
+       "verdicts": {
+        "M1_skate": "PASS",
+        "M2_penetration": "PASS",
+        "M3_float": "PASS",
+        "M4_ballistic": "FAIL",
+        "M5_zmp": "PASS",
+        "M7u_unilateral": "PASS",
+        "M8_grf": "PASS",
+        "M11_pops": "PASS",
+        "M13_task": "N/A",
+        "M14_gait_gravity": "PASS"
+       },
+       "target_value": 0.3691
+      },
+      {
+       "size": 0.5,
+       "meta": {},
+       "verdicts": {
+        "M1_skate": "PASS",
+        "M2_penetration": "PASS",
+        "M3_float": "FAIL",
+        "M4_ballistic": "FAIL",
+        "M5_zmp": "PASS",
+        "M7u_unilateral": "PASS",
+        "M8_grf": "PASS",
+        "M11_pops": "PASS",
+        "M13_task": "N/A",
+        "M14_gait_gravity": "PASS"
+       },
+       "target_value": 0.5684
+      }
+     ]
+    },
+    "clip:16_01": {
+     "profile": "captured",
+     "base": {
+      "M1_skate": "PASS",
+      "M2_penetration": "PASS",
+      "M3_float": "PASS",
+      "M4_ballistic": "PASS",
+      "M5_zmp": "PASS",
+      "M7u_unilateral": "PASS",
+      "M8_grf": "PASS",
+      "M11_pops": "PASS",
+      "M13_task": "N/A",
+      "M14_gait_gravity": "N/A"
+     },
+     "base_value": 0.1125,
+     "runs": [
+      {
+       "size": 0.05,
+       "meta": {},
+       "verdicts": {
+        "M1_skate": "PASS",
+        "M2_penetration": "PASS",
+        "M3_float": "PASS",
+        "M4_ballistic": "PASS",
+        "M5_zmp": "PASS",
+        "M7u_unilateral": "PASS",
+        "M8_grf": "PASS",
+        "M11_pops": "PASS",
+        "M13_task": "N/A",
+        "M14_gait_gravity": "N/A"
+       },
+       "target_value": 0.1453
+      },
+      {
+       "size": 0.1,
+       "meta": {},
+       "verdicts": {
+        "M1_skate": "PASS",
+        "M2_penetration": "PASS",
+        "M3_float": "PASS",
+        "M4_ballistic": "PASS",
+        "M5_zmp": "PASS",
+        "M7u_unilateral": "PASS",
+        "M8_grf": "PASS",
+        "M11_pops": "PASS",
+        "M13_task": "N/A",
+        "M14_gait_gravity": "N/A"
+       },
+       "target_value": 0.1942
+      },
+      {
+       "size": 0.2,
+       "meta": {},
+       "verdicts": {
+        "M1_skate": "PASS",
+        "M2_penetration": "PASS",
+        "M3_float": "PASS",
+        "M4_ballistic": "WARN",
+        "M5_zmp": "PASS",
+        "M7u_unilateral": "PASS",
+        "M8_grf": "PASS",
+        "M11_pops": "PASS",
+        "M13_task": "N/A",
+        "M14_gait_gravity": "N/A"
+       },
+       "target_value": 0.2931
+      },
+      {
+       "size": 0.3,
+       "meta": {},
+       "verdicts": {
+        "M1_skate": "PASS",
+        "M2_penetration": "PASS",
+        "M3_float": "PASS",
+        "M4_ballistic": "FAIL",
+        "M5_zmp": "PASS",
+        "M7u_unilateral": "PASS",
+        "M8_grf": "PASS",
+        "M11_pops": "PASS",
+        "M13_task": "N/A",
+        "M14_gait_gravity": "N/A"
+       },
+       "target_value": 0.3925
+      },
+      {
+       "size": 0.5,
+       "meta": {},
+       "verdicts": {
+        "M1_skate": "PASS",
+        "M2_penetration": "PASS",
+        "M3_float": "FAIL",
+        "M4_ballistic": "FAIL",
+        "M5_zmp": "PASS",
+        "M7u_unilateral": "PASS",
+        "M8_grf": "PASS",
+        "M11_pops": "PASS",
+        "M13_task": "N/A",
+        "M14_gait_gravity": "N/A"
+       },
+       "target_value": 0.592
+      }
+     ]
+    }
+   },
+   "detect": {
+    "clip": {
+     "FAIL": 0.3,
+     "FAIL_base_clips": 3,
+     "WARN": 0.2,
+     "WARN_base_clips": 2,
+     "cross_talk": {
+      "0.5": {
+       "M3_float": 3
+      }
+     },
+     "profile": "captured"
+    }
+   }
+  },
+  "lean": {
+   "target": "M5_zmp",
+   "unit": "m outside the sole (static)",
+   "sizes": [
+    0.005,
+    0.01,
+    0.02,
+    0.03,
+    0.04,
+    0.06,
+    0.08
+   ],
+   "clips": {
+    "clip:140_07": {
+     "profile": "captured",
+     "base": {
+      "M1_skate": "PASS",
+      "M2_penetration": "PASS",
+      "M3_float": "PASS",
+      "M4_ballistic": "N/A",
+      "M5_zmp": "PASS",
+      "M7u_unilateral": "PASS",
+      "M8_grf": "PASS",
+      "M11_pops": "PASS",
+      "M13_task": "N/A",
+      "M14_gait_gravity": "N/A"
+     },
+     "base_value": 0.038,
+     "runs": [
+      {
+       "size": 0.005,
+       "meta": {
+        "shift_m": 0.2221
+       },
+       "verdicts": {
+        "M1_skate": "PASS",
+        "M2_penetration": "PASS",
+        "M3_float": "PASS",
+        "M4_ballistic": "N/A",
+        "M5_zmp": "WARN",
+        "M7u_unilateral": "PASS",
+        "M8_grf": "PASS",
+        "M11_pops": "PASS",
+        "M13_task": "N/A",
+        "M14_gait_gravity": "N/A"
+       },
+       "target_value": -0.057
+      },
+      {
+       "size": 0.01,
+       "meta": {
+        "shift_m": 0.2273
+       },
+       "verdicts": {
+        "M1_skate": "PASS",
+        "M2_penetration": "PASS",
+        "M3_float": "PASS",
+        "M4_ballistic": "N/A",
+        "M5_zmp": "FAIL",
+        "M7u_unilateral": "PASS",
+        "M8_grf": "PASS",
+        "M11_pops": "PASS",
+        "M13_task": "N/A",
+        "M14_gait_gravity": "N/A"
+       },
+       "target_value": -0.0619
+      },
+      {
+       "size": 0.02,
+       "meta": {
+        "shift_m": 0.2377
+       },
+       "verdicts": {
+        "M1_skate": "PASS",
+        "M2_penetration": "PASS",
+        "M3_float": "PASS",
+        "M4_ballistic": "N/A",
+        "M5_zmp": "FAIL",
+        "M7u_unilateral": "PASS",
+        "M8_grf": "PASS",
+        "M11_pops": "PASS",
+        "M13_task": "N/A",
+        "M14_gait_gravity": "N/A"
+       },
+       "target_value": -0.0716
+      },
+      {
+       "size": 0.03,
+       "meta": {
+        "shift_m": 0.248
+       },
+       "verdicts": {
+        "M1_skate": "PASS",
+        "M2_penetration": "PASS",
+        "M3_float": "PASS",
+        "M4_ballistic": "N/A",
+        "M5_zmp": "FAIL",
+        "M7u_unilateral": "PASS",
+        "M8_grf": "PASS",
+        "M11_pops": "PASS",
+        "M13_task": "N/A",
+        "M14_gait_gravity": "N/A"
+       },
+       "target_value": -0.0813
+      },
+      {
+       "size": 0.04,
+       "meta": {
+        "shift_m": 0.2584
+       },
+       "verdicts": {
+        "M1_skate": "PASS",
+        "M2_penetration": "PASS",
+        "M3_float": "PASS",
+        "M4_ballistic": "N/A",
+        "M5_zmp": "FAIL",
+        "M7u_unilateral": "PASS",
+        "M8_grf": "PASS",
+        "M11_pops": "PASS",
+        "M13_task": "N/A",
+        "M14_gait_gravity": "N/A"
+       },
+       "target_value": -0.0911
+      },
+      {
+       "size": 0.06,
+       "meta": {
+        "shift_m": 0.2791
+       },
+       "verdicts": {
+        "M1_skate": "PASS",
+        "M2_penetration": "PASS",
+        "M3_float": "PASS",
+        "M4_ballistic": "N/A",
+        "M5_zmp": "FAIL",
+        "M7u_unilateral": "PASS",
+        "M8_grf": "PASS",
+        "M11_pops": "PASS",
+        "M13_task": "N/A",
+        "M14_gait_gravity": "N/A"
+       },
+       "target_value": -0.1105
+      },
+      {
+       "size": 0.08,
+       "meta": {
+        "shift_m": 0.2998
+       },
+       "verdicts": {
+        "M1_skate": "PASS",
+        "M2_penetration": "PASS",
+        "M3_float": "PASS",
+        "M4_ballistic": "N/A",
+        "M5_zmp": "FAIL",
+        "M7u_unilateral": "PASS",
+        "M8_grf": "PASS",
+        "M11_pops": "PASS",
+        "M13_task": "N/A",
+        "M14_gait_gravity": "N/A"
+       },
+       "target_value": -0.13
+      }
+     ]
+    },
+    "clip:113_21": {
+     "profile": "captured",
+     "base": {
+      "M1_skate": "PASS",
+      "M2_penetration": "PASS",
+      "M3_float": "PASS",
+      "M4_ballistic": "N/A",
+      "M5_zmp": "PASS",
+      "M7u_unilateral": "PASS",
+      "M8_grf": "PASS",
+      "M11_pops": "PASS",
+      "M13_task": "N/A",
+      "M14_gait_gravity": "N/A"
+     },
+     "base_value": -0.0043,
+     "runs": [
+      {
+       "size": 0.005,
+       "meta": {
+        "shift_m": 0.0386
+       },
+       "verdicts": {
+        "M1_skate": "PASS",
+        "M2_penetration": "PASS",
+        "M3_float": "PASS",
+        "M4_ballistic": "N/A",
+        "M5_zmp": "WARN",
+        "M7u_unilateral": "PASS",
+        "M8_grf": "PASS",
+        "M11_pops": "PASS",
+        "M13_task": "N/A",
+        "M14_gait_gravity": "N/A"
+       },
+       "target_value": -0.0418
+      },
+      {
+       "size": 0.01,
+       "meta": {
+        "shift_m": 0.0437
+       },
+       "verdicts": {
+        "M1_skate": "PASS",
+        "M2_penetration": "PASS",
+        "M3_float": "PASS",
+        "M4_ballistic": "N/A",
+        "M5_zmp": "WARN",
+        "M7u_unilateral": "PASS",
+        "M8_grf": "PASS",
+        "M11_pops": "PASS",
+        "M13_task": "N/A",
+        "M14_gait_gravity": "N/A"
+       },
+       "target_value": -0.0467
+      },
+      {
+       "size": 0.02,
+       "meta": {
+        "shift_m": 0.0537
+       },
+       "verdicts": {
+        "M1_skate": "PASS",
+        "M2_penetration": "PASS",
+        "M3_float": "PASS",
+        "M4_ballistic": "N/A",
+        "M5_zmp": "WARN",
+        "M7u_unilateral": "PASS",
+        "M8_grf": "PASS",
+        "M11_pops": "PASS",
+        "M13_task": "N/A",
+        "M14_gait_gravity": "N/A"
+       },
+       "target_value": -0.0564
+      },
+      {
+       "size": 0.03,
+       "meta": {
+        "shift_m": 0.0637
+       },
+       "verdicts": {
+        "M1_skate": "PASS",
+        "M2_penetration": "PASS",
+        "M3_float": "PASS",
+        "M4_ballistic": "N/A",
+        "M5_zmp": "FAIL",
+        "M7u_unilateral": "PASS",
+        "M8_grf": "PASS",
+        "M11_pops": "PASS",
+        "M13_task": "N/A",
+        "M14_gait_gravity": "N/A"
+       },
+       "target_value": -0.0661
+      },
+      {
+       "size": 0.04,
+       "meta": {
+        "shift_m": 0.0737
+       },
+       "verdicts": {
+        "M1_skate": "PASS",
+        "M2_penetration": "PASS",
+        "M3_float": "PASS",
+        "M4_ballistic": "N/A",
+        "M5_zmp": "FAIL",
+        "M7u_unilateral": "PASS",
+        "M8_grf": "PASS",
+        "M11_pops": "PASS",
+        "M13_task": "N/A",
+        "M14_gait_gravity": "N/A"
+       },
+       "target_value": -0.0759
+      },
+      {
+       "size": 0.06,
+       "meta": {
+        "shift_m": 0.0938
+       },
+       "verdicts": {
+        "M1_skate": "PASS",
+        "M2_penetration": "PASS",
+        "M3_float": "PASS",
+        "M4_ballistic": "N/A",
+        "M5_zmp": "FAIL",
+        "M7u_unilateral": "PASS",
+        "M8_grf": "PASS",
+        "M11_pops": "PASS",
+        "M13_task": "N/A",
+        "M14_gait_gravity": "N/A"
+       },
+       "target_value": -0.0953
+      },
+      {
+       "size": 0.08,
+       "meta": {
+        "shift_m": 0.1138
+       },
+       "verdicts": {
+        "M1_skate": "PASS",
+        "M2_penetration": "PASS",
+        "M3_float": "PASS",
+        "M4_ballistic": "N/A",
+        "M5_zmp": "FAIL",
+        "M7u_unilateral": "PASS",
+        "M8_grf": "PASS",
+        "M11_pops": "PASS",
+        "M13_task": "N/A",
+        "M14_gait_gravity": "N/A"
+       },
+       "target_value": -0.1148
+      }
+     ]
+    },
+    "hold:S1_flat_walk__mixamo__s0__HOLD": {
+     "profile": "planned",
+     "base": {
+      "M1_skate": "PASS",
+      "M2_penetration": "PASS",
+      "M3_float": "PASS",
+      "M4_ballistic": "N/A",
+      "M5_zmp": "PASS",
+      "M7u_unilateral": "PASS",
+      "M8_grf": "PASS",
+      "M11_pops": "PASS",
+      "M13_task": "FAIL",
+      "M14_gait_gravity": "N/A"
+     },
+     "base_value": 0.0678,
+     "runs": [
+      {
+       "size": 0.005,
+       "meta": {
+        "shift_m": 0.147
+       },
+       "verdicts": {
+        "M1_skate": "PASS",
+        "M2_penetration": "PASS",
+        "M3_float": "PASS",
+        "M4_ballistic": "N/A",
+        "M5_zmp": "WARN",
+        "M7u_unilateral": "PASS",
+        "M8_grf": "PASS",
+        "M11_pops": "PASS",
+        "M13_task": "FAIL",
+        "M14_gait_gravity": "N/A"
+       },
+       "target_value": -0.001
+      },
+      {
+       "size": 0.01,
+       "meta": {
+        "shift_m": 0.152
+       },
+       "verdicts": {
+        "M1_skate": "PASS",
+        "M2_penetration": "PASS",
+        "M3_float": "PASS",
+        "M4_ballistic": "N/A",
+        "M5_zmp": "WARN",
+        "M7u_unilateral": "PASS",
+        "M8_grf": "PASS",
+        "M11_pops": "PASS",
+        "M13_task": "FAIL",
+        "M14_gait_gravity": "N/A"
+       },
+       "target_value": -0.0058
+      },
+      {
+       "size": 0.02,
+       "meta": {
+        "shift_m": 0.162
+       },
+       "verdicts": {
+        "M1_skate": "PASS",
+        "M2_penetration": "PASS",
+        "M3_float": "PASS",
+        "M4_ballistic": "N/A",
+        "M5_zmp": "WARN",
+        "M7u_unilateral": "PASS",
+        "M8_grf": "PASS",
+        "M11_pops": "PASS",
+        "M13_task": "FAIL",
+        "M14_gait_gravity": "N/A"
+       },
+       "target_value": -0.0156
+      },
+      {
+       "size": 0.03,
+       "meta": {
+        "shift_m": 0.172
+       },
+       "verdicts": {
+        "M1_skate": "PASS",
+        "M2_penetration": "PASS",
+        "M3_float": "PASS",
+        "M4_ballistic": "N/A",
+        "M5_zmp": "FAIL",
+        "M7u_unilateral": "PASS",
+        "M8_grf": "PASS",
+        "M11_pops": "PASS",
+        "M13_task": "FAIL",
+        "M14_gait_gravity": "N/A"
+       },
+       "target_value": -0.0253
+      },
+      {
+       "size": 0.04,
+       "meta": {
+        "shift_m": 0.182
+       },
+       "verdicts": {
+        "M1_skate": "PASS",
+        "M2_penetration": "PASS",
+        "M3_float": "PASS",
+        "M4_ballistic": "N/A",
+        "M5_zmp": "FAIL",
+        "M7u_unilateral": "PASS",
+        "M8_grf": "PASS",
+        "M11_pops": "PASS",
+        "M13_task": "FAIL",
+        "M14_gait_gravity": "N/A"
+       },
+       "target_value": -0.035
+      },
+      {
+       "size": 0.06,
+       "meta": {
+        "shift_m": 0.202
+       },
+       "verdicts": {
+        "M1_skate": "PASS",
+        "M2_penetration": "PASS",
+        "M3_float": "PASS",
+        "M4_ballistic": "N/A",
+        "M5_zmp": "FAIL",
+        "M7u_unilateral": "PASS",
+        "M8_grf": "PASS",
+        "M11_pops": "PASS",
+        "M13_task": "FAIL",
+        "M14_gait_gravity": "N/A"
+       },
+       "target_value": -0.0545
+      },
+      {
+       "size": 0.08,
+       "meta": {
+        "shift_m": 0.222
+       },
+       "verdicts": {
+        "M1_skate": "PASS",
+        "M2_penetration": "PASS",
+        "M3_float": "PASS",
+        "M4_ballistic": "N/A",
+        "M5_zmp": "FAIL",
+        "M7u_unilateral": "PASS",
+        "M8_grf": "PASS",
+        "M11_pops": "PASS",
+        "M13_task": "FAIL",
+        "M14_gait_gravity": "N/A"
+       },
+       "target_value": -0.0739
+      }
+     ]
+    },
+    "hold:S6_sit_stand__mixamo__s0__HOLD": {
+     "profile": "planned",
+     "base": {
+      "M1_skate": "PASS",
+      "M2_penetration": "PASS",
+      "M3_float": "PASS",
+      "M4_ballistic": "N/A",
+      "M5_zmp": "PASS",
+      "M7u_unilateral": "PASS",
+      "M8_grf": "PASS",
+      "M11_pops": "PASS",
+      "M13_task": "FAIL",
+      "M14_gait_gravity": "N/A"
+     },
+     "base_value": 0.0678,
+     "runs": [
+      {
+       "size": 0.005,
+       "meta": {
+        "shift_m": 0.147
+       },
+       "verdicts": {
+        "M1_skate": "PASS",
+        "M2_penetration": "PASS",
+        "M3_float": "PASS",
+        "M4_ballistic": "N/A",
+        "M5_zmp": "WARN",
+        "M7u_unilateral": "PASS",
+        "M8_grf": "PASS",
+        "M11_pops": "PASS",
+        "M13_task": "FAIL",
+        "M14_gait_gravity": "N/A"
+       },
+       "target_value": -0.001
+      },
+      {
+       "size": 0.01,
+       "meta": {
+        "shift_m": 0.152
+       },
+       "verdicts": {
+        "M1_skate": "PASS",
+        "M2_penetration": "PASS",
+        "M3_float": "PASS",
+        "M4_ballistic": "N/A",
+        "M5_zmp": "WARN",
+        "M7u_unilateral": "PASS",
+        "M8_grf": "PASS",
+        "M11_pops": "PASS",
+        "M13_task": "FAIL",
+        "M14_gait_gravity": "N/A"
+       },
+       "target_value": -0.0058
+      },
+      {
+       "size": 0.02,
+       "meta": {
+        "shift_m": 0.162
+       },
+       "verdicts": {
+        "M1_skate": "PASS",
+        "M2_penetration": "PASS",
+        "M3_float": "PASS",
+        "M4_ballistic": "N/A",
+        "M5_zmp": "WARN",
+        "M7u_unilateral": "PASS",
+        "M8_grf": "PASS",
+        "M11_pops": "PASS",
+        "M13_task": "FAIL",
+        "M14_gait_gravity": "N/A"
+       },
+       "target_value": -0.0156
+      },
+      {
+       "size": 0.03,
+       "meta": {
+        "shift_m": 0.172
+       },
+       "verdicts": {
+        "M1_skate": "PASS",
+        "M2_penetration": "PASS",
+        "M3_float": "PASS",
+        "M4_ballistic": "N/A",
+        "M5_zmp": "FAIL",
+        "M7u_unilateral": "PASS",
+        "M8_grf": "PASS",
+        "M11_pops": "PASS",
+        "M13_task": "FAIL",
+        "M14_gait_gravity": "N/A"
+       },
+       "target_value": -0.0253
+      },
+      {
+       "size": 0.04,
+       "meta": {
+        "shift_m": 0.182
+       },
+       "verdicts": {
+        "M1_skate": "PASS",
+        "M2_penetration": "PASS",
+        "M3_float": "PASS",
+        "M4_ballistic": "N/A",
+        "M5_zmp": "FAIL",
+        "M7u_unilateral": "PASS",
+        "M8_grf": "PASS",
+        "M11_pops": "PASS",
+        "M13_task": "FAIL",
+        "M14_gait_gravity": "N/A"
+       },
+       "target_value": -0.035
+      },
+      {
+       "size": 0.06,
+       "meta": {
+        "shift_m": 0.202
+       },
+       "verdicts": {
+        "M1_skate": "PASS",
+        "M2_penetration": "PASS",
+        "M3_float": "PASS",
+        "M4_ballistic": "N/A",
+        "M5_zmp": "FAIL",
+        "M7u_unilateral": "PASS",
+        "M8_grf": "PASS",
+        "M11_pops": "PASS",
+        "M13_task": "FAIL",
+        "M14_gait_gravity": "N/A"
+       },
+       "target_value": -0.0545
+      },
+      {
+       "size": 0.08,
+       "meta": {
+        "shift_m": 0.222
+       },
+       "verdicts": {
+        "M1_skate": "PASS",
+        "M2_penetration": "PASS",
+        "M3_float": "PASS",
+        "M4_ballistic": "N/A",
+        "M5_zmp": "FAIL",
+        "M7u_unilateral": "PASS",
+        "M8_grf": "PASS",
+        "M11_pops": "PASS",
+        "M13_task": "FAIL",
+        "M14_gait_gravity": "N/A"
+       },
+       "target_value": -0.0739
+      }
+     ]
+    },
+    "hold:S8_jump_down__mixamo__s0__HOLD": {
+     "profile": "planned",
+     "base": {
+      "M1_skate": "PASS",
+      "M2_penetration": "PASS",
+      "M3_float": "PASS",
+      "M4_ballistic": "N/A",
+      "M5_zmp": "PASS",
+      "M7u_unilateral": "PASS",
+      "M8_grf": "PASS",
+      "M11_pops": "PASS",
+      "M13_task": "FAIL",
+      "M14_gait_gravity": "N/A"
+     },
+     "base_value": 0.0678,
+     "runs": [
+      {
+       "size": 0.005,
+       "meta": {
+        "shift_m": 0.147
+       },
+       "verdicts": {
+        "M1_skate": "PASS",
+        "M2_penetration": "PASS",
+        "M3_float": "PASS",
+        "M4_ballistic": "N/A",
+        "M5_zmp": "WARN",
+        "M7u_unilateral": "PASS",
+        "M8_grf": "PASS",
+        "M11_pops": "PASS",
+        "M13_task": "FAIL",
+        "M14_gait_gravity": "N/A"
+       },
+       "target_value": -0.001
+      },
+      {
+       "size": 0.01,
+       "meta": {
+        "shift_m": 0.152
+       },
+       "verdicts": {
+        "M1_skate": "PASS",
+        "M2_penetration": "PASS",
+        "M3_float": "PASS",
+        "M4_ballistic": "N/A",
+        "M5_zmp": "WARN",
+        "M7u_unilateral": "PASS",
+        "M8_grf": "PASS",
+        "M11_pops": "PASS",
+        "M13_task": "FAIL",
+        "M14_gait_gravity": "N/A"
+       },
+       "target_value": -0.0058
+      },
+      {
+       "size": 0.02,
+       "meta": {
+        "shift_m": 0.162
+       },
+       "verdicts": {
+        "M1_skate": "PASS",
+        "M2_penetration": "PASS",
+        "M3_float": "PASS",
+        "M4_ballistic": "N/A",
+        "M5_zmp": "WARN",
+        "M7u_unilateral": "PASS",
+        "M8_grf": "PASS",
+        "M11_pops": "PASS",
+        "M13_task": "FAIL",
+        "M14_gait_gravity": "N/A"
+       },
+       "target_value": -0.0156
+      },
+      {
+       "size": 0.03,
+       "meta": {
+        "shift_m": 0.172
+       },
+       "verdicts": {
+        "M1_skate": "PASS",
+        "M2_penetration": "PASS",
+        "M3_float": "PASS",
+        "M4_ballistic": "N/A",
+        "M5_zmp": "FAIL",
+        "M7u_unilateral": "PASS",
+        "M8_grf": "PASS",
+        "M11_pops": "PASS",
+        "M13_task": "FAIL",
+        "M14_gait_gravity": "N/A"
+       },
+       "target_value": -0.0253
+      },
+      {
+       "size": 0.04,
+       "meta": {
+        "shift_m": 0.182
+       },
+       "verdicts": {
+        "M1_skate": "PASS",
+        "M2_penetration": "PASS",
+        "M3_float": "PASS",
+        "M4_ballistic": "N/A",
+        "M5_zmp": "FAIL",
+        "M7u_unilateral": "PASS",
+        "M8_grf": "PASS",
+        "M11_pops": "PASS",
+        "M13_task": "FAIL",
+        "M14_gait_gravity": "N/A"
+       },
+       "target_value": -0.035
+      },
+      {
+       "size": 0.06,
+       "meta": {
+        "shift_m": 0.202
+       },
+       "verdicts": {
+        "M1_skate": "PASS",
+        "M2_penetration": "PASS",
+        "M3_float": "PASS",
+        "M4_ballistic": "N/A",
+        "M5_zmp": "FAIL",
+        "M7u_unilateral": "PASS",
+        "M8_grf": "PASS",
+        "M11_pops": "PASS",
+        "M13_task": "FAIL",
+        "M14_gait_gravity": "N/A"
+       },
+       "target_value": -0.0545
+      },
+      {
+       "size": 0.08,
+       "meta": {
+        "shift_m": 0.222
+       },
+       "verdicts": {
+        "M1_skate": "PASS",
+        "M2_penetration": "PASS",
+        "M3_float": "PASS",
+        "M4_ballistic": "N/A",
+        "M5_zmp": "FAIL",
+        "M7u_unilateral": "PASS",
+        "M8_grf": "PASS",
+        "M11_pops": "PASS",
+        "M13_task": "FAIL",
+        "M14_gait_gravity": "N/A"
+       },
+       "target_value": -0.0739
+      }
+     ]
+    }
+   },
+   "detect": {
+    "clip": {
+     "FAIL": 0.03,
+     "FAIL_base_clips": 2,
+     "WARN": 0.005,
+     "WARN_base_clips": 2,
+     "cross_talk": {},
+     "profile": "captured"
+    },
+    "hold": {
+     "FAIL": 0.03,
+     "FAIL_base_clips": 3,
+     "WARN": 0.005,
+     "WARN_base_clips": 3,
+     "cross_talk": {},
+     "profile": "planned"
+    }
+   }
+  },
+  "pop": {
+   "target": "M11_pops",
+   "unit": "deg (one frame)",
+   "sizes": [
+    5,
+    10,
+    15,
+    20,
+    30,
+    45
+   ],
+   "clips": {
+    "clip:16_15": {
+     "profile": "captured",
+     "base": {
+      "M1_skate": "PASS",
+      "M2_penetration": "PASS",
+      "M3_float": "PASS",
+      "M4_ballistic": "N/A",
+      "M5_zmp": "PASS",
+      "M7u_unilateral": "PASS",
+      "M8_grf": "PASS",
+      "M11_pops": "PASS",
+      "M13_task": "N/A",
+      "M14_gait_gravity": "PASS"
+     },
+     "base_value": 1.84,
+     "runs": [
+      {
+       "size": 5,
+       "meta": {
+        "frame": 45
+       },
+       "verdicts": {
+        "M1_skate": "PASS",
+        "M2_penetration": "PASS",
+        "M3_float": "PASS",
+        "M4_ballistic": "N/A",
+        "M5_zmp": "PASS",
+        "M7u_unilateral": "PASS",
+        "M8_grf": "PASS",
+        "M11_pops": "PASS",
+        "M13_task": "N/A",
+        "M14_gait_gravity": "PASS"
+       },
+       "target_value": 3.43
+      },
+      {
+       "size": 10,
+       "meta": {
+        "frame": 45
+       },
+       "verdicts": {
+        "M1_skate": "PASS",
+        "M2_penetration": "PASS",
+        "M3_float": "PASS",
+        "M4_ballistic": "N/A",
+        "M5_zmp": "PASS",
+        "M7u_unilateral": "PASS",
+        "M8_grf": "PASS",
+        "M11_pops": "PASS",
+        "M13_task": "N/A",
+        "M14_gait_gravity": "PASS"
+       },
+       "target_value": 6.74
+      },
+      {
+       "size": 15,
+       "meta": {
+        "frame": 45
+       },
+       "verdicts": {
+        "M1_skate": "PASS",
+        "M2_penetration": "PASS",
+        "M3_float": "PASS",
+        "M4_ballistic": "N/A",
+        "M5_zmp": "PASS",
+        "M7u_unilateral": "PASS",
+        "M8_grf": "PASS",
+        "M11_pops": "PASS",
+        "M13_task": "N/A",
+        "M14_gait_gravity": "PASS"
+       },
+       "target_value": 10.04
+      },
+      {
+       "size": 20,
+       "meta": {
+        "frame": 45
+       },
+       "verdicts": {
+        "M1_skate": "PASS",
+        "M2_penetration": "PASS",
+        "M3_float": "PASS",
+        "M4_ballistic": "N/A",
+        "M5_zmp": "PASS",
+        "M7u_unilateral": "PASS",
+        "M8_grf": "PASS",
+        "M11_pops": "FAIL",
+        "M13_task": "N/A",
+        "M14_gait_gravity": "PASS"
+       },
+       "target_value": 13.35
+      },
+      {
+       "size": 30,
+       "meta": {
+        "frame": 45
+       },
+       "verdicts": {
+        "M1_skate": "PASS",
+        "M2_penetration": "PASS",
+        "M3_float": "PASS",
+        "M4_ballistic": "N/A",
+        "M5_zmp": "PASS",
+        "M7u_unilateral": "PASS",
+        "M8_grf": "PASS",
+        "M11_pops": "FAIL",
+        "M13_task": "N/A",
+        "M14_gait_gravity": "PASS"
+       },
+       "target_value": 19.97
+      },
+      {
+       "size": 45,
+       "meta": {
+        "frame": 45
+       },
+       "verdicts": {
+        "M1_skate": "PASS",
+        "M2_penetration": "PASS",
+        "M3_float": "PASS",
+        "M4_ballistic": "N/A",
+        "M5_zmp": "PASS",
+        "M7u_unilateral": "PASS",
+        "M8_grf": "PASS",
+        "M11_pops": "FAIL",
+        "M13_task": "N/A",
+        "M14_gait_gravity": "PASS"
+       },
+       "target_value": 29.9
+      }
+     ]
+    },
+    "clip:35_01": {
+     "profile": "captured",
+     "base": {
+      "M1_skate": "PASS",
+      "M2_penetration": "PASS",
+      "M3_float": "PASS",
+      "M4_ballistic": "N/A",
+      "M5_zmp": "PASS",
+      "M7u_unilateral": "PASS",
+      "M8_grf": "PASS",
+      "M11_pops": "PASS",
+      "M13_task": "N/A",
+      "M14_gait_gravity": "PASS"
+     },
+     "base_value": 3.79,
+     "runs": [
+      {
+       "size": 5,
+       "meta": {
+        "frame": 34
+       },
+       "verdicts": {
+        "M1_skate": "PASS",
+        "M2_penetration": "PASS",
+        "M3_float": "PASS",
+        "M4_ballistic": "N/A",
+        "M5_zmp": "PASS",
+        "M7u_unilateral": "PASS",
+        "M8_grf": "PASS",
+        "M11_pops": "PASS",
+        "M13_task": "N/A",
+        "M14_gait_gravity": "PASS"
+       },
+       "target_value": 3.79
+      },
+      {
+       "size": 10,
+       "meta": {
+        "frame": 34
+       },
+       "verdicts": {
+        "M1_skate": "PASS",
+        "M2_penetration": "PASS",
+        "M3_float": "PASS",
+        "M4_ballistic": "N/A",
+        "M5_zmp": "PASS",
+        "M7u_unilateral": "PASS",
+        "M8_grf": "PASS",
+        "M11_pops": "PASS",
+        "M13_task": "N/A",
+        "M14_gait_gravity": "PASS"
+       },
+       "target_value": 6.66
+      },
+      {
+       "size": 15,
+       "meta": {
+        "frame": 34
+       },
+       "verdicts": {
+        "M1_skate": "PASS",
+        "M2_penetration": "PASS",
+        "M3_float": "PASS",
+        "M4_ballistic": "N/A",
+        "M5_zmp": "PASS",
+        "M7u_unilateral": "PASS",
+        "M8_grf": "PASS",
+        "M11_pops": "PASS",
+        "M13_task": "N/A",
+        "M14_gait_gravity": "PASS"
+       },
+       "target_value": 9.97
+      },
+      {
+       "size": 20,
+       "meta": {
+        "frame": 34
+       },
+       "verdicts": {
+        "M1_skate": "PASS",
+        "M2_penetration": "PASS",
+        "M3_float": "PASS",
+        "M4_ballistic": "N/A",
+        "M5_zmp": "PASS",
+        "M7u_unilateral": "PASS",
+        "M8_grf": "PASS",
+        "M11_pops": "FAIL",
+        "M13_task": "N/A",
+        "M14_gait_gravity": "PASS"
+       },
+       "target_value": 13.28
+      },
+      {
+       "size": 30,
+       "meta": {
+        "frame": 34
+       },
+       "verdicts": {
+        "M1_skate": "PASS",
+        "M2_penetration": "PASS",
+        "M3_float": "PASS",
+        "M4_ballistic": "N/A",
+        "M5_zmp": "PASS",
+        "M7u_unilateral": "PASS",
+        "M8_grf": "PASS",
+        "M11_pops": "FAIL",
+        "M13_task": "N/A",
+        "M14_gait_gravity": "PASS"
+       },
+       "target_value": 19.89
+      },
+      {
+       "size": 45,
+       "meta": {
+        "frame": 34
+       },
+       "verdicts": {
+        "M1_skate": "PASS",
+        "M2_penetration": "PASS",
+        "M3_float": "PASS",
+        "M4_ballistic": "N/A",
+        "M5_zmp": "PASS",
+        "M7u_unilateral": "PASS",
+        "M8_grf": "PASS",
+        "M11_pops": "FAIL",
+        "M13_task": "N/A",
+        "M14_gait_gravity": "PASS"
+       },
+       "target_value": 29.82
+      }
+     ]
+    },
+    "clip:02_01": {
+     "profile": "captured",
+     "base": {
+      "M1_skate": "PASS",
+      "M2_penetration": "PASS",
+      "M3_float": "PASS",
+      "M4_ballistic": "N/A",
+      "M5_zmp": "PASS",
+      "M7u_unilateral": "PASS",
+      "M8_grf": "PASS",
+      "M11_pops": "PASS",
+      "M13_task": "N/A",
+      "M14_gait_gravity": "PASS"
+     },
+     "base_value": 2.43,
+     "runs": [
+      {
+       "size": 5,
+       "meta": {
+        "frame": 32
+       },
+       "verdicts": {
+        "M1_skate": "PASS",
+        "M2_penetration": "PASS",
+        "M3_float": "PASS",
+        "M4_ballistic": "N/A",
+        "M5_zmp": "PASS",
+        "M7u_unilateral": "PASS",
+        "M8_grf": "PASS",
+        "M11_pops": "PASS",
+        "M13_task": "N/A",
+        "M14_gait_gravity": "PASS"
+       },
+       "target_value": 3.18
+      },
+      {
+       "size": 10,
+       "meta": {
+        "frame": 32
+       },
+       "verdicts": {
+        "M1_skate": "PASS",
+        "M2_penetration": "PASS",
+        "M3_float": "PASS",
+        "M4_ballistic": "N/A",
+        "M5_zmp": "PASS",
+        "M7u_unilateral": "PASS",
+        "M8_grf": "PASS",
+        "M11_pops": "PASS",
+        "M13_task": "N/A",
+        "M14_gait_gravity": "PASS"
+       },
+       "target_value": 6.49
+      },
+      {
+       "size": 15,
+       "meta": {
+        "frame": 32
+       },
+       "verdicts": {
+        "M1_skate": "PASS",
+        "M2_penetration": "PASS",
+        "M3_float": "PASS",
+        "M4_ballistic": "N/A",
+        "M5_zmp": "PASS",
+        "M7u_unilateral": "PASS",
+        "M8_grf": "PASS",
+        "M11_pops": "PASS",
+        "M13_task": "N/A",
+        "M14_gait_gravity": "PASS"
+       },
+       "target_value": 9.79
+      },
+      {
+       "size": 20,
+       "meta": {
+        "frame": 32
+       },
+       "verdicts": {
+        "M1_skate": "PASS",
+        "M2_penetration": "PASS",
+        "M3_float": "PASS",
+        "M4_ballistic": "N/A",
+        "M5_zmp": "PASS",
+        "M7u_unilateral": "PASS",
+        "M8_grf": "PASS",
+        "M11_pops": "FAIL",
+        "M13_task": "N/A",
+        "M14_gait_gravity": "PASS"
+       },
+       "target_value": 13.09
+      },
+      {
+       "size": 30,
+       "meta": {
+        "frame": 32
+       },
+       "verdicts": {
+        "M1_skate": "PASS",
+        "M2_penetration": "PASS",
+        "M3_float": "PASS",
+        "M4_ballistic": "N/A",
+        "M5_zmp": "PASS",
+        "M7u_unilateral": "PASS",
+        "M8_grf": "PASS",
+        "M11_pops": "FAIL",
+        "M13_task": "N/A",
+        "M14_gait_gravity": "PASS"
+       },
+       "target_value": 19.71
+      },
+      {
+       "size": 45,
+       "meta": {
+        "frame": 32
+       },
+       "verdicts": {
+        "M1_skate": "PASS",
+        "M2_penetration": "PASS",
+        "M3_float": "PASS",
+        "M4_ballistic": "N/A",
+        "M5_zmp": "PASS",
+        "M7u_unilateral": "PASS",
+        "M8_grf": "PASS",
+        "M11_pops": "FAIL",
+        "M13_task": "N/A",
+        "M14_gait_gravity": "PASS"
+       },
+       "target_value": 29.62
+      }
+     ]
+    },
+    "clip:140_07": {
+     "profile": "captured",
+     "base": {
+      "M1_skate": "PASS",
+      "M2_penetration": "PASS",
+      "M3_float": "PASS",
+      "M4_ballistic": "N/A",
+      "M5_zmp": "PASS",
+      "M7u_unilateral": "PASS",
+      "M8_grf": "PASS",
+      "M11_pops": "PASS",
+      "M13_task": "N/A",
+      "M14_gait_gravity": "N/A"
+     },
+     "base_value": 1.81,
+     "runs": [
+      {
+       "size": 5,
+       "meta": {
+        "frame": 121
+       },
+       "verdicts": {
+        "M1_skate": "PASS",
+        "M2_penetration": "PASS",
+        "M3_float": "PASS",
+        "M4_ballistic": "N/A",
+        "M5_zmp": "PASS",
+        "M7u_unilateral": "PASS",
+        "M8_grf": "PASS",
+        "M11_pops": "PASS",
+        "M13_task": "N/A",
+        "M14_gait_gravity": "N/A"
+       },
+       "target_value": 3.4
+      },
+      {
+       "size": 10,
+       "meta": {
+        "frame": 121
+       },
+       "verdicts": {
+        "M1_skate": "PASS",
+        "M2_penetration": "PASS",
+        "M3_float": "PASS",
+        "M4_ballistic": "N/A",
+        "M5_zmp": "PASS",
+        "M7u_unilateral": "PASS",
+        "M8_grf": "PASS",
+        "M11_pops": "PASS",
+        "M13_task": "N/A",
+        "M14_gait_gravity": "N/A"
+       },
+       "target_value": 6.7
+      },
+      {
+       "size": 15,
+       "meta": {
+        "frame": 121
+       },
+       "verdicts": {
+        "M1_skate": "PASS",
+        "M2_penetration": "PASS",
+        "M3_float": "PASS",
+        "M4_ballistic": "N/A",
+        "M5_zmp": "PASS",
+        "M7u_unilateral": "PASS",
+        "M8_grf": "PASS",
+        "M11_pops": "PASS",
+        "M13_task": "N/A",
+        "M14_gait_gravity": "N/A"
+       },
+       "target_value": 10.01
+      },
+      {
+       "size": 20,
+       "meta": {
+        "frame": 121
+       },
+       "verdicts": {
+        "M1_skate": "PASS",
+        "M2_penetration": "PASS",
+        "M3_float": "PASS",
+        "M4_ballistic": "N/A",
+        "M5_zmp": "PASS",
+        "M7u_unilateral": "PASS",
+        "M8_grf": "PASS",
+        "M11_pops": "FAIL",
+        "M13_task": "N/A",
+        "M14_gait_gravity": "N/A"
+       },
+       "target_value": 13.32
+      },
+      {
+       "size": 30,
+       "meta": {
+        "frame": 121
+       },
+       "verdicts": {
+        "M1_skate": "PASS",
+        "M2_penetration": "PASS",
+        "M3_float": "PASS",
+        "M4_ballistic": "N/A",
+        "M5_zmp": "PASS",
+        "M7u_unilateral": "PASS",
+        "M8_grf": "PASS",
+        "M11_pops": "FAIL",
+        "M13_task": "N/A",
+        "M14_gait_gravity": "N/A"
+       },
+       "target_value": 19.94
+      },
+      {
+       "size": 45,
+       "meta": {
+        "frame": 121
+       },
+       "verdicts": {
+        "M1_skate": "PASS",
+        "M2_penetration": "PASS",
+        "M3_float": "PASS",
+        "M4_ballistic": "N/A",
+        "M5_zmp": "PASS",
+        "M7u_unilateral": "PASS",
+        "M8_grf": "PASS",
+        "M11_pops": "FAIL",
+        "M13_task": "N/A",
+        "M14_gait_gravity": "N/A"
+       },
+       "target_value": 29.86
+      }
+     ]
+    },
+    "clip:113_21": {
+     "profile": "captured",
+     "base": {
+      "M1_skate": "PASS",
+      "M2_penetration": "PASS",
+      "M3_float": "PASS",
+      "M4_ballistic": "N/A",
+      "M5_zmp": "PASS",
+      "M7u_unilateral": "PASS",
+      "M8_grf": "PASS",
+      "M11_pops": "PASS",
+      "M13_task": "N/A",
+      "M14_gait_gravity": "N/A"
+     },
+     "base_value": 0.99,
+     "runs": [
+      {
+       "size": 5,
+       "meta": {
+        "frame": 135
+       },
+       "verdicts": {
+        "M1_skate": "PASS",
+        "M2_penetration": "PASS",
+        "M3_float": "PASS",
+        "M4_ballistic": "N/A",
+        "M5_zmp": "PASS",
+        "M7u_unilateral": "PASS",
+        "M8_grf": "PASS",
+        "M11_pops": "PASS",
+        "M13_task": "N/A",
+        "M14_gait_gravity": "N/A"
+       },
+       "target_value": 3.3
+      },
+      {
+       "size": 10,
+       "meta": {
+        "frame": 135
+       },
+       "verdicts": {
+        "M1_skate": "PASS",
+        "M2_penetration": "PASS",
+        "M3_float": "PASS",
+        "M4_ballistic": "N/A",
+        "M5_zmp": "PASS",
+        "M7u_unilateral": "PASS",
+        "M8_grf": "PASS",
+        "M11_pops": "PASS",
+        "M13_task": "N/A",
+        "M14_gait_gravity": "N/A"
+       },
+       "target_value": 6.6
+      },
+      {
+       "size": 15,
+       "meta": {
+        "frame": 135
+       },
+       "verdicts": {
+        "M1_skate": "PASS",
+        "M2_penetration": "PASS",
+        "M3_float": "PASS",
+        "M4_ballistic": "N/A",
+        "M5_zmp": "PASS",
+        "M7u_unilateral": "PASS",
+        "M8_grf": "PASS",
+        "M11_pops": "PASS",
+        "M13_task": "N/A",
+        "M14_gait_gravity": "N/A"
+       },
+       "target_value": 9.91
+      },
+      {
+       "size": 20,
+       "meta": {
+        "frame": 135
+       },
+       "verdicts": {
+        "M1_skate": "PASS",
+        "M2_penetration": "PASS",
+        "M3_float": "PASS",
+        "M4_ballistic": "N/A",
+        "M5_zmp": "PASS",
+        "M7u_unilateral": "PASS",
+        "M8_grf": "PASS",
+        "M11_pops": "FAIL",
+        "M13_task": "N/A",
+        "M14_gait_gravity": "N/A"
+       },
+       "target_value": 13.22
+      },
+      {
+       "size": 30,
+       "meta": {
+        "frame": 135
+       },
+       "verdicts": {
+        "M1_skate": "PASS",
+        "M2_penetration": "PASS",
+        "M3_float": "PASS",
+        "M4_ballistic": "N/A",
+        "M5_zmp": "PASS",
+        "M7u_unilateral": "PASS",
+        "M8_grf": "PASS",
+        "M11_pops": "FAIL",
+        "M13_task": "N/A",
+        "M14_gait_gravity": "N/A"
+       },
+       "target_value": 19.84
+      },
+      {
+       "size": 45,
+       "meta": {
+        "frame": 135
+       },
+       "verdicts": {
+        "M1_skate": "PASS",
+        "M2_penetration": "PASS",
+        "M3_float": "PASS",
+        "M4_ballistic": "N/A",
+        "M5_zmp": "PASS",
+        "M7u_unilateral": "PASS",
+        "M8_grf": "PASS",
+        "M11_pops": "FAIL",
+        "M13_task": "N/A",
+        "M14_gait_gravity": "N/A"
+       },
+       "target_value": 29.77
+      }
+     ]
+    },
+    "clip:140_06": {
+     "profile": "captured",
+     "base": {
+      "M1_skate": "FAIL",
+      "M2_penetration": "PASS",
+      "M3_float": "PASS",
+      "M4_ballistic": "N/A",
+      "M5_zmp": "PASS",
+      "M7u_unilateral": "PASS",
+      "M8_grf": "PASS",
+      "M11_pops": "PASS",
+      "M13_task": "N/A",
+      "M14_gait_gravity": "PASS"
+     },
+     "base_value": 2.5,
+     "runs": [
+      {
+       "size": 5,
+       "meta": {
+        "frame": 118
+       },
+       "verdicts": {
+        "M1_skate": "FAIL",
+        "M2_penetration": "PASS",
+        "M3_float": "PASS",
+        "M4_ballistic": "N/A",
+        "M5_zmp": "PASS",
+        "M7u_unilateral": "PASS",
+        "M8_grf": "PASS",
+        "M11_pops": "PASS",
+        "M13_task": "N/A",
+        "M14_gait_gravity": "PASS"
+       },
+       "target_value": 3.38
+      },
+      {
+       "size": 10,
+       "meta": {
+        "frame": 118
+       },
+       "verdicts": {
+        "M1_skate": "FAIL",
+        "M2_penetration": "PASS",
+        "M3_float": "PASS",
+        "M4_ballistic": "N/A",
+        "M5_zmp": "PASS",
+        "M7u_unilateral": "PASS",
+        "M8_grf": "PASS",
+        "M11_pops": "PASS",
+        "M13_task": "N/A",
+        "M14_gait_gravity": "PASS"
+       },
+       "target_value": 6.69
+      },
+      {
+       "size": 15,
+       "meta": {
+        "frame": 118
+       },
+       "verdicts": {
+        "M1_skate": "FAIL",
+        "M2_penetration": "PASS",
+        "M3_float": "PASS",
+        "M4_ballistic": "N/A",
+        "M5_zmp": "PASS",
+        "M7u_unilateral": "PASS",
+        "M8_grf": "PASS",
+        "M11_pops": "PASS",
+        "M13_task": "N/A",
+        "M14_gait_gravity": "PASS"
+       },
+       "target_value": 10.0
+      },
+      {
+       "size": 20,
+       "meta": {
+        "frame": 118
+       },
+       "verdicts": {
+        "M1_skate": "FAIL",
+        "M2_penetration": "PASS",
+        "M3_float": "PASS",
+        "M4_ballistic": "N/A",
+        "M5_zmp": "PASS",
+        "M7u_unilateral": "PASS",
+        "M8_grf": "PASS",
+        "M11_pops": "FAIL",
+        "M13_task": "N/A",
+        "M14_gait_gravity": "PASS"
+       },
+       "target_value": 13.3
+      },
+      {
+       "size": 30,
+       "meta": {
+        "frame": 118
+       },
+       "verdicts": {
+        "M1_skate": "FAIL",
+        "M2_penetration": "PASS",
+        "M3_float": "PASS",
+        "M4_ballistic": "N/A",
+        "M5_zmp": "PASS",
+        "M7u_unilateral": "PASS",
+        "M8_grf": "PASS",
+        "M11_pops": "FAIL",
+        "M13_task": "N/A",
+        "M14_gait_gravity": "PASS"
+       },
+       "target_value": 19.92
+      },
+      {
+       "size": 45,
+       "meta": {
+        "frame": 118
+       },
+       "verdicts": {
+        "M1_skate": "FAIL",
+        "M2_penetration": "PASS",
+        "M3_float": "PASS",
+        "M4_ballistic": "N/A",
+        "M5_zmp": "PASS",
+        "M7u_unilateral": "PASS",
+        "M8_grf": "PASS",
+        "M11_pops": "FAIL",
+        "M13_task": "N/A",
+        "M14_gait_gravity": "PASS"
+       },
+       "target_value": 29.85
+      }
+     ]
+    },
+    "hold:S1_flat_walk__mixamo__s0__HOLD": {
+     "profile": "planned",
+     "base": {
+      "M1_skate": "PASS",
+      "M2_penetration": "PASS",
+      "M3_float": "PASS",
+      "M4_ballistic": "N/A",
+      "M5_zmp": "PASS",
+      "M7u_unilateral": "PASS",
+      "M8_grf": "PASS",
+      "M11_pops": "PASS",
+      "M13_task": "FAIL",
+      "M14_gait_gravity": "N/A"
+     },
+     "base_value": 0.0,
+     "runs": [
+      {
+       "size": 5,
+       "meta": {
+        "frame": 45
+       },
+       "verdicts": {
+        "M1_skate": "PASS",
+        "M2_penetration": "PASS",
+        "M3_float": "PASS",
+        "M4_ballistic": "N/A",
+        "M5_zmp": "PASS",
+        "M7u_unilateral": "PASS",
+        "M8_grf": "PASS",
+        "M11_pops": "FAIL",
+        "M13_task": "FAIL",
+        "M14_gait_gravity": "N/A"
+       },
+       "target_value": 3.97
+      },
+      {
+       "size": 10,
+       "meta": {
+        "frame": 45
+       },
+       "verdicts": {
+        "M1_skate": "PASS",
+        "M2_penetration": "PASS",
+        "M3_float": "PASS",
+        "M4_ballistic": "N/A",
+        "M5_zmp": "PASS",
+        "M7u_unilateral": "PASS",
+        "M8_grf": "PASS",
+        "M11_pops": "FAIL",
+        "M13_task": "FAIL",
+        "M14_gait_gravity": "N/A"
+       },
+       "target_value": 7.94
+      },
+      {
+       "size": 15,
+       "meta": {
+        "frame": 45
+       },
+       "verdicts": {
+        "M1_skate": "PASS",
+        "M2_penetration": "PASS",
+        "M3_float": "PASS",
+        "M4_ballistic": "N/A",
+        "M5_zmp": "PASS",
+        "M7u_unilateral": "PASS",
+        "M8_grf": "PASS",
+        "M11_pops": "FAIL",
+        "M13_task": "FAIL",
+        "M14_gait_gravity": "N/A"
+       },
+       "target_value": 11.91
+      },
+      {
+       "size": 20,
+       "meta": {
+        "frame": 45
+       },
+       "verdicts": {
+        "M1_skate": "PASS",
+        "M2_penetration": "PASS",
+        "M3_float": "PASS",
+        "M4_ballistic": "N/A",
+        "M5_zmp": "PASS",
+        "M7u_unilateral": "PASS",
+        "M8_grf": "PASS",
+        "M11_pops": "FAIL",
+        "M13_task": "FAIL",
+        "M14_gait_gravity": "N/A"
+       },
+       "target_value": 15.88
+      },
+      {
+       "size": 30,
+       "meta": {
+        "frame": 45
+       },
+       "verdicts": {
+        "M1_skate": "PASS",
+        "M2_penetration": "PASS",
+        "M3_float": "PASS",
+        "M4_ballistic": "N/A",
+        "M5_zmp": "PASS",
+        "M7u_unilateral": "PASS",
+        "M8_grf": "PASS",
+        "M11_pops": "FAIL",
+        "M13_task": "FAIL",
+        "M14_gait_gravity": "N/A"
+       },
+       "target_value": 23.82
+      },
+      {
+       "size": 45,
+       "meta": {
+        "frame": 45
+       },
+       "verdicts": {
+        "M1_skate": "PASS",
+        "M2_penetration": "PASS",
+        "M3_float": "PASS",
+        "M4_ballistic": "N/A",
+        "M5_zmp": "PASS",
+        "M7u_unilateral": "PASS",
+        "M8_grf": "PASS",
+        "M11_pops": "FAIL",
+        "M13_task": "FAIL",
+        "M14_gait_gravity": "N/A"
+       },
+       "target_value": 35.73
+      }
+     ]
+    },
+    "hold:S6_sit_stand__mixamo__s0__HOLD": {
+     "profile": "planned",
+     "base": {
+      "M1_skate": "PASS",
+      "M2_penetration": "PASS",
+      "M3_float": "PASS",
+      "M4_ballistic": "N/A",
+      "M5_zmp": "PASS",
+      "M7u_unilateral": "PASS",
+      "M8_grf": "PASS",
+      "M11_pops": "PASS",
+      "M13_task": "FAIL",
+      "M14_gait_gravity": "N/A"
+     },
+     "base_value": 0.0,
+     "runs": [
+      {
+       "size": 5,
+       "meta": {
+        "frame": 45
+       },
+       "verdicts": {
+        "M1_skate": "PASS",
+        "M2_penetration": "PASS",
+        "M3_float": "PASS",
+        "M4_ballistic": "N/A",
+        "M5_zmp": "PASS",
+        "M7u_unilateral": "PASS",
+        "M8_grf": "PASS",
+        "M11_pops": "FAIL",
+        "M13_task": "FAIL",
+        "M14_gait_gravity": "N/A"
+       },
+       "target_value": 3.97
+      },
+      {
+       "size": 10,
+       "meta": {
+        "frame": 45
+       },
+       "verdicts": {
+        "M1_skate": "PASS",
+        "M2_penetration": "PASS",
+        "M3_float": "PASS",
+        "M4_ballistic": "N/A",
+        "M5_zmp": "PASS",
+        "M7u_unilateral": "PASS",
+        "M8_grf": "PASS",
+        "M11_pops": "FAIL",
+        "M13_task": "FAIL",
+        "M14_gait_gravity": "N/A"
+       },
+       "target_value": 7.94
+      },
+      {
+       "size": 15,
+       "meta": {
+        "frame": 45
+       },
+       "verdicts": {
+        "M1_skate": "PASS",
+        "M2_penetration": "PASS",
+        "M3_float": "PASS",
+        "M4_ballistic": "N/A",
+        "M5_zmp": "PASS",
+        "M7u_unilateral": "PASS",
+        "M8_grf": "PASS",
+        "M11_pops": "FAIL",
+        "M13_task": "FAIL",
+        "M14_gait_gravity": "N/A"
+       },
+       "target_value": 11.91
+      },
+      {
+       "size": 20,
+       "meta": {
+        "frame": 45
+       },
+       "verdicts": {
+        "M1_skate": "PASS",
+        "M2_penetration": "PASS",
+        "M3_float": "PASS",
+        "M4_ballistic": "N/A",
+        "M5_zmp": "PASS",
+        "M7u_unilateral": "PASS",
+        "M8_grf": "PASS",
+        "M11_pops": "FAIL",
+        "M13_task": "FAIL",
+        "M14_gait_gravity": "N/A"
+       },
+       "target_value": 15.88
+      },
+      {
+       "size": 30,
+       "meta": {
+        "frame": 45
+       },
+       "verdicts": {
+        "M1_skate": "PASS",
+        "M2_penetration": "PASS",
+        "M3_float": "PASS",
+        "M4_ballistic": "N/A",
+        "M5_zmp": "PASS",
+        "M7u_unilateral": "PASS",
+        "M8_grf": "PASS",
+        "M11_pops": "FAIL",
+        "M13_task": "FAIL",
+        "M14_gait_gravity": "N/A"
+       },
+       "target_value": 23.82
+      },
+      {
+       "size": 45,
+       "meta": {
+        "frame": 45
+       },
+       "verdicts": {
+        "M1_skate": "PASS",
+        "M2_penetration": "PASS",
+        "M3_float": "PASS",
+        "M4_ballistic": "N/A",
+        "M5_zmp": "PASS",
+        "M7u_unilateral": "PASS",
+        "M8_grf": "PASS",
+        "M11_pops": "FAIL",
+        "M13_task": "FAIL",
+        "M14_gait_gravity": "N/A"
+       },
+       "target_value": 35.73
+      }
+     ]
+    },
+    "hold:S8_jump_down__mixamo__s0__HOLD": {
+     "profile": "planned",
+     "base": {
+      "M1_skate": "PASS",
+      "M2_penetration": "PASS",
+      "M3_float": "PASS",
+      "M4_ballistic": "N/A",
+      "M5_zmp": "PASS",
+      "M7u_unilateral": "PASS",
+      "M8_grf": "PASS",
+      "M11_pops": "PASS",
+      "M13_task": "FAIL",
+      "M14_gait_gravity": "N/A"
+     },
+     "base_value": 0.0,
+     "runs": [
+      {
+       "size": 5,
+       "meta": {
+        "frame": 45
+       },
+       "verdicts": {
+        "M1_skate": "PASS",
+        "M2_penetration": "PASS",
+        "M3_float": "PASS",
+        "M4_ballistic": "N/A",
+        "M5_zmp": "PASS",
+        "M7u_unilateral": "PASS",
+        "M8_grf": "PASS",
+        "M11_pops": "FAIL",
+        "M13_task": "FAIL",
+        "M14_gait_gravity": "N/A"
+       },
+       "target_value": 3.97
+      },
+      {
+       "size": 10,
+       "meta": {
+        "frame": 45
+       },
+       "verdicts": {
+        "M1_skate": "PASS",
+        "M2_penetration": "PASS",
+        "M3_float": "PASS",
+        "M4_ballistic": "N/A",
+        "M5_zmp": "PASS",
+        "M7u_unilateral": "PASS",
+        "M8_grf": "PASS",
+        "M11_pops": "FAIL",
+        "M13_task": "FAIL",
+        "M14_gait_gravity": "N/A"
+       },
+       "target_value": 7.94
+      },
+      {
+       "size": 15,
+       "meta": {
+        "frame": 45
+       },
+       "verdicts": {
+        "M1_skate": "PASS",
+        "M2_penetration": "PASS",
+        "M3_float": "PASS",
+        "M4_ballistic": "N/A",
+        "M5_zmp": "PASS",
+        "M7u_unilateral": "PASS",
+        "M8_grf": "PASS",
+        "M11_pops": "FAIL",
+        "M13_task": "FAIL",
+        "M14_gait_gravity": "N/A"
+       },
+       "target_value": 11.91
+      },
+      {
+       "size": 20,
+       "meta": {
+        "frame": 45
+       },
+       "verdicts": {
+        "M1_skate": "PASS",
+        "M2_penetration": "PASS",
+        "M3_float": "PASS",
+        "M4_ballistic": "N/A",
+        "M5_zmp": "PASS",
+        "M7u_unilateral": "PASS",
+        "M8_grf": "PASS",
+        "M11_pops": "FAIL",
+        "M13_task": "FAIL",
+        "M14_gait_gravity": "N/A"
+       },
+       "target_value": 15.88
+      },
+      {
+       "size": 30,
+       "meta": {
+        "frame": 45
+       },
+       "verdicts": {
+        "M1_skate": "PASS",
+        "M2_penetration": "PASS",
+        "M3_float": "PASS",
+        "M4_ballistic": "N/A",
+        "M5_zmp": "PASS",
+        "M7u_unilateral": "PASS",
+        "M8_grf": "PASS",
+        "M11_pops": "FAIL",
+        "M13_task": "FAIL",
+        "M14_gait_gravity": "N/A"
+       },
+       "target_value": 23.82
+      },
+      {
+       "size": 45,
+       "meta": {
+        "frame": 45
+       },
+       "verdicts": {
+        "M1_skate": "PASS",
+        "M2_penetration": "PASS",
+        "M3_float": "PASS",
+        "M4_ballistic": "N/A",
+        "M5_zmp": "PASS",
+        "M7u_unilateral": "PASS",
+        "M8_grf": "PASS",
+        "M11_pops": "FAIL",
+        "M13_task": "FAIL",
+        "M14_gait_gravity": "N/A"
+       },
+       "target_value": 35.73
+      }
+     ]
+    }
+   },
+   "detect": {
+    "clip": {
+     "FAIL": 20,
+     "FAIL_base_clips": 6,
+     "WARN": 20,
+     "WARN_base_clips": 6,
+     "cross_talk": {},
+     "profile": "captured"
+    },
+    "hold": {
+     "FAIL": 5,
+     "FAIL_base_clips": 3,
+     "WARN": 5,
+     "WARN_base_clips": 3,
+     "cross_talk": {},
+     "profile": "planned"
+    }
+   }
+  },
+  "vstep": {
+   "target": "M11_pops",
+   "unit": "m/s",
+   "sizes": [
+    0.2,
+    0.35,
+    0.5,
+    0.75,
+    1.0
+   ],
+   "clips": {
+    "clip:16_15": {
+     "profile": "captured",
+     "base": {
+      "M1_skate": "PASS",
+      "M2_penetration": "PASS",
+      "M3_float": "PASS",
+      "M4_ballistic": "N/A",
+      "M5_zmp": "PASS",
+      "M7u_unilateral": "PASS",
+      "M8_grf": "PASS",
+      "M11_pops": "PASS",
+      "M13_task": "N/A",
+      "M14_gait_gravity": "PASS"
+     },
+     "base_value": 1.84,
+     "runs": [
+      {
+       "size": 0.2,
+       "meta": {
+        "frame": 45
+       },
+       "verdicts": {
+        "M1_skate": "PASS",
+        "M2_penetration": "PASS",
+        "M3_float": "PASS",
+        "M4_ballistic": "N/A",
+        "M5_zmp": "PASS",
+        "M7u_unilateral": "PASS",
+        "M8_grf": "PASS",
+        "M11_pops": "PASS",
+        "M13_task": "N/A",
+        "M14_gait_gravity": "PASS"
+       },
+       "target_value": 1.84
+      },
+      {
+       "size": 0.35,
+       "meta": {
+        "frame": 45
+       },
+       "verdicts": {
+        "M1_skate": "PASS",
+        "M2_penetration": "PASS",
+        "M3_float": "PASS",
+        "M4_ballistic": "N/A",
+        "M5_zmp": "WARN",
+        "M7u_unilateral": "PASS",
+        "M8_grf": "PASS",
+        "M11_pops": "PASS",
+        "M13_task": "N/A",
+        "M14_gait_gravity": "PASS"
+       },
+       "target_value": 1.84
+      },
+      {
+       "size": 0.5,
+       "meta": {
+        "frame": 45
+       },
+       "verdicts": {
+        "M1_skate": "PASS",
+        "M2_penetration": "PASS",
+        "M3_float": "PASS",
+        "M4_ballistic": "N/A",
+        "M5_zmp": "FAIL",
+        "M7u_unilateral": "PASS",
+        "M8_grf": "PASS",
+        "M11_pops": "PASS",
+        "M13_task": "N/A",
+        "M14_gait_gravity": "PASS"
+       },
+       "target_value": 1.84
+      },
+      {
+       "size": 0.75,
+       "meta": {
+        "frame": 45
+       },
+       "verdicts": {
+        "M1_skate": "PASS",
+        "M2_penetration": "PASS",
+        "M3_float": "PASS",
+        "M4_ballistic": "N/A",
+        "M5_zmp": "FAIL",
+        "M7u_unilateral": "PASS",
+        "M8_grf": "PASS",
+        "M11_pops": "PASS",
+        "M13_task": "N/A",
+        "M14_gait_gravity": "PASS"
+       },
+       "target_value": 1.84
+      },
+      {
+       "size": 1.0,
+       "meta": {
+        "frame": 45
+       },
+       "verdicts": {
+        "M1_skate": "PASS",
+        "M2_penetration": "PASS",
+        "M3_float": "PASS",
+        "M4_ballistic": "N/A",
+        "M5_zmp": "FAIL",
+        "M7u_unilateral": "PASS",
+        "M8_grf": "PASS",
+        "M11_pops": "FAIL",
+        "M13_task": "N/A",
+        "M14_gait_gravity": "PASS"
+       },
+       "target_value": 1.84
+      }
+     ]
+    },
+    "clip:35_01": {
+     "profile": "captured",
+     "base": {
+      "M1_skate": "PASS",
+      "M2_penetration": "PASS",
+      "M3_float": "PASS",
+      "M4_ballistic": "N/A",
+      "M5_zmp": "PASS",
+      "M7u_unilateral": "PASS",
+      "M8_grf": "PASS",
+      "M11_pops": "PASS",
+      "M13_task": "N/A",
+      "M14_gait_gravity": "PASS"
+     },
+     "base_value": 3.79,
+     "runs": [
+      {
+       "size": 0.2,
+       "meta": {
+        "frame": 34
+       },
+       "verdicts": {
+        "M1_skate": "PASS",
+        "M2_penetration": "PASS",
+        "M3_float": "PASS",
+        "M4_ballistic": "N/A",
+        "M5_zmp": "PASS",
+        "M7u_unilateral": "PASS",
+        "M8_grf": "PASS",
+        "M11_pops": "PASS",
+        "M13_task": "N/A",
+        "M14_gait_gravity": "PASS"
+       },
+       "target_value": 3.79
+      },
+      {
+       "size": 0.35,
+       "meta": {
+        "frame": 34
+       },
+       "verdicts": {
+        "M1_skate": "PASS",
+        "M2_penetration": "PASS",
+        "M3_float": "PASS",
+        "M4_ballistic": "N/A",
+        "M5_zmp": "FAIL",
+        "M7u_unilateral": "PASS",
+        "M8_grf": "PASS",
+        "M11_pops": "PASS",
+        "M13_task": "N/A",
+        "M14_gait_gravity": "PASS"
+       },
+       "target_value": 3.79
+      },
+      {
+       "size": 0.5,
+       "meta": {
+        "frame": 34
+       },
+       "verdicts": {
+        "M1_skate": "PASS",
+        "M2_penetration": "PASS",
+        "M3_float": "PASS",
+        "M4_ballistic": "N/A",
+        "M5_zmp": "FAIL",
+        "M7u_unilateral": "PASS",
+        "M8_grf": "PASS",
+        "M11_pops": "PASS",
+        "M13_task": "N/A",
+        "M14_gait_gravity": "PASS"
+       },
+       "target_value": 3.79
+      },
+      {
+       "size": 0.75,
+       "meta": {
+        "frame": 34
+       },
+       "verdicts": {
+        "M1_skate": "PASS",
+        "M2_penetration": "PASS",
+        "M3_float": "PASS",
+        "M4_ballistic": "N/A",
+        "M5_zmp": "FAIL",
+        "M7u_unilateral": "PASS",
+        "M8_grf": "PASS",
+        "M11_pops": "PASS",
+        "M13_task": "N/A",
+        "M14_gait_gravity": "PASS"
+       },
+       "target_value": 3.79
+      },
+      {
+       "size": 1.0,
+       "meta": {
+        "frame": 34
+       },
+       "verdicts": {
+        "M1_skate": "PASS",
+        "M2_penetration": "PASS",
+        "M3_float": "PASS",
+        "M4_ballistic": "N/A",
+        "M5_zmp": "FAIL",
+        "M7u_unilateral": "PASS",
+        "M8_grf": "PASS",
+        "M11_pops": "FAIL",
+        "M13_task": "N/A",
+        "M14_gait_gravity": "PASS"
+       },
+       "target_value": 3.79
+      }
+     ]
+    },
+    "clip:02_01": {
+     "profile": "captured",
+     "base": {
+      "M1_skate": "PASS",
+      "M2_penetration": "PASS",
+      "M3_float": "PASS",
+      "M4_ballistic": "N/A",
+      "M5_zmp": "PASS",
+      "M7u_unilateral": "PASS",
+      "M8_grf": "PASS",
+      "M11_pops": "PASS",
+      "M13_task": "N/A",
+      "M14_gait_gravity": "PASS"
+     },
+     "base_value": 2.43,
+     "runs": [
+      {
+       "size": 0.2,
+       "meta": {
+        "frame": 32
+       },
+       "verdicts": {
+        "M1_skate": "PASS",
+        "M2_penetration": "PASS",
+        "M3_float": "PASS",
+        "M4_ballistic": "N/A",
+        "M5_zmp": "PASS",
+        "M7u_unilateral": "PASS",
+        "M8_grf": "PASS",
+        "M11_pops": "PASS",
+        "M13_task": "N/A",
+        "M14_gait_gravity": "PASS"
+       },
+       "target_value": 2.43
+      },
+      {
+       "size": 0.35,
+       "meta": {
+        "frame": 32
+       },
+       "verdicts": {
+        "M1_skate": "PASS",
+        "M2_penetration": "PASS",
+        "M3_float": "PASS",
+        "M4_ballistic": "N/A",
+        "M5_zmp": "FAIL",
+        "M7u_unilateral": "PASS",
+        "M8_grf": "PASS",
+        "M11_pops": "PASS",
+        "M13_task": "N/A",
+        "M14_gait_gravity": "PASS"
+       },
+       "target_value": 2.43
+      },
+      {
+       "size": 0.5,
+       "meta": {
+        "frame": 32
+       },
+       "verdicts": {
+        "M1_skate": "PASS",
+        "M2_penetration": "PASS",
+        "M3_float": "PASS",
+        "M4_ballistic": "N/A",
+        "M5_zmp": "FAIL",
+        "M7u_unilateral": "PASS",
+        "M8_grf": "PASS",
+        "M11_pops": "PASS",
+        "M13_task": "N/A",
+        "M14_gait_gravity": "PASS"
+       },
+       "target_value": 2.43
+      },
+      {
+       "size": 0.75,
+       "meta": {
+        "frame": 32
+       },
+       "verdicts": {
+        "M1_skate": "PASS",
+        "M2_penetration": "PASS",
+        "M3_float": "PASS",
+        "M4_ballistic": "N/A",
+        "M5_zmp": "FAIL",
+        "M7u_unilateral": "PASS",
+        "M8_grf": "PASS",
+        "M11_pops": "PASS",
+        "M13_task": "N/A",
+        "M14_gait_gravity": "PASS"
+       },
+       "target_value": 2.43
+      },
+      {
+       "size": 1.0,
+       "meta": {
+        "frame": 32
+       },
+       "verdicts": {
+        "M1_skate": "PASS",
+        "M2_penetration": "PASS",
+        "M3_float": "PASS",
+        "M4_ballistic": "N/A",
+        "M5_zmp": "FAIL",
+        "M7u_unilateral": "PASS",
+        "M8_grf": "PASS",
+        "M11_pops": "FAIL",
+        "M13_task": "N/A",
+        "M14_gait_gravity": "PASS"
+       },
+       "target_value": 2.43
+      }
+     ]
+    },
+    "clip:140_07": {
+     "profile": "captured",
+     "base": {
+      "M1_skate": "PASS",
+      "M2_penetration": "PASS",
+      "M3_float": "PASS",
+      "M4_ballistic": "N/A",
+      "M5_zmp": "PASS",
+      "M7u_unilateral": "PASS",
+      "M8_grf": "PASS",
+      "M11_pops": "PASS",
+      "M13_task": "N/A",
+      "M14_gait_gravity": "N/A"
+     },
+     "base_value": 1.81,
+     "runs": [
+      {
+       "size": 0.2,
+       "meta": {
+        "frame": 121
+       },
+       "verdicts": {
+        "M1_skate": "PASS",
+        "M2_penetration": "PASS",
+        "M3_float": "PASS",
+        "M4_ballistic": "N/A",
+        "M5_zmp": "PASS",
+        "M7u_unilateral": "PASS",
+        "M8_grf": "PASS",
+        "M11_pops": "PASS",
+        "M13_task": "N/A",
+        "M14_gait_gravity": "N/A"
+       },
+       "target_value": 1.81
+      },
+      {
+       "size": 0.35,
+       "meta": {
+        "frame": 121
+       },
+       "verdicts": {
+        "M1_skate": "PASS",
+        "M2_penetration": "PASS",
+        "M3_float": "PASS",
+        "M4_ballistic": "N/A",
+        "M5_zmp": "PASS",
+        "M7u_unilateral": "PASS",
+        "M8_grf": "PASS",
+        "M11_pops": "PASS",
+        "M13_task": "N/A",
+        "M14_gait_gravity": "N/A"
+       },
+       "target_value": 1.81
+      },
+      {
+       "size": 0.5,
+       "meta": {
+        "frame": 121
+       },
+       "verdicts": {
+        "M1_skate": "PASS",
+        "M2_penetration": "PASS",
+        "M3_float": "PASS",
+        "M4_ballistic": "N/A",
+        "M5_zmp": "PASS",
+        "M7u_unilateral": "PASS",
+        "M8_grf": "PASS",
+        "M11_pops": "PASS",
+        "M13_task": "N/A",
+        "M14_gait_gravity": "PASS"
+       },
+       "target_value": 1.81
+      },
+      {
+       "size": 0.75,
+       "meta": {
+        "frame": 121
+       },
+       "verdicts": {
+        "M1_skate": "PASS",
+        "M2_penetration": "PASS",
+        "M3_float": "PASS",
+        "M4_ballistic": "N/A",
+        "M5_zmp": "FAIL",
+        "M7u_unilateral": "PASS",
+        "M8_grf": "PASS",
+        "M11_pops": "PASS",
+        "M13_task": "N/A",
+        "M14_gait_gravity": "PASS"
+       },
+       "target_value": 1.81
+      },
+      {
+       "size": 1.0,
+       "meta": {
+        "frame": 121
+       },
+       "verdicts": {
+        "M1_skate": "PASS",
+        "M2_penetration": "PASS",
+        "M3_float": "PASS",
+        "M4_ballistic": "N/A",
+        "M5_zmp": "FAIL",
+        "M7u_unilateral": "PASS",
+        "M8_grf": "PASS",
+        "M11_pops": "FAIL",
+        "M13_task": "N/A",
+        "M14_gait_gravity": "PASS"
+       },
+       "target_value": 1.81
+      }
+     ]
+    },
+    "clip:113_21": {
+     "profile": "captured",
+     "base": {
+      "M1_skate": "PASS",
+      "M2_penetration": "PASS",
+      "M3_float": "PASS",
+      "M4_ballistic": "N/A",
+      "M5_zmp": "PASS",
+      "M7u_unilateral": "PASS",
+      "M8_grf": "PASS",
+      "M11_pops": "PASS",
+      "M13_task": "N/A",
+      "M14_gait_gravity": "N/A"
+     },
+     "base_value": 0.99,
+     "runs": [
+      {
+       "size": 0.2,
+       "meta": {
+        "frame": 135
+       },
+       "verdicts": {
+        "M1_skate": "PASS",
+        "M2_penetration": "PASS",
+        "M3_float": "PASS",
+        "M4_ballistic": "N/A",
+        "M5_zmp": "WARN",
+        "M7u_unilateral": "PASS",
+        "M8_grf": "PASS",
+        "M11_pops": "PASS",
+        "M13_task": "N/A",
+        "M14_gait_gravity": "N/A"
+       },
+       "target_value": 0.99
+      },
+      {
+       "size": 0.35,
+       "meta": {
+        "frame": 135
+       },
+       "verdicts": {
+        "M1_skate": "PASS",
+        "M2_penetration": "PASS",
+        "M3_float": "PASS",
+        "M4_ballistic": "N/A",
+        "M5_zmp": "FAIL",
+        "M7u_unilateral": "PASS",
+        "M8_grf": "PASS",
+        "M11_pops": "PASS",
+        "M13_task": "N/A",
+        "M14_gait_gravity": "N/A"
+       },
+       "target_value": 0.99
+      },
+      {
+       "size": 0.5,
+       "meta": {
+        "frame": 135
+       },
+       "verdicts": {
+        "M1_skate": "PASS",
+        "M2_penetration": "PASS",
+        "M3_float": "PASS",
+        "M4_ballistic": "N/A",
+        "M5_zmp": "FAIL",
+        "M7u_unilateral": "PASS",
+        "M8_grf": "PASS",
+        "M11_pops": "PASS",
+        "M13_task": "N/A",
+        "M14_gait_gravity": "N/A"
+       },
+       "target_value": 0.99
+      },
+      {
+       "size": 0.75,
+       "meta": {
+        "frame": 135
+       },
+       "verdicts": {
+        "M1_skate": "PASS",
+        "M2_penetration": "PASS",
+        "M3_float": "PASS",
+        "M4_ballistic": "N/A",
+        "M5_zmp": "FAIL",
+        "M7u_unilateral": "PASS",
+        "M8_grf": "PASS",
+        "M11_pops": "PASS",
+        "M13_task": "N/A",
+        "M14_gait_gravity": "PASS"
+       },
+       "target_value": 0.99
+      },
+      {
+       "size": 1.0,
+       "meta": {
+        "frame": 135
+       },
+       "verdicts": {
+        "M1_skate": "PASS",
+        "M2_penetration": "PASS",
+        "M3_float": "PASS",
+        "M4_ballistic": "N/A",
+        "M5_zmp": "FAIL",
+        "M7u_unilateral": "PASS",
+        "M8_grf": "PASS",
+        "M11_pops": "FAIL",
+        "M13_task": "N/A",
+        "M14_gait_gravity": "PASS"
+       },
+       "target_value": 0.99
+      }
+     ]
+    },
+    "clip:140_06": {
+     "profile": "captured",
+     "base": {
+      "M1_skate": "FAIL",
+      "M2_penetration": "PASS",
+      "M3_float": "PASS",
+      "M4_ballistic": "N/A",
+      "M5_zmp": "PASS",
+      "M7u_unilateral": "PASS",
+      "M8_grf": "PASS",
+      "M11_pops": "PASS",
+      "M13_task": "N/A",
+      "M14_gait_gravity": "PASS"
+     },
+     "base_value": 2.5,
+     "runs": [
+      {
+       "size": 0.2,
+       "meta": {
+        "frame": 118
+       },
+       "verdicts": {
+        "M1_skate": "FAIL",
+        "M2_penetration": "PASS",
+        "M3_float": "PASS",
+        "M4_ballistic": "N/A",
+        "M5_zmp": "PASS",
+        "M7u_unilateral": "PASS",
+        "M8_grf": "PASS",
+        "M11_pops": "PASS",
+        "M13_task": "N/A",
+        "M14_gait_gravity": "PASS"
+       },
+       "target_value": 2.5
+      },
+      {
+       "size": 0.35,
+       "meta": {
+        "frame": 118
+       },
+       "verdicts": {
+        "M1_skate": "FAIL",
+        "M2_penetration": "PASS",
+        "M3_float": "PASS",
+        "M4_ballistic": "N/A",
+        "M5_zmp": "WARN",
+        "M7u_unilateral": "PASS",
+        "M8_grf": "PASS",
+        "M11_pops": "PASS",
+        "M13_task": "N/A",
+        "M14_gait_gravity": "PASS"
+       },
+       "target_value": 2.5
+      },
+      {
+       "size": 0.5,
+       "meta": {
+        "frame": 118
+       },
+       "verdicts": {
+        "M1_skate": "FAIL",
+        "M2_penetration": "PASS",
+        "M3_float": "PASS",
+        "M4_ballistic": "N/A",
+        "M5_zmp": "FAIL",
+        "M7u_unilateral": "PASS",
+        "M8_grf": "PASS",
+        "M11_pops": "PASS",
+        "M13_task": "N/A",
+        "M14_gait_gravity": "PASS"
+       },
+       "target_value": 2.5
+      },
+      {
+       "size": 0.75,
+       "meta": {
+        "frame": 118
+       },
+       "verdicts": {
+        "M1_skate": "FAIL",
+        "M2_penetration": "PASS",
+        "M3_float": "PASS",
+        "M4_ballistic": "N/A",
+        "M5_zmp": "FAIL",
+        "M7u_unilateral": "PASS",
+        "M8_grf": "PASS",
+        "M11_pops": "PASS",
+        "M13_task": "N/A",
+        "M14_gait_gravity": "PASS"
+       },
+       "target_value": 2.5
+      },
+      {
+       "size": 1.0,
+       "meta": {
+        "frame": 118
+       },
+       "verdicts": {
+        "M1_skate": "FAIL",
+        "M2_penetration": "PASS",
+        "M3_float": "PASS",
+        "M4_ballistic": "N/A",
+        "M5_zmp": "FAIL",
+        "M7u_unilateral": "PASS",
+        "M8_grf": "PASS",
+        "M11_pops": "FAIL",
+        "M13_task": "N/A",
+        "M14_gait_gravity": "PASS"
+       },
+       "target_value": 2.5
+      }
+     ]
+    },
+    "hold:S1_flat_walk__mixamo__s0__HOLD": {
+     "profile": "planned",
+     "base": {
+      "M1_skate": "PASS",
+      "M2_penetration": "PASS",
+      "M3_float": "PASS",
+      "M4_ballistic": "N/A",
+      "M5_zmp": "PASS",
+      "M7u_unilateral": "PASS",
+      "M8_grf": "PASS",
+      "M11_pops": "PASS",
+      "M13_task": "FAIL",
+      "M14_gait_gravity": "N/A"
+     },
+     "base_value": 0.0,
+     "runs": [
+      {
+       "size": 0.2,
+       "meta": {
+        "frame": 45
+       },
+       "verdicts": {
+        "M1_skate": "PASS",
+        "M2_penetration": "PASS",
+        "M3_float": "PASS",
+        "M4_ballistic": "N/A",
+        "M5_zmp": "WARN",
+        "M7u_unilateral": "PASS",
+        "M8_grf": "PASS",
+        "M11_pops": "PASS",
+        "M13_task": "FAIL",
+        "M14_gait_gravity": "N/A"
+       },
+       "target_value": 0.0
+      },
+      {
+       "size": 0.35,
+       "meta": {
+        "frame": 45
+       },
+       "verdicts": {
+        "M1_skate": "PASS",
+        "M2_penetration": "PASS",
+        "M3_float": "PASS",
+        "M4_ballistic": "N/A",
+        "M5_zmp": "FAIL",
+        "M7u_unilateral": "PASS",
+        "M8_grf": "PASS",
+        "M11_pops": "PASS",
+        "M13_task": "FAIL",
+        "M14_gait_gravity": "N/A"
+       },
+       "target_value": 0.0
+      },
+      {
+       "size": 0.5,
+       "meta": {
+        "frame": 45
+       },
+       "verdicts": {
+        "M1_skate": "PASS",
+        "M2_penetration": "PASS",
+        "M3_float": "PASS",
+        "M4_ballistic": "N/A",
+        "M5_zmp": "FAIL",
+        "M7u_unilateral": "PASS",
+        "M8_grf": "PASS",
+        "M11_pops": "PASS",
+        "M13_task": "FAIL",
+        "M14_gait_gravity": "N/A"
+       },
+       "target_value": 0.0
+      },
+      {
+       "size": 0.75,
+       "meta": {
+        "frame": 45
+       },
+       "verdicts": {
+        "M1_skate": "PASS",
+        "M2_penetration": "PASS",
+        "M3_float": "PASS",
+        "M4_ballistic": "N/A",
+        "M5_zmp": "FAIL",
+        "M7u_unilateral": "PASS",
+        "M8_grf": "PASS",
+        "M11_pops": "FAIL",
+        "M13_task": "FAIL",
+        "M14_gait_gravity": "N/A"
+       },
+       "target_value": 0.0
+      },
+      {
+       "size": 1.0,
+       "meta": {
+        "frame": 45
+       },
+       "verdicts": {
+        "M1_skate": "PASS",
+        "M2_penetration": "PASS",
+        "M3_float": "PASS",
+        "M4_ballistic": "N/A",
+        "M5_zmp": "FAIL",
+        "M7u_unilateral": "PASS",
+        "M8_grf": "PASS",
+        "M11_pops": "FAIL",
+        "M13_task": "FAIL",
+        "M14_gait_gravity": "PASS"
+       },
+       "target_value": 0.0
+      }
+     ]
+    },
+    "hold:S6_sit_stand__mixamo__s0__HOLD": {
+     "profile": "planned",
+     "base": {
+      "M1_skate": "PASS",
+      "M2_penetration": "PASS",
+      "M3_float": "PASS",
+      "M4_ballistic": "N/A",
+      "M5_zmp": "PASS",
+      "M7u_unilateral": "PASS",
+      "M8_grf": "PASS",
+      "M11_pops": "PASS",
+      "M13_task": "FAIL",
+      "M14_gait_gravity": "N/A"
+     },
+     "base_value": 0.0,
+     "runs": [
+      {
+       "size": 0.2,
+       "meta": {
+        "frame": 45
+       },
+       "verdicts": {
+        "M1_skate": "PASS",
+        "M2_penetration": "PASS",
+        "M3_float": "PASS",
+        "M4_ballistic": "N/A",
+        "M5_zmp": "WARN",
+        "M7u_unilateral": "PASS",
+        "M8_grf": "PASS",
+        "M11_pops": "PASS",
+        "M13_task": "FAIL",
+        "M14_gait_gravity": "N/A"
+       },
+       "target_value": 0.0
+      },
+      {
+       "size": 0.35,
+       "meta": {
+        "frame": 45
+       },
+       "verdicts": {
+        "M1_skate": "PASS",
+        "M2_penetration": "PASS",
+        "M3_float": "PASS",
+        "M4_ballistic": "N/A",
+        "M5_zmp": "FAIL",
+        "M7u_unilateral": "PASS",
+        "M8_grf": "PASS",
+        "M11_pops": "PASS",
+        "M13_task": "FAIL",
+        "M14_gait_gravity": "N/A"
+       },
+       "target_value": 0.0
+      },
+      {
+       "size": 0.5,
+       "meta": {
+        "frame": 45
+       },
+       "verdicts": {
+        "M1_skate": "PASS",
+        "M2_penetration": "PASS",
+        "M3_float": "PASS",
+        "M4_ballistic": "N/A",
+        "M5_zmp": "FAIL",
+        "M7u_unilateral": "PASS",
+        "M8_grf": "PASS",
+        "M11_pops": "PASS",
+        "M13_task": "FAIL",
+        "M14_gait_gravity": "N/A"
+       },
+       "target_value": 0.0
+      },
+      {
+       "size": 0.75,
+       "meta": {
+        "frame": 45
+       },
+       "verdicts": {
+        "M1_skate": "PASS",
+        "M2_penetration": "PASS",
+        "M3_float": "PASS",
+        "M4_ballistic": "N/A",
+        "M5_zmp": "FAIL",
+        "M7u_unilateral": "PASS",
+        "M8_grf": "PASS",
+        "M11_pops": "FAIL",
+        "M13_task": "FAIL",
+        "M14_gait_gravity": "N/A"
+       },
+       "target_value": 0.0
+      },
+      {
+       "size": 1.0,
+       "meta": {
+        "frame": 45
+       },
+       "verdicts": {
+        "M1_skate": "PASS",
+        "M2_penetration": "PASS",
+        "M3_float": "PASS",
+        "M4_ballistic": "N/A",
+        "M5_zmp": "FAIL",
+        "M7u_unilateral": "PASS",
+        "M8_grf": "PASS",
+        "M11_pops": "FAIL",
+        "M13_task": "FAIL",
+        "M14_gait_gravity": "PASS"
+       },
+       "target_value": 0.0
+      }
+     ]
+    },
+    "hold:S8_jump_down__mixamo__s0__HOLD": {
+     "profile": "planned",
+     "base": {
+      "M1_skate": "PASS",
+      "M2_penetration": "PASS",
+      "M3_float": "PASS",
+      "M4_ballistic": "N/A",
+      "M5_zmp": "PASS",
+      "M7u_unilateral": "PASS",
+      "M8_grf": "PASS",
+      "M11_pops": "PASS",
+      "M13_task": "FAIL",
+      "M14_gait_gravity": "N/A"
+     },
+     "base_value": 0.0,
+     "runs": [
+      {
+       "size": 0.2,
+       "meta": {
+        "frame": 45
+       },
+       "verdicts": {
+        "M1_skate": "PASS",
+        "M2_penetration": "PASS",
+        "M3_float": "PASS",
+        "M4_ballistic": "N/A",
+        "M5_zmp": "WARN",
+        "M7u_unilateral": "PASS",
+        "M8_grf": "PASS",
+        "M11_pops": "PASS",
+        "M13_task": "FAIL",
+        "M14_gait_gravity": "N/A"
+       },
+       "target_value": 0.0
+      },
+      {
+       "size": 0.35,
+       "meta": {
+        "frame": 45
+       },
+       "verdicts": {
+        "M1_skate": "PASS",
+        "M2_penetration": "PASS",
+        "M3_float": "PASS",
+        "M4_ballistic": "N/A",
+        "M5_zmp": "FAIL",
+        "M7u_unilateral": "PASS",
+        "M8_grf": "PASS",
+        "M11_pops": "PASS",
+        "M13_task": "FAIL",
+        "M14_gait_gravity": "N/A"
+       },
+       "target_value": 0.0
+      },
+      {
+       "size": 0.5,
+       "meta": {
+        "frame": 45
+       },
+       "verdicts": {
+        "M1_skate": "PASS",
+        "M2_penetration": "PASS",
+        "M3_float": "PASS",
+        "M4_ballistic": "N/A",
+        "M5_zmp": "FAIL",
+        "M7u_unilateral": "PASS",
+        "M8_grf": "PASS",
+        "M11_pops": "PASS",
+        "M13_task": "FAIL",
+        "M14_gait_gravity": "N/A"
+       },
+       "target_value": 0.0
+      },
+      {
+       "size": 0.75,
+       "meta": {
+        "frame": 45
+       },
+       "verdicts": {
+        "M1_skate": "PASS",
+        "M2_penetration": "PASS",
+        "M3_float": "PASS",
+        "M4_ballistic": "N/A",
+        "M5_zmp": "FAIL",
+        "M7u_unilateral": "PASS",
+        "M8_grf": "PASS",
+        "M11_pops": "FAIL",
+        "M13_task": "FAIL",
+        "M14_gait_gravity": "N/A"
+       },
+       "target_value": 0.0
+      },
+      {
+       "size": 1.0,
+       "meta": {
+        "frame": 45
+       },
+       "verdicts": {
+        "M1_skate": "PASS",
+        "M2_penetration": "PASS",
+        "M3_float": "PASS",
+        "M4_ballistic": "N/A",
+        "M5_zmp": "FAIL",
+        "M7u_unilateral": "PASS",
+        "M8_grf": "PASS",
+        "M11_pops": "FAIL",
+        "M13_task": "FAIL",
+        "M14_gait_gravity": "PASS"
+       },
+       "target_value": 0.0
+      }
+     ]
+    }
+   },
+   "detect": {
+    "clip": {
+     "FAIL": 1.0,
+     "FAIL_base_clips": 6,
+     "WARN": 1.0,
+     "WARN_base_clips": 6,
+     "cross_talk": {
+      "0.35": {
+       "M5_zmp": 5
+      },
+      "0.5": {
+       "M5_zmp": 5
+      },
+      "0.75": {
+       "M5_zmp": 6
+      },
+      "1.0": {
+       "M5_zmp": 6
+      },
+      "0.2": {
+       "M5_zmp": 1
+      }
+     },
+     "profile": "captured"
+    },
+    "hold": {
+     "FAIL": 0.75,
+     "FAIL_base_clips": 3,
+     "WARN": 0.75,
+     "WARN_base_clips": 3,
+     "cross_talk": {
+      "0.2": {
+       "M5_zmp": 3
+      },
+      "0.35": {
+       "M5_zmp": 3
+      },
+      "0.5": {
+       "M5_zmp": 3
+      },
+      "0.75": {
+       "M5_zmp": 3
+      },
+      "1.0": {
+       "M5_zmp": 3
+      }
+     },
+     "profile": "planned"
+    }
+   }
+  },
+  "landing": {
+   "target": "M8_grf",
+   "unit": "time compression factor",
+   "sizes": [
+    1.5,
+    2.0,
+    3.0,
+    4.0
+   ],
+   "clips": {
+    "clip:16_05": {
+     "profile": "captured",
+     "base": {
+      "M1_skate": "PASS",
+      "M2_penetration": "PASS",
+      "M3_float": "PASS",
+      "M4_ballistic": "WARN",
+      "M5_zmp": "PASS",
+      "M7u_unilateral": "PASS",
+      "M8_grf": "PASS",
+      "M11_pops": "PASS",
+      "M13_task": "N/A",
+      "M14_gait_gravity": "PASS"
+     },
+     "base_value": 2.883,
+     "runs": [
+      {
+       "size": 1.5,
+       "meta": {
+        "touchdown": 37
+       },
+       "verdicts": {
+        "M1_skate": "PASS",
+        "M2_penetration": "PASS",
+        "M3_float": "PASS",
+        "M4_ballistic": "WARN",
+        "M5_zmp": "FAIL",
+        "M7u_unilateral": "PASS",
+        "M8_grf": "PASS",
+        "M11_pops": "PASS",
+        "M13_task": "N/A",
+        "M14_gait_gravity": "PASS"
+       },
+       "target_value": 3.989
+      },
+      {
+       "size": 2.0,
+       "meta": {
+        "touchdown": 37
+       },
+       "verdicts": {
+        "M1_skate": "PASS",
+        "M2_penetration": "PASS",
+        "M3_float": "PASS",
+        "M4_ballistic": "WARN",
+        "M5_zmp": "PASS",
+        "M7u_unilateral": "FAIL",
+        "M8_grf": "WARN",
+        "M11_pops": "PASS",
+        "M13_task": "N/A",
+        "M14_gait_gravity": "PASS"
+       },
+       "target_value": 5.148
+      },
+      {
+       "size": 3.0,
+       "meta": {
+        "touchdown": 37
+       },
+       "verdicts": {
+        "M1_skate": "PASS",
+        "M2_penetration": "PASS",
+        "M3_float": "PASS",
+        "M4_ballistic": "WARN",
+        "M5_zmp": "PASS",
+        "M7u_unilateral": "FAIL",
+        "M8_grf": "FAIL",
+        "M11_pops": "PASS",
+        "M13_task": "N/A",
+        "M14_gait_gravity": "PASS"
+       },
+       "target_value": 6.092
+      },
+      {
+       "size": 4.0,
+       "meta": {
+        "touchdown": 37
+       },
+       "verdicts": {
+        "M1_skate": "PASS",
+        "M2_penetration": "PASS",
+        "M3_float": "PASS",
+        "M4_ballistic": "WARN",
+        "M5_zmp": "PASS",
+        "M7u_unilateral": "FAIL",
+        "M8_grf": "WARN",
+        "M11_pops": "FAIL",
+        "M13_task": "N/A",
+        "M14_gait_gravity": "PASS"
+       },
+       "target_value": 5.651
+      }
+     ]
+    },
+    "clip:118_10": {
+     "profile": "captured",
+     "base": {
+      "M1_skate": "PASS",
+      "M2_penetration": "PASS",
+      "M3_float": "PASS",
+      "M4_ballistic": "PASS",
+      "M5_zmp": "PASS",
+      "M7u_unilateral": "PASS",
+      "M8_grf": "PASS",
+      "M11_pops": "PASS",
+      "M13_task": "N/A",
+      "M14_gait_gravity": "PASS"
+     },
+     "base_value": 2.646,
+     "runs": [
+      {
+       "size": 1.5,
+       "meta": {
+        "touchdown": 45
+       },
+       "verdicts": {
+        "M1_skate": "PASS",
+        "M2_penetration": "PASS",
+        "M3_float": "PASS",
+        "M4_ballistic": "PASS",
+        "M5_zmp": "PASS",
+        "M7u_unilateral": "PASS",
+        "M8_grf": "PASS",
+        "M11_pops": "PASS",
+        "M13_task": "N/A",
+        "M14_gait_gravity": "PASS"
+       },
+       "target_value": 3.702
+      },
+      {
+       "size": 2.0,
+       "meta": {
+        "touchdown": 45
+       },
+       "verdicts": {
+        "M1_skate": "PASS",
+        "M2_penetration": "PASS",
+        "M3_float": "PASS",
+        "M4_ballistic": "PASS",
+        "M5_zmp": "PASS",
+        "M7u_unilateral": "FAIL",
+        "M8_grf": "WARN",
+        "M11_pops": "PASS",
+        "M13_task": "N/A",
+        "M14_gait_gravity": "PASS"
+       },
+       "target_value": 4.751
+      },
+      {
+       "size": 3.0,
+       "meta": {
+        "touchdown": 45
+       },
+       "verdicts": {
+        "M1_skate": "PASS",
+        "M2_penetration": "PASS",
+        "M3_float": "PASS",
+        "M4_ballistic": "PASS",
+        "M5_zmp": "PASS",
+        "M7u_unilateral": "FAIL",
+        "M8_grf": "WARN",
+        "M11_pops": "PASS",
+        "M13_task": "N/A",
+        "M14_gait_gravity": "PASS"
+       },
+       "target_value": 5.485
+      },
+      {
+       "size": 4.0,
+       "meta": {
+        "touchdown": 45
+       },
+       "verdicts": {
+        "M1_skate": "PASS",
+        "M2_penetration": "PASS",
+        "M3_float": "PASS",
+        "M4_ballistic": "PASS",
+        "M5_zmp": "PASS",
+        "M7u_unilateral": "FAIL",
+        "M8_grf": "WARN",
+        "M11_pops": "FAIL",
+        "M13_task": "N/A",
+        "M14_gait_gravity": "PASS"
+       },
+       "target_value": 5.11
+      }
+     ]
+    },
+    "clip:16_01": {
+     "profile": "captured",
+     "base": {
+      "M1_skate": "PASS",
+      "M2_penetration": "PASS",
+      "M3_float": "PASS",
+      "M4_ballistic": "PASS",
+      "M5_zmp": "PASS",
+      "M7u_unilateral": "PASS",
+      "M8_grf": "PASS",
+      "M11_pops": "PASS",
+      "M13_task": "N/A",
+      "M14_gait_gravity": "N/A"
+     },
+     "base_value": 2.525,
+     "runs": [
+      {
+       "size": 1.5,
+       "meta": {
+        "touchdown": 34
+       },
+       "verdicts": {
+        "M1_skate": "PASS",
+        "M2_penetration": "PASS",
+        "M3_float": "PASS",
+        "M4_ballistic": "PASS",
+        "M5_zmp": "PASS",
+        "M7u_unilateral": "PASS",
+        "M8_grf": "PASS",
+        "M11_pops": "PASS",
+        "M13_task": "N/A",
+        "M14_gait_gravity": "N/A"
+       },
+       "target_value": 4.094
+      },
+      {
+       "size": 2.0,
+       "meta": {
+        "touchdown": 34
+       },
+       "verdicts": {
+        "M1_skate": "PASS",
+        "M2_penetration": "PASS",
+        "M3_float": "PASS",
+        "M4_ballistic": "PASS",
+        "M5_zmp": "PASS",
+        "M7u_unilateral": "FAIL",
+        "M8_grf": "WARN",
+        "M11_pops": "PASS",
+        "M13_task": "N/A",
+        "M14_gait_gravity": "N/A"
+       },
+       "target_value": 5.0
+      },
+      {
+       "size": 3.0,
+       "meta": {
+        "touchdown": 34
+       },
+       "verdicts": {
+        "M1_skate": "PASS",
+        "M2_penetration": "PASS",
+        "M3_float": "PASS",
+        "M4_ballistic": "PASS",
+        "M5_zmp": "PASS",
+        "M7u_unilateral": "FAIL",
+        "M8_grf": "FAIL",
+        "M11_pops": "FAIL",
+        "M13_task": "N/A",
+        "M14_gait_gravity": "N/A"
+       },
+       "target_value": 6.577
+      },
+      {
+       "size": 4.0,
+       "meta": {
+        "touchdown": 34
+       },
+       "verdicts": {
+        "M1_skate": "PASS",
+        "M2_penetration": "PASS",
+        "M3_float": "PASS",
+        "M4_ballistic": "PASS",
+        "M5_zmp": "PASS",
+        "M7u_unilateral": "FAIL",
+        "M8_grf": "FAIL",
+        "M11_pops": "FAIL",
+        "M13_task": "N/A",
+        "M14_gait_gravity": "N/A"
+       },
+       "target_value": 6.841
+      }
+     ]
+    }
+   },
+   "detect": {
+    "clip": {
+     "FAIL": null,
+     "FAIL_base_clips": 3,
+     "WARN": 2.0,
+     "WARN_base_clips": 3,
+     "cross_talk": {
+      "1.5": {
+       "M5_zmp": 1
+      },
+      "2.0": {
+       "M7u_unilateral": 3
+      },
+      "3.0": {
+       "M7u_unilateral": 3,
+       "M11_pops": 1
+      },
+      "4.0": {
+       "M7u_unilateral": 3,
+       "M11_pops": 3
+      }
+     },
+     "profile": "captured"
+    }
+   }
+  },
+  "gravity": {
+   "16_15": {
+    "earth_as_earth": {
+     "M1_skate": "PASS 0.0497",
+     "M2_penetration": "PASS 0",
+     "M3_float": "PASS 0",
+     "M4_ballistic": "N/A",
+     "M5_zmp": "PASS -0.0067",
+     "M7u_unilateral": "PASS 0.743",
+     "M8_grf": "PASS 1.28",
+     "M11_pops": "PASS 1.84",
+     "M13_task": "N/A",
+     "M14_gait_gravity": "PASS 0.136"
+    },
+    "earth_as_moon": {
+     "M1_skate": "PASS 0.0497",
+     "M2_penetration": "PASS 0",
+     "M3_float": "PASS 0",
+     "M4_ballistic": "N/A",
+     "M5_zmp": "FAIL -0.294",
+     "M7u_unilateral": "FAIL -0.555",
+     "M8_grf": "WARN 2.68",
+     "M11_pops": "PASS 1.84",
+     "M13_task": "N/A",
+     "M14_gait_gravity": "PASS 0.821"
+    },
+    "moon_as_moon": {
+     "M1_skate": "FAIL 0.0686",
+     "M2_penetration": "PASS 0",
+     "M3_float": "PASS 0",
+     "M4_ballistic": "N/A",
+     "M5_zmp": "FAIL -0.0717",
+     "M7u_unilateral": "PASS 0.231",
+     "M8_grf": "PASS 1.55",
+     "M11_pops": "PASS 0.09",
+     "M13_task": "N/A",
+     "M14_gait_gravity": "PASS 0.136"
+    },
+    "moon_as_earth": {
+     "M1_skate": "FAIL 0.0686",
+     "M2_penetration": "PASS 0",
+     "M3_float": "PASS 0",
+     "M4_ballistic": "N/A",
+     "M5_zmp": "PASS 0.003",
+     "M7u_unilateral": "PASS 0.873",
+     "M8_grf": "PASS 1.09",
+     "M11_pops": "PASS 0.09",
+     "M13_task": "N/A",
+     "M14_gait_gravity": "PASS 0.023"
+    }
+   },
+   "35_01": {
+    "earth_as_earth": {
+     "M1_skate": "PASS 0.042",
+     "M2_penetration": "PASS 0",
+     "M3_float": "PASS 0",
+     "M4_ballistic": "N/A",
+     "M5_zmp": "PASS 0.0043",
+     "M7u_unilateral": "PASS 0.718",
+     "M8_grf": "PASS 1.3",
+     "M11_pops": "PASS 3.79",
+     "M13_task": "N/A",
+     "M14_gait_gravity": "PASS 0.179"
+    },
+    "earth_as_moon": {
+     "M1_skate": "PASS 0.042",
+     "M2_penetration": "PASS 0",
+     "M3_float": "PASS 0",
+     "M4_ballistic": "N/A",
+     "M5_zmp": "FAIL -0.275",
+     "M7u_unilateral": "FAIL -0.706",
+     "M8_grf": "WARN 2.81",
+     "M11_pops": "PASS 3.79",
+     "M13_task": "N/A",
+     "M14_gait_gravity": "FAIL 1.09"
+    },
+    "moon_as_moon": {
+     "M1_skate": "PASS 0.0483",
+     "M2_penetration": "PASS 0",
+     "M3_float": "PASS 0",
+     "M4_ballistic": "N/A",
+     "M5_zmp": "FAIL -0.132",
+     "M7u_unilateral": "PASS 0.434",
+     "M8_grf": "WARN 1.68",
+     "M11_pops": "PASS 0.12",
+     "M13_task": "N/A",
+     "M14_gait_gravity": "PASS 0.179"
+    },
+    "moon_as_earth": {
+     "M1_skate": "PASS 0.0483",
+     "M2_penetration": "PASS 0",
+     "M3_float": "PASS 0",
+     "M4_ballistic": "N/A",
+     "M5_zmp": "FAIL -0.0637",
+     "M7u_unilateral": "PASS 0.906",
+     "M8_grf": "PASS 1.11",
+     "M11_pops": "PASS 0.12",
+     "M13_task": "N/A",
+     "M14_gait_gravity": "PASS 0.03"
+    }
+   },
+   "16_05": {
+    "earth_as_earth": {
+     "M1_skate": "PASS 0.0166",
+     "M2_penetration": "PASS 0",
+     "M3_float": "PASS 0",
+     "M4_ballistic": "WARN 0.349",
+     "M5_zmp": "PASS 0.0325",
+     "M7u_unilateral": "PASS 0.663",
+     "M8_grf": "PASS 2.88",
+     "M11_pops": "PASS 3.34",
+     "M13_task": "N/A",
+     "M14_gait_gravity": "PASS 0.09"
+    },
+    "earth_as_moon": {
+     "M1_skate": "PASS 0.0166",
+     "M2_penetration": "PASS 0",
+     "M3_float": "FAIL 0.198",
+     "M4_ballistic": "FAIL 7.13",
+     "M5_zmp": "FAIL -1.45",
+     "M7u_unilateral": "FAIL -1.04",
+     "M8_grf": "FAIL 12.4",
+     "M11_pops": "PASS 3.34",
+     "M13_task": "N/A",
+     "M14_gait_gravity": "PASS 0.545"
+    },
+    "moon_as_moon": {
+     "M1_skate": "PASS 0.0251",
+     "M2_penetration": "PASS 0",
+     "M3_float": "PASS 0",
+     "M4_ballistic": "FAIL 0.428",
+     "M5_zmp": "FAIL -0.0927",
+     "M7u_unilateral": "PASS 0.436",
+     "M8_grf": "PASS 3.28",
+     "M11_pops": "PASS 0.21",
+     "M13_task": "N/A",
+     "M14_gait_gravity": "PASS 0.162"
+    },
+    "moon_as_earth": {
+     "M1_skate": "PASS 0.0251",
+     "M2_penetration": "PASS 0",
+     "M3_float": "FAIL 0.198",
+     "M4_ballistic": "FAIL 0.861",
+     "M5_zmp": "WARN -0.0543",
+     "M7u_unilateral": "PASS 0.907",
+     "M8_grf": "PASS 1.38",
+     "M11_pops": "PASS 0.21",
+     "M13_task": "N/A",
+     "M14_gait_gravity": "PASS 0.027"
+    }
+   },
+   "118_10": {
+    "earth_as_earth": {
+     "M1_skate": "PASS 0.0181",
+     "M2_penetration": "PASS 0",
+     "M3_float": "PASS 0",
+     "M4_ballistic": "PASS 0.102",
+     "M5_zmp": "PASS 0.0148",
+     "M7u_unilateral": "PASS 0.652",
+     "M8_grf": "PASS 2.65",
+     "M11_pops": "PASS 1.33",
+     "M13_task": "N/A",
+     "M14_gait_gravity": "PASS 0.063"
+    },
+    "earth_as_moon": {
+     "M1_skate": "PASS 0.0181",
+     "M2_penetration": "PASS 0",
+     "M3_float": "FAIL 0.142",
+     "M4_ballistic": "FAIL 5.47",
+     "M5_zmp": "FAIL -0.409",
+     "M7u_unilateral": "FAIL -1.1",
+     "M8_grf": "FAIL 11",
+     "M11_pops": "PASS 1.33",
+     "M13_task": "N/A",
+     "M14_gait_gravity": "PASS 0.38"
+    },
+    "moon_as_moon": {
+     "M1_skate": "PASS 0.0183",
+     "M2_penetration": "PASS 0",
+     "M3_float": "PASS 0",
+     "M4_ballistic": "WARN 0.344",
+     "M5_zmp": "FAIL -0.0861",
+     "M7u_unilateral": "PASS 0.339",
+     "M8_grf": "PASS 2.9",
+     "M11_pops": "PASS 0.07",
+     "M13_task": "N/A",
+     "M14_gait_gravity": "PASS 0.118"
+    },
+    "moon_as_earth": {
+     "M1_skate": "PASS 0.0183",
+     "M2_penetration": "PASS 0",
+     "M3_float": "FAIL 0.145",
+     "M4_ballistic": "FAIL 0.884",
+     "M5_zmp": "PASS -0.025",
+     "M7u_unilateral": "PASS 0.891",
+     "M8_grf": "PASS 1.31",
+     "M11_pops": "PASS 0.07",
+     "M13_task": "N/A",
+     "M14_gait_gravity": "PASS 0.019"
+    }
+   }
+  }
+ }
+}

@@ -21,7 +21,79 @@ The verifier, lint, thresholds, rigs and scenarios were not changed, and nothing
 
 There are no stairs, chairs or props. `clips.py` lists CMU's own labels.
 
-## Bottom line
+## Judge v2 (repair) — positive and negative controls
+
+The sections after this one describe the **v1 study** (judge v1, unchanged results in `results/*_v1.*`). The referee
+was then repaired to judge v2 (`../CHANGELOG.md`, one entry per change) and re-validated by `judge_v2.py`
+(`run_controls.py --stages judge_v2`). Positive controls: the 20 clips at 24 fps keys (floor B) + the 3 retargets onto
+rig (a) + the 13 HOLD runs. Negative controls: one defect of known size injected into real clips and into HOLD. Our
+planner's output was not looked at for any change.
+
+**Profiles.** `planned` (default, the benchmark's) keeps the R3 thresholds except where real humans physically exceed
+them (M8 run 3.0 BW; M11 12°). `captured` adds noise allowances measured on a fixed calibration half (`clips.py` order,
+even positions within each kind: 11 clips) and judged on the other half + retargets (`results/noise_v2.json`).
+
+**Positive controls** (`results/tables_v2.md`; PASS / applicable):
+
+| metric | v1 | v2 planned | v2 captured (all) | v2 captured (test half) | HOLD |
+|---|---|---|---|---|---|
+| M1 skate | 1/23 | 1/23 | 21/23 | 10/12 | 13/13 |
+| M2 penetration | 0/23 | 0/23 | 22/23 | 11/12 | 13/13 |
+| M3 float | 8/23 | 22/23 | 23/23 | 12/12 | 13/13 |
+| M4 ballistic | 0/10 | 0/6 | 4/6 | 1/3 | – |
+| M5 ZMP | 0/21 | 9/22 | 21/23 | 10/12 | 13/13 |
+| M7u unilateral | 21/21 | 23/23 | 23/23 | 12/12 | 13/13 |
+| M8 GRF | 20/23 | 23/23 | 23/23 | 12/12 | 13/13 |
+| M11 pops | 7/23 | 14/23 | 23/23 | 12/12 | 13/13 |
+| M14 Froude | 20/20 | 20/20 | 20/20 | 12/12 | – |
+
+M13 is N/A on control clips (post-hoc goal) and fails on HOLD by design (no task attempted).
+
+Remaining failures (captured profile), per clip:
+- **140_06 M1 FAIL 6.6 cm** (idle). The right foot is held on the toe for 6 s (4.1 cm) and then on the heel (3.8 cm),
+  within the 25 mm contact band. This is either a lightly loaded foot being dragged or capture drift. M1 does not use
+  load, so it cannot tell.
+- **35_17 M1 WARN** (run). Drift is 0.6 cm, but the pivot mean is 2.7 mm/frame: a 24 fps running stance is only a few
+  frames long.
+- **16_05 M4 WARN 0.35, 35_17 M4 WARN 0.20.** The 25 mm band shortens flights, so the judged frames sit next to the
+  landing, and the generic mass model differs from the subject. M4 passes 4/6 even with captured allowances. This is
+  not a sound measurement on captured jumps.
+- **rt_07_01 M5 FAIL −8.0 cm.** The same motion on its own skeleton gives −1.8 cm (PASS). The difference comes from
+  rig (a)'s mass distribution and soles.
+- **91_39 M5 WARN −4.5 cm** (forward jump), outside the excluded landing window.
+- **rt_35_01 M2 WARN 6 mm.** One retarget vertex is below the level floor.
+- **Planned profile on real clips.** M1, M2 and M4 fail on almost every clip, by the size of the captured allowances.
+  M11 fails on 9 clips, from the toe and hand channels. These are measurement errors (marker-derived rigid soles,
+  fitted floor, 1–2-marker toe and hand segments), so the planned values stay and the real-motion control **cannot
+  test** those planned thresholds. HOLD and the negative controls on HOLD test them instead.
+
+**Negative controls** (`results/negative_v2.md`, `evidence/negative_v2.png`). "Smallest reliably caught" means FAIL on
+every eligible base clip: n = 2–6 real clips (captured) or 3 HOLD runs (planned).
+
+| defect → metric | real clips (captured) | HOLD (planned) | response | cross-talk |
+|---|---|---|---|---|
+| planted slide d → M1 | FAIL at 10 cm, WARN at 5 cm | FAIL at 3 cm, WARN at 1 cm | value = base + d (HOLD exact) | none |
+| body lowered h → M2 | FAIL at 8 cm, WARN at 4 cm | FAIL at 2.5 mm (> 1% inside) | depth = h − allowance | real: M1 at ≥ 4 cm (sunk feet) |
+| body raised h → M3 | FAIL at 2–4 cm | FAIL at 2 cm | gap = h; < 15 mm (planned) / 25 mm (captured) is inside the contact band: not seen | M4 (the raised body is airborne and not ballistic), M5 |
+| flight gravity reduced by k → M4 | FAIL at 30% g, WARN at 20% | – (no noise-free jump) | residual rises ~1:1 with k | M3 at 50% |
+| static ZMP out of the sole by d → M5 | FAIL at ≤ 3 cm, WARN at 0.5 cm | FAIL at 3 cm, WARN at 0.5 cm | HOLD: margin = −0.97 d + 4 mm | none |
+| one-frame joint rotation θ → M11 | FAIL at 20° (rotation channel, 0.66 θ at 24 fps) | FAIL at 5° (via the hand velocity step; rotation alone ≈ 15°) | linear | none |
+| upper-body velocity step Δv → M11 | FAIL at 1.0 m/s | FAIL at 0.75 m/s | ≈ 0.5 Δv after the 6 Hz trend | M5 (a real dynamic event) |
+| landing time-compressed k → M8 | WARN at 2× (≥ 4.5 BW), **FAIL not reached** (5.1–6.8 BW at 3–4×) | – | saturates: 6 Hz kinematics cannot carry impact peaks | M7u, M11 |
+| Earth clip judged on the Moon | jumps: M4 FAIL (5.5–7.1); walks: M14 FAIL only if Earth Fr > 0.165 (35_01 1.09; 16_15 0.82 PASS, a slow Moon walk is possible) | | | |
+| Moon clip (×2.46 time-stretch) | judged on the Moon: M4 0.34–0.43 (noise / g_Moon is 6× larger); judged on Earth: M4 FAIL 0.86–0.88; walks pass M14 on Earth (slow walking is possible) | | | |
+
+**Baselines under v2** (`../results/baseline_motion.md`; v1 in `baseline_motion_v1.md`): the key verdict is unchanged
+in all 129 runs (FAIL 13/13 scenarios). B0 skate (M1 F 0.41 m on S1), stairs penetration (M2 F 0.425 / 0.036 m) and
+eased-jump M4 (F 2.7–20) still FAIL. 59 metric verdicts changed:
+- M8 WARN → PASS (46). This includes the key metric on S1 flat walk B0/B1 (1.74 → 1.55 BW) and S8 jump down B0/B1
+  (now classified as landing: 3.21 < 4.5). The naive baseline now passes M8 on these scenarios.
+- M8 FAIL → WARN (5): stepped-capsule spikes of 14–17 BW now read 4.2–5.9 BW.
+- M7u FAIL → PASS (5): S7 B1, S8 child.
+- M3 → PASS on S4 B1 (3, key). The 1–2-frame hovers of 1.0–1.8 cm are now inside the contact band or too short to
+  judge.
+
+## Bottom line (v1 study)
 
 1. **No real clip passes either judge overall.**
    - Referee: 0/80 runs pass (20 clips × floor A/B × 120/24 fps).

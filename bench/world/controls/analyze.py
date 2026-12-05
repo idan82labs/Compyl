@@ -22,7 +22,8 @@ import numpy as np  # noqa: E402
 from scipy.signal import savgol_filter  # noqa: E402
 
 from clips import CLIPS  # noqa: E402
-from verifier import extract, metrics  # noqa: E402
+from verifier import extract  # noqa: E402
+from verifier import metrics_v1 as metrics  # noqa: E402  (the v1 study is pinned to judge v1)
 
 IDS = ["M1_skate", "M2_penetration", "M3_float", "M4_ballistic", "M5_zmp", "M7u_unilateral", "M8_grf", "M11_pops",
        "M13_task", "M14_gait_gravity"]

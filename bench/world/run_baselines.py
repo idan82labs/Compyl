@@ -128,7 +128,7 @@ def stage_verify(a, insts):
         d = run_dir(s, r, seed, m)
         out, dt = sh([PY, "verify_blend.py", "--blend", os.path.join(d, "run.blend"), "--truth",
                       os.path.join(paths.RIGS_OUT, f"rig_{r}.truth.json"), "--task", os.path.join(d, "task.json"),
-                      "--out", os.path.join(d, "verify"), "--label", f"{m} | {r}"])
+                      "--out", os.path.join(d, "verify"), "--label", f"{m} | {r}", "--x-cache", os.path.join(d, "X.pkl")])
         print([ln for ln in out.splitlines() if ln.startswith("VERIFY")][-1], f"({dt:.1f}s)", flush=True)
     return pmap(one, items, a.jobs)
 

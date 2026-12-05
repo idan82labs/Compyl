@@ -1,0 +1,3450 @@
+{
+ "judge_version": "2.0",
+ "split": {
+  "calibration": [
+   "02_01",
+   "07_12",
+   "08_04",
+   "16_21",
+   "35_02",
+   "16_17",
+   "16_01",
+   "118_10",
+   "113_21",
+   "140_07",
+   "16_35"
+  ],
+  "test": [
+   "07_01",
+   "08_01",
+   "16_15",
+   "35_01",
+   "69_20",
+   "16_05",
+   "91_39",
+   "140_06",
+   "35_17"
+  ],
+  "retargets": [
+   "07_01",
+   "16_15",
+   "35_01"
+  ]
+ },
+ "planned": {
+  "02_01": {
+   "M1_skate": {
+    "verdict": "FAIL",
+    "value": 0.0226,
+    "message": "max planted-phase drift 2.3 cm (held sole points), pivot mean 1.01 mm/frame@30fps"
+   },
+   "M2_penetration": {
+    "verdict": "WARN",
+    "value": 0.0173,
+    "message": "max depth 1.7 cm at frame 53, up to 0.4% of body vertices inside"
+   },
+   "M3_float": {
+    "verdict": "PASS",
+    "value": 0.0,
+    "message": "no non-ballistic whole-body float"
+   },
+   "M4_ballistic": {
+    "verdict": "N/A",
+    "value": null,
+    "message": "no flight phase"
+   },
+   "M5_zmp": {
+    "verdict": "PASS",
+    "value": 0.0143,
+    "message": "ZMP 1.4 cm inside the support polygon over frames 60-61"
+   },
+   "M7u_unilateral": {
+    "verdict": "PASS",
+    "value": 0.7871,
+    "message": "normal reaction always pushes"
+   },
+   "M8_grf": {
+    "verdict": "PASS",
+    "value": 1.252,
+    "message": "peak normal reaction 1.25 BW (walk/stand phase, limit 1.6; 6 Hz kinematics)"
+   },
+   "M11_pops": {
+    "verdict": "PASS",
+    "value": 8.41,
+    "message": "no pops: max unexplained rotation 8.4 deg (toe.R), max joint speed 5.0 rad/s (forearm.L), max unexplained velocity step 0.19 m/s"
+   },
+   "M13_task": {
+    "verdict": "N/A",
+    "value": null,
+    "message": "goal is post-hoc (derived from the motion itself): task achievement is not judged"
+   },
+   "M14_gait_gravity": {
+    "verdict": "PASS",
+    "value": 0.155,
+    "message": "walk at 1.17 m/s under g=9.81: Fr=0.16 (walk-run transition Fr_tr=0.45, inverted-pendulum walking impossible above 1)"
+   }
+  },
+  "07_01": {
+   "M1_skate": {
+    "verdict": "FAIL",
+    "value": 0.0208,
+    "message": "max planted-phase drift 2.1 cm (held sole points), pivot mean 1.25 mm/frame@30fps"
+   },
+   "M2_penetration": {
+    "verdict": "WARN",
+    "value": 0.0173,
+    "message": "max depth 1.7 cm at frame 50, up to 0.4% of body vertices inside"
+   },
+   "M3_float": {
+    "verdict": "PASS",
+    "value": 0.0,
+    "message": "no non-ballistic whole-body float"
+   },
+   "M4_ballistic": {
+    "verdict": "N/A",
+    "value": null,
+    "message": "no flight phase"
+   },
+   "M5_zmp": {
+    "verdict": "WARN",
+    "value": -0.0176,
+    "message": "ZMP 1.8 cm outside the support polygon over frames 33-34"
+   },
+   "M7u_unilateral": {
+    "verdict": "PASS",
+    "value": 0.5505,
+    "message": "normal reaction always pushes"
+   },
+   "M8_grf": {
+    "verdict": "PASS",
+    "value": 1.31,
+    "message": "peak normal reaction 1.31 BW (walk/stand phase, limit 1.6; 6 Hz kinematics)"
+   },
+   "M11_pops": {
+    "verdict": "PASS",
+    "value": 11.39,
+    "message": "no pops: max unexplained rotation 11.4 deg (foot.L), max joint speed 7.1 rad/s (upper_arm.L), max unexplained velocity step 0.20 m/s"
+   },
+   "M13_task": {
+    "verdict": "N/A",
+    "value": null,
+    "message": "goal is post-hoc (derived from the motion itself): task achievement is not judged"
+   },
+   "M14_gait_gravity": {
+    "verdict": "PASS",
+    "value": 0.216,
+    "message": "walk at 1.36 m/s under g=9.81: Fr=0.22 (walk-run transition Fr_tr=0.45, inverted-pendulum walking impossible above 1)"
+   }
+  },
+  "07_12": {
+   "M1_skate": {
+    "verdict": "WARN",
+    "value": 0.0132,
+    "message": "max planted-phase drift 1.3 cm (held sole points), pivot mean 1.38 mm/frame@30fps"
+   },
+   "M2_penetration": {
+    "verdict": "FAIL",
+    "value": 0.0271,
+    "message": "max depth 2.7 cm at frame 36, up to 0.6% of body vertices inside"
+   },
+   "M3_float": {
+    "verdict": "PASS",
+    "value": 0.0,
+    "message": "no non-ballistic whole-body float"
+   },
+   "M4_ballistic": {
+    "verdict": "N/A",
+    "value": null,
+    "message": "no flight phase"
+   },
+   "M5_zmp": {
+    "verdict": "FAIL",
+    "value": -0.0242,
+    "message": "ZMP 2.4 cm outside the support polygon over frames 8-9"
+   },
+   "M7u_unilateral": {
+    "verdict": "PASS",
+    "value": 0.5876,
+    "message": "normal reaction always pushes"
+   },
+   "M8_grf": {
+    "verdict": "PASS",
+    "value": 1.568,
+    "message": "peak normal reaction 1.57 BW (walk/stand phase, limit 1.6; 6 Hz kinematics)"
+   },
+   "M11_pops": {
+    "verdict": "PASS",
+    "value": 7.79,
+    "message": "no pops: max unexplained rotation 7.8 deg (hand.R), max joint speed 7.1 rad/s (thigh.L), max unexplained velocity step 0.30 m/s"
+   },
+   "M13_task": {
+    "verdict": "N/A",
+    "value": null,
+    "message": "goal is post-hoc (derived from the motion itself): task achievement is not judged"
+   },
+   "M14_gait_gravity": {
+    "verdict": "PASS",
+    "value": 0.435,
+    "message": "walk at 1.93 m/s under g=9.81: Fr=0.43 (walk-run transition Fr_tr=0.45, inverted-pendulum walking impossible above 1)"
+   }
+  },
+  "08_01": {
+   "M1_skate": {
+    "verdict": "FAIL",
+    "value": 0.0219,
+    "message": "max planted-phase drift 2.2 cm (held sole points), pivot mean 1.95 mm/frame@30fps"
+   },
+   "M2_penetration": {
+    "verdict": "FAIL",
+    "value": 0.0312,
+    "message": "max depth 3.1 cm at frame 15, up to 0.7% of body vertices inside"
+   },
+   "M3_float": {
+    "verdict": "PASS",
+    "value": 0.0,
+    "message": "no non-ballistic whole-body float"
+   },
+   "M4_ballistic": {
+    "verdict": "N/A",
+    "value": null,
+    "message": "no flight phase"
+   },
+   "M5_zmp": {
+    "verdict": "WARN",
+    "value": -0.0079,
+    "message": "ZMP 0.8 cm outside the support polygon over frames 45-46"
+   },
+   "M7u_unilateral": {
+    "verdict": "PASS",
+    "value": 0.7009,
+    "message": "normal reaction always pushes"
+   },
+   "M8_grf": {
+    "verdict": "PASS",
+    "value": 1.481,
+    "message": "peak normal reaction 1.48 BW (walk/stand phase, limit 1.6; 6 Hz kinematics)"
+   },
+   "M11_pops": {
+    "verdict": "FAIL",
+    "value": 24.73,
+    "message": "6 joint pops (worst hand.R 24.7 deg in one frame beyond its 6 Hz motion at frame 39); 2 velocity steps (worst hand.R 0.43 m/s in one frame beyond its 6 Hz motion at frame 43)"
+   },
+   "M13_task": {
+    "verdict": "N/A",
+    "value": null,
+    "message": "goal is post-hoc (derived from the motion itself): task achievement is not judged"
+   },
+   "M14_gait_gravity": {
+    "verdict": "PASS",
+    "value": 0.303,
+    "message": "walk at 1.60 m/s under g=9.81: Fr=0.30 (walk-run transition Fr_tr=0.45, inverted-pendulum walking impossible above 1)"
+   }
+  },
+  "08_04": {
+   "M1_skate": {
+    "verdict": "FAIL",
+    "value": 0.0216,
+    "message": "max planted-phase drift 2.2 cm (held sole points), pivot mean 1.35 mm/frame@30fps"
+   },
+   "M2_penetration": {
+    "verdict": "FAIL",
+    "value": 0.0275,
+    "message": "max depth 2.7 cm at frame 7, up to 0.9% of body vertices inside"
+   },
+   "M3_float": {
+    "verdict": "PASS",
+    "value": 0.0,
+    "message": "no non-ballistic whole-body float"
+   },
+   "M4_ballistic": {
+    "verdict": "N/A",
+    "value": null,
+    "message": "no flight phase"
+   },
+   "M5_zmp": {
+    "verdict": "FAIL",
+    "value": -0.0274,
+    "message": "ZMP 2.7 cm outside the support polygon over frames 69-70"
+   },
+   "M7u_unilateral": {
+    "verdict": "PASS",
+    "value": 0.7816,
+    "message": "normal reaction always pushes"
+   },
+   "M8_grf": {
+    "verdict": "PASS",
+    "value": 1.225,
+    "message": "peak normal reaction 1.23 BW (walk/stand phase, limit 1.6; 6 Hz kinematics)"
+   },
+   "M11_pops": {
+    "verdict": "FAIL",
+    "value": 19.83,
+    "message": "4 joint pops (worst toe.R 19.8 deg in one frame beyond its 6 Hz motion at frame 76)"
+   },
+   "M13_task": {
+    "verdict": "N/A",
+    "value": null,
+    "message": "goal is post-hoc (derived from the motion itself): task achievement is not judged"
+   },
+   "M14_gait_gravity": {
+    "verdict": "PASS",
+    "value": 0.132,
+    "message": "walk at 1.06 m/s under g=9.81: Fr=0.13 (walk-run transition Fr_tr=0.45, inverted-pendulum walking impossible above 1)"
+   }
+  },
+  "16_15": {
+   "M1_skate": {
+    "verdict": "FAIL",
+    "value": 0.0451,
+    "message": "max planted-phase drift 4.5 cm (held sole points), pivot mean 1.78 mm/frame@30fps"
+   },
+   "M2_penetration": {
+    "verdict": "FAIL",
+    "value": 0.0205,
+    "message": "max depth 2.1 cm at frame 69, up to 0.3% of body vertices inside"
+   },
+   "M3_float": {
+    "verdict": "PASS",
+    "value": 0.0,
+    "message": "no non-ballistic whole-body float"
+   },
+   "M4_ballistic": {
+    "verdict": "N/A",
+    "value": null,
+    "message": "no flight phase"
+   },
+   "M5_zmp": {
+    "verdict": "PASS",
+    "value": 0.0116,
+    "message": "ZMP 1.2 cm inside the support polygon over frames 45-46"
+   },
+   "M7u_unilateral": {
+    "verdict": "PASS",
+    "value": 0.7432,
+    "message": "normal reaction always pushes"
+   },
+   "M8_grf": {
+    "verdict": "PASS",
+    "value": 1.277,
+    "message": "peak normal reaction 1.28 BW (walk/stand phase, limit 1.6; 6 Hz kinematics)"
+   },
+   "M11_pops": {
+    "verdict": "PASS",
+    "value": 10.12,
+    "message": "no pops: max unexplained rotation 10.1 deg (toe.R), max joint speed 4.7 rad/s (shin.L), max unexplained velocity step 0.18 m/s"
+   },
+   "M13_task": {
+    "verdict": "N/A",
+    "value": null,
+    "message": "goal is post-hoc (derived from the motion itself): task achievement is not judged"
+   },
+   "M14_gait_gravity": {
+    "verdict": "PASS",
+    "value": 0.136,
+    "message": "walk at 1.10 m/s under g=9.81: Fr=0.14 (walk-run transition Fr_tr=0.45, inverted-pendulum walking impossible above 1)"
+   }
+  },
+  "16_21": {
+   "M1_skate": {
+    "verdict": "FAIL",
+    "value": 0.0491,
+    "message": "max planted-phase drift 4.9 cm (held sole points), pivot mean 2.45 mm/frame@30fps"
+   },
+   "M2_penetration": {
+    "verdict": "FAIL",
+    "value": 0.0221,
+    "message": "max depth 2.2 cm at frame 42, up to 0.4% of body vertices inside"
+   },
+   "M3_float": {
+    "verdict": "PASS",
+    "value": 0.0,
+    "message": "no non-ballistic whole-body float"
+   },
+   "M4_ballistic": {
+    "verdict": "N/A",
+    "value": null,
+    "message": "no flight phase"
+   },
+   "M5_zmp": {
+    "verdict": "PASS",
+    "value": 0.0227,
+    "message": "ZMP 2.3 cm inside the support polygon over frames 18-19"
+   },
+   "M7u_unilateral": {
+    "verdict": "PASS",
+    "value": 0.6762,
+    "message": "normal reaction always pushes"
+   },
+   "M8_grf": {
+    "verdict": "PASS",
+    "value": 1.286,
+    "message": "peak normal reaction 1.29 BW (walk/stand phase, limit 1.6; 6 Hz kinematics)"
+   },
+   "M11_pops": {
+    "verdict": "PASS",
+    "value": 8.57,
+    "message": "no pops: max unexplained rotation 8.6 deg (toe.L), max joint speed 5.2 rad/s (foot.L), max unexplained velocity step 0.21 m/s"
+   },
+   "M13_task": {
+    "verdict": "N/A",
+    "value": null,
+    "message": "goal is post-hoc (derived from the motion itself): task achievement is not judged"
+   },
+   "M14_gait_gravity": {
+    "verdict": "PASS",
+    "value": 0.327,
+    "message": "walk at 1.70 m/s under g=9.81: Fr=0.33 (walk-run transition Fr_tr=0.45, inverted-pendulum walking impossible above 1)"
+   }
+  },
+  "35_01": {
+   "M1_skate": {
+    "verdict": "FAIL",
+    "value": 0.042,
+    "message": "max planted-phase drift 4.2 cm (held sole points), pivot mean 1.88 mm/frame@30fps"
+   },
+   "M2_penetration": {
+    "verdict": "FAIL",
+    "value": 0.0294,
+    "message": "max depth 2.9 cm at frame 42, up to 0.5% of body vertices inside"
+   },
+   "M3_float": {
+    "verdict": "PASS",
+    "value": 0.0,
+    "message": "no non-ballistic whole-body float"
+   },
+   "M4_ballistic": {
+    "verdict": "N/A",
+    "value": null,
+    "message": "no flight phase"
+   },
+   "M5_zmp": {
+    "verdict": "WARN",
+    "value": 0.0043,
+    "message": "ZMP 0.4 cm inside the support polygon over frames 19-20"
+   },
+   "M7u_unilateral": {
+    "verdict": "PASS",
+    "value": 0.7183,
+    "message": "normal reaction always pushes"
+   },
+   "M8_grf": {
+    "verdict": "PASS",
+    "value": 1.298,
+    "message": "peak normal reaction 1.30 BW (walk/stand phase, limit 1.6; 6 Hz kinematics)"
+   },
+   "M11_pops": {
+    "verdict": "FAIL",
+    "value": 17.19,
+    "message": "5 joint pops (worst hand.L 17.2 deg in one frame beyond its 6 Hz motion at frame 5)"
+   },
+   "M13_task": {
+    "verdict": "N/A",
+    "value": null,
+    "message": "goal is post-hoc (derived from the motion itself): task achievement is not judged"
+   },
+   "M14_gait_gravity": {
+    "verdict": "PASS",
+    "value": 0.179,
+    "message": "walk at 1.29 m/s under g=9.81: Fr=0.18 (walk-run transition Fr_tr=0.45, inverted-pendulum walking impossible above 1)"
+   }
+  },
+  "35_02": {
+   "M1_skate": {
+    "verdict": "FAIL",
+    "value": 0.0497,
+    "message": "max planted-phase drift 5.0 cm (held sole points), pivot mean 1.63 mm/frame@30fps"
+   },
+   "M2_penetration": {
+    "verdict": "FAIL",
+    "value": 0.0275,
+    "message": "max depth 2.7 cm at frame 65, up to 0.4% of body vertices inside"
+   },
+   "M3_float": {
+    "verdict": "PASS",
+    "value": 0.0,
+    "message": "no non-ballistic whole-body float"
+   },
+   "M4_ballistic": {
+    "verdict": "N/A",
+    "value": null,
+    "message": "no flight phase"
+   },
+   "M5_zmp": {
+    "verdict": "PASS",
+    "value": 0.0124,
+    "message": "ZMP 1.2 cm inside the support polygon over frames 24-25"
+   },
+   "M7u_unilateral": {
+    "verdict": "PASS",
+    "value": 0.7894,
+    "message": "normal reaction always pushes"
+   },
+   "M8_grf": {
+    "verdict": "PASS",
+    "value": 1.376,
+    "message": "peak normal reaction 1.38 BW (walk/stand phase, limit 1.6; 6 Hz kinematics)"
+   },
+   "M11_pops": {
+    "verdict": "FAIL",
+    "value": 19.04,
+    "message": "3 joint pops (worst hand.L 19.0 deg in one frame beyond its 6 Hz motion at frame 69)"
+   },
+   "M13_task": {
+    "verdict": "N/A",
+    "value": null,
+    "message": "goal is post-hoc (derived from the motion itself): task achievement is not judged"
+   },
+   "M14_gait_gravity": {
+    "verdict": "PASS",
+    "value": 0.168,
+    "message": "walk at 1.25 m/s under g=9.81: Fr=0.17 (walk-run transition Fr_tr=0.45, inverted-pendulum walking impossible above 1)"
+   }
+  },
+  "16_17": {
+   "M1_skate": {
+    "verdict": "FAIL",
+    "value": 0.0533,
+    "message": "max planted-phase drift 5.3 cm (held sole points), pivot mean 1.93 mm/frame@30fps"
+   },
+   "M2_penetration": {
+    "verdict": "FAIL",
+    "value": 0.0248,
+    "message": "max depth 2.5 cm at frame 86, up to 0.5% of body vertices inside"
+   },
+   "M3_float": {
+    "verdict": "PASS",
+    "value": 0.0,
+    "message": "no non-ballistic whole-body float"
+   },
+   "M4_ballistic": {
+    "verdict": "N/A",
+    "value": null,
+    "message": "no flight phase"
+   },
+   "M5_zmp": {
+    "verdict": "WARN",
+    "value": -0.0149,
+    "message": "ZMP 1.5 cm outside the support polygon over frames 61-62"
+   },
+   "M7u_unilateral": {
+    "verdict": "PASS",
+    "value": 0.7836,
+    "message": "normal reaction always pushes"
+   },
+   "M8_grf": {
+    "verdict": "PASS",
+    "value": 1.261,
+    "message": "peak normal reaction 1.26 BW (walk/stand phase, limit 1.6; 6 Hz kinematics)"
+   },
+   "M11_pops": {
+    "verdict": "FAIL",
+    "value": 20.03,
+    "message": "5 joint pops (worst hand.L 20.0 deg in one frame beyond its 6 Hz motion at frame 37); 6 velocity steps (worst hand.R 0.48 m/s in one frame beyond its 6 Hz motion at frame 10)"
+   },
+   "M13_task": {
+    "verdict": "N/A",
+    "value": null,
+    "message": "goal is post-hoc (derived from the motion itself): task achievement is not judged"
+   },
+   "M14_gait_gravity": {
+    "verdict": "PASS",
+    "value": 0.089,
+    "message": "walk at 0.89 m/s under g=9.81: Fr=0.09 (walk-run transition Fr_tr=0.45, inverted-pendulum walking impossible above 1)"
+   }
+  },
+  "69_20": {
+   "M1_skate": {
+    "verdict": "FAIL",
+    "value": 0.0522,
+    "message": "max planted-phase drift 5.2 cm (held sole points), pivot mean 1.29 mm/frame@30fps"
+   },
+   "M2_penetration": {
+    "verdict": "FAIL",
+    "value": 0.036,
+    "message": "max depth 3.6 cm at frame 39, up to 0.5% of body vertices inside"
+   },
+   "M3_float": {
+    "verdict": "PASS",
+    "value": 0.0,
+    "message": "no non-ballistic whole-body float"
+   },
+   "M4_ballistic": {
+    "verdict": "N/A",
+    "value": null,
+    "message": "no flight phase"
+   },
+   "M5_zmp": {
+    "verdict": "FAIL",
+    "value": -0.0307,
+    "message": "ZMP 3.1 cm outside the support polygon over frames 54-55"
+   },
+   "M7u_unilateral": {
+    "verdict": "PASS",
+    "value": 0.7831,
+    "message": "normal reaction always pushes"
+   },
+   "M8_grf": {
+    "verdict": "PASS",
+    "value": 1.313,
+    "message": "peak normal reaction 1.31 BW (walk/stand phase, limit 1.6; 6 Hz kinematics)"
+   },
+   "M11_pops": {
+    "verdict": "FAIL",
+    "value": 13.12,
+    "message": "1 joint pops (worst toe.L 13.1 deg in one frame beyond its 6 Hz motion at frame 40)"
+   },
+   "M13_task": {
+    "verdict": "N/A",
+    "value": null,
+    "message": "goal is post-hoc (derived from the motion itself): task achievement is not judged"
+   },
+   "M14_gait_gravity": {
+    "verdict": "PASS",
+    "value": 0.055,
+    "message": "walk at 0.71 m/s under g=9.81: Fr=0.06 (walk-run transition Fr_tr=0.45, inverted-pendulum walking impossible above 1)"
+   }
+  },
+  "16_01": {
+   "M1_skate": {
+    "verdict": "WARN",
+    "value": 0.0174,
+    "message": "max planted-phase drift 1.7 cm (held sole points), pivot mean 0.94 mm/frame@30fps"
+   },
+   "M2_penetration": {
+    "verdict": "WARN",
+    "value": 0.0064,
+    "message": "max depth 0.6 cm at frame 21, up to 0.4% of body vertices inside"
+   },
+   "M3_float": {
+    "verdict": "PASS",
+    "value": 0.0,
+    "message": "no non-ballistic whole-body float"
+   },
+   "M4_ballistic": {
+    "verdict": "WARN",
+    "value": 0.1125,
+    "message": "no-contact CoM acceleration departs from g by 11% BW"
+   },
+   "M5_zmp": {
+    "verdict": "PASS",
+    "value": 0.052,
+    "message": "ZMP 5.2 cm inside the support polygon over frames 19-20"
+   },
+   "M7u_unilateral": {
+    "verdict": "PASS",
+    "value": 0.7102,
+    "message": "normal reaction always pushes"
+   },
+   "M8_grf": {
+    "verdict": "PASS",
+    "value": 2.525,
+    "message": "peak normal reaction 2.52 BW (landing phase, limit 4.5; 6 Hz kinematics)"
+   },
+   "M11_pops": {
+    "verdict": "FAIL",
+    "value": 12.33,
+    "message": "1 joint pops (worst hand.L 12.3 deg in one frame beyond its 6 Hz motion at frame 19); 4 velocity steps (worst hand.L 2.45 m/s in one frame beyond its 6 Hz motion at frame 39)"
+   },
+   "M13_task": {
+    "verdict": "N/A",
+    "value": null,
+    "message": "goal is post-hoc (derived from the motion itself): task achievement is not judged"
+   },
+   "M14_gait_gravity": {
+    "verdict": "N/A",
+    "value": null,
+    "message": "no locomotion; body height 1.58 m"
+   }
+  },
+  "16_05": {
+   "M1_skate": {
+    "verdict": "FAIL",
+    "value": 0.0208,
+    "message": "max planted-phase drift 2.1 cm (held sole points), pivot mean 1.02 mm/frame@30fps"
+   },
+   "M2_penetration": {
+    "verdict": "WARN",
+    "value": 0.0055,
+    "message": "max depth 0.5 cm at frame 21, up to 0.4% of body vertices inside"
+   },
+   "M3_float": {
+    "verdict": "PASS",
+    "value": 0.0,
+    "message": "no non-ballistic whole-body float"
+   },
+   "M4_ballistic": {
+    "verdict": "FAIL",
+    "value": 0.2284,
+    "message": "no-contact CoM acceleration departs from g by 23% BW"
+   },
+   "M5_zmp": {
+    "verdict": "PASS",
+    "value": 0.0346,
+    "message": "ZMP 3.5 cm inside the support polygon over frames 16-17"
+   },
+   "M7u_unilateral": {
+    "verdict": "PASS",
+    "value": 0.6626,
+    "message": "normal reaction always pushes"
+   },
+   "M8_grf": {
+    "verdict": "PASS",
+    "value": 2.883,
+    "message": "peak normal reaction 2.88 BW (landing phase, limit 4.5; 6 Hz kinematics)"
+   },
+   "M11_pops": {
+    "verdict": "PASS",
+    "value": 4.87,
+    "message": "no pops: max unexplained rotation 4.9 deg (hand.L), max joint speed 4.2 rad/s (upper_arm.L), max unexplained velocity step 0.19 m/s"
+   },
+   "M13_task": {
+    "verdict": "N/A",
+    "value": null,
+    "message": "goal is post-hoc (derived from the motion itself): task achievement is not judged"
+   },
+   "M14_gait_gravity": {
+    "verdict": "PASS",
+    "value": 0.09,
+    "message": "run/skip (flight phases) at 0.89 m/s under g=9.81: Fr=0.09 (walk-run transition Fr_tr=0.45, inverted-pendulum walking impossible above 1)"
+   }
+  },
+  "118_10": {
+   "M1_skate": {
+    "verdict": "WARN",
+    "value": 0.0181,
+    "message": "max planted-phase drift 1.8 cm (held sole points), pivot mean 0.36 mm/frame@30fps"
+   },
+   "M2_penetration": {
+    "verdict": "WARN",
+    "value": 0.0142,
+    "message": "max depth 1.4 cm at frame 33, up to 0.7% of body vertices inside"
+   },
+   "M3_float": {
+    "verdict": "PASS",
+    "value": 0.0,
+    "message": "no non-ballistic whole-body float"
+   },
+   "M4_ballistic": {
+    "verdict": "WARN",
+    "value": 0.1025,
+    "message": "no-contact CoM acceleration departs from g by 10% BW"
+   },
+   "M5_zmp": {
+    "verdict": "PASS",
+    "value": 0.0148,
+    "message": "ZMP 1.5 cm inside the support polygon over frames 29-30"
+   },
+   "M7u_unilateral": {
+    "verdict": "PASS",
+    "value": 0.6524,
+    "message": "normal reaction always pushes"
+   },
+   "M8_grf": {
+    "verdict": "PASS",
+    "value": 2.646,
+    "message": "peak normal reaction 2.65 BW (landing phase, limit 4.5; 6 Hz kinematics)"
+   },
+   "M11_pops": {
+    "verdict": "PASS",
+    "value": 1.83,
+    "message": "no pops: max unexplained rotation 1.8 deg (hand.L), max joint speed 4.9 rad/s (thigh.R), max unexplained velocity step 0.10 m/s"
+   },
+   "M13_task": {
+    "verdict": "N/A",
+    "value": null,
+    "message": "goal is post-hoc (derived from the motion itself): task achievement is not judged"
+   },
+   "M14_gait_gravity": {
+    "verdict": "PASS",
+    "value": 0.063,
+    "message": "run/skip (flight phases) at 0.75 m/s under g=9.81: Fr=0.06 (walk-run transition Fr_tr=0.45, inverted-pendulum walking impossible above 1)"
+   }
+  },
+  "91_39": {
+   "M1_skate": {
+    "verdict": "FAIL",
+    "value": 0.0226,
+    "message": "max planted-phase drift 2.3 cm (held sole points), pivot mean 0.72 mm/frame@30fps"
+   },
+   "M2_penetration": {
+    "verdict": "WARN",
+    "value": 0.0131,
+    "message": "max depth 1.3 cm at frame 44, up to 0.5% of body vertices inside"
+   },
+   "M3_float": {
+    "verdict": "PASS",
+    "value": 0.0,
+    "message": "no non-ballistic whole-body float"
+   },
+   "M4_ballistic": {
+    "verdict": "WARN",
+    "value": 0.1387,
+    "message": "no-contact CoM acceleration departs from g by 14% BW (1 short flight(s) not judged)"
+   },
+   "M5_zmp": {
+    "verdict": "FAIL",
+    "value": -0.0454,
+    "message": "ZMP 4.5 cm outside the support polygon over frames 67-68"
+   },
+   "M7u_unilateral": {
+    "verdict": "PASS",
+    "value": 0.7387,
+    "message": "normal reaction always pushes"
+   },
+   "M8_grf": {
+    "verdict": "PASS",
+    "value": 2.469,
+    "message": "peak normal reaction 2.47 BW (landing phase, limit 4.5; 6 Hz kinematics)"
+   },
+   "M11_pops": {
+    "verdict": "FAIL",
+    "value": 14.65,
+    "message": "2 joint pops (worst hand.L 14.7 deg in one frame beyond its 6 Hz motion at frame 69)"
+   },
+   "M13_task": {
+    "verdict": "N/A",
+    "value": null,
+    "message": "goal is post-hoc (derived from the motion itself): task achievement is not judged"
+   },
+   "M14_gait_gravity": {
+    "verdict": "PASS",
+    "value": 0.065,
+    "message": "run/skip (flight phases) at 0.72 m/s under g=9.81: Fr=0.07 (walk-run transition Fr_tr=0.45, inverted-pendulum walking impossible above 1)"
+   }
+  },
+  "113_21": {
+   "M1_skate": {
+    "verdict": "PASS",
+    "value": 0.0064,
+    "message": "max planted-phase drift 0.6 cm (held sole points), pivot mean 0.26 mm/frame@30fps"
+   },
+   "M2_penetration": {
+    "verdict": "FAIL",
+    "value": 0.0221,
+    "message": "max depth 2.2 cm at frame 27, up to 0.5% of body vertices inside"
+   },
+   "M3_float": {
+    "verdict": "PASS",
+    "value": 0.0,
+    "message": "no non-ballistic whole-body float"
+   },
+   "M4_ballistic": {
+    "verdict": "N/A",
+    "value": null,
+    "message": "no flight phase"
+   },
+   "M5_zmp": {
+    "verdict": "WARN",
+    "value": -0.0043,
+    "message": "ZMP 0.4 cm outside the support polygon over frames 92-93"
+   },
+   "M7u_unilateral": {
+    "verdict": "PASS",
+    "value": 0.9343,
+    "message": "normal reaction always pushes"
+   },
+   "M8_grf": {
+    "verdict": "PASS",
+    "value": 1.072,
+    "message": "peak normal reaction 1.07 BW (walk/stand phase, limit 1.6; 6 Hz kinematics)"
+   },
+   "M11_pops": {
+    "verdict": "PASS",
+    "value": 1.43,
+    "message": "no pops: max unexplained rotation 1.4 deg (hand.L), max joint speed 2.5 rad/s (head), max unexplained velocity step 0.12 m/s"
+   },
+   "M13_task": {
+    "verdict": "N/A",
+    "value": null,
+    "message": "goal is post-hoc (derived from the motion itself): task achievement is not judged"
+   },
+   "M14_gait_gravity": {
+    "verdict": "N/A",
+    "value": null,
+    "message": "no locomotion; body height 1.52 m"
+   }
+  },
+  "140_06": {
+   "M1_skate": {
+    "verdict": "WARN",
+    "value": 0.0161,
+    "message": "max planted-phase drift 1.6 cm (held sole points), pivot mean 0.34 mm/frame@30fps"
+   },
+   "M2_penetration": {
+    "verdict": "WARN",
+    "value": 0.009,
+    "message": "max depth 0.9 cm at frame 105, up to 0.4% of body vertices inside"
+   },
+   "M3_float": {
+    "verdict": "PASS",
+    "value": 0.0,
+    "message": "no non-ballistic whole-body float"
+   },
+   "M4_ballistic": {
+    "verdict": "N/A",
+    "value": null,
+    "message": "no flight phase"
+   },
+   "M5_zmp": {
+    "verdict": "FAIL",
+    "value": -0.0303,
+    "message": "ZMP 3.0 cm outside the support polygon over frames 48-49"
+   },
+   "M7u_unilateral": {
+    "verdict": "PASS",
+    "value": 0.8737,
+    "message": "normal reaction always pushes"
+   },
+   "M8_grf": {
+    "verdict": "PASS",
+    "value": 1.099,
+    "message": "peak normal reaction 1.10 BW (walk/stand phase, limit 1.6; 6 Hz kinematics)"
+   },
+   "M11_pops": {
+    "verdict": "PASS",
+    "value": 5.68,
+    "message": "no pops: max unexplained rotation 5.7 deg (toe.L), max joint speed 3.5 rad/s (thigh.R), max unexplained velocity step 0.10 m/s"
+   },
+   "M13_task": {
+    "verdict": "N/A",
+    "value": null,
+    "message": "goal is post-hoc (derived from the motion itself): task achievement is not judged"
+   },
+   "M14_gait_gravity": {
+    "verdict": "PASS",
+    "value": 0.022,
+    "message": "walk at 0.43 m/s under g=9.81: Fr=0.02 (walk-run transition Fr_tr=0.45, inverted-pendulum walking impossible above 1)"
+   }
+  },
+  "140_07": {
+   "M1_skate": {
+    "verdict": "WARN",
+    "value": 0.0105,
+    "message": "max planted-phase drift 1.0 cm (held sole points), pivot mean 0.28 mm/frame@30fps"
+   },
+   "M2_penetration": {
+    "verdict": "FAIL",
+    "value": 0.0308,
+    "message": "max depth 3.1 cm at frame 2, up to 0.7% of body vertices inside"
+   },
+   "M3_float": {
+    "verdict": "PASS",
+    "value": 0.0,
+    "message": "no non-ballistic whole-body float"
+   },
+   "M4_ballistic": {
+    "verdict": "N/A",
+    "value": null,
+    "message": "no flight phase"
+   },
+   "M5_zmp": {
+    "verdict": "PASS",
+    "value": 0.038,
+    "message": "ZMP 3.8 cm inside the support polygon over frames 230-231"
+   },
+   "M7u_unilateral": {
+    "verdict": "PASS",
+    "value": 0.9078,
+    "message": "normal reaction always pushes"
+   },
+   "M8_grf": {
+    "verdict": "PASS",
+    "value": 1.075,
+    "message": "peak normal reaction 1.08 BW (walk/stand phase, limit 1.6; 6 Hz kinematics)"
+   },
+   "M11_pops": {
+    "verdict": "PASS",
+    "value": 3.23,
+    "message": "no pops: max unexplained rotation 3.2 deg (toe.L), max joint speed 4.0 rad/s (upper_arm.R), max unexplained velocity step 0.15 m/s"
+   },
+   "M13_task": {
+    "verdict": "N/A",
+    "value": null,
+    "message": "goal is post-hoc (derived from the motion itself): task achievement is not judged"
+   },
+   "M14_gait_gravity": {
+    "verdict": "N/A",
+    "value": null,
+    "message": "no locomotion; body height 1.31 m"
+   }
+  },
+  "16_35": {
+   "M1_skate": {
+    "verdict": "WARN",
+    "value": 0.0078,
+    "message": "max planted-phase drift 0.8 cm (held sole points), pivot mean 2.27 mm/frame@30fps"
+   },
+   "M2_penetration": {
+    "verdict": "WARN",
+    "value": 0.0065,
+    "message": "max depth 0.7 cm at frame 29, up to 0.3% of body vertices inside"
+   },
+   "M3_float": {
+    "verdict": "PASS",
+    "value": 0.0,
+    "message": "no non-ballistic whole-body float"
+   },
+   "M4_ballistic": {
+    "verdict": "WARN",
+    "value": 0.1784,
+    "message": "no-contact CoM acceleration departs from g by 18% BW (2 short flight(s) not judged)"
+   },
+   "M5_zmp": {
+    "verdict": "N/A",
+    "value": null,
+    "message": "no evaluable contact frame"
+   },
+   "M7u_unilateral": {
+    "verdict": "PASS",
+    "value": 2.1837,
+    "message": "normal reaction always pushes"
+   },
+   "M8_grf": {
+    "verdict": "PASS",
+    "value": 2.343,
+    "message": "peak normal reaction 2.34 BW (run phase, limit 3.0; 6 Hz kinematics)"
+   },
+   "M11_pops": {
+    "verdict": "PASS",
+    "value": 9.62,
+    "message": "no pops: max unexplained rotation 9.6 deg (hand.L), max joint speed 8.0 rad/s (shin.L), max unexplained velocity step 0.07 m/s"
+   },
+   "M13_task": {
+    "verdict": "N/A",
+    "value": null,
+    "message": "goal is post-hoc (derived from the motion itself): task achievement is not judged"
+   },
+   "M14_gait_gravity": {
+    "verdict": "PASS",
+    "value": 0.879,
+    "message": "run/skip (flight phases) at 2.79 m/s under g=9.81: Fr=0.88 (walk-run transition Fr_tr=0.45, inverted-pendulum walking impossible above 1)"
+   }
+  },
+  "35_17": {
+   "M1_skate": {
+    "verdict": "WARN",
+    "value": 0.0057,
+    "message": "max planted-phase drift 0.6 cm (held sole points), pivot mean 2.69 mm/frame@30fps"
+   },
+   "M2_penetration": {
+    "verdict": "FAIL",
+    "value": 0.0219,
+    "message": "max depth 2.2 cm at frame 2, up to 0.4% of body vertices inside"
+   },
+   "M3_float": {
+    "verdict": "FAIL",
+    "value": 0.0682,
+    "message": "body floats up to 6.8 cm without ballistic motion for 0.21 s"
+   },
+   "M4_ballistic": {
+    "verdict": "FAIL",
+    "value": 0.2011,
+    "message": "no-contact CoM acceleration departs from g by 20% BW (3 short flight(s) not judged)"
+   },
+   "M5_zmp": {
+    "verdict": "PASS",
+    "value": 0.0202,
+    "message": "ZMP 2.0 cm inside the support polygon over frames 17-18"
+   },
+   "M7u_unilateral": {
+    "verdict": "PASS",
+    "value": 1.9625,
+    "message": "normal reaction always pushes"
+   },
+   "M8_grf": {
+    "verdict": "PASS",
+    "value": 2.47,
+    "message": "peak normal reaction 2.47 BW (landing phase, limit 4.5; 6 Hz kinematics)"
+   },
+   "M11_pops": {
+    "verdict": "PASS",
+    "value": 5.83,
+    "message": "no pops: max unexplained rotation 5.8 deg (hand.L), max joint speed 4.6 rad/s (thigh.L), max unexplained velocity step 0.26 m/s"
+   },
+   "M13_task": {
+    "verdict": "N/A",
+    "value": null,
+    "message": "goal is post-hoc (derived from the motion itself): task achievement is not judged"
+   },
+   "M14_gait_gravity": {
+    "verdict": "PASS",
+    "value": 1.1,
+    "message": "run/skip (flight phases) at 3.19 m/s under g=9.81: Fr=1.10 (walk-run transition Fr_tr=0.45, inverted-pendulum walking impossible above 1)"
+   }
+  },
+  "rt_07_01": {
+   "M1_skate": {
+    "verdict": "FAIL",
+    "value": 0.022,
+    "message": "max planted-phase drift 2.2 cm (held sole points), pivot mean 1.79 mm/frame@30fps"
+   },
+   "M2_penetration": {
+    "verdict": "FAIL",
+    "value": 0.0296,
+    "message": "max depth 3.0 cm at frame 39, up to 0.7% of body vertices inside"
+   },
+   "M3_float": {
+    "verdict": "PASS",
+    "value": 0.0,
+    "message": "no non-ballistic whole-body float"
+   },
+   "M4_ballistic": {
+    "verdict": "N/A",
+    "value": null,
+    "message": "no flight phase"
+   },
+   "M5_zmp": {
+    "verdict": "FAIL",
+    "value": -0.0804,
+    "message": "ZMP 8.0 cm outside the support polygon over frames 42-43"
+   },
+   "M7u_unilateral": {
+    "verdict": "PASS",
+    "value": 0.5311,
+    "message": "normal reaction always pushes"
+   },
+   "M8_grf": {
+    "verdict": "PASS",
+    "value": 1.311,
+    "message": "peak normal reaction 1.31 BW (walk/stand phase, limit 1.6; 6 Hz kinematics)"
+   },
+   "M11_pops": {
+    "verdict": "PASS",
+    "value": 11.38,
+    "message": "no pops: max unexplained rotation 11.4 deg (foot.L), max joint speed 7.1 rad/s (upper_arm.L), max unexplained velocity step 0.21 m/s"
+   },
+   "M13_task": {
+    "verdict": "N/A",
+    "value": null,
+    "message": "goal is post-hoc (derived from the motion itself): task achievement is not judged"
+   },
+   "M14_gait_gravity": {
+    "verdict": "PASS",
+    "value": 0.23,
+    "message": "walk at 1.45 m/s under g=9.81: Fr=0.23 (walk-run transition Fr_tr=0.45, inverted-pendulum walking impossible above 1)"
+   }
+  },
+  "rt_16_15": {
+   "M1_skate": {
+    "verdict": "FAIL",
+    "value": 0.0319,
+    "message": "max planted-phase drift 3.2 cm (held sole points), pivot mean 1.87 mm/frame@30fps"
+   },
+   "M2_penetration": {
+    "verdict": "FAIL",
+    "value": 0.035,
+    "message": "max depth 3.5 cm at frame 75, up to 1.0% of body vertices inside"
+   },
+   "M3_float": {
+    "verdict": "PASS",
+    "value": 0.0,
+    "message": "no non-ballistic whole-body float"
+   },
+   "M4_ballistic": {
+    "verdict": "N/A",
+    "value": null,
+    "message": "no flight phase"
+   },
+   "M5_zmp": {
+    "verdict": "WARN",
+    "value": -0.0192,
+    "message": "ZMP 1.9 cm outside the support polygon over frames 37-38"
+   },
+   "M7u_unilateral": {
+    "verdict": "PASS",
+    "value": 0.7355,
+    "message": "normal reaction always pushes"
+   },
+   "M8_grf": {
+    "verdict": "PASS",
+    "value": 1.282,
+    "message": "peak normal reaction 1.28 BW (walk/stand phase, limit 1.6; 6 Hz kinematics)"
+   },
+   "M11_pops": {
+    "verdict": "PASS",
+    "value": 10.12,
+    "message": "no pops: max unexplained rotation 10.1 deg (toe.R), max joint speed 5.6 rad/s (shin.R), max unexplained velocity step 0.15 m/s"
+   },
+   "M13_task": {
+    "verdict": "N/A",
+    "value": null,
+    "message": "goal is post-hoc (derived from the motion itself): task achievement is not judged"
+   },
+   "M14_gait_gravity": {
+    "verdict": "PASS",
+    "value": 0.14,
+    "message": "walk at 1.13 m/s under g=9.81: Fr=0.14 (walk-run transition Fr_tr=0.45, inverted-pendulum walking impossible above 1)"
+   }
+  },
+  "rt_35_01": {
+   "M1_skate": {
+    "verdict": "FAIL",
+    "value": 0.0212,
+    "message": "max planted-phase drift 2.1 cm (held sole points), pivot mean 1.75 mm/frame@30fps"
+   },
+   "M2_penetration": {
+    "verdict": "FAIL",
+    "value": 0.0406,
+    "message": "max depth 4.1 cm at frame 47, up to 0.9% of body vertices inside"
+   },
+   "M3_float": {
+    "verdict": "PASS",
+    "value": 0.0,
+    "message": "no non-ballistic whole-body float"
+   },
+   "M4_ballistic": {
+    "verdict": "N/A",
+    "value": null,
+    "message": "no flight phase"
+   },
+   "M5_zmp": {
+    "verdict": "WARN",
+    "value": -0.0133,
+    "message": "ZMP 1.3 cm outside the support polygon over frames 48-49"
+   },
+   "M7u_unilateral": {
+    "verdict": "PASS",
+    "value": 0.717,
+    "message": "normal reaction always pushes"
+   },
+   "M8_grf": {
+    "verdict": "PASS",
+    "value": 1.319,
+    "message": "peak normal reaction 1.32 BW (walk/stand phase, limit 1.6; 6 Hz kinematics)"
+   },
+   "M11_pops": {
+    "verdict": "FAIL",
+    "value": 17.19,
+    "message": "5 joint pops (worst hand.L 17.2 deg in one frame beyond its 6 Hz motion at frame 5)"
+   },
+   "M13_task": {
+    "verdict": "N/A",
+    "value": null,
+    "message": "goal is post-hoc (derived from the motion itself): task achievement is not judged"
+   },
+   "M14_gait_gravity": {
+    "verdict": "PASS",
+    "value": 0.181,
+    "message": "walk at 1.28 m/s under g=9.81: Fr=0.18 (walk-run transition Fr_tr=0.45, inverted-pendulum walking impossible above 1)"
+   }
+  }
+ },
+ "captured": {
+  "02_01": {
+   "M1_skate": {
+    "verdict": "PASS",
+    "value": 0.0226,
+    "message": "max planted-phase drift 2.3 cm (held sole points), pivot mean 1.01 mm/frame@30fps"
+   },
+   "M2_penetration": {
+    "verdict": "PASS",
+    "value": 0.0,
+    "message": "max depth 0.0 cm at frame 1, up to 0.0% of body vertices inside"
+   },
+   "M3_float": {
+    "verdict": "PASS",
+    "value": 0.0,
+    "message": "no non-ballistic whole-body float"
+   },
+   "M4_ballistic": {
+    "verdict": "N/A",
+    "value": null,
+    "message": "no flight phase"
+   },
+   "M5_zmp": {
+    "verdict": "PASS",
+    "value": 0.0143,
+    "message": "ZMP 1.4 cm inside the support polygon over frames 60-61"
+   },
+   "M7u_unilateral": {
+    "verdict": "PASS",
+    "value": 0.7871,
+    "message": "normal reaction always pushes"
+   },
+   "M8_grf": {
+    "verdict": "PASS",
+    "value": 1.252,
+    "message": "peak normal reaction 1.25 BW (walk/stand phase, limit 1.6; 6 Hz kinematics)"
+   },
+   "M11_pops": {
+    "verdict": "PASS",
+    "value": 2.43,
+    "message": "no pops: max unexplained rotation 2.4 deg (foot.R), max joint speed 5.0 rad/s (forearm.L), max unexplained velocity step 0.18 m/s"
+   },
+   "M13_task": {
+    "verdict": "N/A",
+    "value": null,
+    "message": "goal is post-hoc (derived from the motion itself): task achievement is not judged"
+   },
+   "M14_gait_gravity": {
+    "verdict": "PASS",
+    "value": 0.155,
+    "message": "walk at 1.17 m/s under g=9.81: Fr=0.16 (walk-run transition Fr_tr=0.45, inverted-pendulum walking impossible above 1)"
+   }
+  },
+  "07_01": {
+   "M1_skate": {
+    "verdict": "PASS",
+    "value": 0.0194,
+    "message": "max planted-phase drift 1.9 cm (held sole points), pivot mean 1.31 mm/frame@30fps"
+   },
+   "M2_penetration": {
+    "verdict": "PASS",
+    "value": 0.0,
+    "message": "max depth 0.0 cm at frame 1, up to 0.0% of body vertices inside"
+   },
+   "M3_float": {
+    "verdict": "PASS",
+    "value": 0.0,
+    "message": "no non-ballistic whole-body float"
+   },
+   "M4_ballistic": {
+    "verdict": "N/A",
+    "value": null,
+    "message": "no flight phase"
+   },
+   "M5_zmp": {
+    "verdict": "PASS",
+    "value": -0.0176,
+    "message": "ZMP 1.8 cm outside the support polygon over frames 33-34"
+   },
+   "M7u_unilateral": {
+    "verdict": "PASS",
+    "value": 0.5505,
+    "message": "normal reaction always pushes"
+   },
+   "M8_grf": {
+    "verdict": "PASS",
+    "value": 1.31,
+    "message": "peak normal reaction 1.31 BW (walk/stand phase, limit 1.6; 6 Hz kinematics)"
+   },
+   "M11_pops": {
+    "verdict": "PASS",
+    "value": 11.39,
+    "message": "no pops: max unexplained rotation 11.4 deg (foot.L), max joint speed 7.1 rad/s (upper_arm.L), max unexplained velocity step 0.12 m/s"
+   },
+   "M13_task": {
+    "verdict": "N/A",
+    "value": null,
+    "message": "goal is post-hoc (derived from the motion itself): task achievement is not judged"
+   },
+   "M14_gait_gravity": {
+    "verdict": "PASS",
+    "value": 0.216,
+    "message": "walk at 1.36 m/s under g=9.81: Fr=0.22 (walk-run transition Fr_tr=0.45, inverted-pendulum walking impossible above 1)"
+   }
+  },
+  "07_12": {
+   "M1_skate": {
+    "verdict": "PASS",
+    "value": 0.0193,
+    "message": "max planted-phase drift 1.9 cm (held sole points), pivot mean 1.66 mm/frame@30fps"
+   },
+   "M2_penetration": {
+    "verdict": "PASS",
+    "value": 0.0,
+    "message": "max depth 0.0 cm at frame 1, up to 0.0% of body vertices inside"
+   },
+   "M3_float": {
+    "verdict": "PASS",
+    "value": 0.0,
+    "message": "no non-ballistic whole-body float"
+   },
+   "M4_ballistic": {
+    "verdict": "N/A",
+    "value": null,
+    "message": "no flight phase"
+   },
+   "M5_zmp": {
+    "verdict": "PASS",
+    "value": -0.0242,
+    "message": "ZMP 2.4 cm outside the support polygon over frames 8-9"
+   },
+   "M7u_unilateral": {
+    "verdict": "PASS",
+    "value": 0.5876,
+    "message": "normal reaction always pushes"
+   },
+   "M8_grf": {
+    "verdict": "PASS",
+    "value": 1.568,
+    "message": "peak normal reaction 1.57 BW (walk/stand phase, limit 1.6; 6 Hz kinematics)"
+   },
+   "M11_pops": {
+    "verdict": "PASS",
+    "value": 4.65,
+    "message": "no pops: max unexplained rotation 4.6 deg (foot.R), max joint speed 7.1 rad/s (thigh.L), max unexplained velocity step 0.16 m/s"
+   },
+   "M13_task": {
+    "verdict": "N/A",
+    "value": null,
+    "message": "goal is post-hoc (derived from the motion itself): task achievement is not judged"
+   },
+   "M14_gait_gravity": {
+    "verdict": "PASS",
+    "value": 0.435,
+    "message": "walk at 1.93 m/s under g=9.81: Fr=0.43 (walk-run transition Fr_tr=0.45, inverted-pendulum walking impossible above 1)"
+   }
+  },
+  "08_01": {
+   "M1_skate": {
+    "verdict": "PASS",
+    "value": 0.0166,
+    "message": "max planted-phase drift 1.7 cm (held sole points), pivot mean 1.94 mm/frame@30fps"
+   },
+   "M2_penetration": {
+    "verdict": "PASS",
+    "value": 0.0,
+    "message": "max depth 0.0 cm at frame 1, up to 0.0% of body vertices inside"
+   },
+   "M3_float": {
+    "verdict": "PASS",
+    "value": 0.0,
+    "message": "no non-ballistic whole-body float"
+   },
+   "M4_ballistic": {
+    "verdict": "N/A",
+    "value": null,
+    "message": "no flight phase"
+   },
+   "M5_zmp": {
+    "verdict": "PASS",
+    "value": -0.0079,
+    "message": "ZMP 0.8 cm outside the support polygon over frames 45-46"
+   },
+   "M7u_unilateral": {
+    "verdict": "PASS",
+    "value": 0.7009,
+    "message": "normal reaction always pushes"
+   },
+   "M8_grf": {
+    "verdict": "PASS",
+    "value": 1.481,
+    "message": "peak normal reaction 1.48 BW (walk/stand phase, limit 1.6; 6 Hz kinematics)"
+   },
+   "M11_pops": {
+    "verdict": "PASS",
+    "value": 4.45,
+    "message": "no pops: max unexplained rotation 4.5 deg (thigh.L), max joint speed 8.9 rad/s (upper_arm.L), max unexplained velocity step 0.34 m/s"
+   },
+   "M13_task": {
+    "verdict": "N/A",
+    "value": null,
+    "message": "goal is post-hoc (derived from the motion itself): task achievement is not judged"
+   },
+   "M14_gait_gravity": {
+    "verdict": "PASS",
+    "value": 0.303,
+    "message": "walk at 1.60 m/s under g=9.81: Fr=0.30 (walk-run transition Fr_tr=0.45, inverted-pendulum walking impossible above 1)"
+   }
+  },
+  "08_04": {
+   "M1_skate": {
+    "verdict": "PASS",
+    "value": 0.0216,
+    "message": "max planted-phase drift 2.2 cm (held sole points), pivot mean 1.35 mm/frame@30fps"
+   },
+   "M2_penetration": {
+    "verdict": "PASS",
+    "value": 0.0,
+    "message": "max depth 0.0 cm at frame 1, up to 0.0% of body vertices inside"
+   },
+   "M3_float": {
+    "verdict": "PASS",
+    "value": 0.0,
+    "message": "no non-ballistic whole-body float"
+   },
+   "M4_ballistic": {
+    "verdict": "N/A",
+    "value": null,
+    "message": "no flight phase"
+   },
+   "M5_zmp": {
+    "verdict": "PASS",
+    "value": -0.0274,
+    "message": "ZMP 2.7 cm outside the support polygon over frames 69-70"
+   },
+   "M7u_unilateral": {
+    "verdict": "PASS",
+    "value": 0.7816,
+    "message": "normal reaction always pushes"
+   },
+   "M8_grf": {
+    "verdict": "PASS",
+    "value": 1.225,
+    "message": "peak normal reaction 1.23 BW (walk/stand phase, limit 1.6; 6 Hz kinematics)"
+   },
+   "M11_pops": {
+    "verdict": "PASS",
+    "value": 4.57,
+    "message": "no pops: max unexplained rotation 4.6 deg (upper_arm.R), max joint speed 4.7 rad/s (shin.L), max unexplained velocity step 0.12 m/s"
+   },
+   "M13_task": {
+    "verdict": "N/A",
+    "value": null,
+    "message": "goal is post-hoc (derived from the motion itself): task achievement is not judged"
+   },
+   "M14_gait_gravity": {
+    "verdict": "PASS",
+    "value": 0.132,
+    "message": "walk at 1.06 m/s under g=9.81: Fr=0.13 (walk-run transition Fr_tr=0.45, inverted-pendulum walking impossible above 1)"
+   }
+  },
+  "16_15": {
+   "M1_skate": {
+    "verdict": "PASS",
+    "value": 0.0497,
+    "message": "max planted-phase drift 5.0 cm (held sole points), pivot mean 1.70 mm/frame@30fps"
+   },
+   "M2_penetration": {
+    "verdict": "PASS",
+    "value": 0.0,
+    "message": "max depth 0.0 cm at frame 1, up to 0.0% of body vertices inside"
+   },
+   "M3_float": {
+    "verdict": "PASS",
+    "value": 0.0,
+    "message": "no non-ballistic whole-body float"
+   },
+   "M4_ballistic": {
+    "verdict": "N/A",
+    "value": null,
+    "message": "no flight phase"
+   },
+   "M5_zmp": {
+    "verdict": "PASS",
+    "value": -0.0067,
+    "message": "ZMP 0.7 cm outside the support polygon over frames 53-54"
+   },
+   "M7u_unilateral": {
+    "verdict": "PASS",
+    "value": 0.7432,
+    "message": "normal reaction always pushes"
+   },
+   "M8_grf": {
+    "verdict": "PASS",
+    "value": 1.277,
+    "message": "peak normal reaction 1.28 BW (walk/stand phase, limit 1.6; 6 Hz kinematics)"
+   },
+   "M11_pops": {
+    "verdict": "PASS",
+    "value": 1.84,
+    "message": "no pops: max unexplained rotation 1.8 deg (shin.R), max joint speed 4.0 rad/s (shin.L), max unexplained velocity step 0.12 m/s"
+   },
+   "M13_task": {
+    "verdict": "N/A",
+    "value": null,
+    "message": "goal is post-hoc (derived from the motion itself): task achievement is not judged"
+   },
+   "M14_gait_gravity": {
+    "verdict": "PASS",
+    "value": 0.136,
+    "message": "walk at 1.10 m/s under g=9.81: Fr=0.14 (walk-run transition Fr_tr=0.45, inverted-pendulum walking impossible above 1)"
+   }
+  },
+  "16_21": {
+   "M1_skate": {
+    "verdict": "PASS",
+    "value": 0.0474,
+    "message": "max planted-phase drift 4.7 cm (held sole points), pivot mean 2.40 mm/frame@30fps"
+   },
+   "M2_penetration": {
+    "verdict": "PASS",
+    "value": 0.0,
+    "message": "max depth 0.0 cm at frame 1, up to 0.0% of body vertices inside"
+   },
+   "M3_float": {
+    "verdict": "PASS",
+    "value": 0.0,
+    "message": "no non-ballistic whole-body float"
+   },
+   "M4_ballistic": {
+    "verdict": "N/A",
+    "value": null,
+    "message": "no flight phase"
+   },
+   "M5_zmp": {
+    "verdict": "PASS",
+    "value": 0.0227,
+    "message": "ZMP 2.3 cm inside the support polygon over frames 18-19"
+   },
+   "M7u_unilateral": {
+    "verdict": "PASS",
+    "value": 0.6762,
+    "message": "normal reaction always pushes"
+   },
+   "M8_grf": {
+    "verdict": "PASS",
+    "value": 1.286,
+    "message": "peak normal reaction 1.29 BW (walk/stand phase, limit 1.6; 6 Hz kinematics)"
+   },
+   "M11_pops": {
+    "verdict": "PASS",
+    "value": 5.05,
+    "message": "no pops: max unexplained rotation 5.1 deg (thigh.L), max joint speed 5.2 rad/s (foot.L), max unexplained velocity step 0.09 m/s"
+   },
+   "M13_task": {
+    "verdict": "N/A",
+    "value": null,
+    "message": "goal is post-hoc (derived from the motion itself): task achievement is not judged"
+   },
+   "M14_gait_gravity": {
+    "verdict": "PASS",
+    "value": 0.327,
+    "message": "walk at 1.70 m/s under g=9.81: Fr=0.33 (walk-run transition Fr_tr=0.45, inverted-pendulum walking impossible above 1)"
+   }
+  },
+  "35_01": {
+   "M1_skate": {
+    "verdict": "PASS",
+    "value": 0.042,
+    "message": "max planted-phase drift 4.2 cm (held sole points), pivot mean 1.74 mm/frame@30fps"
+   },
+   "M2_penetration": {
+    "verdict": "PASS",
+    "value": 0.0,
+    "message": "max depth 0.0 cm at frame 1, up to 0.0% of body vertices inside"
+   },
+   "M3_float": {
+    "verdict": "PASS",
+    "value": 0.0,
+    "message": "no non-ballistic whole-body float"
+   },
+   "M4_ballistic": {
+    "verdict": "N/A",
+    "value": null,
+    "message": "no flight phase"
+   },
+   "M5_zmp": {
+    "verdict": "PASS",
+    "value": 0.0043,
+    "message": "ZMP 0.4 cm inside the support polygon over frames 19-20"
+   },
+   "M7u_unilateral": {
+    "verdict": "PASS",
+    "value": 0.7183,
+    "message": "normal reaction always pushes"
+   },
+   "M8_grf": {
+    "verdict": "PASS",
+    "value": 1.298,
+    "message": "peak normal reaction 1.30 BW (walk/stand phase, limit 1.6; 6 Hz kinematics)"
+   },
+   "M11_pops": {
+    "verdict": "PASS",
+    "value": 3.79,
+    "message": "no pops: max unexplained rotation 3.8 deg (foot.L), max joint speed 3.6 rad/s (thigh.L), max unexplained velocity step 0.10 m/s"
+   },
+   "M13_task": {
+    "verdict": "N/A",
+    "value": null,
+    "message": "goal is post-hoc (derived from the motion itself): task achievement is not judged"
+   },
+   "M14_gait_gravity": {
+    "verdict": "PASS",
+    "value": 0.179,
+    "message": "walk at 1.29 m/s under g=9.81: Fr=0.18 (walk-run transition Fr_tr=0.45, inverted-pendulum walking impossible above 1)"
+   }
+  },
+  "35_02": {
+   "M1_skate": {
+    "verdict": "PASS",
+    "value": 0.0336,
+    "message": "max planted-phase drift 3.4 cm (held sole points), pivot mean 1.62 mm/frame@30fps"
+   },
+   "M2_penetration": {
+    "verdict": "PASS",
+    "value": 0.0,
+    "message": "max depth 0.0 cm at frame 1, up to 0.0% of body vertices inside"
+   },
+   "M3_float": {
+    "verdict": "PASS",
+    "value": 0.0,
+    "message": "no non-ballistic whole-body float"
+   },
+   "M4_ballistic": {
+    "verdict": "N/A",
+    "value": null,
+    "message": "no flight phase"
+   },
+   "M5_zmp": {
+    "verdict": "PASS",
+    "value": 0.0125,
+    "message": "ZMP 1.3 cm inside the support polygon over frames 24-25"
+   },
+   "M7u_unilateral": {
+    "verdict": "PASS",
+    "value": 0.7894,
+    "message": "normal reaction always pushes"
+   },
+   "M8_grf": {
+    "verdict": "PASS",
+    "value": 1.376,
+    "message": "peak normal reaction 1.38 BW (walk/stand phase, limit 1.6; 6 Hz kinematics)"
+   },
+   "M11_pops": {
+    "verdict": "PASS",
+    "value": 3.48,
+    "message": "no pops: max unexplained rotation 3.5 deg (thigh.R), max joint speed 3.9 rad/s (shin.L), max unexplained velocity step 0.14 m/s"
+   },
+   "M13_task": {
+    "verdict": "N/A",
+    "value": null,
+    "message": "goal is post-hoc (derived from the motion itself): task achievement is not judged"
+   },
+   "M14_gait_gravity": {
+    "verdict": "PASS",
+    "value": 0.168,
+    "message": "walk at 1.25 m/s under g=9.81: Fr=0.17 (walk-run transition Fr_tr=0.45, inverted-pendulum walking impossible above 1)"
+   }
+  },
+  "16_17": {
+   "M1_skate": {
+    "verdict": "PASS",
+    "value": 0.037,
+    "message": "max planted-phase drift 3.7 cm (held sole points), pivot mean 1.90 mm/frame@30fps"
+   },
+   "M2_penetration": {
+    "verdict": "PASS",
+    "value": 0.0,
+    "message": "max depth 0.0 cm at frame 1, up to 0.0% of body vertices inside"
+   },
+   "M3_float": {
+    "verdict": "PASS",
+    "value": 0.0,
+    "message": "no non-ballistic whole-body float"
+   },
+   "M4_ballistic": {
+    "verdict": "N/A",
+    "value": null,
+    "message": "no flight phase"
+   },
+   "M5_zmp": {
+    "verdict": "PASS",
+    "value": -0.0145,
+    "message": "ZMP 1.4 cm outside the support polygon over frames 61-62"
+   },
+   "M7u_unilateral": {
+    "verdict": "PASS",
+    "value": 0.7836,
+    "message": "normal reaction always pushes"
+   },
+   "M8_grf": {
+    "verdict": "PASS",
+    "value": 1.261,
+    "message": "peak normal reaction 1.26 BW (walk/stand phase, limit 1.6; 6 Hz kinematics)"
+   },
+   "M11_pops": {
+    "verdict": "PASS",
+    "value": 6.4,
+    "message": "no pops: max unexplained rotation 6.4 deg (thigh.R), max joint speed 6.3 rad/s (shin.R), max unexplained velocity step 0.25 m/s"
+   },
+   "M13_task": {
+    "verdict": "N/A",
+    "value": null,
+    "message": "goal is post-hoc (derived from the motion itself): task achievement is not judged"
+   },
+   "M14_gait_gravity": {
+    "verdict": "PASS",
+    "value": 0.089,
+    "message": "walk at 0.89 m/s under g=9.81: Fr=0.09 (walk-run transition Fr_tr=0.45, inverted-pendulum walking impossible above 1)"
+   }
+  },
+  "69_20": {
+   "M1_skate": {
+    "verdict": "PASS",
+    "value": 0.0402,
+    "message": "max planted-phase drift 4.0 cm (held sole points), pivot mean 1.29 mm/frame@30fps"
+   },
+   "M2_penetration": {
+    "verdict": "PASS",
+    "value": 0.001,
+    "message": "max depth 0.1 cm at frame 39, up to 0.0% of body vertices inside"
+   },
+   "M3_float": {
+    "verdict": "PASS",
+    "value": 0.0,
+    "message": "no non-ballistic whole-body float"
+   },
+   "M4_ballistic": {
+    "verdict": "N/A",
+    "value": null,
+    "message": "no flight phase"
+   },
+   "M5_zmp": {
+    "verdict": "PASS",
+    "value": -0.0222,
+    "message": "ZMP 2.2 cm outside the support polygon over frames 54-55"
+   },
+   "M7u_unilateral": {
+    "verdict": "PASS",
+    "value": 0.7831,
+    "message": "normal reaction always pushes"
+   },
+   "M8_grf": {
+    "verdict": "PASS",
+    "value": 1.313,
+    "message": "peak normal reaction 1.31 BW (walk/stand phase, limit 1.6; 6 Hz kinematics)"
+   },
+   "M11_pops": {
+    "verdict": "PASS",
+    "value": 3.41,
+    "message": "no pops: max unexplained rotation 3.4 deg (foot.L), max joint speed 5.2 rad/s (shin.L), max unexplained velocity step 0.08 m/s"
+   },
+   "M13_task": {
+    "verdict": "N/A",
+    "value": null,
+    "message": "goal is post-hoc (derived from the motion itself): task achievement is not judged"
+   },
+   "M14_gait_gravity": {
+    "verdict": "PASS",
+    "value": 0.055,
+    "message": "walk at 0.71 m/s under g=9.81: Fr=0.06 (walk-run transition Fr_tr=0.45, inverted-pendulum walking impossible above 1)"
+   }
+  },
+  "16_01": {
+   "M1_skate": {
+    "verdict": "PASS",
+    "value": 0.0174,
+    "message": "max planted-phase drift 1.7 cm (held sole points), pivot mean 0.92 mm/frame@30fps"
+   },
+   "M2_penetration": {
+    "verdict": "PASS",
+    "value": 0.0,
+    "message": "max depth 0.0 cm at frame 1, up to 0.0% of body vertices inside"
+   },
+   "M3_float": {
+    "verdict": "PASS",
+    "value": 0.0,
+    "message": "no non-ballistic whole-body float"
+   },
+   "M4_ballistic": {
+    "verdict": "PASS",
+    "value": 0.1125,
+    "message": "no-contact CoM acceleration departs from g by 11% BW"
+   },
+   "M5_zmp": {
+    "verdict": "PASS",
+    "value": 0.052,
+    "message": "ZMP 5.2 cm inside the support polygon over frames 19-20"
+   },
+   "M7u_unilateral": {
+    "verdict": "PASS",
+    "value": 0.7102,
+    "message": "normal reaction always pushes"
+   },
+   "M8_grf": {
+    "verdict": "PASS",
+    "value": 2.525,
+    "message": "peak normal reaction 2.52 BW (landing phase, limit 4.5; 6 Hz kinematics)"
+   },
+   "M11_pops": {
+    "verdict": "PASS",
+    "value": 5.97,
+    "message": "no pops: max unexplained rotation 6.0 deg (upper_arm.L), max joint speed 4.6 rad/s (shin.R), max unexplained velocity step 0.10 m/s"
+   },
+   "M13_task": {
+    "verdict": "N/A",
+    "value": null,
+    "message": "goal is post-hoc (derived from the motion itself): task achievement is not judged"
+   },
+   "M14_gait_gravity": {
+    "verdict": "N/A",
+    "value": null,
+    "message": "no locomotion; body height 1.58 m"
+   }
+  },
+  "16_05": {
+   "M1_skate": {
+    "verdict": "PASS",
+    "value": 0.0166,
+    "message": "max planted-phase drift 1.7 cm (held sole points), pivot mean 1.09 mm/frame@30fps"
+   },
+   "M2_penetration": {
+    "verdict": "PASS",
+    "value": 0.0,
+    "message": "max depth 0.0 cm at frame 1, up to 0.0% of body vertices inside"
+   },
+   "M3_float": {
+    "verdict": "PASS",
+    "value": 0.0,
+    "message": "no non-ballistic whole-body float"
+   },
+   "M4_ballistic": {
+    "verdict": "WARN",
+    "value": 0.3487,
+    "message": "no-contact CoM acceleration departs from g by 35% BW"
+   },
+   "M5_zmp": {
+    "verdict": "PASS",
+    "value": 0.0325,
+    "message": "ZMP 3.2 cm inside the support polygon over frames 23-24"
+   },
+   "M7u_unilateral": {
+    "verdict": "PASS",
+    "value": 0.6626,
+    "message": "normal reaction always pushes"
+   },
+   "M8_grf": {
+    "verdict": "PASS",
+    "value": 2.883,
+    "message": "peak normal reaction 2.88 BW (landing phase, limit 4.5; 6 Hz kinematics)"
+   },
+   "M11_pops": {
+    "verdict": "PASS",
+    "value": 3.34,
+    "message": "no pops: max unexplained rotation 3.3 deg (upper_arm.L), max joint speed 6.6 rad/s (thigh.R), max unexplained velocity step 0.19 m/s"
+   },
+   "M13_task": {
+    "verdict": "N/A",
+    "value": null,
+    "message": "goal is post-hoc (derived from the motion itself): task achievement is not judged"
+   },
+   "M14_gait_gravity": {
+    "verdict": "PASS",
+    "value": 0.09,
+    "message": "run/skip (flight phases) at 0.89 m/s under g=9.81: Fr=0.09 (walk-run transition Fr_tr=0.45, inverted-pendulum walking impossible above 1)"
+   }
+  },
+  "118_10": {
+   "M1_skate": {
+    "verdict": "PASS",
+    "value": 0.0181,
+    "message": "max planted-phase drift 1.8 cm (held sole points), pivot mean 0.36 mm/frame@30fps"
+   },
+   "M2_penetration": {
+    "verdict": "PASS",
+    "value": 0.0,
+    "message": "max depth 0.0 cm at frame 1, up to 0.0% of body vertices inside"
+   },
+   "M3_float": {
+    "verdict": "PASS",
+    "value": 0.0,
+    "message": "no non-ballistic whole-body float"
+   },
+   "M4_ballistic": {
+    "verdict": "PASS",
+    "value": 0.1025,
+    "message": "no-contact CoM acceleration departs from g by 10% BW"
+   },
+   "M5_zmp": {
+    "verdict": "PASS",
+    "value": 0.0148,
+    "message": "ZMP 1.5 cm inside the support polygon over frames 29-30"
+   },
+   "M7u_unilateral": {
+    "verdict": "PASS",
+    "value": 0.6524,
+    "message": "normal reaction always pushes"
+   },
+   "M8_grf": {
+    "verdict": "PASS",
+    "value": 2.646,
+    "message": "peak normal reaction 2.65 BW (landing phase, limit 4.5; 6 Hz kinematics)"
+   },
+   "M11_pops": {
+    "verdict": "PASS",
+    "value": 1.33,
+    "message": "no pops: max unexplained rotation 1.3 deg (foot.L), max joint speed 4.9 rad/s (thigh.R), max unexplained velocity step 0.08 m/s"
+   },
+   "M13_task": {
+    "verdict": "N/A",
+    "value": null,
+    "message": "goal is post-hoc (derived from the motion itself): task achievement is not judged"
+   },
+   "M14_gait_gravity": {
+    "verdict": "PASS",
+    "value": 0.063,
+    "message": "run/skip (flight phases) at 0.75 m/s under g=9.81: Fr=0.06 (walk-run transition Fr_tr=0.45, inverted-pendulum walking impossible above 1)"
+   }
+  },
+  "91_39": {
+   "M1_skate": {
+    "verdict": "PASS",
+    "value": 0.0226,
+    "message": "max planted-phase drift 2.3 cm (held sole points), pivot mean 0.84 mm/frame@30fps"
+   },
+   "M2_penetration": {
+    "verdict": "PASS",
+    "value": 0.0,
+    "message": "max depth 0.0 cm at frame 1, up to 0.0% of body vertices inside"
+   },
+   "M3_float": {
+    "verdict": "PASS",
+    "value": 0.0,
+    "message": "no non-ballistic whole-body float"
+   },
+   "M4_ballistic": {
+    "verdict": "PASS",
+    "value": 0.1387,
+    "message": "no-contact CoM acceleration departs from g by 14% BW"
+   },
+   "M5_zmp": {
+    "verdict": "WARN",
+    "value": -0.0454,
+    "message": "ZMP 4.5 cm outside the support polygon over frames 67-68"
+   },
+   "M7u_unilateral": {
+    "verdict": "PASS",
+    "value": 0.2293,
+    "message": "normal reaction always pushes"
+   },
+   "M8_grf": {
+    "verdict": "PASS",
+    "value": 2.469,
+    "message": "peak normal reaction 2.47 BW (landing phase, limit 4.5; 6 Hz kinematics)"
+   },
+   "M11_pops": {
+    "verdict": "PASS",
+    "value": 7.1,
+    "message": "no pops: max unexplained rotation 7.1 deg (foot.R), max joint speed 11.8 rad/s (upper_arm.L), max unexplained velocity step 0.08 m/s"
+   },
+   "M13_task": {
+    "verdict": "N/A",
+    "value": null,
+    "message": "goal is post-hoc (derived from the motion itself): task achievement is not judged"
+   },
+   "M14_gait_gravity": {
+    "verdict": "PASS",
+    "value": 0.065,
+    "message": "run/skip (flight phases) at 0.72 m/s under g=9.81: Fr=0.07 (walk-run transition Fr_tr=0.45, inverted-pendulum walking impossible above 1)"
+   }
+  },
+  "113_21": {
+   "M1_skate": {
+    "verdict": "PASS",
+    "value": 0.0064,
+    "message": "max planted-phase drift 0.6 cm (held sole points), pivot mean 0.24 mm/frame@30fps"
+   },
+   "M2_penetration": {
+    "verdict": "PASS",
+    "value": 0.0,
+    "message": "max depth 0.0 cm at frame 1, up to 0.0% of body vertices inside"
+   },
+   "M3_float": {
+    "verdict": "PASS",
+    "value": 0.0,
+    "message": "no non-ballistic whole-body float"
+   },
+   "M4_ballistic": {
+    "verdict": "N/A",
+    "value": null,
+    "message": "no flight phase"
+   },
+   "M5_zmp": {
+    "verdict": "PASS",
+    "value": -0.0043,
+    "message": "ZMP 0.4 cm outside the support polygon over frames 92-93"
+   },
+   "M7u_unilateral": {
+    "verdict": "PASS",
+    "value": 0.9343,
+    "message": "normal reaction always pushes"
+   },
+   "M8_grf": {
+    "verdict": "PASS",
+    "value": 1.072,
+    "message": "peak normal reaction 1.07 BW (walk/stand phase, limit 1.6; 6 Hz kinematics)"
+   },
+   "M11_pops": {
+    "verdict": "PASS",
+    "value": 0.99,
+    "message": "no pops: max unexplained rotation 1.0 deg (upper_arm.R), max joint speed 2.5 rad/s (head), max unexplained velocity step 0.07 m/s"
+   },
+   "M13_task": {
+    "verdict": "N/A",
+    "value": null,
+    "message": "goal is post-hoc (derived from the motion itself): task achievement is not judged"
+   },
+   "M14_gait_gravity": {
+    "verdict": "N/A",
+    "value": null,
+    "message": "no locomotion; body height 1.52 m"
+   }
+  },
+  "140_06": {
+   "M1_skate": {
+    "verdict": "FAIL",
+    "value": 0.0659,
+    "message": "max planted-phase drift 6.6 cm (held sole points), pivot mean 0.42 mm/frame@30fps"
+   },
+   "M2_penetration": {
+    "verdict": "PASS",
+    "value": 0.0,
+    "message": "max depth 0.0 cm at frame 1, up to 0.0% of body vertices inside"
+   },
+   "M3_float": {
+    "verdict": "PASS",
+    "value": 0.0,
+    "message": "no non-ballistic whole-body float"
+   },
+   "M4_ballistic": {
+    "verdict": "N/A",
+    "value": null,
+    "message": "no flight phase"
+   },
+   "M5_zmp": {
+    "verdict": "PASS",
+    "value": -0.0071,
+    "message": "ZMP 0.7 cm outside the support polygon over frames 199-200"
+   },
+   "M7u_unilateral": {
+    "verdict": "PASS",
+    "value": 0.8737,
+    "message": "normal reaction always pushes"
+   },
+   "M8_grf": {
+    "verdict": "PASS",
+    "value": 1.099,
+    "message": "peak normal reaction 1.10 BW (walk/stand phase, limit 1.6; 6 Hz kinematics)"
+   },
+   "M11_pops": {
+    "verdict": "PASS",
+    "value": 2.5,
+    "message": "no pops: max unexplained rotation 2.5 deg (head), max joint speed 3.5 rad/s (thigh.R), max unexplained velocity step 0.05 m/s"
+   },
+   "M13_task": {
+    "verdict": "N/A",
+    "value": null,
+    "message": "goal is post-hoc (derived from the motion itself): task achievement is not judged"
+   },
+   "M14_gait_gravity": {
+    "verdict": "PASS",
+    "value": 0.022,
+    "message": "walk at 0.43 m/s under g=9.81: Fr=0.02 (walk-run transition Fr_tr=0.45, inverted-pendulum walking impossible above 1)"
+   }
+  },
+  "140_07": {
+   "M1_skate": {
+    "verdict": "PASS",
+    "value": 0.0105,
+    "message": "max planted-phase drift 1.0 cm (held sole points), pivot mean 0.28 mm/frame@30fps"
+   },
+   "M2_penetration": {
+    "verdict": "PASS",
+    "value": 0.0,
+    "message": "max depth 0.0 cm at frame 1, up to 0.0% of body vertices inside"
+   },
+   "M3_float": {
+    "verdict": "PASS",
+    "value": 0.0,
+    "message": "no non-ballistic whole-body float"
+   },
+   "M4_ballistic": {
+    "verdict": "N/A",
+    "value": null,
+    "message": "no flight phase"
+   },
+   "M5_zmp": {
+    "verdict": "PASS",
+    "value": 0.038,
+    "message": "ZMP 3.8 cm inside the support polygon over frames 230-231"
+   },
+   "M7u_unilateral": {
+    "verdict": "PASS",
+    "value": 0.9078,
+    "message": "normal reaction always pushes"
+   },
+   "M8_grf": {
+    "verdict": "PASS",
+    "value": 1.075,
+    "message": "peak normal reaction 1.08 BW (walk/stand phase, limit 1.6; 6 Hz kinematics)"
+   },
+   "M11_pops": {
+    "verdict": "PASS",
+    "value": 1.81,
+    "message": "no pops: max unexplained rotation 1.8 deg (head), max joint speed 4.0 rad/s (upper_arm.R), max unexplained velocity step 0.10 m/s"
+   },
+   "M13_task": {
+    "verdict": "N/A",
+    "value": null,
+    "message": "goal is post-hoc (derived from the motion itself): task achievement is not judged"
+   },
+   "M14_gait_gravity": {
+    "verdict": "N/A",
+    "value": null,
+    "message": "no locomotion; body height 1.31 m"
+   }
+  },
+  "16_35": {
+   "M1_skate": {
+    "verdict": "PASS",
+    "value": 0.0215,
+    "message": "max planted-phase drift 2.2 cm (held sole points), pivot mean 1.85 mm/frame@30fps"
+   },
+   "M2_penetration": {
+    "verdict": "PASS",
+    "value": 0.0,
+    "message": "max depth 0.0 cm at frame 1, up to 0.0% of body vertices inside"
+   },
+   "M3_float": {
+    "verdict": "PASS",
+    "value": 0.0,
+    "message": "no non-ballistic whole-body float"
+   },
+   "M4_ballistic": {
+    "verdict": "PASS",
+    "value": 0.1784,
+    "message": "no-contact CoM acceleration departs from g by 18% BW (2 short flight(s) not judged)"
+   },
+   "M5_zmp": {
+    "verdict": "PASS",
+    "value": 0.0139,
+    "message": "ZMP 1.4 cm inside the support polygon over frames 3-4"
+   },
+   "M7u_unilateral": {
+    "verdict": "PASS",
+    "value": 1.425,
+    "message": "normal reaction always pushes"
+   },
+   "M8_grf": {
+    "verdict": "PASS",
+    "value": 2.343,
+    "message": "peak normal reaction 2.34 BW (run phase, limit 3.0; 6 Hz kinematics)"
+   },
+   "M11_pops": {
+    "verdict": "PASS",
+    "value": 2.95,
+    "message": "no pops: max unexplained rotation 2.9 deg (foot.R), max joint speed 8.0 rad/s (shin.L), max unexplained velocity step 0.06 m/s"
+   },
+   "M13_task": {
+    "verdict": "N/A",
+    "value": null,
+    "message": "goal is post-hoc (derived from the motion itself): task achievement is not judged"
+   },
+   "M14_gait_gravity": {
+    "verdict": "PASS",
+    "value": 0.879,
+    "message": "run/skip (flight phases) at 2.79 m/s under g=9.81: Fr=0.88 (walk-run transition Fr_tr=0.45, inverted-pendulum walking impossible above 1)"
+   }
+  },
+  "35_17": {
+   "M1_skate": {
+    "verdict": "WARN",
+    "value": 0.0057,
+    "message": "max planted-phase drift 0.6 cm (held sole points), pivot mean 2.69 mm/frame@30fps"
+   },
+   "M2_penetration": {
+    "verdict": "PASS",
+    "value": 0.0,
+    "message": "max depth 0.0 cm at frame 1, up to 0.0% of body vertices inside"
+   },
+   "M3_float": {
+    "verdict": "PASS",
+    "value": 0.0,
+    "message": "no non-ballistic whole-body float"
+   },
+   "M4_ballistic": {
+    "verdict": "WARN",
+    "value": 0.2011,
+    "message": "no-contact CoM acceleration departs from g by 20% BW (3 short flight(s) not judged)"
+   },
+   "M5_zmp": {
+    "verdict": "PASS",
+    "value": 0.0202,
+    "message": "ZMP 2.0 cm inside the support polygon over frames 17-18"
+   },
+   "M7u_unilateral": {
+    "verdict": "PASS",
+    "value": 1.9625,
+    "message": "normal reaction always pushes"
+   },
+   "M8_grf": {
+    "verdict": "PASS",
+    "value": 2.47,
+    "message": "peak normal reaction 2.47 BW (landing phase, limit 4.5; 6 Hz kinematics)"
+   },
+   "M11_pops": {
+    "verdict": "PASS",
+    "value": 1.49,
+    "message": "no pops: max unexplained rotation 1.5 deg (thigh.L), max joint speed 4.6 rad/s (thigh.L), max unexplained velocity step 0.11 m/s"
+   },
+   "M13_task": {
+    "verdict": "N/A",
+    "value": null,
+    "message": "goal is post-hoc (derived from the motion itself): task achievement is not judged"
+   },
+   "M14_gait_gravity": {
+    "verdict": "PASS",
+    "value": 1.1,
+    "message": "run/skip (flight phases) at 3.19 m/s under g=9.81: Fr=1.10 (walk-run transition Fr_tr=0.45, inverted-pendulum walking impossible above 1)"
+   }
+  },
+  "rt_07_01": {
+   "M1_skate": {
+    "verdict": "PASS",
+    "value": 0.0269,
+    "message": "max planted-phase drift 2.7 cm (held sole points), pivot mean 1.76 mm/frame@30fps"
+   },
+   "M2_penetration": {
+    "verdict": "PASS",
+    "value": 0.0,
+    "message": "max depth 0.0 cm at frame 1, up to 0.0% of body vertices inside"
+   },
+   "M3_float": {
+    "verdict": "PASS",
+    "value": 0.0,
+    "message": "no non-ballistic whole-body float"
+   },
+   "M4_ballistic": {
+    "verdict": "N/A",
+    "value": null,
+    "message": "no flight phase"
+   },
+   "M5_zmp": {
+    "verdict": "FAIL",
+    "value": -0.0804,
+    "message": "ZMP 8.0 cm outside the support polygon over frames 42-43"
+   },
+   "M7u_unilateral": {
+    "verdict": "PASS",
+    "value": 0.5311,
+    "message": "normal reaction always pushes"
+   },
+   "M8_grf": {
+    "verdict": "PASS",
+    "value": 1.311,
+    "message": "peak normal reaction 1.31 BW (walk/stand phase, limit 1.6; 6 Hz kinematics)"
+   },
+   "M11_pops": {
+    "verdict": "PASS",
+    "value": 11.38,
+    "message": "no pops: max unexplained rotation 11.4 deg (foot.L), max joint speed 7.1 rad/s (upper_arm.L), max unexplained velocity step 0.16 m/s"
+   },
+   "M13_task": {
+    "verdict": "N/A",
+    "value": null,
+    "message": "goal is post-hoc (derived from the motion itself): task achievement is not judged"
+   },
+   "M14_gait_gravity": {
+    "verdict": "PASS",
+    "value": 0.23,
+    "message": "walk at 1.45 m/s under g=9.81: Fr=0.23 (walk-run transition Fr_tr=0.45, inverted-pendulum walking impossible above 1)"
+   }
+  },
+  "rt_16_15": {
+   "M1_skate": {
+    "verdict": "PASS",
+    "value": 0.0291,
+    "message": "max planted-phase drift 2.9 cm (held sole points), pivot mean 1.73 mm/frame@30fps"
+   },
+   "M2_penetration": {
+    "verdict": "PASS",
+    "value": 0.0,
+    "message": "max depth 0.0 cm at frame 1, up to 0.0% of body vertices inside"
+   },
+   "M3_float": {
+    "verdict": "PASS",
+    "value": 0.0,
+    "message": "no non-ballistic whole-body float"
+   },
+   "M4_ballistic": {
+    "verdict": "N/A",
+    "value": null,
+    "message": "no flight phase"
+   },
+   "M5_zmp": {
+    "verdict": "PASS",
+    "value": -0.0072,
+    "message": "ZMP 0.7 cm outside the support polygon over frames 26-27"
+   },
+   "M7u_unilateral": {
+    "verdict": "PASS",
+    "value": 0.7355,
+    "message": "normal reaction always pushes"
+   },
+   "M8_grf": {
+    "verdict": "PASS",
+    "value": 1.282,
+    "message": "peak normal reaction 1.28 BW (walk/stand phase, limit 1.6; 6 Hz kinematics)"
+   },
+   "M11_pops": {
+    "verdict": "PASS",
+    "value": 2.04,
+    "message": "no pops: max unexplained rotation 2.0 deg (foot.R), max joint speed 5.6 rad/s (shin.R), max unexplained velocity step 0.13 m/s"
+   },
+   "M13_task": {
+    "verdict": "N/A",
+    "value": null,
+    "message": "goal is post-hoc (derived from the motion itself): task achievement is not judged"
+   },
+   "M14_gait_gravity": {
+    "verdict": "PASS",
+    "value": 0.14,
+    "message": "walk at 1.13 m/s under g=9.81: Fr=0.14 (walk-run transition Fr_tr=0.45, inverted-pendulum walking impossible above 1)"
+   }
+  },
+  "rt_35_01": {
+   "M1_skate": {
+    "verdict": "PASS",
+    "value": 0.0212,
+    "message": "max planted-phase drift 2.1 cm (held sole points), pivot mean 1.66 mm/frame@30fps"
+   },
+   "M2_penetration": {
+    "verdict": "WARN",
+    "value": 0.0056,
+    "message": "max depth 0.6 cm at frame 47, up to 0.1% of body vertices inside"
+   },
+   "M3_float": {
+    "verdict": "PASS",
+    "value": 0.0,
+    "message": "no non-ballistic whole-body float"
+   },
+   "M4_ballistic": {
+    "verdict": "N/A",
+    "value": null,
+    "message": "no flight phase"
+   },
+   "M5_zmp": {
+    "verdict": "PASS",
+    "value": -0.0133,
+    "message": "ZMP 1.3 cm outside the support polygon over frames 48-49"
+   },
+   "M7u_unilateral": {
+    "verdict": "PASS",
+    "value": 0.717,
+    "message": "normal reaction always pushes"
+   },
+   "M8_grf": {
+    "verdict": "PASS",
+    "value": 1.319,
+    "message": "peak normal reaction 1.32 BW (walk/stand phase, limit 1.6; 6 Hz kinematics)"
+   },
+   "M11_pops": {
+    "verdict": "PASS",
+    "value": 5.48,
+    "message": "no pops: max unexplained rotation 5.5 deg (shin.R), max joint speed 8.7 rad/s (shin.R), max unexplained velocity step 0.11 m/s"
+   },
+   "M13_task": {
+    "verdict": "N/A",
+    "value": null,
+    "message": "goal is post-hoc (derived from the motion itself): task achievement is not judged"
+   },
+   "M14_gait_gravity": {
+    "verdict": "PASS",
+    "value": 0.181,
+    "message": "walk at 1.28 m/s under g=9.81: Fr=0.18 (walk-run transition Fr_tr=0.45, inverted-pendulum walking impossible above 1)"
+   }
+  }
+ },
+ "hold": {
+  "S10_lunar_walk__mixamo__s0__HOLD": {
+   "M1_skate": {
+    "verdict": "PASS",
+    "value": 0.0,
+    "message": "max planted-phase drift 0.0 cm (held sole points), pivot mean 0.00 mm/frame@30fps"
+   },
+   "M2_penetration": {
+    "verdict": "PASS",
+    "value": 0.0,
+    "message": "max depth 0.0 cm at frame 1, up to 0.0% of body vertices inside"
+   },
+   "M3_float": {
+    "verdict": "PASS",
+    "value": 0.0,
+    "message": "no non-ballistic whole-body float"
+   },
+   "M4_ballistic": {
+    "verdict": "N/A",
+    "value": null,
+    "message": "no flight phase"
+   },
+   "M5_zmp": {
+    "verdict": "PASS",
+    "value": 0.0678,
+    "message": "ZMP 6.8 cm inside the support polygon over frames 7-8"
+   },
+   "M7u_unilateral": {
+    "verdict": "PASS",
+    "value": 1.0,
+    "message": "normal reaction always pushes"
+   },
+   "M8_grf": {
+    "verdict": "PASS",
+    "value": 1.0,
+    "message": "peak normal reaction 1.00 BW (walk/stand phase, limit 1.6; 6 Hz kinematics)"
+   },
+   "M11_pops": {
+    "verdict": "PASS",
+    "value": 0.0,
+    "message": "no pops: max unexplained rotation 0.0 deg (), max joint speed 0.0 rad/s (), max unexplained velocity step 0.00 m/s"
+   },
+   "M13_task": {
+    "verdict": "FAIL",
+    "value": 6.0,
+    "message": "final pelvis 6.00 m from goal; standing on 'floor'"
+   },
+   "M14_gait_gravity": {
+    "verdict": "N/A",
+    "value": null,
+    "message": "no locomotion; body height 1.75 m"
+   }
+  },
+  "S11_carry_box__mixamo__s0__HOLD": {
+   "M1_skate": {
+    "verdict": "PASS",
+    "value": 0.0,
+    "message": "max planted-phase drift 0.0 cm (held sole points), pivot mean 0.00 mm/frame@30fps"
+   },
+   "M2_penetration": {
+    "verdict": "PASS",
+    "value": 0.0,
+    "message": "max depth 0.0 cm at frame 1, up to 0.0% of body vertices inside"
+   },
+   "M3_float": {
+    "verdict": "PASS",
+    "value": 0.0,
+    "message": "no non-ballistic whole-body float"
+   },
+   "M4_ballistic": {
+    "verdict": "N/A",
+    "value": null,
+    "message": "no flight phase"
+   },
+   "M5_zmp": {
+    "verdict": "PASS",
+    "value": 0.0678,
+    "message": "ZMP 6.8 cm inside the support polygon over frames 7-8"
+   },
+   "M7u_unilateral": {
+    "verdict": "PASS",
+    "value": 1.0,
+    "message": "normal reaction always pushes"
+   },
+   "M8_grf": {
+    "verdict": "PASS",
+    "value": 1.0,
+    "message": "peak normal reaction 1.00 BW (walk/stand phase, limit 1.6; 6 Hz kinematics)"
+   },
+   "M11_pops": {
+    "verdict": "PASS",
+    "value": 0.0,
+    "message": "no pops: max unexplained rotation 0.0 deg (), max joint speed 0.0 rad/s (), max unexplained velocity step 0.00 m/s"
+   },
+   "M13_task": {
+    "verdict": "FAIL",
+    "value": 4.0,
+    "message": "box ends 4.00 m from the place point, lowest point +0.0 cm above 'stand', at rest"
+   },
+   "M14_gait_gravity": {
+    "verdict": "N/A",
+    "value": null,
+    "message": "no locomotion; body height 1.75 m"
+   }
+  },
+  "S12_jump_up_earth__mixamo__s0__HOLD": {
+   "M1_skate": {
+    "verdict": "PASS",
+    "value": 0.0,
+    "message": "max planted-phase drift 0.0 cm (held sole points), pivot mean 0.00 mm/frame@30fps"
+   },
+   "M2_penetration": {
+    "verdict": "PASS",
+    "value": 0.0,
+    "message": "max depth 0.0 cm at frame 1, up to 0.0% of body vertices inside"
+   },
+   "M3_float": {
+    "verdict": "PASS",
+    "value": 0.0,
+    "message": "no non-ballistic whole-body float"
+   },
+   "M4_ballistic": {
+    "verdict": "N/A",
+    "value": null,
+    "message": "no flight phase"
+   },
+   "M5_zmp": {
+    "verdict": "PASS",
+    "value": 0.0678,
+    "message": "ZMP 6.8 cm inside the support polygon over frames 7-8"
+   },
+   "M7u_unilateral": {
+    "verdict": "PASS",
+    "value": 1.0,
+    "message": "normal reaction always pushes"
+   },
+   "M8_grf": {
+    "verdict": "PASS",
+    "value": 1.0,
+    "message": "peak normal reaction 1.00 BW (walk/stand phase, limit 1.6; 6 Hz kinematics)"
+   },
+   "M11_pops": {
+    "verdict": "PASS",
+    "value": 0.0,
+    "message": "no pops: max unexplained rotation 0.0 deg (), max joint speed 0.0 rad/s (), max unexplained velocity step 0.00 m/s"
+   },
+   "M13_task": {
+    "verdict": "FAIL",
+    "value": 1.0,
+    "message": "final pelvis 1.00 m from goal; feet not on 'jump_box' at the end (L: floor -0.0 cm, R: floor -0.0 cm)"
+   },
+   "M14_gait_gravity": {
+    "verdict": "N/A",
+    "value": null,
+    "message": "no locomotion; body height 1.75 m"
+   }
+  },
+  "S12_jump_up_moon__mixamo__s0__HOLD": {
+   "M1_skate": {
+    "verdict": "PASS",
+    "value": 0.0,
+    "message": "max planted-phase drift 0.0 cm (held sole points), pivot mean 0.00 mm/frame@30fps"
+   },
+   "M2_penetration": {
+    "verdict": "PASS",
+    "value": 0.0,
+    "message": "max depth 0.0 cm at frame 1, up to 0.0% of body vertices inside"
+   },
+   "M3_float": {
+    "verdict": "PASS",
+    "value": 0.0,
+    "message": "no non-ballistic whole-body float"
+   },
+   "M4_ballistic": {
+    "verdict": "N/A",
+    "value": null,
+    "message": "no flight phase"
+   },
+   "M5_zmp": {
+    "verdict": "PASS",
+    "value": 0.0678,
+    "message": "ZMP 6.8 cm inside the support polygon over frames 7-8"
+   },
+   "M7u_unilateral": {
+    "verdict": "PASS",
+    "value": 1.0,
+    "message": "normal reaction always pushes"
+   },
+   "M8_grf": {
+    "verdict": "PASS",
+    "value": 1.0,
+    "message": "peak normal reaction 1.00 BW (walk/stand phase, limit 1.6; 6 Hz kinematics)"
+   },
+   "M11_pops": {
+    "verdict": "PASS",
+    "value": 0.0,
+    "message": "no pops: max unexplained rotation 0.0 deg (), max joint speed 0.0 rad/s (), max unexplained velocity step 0.00 m/s"
+   },
+   "M13_task": {
+    "verdict": "FAIL",
+    "value": 1.0,
+    "message": "final pelvis 1.00 m from goal; feet not on 'jump_box' at the end (L: floor -0.0 cm, R: floor -0.0 cm)"
+   },
+   "M14_gait_gravity": {
+    "verdict": "N/A",
+    "value": null,
+    "message": "no locomotion; body height 1.75 m"
+   }
+  },
+  "S1_flat_walk__mixamo__s0__HOLD": {
+   "M1_skate": {
+    "verdict": "PASS",
+    "value": 0.0,
+    "message": "max planted-phase drift 0.0 cm (held sole points), pivot mean 0.00 mm/frame@30fps"
+   },
+   "M2_penetration": {
+    "verdict": "PASS",
+    "value": 0.0,
+    "message": "max depth 0.0 cm at frame 1, up to 0.0% of body vertices inside"
+   },
+   "M3_float": {
+    "verdict": "PASS",
+    "value": 0.0,
+    "message": "no non-ballistic whole-body float"
+   },
+   "M4_ballistic": {
+    "verdict": "N/A",
+    "value": null,
+    "message": "no flight phase"
+   },
+   "M5_zmp": {
+    "verdict": "PASS",
+    "value": 0.0678,
+    "message": "ZMP 6.8 cm inside the support polygon over frames 7-8"
+   },
+   "M7u_unilateral": {
+    "verdict": "PASS",
+    "value": 1.0,
+    "message": "normal reaction always pushes"
+   },
+   "M8_grf": {
+    "verdict": "PASS",
+    "value": 1.0,
+    "message": "peak normal reaction 1.00 BW (walk/stand phase, limit 1.6; 6 Hz kinematics)"
+   },
+   "M11_pops": {
+    "verdict": "PASS",
+    "value": 0.0,
+    "message": "no pops: max unexplained rotation 0.0 deg (), max joint speed 0.0 rad/s (), max unexplained velocity step 0.00 m/s"
+   },
+   "M13_task": {
+    "verdict": "FAIL",
+    "value": 6.0,
+    "message": "final pelvis 6.00 m from goal; standing on 'floor'"
+   },
+   "M14_gait_gravity": {
+    "verdict": "N/A",
+    "value": null,
+    "message": "no locomotion; body height 1.75 m"
+   }
+  },
+  "S2_turns__mixamo__s0__HOLD": {
+   "M1_skate": {
+    "verdict": "PASS",
+    "value": 0.0,
+    "message": "max planted-phase drift 0.0 cm (held sole points), pivot mean 0.00 mm/frame@30fps"
+   },
+   "M2_penetration": {
+    "verdict": "PASS",
+    "value": 0.0,
+    "message": "max depth 0.0 cm at frame 1, up to 0.0% of body vertices inside"
+   },
+   "M3_float": {
+    "verdict": "PASS",
+    "value": 0.0,
+    "message": "no non-ballistic whole-body float"
+   },
+   "M4_ballistic": {
+    "verdict": "N/A",
+    "value": null,
+    "message": "no flight phase"
+   },
+   "M5_zmp": {
+    "verdict": "PASS",
+    "value": 0.0678,
+    "message": "ZMP 6.8 cm inside the support polygon over frames 7-8"
+   },
+   "M7u_unilateral": {
+    "verdict": "PASS",
+    "value": 1.0,
+    "message": "normal reaction always pushes"
+   },
+   "M8_grf": {
+    "verdict": "PASS",
+    "value": 1.0,
+    "message": "peak normal reaction 1.00 BW (walk/stand phase, limit 1.6; 6 Hz kinematics)"
+   },
+   "M11_pops": {
+    "verdict": "PASS",
+    "value": 0.0,
+    "message": "no pops: max unexplained rotation 0.0 deg (), max joint speed 0.0 rad/s (), max unexplained velocity step 0.00 m/s"
+   },
+   "M13_task": {
+    "verdict": "FAIL",
+    "value": 4.243,
+    "message": "final pelvis 4.24 m from goal; standing on 'floor'; missed waypoint 0 by 3.00 m; final heading off by 90 deg"
+   },
+   "M14_gait_gravity": {
+    "verdict": "N/A",
+    "value": null,
+    "message": "no locomotion; body height 1.75 m"
+   }
+  },
+  "S3_stairs_up__mixamo__s0__HOLD": {
+   "M1_skate": {
+    "verdict": "PASS",
+    "value": 0.0,
+    "message": "max planted-phase drift 0.0 cm (held sole points), pivot mean 0.00 mm/frame@30fps"
+   },
+   "M2_penetration": {
+    "verdict": "PASS",
+    "value": 0.0,
+    "message": "max depth 0.0 cm at frame 1, up to 0.0% of body vertices inside"
+   },
+   "M3_float": {
+    "verdict": "PASS",
+    "value": 0.0,
+    "message": "no non-ballistic whole-body float"
+   },
+   "M4_ballistic": {
+    "verdict": "N/A",
+    "value": null,
+    "message": "no flight phase"
+   },
+   "M5_zmp": {
+    "verdict": "PASS",
+    "value": 0.0678,
+    "message": "ZMP 6.8 cm inside the support polygon over frames 7-8"
+   },
+   "M7u_unilateral": {
+    "verdict": "PASS",
+    "value": 1.0,
+    "message": "normal reaction always pushes"
+   },
+   "M8_grf": {
+    "verdict": "PASS",
+    "value": 1.0,
+    "message": "peak normal reaction 1.00 BW (walk/stand phase, limit 1.6; 6 Hz kinematics)"
+   },
+   "M11_pops": {
+    "verdict": "PASS",
+    "value": 0.0,
+    "message": "no pops: max unexplained rotation 0.0 deg (), max joint speed 0.0 rad/s (), max unexplained velocity step 0.00 m/s"
+   },
+   "M13_task": {
+    "verdict": "FAIL",
+    "value": 2.92,
+    "message": "final pelvis 2.92 m from goal; feet not on 'stairs' at the end (L: floor -0.0 cm, R: floor -0.0 cm)"
+   },
+   "M14_gait_gravity": {
+    "verdict": "N/A",
+    "value": null,
+    "message": "no locomotion; body height 1.75 m"
+   }
+  },
+  "S4_stairs_down__mixamo__s0__HOLD": {
+   "M1_skate": {
+    "verdict": "PASS",
+    "value": 0.0,
+    "message": "max planted-phase drift 0.0 cm (held sole points), pivot mean 0.00 mm/frame@30fps"
+   },
+   "M2_penetration": {
+    "verdict": "PASS",
+    "value": 0.0,
+    "message": "max depth 0.0 cm at frame 1, up to 0.0% of body vertices inside"
+   },
+   "M3_float": {
+    "verdict": "PASS",
+    "value": 0.0,
+    "message": "no non-ballistic whole-body float"
+   },
+   "M4_ballistic": {
+    "verdict": "N/A",
+    "value": null,
+    "message": "no flight phase"
+   },
+   "M5_zmp": {
+    "verdict": "PASS",
+    "value": 0.0678,
+    "message": "ZMP 6.8 cm inside the support polygon over frames 5-6"
+   },
+   "M7u_unilateral": {
+    "verdict": "PASS",
+    "value": 1.0,
+    "message": "normal reaction always pushes"
+   },
+   "M8_grf": {
+    "verdict": "PASS",
+    "value": 1.0,
+    "message": "peak normal reaction 1.00 BW (walk/stand phase, limit 1.6; 6 Hz kinematics)"
+   },
+   "M11_pops": {
+    "verdict": "PASS",
+    "value": 0.0,
+    "message": "no pops: max unexplained rotation 0.0 deg (), max joint speed 0.0 rad/s (), max unexplained velocity step 0.00 m/s"
+   },
+   "M13_task": {
+    "verdict": "FAIL",
+    "value": 2.92,
+    "message": "final pelvis 2.92 m from goal; feet not on 'floor' at the end (L: stairs -0.0 cm, R: stairs -0.0 cm)"
+   },
+   "M14_gait_gravity": {
+    "verdict": "N/A",
+    "value": null,
+    "message": "no locomotion; body height 1.75 m"
+   }
+  },
+  "S5_step_over__mixamo__s0__HOLD": {
+   "M1_skate": {
+    "verdict": "PASS",
+    "value": 0.0,
+    "message": "max planted-phase drift 0.0 cm (held sole points), pivot mean 0.00 mm/frame@30fps"
+   },
+   "M2_penetration": {
+    "verdict": "PASS",
+    "value": 0.0,
+    "message": "max depth 0.0 cm at frame 1, up to 0.0% of body vertices inside"
+   },
+   "M3_float": {
+    "verdict": "PASS",
+    "value": 0.0,
+    "message": "no non-ballistic whole-body float"
+   },
+   "M4_ballistic": {
+    "verdict": "N/A",
+    "value": null,
+    "message": "no flight phase"
+   },
+   "M5_zmp": {
+    "verdict": "PASS",
+    "value": 0.0678,
+    "message": "ZMP 6.8 cm inside the support polygon over frames 7-8"
+   },
+   "M7u_unilateral": {
+    "verdict": "PASS",
+    "value": 1.0,
+    "message": "normal reaction always pushes"
+   },
+   "M8_grf": {
+    "verdict": "PASS",
+    "value": 1.0,
+    "message": "peak normal reaction 1.00 BW (walk/stand phase, limit 1.6; 6 Hz kinematics)"
+   },
+   "M11_pops": {
+    "verdict": "PASS",
+    "value": 0.0,
+    "message": "no pops: max unexplained rotation 0.0 deg (), max joint speed 0.0 rad/s (), max unexplained velocity step 0.00 m/s"
+   },
+   "M13_task": {
+    "verdict": "FAIL",
+    "value": 6.0,
+    "message": "final pelvis 6.00 m from goal; standing on 'floor'"
+   },
+   "M14_gait_gravity": {
+    "verdict": "N/A",
+    "value": null,
+    "message": "no locomotion; body height 1.75 m"
+   }
+  },
+  "S6_sit_stand__mixamo__s0__HOLD": {
+   "M1_skate": {
+    "verdict": "PASS",
+    "value": 0.0,
+    "message": "max planted-phase drift 0.0 cm (held sole points), pivot mean 0.00 mm/frame@30fps"
+   },
+   "M2_penetration": {
+    "verdict": "PASS",
+    "value": 0.0,
+    "message": "max depth 0.0 cm at frame 1, up to 0.0% of body vertices inside"
+   },
+   "M3_float": {
+    "verdict": "PASS",
+    "value": 0.0,
+    "message": "no non-ballistic whole-body float"
+   },
+   "M4_ballistic": {
+    "verdict": "N/A",
+    "value": null,
+    "message": "no flight phase"
+   },
+   "M5_zmp": {
+    "verdict": "PASS",
+    "value": 0.0678,
+    "message": "ZMP 6.8 cm inside the support polygon over frames 7-8"
+   },
+   "M7u_unilateral": {
+    "verdict": "PASS",
+    "value": 1.0,
+    "message": "normal reaction always pushes"
+   },
+   "M8_grf": {
+    "verdict": "PASS",
+    "value": 1.0,
+    "message": "peak normal reaction 1.00 BW (walk/stand phase, limit 1.6; 6 Hz kinematics)"
+   },
+   "M11_pops": {
+    "verdict": "PASS",
+    "value": 0.0,
+    "message": "no pops: max unexplained rotation 0.0 deg (), max joint speed 0.0 rad/s (), max unexplained velocity step 0.00 m/s"
+   },
+   "M13_task": {
+    "verdict": "FAIL",
+    "value": "inf",
+    "message": "pelvis never over the seat; stands up at the end"
+   },
+   "M14_gait_gravity": {
+    "verdict": "N/A",
+    "value": null,
+    "message": "no locomotion; body height 1.75 m"
+   }
+  },
+  "S7_reach_cup__mixamo__s0__HOLD": {
+   "M1_skate": {
+    "verdict": "PASS",
+    "value": 0.0,
+    "message": "max planted-phase drift 0.0 cm (held sole points), pivot mean 0.00 mm/frame@30fps"
+   },
+   "M2_penetration": {
+    "verdict": "PASS",
+    "value": 0.0,
+    "message": "max depth 0.0 cm at frame 1, up to 0.0% of body vertices inside"
+   },
+   "M3_float": {
+    "verdict": "PASS",
+    "value": 0.0,
+    "message": "no non-ballistic whole-body float"
+   },
+   "M4_ballistic": {
+    "verdict": "N/A",
+    "value": null,
+    "message": "no flight phase"
+   },
+   "M5_zmp": {
+    "verdict": "PASS",
+    "value": 0.0678,
+    "message": "ZMP 6.8 cm inside the support polygon over frames 7-8"
+   },
+   "M7u_unilateral": {
+    "verdict": "PASS",
+    "value": 1.0,
+    "message": "normal reaction always pushes"
+   },
+   "M8_grf": {
+    "verdict": "PASS",
+    "value": 1.0,
+    "message": "peak normal reaction 1.00 BW (walk/stand phase, limit 1.6; 6 Hz kinematics)"
+   },
+   "M11_pops": {
+    "verdict": "PASS",
+    "value": 0.0,
+    "message": "no pops: max unexplained rotation 0.0 deg (), max joint speed 0.0 rad/s (), max unexplained velocity step 0.00 m/s"
+   },
+   "M13_task": {
+    "verdict": "FAIL",
+    "value": 2.141,
+    "message": "closest right hand gap to 'cup' 214.1 cm at frame 1"
+   },
+   "M14_gait_gravity": {
+    "verdict": "N/A",
+    "value": null,
+    "message": "no locomotion; body height 1.75 m"
+   }
+  },
+  "S8_jump_down__mixamo__s0__HOLD": {
+   "M1_skate": {
+    "verdict": "PASS",
+    "value": 0.0,
+    "message": "max planted-phase drift 0.0 cm (held sole points), pivot mean 0.00 mm/frame@30fps"
+   },
+   "M2_penetration": {
+    "verdict": "PASS",
+    "value": 0.0,
+    "message": "max depth 0.0 cm at frame 1, up to 0.0% of body vertices inside"
+   },
+   "M3_float": {
+    "verdict": "PASS",
+    "value": 0.0,
+    "message": "no non-ballistic whole-body float"
+   },
+   "M4_ballistic": {
+    "verdict": "N/A",
+    "value": null,
+    "message": "no flight phase"
+   },
+   "M5_zmp": {
+    "verdict": "PASS",
+    "value": 0.0678,
+    "message": "ZMP 6.8 cm inside the support polygon over frames 7-8"
+   },
+   "M7u_unilateral": {
+    "verdict": "PASS",
+    "value": 1.0,
+    "message": "normal reaction always pushes"
+   },
+   "M8_grf": {
+    "verdict": "PASS",
+    "value": 1.0,
+    "message": "peak normal reaction 1.00 BW (walk/stand phase, limit 1.6; 6 Hz kinematics)"
+   },
+   "M11_pops": {
+    "verdict": "PASS",
+    "value": 0.0,
+    "message": "no pops: max unexplained rotation 0.0 deg (), max joint speed 0.0 rad/s (), max unexplained velocity step 0.00 m/s"
+   },
+   "M13_task": {
+    "verdict": "FAIL",
+    "value": 0.9,
+    "message": "final pelvis 0.90 m from goal; feet not on 'floor' at the end (L: jump_box -0.0 cm, R: jump_box -0.0 cm)"
+   },
+   "M14_gait_gravity": {
+    "verdict": "N/A",
+    "value": null,
+    "message": "no locomotion; body height 1.75 m"
+   }
+  },
+  "S9_push_crate__mixamo__s0__HOLD": {
+   "M1_skate": {
+    "verdict": "PASS",
+    "value": 0.0,
+    "message": "max planted-phase drift 0.0 cm (held sole points), pivot mean 0.00 mm/frame@30fps"
+   },
+   "M2_penetration": {
+    "verdict": "PASS",
+    "value": 0.0,
+    "message": "max depth 0.0 cm at frame 1, up to 0.0% of body vertices inside"
+   },
+   "M3_float": {
+    "verdict": "PASS",
+    "value": 0.0,
+    "message": "no non-ballistic whole-body float"
+   },
+   "M4_ballistic": {
+    "verdict": "N/A",
+    "value": null,
+    "message": "no flight phase"
+   },
+   "M5_zmp": {
+    "verdict": "PASS",
+    "value": 0.0678,
+    "message": "ZMP 6.8 cm inside the support polygon over frames 7-8"
+   },
+   "M7u_unilateral": {
+    "verdict": "PASS",
+    "value": 1.0,
+    "message": "normal reaction always pushes"
+   },
+   "M8_grf": {
+    "verdict": "PASS",
+    "value": 1.0,
+    "message": "peak normal reaction 1.00 BW (walk/stand phase, limit 1.6; 6 Hz kinematics)"
+   },
+   "M11_pops": {
+    "verdict": "PASS",
+    "value": 0.0,
+    "message": "no pops: max unexplained rotation 0.0 deg (), max joint speed 0.0 rad/s (), max unexplained velocity step 0.00 m/s"
+   },
+   "M13_task": {
+    "verdict": "FAIL",
+    "value": 1.0,
+    "message": "crate moved 0.00 m, error 1.00 m"
+   },
+   "M14_gait_gravity": {
+    "verdict": "N/A",
+    "value": null,
+    "message": "no locomotion; body height 1.75 m"
+   }
+  }
+ },
+ "pass_share": {
+  "planned": {
+   "all": {
+    "M1_skate": [
+     1,
+     23
+    ],
+    "M2_penetration": [
+     0,
+     23
+    ],
+    "M3_float": [
+     22,
+     23
+    ],
+    "M4_ballistic": [
+     0,
+     6
+    ],
+    "M5_zmp": [
+     9,
+     22
+    ],
+    "M7u_unilateral": [
+     23,
+     23
+    ],
+    "M8_grf": [
+     23,
+     23
+    ],
+    "M11_pops": [
+     14,
+     23
+    ],
+    "M13_task": [
+     0,
+     0
+    ],
+    "M14_gait_gravity": [
+     20,
+     20
+    ]
+   },
+   "test": {
+    "M1_skate": [
+     0,
+     12
+    ],
+    "M2_penetration": [
+     0,
+     12
+    ],
+    "M3_float": [
+     11,
+     12
+    ],
+    "M4_ballistic": [
+     0,
+     3
+    ],
+    "M5_zmp": [
+     3,
+     12
+    ],
+    "M7u_unilateral": [
+     12,
+     12
+    ],
+    "M8_grf": [
+     12,
+     12
+    ],
+    "M11_pops": [
+     7,
+     12
+    ],
+    "M13_task": [
+     0,
+     0
+    ],
+    "M14_gait_gravity": [
+     12,
+     12
+    ]
+   },
+   "calibration": {
+    "M1_skate": [
+     1,
+     11
+    ],
+    "M2_penetration": [
+     0,
+     11
+    ],
+    "M3_float": [
+     11,
+     11
+    ],
+    "M4_ballistic": [
+     0,
+     3
+    ],
+    "M5_zmp": [
+     6,
+     10
+    ],
+    "M7u_unilateral": [
+     11,
+     11
+    ],
+    "M8_grf": [
+     11,
+     11
+    ],
+    "M11_pops": [
+     7,
+     11
+    ],
+    "M13_task": [
+     0,
+     0
+    ],
+    "M14_gait_gravity": [
+     8,
+     8
+    ]
+   }
+  },
+  "captured": {
+   "all": {
+    "M1_skate": [
+     21,
+     23
+    ],
+    "M2_penetration": [
+     22,
+     23
+    ],
+    "M3_float": [
+     23,
+     23
+    ],
+    "M4_ballistic": [
+     4,
+     6
+    ],
+    "M5_zmp": [
+     21,
+     23
+    ],
+    "M7u_unilateral": [
+     23,
+     23
+    ],
+    "M8_grf": [
+     23,
+     23
+    ],
+    "M11_pops": [
+     23,
+     23
+    ],
+    "M13_task": [
+     0,
+     0
+    ],
+    "M14_gait_gravity": [
+     20,
+     20
+    ]
+   },
+   "test": {
+    "M1_skate": [
+     10,
+     12
+    ],
+    "M2_penetration": [
+     11,
+     12
+    ],
+    "M3_float": [
+     12,
+     12
+    ],
+    "M4_ballistic": [
+     1,
+     3
+    ],
+    "M5_zmp": [
+     10,
+     12
+    ],
+    "M7u_unilateral": [
+     12,
+     12
+    ],
+    "M8_grf": [
+     12,
+     12
+    ],
+    "M11_pops": [
+     12,
+     12
+    ],
+    "M13_task": [
+     0,
+     0
+    ],
+    "M14_gait_gravity": [
+     12,
+     12
+    ]
+   },
+   "calibration": {
+    "M1_skate": [
+     11,
+     11
+    ],
+    "M2_penetration": [
+     11,
+     11
+    ],
+    "M3_float": [
+     11,
+     11
+    ],
+    "M4_ballistic": [
+     3,
+     3
+    ],
+    "M5_zmp": [
+     11,
+     11
+    ],
+    "M7u_unilateral": [
+     11,
+     11
+    ],
+    "M8_grf": [
+     11,
+     11
+    ],
+    "M11_pops": [
+     11,
+     11
+    ],
+    "M13_task": [
+     0,
+     0
+    ],
+    "M14_gait_gravity": [
+     8,
+     8
+    ]
+   }
+  }
+ },
+ "hold_pass": {
+  "M1_skate": [
+   13,
+   13
+  ],
+  "M2_penetration": [
+   13,
+   13
+  ],
+  "M3_float": [
+   13,
+   13
+  ],
+  "M4_ballistic": [
+   0,
+   0
+  ],
+  "M5_zmp": [
+   13,
+   13
+  ],
+  "M7u_unilateral": [
+   13,
+   13
+  ],
+  "M8_grf": [
+   13,
+   13
+  ],
+  "M11_pops": [
+   13,
+   13
+  ],
+  "M14_gait_gravity": [
+   0,
+   0
+  ],
+  "M13_task": [
+   0,
+   0
+  ]
+ },
+ "v1_pass_share": {
+  "M1_skate": [
+   1,
+   23
+  ],
+  "M2_penetration": [
+   0,
+   23
+  ],
+  "M3_float": [
+   8,
+   23
+  ],
+  "M4_ballistic": [
+   0,
+   10
+  ],
+  "M5_zmp": [
+   0,
+   21
+  ],
+  "M7u_unilateral": [
+   21,
+   21
+  ],
+  "M8_grf": [
+   20,
+   23
+  ],
+  "M11_pops": [
+   7,
+   23
+  ],
+  "M13_task": [
+   12,
+   23
+  ],
+  "M14_gait_gravity": [
+   20,
+   20
+  ]
+ }
+}

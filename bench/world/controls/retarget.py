@@ -139,7 +139,7 @@ def build(scratch, rigdir, cid, fps, out):
                       "declared_height_m": truth["height_m"], "declared_mass_kg": truth["mass_kg"]},
         "objects": {"floor": {"role": "ground", "static": True, "friction": 0.8, "info": {"type": "level", "top_z_m": 0.0}}},
         "goal": {"type": "walk_to", "position": [float(end[0]), float(end[1]), 0.0], "tolerance_m": 0.25, "support": "floor",
-                 "note": "post-hoc goal = the clip's own end point (M13 only checks the end stance)"},
+                 "post_hoc": True, "note": "post-hoc goal = the clip's own end point (M13 only checks the end stance)"},
     }
     json.dump(task, open(os.path.join(out, "task.json"), "w"), indent=1)
     json.dump(truth, open(os.path.join(out, "truth.json"), "w"), indent=1)

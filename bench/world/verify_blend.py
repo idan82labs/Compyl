@@ -18,24 +18,39 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
 import numpy as np  # noqa: E402
 
-from verifier import extract, metrics  # noqa: E402
+from verifier import metrics  # noqa: E402
 
-VERSION = "wb-verifier 1.0"
+VERSION = "wb-verifier 2.0"
 
 
-def run(blend, truth_path, task_path, out, label=None):
+def load_or_extract(blend, truth, task, x_cache=None):
+    """Blender evaluation (extract.py). With x_cache, the extracted arrays are pickled after the first run and
+    re-used afterwards (same numbers; lets a new judge version re-score stored runs without re-evaluating)."""
+    import pickle
+    if x_cache and os.path.exists(x_cache):
+        return pickle.load(open(x_cache, "rb"))
+    from verifier import extract
+    X = extract.extract(blend, truth, task)
+    if x_cache:
+        os.makedirs(os.path.dirname(os.path.abspath(x_cache)), exist_ok=True)
+        pickle.dump(X, open(x_cache, "wb"), protocol=pickle.HIGHEST_PROTOCOL)
+    return X
+
+
+def run(blend, truth_path, task_path, out, label=None, x_cache=None, profile="planned"):
     t0 = time.time()
     truth = json.load(open(truth_path))
     task = json.load(open(task_path))
-    X = extract.extract(blend, truth, task)
+    X = load_or_extract(blend, truth, task, x_cache)
     t1 = time.time()
-    ms, overlay, series, info = metrics.evaluate(X, truth, task)
+    ms, overlay, series, info = metrics.evaluate(X, truth, task, profile)
     from scenarios.specs import KEY_METRICS
     key = KEY_METRICS.get(task.get("scenario"))
     v_all, s_all = metrics.verdict(ms)
     v_key, s_key = metrics.verdict(ms, key) if key else (v_all, s_all)
     res = {
-        "schema": "forma-world-bench/metrics@1", "verifier": VERSION, "label": label, "blend": os.path.abspath(blend),
+        "schema": "forma-world-bench/metrics@2", "verifier": VERSION, "judge_version": metrics.JUDGE_VERSION,
+        "profile": profile, "label": label, "blend": os.path.abspath(blend),
         "instance": task.get("instance"), "scenario": task.get("scenario"),
         "verdict": v_all, "score_r3": s_all, "key_metrics": key, "key_verdict": v_key, "key_score_r3": s_key,
         "verdict_rule": "FAIL if any applicable metric FAILs; WARN if any WARNs; else PASS. key_verdict: same rule over "
@@ -53,7 +68,8 @@ def run(blend, truth_path, task_path, out, label=None):
 def summary(res):
     fails = [m for m in res["metrics"] if m["verdict"] == "FAIL"]
     warns = [m for m in res["metrics"] if m["verdict"] == "WARN"]
-    lines = [f"VERIFY {res['instance']} [{res['label']}] -> {res['verdict']} (key {res['key_verdict']}, score {res['score_r3']})"]
+    lines = [f"VERIFY {res['instance']} [{res['label']}] -> {res['verdict']} (key {res['key_verdict']}, score {res['score_r3']}; "
+             f"judge {res['judge_version']}, {res['profile']})"]
     for m in fails + warns + [m for m in res["metrics"] if m["verdict"] in ("PASS", "N/A")]:
         fr = m["worst_frames"]
         lines.append(f"  {m['verdict']:4s} {m['id']:<18s} {('f%d-f%d' % tuple(fr)) if fr else '':>10s}  {m['message']}")
@@ -67,8 +83,11 @@ def main():
     ap.add_argument("--task", required=True)
     ap.add_argument("--out", required=True)
     ap.add_argument("--label", default=None)
+    ap.add_argument("--source", choices=["planned", "captured"], default="planned",
+                    help="judge profile: planned (default, noise-free motion; the benchmark) or captured (recorded motion)")
+    ap.add_argument("--x-cache", default=None, help="pickle of the extracted data (written if absent, read if present)")
     a = ap.parse_args()
-    res = run(a.blend, a.truth, a.task, a.out, a.label)
+    res = run(a.blend, a.truth, a.task, a.out, a.label, a.x_cache, a.source)
     print(summary(res))
 
 

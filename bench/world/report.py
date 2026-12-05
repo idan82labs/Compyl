@@ -78,7 +78,7 @@ def write_report(rows, a):
            "runs": rows}
 
     L = ["# Baseline motion results (B0 / B1) — World-Bench T4", "",
-         f"Generated {out['generated_utc']} by `run_baselines.py`. Verifier `verify_blend.py` (wb-verifier 1.0). "
+         f"Generated {out['generated_utc']} by `run_baselines.py`. Verifier `verify_blend.py` (judge version in each metrics.json). "
          "Every number below is measured from Blender-evaluated data of the saved `.blend`; nothing is predicted.", "",
          "**Verdict rule (stated before results):** each metric is PASS/WARN/FAIL against the thresholds in `README.md`. "
          "A run's *verdict* is FAIL if any applicable metric FAILs, else WARN if any WARNs, else PASS. The *key verdict* "

@@ -1,12 +1,16 @@
 """Regenerate the real-motion control study from scratch.
 
-  python run_controls.py [--stages fetch,prep,build,verify,analyze,evidence,lint,retarget,report] [--jobs 2]
+  python run_controls.py [--stages fetch,prep,build,verify,analyze,evidence,lint,retarget,report,judge_v2] [--jobs 2]
 
 Environment: $WB_PYTHON = a Python with bpy 5.x, numpy, scipy, matplotlib (the bench venv; default: the running
 interpreter); $WB_CONTROL_SCRATCH = scratch root (default <tmp>/wb-control). Raw downloads go to <scratch>/raw (own
 directory, untrusted, read only by `python -I` stages). The lint stage builds lint_runner/ with cargo (release,
 CARGO_TARGET_DIR=<scratch>/target). Committed outputs: bench/world/controls/results/*.json|md, RESULTS.md tables
 (between the TABLES markers) and bench/world/controls/evidence/*.
+
+Judge versions: the committed v1 study (results/*_v1.*) was produced with judge v1; `verify` and `report` now run the
+current judge (v2) and `analyze` stays pinned to judge v1 (verifier/metrics_v1.py). `judge_v2` writes the v2
+validation (results/{noise,controls,negative}_v2.json, results/tables_v2.md, evidence/negative_v2.png).
 """
 import argparse
 import json
@@ -90,7 +94,8 @@ def main():
                 m = json.load(open(os.path.join(run_dir(*j), "verify", "metrics.json")))
                 print("verified", *j, m["verdict"], " ".join(f"{x['id'].split('_')[0]}:{x['verdict'][0]}" for x in m["metrics"]), flush=True)
     for stage, script, extra in (("analyze", "analyze.py", []), ("evidence", "evidence.py", []), ("lint", "lint.py", []),
-                                 ("retarget", "retarget.py", []), ("report", "report.py", [])):
+                                 ("retarget", "retarget.py", []), ("report", "report.py", []),
+                                 ("judge_v2", "judge_v2.py", ["--stages", "noise,positive,negative"])):
         if stage in st:
             print(sh([PY, "-I", os.path.join(HERE, script), "--scratch", SCR] + extra))
 

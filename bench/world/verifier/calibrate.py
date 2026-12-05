@@ -62,7 +62,7 @@ def run_case(sc, task, truth, tmp, name):
     p = os.path.join(tmp, f"calib_{name}.blend")
     bpy.ops.wm.save_as_mainfile(filepath=p, compress=False)
     X = extract.extract(p, truth, task)
-    ms, ov, series, info = metrics.evaluate(X, truth, task)
+    ms, ov, series, info = metrics.evaluate(X, truth, task, "planned")
     return {m["id"]: m for m in ms}, series
 
 
@@ -112,10 +112,22 @@ def main():
     z = np.concatenate([np.full(5, 2.0), up[1:], up[::-1][1:], np.full(5, 2.0)])
     key_rig(sc, rig, np.stack([np.zeros_like(z), np.zeros_like(z), z], 1))
     acc = (z[2:] - 2 * z[1:-1] + z[:-2]) / dt ** 2
-    exp = float(np.max(np.abs(acc[:] + 9.81)) / 9.81)
+    exp_cd = float(np.max(np.abs(acc[:] + 9.81)) / 9.81)
+    # judge v2 estimator, recomputed here from its definition: interior flight frames 1..T-2, curvature of the
+    # least-squares quadratic over interior frames within +-0.1 s
+    idx = np.arange(1, len(z) - 1)
+    hw = max(2, int(round(0.1 * FPS)))
+    res = []
+    for t0 in idx:
+        w = idx[np.abs(idx - t0) <= hw]
+        tt = (w - t0) * dt
+        c2 = np.polyfit(tt, z[w], 2)[0] * 2.0
+        res.append(abs(c2 + 9.81) / 9.81)
+    exp = float(max(res))
     M, S = run_case(sc, task, truth, tmp, "eased_jump")
     add("C2 eased 'jump' (smoothstep, 0.5 m)", "M4 residual", round(exp, 4), M["M4_ballistic"]["value"], "BW", 0.01,
-        "discrete analytic max |z''+g|/g of the keyed curve; whole clip airborne")
+        f"v2 estimator (local quadratic, +-0.1 s) on the exact keyed curve; per-frame central differences give "
+        f"{exp_cd:.2f} (v1); whole clip airborne")
     # C3 planted foot translated 5 cm at 0.05 m/s (whole body slides; both feet planted)
     sc, rig, task = base_scene(a.rigs_dir)
     x = np.concatenate([np.zeros(15), np.linspace(0, 0.05, 31)[1:], np.full(30, 0.05)])
@@ -130,7 +142,8 @@ def main():
     key_rig(sc, rig, np.stack([x, np.zeros_like(x), np.zeros_like(x)], 1))
     M, S = run_case(sc, task, truth, tmp, "skate_fast")
     add("C3b slide 7.8 cm at 0.13 m/s", "M1 drift", 0.078, M["M1_skate"]["value"], "m", 0.001,
-        "R3 strict label mean = %s mm/frame (blind to sliding)" % M["M1_skate"]["details"]["r3_strict_label_mean_mm_per_frame_30fps"])
+        "pivot faster than 0.1 m/s during the slide (sliding fraction %s); the planted interval runs from the first to "
+        "the last slow frame" % M["M1_skate"]["details"]["sliding_fraction_of_contact_frames"])
     # C4 body sunk 3 cm
     sc, rig, task = base_scene(a.rigs_dir)
     key_rig(sc, rig, np.tile([0, 0, -0.03], (20, 1)))
@@ -174,9 +187,12 @@ def main():
     A, f = 0.004, 3.0
     z = -A * (1 - np.cos(2 * np.pi * f * t)) / 2
     key_rig(sc, rig, np.stack([np.zeros_like(t), np.zeros_like(t), z], 1))
-    acc = (z[2:] - 2 * z[1:-1] + z[:-2]) / dt ** 2
+    # analytic: a(t) = A/2 (2 pi f)^2 cos(2 pi f t) passed through the judge's zero-lag low-pass, whose amplitude gain
+    # at f is 1 / (1 + (f / fd)^4) with fd = 6 / 0.802 Hz (2nd-order Butterworth, forward + backward)
+    gain = 1.0 / (1.0 + (f / (metrics.FC_HZ / 0.802)) ** 4)
     M, S = run_case(sc, task, truth, tmp, "osc")
-    add("C7 vertical oscillation (3 Hz, 4 mm)", "M8 peak GRF", round(float(1 + acc.max() / 9.81), 5), M["M8_grf"]["value"], "BW", 0.002)
+    add("C7 vertical oscillation (3 Hz, 4 mm)", "M8 peak GRF", round(float(1 + gain * A / 2 * (2 * np.pi * f) ** 2 / 9.81), 5),
+        M["M8_grf"]["value"], "BW", 0.002, f"6 Hz filter gain at 3 Hz = {gain:.4f}")
     # C8 single-frame pop vs smooth raise
     import mathutils
     sc, rig, task = base_scene(a.rigs_dir)
@@ -186,15 +202,17 @@ def main():
     q[20] = pop[:]
     key_rig(sc, rig, np.zeros((T, 3)), {"mixamorig:LeftForeArm": q})
     M, S = run_case(sc, task, truth, tmp, "pop")
-    ev = M["M11_pops"]["details"]["first_events"]
-    add("C8 one-frame 90 deg forearm pop", "M11 spike frame", 21, ev[0][1] if ev else None, "frame", 0,
-        f"verdict {M['M11_pops']['verdict']}, {M['M11_pops']['details']['spikes']} spike samples")
+    d11 = M["M11_pops"]["details"]
+    ev = d11["first_events"]
+    add("C8 one-frame 90 deg forearm pop", "M11 worst frame", 21, d11["worst_rotation_frame"], "frame", 0,
+        f"verdict {M['M11_pops']['verdict']}, {M['M11_pops']['value']} deg unexplained; {d11['spikes']} flagged samples "
+        f"(frames {ev[0][1]}-{ev[-1][1]}: the 6 Hz trend spreads a 90 deg spike onto its neighbours)" if ev else "")
     sc, rig, task = base_scene(a.rigs_dir)
     q = np.array([mathutils.Quaternion((0, 0, 1), math.radians(90) * (3 * s_ ** 2 - 2 * s_ ** 3))[:] for s_ in np.linspace(0, 1, T)])
     key_rig(sc, rig, np.zeros((T, 3)), {"mixamorig:LeftForeArm": q})
     M, S = run_case(sc, task, truth, tmp, "smooth")
     add("C8b smooth 90 deg raise over 1.3 s", "M11 spikes", 0, M["M11_pops"]["details"]["spikes"], "count", 0,
-        f"max {M['M11_pops']['value']} rad/s")
+        f"max unexplained rotation {M['M11_pops']['value']} deg in one frame")
     # C9 props: teleport, unsupported, resting
     for case, cup, jump in (("C9 cup resting on floor", (1.0, 0.0, 0.0), None),
                             ("C9b cup teleports 10 cm", (1.0, 0.0, 0.0), 0.10),
@@ -236,6 +254,7 @@ def main():
               default=lambda o: o.item() if hasattr(o, "item") else str(o))
     with open(os.path.join(a.out, "calibration.md"), "w") as f:
         f.write("# Verifier calibration (synthetic motions with known answers)\n\n"
+                f"Judge v{metrics.JUDGE_VERSION} (planned profile). "
                 "Generated by `verifier/calibrate.py` on the mixamo adult fixture; every number goes through the full "
                 "Blender evaluation -> extract -> metrics path.\n\n| case | metric | expected | measured | abs error | tolerance | ok | note |\n"
                 "|---|---|---|---|---|---|---|---|\n")

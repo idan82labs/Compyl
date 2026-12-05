@@ -340,7 +340,8 @@ def main():
         "character": {"armature_object": RIG, "mesh_object": BODY, "declared_height_m": H, "declared_mass_kg": mass},
         "objects": {"floor": {"role": "ground", "static": True, "friction": 0.8, "info": floor_desc}},
         "goal": {"type": "walk_to", "position": [float(pel[-1, 0]), float(pel[-1, 1]), fz_end], "tolerance_m": 0.25,
-                 "support": "floor", "note": "post-hoc goal = the clip's own end point (M13 only checks the end stance)"},
+                 "support": "floor", "post_hoc": True,
+                 "note": "post-hoc goal = the clip's own end point (M13 only checks the end stance)"},
     }
     json.dump(task, open(os.path.join(a.out, "task.json"), "w"), indent=1)
     print("BUILT", task["instance"], "frames", T, "verts", len(me.vertices))

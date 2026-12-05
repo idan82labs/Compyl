@@ -13,7 +13,7 @@ scratch root defined in `common/paths.py`; only `results/*.json|md` and a curate
 | command | what it does |
 |---|---|
 | `python run_baselines.py [--stages rigs,scenes,baselines,verify,render,compose,calib,report,curate] [--jobs 4] [--seeds 0] [--extra-seeds 1,2]` | full pipeline: fixtures → scenes → B0/B1 (+ controls) → verify → evidence → `results/baseline_motion.{json,md}` and `results/calibration.{json,md}` |
-| `python verify_blend.py --blend X.blend --truth rig.truth.json --task task.json --out DIR [--label L]` | verify any animated `.blend` (engine output included). Writes `DIR/metrics.json` and `DIR/overlay.npz`, prints a summary |
+| `python verify_blend.py --blend X.blend --truth rig.truth.json --task task.json --out DIR [--label L] [--source planned\|captured] [--x-cache FILE]` | verify any animated `.blend` (engine output included). Writes `DIR/metrics.json` and `DIR/overlay.npz`, prints a summary. Default profile `planned` |
 | `python compose.py --runs DIR_A DIR_B [DIR_C] --captions B0 B1 engine --out DIR` | side-by-side of evidence dirs: stacked sheets/strobes, hstacked mp4 |
 | `python render/evidence.py --blend X --task T --out DIR [--overlay DIR/overlay.npz] [--hero F1,F2]` | contact sheet (3×2, frame + time burnt in), side strobe, mp4, Cycles hero frames |
 | `python rigs/build_rig.py --style mixamo\|rigify\|unreal\|generic [--variant child] --out DIR` | rig fixture `.blend` + truth JSON |
@@ -83,39 +83,62 @@ the evaluated pose with the intended one (≤ 0.01 mm / 0.06° in all B0/B1 runs
 
 ## Verifier (`verifier/`, `verify_blend.py`)
 
+**Judge version.** Current judge: **v2.0** (`verifier/metrics.py`, `JUDGE_VERSION`); every `metrics.json` carries
+`judge_version` and `profile` (schema `forma-world-bench/metrics@2`). Judge v1 is frozen in `verifier/metrics_v1.py`
+(kept for the v1 control study); v1 results are kept as `results/*_v1.*`, `controls/results/*_v1.*` and per run as
+`<run>/verify_v1/`. Every v1 → v2 change, with its evidence, is listed in `CHANGELOG.md`.
+
+**Profiles** (`--source planned|captured`). `planned` (default; what the benchmark uses) judges planned, noise-free
+motion with the R3 §4 thresholds, moved only where real humans physically exceed them (`CHANGELOG.md`). `captured`
+adds stated noise allowances for recorded motion (marker-derived rigid soles, fitted floors, a generic mass model);
+each allowance is measured on the calibration half of the real-motion control clips and judged on the other half
+(`controls/judge_v2.py`, `controls/RESULTS.md` § judge v2).
+
 **Extraction.** For each frame: `frame_set`, evaluated body vertices (world), pose-bone world matrices for the truth
 roles, segment CoMs from truth `com_local` on the owner bone, scene meshes (excluding the body, the rig, anything
 skinned to it, hidden objects and `wb_marker` decals). Each scene object is split into connected components treated as
 convex polytopes (scipy hull planes); non-convex components are hull-approximated and listed in `info.hull_approx_objects`.
+`--x-cache FILE` stores the extraction so a judge change re-scores without Blender.
 
-**Conventions.** u = −g/|g| from `task.json` (declared gravity; mismatch with the scene's gravity is reported).
-BW = M·|g|. Contact: body point within 5 mm of a surface (signed gap ≤ 5 mm, inside counts). Flight: no body vertex in
-contact. Impact frames = ±1 frame around flight boundaries (excluded from M5, M7u, M11). Derivatives: central
-differences of the exact keyed data, no smoothing [verifier choice; R3 suggests Savitzky–Golay for noisy imports].
+**Conventions (v2).** u = −g/|g| from `task.json` (declared gravity; mismatch with the scene's gravity is reported).
+BW = M·|g|.
+* *Differentiation.* Positions are low-passed before any derivative: 2nd-order Butterworth run forward and backward
+  (zero lag), design cutoff 6/0.802 Hz so the two-pass −3 dB point is **6 Hz** (Winter, *Biomechanics and Motor Control
+  of Human Movement*, 4th ed. 2009, §3.4). Used for segment/CoM accelerations (M5, M7u, M8), sole speeds (M1, contact)
+  and the joint/effector trend of M11. Time resolution of the derived quantities: 1/(2·6 Hz) = 83 ms (2 frames at 24 fps,
+  2.5 at 30 fps); the acceleration response to a velocity kink extends ±0.08–0.10 s. M4 uses no filter (see M4).
+* *Foot contact* (per foot, hysteresis): ON when the lowest sole point is at or below the floor, or within
+  5 mm and the slowest near-ground sole point moves ≤ 0.5 m/s (raw speed, so heel strike is not delayed); OFF when the
+  lowest sole point is > H_OFF (15 mm planned / 25 mm captured) or > 5 mm while moving > 0.5 m/s. A foot that starts the
+  clip inside the band and slow starts in contact. Body contact = a foot in contact or any non-sole vertex within 5 mm.
+  Flight = no body contact.
+* *Excluded frames.* Impact = within T_EDGE = 0.1 s of a flight edge; foot transition = within 0.1 s of a foot-contact
+  onset (heel strike) or end (toe-off), per foot; clip ends = first/last 0.1 s (zero-lag filter end effects).
 
 **Verdict rule** (fixed before any run): run verdict = FAIL if any applicable metric FAILs, else WARN if any WARNs, else
 PASS. `key_verdict` = the same rule over the scenario's R3 §6 key metrics plus M13. `score_r3` = Π(1 / 0.9 / 0.5).
 
-| ID | metric | formula | thresholds | source |
+| ID | metric (v2) | thresholds `planned` | `captured` | source |
 |---|---|---|---|---|
-| M1 | foot skate | sole points; ground-contact phase = run of h ≤ 5 mm lasting ≥ 100 ms; per phase drift D = ‖Π⊥(p_end − p_start)‖; mean per-frame tangential step (mm/frame @30 fps) | PASS D ≤ 1 cm and mean ≤ 0.5; WARN D ≤ 2 cm; FAIL > 2 cm | R3 §4. **Deviation:** R3 labels contact as h ≤ 5 mm AND v ≤ 0.1 m/s, which by construction cannot see a foot sliding faster than 0.1 m/s (calibration C3b reads 0). Phases use height only; speed only colours planted (green) / sliding (red). The R3-strict mean is also reported |
-| M2 | penetration | depth = escape distance of body vertices inside scene components; max, mean, % vertices > 1 mm inside | PASS ≤ 5 mm; WARN ≤ 2 cm; FAIL > 2 cm or > 1% inside | R3 §4. Depth saturates at the distance to the nearest face (half the smallest box dimension) |
-| M3 | float | whole-body flight phases whose CoM is not ballistic (mean residual > 20% BW); reported gap = min body-to-scene distance (face-plane lower bound) | PASS ≤ 5 mm; WARN ≤ 3 cm; FAIL > 3 cm or any such phase > 50 ms | R3 §4 (whole-body part only; per-contact float needs declared contacts, which imported motion lacks) |
-| M4 | ballistic | e = ‖c̈ − g‖/|g| on interior flight frames | PASS ≤ 5%; WARN ≤ 20%; FAIL > 20% | R3 §4 (Rempe) |
-| M5 | ZMP margin | F = Σ mᵢ(aᵢ − g) − F_props; moment about the lowest contact point; ZMP solved in the plane ⊥ u; margin = signed distance to the hull of contact vertices | PASS ≥ 1 cm; WARN ≥ −2 cm; FAIL < −5 cm, or < −2 cm for ≥ max(2 frames, 50 ms) | R3 §4/§5.2. [Approximation] point-mass segments (rotational inertia neglected) |
-| M7u | unilaterality | contact frame with F·u ≤ 0 (ground must pull) | any → FAIL | R3 §4 M7 (unilaterality clause only; full residual M7 needs the CWC solve) |
-| M8 | peak GRF | F·u / BW over contact frames; landing window = 0.4 s after a flight ≥ 0.1 s | walk/stand ≤ 1.6, landing ≤ 4.5, else WARN; > 6 FAIL | R3 §4 |
-| M11 | pops | per-joint relative angular velocity; spike if > max(6 × rolling median (±0.5 s), 8 rad/s) or > 25 rad/s; pelvis/hand velocity jump > 15 m/s² (0.5 m/s per frame @30 fps) | any → FAIL | R3 §4; 8 rad/s floor [verifier choice] so a still joint's tiny median does not turn noise into spikes |
-| M13 | task | walk/jump: pelvis to goal (tolerance from task), both feet within ±2 cm of the declared support and not embedded, waypoints ≤ 0.3 m, heading error ≤ tolerance; sit: ≥ 1 s window with seat vertices within ±3 cm of the seat, standing at the end; touch: hand-to-object gap; push: displacement error; carry: box at place point, resting on the target | hands PASS ≤ 2 cm / FAIL > 5 cm; pelvis–seat ≤ 3 cm; positions ≤ tol / ≤ 2 tol | R3 §4 |
-| M14 | gait vs gravity | Fr = v̄²/(g·L) over locomotion frames (pelvis speed > 0.3 m/s, 0.5 s smoothing); walk = no flight; Kram Fr_tr(g) | walk with Fr > 1 FAIL; > Fr_tr WARN; body height ∉ [0.5, 2.5] m FAIL | R3 §4 / §1.2.2 |
-| M15 | props | (a) moves without body contact; (b) at rest unsupported ≥ 3 frames; (c) moving unsupported with hands > 1 cm away; (d) prop–scene penetration > 5 mm | (a)–(c) FAIL; (d) WARN | R3 §4 |
+| M1 | foot skate, per foot-contact phase ≥ 100 ms. Planted from the first to the last frame at which the foot's pivot (slowest sole point within H_SUP of the ground, 6 Hz speed) is ≤ 0.1 m/s. Drift = sum of the net tangential displacements of the chain of *held* sole points (from each hand-over, the down point that stays down longest): a rolling or pivoting foot keeps each held point fixed, a sliding one does not. A phase that is never slow slides throughout, unless cut by the clip ends (reported, not judged). Mean pivot step (mm/frame @30 fps) | PASS D ≤ 1 cm and mean ≤ 0.5; WARN D ≤ 2 cm; FAIL > 2 cm | 5 / 6 cm, mean ≤ 2.5 | R3 §4 |
+| M2 | penetration: escape depth of body vertices inside scene components; max, % vertices > 1 mm inside | PASS ≤ 5 mm; WARN ≤ 2 cm; FAIL > 2 cm or > 1% inside | foot/toe depth − 3.5 cm | R3 §4 |
+| M3 | float: judged flights (M4) whose mean residual > 0.20 (captured 0.35); reported gap = min body-to-scene distance | PASS ≤ 5 mm; WARN ≤ 3 cm; FAIL > 3 cm or phase > 50 ms | same | R3 §4 |
+| M4 | ballistic: on interior flight frames (first and last flight frame excluded) c̈ = curvature of a least-squares quadratic fitted to the raw CoM of interior flight frames within ±0.1 s; e = ‖c̈ − g‖/|g|. Flights with < 3 interior frames are not judged (reported) | PASS ≤ 0.05; WARN ≤ 0.20; FAIL > 0.20 | 0.20 / 0.35 | R3 §4 (Rempe) |
+| M5 | ZMP margin: F = Σ mᵢ(aᵢ − g) − F_props (6 Hz); ZMP in the plane ⊥ u at the lowest support point; support = every sole point within H_SUP (2 cm planned / 2.5 cm captured) of each foot in contact + non-sole vertices within 5 mm; judged where F·u ≥ 0.25 BW, outside impact/foot-transition/clip-end frames; value = worst margin sustained over 83 ms | PASS ≥ 1 cm; WARN ≥ −2 cm; FAIL < −2 cm | PASS ≥ −3 cm, WARN ≥ −6 cm | R3 §4/§5.2. [Approximation] point-mass segments |
+| M7u | unilaterality: contact frame (not impact) with F·u ≤ 0 | any → FAIL | same | R3 §4 M7 (clause) |
+| M8 | peak GRF: F·u / BW over contact frames; landing window = 0.4 s after a flight ≥ 0.1 s; run = ≥ 2 flights with pelvis speed > 1 m/s | walk/stand ≤ 1.6, run ≤ 3.0, landing ≤ 4.5, else WARN; > 6 FAIL | same | R3 §4; run 3.0 BW: running vertical GRF peaks 2–3 BW (Cavanagh & Lafortune 1980; Nilsson & Thorstensson 1989) |
+| M11 | pops: per joint, rotation within one frame not explained by the joint's own 6 Hz motion, ‖ω − ω₆‖/fps; joint speed ‖ω₆‖; pelvis/hand velocity change within one frame not explained by its 6 Hz acceleration. Excluded: impact, foot-transition (shin/foot/toe), clip-end frames | > 12° unexplained, > 25 rad/s, or > 0.35 m/s step → FAIL | toe and hand channels not judged | R3 §4 |
+| M13 | task (as v1); N/A when the goal is post-hoc (`goal.post_hoc`, e.g. control clips) | as v1 | same | R3 §4 |
+| M14 | gait vs gravity (as v1) | as v1 | same | R3 §4 / §1.2.2 |
+| M15 | props (as v1) | as v1 | same | R3 §4 |
 
 Not implemented (reported as such, never as PASS): M6 friction/CWC, M7 full residual, M9 joint limits, M10 torques,
 M12 self-collision, M16 capture point.
 
-**Outputs.** `metrics.json` (`forma-world-bench/metrics@1`): verdict, key verdict, score, rule text, per-metric
-`{id, verdict, value, unit, limit, worst_frames, message, details}`, info (props, hull approximations, gravity check),
-timing. `overlay.npz`: sole points + planted/sliding state, penetration mask, CoM, ZMP margin, per-frame series.
+**Outputs.** `metrics.json` (`forma-world-bench/metrics@2`): judge_version, profile, verdict, key verdict, score, rule
+text, per-metric `{id, verdict, value, unit, limit, worst_frames, message, details}`, info (limits and estimator
+settings, props, hull approximations, gravity check), timing. `overlay.npz`: sole points + planted/sliding state,
+penetration mask, CoM, ZMP margin, per-frame series.
 
 ## Calibration (`results/calibration.md`)
 
@@ -135,8 +158,15 @@ Curated copies (rig a: side-by-side sheet, strobe, mp4, heroes; other rigs: side
 
 ## Known limitations
 
+* Judge v2 limits (validation in `controls/RESULTS.md` § judge v2, `controls/results/negative_v2.md`):
+  flights with < 3 interior frames are not judged by M3/M4 (a 1–2-frame hover is indistinguishable from a hop; S4 B1
+  lost such a 1–1.8 cm float verdict); floats inside the contact band (< H_OFF = 15 mm) are invisible to M3; M8 on
+  6 Hz kinematics cannot see impact peaks (a 3–4× time-compressed landing reads 5–7 BW, not its true peak); M1 does
+  not use load, so an unloaded foot dragged while touching counts as skate; one-frame rotations are caught from ~15°
+  (rotation channel; 12° limit, 0.79 response at 30 fps) — a hand/foot moved by the pop is caught earlier through the
+  0.35 m/s velocity-step channel.
 * The canned clip is synthetic. With zero mismatch (CLIP control) it plants its feet but its ZMP leaves the support
-  polygon by > 2 cm on ~40% of steady walking frames, so M5 on walking scenarios does not separate B0 from B1.
+  polygon by > 2 cm on ~40% of steady walking frames (v1), so M5 on walking scenarios does not separate B0 from B1.
 * B0's abrupt starts/stops (constant-speed root, rule 1) and the 0.25 s cross-fades dominate several maxima (M1, M2,
   M5, M11) on every walking scenario; `results/baseline_motion.md` §4 separates steady-state numbers.
 * Scene geometry is a union of convex pieces; outside distances are face-plane lower bounds (exact in face regions).
