@@ -1,0 +1,12 @@
+# Generated outputs are rebuilt by run_baselines.py (scratch root: common/paths.py).
+__pycache__/
+*.pyc
+*.blend
+*.blend1
+*.npz
+_frames/
+_strobe/
+# evidence: only the curated baseline set is tracked
+evidence/*
+!evidence/baseline/
+evidence/baseline/**/_*/
