@@ -17,6 +17,7 @@ mod mesh;
 pub mod raster;
 pub mod shade;
 pub mod skin;
+pub mod soft;
 
 use std::collections::BTreeMap;
 use std::sync::Arc;

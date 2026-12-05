@@ -18,6 +18,8 @@ pub mod forces;
 pub mod mass;
 pub mod queries;
 pub mod run;
+pub mod soft;
+pub mod soft_lint;
 pub mod trace;
 
 /// The dynamic oracle lives in [`crate::oracle::dynamic`]; re-exported here for callers

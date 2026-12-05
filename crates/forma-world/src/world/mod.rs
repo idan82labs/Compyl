@@ -12,6 +12,8 @@ pub mod from_forma;
 pub mod mass;
 pub mod materials;
 pub mod roles;
+pub mod soft;
+pub mod soft_materials;
 
 pub use from_forma::{finalize_body, world_from_scene, BodySpec, BuildParams, FromFormaOptions};
 

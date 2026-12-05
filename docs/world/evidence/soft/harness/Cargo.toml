@@ -1,0 +1,17 @@
+# Cost measurements and evidence renders of the soft-body track. Standalone (own workspace) so
+# the main workspace is untouched; build with CARGO_TARGET_DIR pointing at the repo's target.
+[package]
+name = "soft-harness"
+version = "0.0.0"
+edition = "2021"
+publish = false
+
+[workspace]
+
+[dependencies]
+forma-world = { path = "../../../../../crates/forma-world" }
+forma-render = { path = "../../../../../crates/forma-render" }
+png = "0.18"
+
+[profile.release]
+debug = 0

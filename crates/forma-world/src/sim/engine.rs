@@ -636,6 +636,52 @@ impl Engine {
         }
     }
 
+    /// Snapshot of the whole engine state (physics sets and the rest-confirmation
+    /// bookkeeping) for [`Self::restore`]. Pure copy; stepping is unaffected.
+    pub fn checkpoint(&self) -> EngineCheckpoint {
+        let p = &self.phys;
+        EngineCheckpoint {
+            islands: p.islands.clone(),
+            broad_phase: p.broad_phase.clone(),
+            narrow_phase: p.narrow_phase.clone(),
+            bodies: p.bodies.clone(),
+            colliders: p.colliders.clone(),
+            impulse_joints: p.impulse_joints.clone(),
+            multibody_joints: p.multibody_joints.clone(),
+            soft_bodies: p.soft_bodies.clone(),
+            ccd_solver: p.ccd_solver.clone(),
+            steps: self.steps,
+            probe: self.probe.clone(),
+            last_moved: self.last_moved.clone(),
+            confirmed: self.confirmed.clone(),
+            watch: self.watch.clone(),
+            bounded: self.bounded.clone(),
+        }
+    }
+
+    /// Puts the engine back in the state of `cp` (taken from this engine). The pipelines'
+    /// workspaces are recreated.
+    pub fn restore(&mut self, cp: &EngineCheckpoint) {
+        let p = &mut self.phys;
+        p.islands = cp.islands.clone();
+        p.broad_phase = cp.broad_phase.clone();
+        p.narrow_phase = cp.narrow_phase.clone();
+        p.bodies = cp.bodies.clone();
+        p.colliders = cp.colliders.clone();
+        p.impulse_joints = cp.impulse_joints.clone();
+        p.multibody_joints = cp.multibody_joints.clone();
+        p.soft_bodies = cp.soft_bodies.clone();
+        p.ccd_solver = cp.ccd_solver.clone();
+        p.physics_pipeline = rapier3d_f64::prelude::PhysicsPipeline::new();
+        p.collision_pipeline = rapier3d_f64::prelude::CollisionPipeline::new();
+        self.steps = cp.steps;
+        self.probe = cp.probe.clone();
+        self.last_moved = cp.last_moved.clone();
+        self.confirmed = cp.confirmed.clone();
+        self.watch = cp.watch.clone();
+        self.bounded = cp.bounded.clone();
+    }
+
     /// Collider pairs touching in the last step: the solver applied a normal impulse between
     /// them, or some contact point has separation ≤ `eps`. Keyed by
     /// `(lower body index, higher body index)`.
@@ -649,6 +695,10 @@ impl Engine {
                 continue;
             };
             let (i1, i2) = (c1.user_data as usize, c2.user_data as usize);
+            // Soft-body colliders (see `sim::soft`) carry no engine body index.
+            if i1 >= self.bodies.len() || i2 >= self.bodies.len() {
+                continue;
+            }
             let mut best: Option<(f64, V3, V3)> = None;
             for m in pair.manifolds() {
                 for p in &m.points {
@@ -687,6 +737,26 @@ impl Engine {
         }
         out
     }
+}
+
+/// Full engine state captured by [`Engine::checkpoint`].
+#[derive(Clone)]
+pub struct EngineCheckpoint {
+    islands: rapier3d_f64::prelude::IslandManager,
+    broad_phase: rapier3d_f64::prelude::BroadPhaseBvh,
+    narrow_phase: rapier3d_f64::prelude::NarrowPhase,
+    bodies: RigidBodySet,
+    colliders: ColliderSet,
+    impulse_joints: rapier3d_f64::prelude::ImpulseJointSet,
+    multibody_joints: rapier3d_f64::prelude::MultibodyJointSet,
+    soft_bodies: rapier3d_f64::prelude::SoftBodySet,
+    ccd_solver: rapier3d_f64::prelude::CCDSolver,
+    steps: u64,
+    probe: Vec<Option<Pose>>,
+    last_moved: Vec<Option<f64>>,
+    confirmed: Vec<bool>,
+    watch: Vec<MotionWatch>,
+    bounded: Vec<bool>,
 }
 
 /// Gate on speculative contacts (engine hook, run on every contact manifold of a pair with a
@@ -780,7 +850,9 @@ impl SpeculativeGate {
             return Some(fixed(pose));
         };
         let rb = bodies.get(h)?;
-        if rb.is_kinematic() {
+        // Kinematic motion is prescribed and a soft body's surface deforms: neither is
+        // predictable from the body's velocity, so their contacts are kept.
+        if rb.is_kinematic() || rb.is_soft_frame() {
             return None;
         }
         if !rb.is_dynamic() {
