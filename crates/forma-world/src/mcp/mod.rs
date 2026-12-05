@@ -49,7 +49,8 @@ pub const DESCRIPTIONS: [(&str, &str); 5] = [
         "shot",
         "Camera and render: preflight; fix; frame(hero, medium); light(three_point); check; \
          render(proof) (contact sheet + coverage/exposure; image paths returned); \
-         render(final, frames=1-48); status.",
+         render(preview, frame=12); render(final, frames=1-48); status. renderer=auto|engine|blender \
+         (auto: path-tracing engine where present unless it would approximate the look).",
     ),
     (
         "tx",

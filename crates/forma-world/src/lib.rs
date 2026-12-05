@@ -4,6 +4,7 @@
 //! and [`geom`]; every other module is owned by one track.
 
 pub mod bridge;
+pub mod cli; // CONTRACT CHANGE (studio)
 pub mod film;
 pub mod film_build;
 pub mod geom;

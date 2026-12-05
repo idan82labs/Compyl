@@ -3,7 +3,9 @@
 //! `shot preflight` · `shot fix` · `shot fix(COLOR_VIEW_STANDARD)` · `shot frame(hero, medium)`
 //! · `shot light(three_point)` · `shot check` · `shot render(proof)` ·
 //! `shot render(final, frames=1-48)` · `shot status`; several in one call run in order.
-//! `renderer=blender|engine` picks who renders proofs and finals.
+//! `renderer=auto|engine|blender` picks who renders proofs, previews and finals (default
+//! `auto`: the engine renderer when one is registered and the frame needs no approximation
+//! that would change the picture, Blender otherwise; every reply says which ran and why).
 //!
 //! Every command maps onto a know-how worker command (`docs/world/knowhow.md`). Changes are
 //! know-how pushes, listed by `tx list` and reverted by `tx revert`.
@@ -12,11 +14,14 @@
 //! another binary can register the engine renderer with [`set_engine_renderer`]. Until one
 //! is registered, `renderer=engine` answers `NOT_AVAILABLE`.
 
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::sync::OnceLock;
 
 use serde_json::{json, Value};
 
+/// CONTRACT CHANGE (studio): the surface error type, so another crate's [`Renderer`] can
+/// return a coded error (`ShotError::new("CODE", "message")`).
+pub use super::common::Err as ShotError;
 use super::common::{put_err, Err, R};
 use super::names;
 use super::reply::{n, Answer, Line, Out};
@@ -35,6 +40,9 @@ pub const FINAL_BUDGET_S: f64 = 60.0;
 /// What a proof render needs.
 #[derive(Clone, Debug)]
 pub struct ProofRequest {
+    /// CONTRACT CHANGE (studio): `true` for `render(preview)`: one frame at up to 640 px
+    /// wide and preview quality instead of a 320 px proof sheet.
+    pub preview: bool,
     /// `auto` or a frame spec (`1-48`, `1,12,24`).
     pub frames: String,
     /// Subject object (armature or mesh) name; `None` = the renderer's guess.
@@ -61,9 +69,66 @@ pub struct ProofMetrics {
     pub black_frames: Vec<i64>,
 }
 
+/// CONTRACT CHANGE (studio): how a render ran, stated in every reply: renderer, engine,
+/// backend (CPU / GPU / GPU ray query), samples, time and what was approximated.
+#[derive(Clone, Debug, Default)]
+pub struct RunInfo {
+    /// `engine` or `blender`.
+    pub renderer: String,
+    /// What rendered inside it (`forma-render`, `CYCLES`, `BLENDER_EEVEE`, …).
+    pub engine: String,
+    /// `CPU`, `GPU`, `GPU ray query`, or Blender's device name.
+    pub backend: String,
+    pub spp: Option<u32>,
+    pub denoiser: Option<String>,
+    /// Wall seconds of the render(s).
+    pub seconds: Option<f64>,
+    /// What this render approximated, one short item each (empty = nothing).
+    pub approximations: Vec<String>,
+}
+
+impl RunInfo {
+    /// `engine CPU 4spp+oidn 1.9s` / `blender CYCLES CPU 16spp 6.2s`.
+    pub fn summary(&self) -> String {
+        let mut t = self.renderer.clone();
+        if !self.engine.is_empty() && self.renderer != "engine" {
+            t.push(' ');
+            t.push_str(&self.engine);
+        }
+        if !self.backend.is_empty() {
+            t.push(' ');
+            t.push_str(&self.backend);
+        }
+        if let Some(spp) = self.spp {
+            t.push_str(&format!(" {spp}spp"));
+            if let Some(d) = self.denoiser.as_deref().filter(|d| *d != "none") {
+                t.push_str(&format!("+{d}"));
+            }
+        }
+        if let Some(sec) = self.seconds {
+            t.push_str(&format!(" {}s", n(sec, 1)));
+        }
+        t
+    }
+}
+
+/// CONTRACT CHANGE (studio): what a renderer would approximate for the current scene.
+#[derive(Clone, Debug, Default)]
+pub struct Fidelity {
+    /// Approximations that change the picture (estimated materials, unsupported lights,
+    /// volumes, hair, …), one short numeric item each. Non-empty: `auto` finals go to Blender.
+    pub changes_picture: Vec<String>,
+    /// Approximations that do not change the picture, stated for the record.
+    pub notes: Vec<String>,
+}
+
 /// A proof: contact sheet, frames, metrics, and the exposure change if one was applied.
 #[derive(Clone, Debug, Default)]
 pub struct ProofResult {
+    /// CONTRACT CHANGE (studio): how it ran.
+    pub run: RunInfo,
+    /// CONTRACT CHANGE (studio): extra answer lines from the renderer (passes, coverage).
+    pub extra: Vec<String>,
     pub contact_sheet: Option<PathBuf>,
     pub images: Vec<PathBuf>,
     pub metrics: ProofMetrics,
@@ -72,6 +137,17 @@ pub struct ProofResult {
     /// Change-list id of the applied exposure.
     pub push_id: Option<String>,
     /// Full renderer reply.
+    pub raw: Value,
+}
+
+/// CONTRACT CHANGE (studio): label passes of `render(labels)`: object ID, depth and normal
+/// from one primary ray per pixel (no path tracing).
+#[derive(Clone, Debug, Default)]
+pub struct LabelResult {
+    pub run: RunInfo,
+    /// Answer lines after the first (one per frame: files, subject share, depth range).
+    pub lines: Vec<String>,
+    pub images: Vec<PathBuf>,
     pub raw: Value,
 }
 
@@ -102,6 +178,19 @@ impl From<Err> for RenderError {
 pub trait Renderer: Send + Sync {
     fn name(&self) -> &'static str;
     fn proof(&self, s: &mut Session, req: &ProofRequest) -> Result<ProofResult, RenderError>;
+
+    /// CONTRACT CHANGE (studio): label passes for `req.frames` (first frame) into `req.out`.
+    fn labels(&self, _s: &mut Session, _req: &ProofRequest) -> Result<LabelResult, RenderError> {
+        Err(RenderError::NotAvailable(format!(
+            "render(labels) needs the engine renderer (forma-studio); {} has no label passes",
+            self.name()
+        )))
+    }
+    /// CONTRACT CHANGE (studio): what this renderer would approximate for the session's
+    /// scene. The default (Blender itself) approximates nothing.
+    fn fidelity(&self, _s: &mut Session) -> Result<Fidelity, RenderError> {
+        Ok(Fidelity::default())
+    }
     /// Final frames; returns the job status JSON (`state`, `frames_done`, `frames_total`, …).
     fn render_final(&self, _s: &mut Session, _req: &FinalRequest) -> Result<Value, RenderError> {
         Err(RenderError::NotAvailable(format!(
@@ -112,6 +201,31 @@ pub trait Renderer: Send + Sync {
 }
 
 static ENGINE: OnceLock<Box<dyn Renderer>> = OnceLock::new();
+/// CONTRACT CHANGE (studio): the executable that runs `__render-final` in the background
+/// (set by [`crate::cli::run`], so any binary built on the CLI qualifies).
+static BACKGROUND_EXE: OnceLock<PathBuf> = OnceLock::new();
+
+/// CONTRACT CHANGE (studio): registers the executable that runs background finals.
+pub fn set_background_exe(p: PathBuf) {
+    let _ = BACKGROUND_EXE.set(p);
+}
+
+/// The executable that runs background jobs (`__render-final`), if any.
+pub fn background_exe() -> Option<PathBuf> {
+    std::env::var_os("FORMA_WORLD_BIN")
+        .map(PathBuf::from)
+        .or_else(|| BACKGROUND_EXE.get().cloned())
+        .or_else(|| {
+            std::env::current_exe()
+                .ok()
+                .filter(|p| p.file_stem().is_some_and(|x| x == "forma-world"))
+        })
+}
+
+/// Whether an engine renderer is registered in this process.
+pub fn engine_registered() -> bool {
+    ENGINE.get().is_some()
+}
 
 /// Registers the engine renderer (once per process). Returns it back if one is already set.
 pub fn set_engine_renderer(r: Box<dyn Renderer>) -> Result<(), Box<dyn Renderer>> {
@@ -133,6 +247,11 @@ impl Renderer for BlenderRenderer {
     fn proof(&self, s: &mut Session, req: &ProofRequest) -> Result<ProofResult, RenderError> {
         let mut args = json!({"frames": req.frames, "out": req.out,
                               "apply_exposure": req.apply_exposure, "seed": 0});
+        if req.preview {
+            args["width"] = json!(640);
+            args["samples"] = json!(PREVIEW_SAMPLES);
+            args["tag"] = json!("preview");
+        }
         if let Some(sub) = &req.subject {
             args["subject"] = json!(sub);
         }
@@ -141,7 +260,22 @@ impl Renderer for BlenderRenderer {
         let d = r.data;
         let m = &d["metrics"];
         let applied = &d["exposure_applied"];
+        let engine = d["engine"].as_str().unwrap_or("?").to_string();
+        let run = RunInfo {
+            renderer: "blender".into(),
+            backend: d["device_used"]["device"]
+                .as_str()
+                .unwrap_or("?")
+                .to_string(),
+            spp: (engine == "CYCLES").then_some(if req.preview { PREVIEW_SAMPLES } else { 16 }),
+            denoiser: None,
+            seconds: d["seconds_total"].as_f64(),
+            approximations: Vec::new(),
+            engine,
+        };
         Ok(ProofResult {
+            run,
+            extra: Vec::new(),
             contact_sheet: d["contact_sheet"].as_str().map(PathBuf::from),
             images: d["images"]
                 .as_array()
@@ -181,14 +315,7 @@ impl Renderer for BlenderRenderer {
         std::fs::create_dir_all(dir.join("renders")).map_err(|e| Err::new("IO", e.to_string()))?;
         std::fs::copy(dir.join(super::session::WORK_BLEND), dir.join(FINAL_SRC))
             .map_err(|e| Err::new("IO", format!("snapshot for the final: {e}")))?;
-        let exe = std::env::var_os("FORMA_WORLD_BIN")
-            .map(PathBuf::from)
-            .or_else(|| {
-                std::env::current_exe()
-                    .ok()
-                    .filter(|p| p.file_stem().is_some_and(|x| x == "forma-world"))
-            });
-        let Some(exe) = exe else {
+        let Some(exe) = background_exe() else {
             let d = run_final_job(&dir, req).map_err(Err::from)?;
             return Ok(d);
         };
@@ -211,12 +338,19 @@ impl Renderer for BlenderRenderer {
     }
 }
 
-const FINAL_SRC: &str = "renders/final_src.blend";
-const FINAL_LOG: &str = "renders/final.log";
-const FINAL_LOCK: &str = "renders/final.lock";
+/// CONTRACT CHANGE (studio): shared with the engine renderer's background final.
+pub const FINAL_SRC: &str = "renders/final_src.blend";
+pub const FINAL_LOG: &str = "renders/final.log";
+pub const FINAL_LOCK: &str = "renders/final.lock";
+pub const FINAL_OUT: &str = FINAL_DIR;
+pub const PREVIEW_DIR: &str = "renders/preview";
+pub const LABELS_DIR: &str = "renders/labels";
+/// Cycles samples of a Blender `render(preview)`.
+pub const PREVIEW_SAMPLES: u32 = 64;
 
 /// The pid of a running background final, if any.
-fn running_job(dir: &std::path::Path) -> Option<u32> {
+/// CONTRACT CHANGE (studio): public for the engine renderer.
+pub fn running_job(dir: &std::path::Path) -> Option<u32> {
     let pid: u32 = std::fs::read_to_string(dir.join(FINAL_LOCK))
         .ok()?
         .trim()
@@ -277,24 +411,44 @@ fn final_status(dir: &std::path::Path) -> R<Value> {
     }
 }
 
-fn renderer(which: &str) -> Result<&'static dyn Renderer, Err> {
-    static BLENDER: BlenderRenderer = BlenderRenderer;
+/// Who renders (CONTRACT CHANGE (studio): `auto`, the default, and `cycles` = `blender`).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum Choice {
+    Auto,
+    Engine,
+    Blender,
+}
+
+const RENDERERS: [&str; 4] = ["auto", "engine", "blender", "cycles"];
+
+fn choice(which: &str) -> Result<Choice, Err> {
     match which {
-        "blender" => Ok(&BLENDER),
-        "engine" => ENGINE.get().map(|b| b.as_ref()).ok_or_else(|| {
-            Err::new(
+        "auto" => Ok(Choice::Auto),
+        "blender" | "cycles" => Ok(Choice::Blender),
+        "engine" => match ENGINE.get() {
+            Some(_) => Ok(Choice::Engine),
+            None => Err(Err::new(
                 "NOT_AVAILABLE",
                 "the engine renderer is not in this build; renderer=blender renders with Blender",
-            )
-        }),
+            )),
+        },
         other => Err(Err::new(
             "BAD_ARG",
             format!(
-                "renderer={other}{}; renderers: blender, engine",
-                names::hint(other, ["blender", "engine"])
+                "renderer={other}{}; renderers: auto, engine, blender",
+                names::hint(other, RENDERERS)
             ),
         )),
     }
+}
+
+fn blender_renderer() -> &'static dyn Renderer {
+    static BLENDER: BlenderRenderer = BlenderRenderer;
+    &BLENDER
+}
+
+fn engine_renderer() -> Option<&'static dyn Renderer> {
+    ENGINE.get().map(|b| b.as_ref())
 }
 
 // ------------------------------------------------------------------------------- parsing
@@ -403,7 +557,7 @@ pub fn check_syntax(text: &str) -> Result<(), String> {
         }
     }
     for (k, v) in &opts {
-        if k != "renderer" || !["blender", "engine"].contains(&v.as_str()) {
+        if k != "renderer" || !RENDERERS.contains(&v.as_str()) {
             return Err(format!("unknown option {k}={v}"));
         }
     }
@@ -415,14 +569,18 @@ pub fn run(s: &mut Session, text: &str) -> Out {
     out.more_findings = "shot preflight".into();
     let r = (|| -> R<()> {
         let (cmds, opts) = parse(text)?;
-        let mut which = "blender".to_string();
+        let mut which = "auto".to_string();
+        let mut explicit = false;
         for (k, v) in &opts {
             match k.as_str() {
-                "renderer" => which = v.to_ascii_lowercase(),
+                "renderer" => {
+                    which = v.to_ascii_lowercase();
+                    explicit = true;
+                }
                 other => {
                     return Err(Err::new(
                         "BAD_ARG",
-                        format!("unknown option '{other}'; options: renderer=blender|engine"),
+                        format!("unknown option '{other}'; options: renderer=auto|engine|blender"),
                     ))
                 }
             }
@@ -439,8 +597,10 @@ pub fn run(s: &mut Session, text: &str) -> Out {
                 ));
             }
         }
-        let rd = renderer(&which)?;
-        if which == "engine" && !cmds.iter().any(|c| c.name == "render") {
+        let rd = choice(&which)?;
+        if (rd == Choice::Engine || (explicit && rd == Choice::Auto))
+            && !cmds.iter().any(|c| c.name == "render")
+        {
             return Err(Err::new("BAD_ARG", "renderer= applies to render(...) only"));
         }
         if cmds.iter().all(|c| c.name == "status") {
@@ -960,21 +1120,89 @@ fn rel(s: &Session, p: &std::path::Path) -> String {
         .to_string()
 }
 
-fn render(s: &mut Session, ing: &Ingested, c: &Cmd, rd: &dyn Renderer, out: &mut Out) -> R<()> {
-    let kind = c.pos.first().map_or("proof", String::as_str);
-    let to_err = |e: RenderError| match e {
+fn to_err(e: RenderError) -> Err {
+    match e {
         RenderError::NotAvailable(m) => Err::new("NOT_AVAILABLE", m),
         RenderError::Failed(e) => e,
+    }
+}
+
+/// One WARN line listing what an engine render approximated (never shown as exact).
+fn approx_line(items: &[String], what: &str, fix: &str) -> Line {
+    let shown: Vec<&str> = items.iter().take(3).map(String::as_str).collect();
+    let more = if items.len() > 3 {
+        format!(" (+{} more)", items.len() - 3)
+    } else {
+        String::new()
     };
+    issue_line(
+        "APPROXIMATED",
+        Severity::Warn,
+        "engine",
+        format!("{what}: {}{more}", shown.join("; ")),
+        Some(fix.to_string()),
+    )
+}
+
+fn render(s: &mut Session, ing: &Ingested, c: &Cmd, ch: Choice, out: &mut Out) -> R<()> {
+    let kind = c.pos.first().map_or("proof", String::as_str);
     match kind {
-        "proof" => {
+        "labels" => {
+            let rd = match (ch, engine_renderer()) {
+                (Choice::Blender, _) | (_, None) => blender_renderer(),
+                (_, Some(e)) => e,
+            };
+            let req = ProofRequest {
+                preview: false,
+                frames: c
+                    .kw("frame")
+                    .or(c.kw("frames"))
+                    .map_or(ing.info.frame_start.to_string(), str::to_string),
+                subject: subject(ing, c.kw("subject"))?,
+                apply_exposure: false,
+                out: LABELS_DIR.into(),
+            };
+            let l = rd.labels(s, &req).map_err(to_err)?;
+            let mut lines = vec![format!(
+                "labels {LABELS_DIR} ({} frame{}, {})",
+                l.images.len() / 3,
+                if l.images.len() == 3 { "" } else { "s" },
+                l.run.summary()
+            )];
+            lines.extend(l.lines);
+            out.answer(Answer {
+                lines,
+                json: json!({"labels": l.raw, "images": l.images, "run": run_json(&l.run)}),
+                more: None,
+            });
+            Ok(())
+        }
+        "proof" | "preview" => {
+            // Proofs and previews: the engine whenever one is registered (auto).
+            let rd = match (ch, engine_renderer()) {
+                (Choice::Blender, _) | (Choice::Auto, None) => blender_renderer(),
+                (_, Some(e)) => e,
+                (Choice::Engine, None) => return Err(to_err(RenderError::NotAvailable(
+                    "the engine renderer is not in this build".into(),
+                ))),
+            };
+            let preview = kind == "preview";
             let sub = subject(ing, c.kw("subject"))?;
             let apply = !matches!(c.kw("exposure"), Some("keep") | Some("off"));
+            let frames = if preview {
+                // One frame: the one asked for, else the first of the scene.
+                c.kw("frame")
+                    .or(c.kw("frames"))
+                    .map_or(ing.info.frame_start.to_string(), str::to_string)
+            } else {
+                c.kw("frames").unwrap_or("auto").to_string()
+            };
             let req = ProofRequest {
-                frames: c.kw("frames").unwrap_or("auto").to_string(),
+                preview,
+                frames,
                 subject: sub,
                 apply_exposure: apply,
-                out: PROOF_DIR.into(),
+                out: if preview { PREVIEW_DIR } else { PROOF_DIR }.into(),
             };
             let p = rd.proof(s, &req).map_err(to_err)?;
             let m = &p.metrics;
@@ -984,9 +1212,10 @@ fn render(s: &mut Session, ing: &Ingested, c: &Cmd, rd: &dyn Renderer, out: &mut
                 .as_ref()
                 .map_or("(no sheet)".into(), |x| rel(s, x));
             let mut lines = vec![format!(
-                "proof {sheet} ({} frames, {})",
+                "{kind} {sheet} ({} frame{}, {})",
                 p.images.len(),
-                rd.name()
+                if p.images.len() == 1 { "" } else { "s" },
+                p.run.summary()
             )];
             lines.push(format!(
                 "coverage {} occluded {}% clipped {}% key {}{}",
@@ -1021,12 +1250,20 @@ fn render(s: &mut Session, ing: &Ingested, c: &Cmd, rd: &dyn Renderer, out: &mut
                     Some("shot fix(COLOR_VIEW_STANDARD)".into()),
                 ));
             }
+            if !p.run.approximations.is_empty() {
+                out.findings.push(approx_line(
+                    &p.run.approximations,
+                    &format!("{kind} look approximated"),
+                    &format!("shot render({kind}) renderer=blender"),
+                ));
+            }
+            lines.extend(p.extra.iter().cloned());
             for i in p.contact_sheet.iter().chain(p.images.iter()) {
                 out.images.push(i.to_string_lossy().to_string());
             }
             out.answer(Answer {
                 lines,
-                json: json!({"proof": p.raw, "renderer": rd.name()}),
+                json: json!({"proof": p.raw, "renderer": rd.name(), "run": run_json(&p.run)}),
                 more: None,
             });
             if let Some(id) = &p.push_id {
@@ -1040,7 +1277,8 @@ fn render(s: &mut Session, ing: &Ingested, c: &Cmd, rd: &dyn Renderer, out: &mut
         }
         "final" => {
             let frames = c.kw("frames").unwrap_or("all").to_string();
-            let preset = match c.kw("engine").or(c.kw("preset")) {
+            let named_engine = c.kw("engine").or(c.kw("preset"));
+            let preset = match named_engine {
                 None | Some("cycles") | Some("final_cycles") => "final_cycles",
                 Some("eevee") | Some("final_eevee") => "final_eevee",
                 Some(o) => {
@@ -1065,19 +1303,89 @@ fn render(s: &mut Session, ing: &Ingested, c: &Cmd, rd: &dyn Renderer, out: &mut
                 out: FINAL_DIR.into(),
                 budget_s: budget,
             };
-            let d = rd.render_final(s, &req).map_err(to_err)?;
+            let mut why: Vec<String> = Vec::new();
+            let rd: &dyn Renderer = match (ch, engine_renderer()) {
+                (Choice::Engine, Some(e)) => {
+                    let fid = e.fidelity(s).map_err(to_err)?;
+                    if !fid.changes_picture.is_empty() {
+                        out.findings.push(approx_line(
+                            &fid.changes_picture,
+                            "final look approximated (renderer=engine was asked)",
+                            &format!("shot render(final, frames={frames}) renderer=blender"),
+                        ));
+                    }
+                    e
+                }
+                (Choice::Auto, Some(e)) if named_engine.is_none() => {
+                    let fid = e.fidelity(s).map_err(to_err)?;
+                    if fid.changes_picture.is_empty() {
+                        why.push("auto: engine (nothing in this frame needs approximating)".into());
+                        e
+                    } else {
+                        let shown: Vec<&str> =
+                            fid.changes_picture.iter().take(3).map(String::as_str).collect();
+                        why.push(format!(
+                            "auto: Cycles through Blender; the engine would approximate {} item(s): {}{}",
+                            fid.changes_picture.len(),
+                            shown.join("; "),
+                            if fid.changes_picture.len() > 3 { "; …" } else { "" }
+                        ));
+                        blender_renderer()
+                    }
+                }
+                (Choice::Engine, None) => {
+                    return Err(to_err(RenderError::NotAvailable(
+                        "the engine renderer is not in this build".into(),
+                    )))
+                }
+                _ => blender_renderer(),
+            };
+            clear_other_final(&s.dir, rd.name());
+            let mut d = rd.render_final(s, &req).map_err(to_err)?;
+            if rd.name() == "blender" && d["preset"].is_null() {
+                d["preset"] = json!(req.preset);
+            }
             // The final renders a snapshot of the working copy: the working copy itself is
             // not changed (no change-list entry).
-            out.answer(Answer::one(final_line(&d, &frames), json!({"final": d})));
+            let mut lines = vec![final_line(&d, &frames)];
+            lines.extend(why);
+            out.answer(Answer {
+                lines,
+                json: json!({"final": d, "renderer": rd.name()}),
+                more: None,
+            });
             Ok(())
         }
         other => Err(Err::new(
             "BAD_ARG",
             format!(
-                "render '{other}'{}; render(proof) or render(final, frames=1-48)",
-                names::hint(other, ["proof", "final"])
+                "render '{other}'{}; render(proof), render(preview, frame=12), render(labels, frame=12) or render(final, frames=1-48)",
+                names::hint(other, ["proof", "preview", "labels", "final"])
             ),
         )),
+    }
+}
+
+fn run_json(r: &RunInfo) -> Value {
+    json!({"renderer": r.renderer, "engine": r.engine, "backend": r.backend, "spp": r.spp,
+           "denoiser": r.denoiser, "seconds": r.seconds, "approximations": r.approximations})
+}
+
+/// A final job of another renderer in the output directory is removed before a new one
+/// starts (a resumed job must never mix frames of two renderers).
+fn clear_other_final(dir: &std::path::Path, name: &str) {
+    if running_job(dir).is_some() {
+        return;
+    }
+    let out = dir.join(FINAL_DIR);
+    let Some(job) = std::fs::read(out.join("forma_job.json"))
+        .ok()
+        .and_then(|b| serde_json::from_slice::<Value>(&b).ok())
+    else {
+        return;
+    };
+    if job["renderer"].as_str().unwrap_or("blender") != name {
+        let _ = std::fs::remove_dir_all(&out);
     }
 }
 
@@ -1085,9 +1393,26 @@ fn final_line(d: &Value, frames: &str) -> String {
     let state = d["state"].as_str().unwrap_or("?");
     match state {
         "started" => {
+            let on = if d["renderer"].as_str() == Some("engine") {
+                format!(
+                    " on the engine ({} {}spp{})",
+                    d["backend"].as_str().unwrap_or("?"),
+                    d["spp"].as_u64().unwrap_or(0),
+                    d["denoiser"]
+                        .as_str()
+                        .filter(|x| *x != "none")
+                        .map_or(String::new(), |x| format!("+{x}"))
+                )
+            } else {
+                match d["preset"].as_str() {
+                    Some("final_cycles") => " on Blender (Cycles 256spp adaptive+oidn)".into(),
+                    Some("final_eevee") => " on Blender (EEVEE)".into(),
+                    _ => String::new(),
+                }
+            };
             return format!(
-            "final {FINAL_DIR} started in the background (log {FINAL_LOG}); progress: shot status"
-        )
+                "final {FINAL_DIR} started in the background{on} (log {FINAL_LOG}); progress: shot status"
+            );
         }
         "starting" => return format!("final {FINAL_DIR} starting; progress: shot status"),
         _ => {}
@@ -1098,8 +1423,43 @@ fn final_line(d: &Value, frames: &str) -> String {
         _ => String::new(),
     };
     let errs = d["errors"].as_array().map_or(0, Vec::len);
+    // CONTRACT CHANGE (studio): which renderer, backend, samples and time per frame.
+    let run = if d["renderer"].as_str() == Some("engine") {
+        let per = d["per_frame_s"]
+            .as_object()
+            .map(|m| m.values().filter_map(Value::as_f64).collect::<Vec<_>>())
+            .filter(|v| !v.is_empty())
+            .map_or(String::new(), |v| {
+                format!(" {}s/frame", n(v.iter().sum::<f64>() / v.len() as f64, 2))
+            });
+        format!(
+            " (engine {} {}spp{}{per})",
+            d["backend"].as_str().unwrap_or("?"),
+            d["spp"].as_u64().unwrap_or(0),
+            d["denoiser"]
+                .as_str()
+                .filter(|x| *x != "none")
+                .map_or(String::new(), |x| format!("+{x}"))
+        )
+    } else if let Some(dev) = d["device_used"].as_object() {
+        format!(
+            " (blender {} {})",
+            dev.get("engine").and_then(Value::as_str).unwrap_or("?"),
+            dev.get("device").and_then(Value::as_str).unwrap_or("?")
+        )
+    } else {
+        String::new()
+    };
+    let mp4 = d["outputs"]["mp4"]
+        .as_str()
+        .and_then(|m| {
+            Path::new(m)
+                .file_name()
+                .map(|f| f.to_string_lossy().to_string())
+        })
+        .map_or(String::new(), |f| format!(", mp4 {FINAL_DIR}/{f}"));
     format!(
-        "final {FINAL_DIR} {}/{} frames, {state}{}{more}",
+        "final {FINAL_DIR} {}/{} frames, {state}{}{run}{mp4}{more}",
         d["frames_done"].as_u64().unwrap_or(0),
         d["frames_total"].as_u64().unwrap_or(0),
         if errs > 0 {

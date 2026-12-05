@@ -359,6 +359,17 @@ dependencies = [
 ]
 
 [[package]]
+name = "forma-studio"
+version = "0.1.0"
+dependencies = [
+ "exr",
+ "forma-render",
+ "forma-world",
+ "png",
+ "serde_json",
+]
+
+[[package]]
 name = "forma-wasm"
 version = "0.4.5"
 dependencies = [

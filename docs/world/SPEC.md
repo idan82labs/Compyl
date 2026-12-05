@@ -117,7 +117,8 @@ shot frame(hero, medium) light(three_point)
 shot frame(mug, close, low)
 shot check
 shot render(proof)
-shot render(final, frames=1-48)
+shot render(preview, frame=12)
+shot render(final, frames=1-48) renderer=engine
 shot status
 ```
 
@@ -126,8 +127,14 @@ shot status
 - `frame(subject, wide|full|medium|close|ecu, eye|low|high)` sets the camera;
   `light(three_point|studio_soft|overcast)`. `check` measures coverage and occlusion.
 - `render(proof)`: a 6-frame contact sheet (path returned) with coverage, occlusion, clipping
-  and exposure key; applies the exposure fix (`render(proof, exposure=keep)` skips it). `render(final)` runs
-  in the background; `status` reports progress. `renderer=engine` is not in this build.
+  and exposure key; applies the exposure fix (`render(proof, exposure=keep)` skips it).
+  `render(preview)`: one frame, 640 px. `render(labels, frame=12)` (engine only): object ID,
+  depth (mm) and normal PNGs from one ray per pixel, no shading. `render(final)` runs in the
+  background; `status` reports progress.
+- `renderer=auto|engine|blender` (default `auto`). `engine` is the built-in path tracer
+  (binary `forma-studio`; elsewhere `ERR NOT_AVAILABLE`). `auto` uses it for
+  proofs, previews and labels; finals go to Cycles (engine finals are not yet at parity). Each reply names renderer,
+  device, samples and time; `WARN APPROXIMATED` lists what the engine approximated.
 
 ## tx: changes, revert, checkpoints
 

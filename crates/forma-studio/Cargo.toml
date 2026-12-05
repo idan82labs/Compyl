@@ -1,0 +1,34 @@
+[package]
+name = "forma-studio"
+version = "0.1.0"
+edition = "2021"
+rust-version = "1.90"
+license = "GPL-3.0-or-later"
+description = "forma-world with the engine renderer registered: the same CLI and MCP tools, with `shot` rendering on forma-render (CPU, any GPU, hardware ray query) and Cycles as the fallback"
+
+[lib]
+name = "forma_studio"
+path = "src/lib.rs"
+
+[[bin]]
+name = "forma-studio"
+path = "src/main.rs"
+
+[features]
+default = ["gpu"]
+# wgpu compute backend (any Vulkan/Metal/DX12/GL adapter) and hardware ray queries.
+gpu = ["forma-render/gpu", "forma-render/hw-rt"]
+# Intel Open Image Denoise (link Blender's or a system libOpenImageDenoise through OIDN_DIR).
+oidn = ["forma-render/oidn"]
+
+[dependencies]
+forma-world = { path = "../forma-world" }
+forma-render = { path = "../forma-render", default-features = false, features = ["cpu", "exr"] }
+serde_json = "1.0"
+png = "0.18"
+
+[lints]
+workspace = true
+
+[dev-dependencies]
+exr = "1.74"

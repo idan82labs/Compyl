@@ -1,0 +1,8 @@
+DOCTOR forma-studio 0.1.0
+ adapter llvmpipe (LLVM 20.1.2, 256 bits) (Cpu Gl): SOFTWARE (emulated on the CPU), compute yes, ray query no
+ ray query: not available
+ auto backend: CPU because every adapter found is software (llvmpipe (LLVM 20.1.2, 256 bits)); the CPU backend is faster than a GPU emulated on the same cores
+ blender: found (FORMA_BLENDER_PY=<path>)
+ ffmpeg: /usr/bin/ffmpeg
+ oidn: compiled in; engine finals use 256 spp
+ benchmark: 3.09 Mrays/s on CPU (character 320x180 (239k triangles), 27 spp in 1.99 s, 4 threads, load 9.7)

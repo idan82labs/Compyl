@@ -6,8 +6,8 @@ description: Physically sensible edits to a user's .blend without Blender know-h
 # forma-world
 
 Use it when a task touches a `.blend` scene: what rests on what, masses, a character that
-walks, sits or reaches, props that fall, a camera and a proof render. The engine computes the
-numbers and checks the physics; you name things and relations. The user's file is never
+walks, sits or reaches, falling props, a camera and a render. The engine computes
+and checks the physics; you name things and relations. The user's file is never
 changed: every write goes to a working copy, and every write can be reverted.
 
 Tools (CLI `forma-world <tool> "<text>"`, or MCP `forma-world mcp`): `world`, `ask`, `act`,
@@ -25,10 +25,12 @@ Tools (CLI `forma-world <tool> "<text>"`, or MCP `forma-world mcp`): `world`, `a
 
 ## Rules
 
-- A reply without FAIL/WARN lines means nothing is wrong. Do not re-check it.
+- No FAIL/WARN lines means nothing is wrong; do not re-check.
 - `ERR LINT_FAIL` means the motion breaks physics and was NOT written. Try the literal
-  `n=8` command first; `force` writes it anyway: say so to the user when you use it.
+  `n=8` command first; `force` writes it anyway: tell the user when you do.
 - `[estimated]` numbers are guesses; set the true value when you know it.
-- Never invent coordinates where a name exists; unknown names come back with suggestions.
+- Never invent coordinates where a name exists; unknown names get suggestions.
 - Same text and seed give the same reply; change `seed=` for a different take.
-- Long finals run in the background: `shot render(final, frames=1-48)`, then `shot status`.
+- Finals run in the background: `shot render(final, frames=1-48)`, then `shot status`.
+- `forma-studio`: same tools plus a path tracer and `doctor`; `WARN APPROXIMATED` lists
+  what differs from Cycles
