@@ -225,11 +225,8 @@ impl TwoLevel {
                 bounds.push(b);
             }
         }
-        let bvh = if ids.len() > super::build::PAR_MIN {
-            Bvh::build_par(&bounds, &cents)
-        } else {
-            Bvh::build(&bounds, &cents)
-        };
+        // Same split decisions as `Bvh::build`; one binning pass per node for all axes.
+        let bvh = Bvh::build_par_with(&bounds, &cents, 1024);
         #[cfg(feature = "cpu")]
         {
             use rayon::prelude::*;

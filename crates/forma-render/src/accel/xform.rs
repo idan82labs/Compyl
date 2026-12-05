@@ -203,21 +203,27 @@ impl Affine {
         (a.max(b).max(c), a.min(b).min(c))
     }
 
-    /// World bounds of a local box (all eight corners).
+    /// World bounds of a local box (Arvo: centre transformed, half-extent through `|L|`),
+    /// widened by a few ulps so the box encloses the `f32` transformed corners.
     pub fn bounds(&self, b: &super::bvh::Aabb) -> super::bvh::Aabb {
-        let mut out = super::bvh::Aabb::EMPTY;
         if b.min.x > b.max.x {
-            return out;
+            return super::bvh::Aabb::EMPTY;
         }
-        for k in 0..8 {
-            let p = v3(
-                if k & 1 == 0 { b.min.x } else { b.max.x },
-                if k & 2 == 0 { b.min.y } else { b.max.y },
-                if k & 4 == 0 { b.min.z } else { b.max.z },
-            );
-            out.grow(self.point(p));
+        let c = (b.min + b.max) * 0.5;
+        let e = (b.max - b.min) * 0.5;
+        let m = &self.m;
+        let wc = self.point(c);
+        let we = v3(
+            m[0][0].abs() * e.x + m[0][1].abs() * e.y + m[0][2].abs() * e.z,
+            m[1][0].abs() * e.x + m[1][1].abs() * e.y + m[1][2].abs() * e.z,
+            m[2][0].abs() * e.x + m[2][1].abs() * e.y + m[2][2].abs() * e.z,
+        );
+        let pad = |x: f32, w: f32| w + 4.0 * f32::EPSILON * (x.abs() + w);
+        let we = v3(pad(wc.x, we.x), pad(wc.y, we.y), pad(wc.z, we.z));
+        super::bvh::Aabb {
+            min: wc - we,
+            max: wc + we,
         }
-        out
     }
 
     pub fn is_finite(&self) -> bool {

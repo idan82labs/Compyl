@@ -539,6 +539,24 @@ fn ours(dir: &Path, args: &[String]) -> Res<String> {
     }
     let build_ms = ms(t);
     row.num("build_ms", build_ms);
+    let lod_eval = mode == "lod" && args.iter().any(|a| a == "--lod-eval");
+    let mut full = if lod_eval {
+        Some(instances::prepare(&sc).map_err(|e| e.to_string())?)
+    } else {
+        None
+    };
+    if let Some(st) = prep.instancing() {
+        if let Some(l) = st.lod.as_ref() {
+            row.raw("lod_histogram", format!("{:?}", l.histogram));
+            row.raw("instanced_triangles_lod", prep.triangle_count().to_string());
+            let worst: Vec<String> = l
+                .chains
+                .iter()
+                .map(|c| format!("[{}]", c.iter().map(|x| format!("{:.3e}/{:.1}°/{}", x.error, x.normal_error.to_degrees(), x.triangles)).collect::<Vec<_>>().join(",")))
+                .collect();
+            row.raw("lod_chains", format!("\"{}\"", worst.join(" ").replace('"', "'")));
+        }
+    }
     if let Some(st) = prep.instancing() {
         let s = st.stats;
         row.num("blas_build_ms", s.blas_build_ms);
@@ -579,6 +597,19 @@ fn ours(dir: &Path, args: &[String]) -> Res<String> {
         "mrays_per_s",
         0.5 * (a.diagnostics.mrays_per_s + b.diagnostics.mrays_per_s),
     );
+    if let Some(fp) = full.as_ref() {
+        // Image-error budget: PSNR against a 4×-spp full-detail reference (another seed), for
+        // full detail and for LOD at the same spp; silhouette = object-id disagreement.
+        let reference = r.render(fp, &settings(4 * spp, bounces, 9)).map_err(|e| e.to_string())?;
+        let f1 = r.render(fp, &settings(spp, bounces, 1)).map_err(|e| e.to_string())?;
+        let pf = forma_render::metrics::psnr_linear(&f1.color, &reference.color);
+        let pl = forma_render::metrics::psnr_linear(&a.color, &reference.color);
+        row.num("lod_psnr_full_db", pf);
+        row.num("lod_psnr_lod_db", pl);
+        row.num("lod_psnr_loss_db", pf - pl);
+        let ids = f1.object_id.iter().zip(&a.object_id).filter(|(x, y)| x != y).count();
+        row.num("lod_silhouette_px_frac", ids as f64 / f1.object_id.len() as f64);
+    }
     if let Some(p) = &img {
         a.save_png(format!("{p}.png")).map_err(|e| e.to_string())?;
         a.save_pfm(format!("{p}.pfm")).map_err(|e| e.to_string())?;
@@ -621,6 +652,16 @@ fn ours(dir: &Path, args: &[String]) -> Res<String> {
     // Animation: per frame, move the moving instances and render `anim_spp`.
     let mut accel = Vec::with_capacity(frames);
     let mut total = Vec::with_capacity(frames);
+    let mut flicker: Vec<f64> = Vec::new();
+    let mut switches = 0usize;
+    let level_state = |p: &forma_render::Prepared| -> Vec<u8> {
+        p.instancing()
+            .and_then(|s| s.lod.as_ref())
+            .map(|l| l.prev.clone())
+            .unwrap_or_default()
+    };
+    let mut last_levels = level_state(&prep);
+    let mut prev: Option<(RenderOutput, RenderOutput)> = None;
     let mut tf: Vec<Affine> = sc.instances.iter().map(|i| i.transform).collect();
     for f in anim.iter().take(frames) {
         let t = Instant::now();
@@ -652,12 +693,41 @@ fn ours(dir: &Path, args: &[String]) -> Res<String> {
             instances::set_transforms(&mut prep, &tf).map_err(|e| e.to_string())?;
         }
         let acc_ms = ms(t);
+        let lv = level_state(&prep);
+        switches += lv.iter().zip(&last_levels).filter(|(a, b)| a != b).count();
+        last_levels = lv;
         let o = r
             .render(&prep, &settings(anim_spp, bounces, 3))
             .map_err(|e| e.to_string())?;
         accel.push(acc_ms);
         total.push(ms(t));
-        let _ = o;
+        if let Some(fp) = full.as_mut() {
+            // Flicker: frame-to-frame change of the LOD render not explained by the
+            // full-detail render's own change (same seed every frame, so noise is common).
+            instances::set_transforms(fp, &tf).map_err(|e| e.to_string())?;
+            let of = r
+                .render(fp, &settings(anim_spp, bounces, 3))
+                .map_err(|e| e.to_string())?;
+            if let Some((pl, pf)) = &prev {
+                let (mut dl, mut df) = (0.0f64, 0.0f64);
+                for i in 0..o.color.len() {
+                    for c in 0..3 {
+                        dl += (f64::from(o.color[i][c]) - f64::from(pl.color[i][c])).abs();
+                        df += (f64::from(of.color[i][c]) - f64::from(pf.color[i][c])).abs();
+                    }
+                }
+                flicker.push(dl / df.max(1e-12));
+            }
+            prev = Some((o, of));
+        }
+    }
+    if !flicker.is_empty() {
+        // Ratio of the LOD sequence's frame-to-frame change to the full-detail sequence's
+        // (same seed each frame): 1 = no extra temporal change; popping shows as spikes.
+        let mean = flicker.iter().sum::<f64>() / flicker.len() as f64;
+        row.num("lod_temporal_ratio_mean", mean);
+        row.num("lod_temporal_ratio_max", flicker.iter().copied().fold(0.0, f64::max));
+        row.raw("lod_level_switches", switches.to_string());
     }
     if !total.is_empty() {
         let mean = |v: &[f64]| v.iter().sum::<f64>() / v.len() as f64;

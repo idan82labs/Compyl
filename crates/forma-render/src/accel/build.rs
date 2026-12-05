@@ -42,6 +42,7 @@ impl Bins {
 struct Ctx<'a> {
     bounds: &'a [Aabb],
     centroids: &'a [V3],
+    par_min: usize,
 }
 
 impl Ctx<'_> {
@@ -207,7 +208,7 @@ impl Ctx<'_> {
 
     /// Parallel phase: split until subtrees are at most [`PAR_MIN`] primitives.
     fn sub(&self, prims: &mut [u32], first: u32) -> Sub {
-        if prims.len() <= PAR_MIN {
+        if prims.len() <= self.par_min {
             return Sub::Seq(self.seq(prims, first));
         }
         let (nb, cb) = self.node_bounds(prims);
@@ -288,12 +289,22 @@ fn par_join<A, B>(a: impl FnOnce() -> A, b: impl FnOnce() -> B) -> (A, B) {
 impl Bvh {
     /// Parallel build with the split decisions of [`Bvh::build`] (see the module docs).
     pub fn build_par(bounds: &[Aabb], centroids: &[V3]) -> Bvh {
+        Bvh::build_par_with(bounds, centroids, PAR_MIN)
+    }
+
+    /// [`Bvh::build_par`] with subtrees above `par_min` primitives on separate tasks (the TLAS
+    /// uses a finer grain: its rebuild runs every frame).
+    pub fn build_par_with(bounds: &[Aabb], centroids: &[V3], par_min: usize) -> Bvh {
         let n = bounds.len() as u32;
         let mut prim_idx: Vec<u32> = (0..n).collect();
         if n == 0 {
             return Bvh::build(bounds, centroids);
         }
-        let ctx = Ctx { bounds, centroids };
+        let ctx = Ctx {
+            bounds,
+            centroids,
+            par_min: par_min.max(64),
+        };
         let sub = ctx.sub(&mut prim_idx, 0);
         let mut nodes = Vec::with_capacity(bounds.len());
         nodes.push(Node::default());
