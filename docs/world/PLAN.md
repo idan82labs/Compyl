@@ -486,3 +486,32 @@ Track order from here (CPU-bound on this machine, so at most five builders at on
 running — `model`, `mech`, `materials`, `soft`; next — `actions` (motion passes its own judge),
 `graph` (World Graph read side, T28/T29), `dyn` (physics core, after R18); then `dense`,
 `lang`, `expect`, `figures`, `robots`, `exec`.
+
+## 14. GPU: Metal first, then RTX (v9)
+
+Added 2026-12-05 from the owner's direction: the engine must use the GPU on Apple silicon
+(their machine: MacBook Pro, M5 Max) and on NVIDIA RTX, Metal first.
+
+Where we stand [verified from code]: the renderer's GPU backend is written against a portable
+layer (wgpu 31) that targets Metal, Vulkan and DX12 from one set of compute kernels, with a
+software traversal and an optional hardware ray-query path, and CPU/GPU agreement tests — but it
+has **only ever run on a software adapter**. Nothing has been measured on real hardware. The
+Blender bridge already discovers Metal for Cycles. Physics and cloth are CPU-only.
+
+Policy:
+
+- **One codebase**: kernels are authored once and run on Metal, Vulkan and DX12; a native Metal
+  or CUDA/OptiX path is added only where a measurement shows the portable path loses something
+  that matters (hardware ray tracing on Apple silicon is the first thing to check).
+- **Precision**: the CPU in f64 stays the reference; GPU paths run in f32 (Metal has no f64)
+  and are checked against it with stated tolerances.
+- **Order**: renderer on real Metal (correctness, then speed) → instancing and top-level
+  acceleration for dense scenes → cloth/rope solver written GPU-first → batched physics →
+  learned generators.
+- **Acceptance on the owner's machine**: `bench/world/gpu/gpu_check.sh` builds the renderer with
+  its GPU backend, records what the adapter supports, runs the agreement tests on the real
+  adapter and times CPU, GPU compute and hardware ray queries. Its report is the first real
+  data point; the plan is revised from it and from research R20.
+
+`DYNAMICS.md` said a GPU solver was "not built now"; that stands for the first slices (parity
+with the reference comes first) but batched GPU simulation is now a planned stage, not excluded.

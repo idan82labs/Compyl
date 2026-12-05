@@ -54,7 +54,11 @@ same conclusion from different sides, so the decision is made:
 - **Collision detection** stays with the current library's geometry crate behind our own
   contact-frame adapter.
 
-Not built now: a GPU solver, incremental-potential contact, pressure-field contact, per-model
+GPU: batched simulation on the GPU (Metal first, then RTX, through the same portable layer the
+renderer uses; f32 there, checked against the f64 CPU reference) is a planned stage after S6,
+and the cloth/rope solver is written GPU-first (`PLAN.md` §14).
+
+Not built now: incremental-potential contact, pressure-field contact, per-model
 code generation, learned actuator networks, fixed-wing aerodynamics beyond strip theory.
 
 ## 3. Stages, each gated by a test against MuJoCo or a closed form
@@ -72,6 +76,7 @@ code generation, learned actuator networks, fixed-wing aerodynamics beyond strip
 | S8 | derivatives | dual-number check ≤ 1e-10 |
 | S9 | drones and tyres | suite tests 32–34; replay of a public flight dataset at blade-element accuracy; cross-check with a vehicle simulator |
 | S10 | error-controlled integration | work–precision curve against fixed step |
+| S11 | batched GPU stepping on Metal and Vulkan/DX12 | agreement with the CPU reference within stated f32 tolerances; throughput measured on an M-series Max and an RTX card |
 
 The 34-test suite with closed forms and tolerances is R18 §3; it becomes World-Bench tier T33.
 
@@ -114,4 +119,5 @@ contact accuracy modes — not single-instance speed.
   reference or visibly not.
 - Matching MuJoCo's single-thread speed is realistic to within 1–1.5×; beating it needs
   per-model code generation, which is deliberately later.
-- No GPU on this machine: batched GPU simulation is out of scope here.
+- No GPU on the build machine: GPU paths are developed against a software adapter and accepted
+  on the owner's hardware.
