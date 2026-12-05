@@ -1,6 +1,6 @@
 # Forma World — master plan
 
-Status: v4 (v3 + the engine as a simulation and data substrate, section 9). v3: hybrid + in-engine ray tracing. v2 kept Blender as the only final renderer; v3 adds
+Status: v5 (v4 + markers to beat from the field, section 10). v4: the engine as a simulation and data substrate, section 9. v3: hybrid + in-engine ray tracing. v2 kept Blender as the only final renderer; v3 adds
 our own ray-traced renderer that runs on any GPU or CPU and uses hardware ray tracing when present.
 Research behind every decision: `docs/world/research/R1…R7`.
 
@@ -274,3 +274,89 @@ rejects it is fixed before the planner is blamed.
 - The rigid-body engine agrees with MuJoCo on 55/60 marginal-outcome cases (gate 57). For
   robotics use the MuJoCo replay is the reference until that gap is closed.
 - No real GPU has run any of this yet; throughput numbers are CPU numbers.
+
+## 10. Markers to beat (v5)
+
+Added 2026-12-05. The target is state of the art, so the comparison is the field's published
+numbers and runnable public benchmarks, not only Blender. Sources: `research/R9` (agent-driven
+3D), `R10` (simulators and data engines), `R11` (character motion), `R12` (rendering). Numbers
+quoted from papers are as their authors report them; `R*` files carry the verification tags.
+
+### 10.1 The product
+
+A headless physics-and-rendering engine that a language model drives in plain words: one binary
+plus a tool server. Intent in; a world, motion, images and labels out that obey the declared
+physical rules, each answer stating how it is known (exact, simulated, estimated). One core, three
+uses: video without Blender know-how; simulation with torque-driven bodies and export to
+MuJoCo/Isaac-class simulators; seeded synthetic data for world models with physical labels.
+Not the product: an artist-facing Blender replacement, or a rival to GPU-batched simulators on raw
+step rate (we export to them).
+
+### 10.2 Marker table
+
+| # | Marker | Field's best / baseline | Ours today | Target | Tier |
+|---|---|---|---|---|---|
+| A1 | Task pass rate of an agent on 3D creation tasks | BlenderWorld all-pass 42.2 %; VWE-Bench verified Pass@1 64.5 %; humans beat all models on BlenderGym | not run | beat a same-model agent on Blender + official MCP on VibePrevisBench script tasks, SceneEval-100 and BlenderGym placement/lighting | T15 |
+| A2 | Tries, turns, tokens, cost per passing task | 45.6 turns / 84.5k output tokens at the top previs score; $2.00 and 382 s per object | not run | ≤ 1/3 of the baseline agent's tokens and turns at equal or better pass rate | T9, T15 |
+| A3 | Silent-failure rate (agent claims success on a failing result) | 0 % in one CAD study; unmeasured in 3D; agents say "matches" on 53 % of erroneous previs runs | not run | ≤ 2 % with our verifier in the loop; publish the measurement (field gap) | T9 |
+| A4 | Scene physical plausibility: collision / out-of-bounds / stability | 1.2 % / 0.2 % (SceneSmith); 99.9 % stable (SAGE) | relations solver + static/simulated stability oracle (P/R 1.000/0.952, 0.981/1.000 on own set) | ≤ 1 % collision, ≥ 99.9 % stable by one stated simulation definition, with tries and tokens reported | T15 |
+| M1 | Kinematic contact quality (skate, penetration, float) | reported as "close to real mocap": real skate ratio 0.057; best generators 0.058, 0 mm penetration | planner fails own gates; judges being repaired against real mocap | at real-mocap level by our repaired estimators on every scenario | T4 |
+| M2 | Clip survives execution in simulation (torso within 0.25 m) | 89.5 % of generated clips (best-of-8, G1 robot, pretrained tracker); 23–26 % when flight ≥ 0.4 s | not run | ≥ 90 % on our scenario set with a public tracker as external referee; report per flight band | T12 |
+| M3 | Execution on any rig, any gravity, within torque limits | unreported by anyone | L1 only | L2 on every scenario (torque limits, MuJoCo-checked inverse dynamics); L3 on our own model at Earth, Moon and one other gravity, 3 body proportions | T12 |
+| M4 | Scene-interaction success (sit, climb, carry, stairs) | 99.6 / 99.8 / 92.2 % (TokenHSI, one body, trained on GPU); stairs 96.2 % | 0 / 13 scenarios (old judges) | ≥ 10 / 12 scenarios on the independent referee, then ≥ 95 % over seeded layout variations | T4 |
+| M5 | Compute per second of motion (CPU) | whole-body MPC ≈ 2.4 s/s (8 cores); MJPC humanoid ≈ 186 s/s | 6 m walk planned in 0.54–0.59 s (L1 planner only) | L1 ≤ 0.2 s/s; L2 projection ≤ 10 s/s on 4 cores | T12 |
+| R1 | Cold start to first labelled proof frame | Blender 1–3 s process start + scene sync; GPU kernel compiles 20–210 s | not measured cleanly | ≤ 0.5 s CPU cold | T8 |
+| R2 | Warm proof frame, 640×360 character | Cycles + OIDN in-process 0.61 s | 1.08 s | ≥ 10× vs `blender -b`, ≥ 3× vs warm bpy | T8 |
+| R3 | Time to equal quality, final, same CPU (FLIP ≤ 0.05 / 44 dB) | tuned Cycles (Embree, light tree, adaptive, OIDN) | 1–2× slower (measured under load; to be re-measured) | ≥ 3× faster than tuned Cycles, geometric mean over the suite | T11 |
+| R4 | Same, on GPU | Cycles OptiX | no real GPU run yet | parity with OptiX first; ≥ 2× with sample reuse | T11 |
+| R5 | Labels only (ID, depth, normal), 720p | needs a full render in Blender | passes exist, not timed alone | ≤ 50 ms on 8 cores | T13 |
+| R6 | Animation frame update | seconds of re-sync per frame | refit 1.9–6.1 ms | ≤ 10 ms | T8 |
+| S1 | Single-environment CPU step rate, humanoid | MuJoCo ≈ 14k steps/s per thread | not measured | within 2× of MuJoCo at matched accuracy (a draw is acceptable) | T16 |
+| S2 | Accuracy on analytic tests / agreement with MuJoCo | no maintained cross-engine suite | 26/26 analytic; 55/60 marginal outcomes vs MuJoCo (gate 57) | keep 26/26; ≥ 57/60; publish the suite | T1, T2 |
+| S3 | Determinism | bitwise across platforms shown only for Rapier | same seed → identical plan and simulation on one machine | hash-identical run-to-run, 1 vs 4 threads, debug vs release | T16 |
+| D1 | Labelled frames per CPU-core-hour at matched image quality | nobody publishes it; Kubric (Blender 2.93 + PyBullet) is the de facto generator; Blender pipelines ≈ 3,000 frames/h on a GPU | not built | ≥ 3× Kubric on a MOVi-style scene at matched FLIP/PSNR | T13 |
+| D2 | Label richness | depth, normals, segmentation, flow, boxes; physical parameters, forces, contacts, counterfactuals only in hand-made Kubric forks | passes + physics state exist separately | all of them from one seeded text request, with provenance | T13 |
+| D3 | Install footprint, hardware need | Isaac Sim: RTX GPU, 16 GB VRAM, ~8 GB image; MuJoCo 9.9 MB | renderer 0.9–7.6 MB; engine CPU-only | ≤ 100 MB, no GPU required | T16 |
+
+### 10.3 Where we do not compete
+
+Massively parallel GPU physics (Genesis 11.1 M frames/s on an arm, Isaac Lab 472k on a contact
+pile, one RTX 5070), batch rendering at Madrona scale (> 100k frames/s at 128²), and Cosmos-scale
+video. We export MJCF/USD and dataset shards (LeRobot/RLDS/WebDataset) and act as the ground-truth
+source.
+
+### 10.4 Head-to-heads to run (added tiers)
+
+- **T15 agent benchmarks**: our tool surface vs the same model on Blender 5.x + the official MCP
+  server: VibePrevisBench script tasks (CPU-only scorer), SceneEval-100 non-VLM metrics plus our
+  stability check, BlenderGym placement and lighting (80 tasks). Report pass rate, turns, tokens,
+  cost, wall time, silent failures.
+- **T16 simulator**: MuJoCo `testspeed` protocol on its humanoid and three Menagerie models;
+  speed–accuracy curves; determinism hashes; cold start; install size.
+- **T13 (extended)**: frames per core-hour vs Kubric and BlenderProc at matched quality.
+- **T12 (extended)**: external execution referee — retarget to a Unitree G1 and track with a
+  public pretrained controller in CPU MuJoCo; the field's 0.25 m rule, per flight band.
+
+### 10.5 What the field's results change in our design
+
+- Deterministic, numeric, located feedback from the engine beats more renders (measured: more
+  images +0.8 points; verifier in the loop cut penetration 0.675 → 0.061). `ask`/`tx` stay the
+  centre; add "measured facts before claiming done" to the tool contract (A3).
+- A separate reviewer naming unmet items lifts pass rate 74.7 → 85.6 %: `tx` should return the
+  unmet-item list in that form.
+- Motion architecture: keep the footstep/centre-of-mass planner; add a whole-body optimisation
+  with torque and friction constraints on the rig's own model (track `wbto`, after `idyn` and
+  `loco`); execute in simulation with our own tracker (`exec`); learned trackers only as referees;
+  recorded motion as a style reference (licensing is not a constraint for this personal tool).
+- Renderer order: resident scene service with an error estimate on proofs; label fast path;
+  better sampler and light tree; adaptive sampling; wide-BVH SIMD traversal (parity with Cycles so
+  far); then sample reuse across pixels and frames (the first lead Cycles cannot match); GPU when
+  real hardware is available.
+
+### 10.6 Order after the running tracks
+
+1. Judges repaired (`control`, `jlint`) → re-score baselines and ours.
+2. `loco` → `actions` → `wbto` → `exec`, with `idyn` underneath (M1–M5).
+3. `studio` → `render2` (R1–R6) → `gen` (D1–D3).
+4. `t9`/`t15` agent trials as soon as `studio` lands (A1–A4).
+5. `t16` simulator head-to-heads; `robots`.
