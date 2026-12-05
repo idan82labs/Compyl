@@ -1,4 +1,4 @@
-# The World Graph and its language (v1)
+# The World Graph and its language (v2)
 
 The bar, in the owner's words: the agent must understand worlds far larger than its context,
 with fewer tokens and fewer tool calls than anything that exists, without depending on
@@ -13,7 +13,32 @@ This document replaces the idea of "a modelling language plus some commands" wit
 The legacy modelling language (Forma-Pipe) is retired as the agent's surface; its geometric
 kernel stays underneath. `MODELING.md` (form and surface of a part) and `ASSEMBLIES.md` (mates
 and motion) are the two largest consumers of this design and keep their content; where they
-describe syntax, this document wins. v1 is written before research R19 lands and is revised then.
+describe syntax, this document wins. v2 folds in `research/R19_agent_world_scale.md`.
+
+### What the literature says (R19), and what it changed here
+
+- **Whole scene in context fails; querying works.** On a scene graph of 314 objects and 15,944
+  places, a frontier model with the whole graph in context scored 0.33 at 582k input tokens; an
+  agent writing graph queries scored 0.77 at 2.4k tokens. Collapse/expand views and sub-graph
+  retrieval point the same way; game-engine agent servers added paging only after hitting reply
+  caps. → §3 and §5 are the right foundation.
+- **Long context degrades early** (one benchmark: 85 % of short-context accuracy holds only to
+  16k tokens). → budgets are small by default, and `brief` is ≤ 500 tokens.
+- **Text beats images for counts and measurements**; images added almost nothing to a CAD agent
+  (0.480 → 0.485) and cost about 530 tokens for a 768×512 sheet. → images are never sent by
+  default; one at the acceptance gate.
+- **Edit format matters as much as the model**: edits anchored on structure applied correctly
+  100 % of the time on three of four models; unified diffs 21–93 %. → patches are semantic
+  operations on names, guarded by a revision, never line diffs.
+- **Measured tokens** (public tokenizers; our model's own counts not yet measured): one object
+  as a relation line 14 tokens against 52–85 as JSON; twelve chairs as one pattern statement 24
+  against 179 as twelve lines; a name like `chair_12` 3 tokens against 35 for a UUID; adding
+  dimensions doubles a line (14 → 29); English keywords cost the same as symbols.
+- **More turns correlate with worse results** on an agent benchmark (ρ = −0.77). → fewer, richer
+  calls; consequence diffs instead of a follow-up query.
+- **Nobody has measured** persistence of stated requirements across context resets, or edit
+  locality at scale. → T29 and T31 are ours to define; they are also where a claim of "best"
+  cannot be compared with anyone and must be shown against baselines we run.
 
 ## 1. Why the current surfaces cannot get there [measured]
 
@@ -51,9 +76,12 @@ One typed, named, versioned graph holds everything.
 **Edges**: contains, depends-on (parameter and geometry dependencies), relates (mates,
 relations), instance-of, checked-by.
 
-**Paths** are the only way anything is referred to: `garage/car/engine/piston_1.pin`. Paths are
-stable across sessions; a rename is recorded and old paths keep resolving for the session; an
-unknown path is answered with the nearest names, never with a silent failure (references to
+**Paths** are the only way anything is referred to: `garage/car/engine/piston_1.pin`. Names are
+short words unique within their parent; the shortest unique suffix resolves (`piston_1` if there
+is one); an ambiguous name returns ranked candidates; opaque identifiers are never shown.
+Members of a pattern are addressable (`bolts[7]`) and can be detached into ordinary nodes. Paths
+are stable across sessions; a rename is recorded and old paths keep resolving for the session;
+an unknown path is answered with the nearest names, never with a silent failure (references to
 things that do not exist are a leading published failure).
 
 **Evaluation is incremental.** Every derived thing — mesh at a tolerance, mass, bounds, collision
@@ -96,9 +124,14 @@ Rules of the projection:
 - **Same shape at every level**, from a world to a feature of a part, so one reading skill
   serves all scales. Text level of detail mirrors geometric level of detail.
 - **Numbers carry units and provenance class** (exact / simulated / estimated) in a compact
-  mark, as today.
-- **Handles for big results**: a query that matches 2,000 things returns a count, a summary and
-  a handle (`@q7`) usable in later statements (`set @q7 finish zinc`), not 2,000 lines.
+  mark, as today. Dimensions and positions appear only when asked for or when salient: they
+  double the cost of a line.
+- **Exact, never model-written**: counts and totals in a summary are computed, and every cut
+  says what was cut and gives the literal statement that expands it.
+- **Handles for big results**: a query that matches 2,000 things returns a count, an aggregate,
+  the first few rows and a handle (`@q7`) that can be narrowed (`ask @q7 where tris>1k`) or used
+  as a selector (`set @q7 finish zinc`); paging is possible but never the first suggestion. A
+  handle is tied to its revision; after a change it re-evaluates or says it is stale.
 
 ## 4. Statements
 
@@ -134,8 +167,15 @@ make rod : forged steel
 Selectors address many things in O(1) tokens: `engine/piston_*`, `car//bolt where size=M8`,
 `@q7`, `parts where finish=raw and mass>1kg`.
 
-Patches are what the agent sends: one or many statements applied atomically. The reply to a
-patch is the **consequence diff**, not an echo:
+The whole grammar fits a reference card of ≤ 900 tokens. Where the client supports
+grammar-constrained decoding the grammar is published for it; otherwise a parse error returns a
+valid example of the intended statement.
+
+Patches are what the agent sends: one or many statements applied atomically, optionally guarded
+by the revision they were written against (`@r41 set …`): if a node the patch touches changed
+since, the patch is refused and the difference returned. No line numbers, no copied context.
+The reply to a patch is the **consequence diff**, not an echo (≤ 40 tokens when nothing
+notable follows):
 
 ```
 world: set engine.stroke=90mm
@@ -221,15 +261,19 @@ functions.
 
 | Tier | Question | Test | Target |
 |---|---|---|---|
-| T28 scale | Does understanding survive size? | the same 12 find-and-fix tasks in worlds of 10², 10³, 10⁴, 10⁵ parts (seeded generators with planted defects): tokens and tool calls per task, success | success flat with size; tokens per task grow ≤ logarithmically; no reply over budget |
+| T28 scale ("audit a city") | Does understanding survive size? | the same find-and-fix tasks in worlds of 10², 10³, 10⁴, 10⁵ parts (seeded generators, planted defects with ground truth: floating, interpenetrating, blocked exit, count against the written spec, mislabelled kind, hero object hidden from a named camera…): recall, precision, collateral changes, tokens, tool calls, images | success flat with size; tokens per task grow ≤ logarithmically; no reply over budget; 0 collateral changes |
 | T29 locality | Is an edit as cheap as its consequences? | 50 edits per world size: recompute time, nodes touched, reply tokens | time and tokens independent of world size for local edits |
 | T30 no-look | How far can an agent get without pixels? | the modelling and assembly trials with images disabled until the final shot; and with images allowed — count looks used | no-look success within 5 points of with-look; ≤ 2 looks per task when allowed |
-| T31 persistence | Does intent survive a context reset? | tasks split across two fresh agents sharing only the world; second agent must not break 30 stated expectations while extending | 0 broken expectations; second agent's start-up ≤ 1 call and ≤ 500 tokens |
-| baselines | | an agent with Blender Python; an agent with a game-engine MCP server; published numbers (R16, R17, R19) | reported whatever they are |
+| T31 persistence ("five sessions, one house") | Does intent survive a context reset? | a 2,000-object house plus a 300-part mechanism; 40 edits over 5 sessions with the context wiped between them; session 1 states 8 requirements in prose, later edits quietly threaten them | all requirements intact at the end; each session resumes in ≤ 1 call and ≤ 500 tokens |
+| T32 growth ("grow it tenfold") | Can the world be built and changed in bulk? | build a 5,000-object district from a written programme, then 10 global edits ("every kitchen ≥ 12 m² gets an island") | programme satisfied by rule check; collision and stability checks pass; output tokens per placed object reported; untouched objects unchanged |
+| baselines | | the same seeded worlds exported identically for: an agent with Blender Python, an agent with a game-engine agent server with paging, a whole-export-in-context agent, a graph-query (Cypher) agent; baselines may keep memory files; plus published numbers (R16, R17, R19) | reported whatever they are |
 
 Cost units: tokens per correct part, per correct degree of freedom, per successful edit; tool
 calls per task. Published reference points so far: ≈ 79k output tokens per task for a Blender
-agent benchmark; 2.69 M tokens per CAD assembly task; ours in trial zero 124.6k.
+agent benchmark; 2.69 M tokens per CAD assembly task; 582k input tokens for a failing
+whole-graph answer against 2.4k for a querying agent; about $0.009–0.20 per placed object in
+scene-building systems; ours in trial zero 124.6k. Token counts in our reports must name the
+tokenizer; our model's own tokenizer is still to be measured.
 
 ## 11. Build order
 
