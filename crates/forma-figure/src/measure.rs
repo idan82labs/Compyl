@@ -267,6 +267,8 @@ pub struct Core {
     pub hip_breadth: f64,
     /// Mean of both sides.
     pub acromion_radiale: f64,
+    /// Mean of both sides.
+    pub foot_length: f64,
     pub sole_z: f64,
 }
 
@@ -321,7 +323,41 @@ pub fn core(b: &BodyView) -> Core {
             hip = hip.max(mx - mn);
         }
     }
+    // Foot length: heel to longest toe along the foot's horizontal axis, over every skin
+    // vertex of that side within 6 cm of the floor.
+    let foot_length = 0.5
+        * (0..2)
+            .map(|k| {
+                let sign = if k == 0 { 1.0 } else { -1.0 };
+                let toe = b.lm.foot[k]
+                    .iter()
+                    .map(|&i| b.pos[i as usize])
+                    .min_by(|p, q| p.y.total_cmp(&q.y))
+                    .unwrap_or(V3::ZERO);
+                let heel = b.lm.foot[k]
+                    .iter()
+                    .map(|&i| b.pos[i as usize])
+                    .max_by(|p, q| p.y.total_cmp(&q.y))
+                    .unwrap_or(V3::ZERO);
+                let ax = V3::new(toe.x - heel.x, toe.y - heel.y, 0.0).normalize_or(-V3::Y);
+                let pts = b.pos[..b.lm.nb]
+                    .iter()
+                    .filter(|p| p.z < lo + 0.06 && p.x * sign > 0.0);
+                let (mut mn, mut mx) = (f64::INFINITY, f64::NEG_INFINITY);
+                for p in pts {
+                    let s = p.dot(ax);
+                    mn = mn.min(s);
+                    mx = mx.max(s);
+                }
+                if mn.is_finite() {
+                    mx - mn
+                } else {
+                    0.0
+                }
+            })
+            .sum::<f64>();
     Core {
+        foot_length,
         stature,
         volume: volume(b.pos, b.tris),
         crotch_height: crotch - lo,
@@ -680,7 +716,19 @@ pub fn full(b: &BodyView, j: &Joints, mass: &MassReport) -> Anthro {
             0.0
         }
     };
-    let bideltoid = extent(&b.lm.deltoid, &|p| p.x);
+    // Bideltoid: widest point across the deltoids, within 5 cm below to 3 cm above the
+    // glenohumeral centres (the rest pose holds the arms away from the body).
+    let ghz = 0.5 * (b.lm.gh_centre(b.pos, 0).z + b.lm.gh_centre(b.pos, 1).z);
+    let delt: Vec<u32> =
+        b.lm.deltoid
+            .iter()
+            .copied()
+            .filter(|&i| {
+                let z = b.pos[i as usize].z;
+                z > ghz - 0.05 && z < ghz + 0.03
+            })
+            .collect();
+    let bideltoid = extent(&delt, &|p| p.x);
     let mut depth = 0.0f64;
     {
         let mut a = f64::INFINITY;
@@ -696,7 +744,7 @@ pub fn full(b: &BodyView, j: &Joints, mass: &MassReport) -> Anthro {
             depth = z - a;
         }
     }
-    let foot_length = 0.5 * (extent(&b.lm.foot[0], &|p| p.y) + extent(&b.lm.foot[1], &|p| p.y));
+    let foot_length = c.foot_length;
     let hand_length = 0.5
         * ((0..2)
             .map(|k| {

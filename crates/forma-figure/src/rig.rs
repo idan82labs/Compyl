@@ -294,10 +294,35 @@ pub struct RigView<'a> {
     pub limits: &'a [JointLimit],
 }
 
-/// Point-in-closed-mesh test by ray parity along +X (two rays; both must agree).
+/// Generalised winding number of a closed triangle mesh at `p` (1 inside, 0 outside; robust
+/// to the ray degeneracies of parity tests). Van Oosterom & Strackee solid angles.
+pub fn winding(p: V3, pos: &[V3], tris: &[[u32; 3]]) -> f64 {
+    let mut s = 0.0;
+    for t in tris {
+        let a = pos[t[0] as usize] - p;
+        let b = pos[t[1] as usize] - p;
+        let c = pos[t[2] as usize] - p;
+        let (la, lb, lc) = (a.length(), b.length(), c.length());
+        let num = a.dot(b.cross(c));
+        let den = la * lb * lc + a.dot(b) * lc + b.dot(c) * la + c.dot(a) * lb;
+        s += 2.0 * num.atan2(den);
+    }
+    s / (4.0 * std::f64::consts::PI)
+}
+
+/// Point-in-closed-mesh test (winding number > 0.5).
 pub fn inside(p: V3, pos: &[V3], tris: &[[u32; 3]]) -> bool {
-    let dirs = [V3::new(1.0, 0.0, 0.0), V3::new(0.0, 0.57735, 0.81650)];
-    let mut votes = 0;
+    winding(p, pos, tris) > 0.5
+}
+
+/// Fast inside test: ray parity along two generic directions (no axis-aligned degeneracy on
+/// the symmetric mesh), confirmed by the winding number when either ray says inside.
+pub fn inside_fast(p: V3, pos: &[V3], tris: &[[u32; 3]]) -> bool {
+    let dirs = [
+        V3::new(0.267_261, 0.534_522, 0.801_784),
+        V3::new(-0.639_602, 0.426_401, -0.639_602),
+    ];
+    let mut any = false;
     for d in dirs {
         let mut n = 0u32;
         for t in tris {
@@ -309,10 +334,11 @@ pub fn inside(p: V3, pos: &[V3], tris: &[[u32; 3]]) -> bool {
             }
         }
         if n % 2 == 1 {
-            votes += 1;
+            any = true;
+            break;
         }
     }
-    votes == 2
+    any && inside(p, pos, tris)
 }
 
 /// Möller–Trumbore; distance along the ray when hit with `t > 0`.

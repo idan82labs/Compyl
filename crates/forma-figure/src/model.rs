@@ -7,8 +7,8 @@ use crate::assets::Assets;
 use crate::math::V3;
 
 /// Shape modifiers supported, as target paths without the `-decr` / `-incr` suffix: the 20
-/// measure modifiers plus torso depth, abdomen and hip width.
-pub const NMOD: usize = 23;
+/// measure modifiers plus torso depth, abdomen, hip width and foot scale.
+pub const NMOD: usize = 25;
 pub const MODIFIERS: [&str; NMOD] = [
     "measure/measure-ankle-circ",
     "measure/measure-bust-circ",
@@ -33,6 +33,8 @@ pub const MODIFIERS: [&str; NMOD] = [
     "torso/torso-scale-depth",
     "stomach/stomach-pregnant",
     "hip/hip-scale-horiz",
+    "armslegs/l-foot-scale",
+    "armslegs/r-foot-scale",
 ];
 
 /// Youngest and oldest age the model represents, years. Below 11 years the asset family

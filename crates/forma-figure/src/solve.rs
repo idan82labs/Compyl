@@ -9,26 +9,28 @@ use crate::spec::Targets;
 
 /// Unknowns: macro height, weight, muscle; measure modifiers shoulder distance, hip girth,
 /// leg length (upper and lower leg together), upper-arm length.
-pub const N: usize = 9;
+pub const N: usize = 10;
 pub const NAMES: [&str; N] = [
-    "height", "weight", "muscle", "shoulder", "hips", "legs", "arms", "girth", "belly",
+    "height", "weight", "muscle", "shoulder", "hips", "legs", "arms", "girth", "belly", "feet",
 ];
-/// Bounds: the asset's range, except weight, hips, girth and belly, which may extrapolate
-/// to 1.3 (flagged in the report when used).
-const LO: [f64; N] = [0.0, 0.0, 0.0, -1.0, -1.3, -1.0, -1.0, -1.0, 0.0];
-const HI: [f64; N] = [1.0, 1.15, 1.0, 1.0, 1.0, 1.0, 1.0, 1.3, 1.3];
+/// Bounds: the asset's range, except weight (to 1.15) and shoulder, hips, arms, girth, belly
+/// and feet (to ±1.3), which may extrapolate linearly (flagged in the report when used).
+const LO: [f64; N] = [0.0, 0.0, 0.0, -1.3, -1.3, -1.0, -1.0, -1.0, 0.0, -1.0];
+const HI: [f64; N] = [1.0, 1.15, 1.0, 1.0, 1.0, 1.0, 1.3, 1.3, 1.3, 1.3];
 /// The asset's own range, for the extrapolation flag.
-const ASSET_LO: [f64; N] = [0.0, 0.0, 0.0, -1.0, -1.0, -1.0, -1.0, -1.0, 0.0];
+const ASSET_LO: [f64; N] = [0.0, 0.0, 0.0, -1.0, -1.0, -1.0, -1.0, -1.0, 0.0, -1.0];
 const ASSET_HI: [f64; N] = [1.0; N];
 
 /// Targets driven, with the tolerance one residual unit stands for.
-pub const TARGETS: [(&str, f64); 6] = [
+pub const NT: usize = 7;
+pub const TARGETS: [(&str, f64); NT] = [
     ("stature", 0.001),
     ("mass", 0.2),
     ("shoulders", 0.002),
     ("hips", 0.002),
     ("legs", 0.002),
     ("arms", 0.002),
+    ("feet", 0.002),
 ];
 
 #[derive(Clone, Debug)]
@@ -99,6 +101,8 @@ pub fn to_model(theta: &[f64; N], t: &Targets) -> (Macro, [f64; NMOD]) {
     // Belly: abdominal depth (torso depth and abdomen together).
     set(&mut m, "torso-scale-depth", theta[8]);
     set(&mut m, "stomach-pregnant", theta[8]);
+    set(&mut m, "l-foot-scale", theta[9]);
+    set(&mut m, "r-foot-scale", theta[9]);
     (mac, m)
 }
 
@@ -116,7 +120,7 @@ pub fn evaluate(prep: &Prep, theta: &[f64; N], t: &Targets) -> (Vec<crate::math:
     (body, c)
 }
 
-fn residuals(c: &Core, mm: &MassModel, t: &Targets) -> [f64; 6] {
+fn residuals(c: &Core, mm: &MassModel, t: &Targets) -> [f64; NT] {
     let got = [
         c.stature,
         mm.mass(c.volume),
@@ -124,10 +128,19 @@ fn residuals(c: &Core, mm: &MassModel, t: &Targets) -> [f64; 6] {
         c.hip_breadth,
         c.crotch_height,
         c.acromion_radiale,
+        c.foot_length,
     ];
-    let want = [t.stature, t.mass, t.shoulders, t.hips, t.legs, t.arms];
-    let mut r = [0.0; 6];
-    for k in 0..6 {
+    let want = [
+        t.stature,
+        t.mass,
+        t.shoulders,
+        t.hips,
+        t.legs,
+        t.arms,
+        t.feet,
+    ];
+    let mut r = [0.0; NT];
+    for k in 0..NT {
         r[k] = (got[k] - want[k]) / TARGETS[k].1;
     }
     r
@@ -177,7 +190,18 @@ fn chol_solve(a: &[[f64; N]; N], b: &[f64; N]) -> Option<[f64; N]> {
 
 /// Prior centre and scale per parameter (residual units per unit of parameter).
 fn prior(t: &Targets) -> ([f64; N], [f64; N]) {
-    let c = [0.5, 0.5, t.build.muscle(), 0.0, 0.0, 0.0, 0.0, 0.0, 0.0];
+    let c = [
+        0.5,
+        0.5,
+        t.build.muscle(),
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+    ];
     // Weight 1/σ: muscle is held near the build (σ = 0.15); the measure modifiers are mildly
     // held at zero (σ = 0.6); height and weight are free (σ = 10).
     let w = [
@@ -190,6 +214,7 @@ fn prior(t: &Targets) -> ([f64; N], [f64; N]) {
         1.0 / 0.6,
         1.0 / 0.5,
         1.0 / 0.4,
+        1.0 / 0.6,
     ];
     (c, w)
 }
@@ -202,7 +227,7 @@ pub fn solve(
     start: [f64; N],
 ) -> (SolveReport, Vec<crate::math::V3>, Core) {
     let (pc, pw) = prior(t);
-    let cost = |r: &[f64; 6], th: &[f64; N]| -> f64 {
+    let cost = |r: &[f64; NT], th: &[f64; N]| -> f64 {
         let mut s: f64 = r.iter().map(|x| x * x).sum();
         for i in 0..N {
             s += (pw[i] * (th[i] - pc[i])).powi(2);
@@ -220,7 +245,7 @@ pub fn solve(
     for _ in 0..15 {
         iters += 1;
         // Forward-difference Jacobian, stepping inward from a bound.
-        let mut jac = [[0.0f64; N]; 6];
+        let mut jac = [[0.0f64; N]; NT];
         for i in 0..N {
             let h = 1e-3;
             let mut tp = theta;
@@ -229,7 +254,7 @@ pub fn solve(
             let (_, cp) = evaluate(prep, &tp, t);
             evals += 1;
             let rp = residuals(&cp, mm, t);
-            for k in 0..6 {
+            for k in 0..NT {
                 jac[k][i] = (rp[k] - r[k]) / step;
             }
         }
@@ -244,7 +269,7 @@ pub fn solve(
                 a[i][j] = s;
             }
             let mut s = 0.0;
-            for k in 0..6 {
+            for k in 0..NT {
                 s += jac[k][i] * r[k];
             }
             a[i][i] += pw[i] * pw[i];
@@ -297,9 +322,18 @@ pub fn solve(
         c.hip_breadth,
         c.crotch_height,
         c.acromion_radiale,
+        c.foot_length,
     ];
-    let want = [t.stature, t.mass, t.shoulders, t.hips, t.legs, t.arms];
-    let residuals = (0..6)
+    let want = [
+        t.stature,
+        t.mass,
+        t.shoulders,
+        t.hips,
+        t.legs,
+        t.arms,
+        t.feet,
+    ];
+    let residuals = (0..NT)
         .map(|k| Residual {
             name: TARGETS[k].0,
             target: want[k],

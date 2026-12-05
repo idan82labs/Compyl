@@ -216,6 +216,18 @@ impl Figure {
     pub fn is_male(&self) -> bool {
         self.macro_vars.gender >= 0.5
     }
+
+    /// Rig validity check (see [`rig::check_rig`]).
+    pub fn defects(&self) -> Vec<rig::Defect> {
+        let tris = self.tris();
+        rig::check_rig(&rig::RigView {
+            positions: &self.positions,
+            tris: &tris,
+            skeleton: &self.skeleton,
+            weights: &self.weights,
+            limits: &self.limits,
+        })
+    }
 }
 
 /// Voxel size for the mass distribution, metres.
@@ -243,7 +255,18 @@ fn joints(prep: &Prep, all: &[V3], sk: &Skeleton) -> Joints {
 
 /// Initial parameters: height from a two-point secant on stature, the rest at the prior.
 fn start(prep: &Prep, t: &Targets) -> [f64; solve::N] {
-    let mut th = [0.5, 0.5, t.build.muscle(), 0.0, 0.0, 0.0, 0.0, 0.0, 0.0];
+    let mut th = [
+        0.5,
+        0.5,
+        t.build.muscle(),
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+    ];
     let mut lo = th;
     lo[0] = 0.0;
     let mut hi = th;

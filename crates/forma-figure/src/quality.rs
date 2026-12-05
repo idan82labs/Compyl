@@ -1,1 +1,462 @@
-//! (filled in a later step)
+//! Deformation quality at standard poses (elbow and knee flexion 0–140°, shoulder abduction
+//! 0–150°, hip flexion 0–110°, wrist twist ±80°): local volume change, self-intersection
+//! depth, and candy-wrapper twist loss, for linear-blend and dual-quaternion skinning.
+//!
+//! Gates (stated before measuring, see `docs/world/figures.md` §5):
+//! - volume change at the joint ≤ 10 % of the two adjacent segments' volume;
+//! - self-intersection depth ≤ 25 mm at elbow/knee flexion ≥ 120° (soft-tissue contact zone,
+//!   skinning has no collision response), ≤ 10 mm elsewhere;
+//! - twist: forearm/wrist cross-section area retained ≥ 85 % at ±80°.
+
+use crate::figure::Figure;
+use crate::math::{Quat, V3};
+use crate::measure;
+use crate::rig;
+use crate::segments::Segment;
+use crate::skin::{self, Pose};
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Method {
+    Lbs,
+    Dqs,
+}
+
+impl Method {
+    pub fn code(self) -> &'static str {
+        match self {
+            Method::Lbs => "lbs",
+            Method::Dqs => "dqs",
+        }
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Motion {
+    ElbowFlexion,
+    KneeFlexion,
+    ShoulderAbduction,
+    HipFlexion,
+    WristTwist,
+}
+
+impl Motion {
+    pub fn code(self) -> &'static str {
+        match self {
+            Motion::ElbowFlexion => "elbow_flex",
+            Motion::KneeFlexion => "knee_flex",
+            Motion::ShoulderAbduction => "shoulder_abd",
+            Motion::HipFlexion => "hip_flex",
+            Motion::WristTwist => "wrist_twist",
+        }
+    }
+    /// The standard angles, degrees.
+    pub fn angles(self) -> &'static [f64] {
+        match self {
+            Motion::ElbowFlexion | Motion::KneeFlexion => &[0.0, 35.0, 70.0, 105.0, 140.0],
+            Motion::ShoulderAbduction => &[0.0, 50.0, 100.0, 150.0],
+            Motion::HipFlexion => &[0.0, 55.0, 110.0],
+            Motion::WristTwist => &[-80.0, -40.0, 0.0, 40.0, 80.0],
+        }
+    }
+    pub const ALL: [Motion; 5] = [
+        Motion::ElbowFlexion,
+        Motion::KneeFlexion,
+        Motion::ShoulderAbduction,
+        Motion::HipFlexion,
+        Motion::WristTwist,
+    ];
+}
+
+/// One measured pose.
+#[derive(Clone, Debug)]
+pub struct Sample {
+    pub motion: Motion,
+    pub method: Method,
+    /// Anatomical angle, degrees.
+    pub angle: f64,
+    /// Volume change, % of the adjacent segments' volume.
+    pub dvol_pct: f64,
+    /// Deepest skin vertex inside the body, metres (0 = none).
+    pub penetration: f64,
+    /// Smallest cross-section area ratio posed/rest along the twisted segment (twist only).
+    pub twist_area: Option<f64>,
+    /// Posed bounds finite and every normal finite and non-degenerate.
+    pub valid: bool,
+}
+
+impl Sample {
+    /// Gate check (see module docs).
+    pub fn passes(&self) -> bool {
+        let pen_limit = match self.motion {
+            Motion::ElbowFlexion | Motion::KneeFlexion if self.angle >= 120.0 => 0.025,
+            _ => 0.010,
+        };
+        self.valid
+            && self.dvol_pct.abs() <= 10.0
+            && self.penetration <= pen_limit
+            && self.twist_area.is_none_or(|a| a >= 0.85)
+    }
+}
+
+struct Setup {
+    bone: usize,
+    axis: V3,
+    /// Rotation for anatomical angle `a` is `a − rest_angle` about `axis`.
+    rest_angle: f64,
+    centre: V3,
+    adjacent: [Segment; 2],
+}
+
+fn bone(f: &Figure, name: &str) -> usize {
+    f.skeleton.index(name).unwrap_or(0)
+}
+
+fn setup(f: &Figure, m: Motion) -> Setup {
+    let b = |n: &str| &f.skeleton.bones[bone(f, n)];
+    let fwd = V3::new(0.0, -1.0, 0.0);
+    match m {
+        Motion::ElbowFlexion => {
+            let h = (b("lowerarm01.L").head - b("upperarm01.L").head).normalize_or(-V3::Z);
+            let fa = (b("wrist.L").head - b("lowerarm01.L").head).normalize_or(-V3::Z);
+            Setup {
+                bone: bone(f, "lowerarm01.L"),
+                axis: h.cross(fwd).normalize_or(V3::X),
+                rest_angle: h.dot(fa).clamp(-1.0, 1.0).acos().to_degrees(),
+                centre: b("lowerarm01.L").head,
+                adjacent: [Segment::UpperArmL, Segment::ForearmL],
+            }
+        }
+        Motion::KneeFlexion => {
+            let t = (b("lowerleg01.L").head - b("upperleg01.L").head).normalize_or(-V3::Z);
+            let s = (b("foot.L").head - b("lowerleg01.L").head).normalize_or(-V3::Z);
+            Setup {
+                bone: bone(f, "lowerleg01.L"),
+                axis: t.cross(-fwd).normalize_or(V3::X),
+                rest_angle: t.dot(s).clamp(-1.0, 1.0).acos().to_degrees(),
+                centre: b("lowerleg01.L").head,
+                adjacent: [Segment::ThighL, Segment::ShankL],
+            }
+        }
+        Motion::ShoulderAbduction => {
+            let h = (b("lowerarm01.L").head - b("upperarm01.L").head).normalize_or(-V3::Z);
+            // Abduction in the coronal plane from hanging (−Z) toward lateral (+X).
+            let rest = h.x.atan2(-h.z).to_degrees();
+            Setup {
+                bone: bone(f, "upperarm01.L"),
+                axis: -V3::Y,
+                rest_angle: rest,
+                centre: b("upperarm01.L").head,
+                adjacent: [Segment::UpperArmL, Segment::Trunk],
+            }
+        }
+        Motion::HipFlexion => {
+            let d = (b("lowerleg01.L").head - b("upperleg01.L").head).normalize_or(-V3::Z);
+            Setup {
+                bone: bone(f, "upperleg01.L"),
+                axis: d.cross(fwd).normalize_or(V3::X),
+                rest_angle: (-d.y).atan2(-d.z).to_degrees(),
+                centre: b("upperleg01.L").head,
+                adjacent: [Segment::ThighL, Segment::Trunk],
+            }
+        }
+        Motion::WristTwist => {
+            let fa = (b("wrist.L").head - b("lowerarm01.L").head).normalize_or(-V3::Z);
+            Setup {
+                bone: bone(f, "wrist.L"),
+                axis: fa,
+                rest_angle: 0.0,
+                centre: b("wrist.L").head,
+                adjacent: [Segment::ForearmL, Segment::HandL],
+            }
+        }
+    }
+}
+
+/// The pose for an anatomical angle.
+pub fn pose_for(f: &Figure, m: Motion, angle: f64) -> Pose {
+    let s = setup(f, m);
+    let mut p = Pose::rest(f.skeleton.bones.len());
+    p.delta[s.bone] = Quat::from_axis_angle(s.axis, (angle - s.rest_angle).to_radians());
+    p
+}
+
+/// Rest anatomical angle of a motion (to report what the rest pose is).
+pub fn rest_angle(f: &Figure, m: Motion) -> f64 {
+    setup(f, m).rest_angle
+}
+
+fn deform(f: &Figure, pose: &Pose, method: Method) -> Vec<V3> {
+    let mats = skin::matrices(&f.skeleton, pose);
+    match method {
+        Method::Lbs => skin::lbs(&f.positions, &f.weights, &mats),
+        Method::Dqs => skin::dqs(&f.positions, &f.weights, &mats),
+    }
+}
+
+fn point_tri_dist(p: V3, a: V3, b: V3, c: V3) -> f64 {
+    // Ericson, Real-Time Collision Detection §5.1.5.
+    let ab = b - a;
+    let ac = c - a;
+    let ap = p - a;
+    let d1 = ab.dot(ap);
+    let d2 = ac.dot(ap);
+    if d1 <= 0.0 && d2 <= 0.0 {
+        return ap.length();
+    }
+    let bp = p - b;
+    let d3 = ab.dot(bp);
+    let d4 = ac.dot(bp);
+    if d3 >= 0.0 && d4 <= d3 {
+        return bp.length();
+    }
+    let vc = d1 * d4 - d3 * d2;
+    if vc <= 0.0 && d1 >= 0.0 && d3 <= 0.0 {
+        let v = d1 / (d1 - d3);
+        return (p - (a + ab * v)).length();
+    }
+    let cp = p - c;
+    let d5 = ab.dot(cp);
+    let d6 = ac.dot(cp);
+    if d6 >= 0.0 && d5 <= d6 {
+        return cp.length();
+    }
+    let vb = d5 * d2 - d1 * d6;
+    if vb <= 0.0 && d2 >= 0.0 && d6 <= 0.0 {
+        let w = d2 / (d2 - d6);
+        return (p - (a + ac * w)).length();
+    }
+    let va = d3 * d6 - d5 * d4;
+    if va <= 0.0 && (d4 - d3) >= 0.0 && (d5 - d6) >= 0.0 {
+        let w = (d4 - d3) / ((d4 - d3) + (d5 - d6));
+        return (p - (b + (c - b) * w)).length();
+    }
+    let denom = 1.0 / (va + vb + vc);
+    let v = vb * denom;
+    let w = vc * denom;
+    (p - (a + ab * v + ac * w)).length()
+}
+
+/// Deepest penetration of skin vertices within `radius` of `centre` into the posed body.
+/// Vertices already in contact at rest (asset creases) are excluded; the rest count is
+/// reported separately by [`rest_contacts`].
+pub fn penetration(rest: &[V3], posed: &[V3], tris: &[[u32; 3]], centre: V3, radius: f64) -> f64 {
+    let normals = skin::normals(posed, tris);
+    let rest_n = skin::normals(rest, tris);
+    let near: Vec<usize> = (0..tris.len())
+        .filter(|&t| {
+            tris[t]
+                .iter()
+                .any(|&v| (rest[v as usize] - centre).length() < radius * 1.5)
+        })
+        .collect();
+    let mut worst = 0.0f64;
+    for (v, p) in posed.iter().enumerate() {
+        if (rest[v] - centre).length() > radius {
+            continue;
+        }
+        let q = *p + normals[v] * 1e-3;
+        if !rig::inside_fast(q, posed, tris) {
+            continue;
+        }
+        if rig::inside(rest[v] + rest_n[v] * 1e-3, rest, tris) {
+            continue;
+        }
+        // Depth: distance to the nearest triangle far from this vertex at rest (the surface
+        // it went through).
+        let mut d = f64::INFINITY;
+        for &t in &near {
+            let tri = tris[t];
+            if tri
+                .iter()
+                .any(|&u| (rest[u as usize] - rest[v]).length() < 0.03)
+            {
+                continue;
+            }
+            d = d.min(point_tri_dist(
+                *p,
+                posed[tri[0] as usize],
+                posed[tri[1] as usize],
+                posed[tri[2] as usize],
+            ));
+        }
+        if d.is_finite() {
+            worst = worst.max(d);
+        }
+    }
+    worst
+}
+
+/// Skin vertices whose outward offset (1 mm) is inside the body at rest: asset creases.
+pub fn rest_contacts(pos: &[V3], tris: &[[u32; 3]]) -> usize {
+    let n = skin::normals(pos, tris);
+    (0..pos.len())
+        .filter(|&v| rig::inside_fast(pos[v] + n[v] * 1e-3, pos, tris))
+        .count()
+}
+
+/// Smallest ratio of posed/rest cross-section area over planes normal to `axis` through
+/// `centre + axis·s`, `s` in `[s0, s1]`, using triangles of the given segments.
+fn twist_area(
+    f: &Figure,
+    posed: &[V3],
+    centre: V3,
+    axis: V3,
+    s0: f64,
+    s1: f64,
+    segs: &[Segment],
+) -> f64 {
+    let seg = |v: u32| {
+        f.weights
+            .of(v as usize)
+            .next()
+            .map(|(b, _)| f.skeleton.bones[b].segment)
+            .unwrap_or(Segment::Trunk)
+    };
+    let tris: Vec<[u32; 3]> = f
+        .tris()
+        .into_iter()
+        .filter(|t| t.iter().all(|&v| segs.contains(&seg(v))))
+        .collect();
+    let (u, w) = {
+        let a = if axis.x.abs() < 0.9 { V3::X } else { V3::Y };
+        let u = (a - axis * a.dot(axis)).normalize_or(V3::X);
+        (u, axis.cross(u))
+    };
+    let area = |pos: &[V3], s: f64| -> f64 {
+        let c = centre + axis * s;
+        let mut pts = Vec::new();
+        for t in &tris {
+            for k in 0..3 {
+                let a = pos[t[k] as usize] - c;
+                let b = pos[t[(k + 1) % 3] as usize] - c;
+                let (da, db) = (a.dot(axis), b.dot(axis));
+                if da * db < 0.0 {
+                    let x = a + (b - a) * (da / (da - db));
+                    // Keep only the ring around the axis (within 8 cm).
+                    if x.length() < 0.08 {
+                        pts.push((x.dot(u), x.dot(w)));
+                    }
+                }
+            }
+        }
+        hull_area(&pts)
+    };
+    let mut worst = f64::INFINITY;
+    let n = 12;
+    for i in 0..=n {
+        let s = s0 + (s1 - s0) * i as f64 / n as f64;
+        let a0 = area(&f.positions, s);
+        let a1 = area(posed, s);
+        if a0 > 1e-6 {
+            worst = worst.min(a1 / a0);
+        }
+    }
+    if worst.is_finite() {
+        worst
+    } else {
+        1.0
+    }
+}
+
+fn hull_area(pts: &[(f64, f64)]) -> f64 {
+    if pts.len() < 3 {
+        return 0.0;
+    }
+    let mut p = pts.to_vec();
+    p.sort_by(|a, b| a.0.total_cmp(&b.0).then(a.1.total_cmp(&b.1)));
+    let cross = |o: (f64, f64), a: (f64, f64), b: (f64, f64)| {
+        (a.0 - o.0) * (b.1 - o.1) - (a.1 - o.1) * (b.0 - o.0)
+    };
+    let mut h: Vec<(f64, f64)> = Vec::new();
+    for &q in &p {
+        while h.len() >= 2 && cross(h[h.len() - 2], h[h.len() - 1], q) <= 0.0 {
+            h.pop();
+        }
+        h.push(q);
+    }
+    let lower = h.len() + 1;
+    for &q in p.iter().rev().skip(1) {
+        while h.len() >= lower && cross(h[h.len() - 2], h[h.len() - 1], q) <= 0.0 {
+            h.pop();
+        }
+        h.push(q);
+    }
+    h.pop();
+    let mut a = 0.0;
+    for i in 0..h.len() {
+        let (x0, y0) = h[i];
+        let (x1, y1) = h[(i + 1) % h.len()];
+        a += x0 * y1 - x1 * y0;
+    }
+    a.abs() * 0.5
+}
+
+/// Measure one motion at all its standard angles with one method.
+pub fn measure_motion(f: &Figure, m: Motion, method: Method) -> Vec<Sample> {
+    let s = setup(f, m);
+    let tris = f.tris();
+    let v0 = measure::volume(&f.positions, &tris);
+    let adj: f64 = f
+        .mass
+        .segments
+        .iter()
+        .filter(|x| s.adjacent.contains(&x.segment))
+        .map(|x| x.volume)
+        .sum();
+    let mut out = Vec::new();
+    for &a in m.angles() {
+        let pose = pose_for(f, m, a);
+        let posed = deform(f, &pose, method);
+        let v1 = measure::volume(&posed, &tris);
+        let normals = skin::normals(&posed, &tris);
+        let valid = posed.iter().all(|p| p.is_finite())
+            && normals
+                .iter()
+                .all(|n| n.is_finite() && (n.length() - 1.0).abs() < 1e-6);
+        let penetration = penetration(&f.positions, &posed, &tris, s.centre, 0.15);
+        let twist = (m == Motion::WristTwist).then(|| {
+            let el = f.skeleton.bones[bone(f, "lowerarm01.L")].head;
+            let len = (s.centre - el).length();
+            // From mid-forearm to 3 cm past the wrist centre.
+            twist_area(
+                f,
+                &posed,
+                el,
+                s.axis,
+                0.5 * len,
+                len + 0.03,
+                &[Segment::ForearmL, Segment::HandL],
+            )
+        });
+        out.push(Sample {
+            motion: m,
+            method,
+            angle: a,
+            dvol_pct: if adj > 0.0 {
+                100.0 * (v1 - v0) / adj
+            } else {
+                0.0
+            },
+            penetration,
+            twist_area: twist,
+            valid,
+        });
+    }
+    out
+}
+
+/// All motions, both methods.
+pub fn measure_all(f: &Figure) -> Vec<Sample> {
+    let mut out = Vec::new();
+    for m in Motion::ALL {
+        for method in [Method::Lbs, Method::Dqs] {
+            out.extend(measure_motion(f, m, method));
+        }
+    }
+    out
+}
+
+/// Posed vertex positions (for pictures and exports).
+pub fn posed(f: &Figure, m: Motion, angle: f64, method: Method) -> Vec<V3> {
+    deform(f, &pose_for(f, m, angle), method)
+}

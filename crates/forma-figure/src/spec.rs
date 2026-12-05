@@ -101,6 +101,8 @@ pub struct FigureSpec {
     pub legs: Option<Dist>,
     /// Acromion–radiale length (upper arm).
     pub arms: Option<Dist>,
+    /// Foot length.
+    pub feet: Option<Dist>,
     /// 0 = unstated dimensions at their conditional mean; 1 = plus a survey residual.
     pub vary: f64,
     pub seed: u64,
@@ -118,6 +120,7 @@ impl Default for FigureSpec {
             hips: None,
             legs: None,
             arms: None,
+            feet: None,
             vary: 0.0,
             seed: 0,
         }
@@ -136,18 +139,20 @@ pub struct Targets {
     pub hips: f64,
     pub legs: f64,
     pub arms: f64,
+    pub feet: f64,
     /// Which targets were stated (true) or followed the survey (false), in the order
-    /// stature, mass, shoulders, hips, legs, arms.
-    pub stated: [bool; 6],
+    /// stature, mass, shoulders, hips, legs, arms, feet.
+    pub stated: [bool; 7],
 }
 
 /// ANSUR II summary (2012 survey, public 2017): stature mean and SD (m); ln(mass) | stature
 /// intercept, slope, residual SD; and for biacromial, hip breadth, crotch height,
-/// acromion–radiale: intercept, stature slope, mass slope (per kg), residual SD (m).
+/// acromion–radiale, foot length: intercept, stature slope, mass slope (per kg), residual
+/// SD (m).
 pub struct Survey {
     pub stature: (f64, f64),
     pub ln_mass: (f64, f64, f64),
-    pub dims: [(f64, f64, f64, f64); 4],
+    pub dims: [(f64, f64, f64, f64); 5],
 }
 
 pub const SURVEY_MALE: Survey = Survey {
@@ -158,6 +163,7 @@ pub const SURVEY_MALE: Survey = Survey {
         (0.23257, -0.00647, 0.00146, 0.01279),
         (-0.20957, 0.61999, -0.00039, 0.02337),
         (-0.01456, 0.19553, 0.00007, 0.01056),
+        (0.04493, 0.12038, 0.00017, 0.00886),
     ],
 };
 
@@ -169,6 +175,7 @@ pub const SURVEY_FEMALE: Survey = Survey {
         (0.26242, -0.03156, 0.00211, 0.01488),
         (-0.20528, 0.61992, -0.00032, 0.02340),
         (-0.01853, 0.19451, 0.00019, 0.01031),
+        (0.03785, 0.11804, 0.00024, 0.00831),
     ],
 };
 
@@ -209,6 +216,7 @@ impl FigureSpec {
         let hips = dim(1, &self.hips);
         let legs = dim(2, &self.legs);
         let arms = dim(3, &self.arms);
+        let feet = dim(4, &self.feet);
         let t = Targets {
             sex: self.sex,
             age,
@@ -219,6 +227,7 @@ impl FigureSpec {
             hips,
             legs,
             arms,
+            feet,
             stated: [
                 self.stature.is_some(),
                 self.mass.is_some(),
@@ -226,6 +235,7 @@ impl FigureSpec {
                 self.hips.is_some(),
                 self.legs.is_some(),
                 self.arms.is_some(),
+                self.feet.is_some(),
             ],
         };
         if !(1.2..=2.3).contains(&t.stature) {
@@ -300,6 +310,7 @@ impl FigureSpec {
                 "hips" => s.hips = Some(parse_dist(v, Unit::Length)?),
                 "legs" | "inseam" => s.legs = Some(parse_dist(v, Unit::Length)?),
                 "arms" | "upperarm" => s.arms = Some(parse_dist(v, Unit::Length)?),
+                "feet" | "foot" => s.feet = Some(parse_dist(v, Unit::Length)?),
                 "vary" => {
                     s.vary = v
                         .parse::<f64>()
@@ -312,7 +323,7 @@ impl FigureSpec {
                 }
                 _ => {
                     return Err(FigError::Spec(format!(
-                        "unknown key '{k}'; keys: age height mass build shoulders hips legs arms vary seed"
+                        "unknown key '{k}'; keys: age height mass build shoulders hips legs arms feet vary seed"
                     )))
                 }
             }
@@ -343,6 +354,7 @@ impl FigureSpec {
         opt("hips", &self.hips, Unit::Length, &mut out);
         opt("legs", &self.legs, Unit::Length, &mut out);
         opt("arms", &self.arms, Unit::Length, &mut out);
+        opt("feet", &self.feet, Unit::Length, &mut out);
         if self.vary != 0.0 {
             out.push(format!("vary={}", self.vary));
         }

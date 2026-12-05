@@ -34,9 +34,48 @@ fn main() -> ExitCode {
             };
             match forma_figure::build(&prep, &spec) {
                 Ok(f) => {
-                    println!("{:#?}", f.anthro);
-                    println!("{:#?}", f.solve);
-                    println!("build {:.1} ms", f.build_ms);
+                    let defects = f.defects();
+                    print!("{}", forma_figure::report::brief(&f, "fig", defects.len()));
+                    for d in &defects {
+                        println!(" DEFECT {} {}", d.code, d.message);
+                    }
+                    if let Ok(dir) = std::env::var("FORMA_FIGURE_OUT") {
+                        let dir = std::path::PathBuf::from(dir);
+                        let _ = std::fs::create_dir_all(&dir);
+                        let r = forma_figure::export::write_obj(
+                            &dir.join("figure.obj"),
+                            &f.positions,
+                            &f.quads,
+                            &f.uvs,
+                            &f.quad_uv,
+                        )
+                        .and_then(|_| {
+                            forma_figure::export::write_exchange(
+                                &dir.join("figure.json"),
+                                &f,
+                                "fig",
+                            )
+                        });
+                        if let Err(e) = r {
+                            eprintln!("{e}");
+                            return ExitCode::from(1);
+                        }
+                    }
+                    if std::env::var("FORMA_FIGURE_QUALITY").is_ok() {
+                        for s in forma_figure::quality::measure_all(&f) {
+                            println!(
+                                " {} {} {:>5.0}deg dV {:+.2}% pen {:.1}mm twist {} valid {} {}",
+                                s.motion.code(),
+                                s.method.code(),
+                                s.angle,
+                                s.dvol_pct,
+                                s.penetration * 1e3,
+                                s.twist_area.map_or("-".into(), |a| format!("{a:.3}")),
+                                s.valid,
+                                if s.passes() { "PASS" } else { "FAIL" }
+                            );
+                        }
+                    }
                     ExitCode::SUCCESS
                 }
                 Err(e) => {

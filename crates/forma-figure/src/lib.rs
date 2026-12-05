@@ -19,6 +19,7 @@ pub mod math;
 pub mod measure;
 pub mod model;
 pub mod quality;
+pub mod report;
 pub mod rig;
 pub mod rng;
 pub mod segments;
