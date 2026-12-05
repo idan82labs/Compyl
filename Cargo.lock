@@ -359,6 +359,16 @@ dependencies = [
 ]
 
 [[package]]
+name = "forma-soft"
+version = "0.1.0"
+dependencies = [
+ "bytemuck",
+ "pollster",
+ "rayon",
+ "wgpu",
+]
+
+[[package]]
 name = "forma-studio"
 version = "0.1.0"
 dependencies = [
