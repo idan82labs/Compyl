@@ -1,0 +1,251 @@
+# soft2: our own cloth, rope and soft-body solver (`crates/forma-soft`)
+
+Status of this slice, said plainly: the crate exists, is deterministic, generic over f64/f32,
+has a WGSL path checked against its f32 shadow, and meets the rope gates and part of the cloth
+gates. It does **not** meet the speed marker (20× over at 20k vertices with self-collision),
+the rest gate, the cantilever gate, or the zero-penetration invariant at 20k vertices; the
+heavy-box-on-held-cloth coupling is unstable over long runs. Every number below comes from a
+command in this document, run on this machine (4 cores of an Intel Xeon, no GPU; load noted
+where it mattered). Nothing has run on real GPU hardware.
+
+## 1. Method choice (Step 0)
+
+Candidates: XPBD with small steps (Macklin et al. 2019), vertex block descent (VBD, Chen et
+al. 2024; AVBD 2025), projective dynamics, implicit Euler with a preconditioned solver. PD and
+Newton–PCG were set aside without a prototype: both need a global linear solve per iteration
+(a Cholesky refactor or a multigrid hierarchy each time contacts change), which ports poorly to
+compute shaders (R20 §5) and to our determinism rule without a lot of machinery. The two
+GPU-native candidates, XPBD and VBD, were prototyped on the same energies (orthotropic
+strain membrane, quadratic isometric bending) and measured
+(`cargo run --release -p forma-soft --example step0`, output in
+`bench/world/soft2/results/step0.txt`; measured before the later solver changes below).
+
+**A — accuracy per unit of work.** A 0.6 m sheet pinned at two corners swings for 0.5 s
+(31 × 31 vertices, no damping, one thread). Reference: XPBD at 2,000 substeps; VBD at 200 × 30
+(the two references differ by 8.3 mm RMS — wrinkling makes this test chaotic at that level).
+
+| method, budget | ms/frame | RMS error (cotton) | max strain (cotton; reference 0.72 %) |
+|---|---|---|---|
+| XPBD 20 substeps | 4.6 | 0.186 m | 243 % |
+| XPBD 80 substeps | 18.0 | 0.025 m | 28 % |
+| XPBD + long-range tethers, 5 substeps | 1.3 | 0.048 m | 175 % |
+| XPBD + tethers, 20 substeps | 4.9 | 0.027 m | 36 % |
+| XPBD + tethers, 160 substeps | 37.2 | 0.040 m* | 2.4 % |
+| VBD 5 × 10 | 14.9 | 0.54 m | 282 % |
+| VBD 5 × 40 | 59.5 | 0.38 m | 55 % |
+| VBD 10 × 20 | 62.7 | 0.34 m | 29 % |
+
+\*tethers converge to a slightly different motion than the untethered reference.
+Denim and the rubber sheet give the same ordering (file above).
+
+**B — cost, 20k-vertex sphere drape, no self-collision.** XPBD (20 substeps) 61.4 ms/frame on
+4 threads, 130 ms on 1; VBD 2 × 10: 123 / 210 ms; VBD 5 × 10: 334 / 611 ms (19 vertex colours).
+
+**Other criteria.** *Momentum*: XPBD corrections along translation- and rotation-invariant
+gradients are zero-sum; VBD's per-vertex Newton steps are not, so momentum holds only at
+convergence. *Hard and unilateral constraints* (tethers, contacts, pins, long-range limits):
+native in XPBD, penalty-like in VBD (AVBD adds them). *Parallel structure*: both colour; XPBD
+needs element colours (8 membrane, 18 hinge, ~50 distance colours at 20k), VBD 19 vertex
+colours. *Determinism*: both bitwise with colouring. *Compute shaders*: both map one thread
+per element/vertex; XPBD kernels are smaller.
+
+**Decision: XPBD with small steps**, frozen-direction linearised constraints, graph-coloured
+Gauss–Seidel, long-range limits and tethers, a direct solve for rope chains. The measurement
+that decides: at every budget we could afford, XPBD+tethers is several times more accurate
+per millisecond than VBD here, and VBD was 2–5× slower per frame at 20k.
+
+**What Step 0 also showed — the method's real limit.** Every local iterative method moves load
+information about one element per sweep. Cotton's in-plane wave speed is ≈ 270 m/s; at 20
+substeps per 1/30 s frame the solver's is ≈ 6 m/s on a 31-row sheet. Two consequences,
+measured and still true of the delivered solver:
+
+1. *Dynamic overstretch.* 20k sphere drape, cotton, strain at 2 s: median 2.3 %, p99 30 % at
+   20 substeps (with long-range limits; 5 % / 75 % without); 0.8 % / 12 % at 40; 0.3 % / 4.4 %
+   at 80 (`--example strain`). Physical cotton under drape loads: ≈ 0.01 %.
+2. *Static bias.* With λ reset each substep and one sweep, the fixed point of a substep is not
+   the equilibrium: a 41-row rubber strip hangs +188 % too long at 40 × 1, +13.4 % at 40 × 4,
+   −0.32 % at 40 × 8, +0.135 % at 40 × 16, +345 % at 10 × 8 (`--example strip`). Static
+   answers therefore need converged substeps, stated per gate below. Warm-starting λ across
+   substeps removes the bias exactly on small meshes (+0.003 % at 41 rows, 40 × 4) but is
+   unstable for stiff ropes and fine cotton, so it is off by default.
+
+The PLAN's GPU target (100k vertices × 80 iterations ≤ 16 ms) is the budget this method
+needs; on 4 CPU cores it is out of reach.
+
+## 2. Model and parameters
+
+| element | constraint(s) | compliance | notes |
+|---|---|---|---|
+| membrane (triangle) | warp `‖F₀‖−1`, weft `‖F₁‖−1`, shear `n₀·n₁` | 1/(k·A) | orthotropic, ν = 0, exact 1-D response at any strain |
+| bending (hinge) | `‖Σ Kᵢ xᵢ‖` (Bergou 2006 quadratic) | (A₀+A₁)/B | constant fixed by a cylinder test: k = B/(A₀+A₁) (`tests/derivation.rs`; Bergou's 3/(A₀+A₁) is 3× the plate energy) |
+| rope | chain of links, solved **directly** (tridiagonal, Deul & Bender 2014) + three-point bending | L/EA, 1/(EI·l) | attached rigid bodies welded into the solve |
+| rod with twist | Cosserat stretch–shear and bend–twist (Kugelstadt & Schömer 2016) | 1/(EA·l), l/(4EI), l/(4GJ) | quaternion per segment |
+| solid (tet) | six Green-strain components (St. Venant–Kirchhoff) + det F − 1 | 1/(2μV), 1/(4μV), 1/(λV) | all zero at rest; the stable neo-Hookean pair was linearly unstable at 1/600 s (prestressed constraint, measured), replaced |
+| pins / tethers / long-range limits | kinematic particles; unilateral `‖xᵢ−xⱼ‖ ≤ (1+ε)·geodesic` | 0 | ε = strain at 50 N/m (cotton 0.6 %) |
+| wind and drag | per-triangle pressure + skin drag, Cₙ = 1.2 (flat plate, Hoerner), C_t = 0.02 (est.) | — | air 1.204 kg/m³ |
+| contact | obstacles (analytic SDFs, triangle meshes with pseudonormals), rigid bodies, self (VT + EE with CCD) | 0 | Coulomb static/kinetic in position form |
+
+Frozen directions: every correction direction is taken at the substep start and the value is
+linearised along it, so each projection is linear (stable at any rotation per substep) and
+conserves linear and angular momentum exactly (`xpbd.rs`). Exceptions, measured: hinges use
+the current direction when it differs from the frozen one by > 18° (a curvature vector swings
+through zero on a taut rope; a stale one acts explicitly and diverged), and rope links use the
+current direction when their transverse wave is not resolved by the step (√(T/μ)·h > L/2);
+both trade exact angular momentum for stability.
+
+Materials (`material.rs`, conversions in code): cotton, denim, silk, wool, polyester and canvas
+from KES-F measurements in HAPTEX deliverable D3.1 (Tampere University of Technology / MIRALab,
+Tables 2–5, 7: EMT → secant stretch stiffness at 500 gf/cm, G → shear, B → bending rigidity,
+MIU → kinetic friction, 2HB → bending damping ratio); canvas is the deliverable's jute
+hessian. Static friction = 1.2 × MIU is estimated. Ropes: polyester double braid (Langman
+Hamilton data sheet; Cortland friction), nylon 3-strand (Marlow; Donaghys weights), manila as
+`hemp_rope` (Langman; Donaghys); rope EI/GJ estimated. Rubber and foam solids take the engine
+table's values. Names match `world/soft_materials.rs` (cotton, denim, silk, wool, polyester,
+nylon_rope, hemp_rope, rubber, foam) plus canvas and rubber_sheet.
+
+## 3. Gates (tolerances fixed before the measurement unless marked)
+
+Commands: `cargo test --release -p forma-soft` (asserts the met gates); the unmet ones are the
+examples named.
+
+| gate | setting | tolerance | measured | result |
+|---|---|---|---|---|
+| catenary sag, flexible chain, 3 resolutions | direct chain solve, 40 substeps, settle damping | ≤ 0.1 % | +0.0126 / +0.0031 / +0.0008 % at 64 / 128 / 256 links; order 2.00 | **met** |
+| rope pendulum period (10 kg bob, nylon, 5°) | 80 substeps | ≤ 0.3 % | +0.0010 % vs exact compound pendulum incl. rope mass and static stretch | **met** |
+| hanging strip static stretch, rubber sheet | 80 × 16, settle damping | ≤ 0.5 % | +0.024 / +0.003 / +0.001 % (3×11, 5×21, 9×41) | **met** |
+| resolution independence (same strip) | same | band ≤ 0.5 % | 0.023 % | **met** |
+| hanging strip, cotton | 80 × 16 | ≤ 0.5 % | +0.086 / +0.001 % at 11 / 21 rows; **+112 %** at 41 rows (−0.94 % at 320 × 16, −1.30 % at 640 × 4) | met at 2 of 3 meshes |
+| cantilever vs beam theory (δ/L ≈ 4 %) | 80 × 8 | ≤ 3 % | +1,533 … +2,221 % (cotton, n = 8–32); +87 % at 64 iterations on a 30× larger strip | **not met** (4th-order operator: Gauss–Seidel does not converge at any affordable budget) |
+| Cusick drape, cotton | 40 × 4, self-collision | DC in 0.30–0.63 (engine table's cited range) | 0.307; 0 self-intersections | met (at the edge) |
+| linear momentum, no contact | default | ≤ 1e-12 rel. | cloth 4.2e-13, rope 6.9e-13, tet solid 2.0e-12 | met for cloth, rope; **not** for the solid |
+| angular momentum, no contact | default | ≤ 1e-12 rel. | solid 8.2e-12; cloth 5.9e-10, rope 8.0e-8 (direction guards) | **not met** (exact, 1.8e-13 / 3.0e-13, only with the guards off, which diverges on taut ropes) |
+| coupled linear momentum (ball into cloth, zero g) | default | ≤ 1e-12 rel. | 1.76e-12 (angular 1.2e-3) | **not met** (rounding level) |
+| energy never increasing | hanging cloth, tethers | no rise > 1e-9 J | largest one-frame rise 0.12 J at 20 substeps, 0.012 J at 80, 1.5e-5 J at 320 | **not met** at real-time budgets (spurious stretch energy) |
+| determinism | sphere drape with self-collision | bitwise | identical hashes at 1, 2, 4 threads, f64 and f32 | **met** |
+| zero penetration | sphere drape 41², every substep of 60 frames | 0 | 0 crossings, 0 obstacle penetrations (`--example debug_self`) | met at 1.7k vertices |
+| zero penetration | sphere drape 141² (20k), frame 60 | 0 | **81** edge–triangle crossings, 0 obstacle penetrations | **not met** at 20k |
+| layering: five-sheet stack | 31² sheets, 4 s | 0 crossings, stable | **1,082** crossings (Blender: 10,003) | **not met** |
+
+## 4. Coupling and rest
+
+Rigid side is a trait (`coupling::RigidSide`: poses, generalised inverse masses, position-level
+impulses per substep); `RigidSet` is the reference implementation. Contacts and attachments
+exchange equal and opposite impulses each substep; ropes weld attached bodies into their
+direct solve; a taut tether removes a particle's mobility along it in contacts (local Schur
+complement), so a heavy body on held cloth loads the pins.
+
+| scene (41² cloth / 41-link rope) | result |
+|---|---|
+| rope lifts a 1 kg box at 0.2 m/s | lifts; rope speed 0.2000 m/s at 4 s (the pull speed) |
+| hanging sign, 2 kg on two ropes | holds; rope length 0.5000 m; swing decays |
+| cloth dragged by a kinematic bar | follows at 0.500 m/s; 24 ms/frame; 0 penetrations |
+| 0.3 kg box dropped on cloth held at corners | caught by the tethers, but jitters and **diverges after ≈ 9 s** (68 m/s); not acceptable |
+
+Rest (`--example rest`; at rest = all particles and bodies < 1 mm/s), **not met**:
+
+| scene | stated | measured |
+|---|---|---|
+| cloth on a box (49²) | 6 s | 1.7 mm/s at 12 s; ≤ 5 mm/s over the next 10 s; falls asleep; a poke did not register as waking |
+| box on held cloth (41²) | 3 s | diverges (above) |
+| tablecloth (73 × 57) | 4 s | 6–8 cm/s at 10–20 s; never asleep; wakes when poked |
+
+Sleeping is energy-based (an object sleeps when ½ΣmV² stays below ½M(0.2 mm/s)² for 0.5 s and
+no dynamic body touching or attached to it is faster) — it is a tolerance, not a derivation.
+The residual motion is the unconverged stretch of §1 working against friction.
+
+## 5. Speed (this machine: 4 cores, no GPU)
+
+| case | ms per 1/30 s frame |
+|---|---|
+| 20k sphere drape, self-collision, 4 / 2 / 1 threads | 806 / 1,223 / 2,154 (marker 40) |
+| 20k sphere drape, no self-collision, 4 threads | 98 |
+| 100k sphere drape, no self / with self (first frames) | 212 / ≈ 1,000 |
+
+Profile at 20k with self-collision (4 threads): self-contact passes 67 %, broad phase 18 %,
+bending 6.5 %, membranes 2.8 %, obstacles 2.4 %, prediction 1.2 %. Thread scaling 1→2→4:
+1.76×, 2.67×. Main costs: the continuous-collision fail-safe passes (up to 64 per substep) and
+the swept-box broad phase every 4 substeps. The marker is missed by 20×.
+
+## 6. GPU
+
+`--features gpu`: WGSL kernels (`gpu/soft.wgsl`) for prediction, membranes, hinges, distance
+limits, analytic obstacles with friction and velocities, through wgpu 31 (the renderer's
+layer), one dispatch per colour, 2-D grids (≤ 65,535 groups per dimension), 13 bindings.
+Self-collision, ropes, coupling and wind stay on the CPU in this slice.
+
+Checked on the software Vulkan adapter (lavapipe) against the f32 CPU shadow
+(`cargo test --release -p forma-soft --features gpu --test gpu_shadow`): **bit-identical for
+the first three frames** (no contact yet); from first contact friction's static/kinetic switch
+amplifies last-bit differences at the same rate as f32-vs-f64 on the CPU (GPU vs f32: RMS
+1.6 mm after 10 frames; f32 vs f64: 6.8 mm). The tolerance stated before the run (RMS ≤ 0.1 mm
+at 10 frames) **failed**; a second criterion set after seeing the data (device divergence ≤
+precision divergence every frame) also **failed** once (frame 5: 0.129 mm vs 0.093 mm). The test
+asserts only the pre-contact bit-identity and prints the rest.
+
+Real-GPU timing is out of reach here. One command for the owner's machine:
+
+    cargo run --release -p forma-soft --features gpu --bin soft2-bench -- gpu --n 317 --frames 60
+
+(100k vertices; prints adapter, ms/frame and vertex-substeps/s.) On lavapipe: 149 ms (20k) and
+465 ms (100k) per frame — CPU emulation, not a GPU number. R20 §5 context: VBD on an RTX 4090
+≈ 1.8 × 10⁹ vertex-iterations/s.
+
+## 7. Baselines
+
+`bench/world/soft2/run_baselines.sh` runs our solver and Blender 5.3's cloth (bpy, Cotton
+preset unchanged, quality 5 and 15, self-collision on) on the same scenes and scores both with
+the same referee (`--example referee`: edge–triangle crossings, vertices inside the scene's
+obstacles, frame-to-frame speed). Raw output: `bench/world/soft2/results/baselines.txt`
+(4 cores, load 2–4 during the runs). Worst over all frames, final speed at the last frame:
+
+| scene (vertices, frames) | ours: ms/frame · crossings · inside obstacles · final speed | Blender q5: ms/frame · crossings · inside · final speed |
+|---|---|---|
+| sphere drape (3,721, 120) | 213 · 17 · 0 · 0.31 m/s | 78 · 804 · 240 · 0.22 m/s |
+| box drape (3,721, 180) | 58 · 12 · 1 · 0.011 m/s | 62 · 0 · 806 · 0.11 m/s (cloth fell through the box) |
+| tablecloth (4,161, 120) | 57 · 0 · 0 · 0.26 m/s | 52 · 158 · 78 · 0.65 m/s |
+| flag in wind (651, 120) | 15 · 0 · 0 · 0.06 m/s | 6.4 · 0 · 0 · 0.0008 m/s (Blender's wind field barely moves the preset's heavy cloth: not comparable) |
+| five-sheet stack (4,805, 120) | **2,285** · **1,082** · 0 · 0.056 m/s | 29 · 10,003 · 1,232 · 0.12 m/s |
+| sphere drape 20k (19,881, 30) | 935 · 65 · 0 | q5: 487 · 53,565 · 7,397; q15: 1,262 · 8,747 · 106 |
+| sphere drape 20k, no self-collision | 93 · (2,409: no self-collision) · 0 | — |
+
+Read plainly: on penetration we are far better than Blender's default everywhere, but not at
+zero (sphere drape, box drape at 3.7k, the stack, 20k); on time we are 2–3× slower than
+Blender quality 5 except on the box drape and tablecloth, and the stack is 80× slower (the
+fail-safe passes). Published context (R20 §5): VBD on an RTX 4090 ≈ 1.8 × 10⁹
+vertex-iterations/s; ours on 4 CPU cores: 4.3 × 10⁶ vertex-substeps/s without self-collision,
+4.3 × 10⁵ with it.
+
+Pictures (`docs/world/evidence/soft2/`, top row ours, bottom row Blender, Cycles CPU renders of
+the same OBJ frames, `bench/world/soft2/render_compare.py`): `drape_sphere.png`,
+`drape_box.png`, `tablecloth.png`, `flag.png`, `stack.png`; ours only: `hanging_sign.png`,
+`box_on_held_cloth.png` (Blender's cloth does not couple two ways with rigid bodies, so it has
+no equivalent run).
+
+## 8. Moving the engine's soft spec onto this crate (proposed follow-up, not done here)
+
+1. `sim/soft.rs`: replace the library soft bodies with a `forma_soft::SoftWorld<f64>` built
+   from `SoftScene` — `ClothSpec` (rect/disc/mesh, `over_body`) → `ClothMesh` + `add_cloth`;
+   `RopeSpec` → `add_rope` (or `add_rod` when twist matters); `SoftPropSpec` → tetrahedralise
+   (the existing cover) → `add_solid`; `Pin::world` → `pin`; `Pin::body` → `SoftWorld::attach`.
+2. Implement `coupling::RigidSide` for the engine's rigid simulator (pose, generalised inverse
+   mass, impulse at a point per substep) and drive substeps from `SoftSim::step`; gravity from
+   `WorldRules::gravity`.
+3. Materials: map `SoftMaterial` rows to `material::Fabric`/`Rope`/`Solid` by name (names
+   already match); provenance labels as today, plus the solver label from `Params`.
+4. Lints and queries (`sim/soft_lint.rs`) unchanged; `metrics.rs` gives the same
+   penetration/self-intersection counts.
+5. The three tests marked as measured gaps (`soft_drape` box, `soft_coupling` 0.3 kg box,
+   `soft_api` tablecloth settle) would **still fail** on this crate today (§4): this slice does
+   not close them.
+
+## 9. What would close the gaps
+
+- Convergence (stretch, statics, rest, energy): a global component per substep — a coarse-grid
+  correction or a direct solve of the linearised membrane system (the rope case shows the
+  effect: exact statics at the same budget) — or the GPU budget of PLAN §14 (80 sweeps).
+- Bending statics (cantilever): the same, more so (4th-order operator).
+- Self-collision cost: fewer fail-safe passes (impact zones instead of repeated Jacobi), broad
+  phase incremental between substeps; 20k crossings: per-pair CCD with a time of impact
+  instead of end-of-substep projection.
+- Heavy rigid on light cloth: solve contact, tethers and the body jointly (a small Schur system
+  per body) instead of Gauss–Seidel exchanges at 4,000:1 mass ratios.

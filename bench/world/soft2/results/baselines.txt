@@ -1,0 +1,41 @@
+# soft2 baselines 2026-12-05T23:27:23Z; 4 cores; load before: 3.62 3.73 3.13
+## drape_sphere n=61 frames=120
+summary scene=drape_sphere vertices=3721 frames=120 mean_ms=213.37 median_ms=216.27 max_ms=438.50 self_intersections=17 obstacle_penetrations=0 rigid_penetrations=0 vmax_end=0.31670 max_margin_use=0.57
+profile_pct predict=1.3 broad=7.7 membrane=2.8 bending=2.3 other=0.8 obstacles=2.2 rigid=0.0 self=82.5 velocity=0.3
+referee drape_sphere <scratch>/ours_drape_sphere: frames 121 worst_self_intersections 17 worst_obstacle_penetrations 0 final_max_speed 3.1329e-1
+{"scene": "drape_sphere", "solver": "blender-cloth", "blender": "5.3.0", "quality": 5, "vertices": 3721, "frames": 120, "mean_ms": 78.38284190832685, "median_ms": 80.36185700075293, "max_ms": 94.32263199960289, "threads": 4}
+referee drape_sphere <scratch>/blender5_drape_sphere: frames 121 worst_self_intersections 804 worst_obstacle_penetrations 240 final_max_speed 2.1804e-1
+## drape_box n=61 frames=180
+summary scene=drape_box vertices=3721 frames=180 mean_ms=57.75 median_ms=53.27 max_ms=206.84 self_intersections=4 obstacle_penetrations=0 rigid_penetrations=0 vmax_end=0.01258 max_margin_use=0.52
+profile_pct predict=5.1 broad=21.8 membrane=11.3 bending=12.4 other=3.5 obstacles=8.4 rigid=0.0 self=36.6 velocity=0.9
+referee drape_box <scratch>/ours_drape_box: frames 181 worst_self_intersections 12 worst_obstacle_penetrations 1 final_max_speed 1.1219e-2
+{"scene": "drape_box", "solver": "blender-cloth", "blender": "5.3.0", "quality": 5, "vertices": 3721, "frames": 180, "mean_ms": 62.32404077226319, "median_ms": 63.869714999782445, "max_ms": 105.60665100001643, "threads": 4}
+referee drape_box <scratch>/blender5_drape_box: frames 181 worst_self_intersections 0 worst_obstacle_penetrations 806 final_max_speed 1.0693e-1
+## tablecloth n=73 frames=120
+summary scene=tablecloth vertices=4161 frames=120 mean_ms=56.75 median_ms=55.96 max_ms=83.13 self_intersections=0 obstacle_penetrations=0 rigid_penetrations=0 vmax_end=0.24973 max_margin_use=0.57
+profile_pct predict=5.2 broad=23.4 membrane=14.8 bending=19.2 other=7.3 obstacles=12.8 rigid=0.0 self=16.3 velocity=1.0
+referee tablecloth <scratch>/ours_tablecloth: frames 121 worst_self_intersections 0 worst_obstacle_penetrations 0 final_max_speed 2.6161e-1
+{"scene": "tablecloth", "solver": "blender-cloth", "blender": "5.3.0", "quality": 5, "vertices": 4161, "frames": 120, "mean_ms": 52.256144891642485, "median_ms": 53.035150000141584, "max_ms": 65.54102400059492, "threads": 4}
+referee tablecloth <scratch>/blender5_tablecloth: frames 121 worst_self_intersections 158 worst_obstacle_penetrations 78 final_max_speed 6.4589e-1
+## flag n=31 frames=120
+summary scene=flag vertices=651 frames=120 mean_ms=14.77 median_ms=14.89 max_ms=15.49 self_intersections=0 obstacle_penetrations=0 rigid_penetrations=0 vmax_end=0.05820 max_margin_use=0.56
+profile_pct predict=4.2 broad=18.7 membrane=48.5 bending=24.0 other=0.9 obstacles=2.0 rigid=0.1 self=1.1 velocity=0.4
+referee flag <scratch>/ours_flag: frames 121 worst_self_intersections 0 worst_obstacle_penetrations 0 final_max_speed 5.9620e-2
+{"scene": "flag", "solver": "blender-cloth", "blender": "5.3.0", "quality": 5, "vertices": 651, "frames": 120, "mean_ms": 6.37974497497756, "median_ms": 6.273029000112729, "max_ms": 8.923241999582388, "threads": 4}
+referee flag <scratch>/blender5_flag: frames 121 worst_self_intersections 0 worst_obstacle_penetrations 0 final_max_speed 8.3570e-4
+## stack n=31 frames=120
+summary scene=stack vertices=4805 frames=120 mean_ms=2284.62 median_ms=2278.13 max_ms=4305.58 self_intersections=1082 obstacle_penetrations=0 rigid_penetrations=0 vmax_end=0.05779 max_margin_use=0.85
+profile_pct predict=0.2 broad=1.8 membrane=0.3 bending=0.3 other=0.2 obstacles=0.2 rigid=0.0 self=96.9 velocity=0.0
+referee stack <scratch>/ours_stack: frames 121 worst_self_intersections 1082 worst_obstacle_penetrations 0 final_max_speed 5.5681e-2
+{"scene": "stack", "solver": "blender-cloth", "blender": "5.3.0", "quality": 5, "vertices": 4805, "frames": 120, "mean_ms": 29.029920949991112, "median_ms": 29.339095000068482, "max_ms": 36.223154000254, "threads": 4}
+referee stack <scratch>/blender5_stack: frames 121 worst_self_intersections 10003 worst_obstacle_penetrations 1232 final_max_speed 1.2011e-1
+## speed at 20k vertices: drape_sphere n=141 (self-collision on)
+summary scene=drape_sphere vertices=19881 frames=30 mean_ms=934.63 median_ms=528.55 max_ms=2505.81 self_intersections=65 obstacle_penetrations=0 rigid_penetrations=0 vmax_end=0.68465 max_margin_use=0.58
+profile_pct predict=1.0 broad=20.4 membrane=2.4 bending=5.0 other=1.0 obstacles=1.7 rigid=0.0 self=68.3 velocity=0.1
+summary scene=drape_sphere vertices=19881 frames=30 mean_ms=93.28 median_ms=96.72 max_ms=136.83 self_intersections=2409 obstacle_penetrations=0 rigid_penetrations=0 vmax_end=0.73008 max_margin_use=0.00
+profile_pct predict=9.2 broad=0.0 membrane=20.2 bending=42.5 other=8.5 obstacles=15.3 rigid=0.0 self=3.4 velocity=0.8
+{"scene": "drape_sphere", "solver": "blender-cloth", "blender": "5.3.0", "quality": 5, "vertices": 19881, "frames": 30, "mean_ms": 486.681751766658, "median_ms": 375.14123499931884, "max_ms": 1105.6810199997926, "threads": 4}
+referee drape_sphere <scratch>/blender5_ds141: frames 31 worst_self_intersections 53565 worst_obstacle_penetrations 7397 final_max_speed 4.5618e-1
+{"scene": "drape_sphere", "solver": "blender-cloth", "blender": "5.3.0", "quality": 15, "vertices": 19881, "frames": 30, "mean_ms": 1262.3517732000134, "median_ms": 1436.385925999275, "max_ms": 1951.7439819992433, "threads": 4}
+referee drape_sphere <scratch>/blender15_ds141: frames 31 worst_self_intersections 8747 worst_obstacle_penetrations 106 final_max_speed 3.7389e-1
+# load after: 2.38 3.23 3.18

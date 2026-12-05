@@ -308,6 +308,13 @@ dependencies = [
 ]
 
 [[package]]
+name = "forma-dyn"
+version = "0.1.0"
+dependencies = [
+ "libm",
+]
+
+[[package]]
 name = "forma-lang"
 version = "0.4.5"
 dependencies = [
@@ -356,6 +363,16 @@ dependencies = [
  "forma-core",
  "forma-lang",
  "serde_json",
+]
+
+[[package]]
+name = "forma-soft"
+version = "0.1.0"
+dependencies = [
+ "bytemuck",
+ "pollster",
+ "rayon",
+ "wgpu",
 ]
 
 [[package]]

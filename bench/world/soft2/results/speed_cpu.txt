@@ -1,0 +1,10 @@
+scene=drape_sphere real=f64 vertices=19881 tris=39200 substeps=20 self=true threads=4
+summary scene=drape_sphere vertices=19881 frames=60 mean_ms=805.53 median_ms=705.51 max_ms=6221.00 self_intersections=81 obstacle_penetrations=0 rigid_penetrations=0 vmax_end=0.94262 max_margin_use=0.73
+profile_pct predict=1.2 broad=18.4 membrane=2.8 bending=6.5 other=1.3 obstacles=2.4 rigid=0.0 self=67.3 velocity=0.1
+scene=drape_sphere real=f64 vertices=19881 tris=39200 substeps=20 self=true threads=2
+summary scene=drape_sphere vertices=19881 frames=60 mean_ms=1222.99 median_ms=989.06 max_ms=11370.60 self_intersections=81 obstacle_penetrations=0 rigid_penetrations=0 vmax_end=0.94262 max_margin_use=0.73
+profile_pct predict=0.9 broad=18.8 membrane=2.5 bending=3.4 other=0.5 obstacles=1.1 rigid=0.0 self=72.6 velocity=0.1
+scene=drape_sphere real=f64 vertices=19881 tris=39200 substeps=20 self=true threads=1
+summary scene=drape_sphere vertices=19881 frames=60 mean_ms=2153.82 median_ms=1745.17 max_ms=21200.26 self_intersections=81 obstacle_penetrations=0 rigid_penetrations=0 vmax_end=0.94262 max_margin_use=0.73
+profile_pct predict=0.8 broad=17.5 membrane=2.7 bending=1.9 other=0.3 obstacles=0.7 rigid=0.0 self=76.0 velocity=0.1
+scene=drape_sphere real=f64 vertices=100489 tris=199712 substeps=20 self=true threads=4

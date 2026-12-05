@@ -1,0 +1,52 @@
+<!-- Collision-geometry contract test (forma-dyn S0geom): every parsed geom, mesh, pair and
+     exclude attribute, defaults classes, <frame>, fromto, and geoms written after child
+     bodies (MuJoCo groups them by body). -->
+<mujoco model="geoms_test">
+  <compiler angle="radian" meshdir="meshes"/>
+  <default>
+    <geom friction="0.7" solref="0.01 0.8"/>
+    <mesh scale="2 1 0.5"/>
+    <pair condim="4"/>
+    <default class="soft">
+      <geom solimp="0.8 0.9 0.002" margin="0.01" gap="0.005" priority="2" condim="6"/>
+    </default>
+  </default>
+  <asset>
+    <mesh file="wedge.obj"/>
+    <mesh name="wedge_big" file="wedge.obj" scale="3 3 3"/>
+    <material name="grey" rgba=".5 .5 .5 1"/>
+  </asset>
+  <worldbody>
+    <geom name="floor" type="plane" size="0 0 0.1" contype="1" conaffinity="3"/>
+    <frame pos="0.1 0 0" euler="0 0 0.3">
+      <geom name="post" type="cylinder" size="0.02 0.3" pos="0 0 0.3" material="grey"/>
+    </frame>
+    <body name="a" pos="0 0 1">
+      <freejoint/>
+      <geom name="a_box" type="box" size="0.1 0.2 0.3" class="soft"/>
+      <body name="b" pos="0 0 0.5">
+        <joint type="hinge" axis="0 1 0"/>
+        <inertial pos="0.05 0 0" mass="0.5" diaginertia="0.01 0.02 0.03"/>
+        <geom name="b_cap" type="capsule" fromto="0 0 0 0.3 0.1 -0.2" size="0.03"/>
+        <geom name="b_mesh" type="mesh" mesh="wedge" pos="0.1 0 0" quat="0.9 0.1 0.3 0.2"/>
+      </body>
+      <geom name="a_sphere" type="sphere" size="0.05" pos="0.2 0 0" friction="0.5 0.01" condim="1"/>
+      <body name="c" pos="0 0.5 0">
+        <joint type="slide" axis="1 0 0"/>
+        <inertial pos="0 0 0" mass="0.4" diaginertia="0.01 0.01 0.01"/>
+        <geom name="c_ell" type="ellipsoid" size="0.1 0.05 0.02" group="2" contype="2"/>
+        <geom name="c_mesh" type="mesh" mesh="wedge_big" euler="0.1 0.2 0.3"/>
+        <geom name="c_box" type="box" fromto="0 0 0 0 0.2 0" size="0.02 0.03"/>
+      </body>
+    </body>
+  </worldbody>
+  <contact>
+    <pair geom1="a_box" geom2="floor"/>
+    <pair geom1="a_sphere" geom2="a_box"/>
+    <pair geom1="c_box" geom2="b_mesh"/>
+    <pair name="tuned" geom1="b_cap" geom2="floor" condim="3" friction="0.9 0.8 0.01" solref="0.03 1.2"
+          solreffriction="0.04 1" solimp="0.85 0.9" margin="0.02" gap="0.01"/>
+    <exclude body1="c" body2="a"/>
+    <exclude body1="b" body2="a"/>
+  </contact>
+</mujoco>
