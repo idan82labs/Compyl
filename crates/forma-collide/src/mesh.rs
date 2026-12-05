@@ -443,7 +443,12 @@ impl ConvexHull {
 }
 
 /// Deterministic quickhull; returns outward counter-clockwise triangles over input indices.
+///
+/// Points closer than `1e-10 × extent` to the current hull are treated as inside (the hull is
+/// exact to that tolerance); the visible region of each new point is grown by breadth-first
+/// search from the face it was assigned to, so the horizon is always a single closed loop.
 fn quickhull(p: &[V3]) -> Result<Vec<[u32; 3]>, String> {
+    use std::collections::HashMap;
     let n = p.len();
     if n < 4 {
         return Err(format!("{n} vertices: a convex hull needs at least 4"));
@@ -456,8 +461,9 @@ fn quickhull(p: &[V3]) -> Result<Vec<[u32; 3]>, String> {
             hi[c] = hi[c].max(v[c]);
         }
     }
-    let scale = norm(&sub(&hi, &lo)).max(f64::MIN_POSITIVE);
-    let eps = 1e-12 * scale.max(hi.iter().chain(lo.iter()).fold(0.0f64, |a, b| a.max(b.abs())));
+    let ext = norm(&sub(&hi, &lo));
+    let mag = hi.iter().chain(lo.iter()).fold(0.0f64, |a, b| a.max(b.abs()));
+    let eps = 1e-10 * ext.max(mag).max(f64::MIN_POSITIVE);
     // initial simplex: extreme pair, farthest from line, farthest from plane
     let mut i0 = 0;
     let mut i1 = 0;
@@ -522,23 +528,31 @@ fn quickhull(p: &[V3]) -> Result<Vec<[u32; 3]>, String> {
         if l > 0.0 {
             nn = scl(&nn, 1.0 / l);
         }
-        Face { v: [a, b, c], n: nn, d: dot(&nn, &p[a]), outside: Vec::new(), alive: true }
+        // plane through the centroid of the three points (symmetric rounding)
+        let c3 = scl(&add(&add(&p[a], &p[b]), &p[c]), 1.0 / 3.0);
+        Face { v: [a, b, c], n: nn, d: dot(&nn, &c3), outside: Vec::new(), alive: true }
     };
     let mut faces: Vec<Face> = Vec::new();
+    let mut emap: HashMap<(usize, usize), usize> = HashMap::new();
+    let add_face = |faces: &mut Vec<Face>, emap: &mut HashMap<(usize, usize), usize>, f: Face| -> usize {
+        let id = faces.len();
+        for k in 0..3 {
+            emap.insert((f.v[k], f.v[(k + 1) % 3]), id);
+        }
+        faces.push(f);
+        id
+    };
     let (a, b, c, d) = (i0, i1, i2, i3);
     let above = dot(&nrm, &sub(&p[d], &p[a])) > 0.0;
-    if above {
-        faces.push(mk(a, c, b));
-        faces.push(mk(a, b, d));
-        faces.push(mk(b, c, d));
-        faces.push(mk(c, a, d));
+    let init = if above {
+        [(a, c, b), (a, b, d), (b, c, d), (c, a, d)]
     } else {
-        faces.push(mk(a, b, c));
-        faces.push(mk(a, d, b));
-        faces.push(mk(b, d, c));
-        faces.push(mk(c, d, a));
+        [(a, b, c), (a, d, b), (b, d, c), (c, d, a)]
+    };
+    for (x, y, z) in init {
+        let f = mk(x, y, z);
+        add_face(&mut faces, &mut emap, f);
     }
-    // assign points
     for i in 0..n {
         if i == a || i == b || i == c || i == d {
             continue;
@@ -556,16 +570,19 @@ fn quickhull(p: &[V3]) -> Result<Vec<[u32; 3]>, String> {
             faces[bf].outside.push(i);
         }
     }
+    let mut pending: Vec<usize> = (0..faces.len()).filter(|&f| !faces[f].outside.is_empty()).collect();
     let mut iter = 0usize;
-    loop {
+    let mut visible: Vec<usize> = Vec::new();
+    let mut stack: Vec<usize> = Vec::new();
+    let mut mark: Vec<u32> = Vec::new();
+    while let Some(fi) = pending.pop() {
+        if !faces[fi].alive || faces[fi].outside.is_empty() {
+            continue;
+        }
         iter += 1;
-        if iter > 4 * n + 16 {
+        if iter > 8 * n + 64 {
             return Err("quickhull did not converge".into());
         }
-        // face with an outside set (lowest index), and its farthest point
-        let Some(fi) = faces.iter().position(|f| f.alive && !f.outside.is_empty()) else {
-            break;
-        };
         let mut ep = faces[fi].outside[0];
         let mut ed = f64::MIN;
         for &i in &faces[fi].outside {
@@ -575,32 +592,54 @@ fn quickhull(p: &[V3]) -> Result<Vec<[u32; 3]>, String> {
                 ep = i;
             }
         }
-        // visible faces
-        let visible: Vec<usize> = (0..faces.len())
-            .filter(|&f| faces[f].alive && dot(&faces[f].n, &p[ep]) - faces[f].d > eps)
-            .collect();
-        // horizon: directed edges of visible faces whose reverse is not in a visible face
-        let mut vedges: Vec<(usize, usize)> = Vec::new();
+        // connected visible region by BFS across edges
+        mark.resize(faces.len(), 0);
+        let tag = iter as u32;
+        visible.clear();
+        stack.clear();
+        stack.push(fi);
+        mark[fi] = tag;
+        while let Some(f) = stack.pop() {
+            visible.push(f);
+            let v = faces[f].v;
+            for k in 0..3 {
+                if let Some(&g) = emap.get(&(v[(k + 1) % 3], v[k])) {
+                    if faces[g].alive && mark[g] != tag && dot(&faces[g].n, &p[ep]) - faces[g].d > eps {
+                        mark[g] = tag;
+                        stack.push(g);
+                    }
+                }
+            }
+        }
+        // horizon: edges of visible faces whose twin face is not visible
+        let mut horizon: Vec<(usize, usize)> = Vec::new();
         for &f in &visible {
             let v = faces[f].v;
             for k in 0..3 {
-                vedges.push((v[k], v[(k + 1) % 3]));
+                let (x, y) = (v[k], v[(k + 1) % 3]);
+                let twin = emap.get(&(y, x)).copied();
+                if twin.map(|g| mark[g] != tag).unwrap_or(true) {
+                    horizon.push((x, y));
+                }
             }
         }
-        vedges.sort_unstable();
-        let horizon: Vec<(usize, usize)> = vedges
-            .iter()
-            .copied()
-            .filter(|&(x, y)| vedges.binary_search(&(y, x)).is_err())
-            .collect();
+        horizon.sort_unstable();
         let mut orphans: Vec<usize> = Vec::new();
         for &f in &visible {
             faces[f].alive = false;
+            let v = faces[f].v;
+            for k in 0..3 {
+                if emap.get(&(v[k], v[(k + 1) % 3])) == Some(&f) {
+                    emap.remove(&(v[k], v[(k + 1) % 3]));
+                }
+            }
             orphans.append(&mut faces[f].outside);
         }
+        orphans.sort_unstable();
         let first_new = faces.len();
         for &(x, y) in &horizon {
-            faces.push(mk(x, y, ep));
+            let f = mk(x, y, ep);
+            add_face(&mut faces, &mut emap, f);
         }
         for i in orphans {
             if i == ep {
@@ -617,6 +656,11 @@ fn quickhull(p: &[V3]) -> Result<Vec<[u32; 3]>, String> {
             }
             if bf != usize::MAX {
                 faces[bf].outside.push(i);
+            }
+        }
+        for f in first_new..faces.len() {
+            if !faces[f].outside.is_empty() {
+                pending.push(f);
             }
         }
     }

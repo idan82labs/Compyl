@@ -1,0 +1,449 @@
+"""MuJoCo oracle for forma-collide (reference only; never a dependency of the engine).
+
+Run from a scratch directory (MuJoCo may write MUJOCO_LOG.TXT into the working directory),
+with the venv's interpreter in isolated mode:
+
+    cd $SCRATCH && $VENV/bin/python -I $REPO/bench/world/collide/oracle.py <cmd> ...
+
+Outputs are "DYNO1" files (as bench/world/dyncore/oracle.py): one ASCII header line
+`DYNO1 name:count ...`, then the fields as little-endian float64 in header order.
+
+Commands
+
+    probe XML OUT
+        Candidate geom pairs as MuJoCo generates them: every geom margin and every explicit
+        pair margin is set to 1e3 m (and the compiled body margins to 2e3 m) so that no
+        geometric filter (broadphase, bounding sphere, midphase) can discard a pair, and every
+        shape is scaled by 1e3 so that every pair overlaps deeply and its collider reports a
+        contact; then mj_collision runs at qpos0. Explicit pairs are
+        marked by a sentinel pair solref. Fields: pairs (g1, g2, explicit) unique and sorted,
+        disableflags, contactfull warnings.
+    contacts XML NRAND SEED OUT [EXTRA]
+        Contacts at every keyframe, at qpos0 and at NRAND seeded random configurations whose
+        root is placed so that the lowest geom is between 3 cm below and 2 cm above z = 0.
+        EXTRA = "floor" adds a plane at z = 0 and four static boxes around the robot (the
+        robot XML is included from a generated scene file next to it). Per configuration:
+        qpos, geom_xpos, geom_xmat, and every contact.
+    meshes XML OUT
+        MuJoCo's processed mesh vertices (float32, re-centred frame) per mesh, and per geom
+        MuJoCo's geom_pos/geom_quat (to place them).
+    pairs T1 T2 N SEED OUT
+        N random poses of one geom of type T1 and one of type T2 (each on its own free body;
+        T1 = plane is static), random sizes with ratios from 1e-3 to 1e3 in a fraction of the
+        draws, centre distance around the sum of bounding radii; every contact. Mesh geoms are
+        random convex point clouds (vertices exported).
+    scene IDX SEED XMLOUT
+        Writes a random MJCF scene for the filtering gate (bodies, welds, joints, bitmasks,
+        explicit pairs, excludes, margins, gaps, filterparent on or off).
+    timing XML NRAND SEED OUT [EXTRA]
+        Best-of-five mean time of mj_collision per configuration (Python loop; see the C tool
+        timing.c for the C-API figure).
+"""
+import os
+import sys
+import time
+
+import numpy as np
+import mujoco
+
+TYPES = {"plane": 0, "sphere": 2, "capsule": 3, "ellipsoid": 4, "cylinder": 5, "box": 6, "mesh": 7}
+
+
+def write(path, fields):
+    names = []
+    blobs = []
+    for k, v in fields:
+        a = np.ascontiguousarray(np.asarray(v, dtype="<f8").ravel())
+        names.append(f"{k}:{a.size}")
+        blobs.append(a.tobytes())
+    with open(path, "wb") as f:
+        f.write(("DYNO1 " + " ".join(names) + "\n").encode())
+        for b in blobs:
+            f.write(b)
+
+
+def contact_fields(d):
+    n = d.ncon
+    c = d.contact
+    return dict(
+        geom=np.array([[c.geom1[i], c.geom2[i]] for i in range(n)]).reshape(-1, 2),
+        pos=np.array(c.pos[:n]).reshape(-1, 3),
+        frame=np.array(c.frame[:n]).reshape(-1, 9),
+        dist=np.array(c.dist[:n]).reshape(-1),
+        dim=np.array(c.dim[:n]).reshape(-1),
+        friction=np.array(c.friction[:n]).reshape(-1, 5),
+        solref=np.array(c.solref[:n]).reshape(-1, 2),
+        solreffriction=np.array(c.solreffriction[:n]).reshape(-1, 2),
+        solimp=np.array(c.solimp[:n]).reshape(-1, 5),
+        includemargin=np.array(c.includemargin[:n]).reshape(-1),
+        exclude=np.array(c.exclude[:n]).reshape(-1),
+    )
+
+
+SENTINEL = 0.0123456
+
+
+def probe_cmd(xml, out):
+    m = mujoco.MjModel.from_xml_path(xml)
+    m.geom_margin[:] = 1e3
+    # the midphase prunes inner BVH nodes with the compiled per-body margins
+    m.body_margin[:] = 2e3
+    # colliders may return nothing for separated shapes inside the margin (box-box without
+    # face overlap): inflate every shape so that every candidate pair overlaps deeply
+    m.geom_size[:] *= 1e3
+    if m.nmesh:
+        m.mesh_vert[:] *= 1e3
+    if m.npair:
+        m.pair_margin[:] = 1e3
+        m.pair_solref[:, 0] = SENTINEL
+    d = mujoco.MjData(m)
+    mujoco.mj_forward(m, d)
+    cf = contact_fields(d)
+    keys = set()
+    for i in range(d.ncon):
+        expl = 1 if abs(cf["solref"][i][0] - SENTINEL) < 1e-12 else 0
+        keys.add((int(cf["geom"][i][0]), int(cf["geom"][i][1]), expl))
+    pairs = sorted(keys)
+    warn = int(d.warning[mujoco.mjtWarning.mjWARN_CONTACTFULL].number)
+    write(out, [("pairs", np.array(pairs).reshape(-1)), ("disableflags", [m.opt.disableflags]),
+                ("contactfull", [warn]), ("ncon", [d.ncon])])
+    print(f"probe {os.path.basename(xml)}: {len(pairs)} pairs, ncon={d.ncon}, contactfull={warn}")
+
+
+def scene_with_floor(xml):
+    base = os.path.basename(xml)
+    path = os.path.join(os.path.dirname(xml), "_collide_scene_" + base)
+    boxes = "".join(
+        f'<geom name="_cbox{i}" type="box" size="{s[0]} {s[1]} {s[2]}" pos="{p[0]} {p[1]} {s[2]}" '
+        f'euler="0 0 {a}"/>'
+        for i, (s, p, a) in enumerate([((0.15, 0.1, 0.08), (0.35, 0.05), 20),
+                                       ((0.1, 0.2, 0.12), (-0.3, 0.2), -35),
+                                       ((0.2, 0.15, 0.05), (0.05, -0.35), 5),
+                                       ((0.08, 0.08, 0.2), (-0.1, 0.4), 60)]))
+    with open(path, "w") as f:
+        f.write(f'<mujoco><include file="{base}"/><worldbody>'
+                f'<geom name="_cfloor" type="plane" size="0 0 0.05"/>{boxes}</worldbody></mujoco>')
+    return path
+
+
+def random_config(m, rng):
+    q = m.qpos0.copy()
+    for j in range(m.njnt):
+        a = m.jnt_qposadr[j]
+        t = m.jnt_type[j]
+        if t == mujoco.mjtJoint.mjJNT_FREE:
+            q[a:a + 3] = [rng.uniform(-0.05, 0.05), rng.uniform(-0.05, 0.05), q[a + 2]]
+            ax = rng.normal(size=3)
+            ax /= np.linalg.norm(ax)
+            ang = rng.uniform(-0.3, 0.3)
+            q[a + 3:a + 7] = [np.cos(ang / 2), *(np.sin(ang / 2) * ax)]
+        elif t == mujoco.mjtJoint.mjJNT_BALL:
+            v = rng.normal(size=4)
+            q[a:a + 4] = v / np.linalg.norm(v)
+        else:
+            if m.jnt_limited[j]:
+                lo, hi = m.jnt_range[j]
+                q[a] = rng.uniform(lo, hi)
+            else:
+                q[a] = q[a] + rng.uniform(-1.0, 1.0)
+    return q
+
+
+def lowest_z(m, d, skip):
+    zmin = np.inf
+    for g in range(m.ngeom):
+        if g in skip or m.geom_type[g] == 0:
+            continue
+        if not (m.geom_contype[g] or m.geom_conaffinity[g]):
+            continue
+        R = d.geom_xmat[g].reshape(3, 3)
+        c = d.geom_xpos[g] + R @ m.geom_aabb[g][:3]
+        h = np.abs(R) @ m.geom_aabb[g][3:]
+        zmin = min(zmin, c[2] - h[2])
+    return zmin
+
+
+def contacts_cmd(xml, nrand, seed, out, extra=""):
+    if extra == "floor":
+        xml = scene_with_floor(xml)
+    m = mujoco.MjModel.from_xml_path(xml)
+    d = mujoco.MjData(m)
+    rng = np.random.default_rng(seed)
+    skip = {g for g in range(m.ngeom) if m.geom_bodyid[g] == 0}
+    free = [j for j in range(m.njnt) if m.jnt_type[j] == mujoco.mjtJoint.mjJNT_FREE and m.jnt_bodyid[j] != 0]
+    configs = [m.qpos0.copy()] + [m.key_qpos[k].copy() for k in range(m.nkey)]
+    tags = [0] + [1] * m.nkey
+    for _ in range(nrand):
+        configs.append(random_config(m, rng))
+        tags.append(2)
+    rows = {k: [] for k in ["qpos", "gxpos", "gxmat", "ncon", "tag"]}
+    cons = {}
+    for q, tag in zip(configs, tags):
+        d.qpos[:] = q
+        mujoco.mj_kinematics(m, d)
+        if free and tag == 2:
+            a = m.jnt_qposadr[free[0]]
+            z = lowest_z(m, d, skip)
+            d.qpos[a + 2] += rng.uniform(-0.03, 0.02) - z
+        mujoco.mj_forward(m, d)
+        rows["qpos"].append(d.qpos.copy())
+        rows["gxpos"].append(d.geom_xpos.copy())
+        rows["gxmat"].append(d.geom_xmat.copy())
+        rows["ncon"].append(d.ncon)
+        rows["tag"].append(tag)
+        for k, v in contact_fields(d).items():
+            cons.setdefault(k, []).append(v)
+    fields = [("sizes", [len(configs), m.nq, m.ngeom]), ("disableflags", [m.opt.disableflags]),
+              ("solmix_fricmix", [m.opt.solmix, m.opt.fricmix])]
+    for k in ["qpos", "gxpos", "gxmat", "ncon", "tag"]:
+        fields.append((k, np.array(rows[k])))
+    for k, v in cons.items():
+        fields.append(("con_" + k, np.concatenate(v) if v else []))
+    write(out, fields)
+    print(f"contacts {os.path.basename(xml)}: {len(configs)} configs, {sum(rows['ncon'])} contacts")
+    if extra == "floor":
+        print(f"scene file: {xml}")
+
+
+def meshes_cmd(xml, out):
+    m = mujoco.MjModel.from_xml_path(xml)
+    write(out, [("sizes", [m.nmesh, m.ngeom]),
+                ("mesh_vertadr", m.mesh_vertadr), ("mesh_vertnum", m.mesh_vertnum),
+                ("mesh_vert", m.mesh_vert), ("geom_dataid", m.geom_dataid),
+                ("geom_pos", m.geom_pos), ("geom_quat", m.geom_quat),
+                ("mesh_pos", m.mesh_pos), ("mesh_quat", m.mesh_quat)])
+
+
+def rand_rot(rng):
+    v = rng.normal(size=4)
+    return v / np.linalg.norm(v)
+
+
+def rand_size(t, rng, s):
+    if t == "sphere":
+        return [s * rng.uniform(0.05, 0.5), 0, 0]
+    if t in ("capsule", "cylinder"):
+        return [s * rng.uniform(0.05, 0.4), s * rng.uniform(0.05, 0.5), 0]
+    if t in ("ellipsoid", "box"):
+        return list(s * rng.uniform(0.05, 0.5, size=3))
+    return [0, 0, 0]
+
+
+def rbound(t, size, mv=None):
+    if t == "sphere":
+        return size[0]
+    if t == "capsule":
+        return size[0] + size[1]
+    if t == "cylinder":
+        return np.hypot(size[0], size[1])
+    if t == "ellipsoid":
+        return max(size)
+    if t == "box":
+        return np.linalg.norm(size)
+    if t == "mesh":
+        return np.max(np.linalg.norm(mv, axis=1))
+    return 0.0
+
+
+def pairs_cmd(t1, t2, n, seed, out):
+    rng = np.random.default_rng(seed)
+    recs = {k: [] for k in ["size1", "size2", "xpos1", "xmat1", "xpos2", "xmat2", "ncon"]}
+    cons = {}
+    meshverts = []
+    for it in range(n):
+        # size ratio: 20% of draws with scale ratios 1e-3..1e3
+        s1 = 1.0
+        s2 = 10 ** rng.uniform(-3, 3) if rng.uniform() < 0.2 else 1.0
+        size1 = rand_size(t1, rng, s1)
+        size2 = rand_size(t2, rng, s2)
+        assets = ""
+        mv = {}
+        for k, (t, s) in enumerate([(t1, s1), (t2, s2)]):
+            if t == "mesh":
+                pts = rng.normal(size=(int(rng.integers(8, 40)), 3)) * s * rng.uniform(0.05, 0.4, size=3)
+                mv[k] = pts
+                assets += f'<mesh name="m{k}" vertex="{" ".join(f"{x:.17g}" for x in pts.ravel())}"/>'
+        def geom(k, t, size):
+            if t == "mesh":
+                return f'<geom name="g{k}" type="mesh" mesh="m{k}"/>'
+            return f'<geom name="g{k}" type="{t}" size="{size[0]} {size[1] or 0.1} {size[2] or 0.1}"/>'
+        bodies = ""
+        if t1 == "plane":
+            world = '<geom name="g0" type="plane" size="0 0 1"/>'
+        else:
+            world = ""
+            bodies += f'<body name="b0"><freejoint/>{geom(0, t1, size1)}</body>'
+        bodies += f'<body name="b1"><freejoint/>{geom(1, t2, size2)}</body>'
+        xml = (f'<mujoco><compiler angle="radian"/><asset>{assets}</asset>'
+               f'<worldbody>{world}{bodies}</worldbody></mujoco>')
+        m = mujoco.MjModel.from_xml_string(xml)
+        d = mujoco.MjData(m)
+        r1 = rbound(t1, m.geom_size[0], None if t1 != "mesh" else m.mesh_vert[:m.mesh_vertnum[0]])
+        g2 = m.ngeom - 1
+        r2 = rbound(t2, m.geom_size[g2], None if t2 != "mesh" else
+                    m.mesh_vert[m.mesh_vertadr[m.geom_dataid[g2]]:][:m.mesh_vertnum[m.geom_dataid[g2]]])
+        q = d.qpos
+        if t1 == "plane":
+            q[0:3] = [rng.uniform(-1, 1), rng.uniform(-1, 1), rng.uniform(-1.0, 1.1) * r2]
+            q[3:7] = rand_rot(rng)
+        else:
+            q[0:3] = 0
+            q[3:7] = rand_rot(rng)
+            dirv = rng.normal(size=3)
+            dirv /= np.linalg.norm(dirv)
+            q[7:10] = dirv * (r1 + r2) * rng.uniform(0.2, 1.05)
+            q[10:14] = rand_rot(rng)
+        mujoco.mj_forward(m, d)
+        g1 = 0
+        recs["size1"].append(m.geom_size[g1])
+        recs["size2"].append(m.geom_size[g2])
+        recs["xpos1"].append(d.geom_xpos[g1].copy())
+        recs["xmat1"].append(d.geom_xmat[g1].copy())
+        recs["xpos2"].append(d.geom_xpos[g2].copy())
+        recs["xmat2"].append(d.geom_xmat[g2].copy())
+        recs["ncon"].append(d.ncon)
+        for k, v in contact_fields(d).items():
+            cons.setdefault(k, []).append(v)
+        for k in (0, 1):
+            if (t1 if k == 0 else t2) == "mesh":
+                g = g1 if k == 0 else g2
+                did = m.geom_dataid[g]
+                vv = m.mesh_vert[m.mesh_vertadr[did]:m.mesh_vertadr[did] + m.mesh_vertnum[did]]
+                meshverts.append((it, k, np.array(vv, dtype=np.float64)))
+    fields = [("meta", [TYPES[t1], TYPES[t2], n])]
+    for k, v in recs.items():
+        fields.append((k, np.array(v)))
+    for k, v in cons.items():
+        fields.append(("con_" + k, np.concatenate(v)))
+    mvi = [(it, k, len(v)) for it, k, v in meshverts]
+    fields.append(("mesh_index", np.array(mvi).reshape(-1)))
+    fields.append(("mesh_verts", np.concatenate([v for _, _, v in meshverts]) if meshverts else []))
+    write(out, fields)
+    print(f"pairs {t1}-{t2}: {n} poses, {sum(recs['ncon'])} contacts")
+
+
+def scene_cmd(idx, seed, xmlout):
+    rng = np.random.default_rng(seed * 100003 + idx)
+    nb = int(rng.integers(3, 13))
+    parents = [0]
+    bodies = []  # (parent, joint kind)
+    for b in range(1, nb + 1):
+        p = int(rng.integers(0, b))
+        kinds = ["none", "hinge", "slide", "ball"] + (["free"] if p == 0 else [])
+        k = kinds[int(rng.integers(0, len(kinds)))]
+        bodies.append((p, k))
+    bits = [0, 1, 2, 3, 4, 5, 7, 8]
+    gtypes = ["sphere", "capsule", "box", "ellipsoid", "cylinder"]
+
+    def geom_xml(name):
+        t = gtypes[int(rng.integers(0, len(gtypes)))]
+        ct = bits[int(rng.integers(0, len(bits)))] if rng.uniform() < 0.6 else 1
+        ca = bits[int(rng.integers(0, len(bits)))] if rng.uniform() < 0.6 else 1
+        extra = ""
+        if rng.uniform() < 0.2:
+            extra += f' margin="{rng.uniform(0, 0.02):.4f}"'
+        if rng.uniform() < 0.1:
+            extra += f' gap="{rng.uniform(0, 0.01):.4f}"'
+        p = rng.uniform(-0.3, 0.3, size=3)
+        return (f'<geom name="{name}" type="{t}" size="0.05 0.04 0.03" pos="{p[0]:.3f} {p[1]:.3f} {p[2]:.3f}" '
+                f'contype="{ct}" conaffinity="{ca}"{extra}/>')
+
+    geom_names = []
+    body_names = ["world"]
+    world_geoms = ""
+    for g in range(int(rng.integers(0, 3))):
+        n = f"wg{g}"
+        geom_names.append(n)
+        world_geoms += geom_xml(n) if g else '<geom name="wg0" type="plane" size="0 0 1"/>'
+    children = {i: [] for i in range(nb + 1)}
+    for b, (p, k) in enumerate(bodies, start=1):
+        children[p].append(b)
+
+    def body_xml(b):
+        p, k = bodies[b - 1]
+        name = f"b{b}"
+        body_names.append(name)
+        s = f'<body name="{name}" pos="{rng.uniform(-0.5, 0.5):.3f} {rng.uniform(-0.5, 0.5):.3f} {rng.uniform(0, 0.5):.3f}">'
+        if k == "free":
+            s += "<freejoint/>"
+        elif k != "none":
+            s += f'<joint type="{k}" axis="0 0 1"/>' if k != "ball" else '<joint type="ball"/>'
+        if k != "none" or True:
+            s += '<inertial pos="0 0 0" mass="1" diaginertia="0.1 0.1 0.1"/>'
+        for g in range(int(rng.integers(0, 4))):
+            n = f"g{b}_{g}"
+            geom_names.append(n)
+            s += geom_xml(n)
+        for c in children[b]:
+            s += body_xml(c)
+        return s + "</body>"
+
+    tree = "".join(body_xml(c) for c in children[0])
+    contact = ""
+    if len(body_names) > 2:
+        for _ in range(int(rng.integers(0, 4))):
+            a, b = rng.choice(len(body_names), size=2, replace=False)
+            contact += f'<exclude body1="{body_names[a]}" body2="{body_names[b]}"/>'
+    if len(geom_names) > 1:
+        for _ in range(int(rng.integers(0, 4))):
+            a, b = rng.choice(len(geom_names), size=2, replace=False)
+            extra = f' margin="{rng.uniform(0, 0.01):.4f}"' if rng.uniform() < 0.3 else ""
+            contact += f'<pair geom1="{geom_names[a]}" geom2="{geom_names[b]}"{extra}/>'
+    flag = '<option><flag filterparent="disable"/></option>' if rng.uniform() < 0.25 else ""
+    xml = (f'<mujoco model="scene{idx}">{flag}<worldbody>{world_geoms}{tree}</worldbody>'
+           f'<contact>{contact}</contact></mujoco>')
+    with open(xmlout, "w") as f:
+        f.write(xml)
+
+
+def timing_cmd(xml, nrand, seed, out, extra=""):
+    if extra == "floor":
+        xml = scene_with_floor(xml)
+    m = mujoco.MjModel.from_xml_path(xml)
+    d = mujoco.MjData(m)
+    rng = np.random.default_rng(seed)
+    free = [j for j in range(m.njnt) if m.jnt_type[j] == mujoco.mjtJoint.mjJNT_FREE]
+    skip = {g for g in range(m.ngeom) if m.geom_bodyid[g] == 0}
+    qs = []
+    for _ in range(nrand):
+        q = random_config(m, rng)
+        d.qpos[:] = q
+        mujoco.mj_kinematics(m, d)
+        if free:
+            a = m.jnt_qposadr[free[0]]
+            d.qpos[a + 2] += rng.uniform(-0.03, 0.02) - lowest_z(m, d, skip)
+        qs.append(d.qpos.copy())
+    best = np.inf
+    for _ in range(5):
+        t0 = time.perf_counter()
+        for q in qs:
+            d.qpos[:] = q
+            mujoco.mj_kinematics(m, d)
+            mujoco.mj_collision(m, d)
+        t1 = time.perf_counter()
+        for q in qs:
+            d.qpos[:] = q
+            mujoco.mj_kinematics(m, d)
+        t2 = time.perf_counter()
+        best = min(best, ((t1 - t0) - (t2 - t1)) / len(qs))
+    write(out, [("collision_s", [best])])
+    print(f"timing {os.path.basename(xml)}: mj_collision {best * 1e6:.2f} us (python loop)")
+
+
+if __name__ == "__main__":
+    cmd = sys.argv[1]
+    a = sys.argv[2:]
+    if cmd == "probe":
+        probe_cmd(a[0], a[1])
+    elif cmd == "contacts":
+        contacts_cmd(a[0], int(a[1]), int(a[2]), a[3], a[4] if len(a) > 4 else "")
+    elif cmd == "meshes":
+        meshes_cmd(a[0], a[1])
+    elif cmd == "pairs":
+        pairs_cmd(a[0], a[1], int(a[2]), int(a[3]), a[4])
+    elif cmd == "scene":
+        scene_cmd(int(a[0]), int(a[1]), a[2])
+    elif cmd == "timing":
+        timing_cmd(a[0], int(a[1]), int(a[2]), a[3], a[4] if len(a) > 4 else "")
+    else:
+        raise SystemExit(f"unknown command {cmd}")

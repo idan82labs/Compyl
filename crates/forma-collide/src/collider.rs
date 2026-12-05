@@ -660,34 +660,68 @@ impl Collider {
 
     /// Raw narrowphase: MuJoCo's collision table on type-ordered geoms.
     pub fn narrow(&self, con: &mut [PreContact], g1: usize, g2: usize, margin: f64) -> Result<usize, CollideError> {
-        let (s1, s2) = (&self.geoms[g1].shape, &self.geoms[g2].shape);
-        let sz1 = s1.size();
-        let sz2 = s2.size();
-        let f1 = GeomFrame { pos: &self.geom_xpos[g1], mat: &self.geom_xmat[g1], size: &sz1 };
-        let f2 = GeomFrame { pos: &self.geom_xpos[g2], mat: &self.geom_xmat[g2], size: &sz2 };
-        let (r1, r2) = (s1.type_rank(), s2.type_rank());
-        debug_assert!(r1 <= r2);
-        if matches!(s1, Shape::HeightField(_) | Shape::Sdf(_)) || matches!(s2, Shape::HeightField(_) | Shape::Sdf(_)) {
-            return Err(CollideError::Unsupported(format!("geoms {g1}, {g2}: height field / SDF collision")));
-        }
-        let mo = manifold::Ctx { opts: &self.opts };
-        Ok(match (r1, r2) {
-            (0, 2) => primitive::plane_sphere(con, margin, f1, f2),
-            (0, 3) => primitive::plane_capsule(con, margin, f1, f2),
-            (0, 5) => primitive::plane_cylinder(con, margin, f1, f2),
-            (0, 6) => primitive::plane_box(con, margin, f1, f2),
-            (0, 4) | (0, 7) => manifold::plane_convex(con, margin, f1, s2, f2),
-            (2, 2) => primitive::sphere_sphere(con, margin, f1, f2),
-            (2, 3) => primitive::sphere_capsule(con, margin, f1, f2),
-            (2, 5) => primitive::sphere_cylinder(con, margin, f1, f2),
-            (2, 6) => boxes::sphere_box(con, margin, f1, f2),
-            (3, 3) => primitive::capsule_capsule(con, margin, f1, f2),
-            (3, 6) => boxes::capsule_box(con, margin, f1, f2),
-            (6, 6) => boxes::box_box(con, margin, f1, f2),
-            _ => mo.convex(con, margin, s1, f1, s2, f2, sqrt(s1.rbound().min(s2.rbound()).powi(2))),
-        })
+        narrow_shapes(
+            con,
+            margin,
+            &self.geoms[g1].shape,
+            &self.geom_xpos[g1],
+            &self.geom_xmat[g1],
+            &self.geoms[g2].shape,
+            &self.geom_xpos[g2],
+            &self.geom_xmat[g2],
+            &self.opts,
+        )
+        .map_err(|e| CollideError::Unsupported(format!("geoms {g1}, {g2}: {e}")))
     }
 }
+
+/// MuJoCo's collision table on two placed shapes, `type(s1) <= type(s2)`; writes up to
+/// [`MAX_CONTACT_PAIR`] contacts with normals from shape 1 to shape 2.
+#[expect(clippy::too_many_arguments, reason = "two placed shapes, margin and options")]
+pub fn narrow_shapes(
+    con: &mut [PreContact],
+    margin: f64,
+    s1: &Shape,
+    pos1: &V3,
+    mat1: &M3,
+    s2: &Shape,
+    pos2: &V3,
+    mat2: &M3,
+    opts: &CollideOptions,
+) -> Result<usize, CollideError> {
+    let sz1 = s1.size();
+    let sz2 = s2.size();
+    let f1 = GeomFrame { pos: pos1, mat: mat1, size: &sz1 };
+    let f2 = GeomFrame { pos: pos2, mat: mat2, size: &sz2 };
+    let (r1, r2) = (s1.type_rank(), s2.type_rank());
+    if r1 > r2 {
+        return Err(CollideError::Invalid("shapes not in type order".into()));
+    }
+    if matches!(s1, Shape::HeightField(_) | Shape::Sdf(_)) || matches!(s2, Shape::HeightField(_) | Shape::Sdf(_)) {
+        return Err(CollideError::Unsupported("height field / SDF collision".into()));
+    }
+    let mo = manifold::Ctx { opts };
+    Ok(match (r1, r2) {
+        (0, 0) => 0,
+        (0, 2) => primitive::plane_sphere(con, margin, f1, f2),
+        (0, 3) => primitive::plane_capsule(con, margin, f1, f2),
+        (0, 5) => primitive::plane_cylinder(con, margin, f1, f2),
+        (0, 6) => primitive::plane_box(con, margin, f1, f2),
+        (0, 4) | (0, 7) => manifold::plane_convex(con, margin, f1, s2, f2),
+        (2, 2) => primitive::sphere_sphere(con, margin, f1, f2),
+        (2, 3) => primitive::sphere_capsule(con, margin, f1, f2),
+        (2, 5) => primitive::sphere_cylinder(con, margin, f1, f2),
+        (2, 6) => boxes::sphere_box(con, margin, f1, f2),
+        (3, 3) => primitive::capsule_capsule(con, margin, f1, f2),
+        (3, 6) => boxes::capsule_box(con, margin, f1, f2),
+        (6, 6) => boxes::box_box(con, margin, f1, f2),
+        _ => mo.convex(con, margin, s1, f1, s2, f2, 0.0),
+    })
+}
+
+/// Largest number of contacts any pair produces (MuJoCo's `mjMAXCONPAIR` bound; box–box
+/// produces at most 8).
+pub const MAX_CONTACT_PAIR: usize = 8;
 
 fn abs_rot(m: &M3, h: &V3) -> V3 {
     [
