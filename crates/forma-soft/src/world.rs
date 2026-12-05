@@ -112,6 +112,10 @@ pub struct Attachment<R> {
     pub local: V3<R>,
 }
 
+/// A rope end welded to a body for the direct solve: (particle, body, world point, saved
+/// inverse mass, link direction, position before the solve, body inverse mass along it).
+type Weld<R> = (usize, usize, V3<R>, R, V3<R>, V3<R>, R);
+
 /// Wall-clock time per stage (seconds, accumulated).
 #[derive(Clone, Debug, Default)]
 pub struct Profile {
@@ -197,8 +201,7 @@ pub struct SoftWorld<R: Real> {
     broad_margin: f64,
     broad_x: Vec<V3<R>>,
     feat: Vec<V3<R>>,
-    #[allow(clippy::type_complexity)]
-    welds: Vec<(usize, usize, V3<R>, R, V3<R>, V3<R>, R)>,
+    welds: Vec<Weld<R>>,
     h: f64,
     /// Largest ratio of particle displacement to the allowed broad-phase margin seen so far.
     pub max_margin_use: f64,
@@ -394,7 +397,11 @@ impl<R: Real> SoftWorld<R> {
         let g = self.gravity();
         // ---- broad phase -------------------------------------------------------------
         let t0 = Instant::now();
-        if self.selfcol.enabled && self.since_broad % self.params.broad_every.max(1) == 0 {
+        if self.selfcol.enabled
+            && self
+                .since_broad
+                .is_multiple_of(self.params.broad_every.max(1))
+        {
             self.broad_phase(hf);
         }
         self.since_broad += 1;
@@ -596,7 +603,9 @@ impl<R: Real> SoftWorld<R> {
                     extra += 1;
                 }
                 self.failsafe_passes += extra;
-                // contacts with obstacles have the last word
+            }
+            // contacts with obstacles have the last word (after limits and self contact)
+            if self.params.limit_passes > 0 || self.selfcol.enabled {
                 self.obstacle_pass();
             }
             self.profile.self_contact += t5.elapsed().as_secs_f64();
@@ -633,7 +642,7 @@ impl<R: Real> SoftWorld<R> {
             for i in 0..m.q.len() {
                 if m.q_inv_inertia[i] > R::ZERO {
                     let q = m.quat(i);
-                    let dq = q.mul(m.q_prev[i].conj());
+                    let dq = q.qmul(m.q_prev[i].conj());
                     let s = if dq.w >= R::ZERO {
                         R::f(2.0)
                     } else {
@@ -981,7 +990,7 @@ impl<R: Real> SoftWorld<R> {
         // feature spacing: half the mean cloth edge
         let spacing = {
             let mut s = R::ZERO;
-            let k = m.edges.len().min(256).max(1);
+            let k = m.edges.len().clamp(1, 256);
             for e in &m.edges[..k] {
                 s += (m.x_prev[e[0] as usize] - m.x_prev[e[1] as usize]).norm();
             }
@@ -1209,8 +1218,8 @@ impl<R: Real> SoftWorld<R> {
                 0.0
             };
             let cc = [l0 - 1.0, l1 - 1.0, cs];
-            for k in 0..3 {
-                e += 0.5 * cc[k] * cc[k] / c.alpha[k].to_f64();
+            for (ck, ak) in cc.iter().zip(c.alpha.iter()) {
+                e += 0.5 * ck * ck / ak.to_f64();
             }
         }
         for h in &m.hinges.items {

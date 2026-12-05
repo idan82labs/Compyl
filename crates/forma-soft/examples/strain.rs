@@ -1,3 +1,7 @@
+#![expect(
+    clippy::unwrap_used,
+    reason = "measurement example: panics on malformed arguments"
+)]
 use forma_soft::material::Fabric;
 use forma_soft::scenes;
 fn main() {

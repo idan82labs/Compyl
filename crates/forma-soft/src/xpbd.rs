@@ -171,8 +171,8 @@ pub fn hinge<R: Real>(h: &Hinge<R>, lam: &mut R, ctx: &Ctx<R>) {
     };
     let c = d.dot(cp);
     let mut wgg = R::ZERO;
-    for i in 0..4 {
-        wgg += w[i] * h.k[i] * h.k[i];
+    for (wi, ki) in w.iter().zip(h.k.iter()) {
+        wgg += *wi * *ki * *ki;
     }
     let gdx = d.dot(cp - lap(&q));
     let dl = dlambda(c, h.alpha, h.beta, *lam, wgg, gdx, ctx);
@@ -350,7 +350,7 @@ fn rotate_by<R: Real>(q: Quat<R>, dtheta: V3<R>) -> Quat<R> {
         w: R::ZERO,
         v: dtheta,
     }
-    .mul(q);
+    .qmul(q);
     let s = R::f(0.5);
     Quat {
         w: q.w + dq.w * s,
@@ -402,7 +402,7 @@ pub fn rod_bt<R: Real>(r: &RodBT<R>, lam: &mut V3<R>, ctx: &Ctx<R>, rc: &RodCtx<
     }
     let q0 = qget(rc.q, i0);
     let q1 = qget(rc.q, i1);
-    let darb = q0.conj().mul(q1);
+    let darb = q0.conj().qmul(q1);
     let om = if darb.w >= R::ZERO { darb.v } else { -darb.v };
     let c = om - r.rest;
     let base = (w0 + w1) * R::f(0.25);
@@ -415,7 +415,7 @@ pub fn rod_bt<R: Real>(r: &RodBT<R>, lam: &mut V3<R>, ctx: &Ctx<R>, rc: &RodCtx<
         comp(1, c.y, lam.y),
         comp(2, c.z, lam.z),
     );
-    *lam = *lam + dl;
+    *lam += dl;
     // local λ to world: R0 λ
     let wl = q0.rotate(dl);
     if w0 > R::ZERO {
@@ -568,6 +568,10 @@ pub struct ChainScratch<R> {
 /// solved exactly by the Thomas algorithm. One call is the exact per-substep XPBD solution of
 /// the linearised chain, so its static equilibrium carries no Gauss–Seidel bias. Momentum is
 /// conserved exactly (directions frozen at the substep start).
+#[expect(
+    clippy::needless_range_loop,
+    reason = "the tridiagonal sweep indexes several arrays by link number"
+)]
 pub fn chain<R: Real>(c: &Chain<R>, lam: &mut [R], sc: &mut ChainScratch<R>, ctx: &Ctx<R>) {
     let m = c.links();
     if m == 0 {
@@ -626,7 +630,7 @@ pub fn chain<R: Real>(c: &Chain<R>, lam: &mut [R], sc: &mut ChainScratch<R>, ctx
         return;
     }
     sc.cp[0] = if m > 1 { sc.off[0] / d0 } else { R::ZERO };
-    sc.rhs[0] = sc.rhs[0] / d0;
+    sc.rhs[0] /= d0;
     for j in 1..m {
         d0 = sc.diag[j] - sc.off[j - 1] * sc.cp[j - 1];
         if d0.abs() <= R::EPS * R::EPS {

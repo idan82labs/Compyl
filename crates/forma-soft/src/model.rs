@@ -542,7 +542,7 @@ impl SceneBuilder {
         for i in 0..n.saturating_sub(2) {
             let qa = self.quats[q0 + i];
             let qb = self.quats[q0 + i + 1];
-            let darb = qa.conj().mul(qb);
+            let darb = qa.conj().qmul(qb);
             let l = 0.5 * (dist(pts[i], pts[i + 1]) + dist(pts[i + 1], pts[i + 2]));
             // Ω ≈ (l/2) κ → energy ½ EI κ² l = ½ (4 EI / l) Ω²
             let kb = 4.0 * rope.ei / l;
@@ -583,8 +583,8 @@ impl SceneBuilder {
             .transpose(); // columns are edges
             let Some(inv) = dm.inverse() else { continue };
             let vol = signed_vol(&mesh.pos, t);
-            for k in 0..4 {
-                self.mass[base + t[k] as usize] += solid.density * vol / 4.0;
+            for &tk in t {
+                self.mass[base + tk as usize] += solid.density * vol / 4.0;
             }
             self.tets.push(Tet {
                 v: [
@@ -668,9 +668,9 @@ impl SceneBuilder {
     /// (Kim, Chentanez, Müller, "Long Range Attachments", SCA 2012). Only for cloth whose
     /// rest geodesics are straight lines in uv (flat panels).
     pub fn tethers(&mut self, obj: usize, slack: f64) {
-        let o = self.objects[obj].clone();
-        let pinned: Vec<usize> = o.particles.clone().filter(|&i| self.kinematic[i]).collect();
-        for i in o.particles.clone() {
+        let range = self.objects[obj].particles.clone();
+        let pinned: Vec<usize> = range.clone().filter(|&i| self.kinematic[i]).collect();
+        for i in range {
             if self.kinematic[i] {
                 continue;
             }

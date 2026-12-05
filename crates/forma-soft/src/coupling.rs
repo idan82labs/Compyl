@@ -260,7 +260,7 @@ impl<R: Real> RigidSide<R> for RigidSet<R> {
         bd.pose.p += dp * im;
         let dth = ii.mul_v(r.cross(dp));
         // q ← q + ½ [0, Δθ] q
-        let dq = Quat { w: R::ZERO, v: dth }.mul(bd.pose.q);
+        let dq = Quat { w: R::ZERO, v: dth }.qmul(bd.pose.q);
         bd.pose.q = Quat {
             w: bd.pose.q.w + dq.w * R::f(0.5),
             v: bd.pose.q.v + dq.v * R::f(0.5),
@@ -275,7 +275,7 @@ impl<R: Real> RigidSide<R> for RigidSet<R> {
                 continue;
             }
             b.pose.v = (b.pose.p - b.prev.p) * ih;
-            let dq = b.pose.q.mul(b.prev.q.conj());
+            let dq = b.pose.q.qmul(b.prev.q.conj());
             let s = if dq.w >= R::ZERO {
                 R::f(2.0)
             } else {

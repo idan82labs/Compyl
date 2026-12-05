@@ -345,7 +345,7 @@ impl GpuSoft {
             }
         };
         // the substep, in the CPU order: predict, membranes, hinges, distances, obstacles,
-        // one pass over the unilateral limits, velocities
+        // the unilateral limit passes, obstacles again, velocities
         let mut substep = vec![make_pass(0, 0, n)];
         for r in &model.membranes.colors {
             substep.push(make_pass(1, r.start, r.len()));
@@ -361,6 +361,10 @@ impl GpuSoft {
             for r in &model.dists.colors {
                 substep.push(make_pass(4, r.start, r.len()));
             }
+        }
+        if params.limit_passes > 0 {
+            // obstacles have the last word, as on the CPU
+            substep.push(make_pass(5, 0, n));
         }
         substep.push(make_pass(6, 0, n));
         Ok(GpuSoft {

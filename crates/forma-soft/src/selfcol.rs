@@ -207,16 +207,15 @@ impl<R: Real> SelfCollision<R> {
         for e in &m.edges {
             mean_edge += (x[e[0] as usize] - x[e[1] as usize]).norm();
         }
-        mean_edge = mean_edge / R::f(m.edges.len().max(1) as f64);
+        mean_edge /= R::f(m.edges.len().max(1) as f64);
         let mut max_r = R::ZERO;
-        for i in 0..n {
+        for (i, &a) in x.iter().enumerate().take(n) {
             let r = m.contact[i].radius;
             max_r = max_r.max(r);
-            let a = x[i];
             // sweeps are bounded by the stated maximum speed (the guarantee's limit)
             let mut v = m.v[i];
             let vl = v.norm();
-            if !(vl <= vmax_stated) {
+            if !vl.is_finite() || vl > vmax_stated {
                 v = if vl.is_finite() {
                     v * (vmax_stated / vl)
                 } else {

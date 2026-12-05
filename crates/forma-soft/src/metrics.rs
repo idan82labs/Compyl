@@ -200,7 +200,7 @@ mod tests {
         ];
         assert!(self_intersections(&pos, &tris, &edges) > 0);
         // separated
-        let mut pos2 = pos.clone();
+        let mut pos2 = pos;
         for p in pos2.iter_mut().skip(4) {
             p.z += 3.0;
         }
