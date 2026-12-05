@@ -24,6 +24,9 @@ use crate::scene::pack::{TriRec, NONE, SMOOTH_BIT};
 
 /// Instance flag: the transform is exactly the identity (rays skip the transform).
 pub const INST_IDENTITY: u32 = 1;
+/// Instance counts above this compute bounds and inverses on rayon tasks.
+const PAR_TLAS: usize = 4096;
+
 /// Instance flag: hidden (excluded from the TLAS).
 pub const INST_HIDDEN: u32 = 2;
 
@@ -177,42 +180,65 @@ impl TwoLevel {
     }
 
     /// (Re)build the TLAS from the forward transforms and BLAS choice per instance id.
-    /// `blas_of[id]` selects the BLAS (LOD level) and `flags_of[id]` carries [`INST_HIDDEN`].
+    /// `blas_of[id]` selects the BLAS (LOD level); `hidden[id]` leaves an instance out.
     pub fn build_tlas(&mut self, blas_of: &[u32], hidden: &[bool]) {
         let n = self.fwd.len();
+        let world = |id: usize| -> Option<Aabb> {
+            if hidden.get(id).copied().unwrap_or(false) {
+                return None;
+            }
+            let b = self.fwd[id].bounds(&self.blas[blas_of[id] as usize].bounds);
+            (b.min.x <= b.max.x).then_some(b) // empty meshes are skipped
+        };
+        let rec = |id: u32| {
+            let f = &self.fwd[id as usize];
+            InstRec {
+                inv: f.inverse().unwrap_or(Affine::IDENTITY),
+                blas: blas_of[id as usize],
+                id,
+                flags: if f.is_identity() { INST_IDENTITY } else { 0 },
+                _pad: 0,
+            }
+        };
+        #[cfg(feature = "cpu")]
+        let wb: Vec<Option<Aabb>> = if n > PAR_TLAS {
+            use rayon::prelude::*;
+            (0..n).into_par_iter().map(world).collect()
+        } else {
+            (0..n).map(world).collect()
+        };
+        #[cfg(not(feature = "cpu"))]
+        let wb: Vec<Option<Aabb>> = (0..n).map(world).collect();
         let mut ids = Vec::with_capacity(n);
         let mut bounds = Vec::with_capacity(n);
         let mut cents = Vec::with_capacity(n);
-        for id in 0..n {
-            if hidden.get(id).copied().unwrap_or(false) {
-                continue;
+        for (id, b) in wb.into_iter().enumerate() {
+            if let Some(b) = b {
+                ids.push(id as u32);
+                cents.push((b.min + b.max) * 0.5);
+                bounds.push(b);
             }
-            let b = self.fwd[id].bounds(&self.blas[blas_of[id] as usize].bounds);
-            if b.min.x > b.max.x {
-                continue; // empty mesh
-            }
-            ids.push(id as u32);
-            cents.push((b.min + b.max) * 0.5);
-            bounds.push(b);
         }
         let bvh = if ids.len() > super::build::PAR_MIN {
             Bvh::build_par(&bounds, &cents)
         } else {
             Bvh::build(&bounds, &cents)
         };
-        self.insts.clear();
-        self.insts.reserve(ids.len());
-        for &k in &bvh.prim_idx {
-            let id = ids[k as usize];
-            let f = &self.fwd[id as usize];
-            let ident = f.is_identity();
-            self.insts.push(InstRec {
-                inv: f.inverse().unwrap_or(Affine::IDENTITY),
-                blas: blas_of[id as usize],
-                id,
-                flags: if ident { INST_IDENTITY } else { 0 },
-                _pad: 0,
-            });
+        #[cfg(feature = "cpu")]
+        {
+            use rayon::prelude::*;
+            self.insts = if ids.len() > PAR_TLAS {
+                bvh.prim_idx
+                    .par_iter()
+                    .map(|&k| rec(ids[k as usize]))
+                    .collect()
+            } else {
+                bvh.prim_idx.iter().map(|&k| rec(ids[k as usize])).collect()
+            };
+        }
+        #[cfg(not(feature = "cpu"))]
+        {
+            self.insts = bvh.prim_idx.iter().map(|&k| rec(ids[k as usize])).collect();
         }
         self.visible = ids.len();
         self.tlas = if ids.is_empty() {

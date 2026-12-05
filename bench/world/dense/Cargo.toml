@@ -1,0 +1,21 @@
+[package]
+name = "dense-bench"
+version = "0.1.0"
+edition = "2021"
+publish = false
+license = "GPL-3.0-or-later"
+description = "T36 dense-scene benchmark: forma-render (flat, two-level, two-level + LOD) and the scene export for Cycles"
+
+# Standalone: not a member of the repository workspace.
+[workspace]
+
+[[bin]]
+name = "dense-bench"
+path = "src/main.rs"
+
+[dependencies]
+forma-render = { path = "../../../crates/forma-render" }
+forma-world = { path = "../../../crates/forma-world" }
+
+[profile.release]
+debug = 0

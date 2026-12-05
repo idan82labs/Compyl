@@ -1155,7 +1155,7 @@ pub fn set_transforms(
         lod.select(
             &mut st.blas_of,
             &st.mesh_of,
-            &st.two.fwd,
+            &st.two,
             &prep.cam,
             prep.width,
             prep.height,
@@ -1182,6 +1182,14 @@ pub fn set_transforms(
     };
     prep.generation += 1;
     Ok(prep.last_accel)
+}
+
+/// Move the camera (LOD levels are re-selected at the next [`set_transforms`]).
+pub fn set_camera(prep: &mut Prepared, cam: &FilmCamera) {
+    prep.cam = camera::pack_camera(cam);
+    prep.width = cam.resolution[0].max(1);
+    prep.height = cam.resolution[1].max(1);
+    prep.generation += 1;
 }
 
 /// Refits whose SAH exceeds the last full build by this factor rebuild that BLAS (the same

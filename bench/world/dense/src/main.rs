@@ -1,0 +1,738 @@
+//! T36 dense-scene benchmark runner.
+//!
+//! ```text
+//! dense-bench stats  <scene> [--w W --h H --seed S]
+//! dense-bench export <scene> <dir> [--w W --h H --seed S --frames F]
+//! dense-bench ours   <dir> --mode flat|two|lod [--spp N] [--bounces B] [--frames F]
+//!                    [--anim-spp K] [--out result.json] [--img prefix] [--lod-px P]
+//! ```
+//!
+//! `export` writes the scene once (unique meshes + instances + per-frame transforms of the
+//! moving instances); `ours` and `bench/world/dense/cycles_dense.py` both load that export, so
+//! load time, build time, peak memory, time to first pixel, noise and animation frame times are
+//! measured on the same input. One run per process (peak memory is the process high-water mark).
+
+mod scenes;
+
+use std::io::Write;
+use std::path::{Path, PathBuf};
+use std::sync::Arc;
+use std::time::Instant;
+
+use forma_render::accel::xform::Affine;
+use forma_render::scene::instances::{self, AccelMode, Instance, InstancedScene, MeshData};
+use forma_render::scene::pack::NONE;
+use forma_render::{Backend, Denoise, RenderOutput, RenderSettings, Renderer, Tier};
+use forma_world::film::{FrameMesh, FrameScene};
+
+type Res<T> = Result<T, String>;
+
+fn arg<T: std::str::FromStr>(args: &[String], name: &str, default: T) -> T {
+    args.iter()
+        .position(|a| a == name)
+        .and_then(|i| args.get(i + 1))
+        .and_then(|v| v.parse().ok())
+        .unwrap_or(default)
+}
+
+fn arg_s(args: &[String], name: &str) -> Option<String> {
+    args.iter()
+        .position(|a| a == name)
+        .and_then(|i| args.get(i + 1))
+        .cloned()
+}
+
+fn peak_rss_mb() -> f64 {
+    forma_render::diag::peak_rss_mb().unwrap_or(f64::NAN)
+}
+
+fn loadavg() -> f64 {
+    forma_render::diag::loadavg_1m().unwrap_or(f64::NAN)
+}
+
+fn ms(t: Instant) -> f64 {
+    t.elapsed().as_secs_f64() * 1e3
+}
+
+fn le_u32(b: &[u8], off: usize) -> u32 {
+    u32::from_le_bytes([b[off], b[off + 1], b[off + 2], b[off + 3]])
+}
+
+fn le_f32(b: &[u8], off: usize) -> f32 {
+    f32::from_bits(le_u32(b, off))
+}
+
+fn put_affine(out: &mut Vec<u8>, a: &Affine) {
+    for r in &a.m {
+        for c in r {
+            out.extend_from_slice(&c.to_le_bytes());
+        }
+    }
+}
+
+fn get_affine(b: &[u8], off: usize) -> Affine {
+    let mut m = [[0f32; 4]; 3];
+    for (r, row) in m.iter_mut().enumerate() {
+        for (c, v) in row.iter_mut().enumerate() {
+            *v = le_f32(b, off + 4 * (4 * r + c));
+        }
+    }
+    Affine { m }
+}
+
+fn json_num(j: &str, key: &str) -> Option<f64> {
+    let k = format!("\"{key}\":");
+    let i = j.find(&k)? + k.len();
+    let rest = &j[i..];
+    let end = rest.find([',', '}', ']']).unwrap_or(rest.len());
+    rest[..end].trim().parse().ok()
+}
+
+/// Export: `scene.json` + `scene.bin` (the unique meshes in local space, in the format of
+/// `crates/forma-render/src/export.rs`, so `tools/cycles_ref.py` builds materials, lights and
+/// camera), `instances.bin` (per instance: mesh u32, object id u32, 3×4 f32 row-major),
+/// `anim.bin` (per frame, per moving instance: 3×4 f32), `dense.json` (counts, moving ids).
+fn export(d: &scenes::Dense, dir: &Path, frames: u32) -> Res<()> {
+    std::fs::create_dir_all(dir).map_err(|e| e.to_string())?;
+    let s = &d.scene;
+    let fs = FrameScene {
+        frame: 0,
+        meshes: s
+            .meshes
+            .iter()
+            .map(|m| FrameMesh {
+                name: m.name.clone(),
+                object_id: 0,
+                positions: Arc::clone(&m.positions),
+                tris: Arc::clone(&m.tris),
+                normals: m.normals.clone(),
+                tri_material: Arc::clone(&m.tri_material),
+                topology_key: 0,
+                deforming: false,
+            })
+            .collect(),
+        materials: s.materials.clone(),
+        lights: s.lights.clone(),
+        world: s.world,
+        camera: s.camera.clone(),
+        notes: vec![],
+    };
+    forma_render::export::write(&fs, dir).map_err(|e| e.to_string())?;
+    std::fs::write(dir.join("params.txt"), write_params(s)).map_err(|e| e.to_string())?;
+    let mut ib = Vec::with_capacity(s.instances.len() * 56);
+    for i in &s.instances {
+        ib.extend_from_slice(&i.mesh.to_le_bytes());
+        ib.extend_from_slice(&i.object_id.to_le_bytes());
+        put_affine(&mut ib, &i.transform);
+    }
+    std::fs::write(dir.join("instances.bin"), ib).map_err(|e| e.to_string())?;
+    let moving: Vec<u32> = d.motion.iter().map(|m| m.id).collect();
+    let mut ab = Vec::with_capacity(frames as usize * moving.len() * 48);
+    for f in 0..frames {
+        let t = d.transforms_at(f);
+        for &id in &moving {
+            put_affine(&mut ab, &t[id as usize]);
+        }
+    }
+    std::fs::write(dir.join("anim.bin"), ab).map_err(|e| e.to_string())?;
+    let mut j = String::new();
+    j.push_str(&format!(
+        "{{\"format\":\"dense-bench-1\",\"scene\":\"{}\",\"instances\":{},\"unique_meshes\":{},\"unique_triangles\":{},\"instanced_triangles\":{},\"frames\":{frames},\"moving\":[{}]}}",
+        d.name,
+        s.instances.len(),
+        s.meshes.len(),
+        s.meshes.iter().map(|m| m.tris.len() as u64).sum::<u64>(),
+        s.instanced_triangles(),
+        moving.iter().map(|m| m.to_string()).collect::<Vec<_>>().join(",")
+    ));
+    std::fs::write(dir.join("dense.json"), j).map_err(|e| e.to_string())?;
+    Ok(())
+}
+
+/// Materials, lights, world and camera as text (one record per line), for our loader.
+fn write_params(s: &InstancedScene) -> String {
+    use forma_world::film::{Light, Projection, SensorFit};
+    let mut o = String::new();
+    let w = s.world.radiance;
+    o.push_str(&format!("world {} {} {}\n", w[0], w[1], w[2]));
+    let c = &s.camera;
+    let t = c.world_from_camera.translation;
+    let q = c.world_from_camera.rotation;
+    let proj = match c.projection {
+        Projection::Perspective => 0.0,
+        Projection::Orthographic(sc) => sc,
+    };
+    let fit = match c.sensor_fit {
+        SensorFit::Auto => 0,
+        SensorFit::Horizontal => 1,
+        SensorFit::Vertical => 2,
+    };
+    o.push_str(&format!(
+        "camera {} {} {} {} {} {} {} {} {} {} {fit} {} {} {} {} {} {} {} {proj}\n",
+        t.x,
+        t.y,
+        t.z,
+        q.x,
+        q.y,
+        q.z,
+        q.w,
+        c.lens_mm,
+        c.sensor_width_mm,
+        c.sensor_height_mm,
+        c.shift[0],
+        c.shift[1],
+        c.clip[0],
+        c.clip[1],
+        c.resolution[0],
+        c.resolution[1],
+        c.pixel_aspect
+    ));
+    for m in &s.materials {
+        o.push_str(&format!(
+            "mat {} {} {} {} {} {} {} {} {}\n",
+            m.name.replace(' ', "_"),
+            m.base_color[0],
+            m.base_color[1],
+            m.base_color[2],
+            m.metallic,
+            m.roughness,
+            m.emission[0],
+            m.emission[1],
+            m.emission[2]
+        ));
+    }
+    for l in &s.lights {
+        if let Light::Sun {
+            direction: d,
+            irradiance: i,
+            angle,
+        } = l
+        {
+            o.push_str(&format!(
+                "sun {} {} {} {} {} {} {angle}\n",
+                d[0], d[1], d[2], i[0], i[1], i[2]
+            ));
+        }
+    }
+    o
+}
+
+/// Parse [`write_params`].
+fn read_params(
+    txt: &str,
+) -> Res<(
+    Vec<forma_world::film::SurfaceMaterial>,
+    Vec<forma_world::film::Light>,
+    forma_world::film::WorldLight,
+    forma_world::film::FilmCamera,
+)> {
+    use forma_world::film::{
+        FilmCamera, Light, Projection, SensorFit, SurfaceMaterial, WorldLight,
+    };
+    use forma_world::math::{Pose, Quat, V3 as D3};
+    let mut mats = vec![];
+    let mut lights = vec![];
+    let mut world = WorldLight { radiance: [0.0; 3] };
+    let mut cam = None;
+    for line in txt.lines() {
+        let mut it = line.split_whitespace();
+        let kind = it.next().unwrap_or("");
+        let rest: Vec<&str> = it.collect();
+        let f = |i: usize| -> f64 { rest.get(i).and_then(|v| v.parse().ok()).unwrap_or(0.0) };
+        match kind {
+            "world" => world.radiance = [f(0) as f32, f(1) as f32, f(2) as f32],
+            "camera" => {
+                let mut c = FilmCamera::look_at(
+                    D3::new(0.0, -1.0, 0.0),
+                    D3::ZERO,
+                    [f(15) as u32, f(16) as u32],
+                );
+                c.world_from_camera = Pose::from_parts(
+                    D3::new(f(0), f(1), f(2)),
+                    Quat::from_xyzw(f(3), f(4), f(5), f(6)),
+                );
+                c.lens_mm = f(7);
+                c.sensor_width_mm = f(8);
+                c.sensor_height_mm = f(9);
+                c.sensor_fit = match f(10) as u32 {
+                    1 => SensorFit::Horizontal,
+                    2 => SensorFit::Vertical,
+                    _ => SensorFit::Auto,
+                };
+                c.shift = [f(11), f(12)];
+                c.clip = [f(13), f(14)];
+                c.pixel_aspect = f(17);
+                c.projection = if f(18) > 0.0 {
+                    Projection::Orthographic(f(18))
+                } else {
+                    Projection::Perspective
+                };
+                cam = Some(c);
+            }
+            "mat" => {
+                let g = |i: usize| {
+                    rest.get(i)
+                        .and_then(|v| v.parse::<f32>().ok())
+                        .unwrap_or(0.0)
+                };
+                mats.push(SurfaceMaterial {
+                    name: rest.first().unwrap_or(&"m").to_string(),
+                    base_color: [g(1), g(2), g(3)],
+                    metallic: g(4),
+                    roughness: g(5),
+                    emission: [g(6), g(7), g(8)],
+                    how: forma_world::types::Provenance::Exact,
+                });
+            }
+            "sun" => lights.push(Light::Sun {
+                direction: [f(0) as f32, f(1) as f32, f(2) as f32],
+                irradiance: [f(3) as f32, f(4) as f32, f(5) as f32],
+                angle: f(6) as f32,
+            }),
+            _ => {}
+        }
+    }
+    Ok((mats, lights, world, cam.ok_or("no camera in params.txt")?))
+}
+
+/// Mesh records from the export's `scene.json` / `scene.bin`.
+fn read_meshes(meta: &str, bin: &[u8]) -> Res<Vec<MeshData>> {
+    let list = meta.split("\"meshes\":[").nth(1).ok_or("no meshes")?;
+    let list = &list[..list.find("],\"materials\"").ok_or("bad meshes")?];
+    let mut out = vec![];
+    for obj in list.split("},{") {
+        let num = |k: &str| json_num(obj, k);
+        let name = obj
+            .split("\"name\":\"")
+            .nth(1)
+            .and_then(|r| r.split('"').next())
+            .unwrap_or("mesh")
+            .to_string();
+        let nv = num("nverts").ok_or("nverts")? as usize;
+        let nt = num("ntris").ok_or("ntris")? as usize;
+        let po = num("pos_off").ok_or("pos_off")? as usize;
+        let to = num("tri_off").ok_or("tri_off")? as usize;
+        let mo = num("mat_off").ok_or("mat_off")? as usize;
+        let no = num("nrm_off");
+        let v3s = |off: usize, n: usize| -> Vec<[f32; 3]> {
+            (0..n)
+                .map(|i| {
+                    [
+                        le_f32(bin, off + 12 * i),
+                        le_f32(bin, off + 12 * i + 4),
+                        le_f32(bin, off + 12 * i + 8),
+                    ]
+                })
+                .collect()
+        };
+        let tris: Vec<[u32; 3]> = (0..nt)
+            .map(|i| {
+                [
+                    le_u32(bin, to + 12 * i),
+                    le_u32(bin, to + 12 * i + 4),
+                    le_u32(bin, to + 12 * i + 8),
+                ]
+            })
+            .collect();
+        let mats: Vec<u32> = (0..nt).map(|i| le_u32(bin, mo + 4 * i)).collect();
+        let mats = if mats.iter().all(|&m| Some(&m) == mats.first()) {
+            mats.first().map_or(vec![0], |&m| vec![m])
+        } else {
+            mats
+        };
+        out.push(MeshData {
+            name,
+            positions: Arc::new(v3s(po, nv)),
+            tris: Arc::new(tris),
+            normals: no.map(|o| Arc::new(v3s(o as usize, nv))),
+            tri_material: Arc::new(mats),
+        });
+    }
+    Ok(out)
+}
+
+/// Read an export back into an instanced scene + moving ids + per-frame transforms.
+fn load(dir: &Path) -> Res<(InstancedScene, Vec<u32>, Vec<Vec<Affine>>)> {
+    let meta = std::fs::read_to_string(dir.join("scene.json")).map_err(|e| e.to_string())?;
+    let bin = std::fs::read(dir.join("scene.bin")).map_err(|e| e.to_string())?;
+    let params = std::fs::read_to_string(dir.join("params.txt")).map_err(|e| e.to_string())?;
+    let (materials, lights, world, camera) = read_params(&params)?;
+    let meshes = read_meshes(&meta, &bin)?;
+    let ib = std::fs::read(dir.join("instances.bin")).map_err(|e| e.to_string())?;
+    let dj = std::fs::read_to_string(dir.join("dense.json")).map_err(|e| e.to_string())?;
+    let frames = json_num(&dj, "frames").unwrap_or(0.0) as usize;
+    let mv = dj
+        .split("\"moving\":[")
+        .nth(1)
+        .and_then(|r| r.split(']').next())
+        .unwrap_or("");
+    let moving: Vec<u32> = mv
+        .split(',')
+        .filter(|x| !x.is_empty())
+        .filter_map(|x| x.parse().ok())
+        .collect();
+    let n = ib.len() / 56;
+    let instances = (0..n)
+        .map(|k| Instance {
+            mesh: le_u32(&ib, 56 * k),
+            object_id: le_u32(&ib, 56 * k + 4),
+            transform: get_affine(&ib, 56 * k + 8),
+            binding: NONE,
+            visible: true,
+        })
+        .collect();
+    let ab = std::fs::read(dir.join("anim.bin")).map_err(|e| e.to_string())?;
+    let per = moving.len() * 48;
+    let anim = (0..frames)
+        .map(|f| {
+            (0..moving.len())
+                .map(|k| get_affine(&ab, f * per + 48 * k))
+                .collect()
+        })
+        .collect();
+    Ok((
+        InstancedScene {
+            frame: 0,
+            meshes,
+            instances,
+            bindings: vec![],
+            materials,
+            lights,
+            world,
+            camera,
+            notes: vec![],
+        },
+        moving,
+        anim,
+    ))
+}
+
+fn settings(spp: u32, bounces: u32, seed: u32) -> RenderSettings {
+    let mut s = RenderSettings::tier(Tier::Final);
+    s.spp = spp;
+    s.max_bounces = bounces;
+    s.seed = seed;
+    s.denoise = Denoise::None;
+    s
+}
+
+/// Noise metric: RMS over pixels and channels of (A − B)/√2 for two seeds, relative to the
+/// mean pixel value (an estimate of one image's relative per-pixel standard deviation).
+fn noise(a: &RenderOutput, b: &RenderOutput) -> f64 {
+    let mut s = 0.0;
+    let mut m = 0.0;
+    for (x, y) in a.color.iter().zip(&b.color) {
+        for c in 0..3 {
+            let d = f64::from(x[c]) - f64::from(y[c]);
+            s += d * d / 2.0;
+            m += 0.5 * (f64::from(x[c]) + f64::from(y[c]));
+        }
+    }
+    let n = 3.0 * a.color.len() as f64;
+    (s / n).sqrt() / (m / n).max(1e-12)
+}
+
+struct Row {
+    fields: Vec<(String, String)>,
+}
+
+impl Row {
+    fn num(&mut self, k: &str, v: f64) {
+        self.fields.push((
+            k.into(),
+            if v.is_finite() {
+                format!("{v:.4}")
+            } else {
+                "null".into()
+            },
+        ));
+    }
+    fn s(&mut self, k: &str, v: &str) {
+        self.fields
+            .push((k.into(), format!("\"{}\"", v.replace('"', "'"))));
+    }
+    fn raw(&mut self, k: &str, v: String) {
+        self.fields.push((k.into(), v));
+    }
+    fn json(&self) -> String {
+        let body: Vec<String> = self
+            .fields
+            .iter()
+            .map(|(k, v)| format!("\"{k}\":{v}"))
+            .collect();
+        format!("{{{}}}", body.join(","))
+    }
+}
+
+fn ours(dir: &Path, args: &[String]) -> Res<String> {
+    let t_proc = Instant::now();
+    let mode = arg_s(args, "--mode").unwrap_or_else(|| "two".into());
+    let spp: u32 = arg(args, "--spp", 16);
+    let bounces: u32 = arg(args, "--bounces", 4);
+    let frames: usize = arg(args, "--frames", 100);
+    let anim_spp: u32 = arg(args, "--anim-spp", 1);
+    let lod_px: f32 = arg(args, "--lod-px", 1.0);
+    let img = arg_s(args, "--img");
+    let mut row = Row { fields: vec![] };
+    row.s("renderer", "forma-render");
+    row.s("mode", &mode);
+    row.num("loadavg_start", loadavg());
+    let t = Instant::now();
+    let (sc, moving, anim) = load(dir)?;
+    let load_ms = ms(t);
+    row.num("load_ms", load_ms);
+    row.raw("instances", sc.instances.len().to_string());
+    row.raw(
+        "unique_triangles",
+        sc.meshes
+            .iter()
+            .map(|m| m.tris.len() as u64)
+            .sum::<u64>()
+            .to_string(),
+    );
+    row.raw("instanced_triangles", sc.instanced_triangles().to_string());
+    row.raw("moving", moving.len().to_string());
+    let r = Renderer::new(Backend::Cpu).map_err(|e| e.to_string())?;
+    let t = Instant::now();
+    let mut flat_scene = None;
+    let mut prep = match mode.as_str() {
+        "flat" => {
+            // A flat scene stores every instanced triangle; refuse what cannot fit.
+            let tris = sc.instanced_triangles();
+            let est_gb = tris as f64 * 230.0 / 1e9;
+            let avail = std::fs::read_to_string("/proc/meminfo")
+                .ok()
+                .and_then(|m| {
+                    m.lines()
+                        .find(|l| l.starts_with("MemAvailable"))
+                        .map(|l| l.to_string())
+                })
+                .and_then(|l| {
+                    l.split_whitespace()
+                        .nth(1)
+                        .and_then(|k| k.parse::<f64>().ok())
+                })
+                .map_or(f64::NAN, |kb| kb / 1e6);
+            if est_gb > 0.8 * avail {
+                row.s("skipped", &format!("flat BVH of {tris} triangles needs ≈{est_gb:.0} GB (230 B/triangle measured peak), {avail:.1} GB available"));
+                return Ok(row.json());
+            }
+            let fs = sc.flatten();
+            let p = instances::prepare_frame(&fs, AccelMode::Flat).map_err(|e| e.to_string())?;
+            flat_scene = Some(fs);
+            p
+        }
+        "two" | "lod" => instances::prepare(&sc).map_err(|e| e.to_string())?,
+        m => return Err(format!("unknown mode {m}")),
+    };
+    if mode == "lod" {
+        let t = Instant::now();
+        forma_render::lod::enable(
+            &mut prep,
+            &forma_render::lod::LodOptions {
+                pixel_error: lod_px,
+                ..Default::default()
+            },
+        )
+        .map_err(|e| e.to_string())?;
+        row.num("lod_chain_ms", ms(t));
+    }
+    let build_ms = ms(t);
+    row.num("build_ms", build_ms);
+    if let Some(st) = prep.instancing() {
+        let s = st.stats;
+        row.num("blas_build_ms", s.blas_build_ms);
+        row.num("tlas_build_ms", s.tlas_build_ms);
+        row.raw("blas_bytes", s.blas_bytes.to_string());
+        row.raw("instance_bytes", s.instance_bytes.to_string());
+        row.num(
+            "bytes_per_unique_triangle",
+            s.blas_bytes as f64 / s.unique_triangles.max(1) as f64,
+        );
+        row.num(
+            "bytes_per_instance",
+            s.instance_bytes as f64 / s.instances.max(1) as f64,
+        );
+    }
+    // Time to first pixel: process start → first 1-spp image (load + build + render).
+    let first = r
+        .render(&prep, &settings(1, bounces, 1))
+        .map_err(|e| e.to_string())?;
+    row.num("ttfp_ms", ms(t_proc));
+    row.num("first_render_ms", first.diagnostics.render_s * 1e3);
+    // Noise at `spp` from two seeds; per-sample time.
+    let a = r
+        .render(&prep, &settings(spp, bounces, 1))
+        .map_err(|e| e.to_string())?;
+    let b = r
+        .render(&prep, &settings(spp, bounces, 2))
+        .map_err(|e| e.to_string())?;
+    row.raw("spp", spp.to_string());
+    row.raw("bounces", bounces.to_string());
+    row.num("noise_rel", noise(&a, &b));
+    row.num("render_ms", a.diagnostics.render_s * 1e3);
+    row.num(
+        "ms_per_spp",
+        0.5 * (a.diagnostics.render_s + b.diagnostics.render_s) * 1e3 / f64::from(spp),
+    );
+    row.num(
+        "mrays_per_s",
+        0.5 * (a.diagnostics.mrays_per_s + b.diagnostics.mrays_per_s),
+    );
+    if let Some(p) = &img {
+        a.save_png(format!("{p}.png")).map_err(|e| e.to_string())?;
+        a.save_pfm(format!("{p}.pfm")).map_err(|e| e.to_string())?;
+        forma_render::output::png::write_ids(
+            Path::new(&format!("{p}_id.png")),
+            a.width,
+            a.height,
+            &a.object_id,
+        )
+        .map_err(|e| e.to_string())?;
+        // Moving-part mask (ids of moving instances) for the silhouette check.
+        let mv: std::collections::HashSet<u32> = moving
+            .iter()
+            .map(|&i| sc.instances[i as usize].object_id)
+            .collect();
+        let mask: Vec<[f32; 3]> = a
+            .object_id
+            .iter()
+            .map(|id| if mv.contains(id) { [1.0; 3] } else { [0.0; 3] })
+            .collect();
+        forma_render::output::pfm::write_pfm(
+            Path::new(&format!("{p}_mask.pfm")),
+            a.width,
+            a.height,
+            &mask,
+        )
+        .map_err(|e| e.to_string())?;
+        if mode == "lod" {
+            let lv = forma_render::lod::level_image(&prep, &a);
+            forma_render::output::png::write_srgb(
+                Path::new(&format!("{p}_lod.png")),
+                a.width,
+                a.height,
+                &lv,
+                0.0,
+            )
+            .map_err(|e| e.to_string())?;
+        }
+    }
+    // Animation: per frame, move the moving instances and render `anim_spp`.
+    let mut accel = Vec::with_capacity(frames);
+    let mut total = Vec::with_capacity(frames);
+    let mut tf: Vec<Affine> = sc.instances.iter().map(|i| i.transform).collect();
+    for f in anim.iter().take(frames) {
+        let t = Instant::now();
+        for (k, &id) in moving.iter().enumerate() {
+            tf[id as usize] = f[k];
+        }
+        if let Some(fs) = flat_scene.as_mut() {
+            // Flat: write the moved world-space copies, refit (or rebuild) the one BVH.
+            let mut next = fs.clone();
+            let mut mi = 0;
+            for (id, inst) in sc.instances.iter().enumerate() {
+                if !inst.visible {
+                    continue;
+                }
+                if moving.binary_search(&(id as u32)).is_ok() {
+                    let m = &sc.meshes[inst.mesh as usize];
+                    let t = tf[id];
+                    next.meshes[mi].positions = Arc::new(
+                        m.positions
+                            .iter()
+                            .map(|p| t.point(forma_render::math::V3::from_arr(*p)).arr())
+                            .collect(),
+                    );
+                }
+                mi += 1;
+            }
+            r.update(&mut prep, &next).map_err(|e| e.to_string())?;
+        } else {
+            instances::set_transforms(&mut prep, &tf).map_err(|e| e.to_string())?;
+        }
+        let acc_ms = ms(t);
+        let o = r
+            .render(&prep, &settings(anim_spp, bounces, 3))
+            .map_err(|e| e.to_string())?;
+        accel.push(acc_ms);
+        total.push(ms(t));
+        let _ = o;
+    }
+    if !total.is_empty() {
+        let mean = |v: &[f64]| v.iter().sum::<f64>() / v.len() as f64;
+        let mut sorted = total.clone();
+        sorted.sort_by(f64::total_cmp);
+        row.raw("anim_frames", total.len().to_string());
+        row.raw("anim_spp", anim_spp.to_string());
+        row.num("anim_frame_ms_mean", mean(&total));
+        row.num("anim_frame_ms_median", sorted[sorted.len() / 2]);
+        row.num("anim_accel_ms_mean", mean(&accel));
+        row.num("anim_accel_share", mean(&accel) / mean(&total));
+    }
+    row.num("peak_rss_mb", peak_rss_mb());
+    row.num("loadavg_end", loadavg());
+    row.raw("threads", r.info().cpu_threads.to_string());
+    Ok(row.json())
+}
+
+fn main() {
+    let args: Vec<String> = std::env::args().collect();
+    let res = (|| -> Res<String> {
+        let cmd = args
+            .get(1)
+            .ok_or("usage: dense-bench stats|export|ours …")?;
+        let w: u32 = arg(&args, "--w", 480);
+        let h: u32 = arg(&args, "--h", 270);
+        let seed: u64 = arg(&args, "--seed", 1);
+        match cmd.as_str() {
+            "stats" => {
+                let name = args.get(2).ok_or("scene name")?;
+                let t = Instant::now();
+                let d = scenes::by_name(name, w, h, seed).ok_or("unknown scene")?;
+                let s = &d.scene;
+                Ok(format!(
+                    "{{\"scene\":\"{name}\",\"gen_ms\":{:.1},\"instances\":{},\"moving\":{},\"unique_meshes\":{},\"unique_triangles\":{},\"instanced_triangles\":{},\"peak_rss_mb\":{:.0}}}",
+                    ms(t),
+                    s.instances.len(),
+                    d.motion.len(),
+                    s.meshes.len(),
+                    s.meshes.iter().map(|m| m.tris.len() as u64).sum::<u64>(),
+                    s.instanced_triangles(),
+                    peak_rss_mb()
+                ))
+            }
+            "export" => {
+                let name = args.get(2).ok_or("scene name")?;
+                let dir = PathBuf::from(args.get(3).ok_or("output dir")?);
+                let frames: u32 = arg(&args, "--frames", 100);
+                let d = scenes::by_name(name, w, h, seed).ok_or("unknown scene")?;
+                export(&d, &dir, frames)?;
+                Ok(format!("{{\"exported\":\"{}\"}}", dir.display()))
+            }
+            "ours" => {
+                let dir = PathBuf::from(args.get(2).ok_or("export dir")?);
+                ours(&dir, &args)
+            }
+            _ => Err(format!("unknown command {cmd}")),
+        }
+    })();
+    match res {
+        Ok(j) => {
+            println!("{j}");
+            if let Some(o) = arg_s(&args, "--out") {
+                if let Ok(mut f) = std::fs::OpenOptions::new()
+                    .create(true)
+                    .append(true)
+                    .open(o)
+                {
+                    let _ = writeln!(f, "{j}");
+                }
+            }
+        }
+        Err(e) => {
+            eprintln!("dense-bench: {e}");
+            std::process::exit(1);
+        }
+    }
+}
