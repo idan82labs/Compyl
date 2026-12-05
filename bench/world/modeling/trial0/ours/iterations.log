@@ -1,0 +1,14 @@
+1 eval probe.fp: rounded-octagon macro + loft/shell/bevel/sweep probe -> ERR list concat unsupported
+2 eval probe.fp: floor-trick octagon via nested macros -> ERR macro call limit 2048
+3 eval probe.fp: inlined octagon macro -> OK; loft is linear between sections, shell ok, bevel(sharp) falls back to chamfer
+4 eval pot.fp first full draft -> ERR '//' comments not supported
+5 eval pot.fp first full draft (boiler, upper w/ spout+lugs, lid+hinge, knob, handle sweep, valve) -> OK, spout slant cut misplaced
+6 eval pot.fp spout underside slant via rotated extrude2d cutters
+7 look hero: first studio check of draft
+8 eval materials toned (alu satin, brass desaturated), raised spout lip, chamfered lugs, wider handle
+9 look hero+left: check materials, spout lip, handle
+10 eval darker, glossier aluminium (body r0.30, lid r0.24)
+11 look hero: aluminium material check
+12 eval fuller handle (8x7.4 squircle section, reshaped nurbs path)
+13 eval shorter, steeper spout beak (underside 105.6->152.9 line)
+14 look FINAL studio renders hero,front,right,back,top 1280x720 spp160

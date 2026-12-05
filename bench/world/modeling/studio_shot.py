@@ -55,17 +55,19 @@ def backdrop():
     prof.append((y0 + r, 14 * R))
     vs, fs = [], []
     for (y, z) in prof:
-        vs += [(c.x - 16 * R, c.y + y, lo.z + z), (c.x + 16 * R, c.y + y, lo.z + z)]
+        vs += [(-16 * R, y, z), (16 * R, y, z)]
     for i in range(len(prof) - 1):
         fs.append((2 * i, 2 * i + 1, 2 * i + 3, 2 * i + 2))
     me = bpy.data.meshes.new("studio_backdrop"); me.from_pydata(vs, [], fs)
     for f in me.polygons: f.use_smooth = True
     ob = bpy.data.objects.new("studio_backdrop", me); scene.collection.objects.link(ob)
+    ob.location = (c.x, c.y, lo.z)
     mat = bpy.data.materials.new("studio_backdrop"); mat.use_nodes = True
     b = mat.node_tree.nodes["Principled BSDF"]
     b.inputs["Base Color"].default_value = (0.62, 0.61, 0.60, 1); b.inputs["Roughness"].default_value = 0.55
     me.materials.append(mat)
-backdrop()
+    return ob
+BACKDROP = backdrop()
 
 def area(name, pos, size_m, watts_per_m2, color=(1, 1, 1)):
     L = bpy.data.lights.new(name, "AREA"); L.shape = "RECTANGLE"
@@ -98,6 +100,9 @@ VIEWS = {"hero": (-35, 16), "front": (0, 4), "right": (90, 4), "back": (180, 4),
          "top": (-35, 62), "low": (-25, -4)}
 def shoot(view, tag):
     az, el = VIEWS[view]; az, el = math.radians(az), math.radians(el)
+    # The wall stays opposite the camera: side and back views turn the backdrop (the lights stay
+    # put), views within 45 degrees of the front leave it where it is.
+    BACKDROP.rotation_euler = (0.0, 0.0, az if abs(az) > math.pi / 4 else 0.0)
     fov = 2 * math.atan(min(36, 36 * H / W) / 2 / cam_d.lens)
     d = R / math.sin(fov / 2) * 1.12
     dirv = Vector((math.sin(az) * math.cos(el), -math.cos(az) * math.cos(el), math.sin(el)))

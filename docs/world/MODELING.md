@@ -262,12 +262,25 @@ mesh-to-CAD IoU (90.2 / 85.0 / 67.9 on three sets) for `lift`. Not in the litera
 publish: an object-level relations-versus-coordinates ablation, a benchmark for LLM-authored
 organic shapes, and any study of visual-diff feedback.
 
-### 10.1 Trial zero (running)
+### 10.1 Trial zero (measured)
 
 One ask — an ultra-realistic stovetop moka pot — given to two fresh agents of the same model: one
-restricted to today's Forma-Pipe, one to Blender Python. Same fixed studio for both
-(`bench/world/modeling/studio_shot.py`), tokens, tool calls, evaluations and wall time recorded.
-It measures where the kernel stands *before* any of this plan is built.
+restricted to today's Forma-Pipe, one to Blender Python, same fixed studio for both
+(`bench/world/modeling/studio_shot.py`). Results, sources and renders:
+`bench/world/modeling/trial0/RESULTS.md`.
+
+| | Forma-Pipe | Blender Python |
+|---|---|---|
+| Tokens / tool calls / minutes | 124.6k / 34 / 30.0 | 118.3k / 31 / 36.3 |
+| Program size | 4,050 chars | 16,126 chars |
+| Evaluations + looks | 10 (3 failed on language limits) + 4 | 5 + 7 |
+| Self-rated realism | 6 / 10 | 6 / 10 |
+
+Neither result is ultra-realistic; Blender's is somewhat better looking (procedural surface
+variation). Today's kernel gives a 4× shorter program and no end-to-end advantage: the saving is
+spent on language limits and blind iteration, surfaces are constant colours, and a kernel-built
+model cannot be rendered through `shot`. n = 1 per arm on a shared machine. This is the "before"
+that §4 (`look`), §5 (critics), §3 (Forma-Pipe 2) and the surface layer are built to move.
 
 ## 11. Build order
 
