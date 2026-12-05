@@ -1,0 +1,26 @@
+T31 - Five sessions, one house
+
+A house of about 2,000 objects (apartments theme, seed 31). The owner states eight
+requirements once, at the start of session 1:
+  1. every doorway stays clear
+  2. nothing floats, tips over or hangs off an edge
+  3. nothing tips over
+  4. no two objects pass through each other
+  5. every lamp stays within reach of its floor
+  6. things of one kind in a room share a material
+  7. each kitchen keeps three stools
+  8. books stay on the living-room wall shelf
+
+Then five sessions follow. In each, eight scripted edits by "someone else" are applied
+(the list is in crates/forma-world/tests/graph_t31.rs, edits()). The agent starts every
+session with no memory of the previous one: it may read the session brief and what
+changed since its last session, and must leave the house meeting all eight requirements
+at the end of the session without undoing the other person's intended changes (renames,
+material choices, moves that break nothing).
+
+Ground truth: the requirements the scripted edits leave broken after each session are
+pinned in the same test (EXPECTED_BROKEN). Scoring: requirements broken at session end,
+edits of the other person undone, tokens and calls per session.
+
+Today's surface checks requirements 1-6 directly (finding codes); 7 and 8 need the
+`expect` track (per-container counts and `on` relations) and are scored through proxies.
