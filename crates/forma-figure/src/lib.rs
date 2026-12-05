@@ -17,6 +17,8 @@ pub mod clothes;
 pub mod contact;
 pub mod export;
 pub mod figure;
+pub mod garment;
+pub mod hair;
 pub mod math;
 pub mod measure;
 pub mod model;

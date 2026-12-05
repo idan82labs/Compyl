@@ -143,7 +143,10 @@ pub fn depth(
 }
 
 /// Resolve self-contact of a posed body near `centre`.
-#[expect(clippy::too_many_arguments, reason = "per-figure arrays shared by every pose")]
+#[expect(
+    clippy::too_many_arguments,
+    reason = "per-figure arrays shared by every pose"
+)]
 pub fn resolve(
     rest: &[V3],
     posed: &[V3],

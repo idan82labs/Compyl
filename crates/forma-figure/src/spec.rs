@@ -103,6 +103,11 @@ pub struct FigureSpec {
     pub arms: Option<Dist>,
     /// Foot length.
     pub feet: Option<Dist>,
+    /// Garments by word (`None` = the default outfit; `Some(empty)` = none, an explicit
+    /// opt-in for anatomy or medical use).
+    pub wearing: Option<Vec<String>>,
+    /// Hair style word (`None` = a default chosen from sex and seed).
+    pub hair: Option<String>,
     /// 0 = unstated dimensions at their conditional mean; 1 = plus a survey residual.
     pub vary: f64,
     pub seed: u64,
@@ -121,6 +126,8 @@ impl Default for FigureSpec {
             legs: None,
             arms: None,
             feet: None,
+            wearing: None,
+            hair: None,
             vary: 0.0,
             seed: 0,
         }
@@ -179,7 +186,35 @@ pub const SURVEY_FEMALE: Survey = Survey {
     ],
 };
 
+/// Garments worn when the statement says nothing (people are clothed by default).
+pub const DEFAULT_OUTFIT: [crate::garment::Kind; 5] = [
+    crate::garment::Kind::Underwear,
+    crate::garment::Kind::Socks,
+    crate::garment::Kind::TShirt,
+    crate::garment::Kind::Trousers,
+    crate::garment::Kind::Sneakers,
+];
+
 impl FigureSpec {
+    /// The garments this spec asks for (the default outfit when unstated; underwear is
+    /// always added under other clothes).
+    pub fn outfit(&self) -> Vec<crate::garment::Kind> {
+        use crate::garment::Kind;
+        match &self.wearing {
+            None => DEFAULT_OUTFIT.to_vec(),
+            Some(w) if w.is_empty() => Vec::new(),
+            Some(w) => {
+                let mut k: Vec<Kind> = w.iter().filter_map(|x| Kind::parse(x)).collect();
+                if !k.contains(&Kind::Underwear) {
+                    k.push(Kind::Underwear);
+                }
+                k.sort();
+                k.dedup();
+                k
+            }
+        }
+    }
+
     pub fn survey(&self) -> &'static Survey {
         match self.sex {
             Sex::Male => &SURVEY_MALE,
@@ -311,6 +346,24 @@ impl FigureSpec {
                 "legs" | "inseam" => s.legs = Some(parse_dist(v, Unit::Length)?),
                 "arms" | "upperarm" => s.arms = Some(parse_dist(v, Unit::Length)?),
                 "feet" | "foot" => s.feet = Some(parse_dist(v, Unit::Length)?),
+                "wearing" => {
+                    let v = v.trim_matches('"');
+                    s.wearing = Some(if v == "none" {
+                        Vec::new()
+                    } else {
+                        let mut items = Vec::new();
+                        for w in v.split(',').map(str::trim).filter(|w| !w.is_empty()) {
+                            if crate::garment::Kind::parse(w).is_none() {
+                                return Err(FigError::Spec(format!(
+                                    "garment '{w}' unknown; garments: underwear socks t-shirt shirt trousers jeans shorts skirt dress jacket shoes sneakers, or none"
+                                )));
+                            }
+                            items.push(w.to_ascii_lowercase());
+                        }
+                        items
+                    })
+                }
+                "hair" => s.hair = Some(v.trim_matches('"').to_ascii_lowercase()),
                 "vary" => {
                     s.vary = v
                         .parse::<f64>()
@@ -323,7 +376,7 @@ impl FigureSpec {
                 }
                 _ => {
                     return Err(FigError::Spec(format!(
-                        "unknown key '{k}'; keys: age height mass build shoulders hips legs arms feet vary seed"
+                        "unknown key '{k}'; keys: age height mass build shoulders hips legs arms feet wearing hair vary seed"
                     )))
                 }
             }
@@ -355,6 +408,16 @@ impl FigureSpec {
         opt("legs", &self.legs, Unit::Length, &mut out);
         opt("arms", &self.arms, Unit::Length, &mut out);
         opt("feet", &self.feet, Unit::Length, &mut out);
+        if let Some(w) = &self.wearing {
+            out.push(if w.is_empty() {
+                "wearing=none".to_string()
+            } else {
+                format!("wearing=\"{}\"", w.join(", "))
+            });
+        }
+        if let Some(h) = &self.hair {
+            out.push(format!("hair={h}"));
+        }
         if self.vary != 0.0 {
             out.push(format!("vary={}", self.vary));
         }
@@ -382,7 +445,17 @@ fn split_top(text: &str) -> Vec<String> {
     let mut out = Vec::new();
     let mut cur = String::new();
     let mut depth = 0i32;
+    let mut quoted = false;
     for ch in text.chars() {
+        if ch == '"' {
+            quoted = !quoted;
+            cur.push(ch);
+            continue;
+        }
+        if quoted {
+            cur.push(ch);
+            continue;
+        }
         match ch {
             '(' => {
                 depth += 1;
@@ -503,6 +576,26 @@ mod tests {
         assert_eq!(s.build, Build::Athletic);
         let again = FigureSpec::parse(&s.statement()).expect("reparse");
         assert_eq!(s, again);
+    }
+
+    #[test]
+    fn wearing_and_hair_parse_and_round_trip() {
+        let s = FigureSpec::parse(
+            "female wearing=\"jeans, t-shirt, sneakers\" hair=short_curly seed=2",
+        )
+        .expect("parse");
+        assert_eq!(s.outfit().len(), 4);
+        assert_eq!(s.hair.as_deref(), Some("short_curly"));
+        assert_eq!(FigureSpec::parse(&s.statement()).expect("again"), s);
+        assert!(FigureSpec::parse("male wearing=none")
+            .expect("none")
+            .outfit()
+            .is_empty());
+        assert_eq!(
+            FigureSpec::parse("male").expect("default").outfit().len(),
+            5
+        );
+        assert!(FigureSpec::parse("male wearing=toga").is_err());
     }
 
     #[test]

@@ -141,6 +141,48 @@ impl Bvh {
         n
     }
 
+    /// Distance to the first triangle a ray meets within `max`, if any.
+    pub fn first_hit(&self, o: V3, d: V3, max: f64) -> Option<f64> {
+        if self.nodes.is_empty() {
+            return None;
+        }
+        let inv = V3::new(1.0 / d.x, 1.0 / d.y, 1.0 / d.z);
+        let mut best: Option<f64> = None;
+        let mut stack = vec![0u32];
+        while let Some(i) = stack.pop() {
+            let node = self.nodes[i as usize];
+            if !Self::ray_box(o, inv, node.lo, node.hi) {
+                continue;
+            }
+            // Skip boxes entirely farther than the best (or the limit).
+            let lim = best.unwrap_or(max);
+            let q = o.max(node.lo).min(node.hi);
+            if (q - o).length() > lim {
+                continue;
+            }
+            if node.count > 0 {
+                for &t in &self.order[node.start as usize..(node.start + node.count) as usize] {
+                    let tr = self.tris[t as usize];
+                    if let Some(x) = crate::rig::ray_tri(
+                        o,
+                        d,
+                        self.pos[tr[0] as usize],
+                        self.pos[tr[1] as usize],
+                        self.pos[tr[2] as usize],
+                    ) {
+                        if x <= lim && best.is_none_or(|b| x < b) {
+                            best = Some(x);
+                        }
+                    }
+                }
+            } else {
+                stack.push(node.start);
+                stack.push(node.right);
+            }
+        }
+        best
+    }
+
     /// Inside test: majority of parity votes over three generic directions.
     pub fn inside(&self, p: V3) -> bool {
         let dirs = [
