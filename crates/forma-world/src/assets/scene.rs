@@ -101,7 +101,11 @@ impl Scene {
         }
         let s: Scene = serde_json::from_slice(&std::fs::read(&p)?)?;
         if s.schema != SCENE_SCHEMA {
-            return Err(WorldError::Invalid(format!("{}: schema {}", p.display(), s.schema)));
+            return Err(WorldError::Invalid(format!(
+                "{}: schema {}",
+                p.display(),
+                s.schema
+            )));
         }
         Ok(s)
     }
@@ -155,10 +159,15 @@ impl AssetGeom {
             return d;
         }
         let tri = match feat {
-            rapier3d_f64::parry::shape::FeatureId::Face(i) => i as usize % self.normals.len().max(1),
+            rapier3d_f64::parry::shape::FeatureId::Face(i) => {
+                i as usize % self.normals.len().max(1)
+            }
             _ => {
                 // Edge or vertex: decide by the nearest triangle found by a tiny offset.
-                let pr = self.tri.project_local_point_and_get_feature(p + V3::splat(1e-7)).1;
+                let pr = self
+                    .tri
+                    .project_local_point_and_get_feature(p + V3::splat(1e-7))
+                    .1;
                 match pr {
                     rapier3d_f64::parry::shape::FeatureId::Face(i) => {
                         i as usize % self.normals.len().max(1)
@@ -205,7 +214,7 @@ impl Library {
 
     pub fn geom(&mut self, id: &str) -> Result<Arc<AssetGeom>> {
         if let Some(g) = self.geoms.get(id) {
-            return Ok(g.clone());
+            return Ok(Arc::clone(g));
         }
         let rec = self.record(id)?.clone();
         let (verts, tris) = record::read_mesh(&self.dir.join(format!("{id}.mesh")))?;
@@ -240,7 +249,7 @@ impl Library {
             grid,
             hull,
         });
-        self.geoms.insert(id.to_string(), g.clone());
+        self.geoms.insert(id.to_string(), Arc::clone(&g));
         Ok(g)
     }
 }
@@ -255,8 +264,16 @@ pub fn room_bodies(room: &Room) -> Vec<crate::types::Body> {
         "wood",
     )];
     let walls = [
-        ("wall_n", V3::new(-hw - t, hd, 0.0), V3::new(hw + t, hd + t, h)),
-        ("wall_s", V3::new(-hw - t, -hd - t, 0.0), V3::new(hw + t, -hd, h)),
+        (
+            "wall_n",
+            V3::new(-hw - t, hd, 0.0),
+            V3::new(hw + t, hd + t, h),
+        ),
+        (
+            "wall_s",
+            V3::new(-hw - t, -hd - t, 0.0),
+            V3::new(hw + t, -hd, h),
+        ),
         ("wall_e", V3::new(hw, -hd, 0.0), V3::new(hw + t, hd, h)),
         ("wall_w", V3::new(-hw - t, -hd, 0.0), V3::new(-hw, hd, h)),
     ];
@@ -307,11 +324,7 @@ pub fn room_bodies(room: &Room) -> Vec<crate::types::Body> {
 
 /// Builds the physics world: room statics, items static (exact triangles) except those in
 /// `dynamic`, which use their convex hull.
-pub fn world_of(
-    scene: &Scene,
-    lib: &mut Library,
-    dynamic: &[&str],
-) -> Result<World> {
+pub fn world_of(scene: &Scene, lib: &mut Library, dynamic: &[&str]) -> Result<World> {
     let mut bodies = Vec::new();
     if let Some(r) = &scene.room {
         bodies.extend(room_bodies(r));
@@ -329,7 +342,7 @@ pub fn world_of(
         let mut b = asset_body(
             &it.name,
             &g.rec,
-            g.mesh.clone(),
+            Arc::clone(&g.mesh),
             it.pose(),
             if dynamic_item {
                 BodyKind::Dynamic
@@ -359,7 +372,11 @@ pub fn penetration(a: &AssetGeom, pa: &Pose, b: &AssetGeom, pb: &Pose) -> f64 {
     let one = |x: &AssetGeom, px: &Pose, y: &AssetGeom, py: &Pose| {
         let inv = py.inverse();
         let (lo, hi) = crate::world::aabb(
-            &y.mesh.verts.iter().map(|v| py.transform_point(*v)).collect::<Vec<_>>(),
+            &y.mesh
+                .verts
+                .iter()
+                .map(|v| py.transform_point(*v))
+                .collect::<Vec<_>>(),
         )
         .unwrap_or((V3::ZERO, V3::ZERO));
         let mut best = 0.0f64;

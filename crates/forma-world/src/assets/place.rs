@@ -151,7 +151,12 @@ pub fn support_of(
         None => (target, None),
     };
     let it = scene.item(iname).ok_or_else(|| {
-        let names: Vec<&str> = scene.items.iter().map(|i| i.name.as_str()).take(8).collect();
+        let names: Vec<&str> = scene
+            .items
+            .iter()
+            .map(|i| i.name.as_str())
+            .take(8)
+            .collect();
         refuse(
             "UNKNOWN_TARGET",
             format!("no item '{iname}'; items: {}", names.join(" ")),
@@ -168,7 +173,10 @@ pub fn support_of(
         let c = rec.containers.first().ok_or_else(|| {
             refuse(
                 "NOT_A_CONTAINER",
-                format!("{iname} ({}) holds nothing (no liquid-tight basin found)", rec.id),
+                format!(
+                    "{iname} ({}) holds nothing (no liquid-tight basin found)",
+                    rec.id
+                ),
                 0.0,
                 0.0,
             )
@@ -177,7 +185,10 @@ pub fn support_of(
         let (z_local, poly_local, head) = match inner {
             Some(s) => (
                 s.height,
-                s.outline.iter().map(|p| P2::new(p[0], p[1])).collect::<Vec<_>>(),
+                s.outline
+                    .iter()
+                    .map(|p| P2::new(p[0], p[1]))
+                    .collect::<Vec<_>>(),
                 c.rim_height - s.height,
             ),
             None => (
@@ -190,14 +201,23 @@ pub fn support_of(
                 c.rim_height - c.floor_height,
             ),
         };
-        return Ok(world_support(iname, &pose, z_local, &poly_local, Some(head + 1.0)));
+        return Ok(world_support(
+            iname,
+            &pose,
+            z_local,
+            &poly_local,
+            Some(head + 1.0),
+        ));
     }
     let s = match sname {
         Some(n) => rec.surface(n).ok_or_else(|| {
             let names: Vec<&str> = rec.surfaces.iter().map(|s| s.name.as_str()).collect();
             refuse(
                 "UNKNOWN_SURFACE",
-                format!("{iname} has no surface '{n}'; surfaces: {}", names.join(" ")),
+                format!(
+                    "{iname} has no surface '{n}'; surfaces: {}",
+                    names.join(" ")
+                ),
                 0.0,
                 0.0,
             )
@@ -321,12 +341,10 @@ fn overlap(a: &[P2], b: &[P2]) -> bool {
 }
 
 /// Occupied regions: (footprint polygon, z range, owner).
-fn occupancy(
-    scene: &Scene,
-    lib: &mut Library,
-    skip: &str,
-    owner: &str,
-) -> Result<Vec<(Vec<P2>, f64, f64, String)>> {
+type Occupancy = Vec<(Vec<P2>, f64, f64, String)>;
+
+/// Occupied regions of the scene, excluding `skip` and the support owner.
+fn occupancy(scene: &Scene, lib: &mut Library, skip: &str, owner: &str) -> Result<Occupancy> {
     // The support's owner is left out: the item sits within its outline by construction
     // (shelves inside a case, fruit inside a bowl); headroom and the final penetration
     // check cover the rest of the owner.
@@ -350,12 +368,33 @@ fn occupancy(
         for d in &r.doors {
             let (hw, hd) = (r.w * 0.5, r.d * 0.5);
             let (c, half, yaw) = match d.wall.as_str() {
-                "n" => (P2::new(d.offset, hd - DOOR_ZONE * 0.5), P2::new(d.width * 0.5, DOOR_ZONE * 0.5), 0.0),
-                "s" => (P2::new(d.offset, -hd + DOOR_ZONE * 0.5), P2::new(d.width * 0.5, DOOR_ZONE * 0.5), 0.0),
-                "e" => (P2::new(hw - DOOR_ZONE * 0.5, d.offset), P2::new(DOOR_ZONE * 0.5, d.width * 0.5), 0.0),
-                _ => (P2::new(-hw + DOOR_ZONE * 0.5, d.offset), P2::new(DOOR_ZONE * 0.5, d.width * 0.5), 0.0),
+                "n" => (
+                    P2::new(d.offset, hd - DOOR_ZONE * 0.5),
+                    P2::new(d.width * 0.5, DOOR_ZONE * 0.5),
+                    0.0,
+                ),
+                "s" => (
+                    P2::new(d.offset, -hd + DOOR_ZONE * 0.5),
+                    P2::new(d.width * 0.5, DOOR_ZONE * 0.5),
+                    0.0,
+                ),
+                "e" => (
+                    P2::new(hw - DOOR_ZONE * 0.5, d.offset),
+                    P2::new(DOOR_ZONE * 0.5, d.width * 0.5),
+                    0.0,
+                ),
+                _ => (
+                    P2::new(-hw + DOOR_ZONE * 0.5, d.offset),
+                    P2::new(DOOR_ZONE * 0.5, d.width * 0.5),
+                    0.0,
+                ),
             };
-            out.push((rect(c, half, yaw), 0.0, d.height, format!("door_{}", d.wall)));
+            out.push((
+                rect(c, half, yaw),
+                0.0,
+                d.height,
+                format!("door_{}", d.wall),
+            ));
         }
     }
     Ok(out)
@@ -393,7 +432,6 @@ struct Resolved {
     rest: String,
 }
 
-#[allow(clippy::too_many_arguments)]
 fn resolve(
     scene: &Scene,
     lib: &mut Library,
@@ -478,7 +516,11 @@ fn resolve(
     let (fl, fs, margin) = fits_at(&fp);
     if margin < -1e-9 {
         let (sl, ss, _) = min_rect(&support.poly);
-        let (need, have) = if fl - sl > fs - ss { (fl, sl) } else { (fs, ss) };
+        let (need, have) = if fl - sl > fs - ss {
+            (fl, sl)
+        } else {
+            (fs, ss)
+        };
         return Err(refuse(
             "DOES_NOT_FIT",
             format!(
@@ -492,7 +534,12 @@ fn resolve(
     // Facing overrides the yaw (keeps the fit check above conservative for rectangles).
     if let Some(f) = &spec.facing {
         let c = item_center(scene, lib, f).ok_or_else(|| {
-            refuse("UNKNOWN_TARGET", format!("nothing called '{f}' to face"), 0.0, 0.0)
+            refuse(
+                "UNKNOWN_TARGET",
+                format!("nothing called '{f}' to face"),
+                0.0,
+                0.0,
+            )
         })?;
         let c0 = poly2_centroid(&support.poly);
         let d = P2::new(c.x - c0.x, c.y - c0.y);
@@ -533,7 +580,12 @@ fn resolve(
         };
         let steps = ((half * 2.0) / 0.02) as i64;
         let mut s: Vec<f64> = (-steps..=steps).map(|k| k as f64 * 0.02).collect();
-        s.sort_by(|a, b| (a - want).abs().total_cmp(&(b - want).abs()).then(a.total_cmp(b)));
+        s.sort_by(|a, b| {
+            (a - want)
+                .abs()
+                .total_cmp(&(b - want).abs())
+                .then(a.total_cmp(b))
+        });
         cands.extend(s.into_iter().map(|u| base + t * u));
         if !cands.iter().any(|c| free(*c)) {
             // Limiting number: largest free interval along the wall.
@@ -579,12 +631,15 @@ fn resolve(
         };
         // Offset so that the footprint centre (not the asset origin) lands on the anchor.
         let fc = poly2_centroid(&fp);
-        let (lo, hi) = support
-            .poly
-            .iter()
-            .fold((P2::new(f64::MAX, f64::MAX), P2::new(f64::MIN, f64::MIN)), |(a, b), p| {
-                (P2::new(a.x.min(p.x), a.y.min(p.y)), P2::new(b.x.max(p.x), b.y.max(p.y)))
-            });
+        let (lo, hi) = support.poly.iter().fold(
+            (P2::new(f64::MAX, f64::MAX), P2::new(f64::MIN, f64::MIN)),
+            |(a, b), p| {
+                (
+                    P2::new(a.x.min(p.x), a.y.min(p.y)),
+                    P2::new(b.x.max(p.x), b.y.max(p.y)),
+                )
+            },
+        );
         let step = 0.02;
         let nx = ((hi.x - lo.x) / step) as i64 + 1;
         let ny = ((hi.y - lo.y) / step) as i64 + 1;
@@ -647,7 +702,10 @@ pub fn settle(scene: &Scene, lib: &mut Library, names: &[&str]) -> Result<Vec<Po
     let mut eng = Engine::new(&world, &SimProfile::accurate())?;
     let idx: Vec<usize> = names
         .iter()
-        .map(|n| eng.index_of(n).ok_or_else(|| WorldError::NotFound(n.to_string())))
+        .map(|n| {
+            eng.index_of(n)
+                .ok_or_else(|| WorldError::NotFound(n.to_string()))
+        })
         .collect::<Result<_>>()?;
     let dt = eng.profile().dt;
     let (mut t, mut quiet) = (0.0, 0.0);
@@ -675,9 +733,9 @@ pub fn room_penetration(room: Option<&Room>, verts: &[V3], pose: &Pose) -> f64 {
             let (hw, hd) = (r.w * 0.5, r.d * 0.5);
             if w.z < r.h && w.z > 0.0 {
                 let in_door = |wall: &str, u: f64| {
-                    r.doors
-                        .iter()
-                        .any(|dd| dd.wall == wall && (u - dd.offset).abs() < dd.width * 0.5 && w.z < dd.height)
+                    r.doors.iter().any(|dd| {
+                        dd.wall == wall && (u - dd.offset).abs() < dd.width * 0.5 && w.z < dd.height
+                    })
                 };
                 if w.y > hd && w.y < hd + WALL_T && !in_door("n", w.x) {
                     d = d.max(w.y - hd);
@@ -698,7 +756,12 @@ pub fn room_penetration(room: Option<&Room>, verts: &[V3], pose: &Pose) -> f64 {
 }
 
 /// Verifies one placed item against the scene: (penetration, support gap, supported).
-pub fn verify(scene: &Scene, lib: &mut Library, name: &str, support: &Support) -> Result<(f64, f64, bool)> {
+pub fn verify(
+    scene: &Scene,
+    lib: &mut Library,
+    name: &str,
+    support: &Support,
+) -> Result<(f64, f64, bool)> {
     let it = scene
         .item(name)
         .ok_or_else(|| WorldError::NotFound(name.into()))?
@@ -741,7 +804,12 @@ pub fn add(
     };
     for nm in &names {
         if scene.item(nm).is_some() {
-            return Err(refuse("NAME_TAKEN", format!("'{nm}' already exists"), 0.0, 0.0));
+            return Err(refuse(
+                "NAME_TAKEN",
+                format!("'{nm}' already exists"),
+                0.0,
+                0.0,
+            ));
         }
     }
     let mut trial = scene.clone();
@@ -768,8 +836,8 @@ fn settle_and_check(
     resolved: &[Resolved],
 ) -> std::result::Result<Vec<Placed>, Refusal> {
     let refs: Vec<&str> = names.iter().map(String::as_str).collect();
-    let poses = settle(&trial, lib, &refs)
-        .map_err(|e| refuse("SETTLE_FAILED", e.to_string(), 0.0, 0.0))?;
+    let poses =
+        settle(&trial, lib, &refs).map_err(|e| refuse("SETTLE_FAILED", e.to_string(), 0.0, 0.0))?;
     // The solver leaves contacts up to its allowed error (~1 mm) deep; the vertical part of
     // that slop is removed analytically: each settled item is lifted so that its lowest
     // hull point is no lower than its support (reported as `snap`).
@@ -849,9 +917,9 @@ fn settle_and_check(
     Ok(out)
 }
 
-#[allow(clippy::too_many_arguments)]
 /// Stochastic dressing: `n` assets (cycled from `assets`, chosen per seed) at uniform
 /// random positions and yaws on a support, non-overlapping footprints, settled together.
+#[expect(clippy::too_many_arguments, reason = "one statement maps to one call")]
 pub fn scatter(
     scene: &mut Scene,
     lib: &mut Library,
@@ -884,28 +952,55 @@ pub fn scatter(
             pool.push(a.clone());
         } else if short_by.max(head_by) < limit.0 {
             limit = if head_by > short_by {
-                (head_by, format!("{a} needs {:.2} m height, headroom is {:.2} m", z1 - z0, support.headroom.unwrap_or(0.0)), z1 - z0, support.headroom.unwrap_or(0.0))
+                (
+                    head_by,
+                    format!(
+                        "{a} needs {:.2} m height, headroom is {:.2} m",
+                        z1 - z0,
+                        support.headroom.unwrap_or(0.0)
+                    ),
+                    z1 - z0,
+                    support.headroom.unwrap_or(0.0),
+                )
             } else if fl - sl > fs - ss {
-                (short_by, format!("{a} needs {fl:.2} m, {} is {sl:.2} m", support.owner), fl, sl)
+                (
+                    short_by,
+                    format!("{a} needs {fl:.2} m, {} is {sl:.2} m", support.owner),
+                    fl,
+                    sl,
+                )
             } else {
-                (short_by, format!("{a} needs {fs:.2} m, {} is {ss:.2} m", support.owner), fs, ss)
+                (
+                    short_by,
+                    format!("{a} needs {fs:.2} m, {} is {ss:.2} m", support.owner),
+                    fs,
+                    ss,
+                )
             };
         }
     }
     if pool.is_empty() {
-        return Err(refuse("DOES_NOT_FIT", format!("does not fit: {}", limit.1), limit.2, limit.3));
+        return Err(refuse(
+            "DOES_NOT_FIT",
+            format!("does not fit: {}", limit.1),
+            limit.2,
+            limit.3,
+        ));
     }
     let assets = &pool;
     let mut rng = Rng::stream(seed, 0x5ca7);
     let mut trial = scene.clone();
     let mut names = Vec::new();
     let mut resolved = Vec::new();
-    let (lo, hi) = support
-        .poly
-        .iter()
-        .fold((P2::new(f64::MAX, f64::MAX), P2::new(f64::MIN, f64::MIN)), |(a, b), p| {
-            (P2::new(a.x.min(p.x), a.y.min(p.y)), P2::new(b.x.max(p.x), b.y.max(p.y)))
-        });
+    let (lo, hi) = support.poly.iter().fold(
+        (P2::new(f64::MAX, f64::MAX), P2::new(f64::MIN, f64::MIN)),
+        |(a, b), p| {
+            (
+                P2::new(a.x.min(p.x), a.y.min(p.y)),
+                P2::new(b.x.max(p.x), b.y.max(p.y)),
+            )
+        },
+    );
     let mut k = 1;
     for i in 0..n {
         let asset = &assets[(rng.next_u64() % assets.len() as u64) as usize];

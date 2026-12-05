@@ -20,5 +20,5 @@ pub mod record;
 pub mod rest;
 pub mod scene;
 pub mod source;
-pub mod voxel;
 pub mod surface;
+pub mod voxel;

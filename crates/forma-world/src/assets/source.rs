@@ -219,7 +219,9 @@ impl Gltf {
             .ok_or_else(|| bad("byteLength"))? as usize;
         let stride = v.get("byteStride").and_then(Value::as_u64).unwrap_or(0) as usize;
         let buf = self.buffers.get(b).ok_or_else(|| bad("buffer index"))?;
-        let s = buf.get(off..off + len).ok_or_else(|| bad("bufferView range"))?;
+        let s = buf
+            .get(off..off + len)
+            .ok_or_else(|| bad("bufferView range"))?;
         Ok((s, stride))
     }
 
@@ -248,7 +250,10 @@ impl Gltf {
             5125 | 5126 => 4,
             _ => return Err(bad(format!("componentType {ct}"))),
         };
-        let normalized = a.get("normalized").and_then(Value::as_bool).unwrap_or(false);
+        let normalized = a
+            .get("normalized")
+            .and_then(Value::as_bool)
+            .unwrap_or(false);
         let Some(bv) = a.get("bufferView").and_then(Value::as_u64) else {
             return Ok((vec![0.0; count * ncomp], ncomp));
         };
@@ -456,7 +461,11 @@ fn load_gltf(path: &Path) -> Result<SourceMesh> {
         Some(s) => s
             .get("nodes")
             .and_then(Value::as_array)
-            .map(|v| v.iter().filter_map(|x| x.as_u64().map(|k| k as usize)).collect())
+            .map(|v| {
+                v.iter()
+                    .filter_map(|x| x.as_u64().map(|k| k as usize))
+                    .collect()
+            })
             .unwrap_or_default(),
         None => {
             // No scene: every node that is nobody's child.

@@ -9,7 +9,10 @@ use rapier3d_f64::parry::shape::{ConvexPolyhedron, TriMesh};
 use rapier3d_f64::parry::transformation::vhacd::{VHACDParameters, VHACD};
 
 use super::priors::{self, prior};
-use super::record::*;
+use super::record::{
+    arr, r, r3, v3, CollisionRec, ContainerRec, DimsRec, Fact, FrameRec, GraspRec, MeshRec,
+    SurfaceRec,
+};
 use super::source::{SourceMesh, UpAxis};
 use super::voxel::{Grid, INTERIOR, SURFACE};
 use crate::math::{Quat, M3, V3};
@@ -234,7 +237,12 @@ pub fn dims(g: &Geometry, source_dims: Option<[f64; 3]>) -> DimsRec {
 /// Material hints from the asset's own name and tags, checked before the category prior:
 /// (keyword, wall thickness m (0 = solid), density kg/m³, basis).
 pub const DENSITY_HINTS: &[(&str, f64, f64, &str)] = &[
-    ("cardboard", 0.003, 170.0, "corrugated board 3 mm, ~0.5 kg/m2"),
+    (
+        "cardboard",
+        0.003,
+        170.0,
+        "corrugated board 3 mm, ~0.5 kg/m2",
+    ),
     ("styrofoam", 0.0, 30.0, "expanded polystyrene"),
     ("cushion", 0.0, 40.0, "fibre/foam fill"),
     ("pillow", 0.0, 40.0, "fibre/foam fill"),
@@ -316,9 +324,10 @@ pub fn mass_facts(
     let (wall, rho, basis, src) = match hint {
         Some((k, t, d, b)) => (*t, *d, *b, format!("DENSITY_HINT {k}")),
         None => {
-            let (t, d, b) = prior(category).map_or((0.0, 500.0, "no prior: generic 500 kg/m3"), |p| {
-                (p.wall, p.density, p.density_basis)
-            });
+            let (t, d, b) = prior(category)
+                .map_or((0.0, 500.0, "no prior: generic 500 kg/m3"), |p| {
+                    (p.wall, p.density, p.density_basis)
+                });
             (t, d, b, format!("DENSITY_PRIOR {category}"))
         }
     };
@@ -360,7 +369,10 @@ fn vertical_hits(g: &Geometry, x: f64, y: f64, top: f64, bottom: f64, cos_tilt: 
     let mut prev: Option<f64> = None;
     for _ in 0..64 {
         let ray = Ray::new(V3::new(x, y, z), V3::new(0.0, 0.0, -1.0));
-        let Some(hit) = g.mesh.cast_local_ray_and_get_normal(&ray, z - bottom, false) else {
+        let Some(hit) = g
+            .mesh
+            .cast_local_ray_and_get_normal(&ray, z - bottom, false)
+        else {
             break;
         };
         let hz = z - hit.time_of_impact;
@@ -512,8 +524,7 @@ pub fn surfaces(g: &Geometry, category: &str, containers: &[ContainerRec]) -> Ve
     name_surfaces(&mut out, category, containers);
     let load = prior(category).map_or("unknown", |p| p.load);
     for x in &mut out {
-        x.load = if x.name == "seat" || x.name.starts_with("top") || x.name.starts_with("shelf")
-        {
+        x.load = if x.name == "seat" || x.name.starts_with("top") || x.name.starts_with("shelf") {
             load.to_string()
         } else if x.name.starts_with("inside") {
             "contents only".into()
@@ -600,7 +611,10 @@ pub fn containers(g: &Geometry) -> Vec<ContainerRec> {
             err_l: r(b.opening_area * g.grid.h * 1000.0, 4),
             rim_height: r(b.rim, 4),
             floor_height: r(b.floor, 4),
-            opening: [r(b.opening[2] - b.opening[0], 4), r(b.opening[3] - b.opening[1], 4)],
+            opening: [
+                r(b.opening[2] - b.opening[0], 4),
+                r(b.opening[3] - b.opening[1], 4),
+            ],
             opening_area: r(b.opening_area, 5),
             center: [
                 r(0.5 * (b.opening[0] + b.opening[2]), 4),
@@ -666,7 +680,13 @@ pub fn tunnels(grid: &Grid) -> i64 {
                 .filter(|d| *d != (0, 0, 0))
             {
                 let (a, b, c) = (x as i64 + dx, y as i64 + dy, z as i64 + dz);
-                if a < 0 || b < 0 || c < 0 || a >= n[0] as i64 || b >= n[1] as i64 || c >= n[2] as i64 {
+                if a < 0
+                    || b < 0
+                    || c < 0
+                    || a >= n[0] as i64
+                    || b >= n[1] as i64
+                    || c >= n[2] as i64
+                {
                     continue;
                 }
                 let m = grid.idx(a as usize, b as usize, c as usize);
@@ -747,8 +767,7 @@ fn hull_volume(points: &[V3]) -> f64 {
 pub fn collision(g: &Geometry) -> CollisionRec {
     let hull = hull_integrals(&g.verts);
     let hv = hull.as_ref().map_or(0.0, |h| h.0.volume.abs());
-    let (kind, parts, method): (&str, Vec<Vec<V3>>, String) = if hv > 0.0 && hv <= 1.15 * g.volume
-    {
+    let (kind, parts, method): (&str, Vec<Vec<V3>>, String) = if hv > 0.0 && hv <= 1.15 * g.volume {
         let pts = hull.map(|h| h.1).unwrap_or_default();
         ("hull", vec![pts], "convex hull (inflation <= 15 %)".into())
     } else {
@@ -771,7 +790,11 @@ pub fn collision(g: &Geometry) -> CollisionRec {
         .unwrap_or_default();
         if parts.is_empty() {
             let pts = hull.map(|h| h.1).unwrap_or_default();
-            ("hull", vec![pts], "convex hull (decomposition failed)".into())
+            (
+                "hull",
+                vec![pts],
+                "convex hull (decomposition failed)".into(),
+            )
         } else {
             (
                 "decomposition",

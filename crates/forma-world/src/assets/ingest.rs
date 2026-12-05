@@ -14,7 +14,9 @@ use serde::{Deserialize, Serialize};
 
 use super::facts;
 use super::lod;
-use super::record::{self, *};
+use super::record::{
+    self, r, r3, AssetRecord, FindingRec, LodRec, RestRec, INGEST_VERSION, RECORD_SCHEMA,
+};
 use super::rest;
 use super::source::{self, UpAxis};
 use crate::bridge::sha256::sha256_hex;
@@ -336,8 +338,7 @@ pub fn ingest_one(cache: &Path, lib: &Path, e: &LockEntry, force: bool) -> Inges
     };
     if !force {
         if let Ok(old) = record::read(&side) {
-            if old.content_hash == content_hash(e) && lib.join(format!("{}.mesh", e.id)).exists()
-            {
+            if old.content_hash == content_hash(e) && lib.join(format!("{}.mesh", e.id)).exists() {
                 fill(&mut row, &old);
                 row.cached = true;
                 row.ms = t0.elapsed().as_secs_f64() * 1000.0;

@@ -92,7 +92,13 @@ fn uniform_quat(rng: &mut Rng) -> Quat {
 /// Simulates the asset from orientation `q0`, its lowest proxy point `lift` above a floor.
 /// Returns the final orientation, or `None` if the engine could not be built.
 pub fn settle(rec: &AssetRecord, q0: Quat, lift: f64) -> Option<Quat> {
-    let pts: Vec<V3> = rec.collision.parts.iter().flatten().map(|p| v3(*p)).collect();
+    let pts: Vec<V3> = rec
+        .collision
+        .parts
+        .iter()
+        .flatten()
+        .map(|p| v3(*p))
+        .collect();
     let low = pts.iter().map(|p| (q0 * *p).z).fold(f64::MAX, f64::min);
     if !low.is_finite() {
         return None;
@@ -153,7 +159,13 @@ fn rest_quat(down: V3) -> Quat {
 /// Finds the stable resting poses of an asset whose record already has its collision
 /// proxy and mass properties.
 pub fn rest_poses(rec: &AssetRecord) -> RestRec {
-    let pts: Vec<V3> = rec.collision.parts.iter().flatten().map(|p| v3(*p)).collect();
+    let pts: Vec<V3> = rec
+        .collision
+        .parts
+        .iter()
+        .flatten()
+        .map(|p| v3(*p))
+        .collect();
     let com = v3(rec.com);
     let mut cands = facets(&pts, com);
     cands.retain(|f| f.margin > 1e-3);
@@ -232,7 +244,10 @@ pub fn rest_poses(rec: &AssetRecord) -> RestRec {
         };
         if let Some(k) = (0..poses.len()).find(|&k| angle(v3(poses[k].down), key) <= tol.max(8.0)) {
             counts[k] += 1;
-        } else if let Some(e) = extra.iter_mut().find(|e| e.2 == flat && angle(e.0, key) <= tol) {
+        } else if let Some(e) = extra
+            .iter_mut()
+            .find(|e| e.2 == flat && angle(e.0, key) <= tol)
+        {
             e.1 += 1;
         } else {
             extra.push((key, 1, flat));

@@ -166,7 +166,8 @@ impl Catalog {
             .filter_map(|d| d.ok().map(|d| d.path()))
             .filter(|p| {
                 p.extension().is_some_and(|x| x == "json")
-                    && p.file_name().is_some_and(|n| n != "ingest_rows.json" && n != "index.json")
+                    && p.file_name()
+                        .is_some_and(|n| n != "ingest_rows.json" && n != "index.json")
             })
             .collect();
         paths.sort();
@@ -355,8 +356,7 @@ pub fn parse(q: &str) -> std::result::Result<Query, String> {
             continue;
         }
         // Allow `height < 1.2m` with spaces.
-        if matches!(part, "<" | "<=" | ">" | ">=" | "=") || part.starts_with(['<', '>', '='])
-        {
+        if matches!(part, "<" | "<=" | ">" | ">=" | "=") || part.starts_with(['<', '>', '=']) {
             if let Some(last) = conds.last_mut() {
                 last.push_str(part);
                 continue;
@@ -479,7 +479,10 @@ pub fn reply(cat: &Catalog, q: &Query, raw: &str) -> (Vec<String>, Vec<String>) 
     for level in 0..=3 {
         let mut lines = vec![header.clone()];
         lines.extend(shown.iter().map(|e| format!(" {}", line(e, level))));
-        let total: usize = lines.iter().map(|l| crate::surface::approx_tokens(l) + 1).sum();
+        let total: usize = lines
+            .iter()
+            .map(|l| crate::surface::approx_tokens(l) + 1)
+            .sum();
         if total <= BUDGET {
             return (lines, ids);
         }
@@ -541,6 +544,9 @@ mod tests {
 
     #[test]
     fn singular_words() {
-        assert_eq!(words("Office Chairs, glass"), vec!["office", "chair", "glass"]);
+        assert_eq!(
+            words("Office Chairs, glass"),
+            vec!["office", "chair", "glass"]
+        );
     }
 }

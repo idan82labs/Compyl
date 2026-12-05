@@ -112,12 +112,9 @@ fn tri_box(v: [[f64; 3]; 3], e: f64) -> bool {
             }
         }
     }
-    for a in 0..3 {
-        let (mn, mx) = (
-            v[0][a].min(v[1][a]).min(v[2][a]),
-            v[0][a].max(v[1][a]).max(v[2][a]),
-        );
-        if mn > e || mx < -e {
+    let (a, b, c) = (v[0], v[1], v[2]);
+    for ((x, y), z) in a.iter().zip(&b).zip(&c) {
+        if x.min(*y).min(*z) > e || x.max(*y).max(*z) < -e {
             return false;
         }
     }
@@ -265,8 +262,8 @@ impl Grid {
         let mut dil: Vec<bool> = self.cell.iter().map(|&c| c == SURFACE).collect();
         for _ in 0..CLOSE {
             let prev = dil.clone();
-            for k in 0..prev.len() {
-                if prev[k] {
+            for (k, &on) in prev.iter().enumerate() {
+                if on {
                     for nb in self.neighbours(k).collect::<Vec<_>>() {
                         dil[nb] = true;
                     }
@@ -276,8 +273,8 @@ impl Grid {
         let mut outside = self.flood(0, |k| !dil[k]);
         for _ in 0..CLOSE {
             let prev = outside.clone();
-            for k in 0..prev.len() {
-                if prev[k] {
+            for (k, &on) in prev.iter().enumerate() {
+                if on {
                     for nb in self.neighbours(k).collect::<Vec<_>>() {
                         if self.cell[nb] == AIR {
                             outside[nb] = true;
@@ -388,7 +385,9 @@ impl Grid {
             }
         }
         let wet: Vec<bool> = (0..self.cell.len())
-            .map(|k| self.cell[k] == AIR && level[k] != u32::MAX && level[k] > self.coords(k)[2] as u32)
+            .map(|k| {
+                self.cell[k] == AIR && level[k] != u32::MAX && level[k] > self.coords(k)[2] as u32
+            })
             .collect();
         // Connected components of wet voxels.
         let mut seen = vec![false; wet.len()];
@@ -463,8 +462,14 @@ impl Grid {
                         continue;
                     }
                     let c = self.center(x, y, z);
-                    let dirs: [(i64, i64, i64); 6] =
-                        [(1, 0, 0), (-1, 0, 0), (0, 1, 0), (0, -1, 0), (0, 0, 1), (0, 0, -1)];
+                    let dirs: [(i64, i64, i64); 6] = [
+                        (1, 0, 0),
+                        (-1, 0, 0),
+                        (0, 1, 0),
+                        (0, -1, 0),
+                        (0, 0, 1),
+                        (0, 0, -1),
+                    ];
                     for (dx, dy, dz) in dirs {
                         let (nx, ny, nz) = (x as i64 + dx, y as i64 + dy, z as i64 + dz);
                         let out_of = nx < 0
@@ -473,7 +478,9 @@ impl Grid {
                             || nx >= n[0] as i64
                             || ny >= n[1] as i64
                             || nz >= n[2] as i64;
-                        if !out_of && solid(self.cell[self.idx(nx as usize, ny as usize, nz as usize)]) {
+                        if !out_of
+                            && solid(self.cell[self.idx(nx as usize, ny as usize, nz as usize)])
+                        {
                             continue;
                         }
                         let nrm = V3::new(dx as f64, dy as f64, dz as f64);
@@ -532,6 +539,9 @@ mod tests {
         let inner = (0.1 - 2.0 * t) * (0.1 - 2.0 * t) * (0.1 - t);
         let cap = b[0].capacity;
         // Under-estimate by at most a layer of opening plus a surface-voxel ring.
-        assert!(cap <= inner * 1.01 && cap >= inner * 0.80, "cap {cap} inner {inner}");
+        assert!(
+            cap <= inner * 1.01 && cap >= inner * 0.80,
+            "cap {cap} inner {inner}"
+        );
     }
 }
