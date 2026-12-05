@@ -6,6 +6,7 @@
 pub mod bridge;
 pub mod film;
 pub mod geom;
+pub mod ingest;
 pub mod mannequin;
 pub mod math;
 pub mod oracle;
@@ -14,6 +15,7 @@ pub mod rig;
 pub mod rng;
 pub mod sim;
 pub mod skeleton;
+pub mod surface;
 pub mod types;
 pub mod world;
 
