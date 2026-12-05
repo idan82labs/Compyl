@@ -198,6 +198,9 @@ pub struct ConvexHull {
     pub verts: Vec<V3>,
     /// Triangles, counter-clockwise seen from outside.
     pub tris: Vec<[u32; 3]>,
+    /// Exact outward unit normal and offset of each triangle's plane.
+    pub tri_normals: Vec<V3>,
+    pub tri_offsets: Vec<f64>,
     /// Polygons (coplanar triangles merged), counter-clockwise seen from outside.
     pub polys: Vec<Vec<u32>>,
     /// Unit outward normal of each polygon.
@@ -393,9 +396,12 @@ impl ConvexHull {
         }
         let volume = vol / 6.0;
         let centroid = if vol.abs() > 0.0 { scl(&c, 1.0 / (4.0 * vol)) } else { o };
+        let tri_offsets: Vec<f64> = tris.iter().zip(&tri_n).map(|(t, n)| dot(n, &verts[t[0] as usize])).collect();
         ConvexHull {
             verts,
             tris,
+            tri_normals: tri_n,
+            tri_offsets,
             polys,
             poly_normals,
             poly_offsets,

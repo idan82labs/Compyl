@@ -192,7 +192,7 @@ pub fn point_distance(shape: &Shape, p: &V3) -> f64 {
         Shape::Ellipsoid { radii } => ellipsoid_distance(radii, p),
         Shape::Convex(h) => {
             let mut inside = f64::MIN;
-            for (n, d) in h.poly_normals.iter().zip(&h.poly_offsets) {
+            for (n, d) in h.tri_normals.iter().zip(&h.tri_offsets) {
                 inside = inside.max(dot(n, p) - d);
             }
             if inside <= 0.0 {

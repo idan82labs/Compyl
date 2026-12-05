@@ -254,7 +254,7 @@ fn ray_local(shape: &Shape, o: &V3, d: &V3) -> Option<(f64, V3)> {
             let mut tin = 0.0f64;
             let mut tout = f64::INFINITY;
             let mut nin = [0.0, 0.0, 1.0];
-            for (n, off) in h.poly_normals.iter().zip(&h.poly_offsets) {
+            for (n, off) in h.tri_normals.iter().zip(&h.tri_offsets) {
                 let dn = dot(n, d);
                 let on = dot(n, o) - off;
                 if dn == 0.0 {

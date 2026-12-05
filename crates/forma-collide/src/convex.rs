@@ -120,7 +120,7 @@ pub fn query(o1: &Placed, o2: &Placed, opt: &ConvexOptions) -> ConvexResult {
     let c2 = Core::new(*o2);
     let rsum = c1.radius + c2.radius;
     let scale = scale_of(&c1, &c2);
-    let tol = opt.tol.max(4.0 * f64::EPSILON * scale);
+    let tol = opt.tol.max(16.0 * f64::EPSILON * scale);
     if rsum > 0.0 {
         let g = gjk(&c1, &c2, opt.max_gjk, tol);
         if g.dist > tol.max(1e-9 * scale) {
@@ -425,87 +425,135 @@ fn make_face(pts: &[SV], i: u32, j: u32, k: u32) -> Option<Face> {
     Some(Face { v: [i, j, k], n, d: dot(&n, &a), alive: true })
 }
 
+#[derive(Default)]
+struct EpaScratch {
+    pts: Vec<SV>,
+    faces: Vec<Face>,
+    emap: std::collections::HashMap<(u32, u32), u32>,
+    stack: Vec<u32>,
+    visible: Vec<u32>,
+    horizon: Vec<(u32, u32)>,
+    mark: Vec<u32>,
+}
+
+thread_local! {
+    static EPA_SCRATCH: std::cell::RefCell<EpaScratch> = std::cell::RefCell::new(EpaScratch::default());
+}
+
 /// EPA from a GJK simplex that encloses (or touches) the origin.
 fn epa(c1: &Core, c2: &Core, init: &[SV], max_iter: usize, tol: f64) -> ConvexResult {
-    let mut pts: Vec<SV> = init.to_vec();
+    EPA_SCRATCH.with(|s| epa_impl(c1, c2, init, max_iter, tol, &mut s.borrow_mut()))
+}
+
+fn epa_impl(c1: &Core, c2: &Core, init: &[SV], max_iter: usize, tol: f64, sc: &mut EpaScratch) -> ConvexResult {
+    let EpaScratch { pts, faces, emap, stack, visible, horizon, mark } = sc;
+    pts.clear();
+    faces.clear();
+    emap.clear();
+    mark.clear();
+    pts.extend_from_slice(init);
     let sup = |dir: &V3| -> SV {
         let a = c1.support(dir, 0);
         let b = c2.support(&scl(dir, -1.0), 0);
         SV { w: sub(&a.p, &b.p), a: a.p, b: b.p }
     };
-    // grow to a tetrahedron
-    let axes = [[1.0, 0.0, 0.0], [0.0, 1.0, 0.0], [0.0, 0.0, 1.0]];
+    let touching = |p: &SV| ConvexResult { dist: 0.0, normal: [0.0, 0.0, 1.0], p1: p.a, p2: p.b, err: tol, iterations: 0 };
+    // initial polytope enclosing the origin (as in MuJoCo's polytope2/3/4): a tetrahedron,
+    // a bipyramid on a triangle, or a hexahedron around a segment
+    let tri_faces: &[(u32, u32, u32)];
     if pts.len() == 1 {
-        for ax in &axes {
-            let s = sup(ax);
-            if norm(&sub(&s.w, &pts[0].w)) > tol {
-                pts.push(s);
-                break;
-            }
-            let s = sup(&scl(ax, -1.0));
-            if norm(&sub(&s.w, &pts[0].w)) > tol {
-                pts.push(s);
-                break;
-            }
-        }
+        return touching(&pts[0]);
     }
     if pts.len() == 2 {
         let d = sub(&pts[1].w, &pts[0].w);
-        let mut best = axes[0];
-        let mut bm = f64::MAX;
-        for ax in &axes {
-            let m = dot(ax, &d).abs();
-            if m < bm {
-                bm = m;
-                best = *ax;
-            }
+        let dn = norm(&d);
+        if dn <= tol {
+            return touching(&pts[0]);
         }
-        let e1 = cross(&d, &best);
-        let e2 = cross(&d, &e1);
-        for dir in [e1, scl(&e1, -1.0), e2, scl(&e2, -1.0)] {
-            let s = sup(&dir);
-            let off = norm(&cross(&sub(&s.w, &pts[0].w), &d));
-            if off > tol * norm(&d) {
-                pts.push(s);
-                break;
-            }
+        let dh = scl(&d, 1.0 / dn);
+        let ax = if dh[0].abs() < 0.57 {
+            [1.0, 0.0, 0.0]
+        } else if dh[1].abs() < 0.57 {
+            [0.0, 1.0, 0.0]
+        } else {
+            [0.0, 0.0, 1.0]
+        };
+        let mut e1 = cross(&dh, &ax);
+        e1 = scl(&e1, 1.0 / norm(&e1));
+        let e2 = cross(&dh, &e1);
+        let (c, sn) = (-0.5, 0.866_025_403_784_438_6);
+        for dir in [e1, add(&scl(&e1, c), &scl(&e2, sn)), add(&scl(&e1, c), &scl(&e2, -sn))] {
+            pts.push(sup(&dir));
         }
-    }
-    if pts.len() == 3 {
+        tri_faces = &[(0, 2, 3), (0, 3, 4), (0, 4, 2), (1, 3, 2), (1, 4, 3), (1, 2, 4)];
+    } else if pts.len() == 3 {
         let n = cross(&sub(&pts[1].w, &pts[0].w), &sub(&pts[2].w, &pts[0].w));
-        let s1 = sup(&n);
-        let s2 = sup(&scl(&n, -1.0));
-        let d1 = dot(&n, &sub(&s1.w, &pts[0].w)).abs();
-        let d2 = dot(&n, &sub(&s2.w, &pts[0].w)).abs();
-        pts.push(if d1 >= d2 { s1 } else { s2 });
+        if norm(&n) == 0.0 {
+            return touching(&pts[0]);
+        }
+        pts.push(sup(&n));
+        pts.push(sup(&scl(&n, -1.0)));
+        tri_faces = &[(3, 0, 1), (3, 1, 2), (3, 2, 0), (4, 1, 0), (4, 2, 1), (4, 0, 2)];
+    } else {
+        let vol = det3(&sub(&pts[1].w, &pts[0].w), &sub(&pts[2].w, &pts[0].w), &sub(&pts[3].w, &pts[0].w));
+        if vol == 0.0 {
+            return touching(&pts[0]);
+        }
+        if vol < 0.0 {
+            pts.swap(1, 2);
+        }
+        tri_faces = &[(0, 2, 1), (0, 1, 3), (1, 2, 3), (0, 3, 2)];
     }
-    if pts.len() < 4 {
-        // touching at a lower-dimensional configuration: zero depth
-        let (a, b) = (pts[0].a, pts[0].b);
-        return ConvexResult { dist: 0.0, normal: [0.0, 0.0, 1.0], p1: a, p2: b, err: tol, iterations: 0 };
+    let mut cen = [0.0; 3];
+    for q in pts.iter() {
+        cen = add(&cen, &q.w);
     }
-    // orient the tetrahedron
-    let vol = det3(&sub(&pts[1].w, &pts[0].w), &sub(&pts[2].w, &pts[0].w), &sub(&pts[3].w, &pts[0].w));
-    if vol < 0.0 {
-        pts.swap(1, 2);
-    }
-    let mut faces: Vec<Face> = Vec::with_capacity(2 * max_iter + 8);
-    for (i, j, k) in [(0u32, 2u32, 1u32), (0, 1, 3), (1, 2, 3), (0, 3, 2)] {
-        if let Some(f) = make_face(&pts, i, j, k) {
-            faces.push(f);
+    cen = scl(&cen, 1.0 / pts.len() as f64);
+    let add_face = |faces: &mut Vec<Face>,
+                    emap: &mut std::collections::HashMap<(u32, u32), u32>,
+                    pts: &[SV],
+                    i: u32,
+                    j: u32,
+                    k: u32|
+     -> bool {
+        match make_face(pts, i, j, k) {
+            Some(f) => {
+                let id = faces.len() as u32;
+                emap.insert((i, j), id);
+                emap.insert((j, k), id);
+                emap.insert((k, i), id);
+                faces.push(f);
+                true
+            }
+            None => false,
+        }
+    };
+    let flip = {
+        let (i, j, k) = tri_faces[0];
+        match make_face(pts, i, j, k) {
+            Some(f) => dot(&f.n, &sub(&pts[i as usize].w, &cen)) < 0.0,
+            None => return touching(&pts[0]),
+        }
+    };
+    for &(i, j, k) in tri_faces {
+        let (j, k) = if flip { (k, j) } else { (j, k) };
+        if !add_face(faces, emap, pts, i, j, k) {
+            return touching(&pts[0]);
         }
     }
-    if faces.len() < 4 {
-        let (a, b) = (pts[0].a, pts[0].b);
-        return ConvexResult { dist: 0.0, normal: [0.0, 0.0, 1.0], p1: a, p2: b, err: tol, iterations: 0 };
+    // the origin must be inside (or on) the initial tetrahedron
+    if faces.iter().any(|f| f.d < -tol) {
+        let i = faces.iter().position(|f| f.d < -tol).unwrap_or(0);
+        let f = faces[i];
+        return touching(&pts[f.v[0] as usize]);
     }
+    let max_faces = 8 * max_iter + 16;
     let mut upper = f64::MAX;
     let mut best_face = faces[0];
+    let mut best_fd = f64::MIN;
     let mut iters = 0;
-    let mut edges: Vec<(u32, u32)> = Vec::new();
     loop {
         iters += 1;
-        // closest live face
         let mut fi = usize::MAX;
         let mut fd = f64::MAX;
         for (i, f) in faces.iter().enumerate() {
@@ -518,39 +566,70 @@ fn epa(c1: &Core, c2: &Core, init: &[SV], max_iter: usize, tol: f64) -> ConvexRe
             break;
         }
         let f = faces[fi];
-        best_face = f;
+        // in exact arithmetic the closest-face distance never decreases; a drop beyond
+        // rounding means the polytope has degenerated: keep the best certified iterate
+        if fd < best_fd - 1e3 * tol {
+            break;
+        }
         let s = sup(&f.n);
         let sd = dot(&s.w, &f.n);
         upper = upper.min(sd);
-        if sd - f.d <= tol || iters >= max_iter {
+        if fd >= best_fd {
+            best_fd = fd;
+            best_face = f;
+        }
+        if sd - f.d <= tol || upper - best_fd <= tol || iters >= max_iter || faces.len() + 64 > max_faces {
             break;
         }
-        // remove faces visible from the new point; horizon from unmatched edges
+        // connected region of faces visible from the new point, from the closest face
         let k = pts.len() as u32;
         pts.push(s);
-        edges.clear();
-        for face in faces.iter_mut().filter(|x| x.alive) {
-            if dot(&face.n, &s.w) - face.d > 0.0 {
-                face.alive = false;
-                for e in 0..3 {
-                    edges.push((face.v[e], face.v[(e + 1) % 3]));
+        let tag = iters as u32;
+        mark.resize(faces.len(), 0);
+        visible.clear();
+        stack.clear();
+        stack.push(fi as u32);
+        mark[fi] = tag;
+        while let Some(g) = stack.pop() {
+            visible.push(g);
+            let v = faces[g as usize].v;
+            for e in 0..3 {
+                if let Some(&h) = emap.get(&(v[(e + 1) % 3], v[e])) {
+                    let hf = &faces[h as usize];
+                    if hf.alive && mark[h as usize] != tag && dot(&hf.n, &s.w) - hf.d > 0.0 {
+                        mark[h as usize] = tag;
+                        stack.push(h);
+                    }
                 }
             }
         }
-        edges.sort_unstable();
-        let horizon: Vec<(u32, u32)> =
-            edges.iter().copied().filter(|&(x, y)| edges.binary_search(&(y, x)).is_err()).collect();
-        let mut ok = true;
-        for (x, y) in horizon {
-            match make_face(&pts, x, y, k) {
-                Some(nf) => faces.push(nf),
-                None => ok = false,
+        horizon.clear();
+        for &g in visible.iter() {
+            let v = faces[g as usize].v;
+            for e in 0..3 {
+                let (x, y) = (v[e], v[(e + 1) % 3]);
+                let twin = emap.get(&(y, x)).copied();
+                if twin.map(|h| mark[h as usize] != tag).unwrap_or(true) {
+                    horizon.push((x, y));
+                }
             }
+        }
+        for &g in visible.iter() {
+            faces[g as usize].alive = false;
+            let v = faces[g as usize].v;
+            for e in 0..3 {
+                if emap.get(&(v[e], v[(e + 1) % 3])) == Some(&g) {
+                    emap.remove(&(v[e], v[(e + 1) % 3]));
+                }
+            }
+        }
+        let mut ok = true;
+        for &(x, y) in horizon.iter() {
+            ok &= add_face(faces, emap, pts, x, y, k);
         }
         if !ok {
             break;
         }
-        faces.retain(|x| x.alive);
     }
     // witness on the best face
     let f = best_face;

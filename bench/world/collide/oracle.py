@@ -23,7 +23,8 @@ Commands
         root is placed so that the lowest geom is between 3 cm below and 2 cm above z = 0.
         EXTRA = "floor" adds a plane at z = 0 and four static boxes around the robot (the
         robot XML is included from a generated scene file next to it). Per configuration:
-        qpos, geom_xpos, geom_xmat, and every contact.
+        qpos, geom_xpos, geom_xmat, every contact, and for every geom pair with contacts
+        MuJoCo's own signed distance (mj_geomDistance, its convex solver's answer).
     meshes XML OUT
         MuJoCo's processed mesh vertices (float32, re-centred frame) per mesh, and per geom
         MuJoCo's geom_pos/geom_quat (to place them).
@@ -35,6 +36,12 @@ Commands
     scene IDX SEED XMLOUT
         Writes a random MJCF scene for the filtering gate (bodies, welds, joints, bitmasks,
         explicit pairs, excludes, margins, gaps, filterparent on or off).
+    referee PAIRS K OUT
+        Engine-independent high-precision signed distance for the first K poses of a pairs
+        file: max over unit n of  min_b n.b - max_a n.a  (support functions in closed form),
+        multi-started from 2,000 directions plus face normals and edge-pair axes, then
+        refined by a shrinking pattern search at 30 significant digits (mpmath). The value
+        is a certified lower bound on the true signed distance and is exact at convergence.
     timing XML NRAND SEED OUT [EXTRA]
         Best-of-five mean time of mj_collision per configuration (Python loop; see the C tool
         timing.c for the C-API figure).
@@ -178,6 +185,7 @@ def contacts_cmd(xml, nrand, seed, out, extra=""):
         tags.append(2)
     rows = {k: [] for k in ["qpos", "gxpos", "gxmat", "ncon", "tag"]}
     cons = {}
+    sd_rows = []  # (config, g1, g2, mj_geomDistance) for every geom pair with contacts
     for q, tag in zip(configs, tags):
         d.qpos[:] = q
         mujoco.mj_kinematics(m, d)
@@ -191,9 +199,13 @@ def contacts_cmd(xml, nrand, seed, out, extra=""):
         rows["gxmat"].append(d.geom_xmat.copy())
         rows["ncon"].append(d.ncon)
         rows["tag"].append(tag)
-        for k, v in contact_fields(d).items():
+        cf_ = contact_fields(d)
+        for k, v in cf_.items():
             cons.setdefault(k, []).append(v)
+        for g1, g2 in sorted(set(map(tuple, cf_["geom"].astype(int).tolist()))):
+            sd_rows.append((len(rows["ncon"]) - 1, g1, g2, mujoco.mj_geomDistance(m, d, g1, g2, 1.0, None)))
     fields = [("sizes", [len(configs), m.nq, m.ngeom]), ("disableflags", [m.opt.disableflags]),
+              ("pair_sd", np.array(sd_rows).reshape(-1)),
               ("solmix_fricmix", [m.opt.solmix, m.opt.fricmix])]
     for k in ["qpos", "gxpos", "gxmat", "ncon", "tag"]:
         fields.append((k, np.array(rows[k])))
@@ -268,12 +280,13 @@ def pairs_cmd(t1, t2, n, seed, out):
                 return f'<geom name="g{k}" type="mesh" mesh="m{k}"/>'
             return f'<geom name="g{k}" type="{t}" size="{size[0]} {size[1] or 0.1} {size[2] or 0.1}"/>'
         bodies = ""
+        inertial = '<inertial pos="0 0 0" mass="1" diaginertia="1 1 1"/>'
         if t1 == "plane":
             world = '<geom name="g0" type="plane" size="0 0 1"/>'
         else:
             world = ""
-            bodies += f'<body name="b0"><freejoint/>{geom(0, t1, size1)}</body>'
-        bodies += f'<body name="b1"><freejoint/>{geom(1, t2, size2)}</body>'
+            bodies += f'<body name="b0"><freejoint/>{inertial}{geom(0, t1, size1)}</body>'
+        bodies += f'<body name="b1"><freejoint/>{inertial}{geom(1, t2, size2)}</body>'
         xml = (f'<mujoco><compiler angle="radian"/><asset>{assets}</asset>'
                f'<worldbody>{world}{bodies}</worldbody></mujoco>')
         m = mujoco.MjModel.from_xml_string(xml)
@@ -396,6 +409,155 @@ def scene_cmd(idx, seed, xmlout):
         f.write(xml)
 
 
+def read_dyno(path):
+    with open(path, "rb") as f:
+        data = f.read()
+    nl = data.index(b"\n")
+    items = data[:nl].decode().split()[1:]
+    out = {}
+    off = nl + 1
+    for it in items:
+        name, n = it.rsplit(":", 1)
+        n = int(n)
+        out[name] = np.frombuffer(data[off:off + 8 * n], dtype="<f8").copy()
+        off += 8 * n
+    return out
+
+
+def referee_cmd(path, k, out):
+    import mpmath as mp
+    mp.mp.dps = 30
+    f = read_dyno(path)
+    t1, t2, n = int(f["meta"][0]), int(f["meta"][1]), int(f["meta"][2])
+    names = {v: k_ for k_, v in TYPES.items()}
+    mi = f["mesh_index"].reshape(-1, 3).astype(int)
+    mverts = {}
+    off = 0
+    for it, side, nv in mi:
+        mverts[(it, side)] = f["mesh_verts"][3 * off:3 * (off + nv)].reshape(-1, 3)
+        off += nv
+
+    def support_np(t, size, R, p, d, verts):
+        # h(d) for unit or non-unit d (numpy, float64)
+        l = R.T @ d
+        if t == "sphere":
+            return d @ p + size[0] * np.linalg.norm(l)
+        if t == "capsule":
+            return d @ p + size[0] * np.linalg.norm(l) + size[1] * abs(l[2])
+        if t == "ellipsoid":
+            return d @ p + np.linalg.norm(size * l)
+        if t == "cylinder":
+            return d @ p + size[0] * np.hypot(l[0], l[1]) + size[1] * abs(l[2])
+        if t == "box":
+            return d @ p + np.abs(l) @ size
+        if t == "mesh":
+            return d @ p + np.max(verts @ l)
+        raise ValueError(t)
+
+    def support_mp(t, size, R, p, d, verts):
+        l = [sum(R[j][i] * d[j] for j in range(3)) for i in range(3)]
+        dp = sum(d[i] * p[i] for i in range(3))
+        nl = mp.sqrt(l[0] ** 2 + l[1] ** 2 + l[2] ** 2)
+        if t == "sphere":
+            return dp + size[0] * nl
+        if t == "capsule":
+            return dp + size[0] * nl + size[1] * abs(l[2])
+        if t == "ellipsoid":
+            return dp + mp.sqrt(sum((size[i] * l[i]) ** 2 for i in range(3)))
+        if t == "cylinder":
+            return dp + size[0] * mp.sqrt(l[0] ** 2 + l[1] ** 2) + size[1] * abs(l[2])
+        if t == "box":
+            return dp + sum(abs(l[i]) * size[i] for i in range(3))
+        if t == "mesh":
+            return dp + max(sum(v[i] * l[i] for i in range(3)) for v in verts)
+        raise ValueError(t)
+
+    fib = []
+    N = 2000
+    ga = np.pi * (3 - np.sqrt(5))
+    for i in range(N):
+        z = 1 - 2 * (i + 0.5) / N
+        r = np.sqrt(1 - z * z)
+        fib.append([r * np.cos(ga * i), r * np.sin(ga * i), z])
+    fib = np.array(fib)
+    res = np.full(n, np.nan)
+    ncon = f["ncon"].astype(int)
+    cbase = np.concatenate([[0], np.cumsum(ncon)])
+    done = 0
+    for i in range(n):
+        if done >= k:
+            break
+        if ncon[i] == 0:
+            continue
+        done += 1
+        A = (names[t1], f["size1"][3 * i:3 * i + 3], f["xmat1"][9 * i:9 * i + 9].reshape(3, 3),
+             f["xpos1"][3 * i:3 * i + 3], mverts.get((i, 0)))
+        B = (names[t2], f["size2"][3 * i:3 * i + 3], f["xmat2"][9 * i:9 * i + 9].reshape(3, 3),
+             f["xpos2"][3 * i:3 * i + 3], mverts.get((i, 1)))
+
+        def s_np(d):
+            return -support_np(*A[:4], d, A[4]) - support_np(*B[:4], -d, B[4])
+
+        cands = list(fib)
+        cands.append(f["con_frame"][9 * cbase[i]:9 * cbase[i] + 3])
+        for (t, size, R, p, verts) in (A, B):
+            if t == "box":
+                cands += [R[:, j] * sg for j in range(3) for sg in (1, -1)]
+        vals = np.array([s_np(np.asarray(c) / np.linalg.norm(c)) for c in cands])
+        order = np.argsort(-vals)[:6]
+        Amp = (A[0], [mp.mpf(x) for x in A[1]], [[mp.mpf(x) for x in row] for row in A[2]],
+               [mp.mpf(x) for x in A[3]], None if A[4] is None else [[mp.mpf(x) for x in v] for v in A[4]])
+        Bmp = (B[0], [mp.mpf(x) for x in B[1]], [[mp.mpf(x) for x in row] for row in B[2]],
+               [mp.mpf(x) for x in B[3]], None if B[4] is None else [[mp.mpf(x) for x in v] for v in B[4]])
+
+        def s_mp(d):
+            nrm = mp.sqrt(d[0] ** 2 + d[1] ** 2 + d[2] ** 2)
+            d = [d[0] / nrm, d[1] / nrm, d[2] / nrm]
+            return -support_mp(*Amp[:4], d, Amp[4]) - support_mp(*Bmp[:4], [-x for x in d], Bmp[4])
+
+        best = None
+        for o in order:
+            d0 = np.asarray(cands[o], dtype=float)
+            d0 = d0 / np.linalg.norm(d0)
+            # float64 pattern search, then mpmath pattern search
+            e1 = np.cross(d0, [1, 0, 0] if abs(d0[0]) < 0.6 else [0, 1, 0])
+            e1 /= np.linalg.norm(e1)
+            e2 = np.cross(d0, e1)
+            x = d0.copy()
+            fx = s_np(x)
+            h = 0.05
+            while h > 1e-13:
+                moved = False
+                for e in (e1, -e1, e2, -e2, e1 + e2, -e1 - e2, e1 - e2, e2 - e1):
+                    y = x + h * e
+                    y /= np.linalg.norm(y)
+                    fy = s_np(y)
+                    if fy > fx:
+                        x, fx, moved = y, fy, True
+                        break
+                if not moved:
+                    h *= 0.5
+            xm = [mp.mpf(v) for v in x]
+            em = [[mp.mpf(v) for v in e] for e in (e1, -e1, e2, -e2, e1 + e2, -e1 - e2, e1 - e2, e2 - e1)]
+            fm = s_mp(xm)
+            h = mp.mpf("1e-9")
+            while h > mp.mpf("1e-24"):
+                moved = False
+                for e in em:
+                    y = [xm[j] + h * e[j] for j in range(3)]
+                    fy = s_mp(y)
+                    if fy > fm:
+                        xm, fm, moved = y, fy, True
+                        break
+                if not moved:
+                    h /= 2
+            if best is None or fm > best:
+                best = fm
+        res[i] = float(best)
+    write(out, [("sd", res)])
+    print(f"referee {os.path.basename(path)}: {done} poses")
+
+
 def timing_cmd(xml, nrand, seed, out, extra=""):
     if extra == "floor":
         xml = scene_with_floor(xml)
@@ -443,6 +605,8 @@ if __name__ == "__main__":
         pairs_cmd(a[0], a[1], int(a[2]), int(a[3]), a[4])
     elif cmd == "scene":
         scene_cmd(int(a[0]), int(a[1]), a[2])
+    elif cmd == "referee":
+        referee_cmd(a[0], int(a[1]), a[2])
     elif cmd == "timing":
         timing_cmd(a[0], int(a[1]), int(a[2]), a[3], a[4] if len(a) > 4 else "")
     else:
