@@ -19,7 +19,7 @@
 //! `RIG_AMBIGUOUS`, `RIG_UNMAPPED`, `RIG_REFUSED`, `GRAVITY_OFF`, `HIDDEN_SKIPPED`,
 //! `OVERRIDE_UNKNOWN`, and the manifest's own warning codes passed through unchanged.
 
-use std::collections::{BTreeMap, BTreeSet};
+use std::collections::BTreeMap;
 
 use crate::bridge::load::{LoadedScene, RigidBodyHint};
 use crate::math::{Pose, V3};
@@ -79,9 +79,6 @@ pub struct Overrides {
     pub seed: Option<u64>,
     pub bodies: BTreeMap<String, BodyOverride>,
     pub chars: BTreeMap<String, CharOverride>,
-    /// Objects whose only animation is a placement hold written by `world place`: that
-    /// animation does not make them kinematic.
-    pub held: BTreeSet<String>,
 }
 
 /// Knobs that are not agent overrides.
@@ -416,7 +413,7 @@ pub fn build(scene: &LoadedScene, ov: &Overrides, opts: &IngestOptions) -> Resul
             pose: o.pose,
             material: o.materials.first().cloned(),
             hint: o.rigid_body.clone(),
-            animated: o.animated && !ov.held.contains(&o.name),
+            animated: o.animated,
             is_instance: o.is_instance,
         });
     }

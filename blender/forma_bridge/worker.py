@@ -56,6 +56,7 @@ from forma_bridge.core import CTX, BridgeError, Jail, check_args  # noqa: E402
 MODULES = [
     "pull", "push_anim", "push_physics", "parts", "save", "ids", "revert",
     "preflight", "fixes", "presets", "devices", "render", "camera", "lighting", "shotcheck",
+    "transform",
 ]
 MAX_LINE = 64 * 1024 * 1024
 REGISTRY = {}

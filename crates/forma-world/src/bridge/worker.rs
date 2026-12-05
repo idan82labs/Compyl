@@ -647,6 +647,55 @@ impl Worker {
         self.call("ids.stamp", json!({"scope": scope}))
     }
 
+    /// `transform.set`: the object's new rigid `world_from_local` (metres; the object's
+    /// own scale is kept). `extra`: `keep_children`, `policy` (`refuse` default,
+    /// `override`, `offset`), `verify`. An animated object is refused with
+    /// `ANIMATED_TRANSFORM` unless `policy` resolves it.
+    pub fn set_transform(
+        &mut self,
+        object: &str,
+        world: &crate::math::Pose,
+        extra: Value,
+    ) -> Result<Reply, CallError> {
+        let mut args = json!({"object": object, "matrix": row_major(world)});
+        merge(&mut args, extra);
+        self.call("transform.set", args)
+    }
+
+    /// `transform.snapshot`: records the transform channels of `objects` and the pose
+    /// channels of `armatures` (reverting it restores them exactly).
+    pub fn snapshot(
+        &mut self,
+        objects: &[String],
+        armatures: &[String],
+        label: &str,
+    ) -> Result<Reply, CallError> {
+        self.call(
+            "transform.snapshot",
+            json!({"objects": objects, "armatures": armatures, "label": label}),
+        )
+    }
+
+    /// `scene.frame_range` (recorded; `push_id` is null when nothing changed).
+    pub fn frame_range(&mut self, start: i32, end: i32) -> Result<Reply, CallError> {
+        self.call("scene.frame_range", json!({"start": start, "end": end}))
+    }
+
+    /// `undo.list`: the bridge revert log, oldest first.
+    pub fn undo_list(&mut self) -> Result<Reply, CallError> {
+        self.call("undo.list", json!({}))
+    }
+
+    /// `preflight.pushes`: the know-how ledger, oldest first.
+    pub fn knowhow_list(&mut self) -> Result<Reply, CallError> {
+        self.call("preflight.pushes", json!({}))
+    }
+
+    /// `preflight.revert` of a know-how push (fixes, camera, lighting, exposure, presets).
+    pub fn knowhow_revert(&mut self, push_id: &str) -> Result<Reply, CallError> {
+        self.call("preflight.revert", json!({"push_id": push_id}))
+    }
+
     /// Ask the worker to exit and wait for it.
     pub fn shutdown(mut self) -> Result<(), CallError> {
         let r = self.call_raw("shutdown", json!({}), Some(Duration::from_secs(10)));
@@ -691,6 +740,18 @@ impl Drop for Worker {
 fn last_chars(s: &str, n: usize) -> String {
     let skip = s.chars().count().saturating_sub(n);
     s.chars().skip(skip).collect()
+}
+
+/// Row-major 4×4 of a pose (translation in `m[3], m[7], m[11]`), the bridge's convention.
+pub fn row_major(p: &crate::math::Pose) -> Vec<f64> {
+    let m = p.to_mat4();
+    let mut out = Vec::with_capacity(16);
+    for r in 0..4 {
+        for c in 0..4 {
+            out.push(m.col(c)[r]);
+        }
+    }
+    out
 }
 
 fn merge(base: &mut Value, extra: Value) {

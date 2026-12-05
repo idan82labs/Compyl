@@ -74,7 +74,7 @@ fn stateless_calls_share_the_session() {
     assert!(out.contains("ERR PLACE_REFUSED"), "{out}");
     let (code, out) = run(&root, &["act", "walk", "--session", &other_s]);
     assert_eq!(code, 1);
-    assert!(out.contains("NOT_AVAILABLE"), "{out}");
+    assert!(out.contains("ERR PARSE"), "{out}");
     // --seed changes the reply header only for this call.
     let (_, out) = run(
         &root,

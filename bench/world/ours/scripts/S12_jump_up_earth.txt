@@ -1,0 +1,7 @@
+# One forma-world call per line: <tool> <text>. Written once from the scenario brief in
+# task.json ("description"); the same script runs on every rig. Targets are object names;
+# coordinates only where the brief names no object. `force` writes the clip even when our
+# own lint reports FAIL findings (the lint result is recorded next to the verifier result).
+# Jump with both feet onto the 0.4 m box 0.6 m ahead and stand on it.
+world set jump_box.role=static
+act CharacterRig: jump(to=jump_box) force

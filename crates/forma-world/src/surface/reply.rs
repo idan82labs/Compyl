@@ -205,6 +205,10 @@ pub struct Out {
     pub more_findings: String,
     /// A part of the call failed without ending it (e.g. one of several questions).
     pub failed: bool,
+    /// Change-list ids this call created (for the session log and `tx`).
+    pub pushes: Vec<String>,
+    /// Image files the reply refers to (absolute paths; MCP attaches them).
+    pub images: Vec<String>,
 }
 
 impl Out {
@@ -337,6 +341,7 @@ impl Out {
             "warns": warns,
             "answers": self.answers.iter().map(|a| a.json.clone()).collect::<Vec<_>>(),
             "error": self.error.as_ref().map(|e| json!({"code": e.code, "lines": e.lines, "detail": e.json})),
+            "images": self.images,
         });
         Reply {
             text,

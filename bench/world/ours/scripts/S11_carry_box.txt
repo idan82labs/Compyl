@@ -1,0 +1,7 @@
+# One forma-world call per line: <tool> <text>. Written once from the scenario brief in
+# task.json ("description"); the same script runs on every rig. Targets are object names;
+# coordinates only where the brief names no object. `force` writes the clip even when our
+# own lint reports FAIL findings (the lint result is recorded next to the verifier result).
+# Pick up the box from the stand, carry it to the table 4 m further on, put it down.
+# carry() is not in the v1 action vocabulary (v1.1): the script does the expressible part.
+act CharacterRig: reach(R, carry_box) > walk(to=table) force

@@ -1,0 +1,6 @@
+# One forma-world call per line: <tool> <text>. Written once from the scenario brief in
+# task.json ("description"); the same script runs on every rig. Targets are object names;
+# coordinates only where the brief names no object. `force` writes the clip even when our
+# own lint reports FAIL findings (the lint result is recorded next to the verifier result).
+# The chair is directly behind you: sit on the seat, stay at least 1 s, stand up in place.
+act CharacterRig: sit(on=chair) > wait(1.5) > stand() force

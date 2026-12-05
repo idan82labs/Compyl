@@ -16,6 +16,10 @@ import bpy
 from .core import CTX, BridgeError, check_args
 
 LOG_KEY = "forma_pushes"
+# CONTRACT CHANGE (G2): other modules register undo handlers for their own ops here
+# (``transform.py``: obj_transform, parent_inverse, delta_location, pose_channels,
+# frame_range). Handlers take the recorded op dict and return whether something was undone.
+EXTRA_UNDO = {}
 _ID_COLLECTIONS = ("actions", "objects", "armatures", "meshes", "materials", "collections",
                    "images", "cameras", "lights", "textures", "node_groups", "curves")
 
@@ -182,6 +186,9 @@ def _undo_op(o):
         if coll and ob and ob.name in coll.objects:
             coll.objects.unlink(ob)
         return True
+    handler = EXTRA_UNDO.get(kind)
+    if handler is not None:
+        return handler(o)
     raise BridgeError("REVERT_LOG_CORRUPT", f"unknown revert op {kind!r}")
 
 

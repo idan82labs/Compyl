@@ -3,7 +3,8 @@
 Physics for a Blender scene. You say what rests on what; the engine computes the numbers,
 checks the physics and writes to a working copy. Your file is never changed.
 
-Call `forma-world <tool> "<text>" [--json] [--seed N] [--session DIR]`. Tools: `world`, `ask`.
+Call `forma-world <tool> "<text>" [--json] [--seed N] [--session DIR]` or use MCP
+(`forma-world mcp`). Tools: `world`, `ask`, `act`, `shot`, `tx`.
 Separate statements with `;` or newlines. Units: m, kg, s, degrees, m/s²; numbers may carry
 `cm mm g ms`. Quote names with spaces: `"Cube 001"`.
 
@@ -80,14 +81,64 @@ WORLD r3 shot.blend blender=5.3 fps=24 g=(0,0,-9.81) bodies=5 (static 2, dynamic
 3. Make numbers you care about exact: `world set crate.mass=12`.
 4. Before relying on a fragile setup: `ask stable(sim, seeds=32)`.
 
-## act (reserved)
+## act: character actions and props
 
-Character actions (`act hero: walk(to=chair) > sit(on=chair)`). Not in this build.
+```text
+act hero: walk(to=chair) > sit(on=chair) > reach(R, mug)
+act hero: walk(to=door, speed=slow) > turn(angle=180) seed=3 n=8
+act hero: jump(to=crate) > look(at=lamp) dry
+act hero: wait(1.5) > stand() force
+act props: simulate(t=5)
+act report
+```
 
-## shot (reserved)
+- Actions, chained with `>`: `walk(to=T, speed=slow|fast|m/s)` `turn(angle=deg)` `turn(to=T)`
+  `sit(on=seat)` `stand()` `wait(s)` `reach(L|R, T)` `jump(to=T)` `look(at=T)`. T is a body
+  name or `(x, y, z)`; prefer names.
+- `act` plans `n` seeded candidates, lints each (skating, penetration, balance, friction,
+  joint limits, target reached) and keeps the best. Without FAIL it writes the clip, reads it
+  back from Blender and reports the bake error. With FAIL nothing is written: `ERR LINT_FAIL`
+  plus literal commands for more candidates (`n=8`) or `force` (a decision, not a fix).
+- Options: `seed=N` `n=1..32` (4) `variation=0..1` `dry` (never write) `force`.
+- `props: simulate(t=s)` writes the dynamic bodies' motion. `report`: full lint report.
 
-Camera, light, preflight and render. Not in this build.
+```
+ACT hero r2 9.08s 218f f1-f218 seed=7 cand 3/4  LINT FAIL 9F 4W skate 0mm/f pen 0.8mm zmp 12.1cm  bake 3.5e-5deg/3.6e-4mm  push mp_afd09e4182fb
+ FAIL M6_FRICTION floor: f142-f143 needs mu 2.99, 'floor' has 0.62: feet would slip
+```
 
-## tx (reserved)
+## shot: camera, light, render
 
-Checkpoints and revert. Not in this build.
+```text
+shot preflight
+shot fix
+shot fix(FRAME_RANGE)
+shot frame(hero, medium) light(three_point)
+shot frame(mug, close, low)
+shot check
+shot render(proof)
+shot render(final, frames=1-48)
+shot status
+```
+
+- `preflight`: what would go wrong in a render. `fix` applies safe fixes; one that changes
+  the look is listed as `-> shot fix(ID)` and runs only when named.
+- `frame(subject, wide|full|medium|close|ecu, eye|low|high)` sets the camera;
+  `light(three_point|studio_soft|overcast)`. `check` measures coverage and occlusion.
+- `render(proof)`: a 6-frame contact sheet (path returned) with coverage, occlusion, clipping
+  and exposure key; applies the exposure fix (`render(proof, exposure=keep)` skips it). `render(final)` runs
+  in the background; `status` reports progress. `renderer=engine` is not in this build.
+
+## tx: changes, revert, checkpoints
+
+```text
+tx list
+tx revert last
+tx revert mp_afd0
+tx checkpoint before_sit
+tx restore before_sit
+```
+
+Every write (`world place`, `act`, `shot` fixes, camera, light, exposure) is one change with
+an id. `revert <id|prefix|last>` returns the scene exactly to its state before that change.
+`checkpoint` saves the working copy and settings; `restore` returns to them.

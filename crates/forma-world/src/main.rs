@@ -3,21 +3,22 @@
 //! ```text
 //! forma-world <tool> <text…> [--session DIR] [--json] [--seed N]
 //! forma-world spec
+//! forma-world mcp [--session DIR]
 //! ```
 //!
-//! `<tool>` is `world` or `ask` (`act`, `shot`, `tx` are reserved). The text is every other
-//! argument joined by spaces. Without `--session`, `world open <file>` uses
+//! `<tool>` is `world`, `ask`, `act`, `shot` or `tx`. The text is every other argument
+//! joined by spaces. Without `--session`, `world open <file>` uses
 //! `.forma-world/<file stem>/` under the current directory and every later call uses the
-//! session named in `.forma-world/CURRENT`.
+//! session named in `.forma-world/CURRENT`. `mcp` serves the same tools over MCP on stdio.
 //!
 //! Exit codes: 0 ok, 1 the reply reports an error, 2 usage error.
 
-use std::path::{Path, PathBuf};
+use std::path::PathBuf;
 use std::process::ExitCode;
 
-use forma_world::surface::{self, parse, Session};
+use forma_world::surface::{self, Session};
 
-const USAGE: &str = "usage: forma-world <world|ask> <text…> [--session DIR] [--json] [--seed N]\n       forma-world spec\n";
+const USAGE: &str = "usage: forma-world <world|ask|act|shot|tx> <text…> [--session DIR] [--json] [--seed N]\n       forma-world spec\n       forma-world mcp [--session DIR]\n";
 
 struct Args {
     tool: String,
@@ -76,24 +77,6 @@ fn parse_args(argv: &[String]) -> Result<Args, String> {
     })
 }
 
-/// The session directory for this call.
-fn session_dir(a: &Args, cwd: &Path) -> Result<PathBuf, String> {
-    if let Some(s) = &a.session {
-        return Ok(s.clone());
-    }
-    if a.tool == "world" {
-        if let Ok(cmds) = parse::parse_world(&a.text) {
-            if let Some(parse::WorldCmd::Open { path, .. }) = cmds.first() {
-                return Ok(Session::default_dir(cwd, Path::new(path)));
-            }
-        }
-    }
-    Session::current_dir(cwd).ok_or_else(|| {
-        "no session: start with `forma-world world open <file.blend>` or pass --session DIR"
-            .to_string()
-    })
-}
-
 fn main() -> ExitCode {
     let argv: Vec<String> = std::env::args().skip(1).collect();
     let args = match parse_args(&argv) {
@@ -106,6 +89,9 @@ fn main() -> ExitCode {
             return ExitCode::from(2);
         }
     };
+    if args.tool == "__render-final" {
+        return render_final(&argv[1..]);
+    }
     if args.tool == "spec" {
         print!("{}", surface::SPEC);
         return ExitCode::SUCCESS;
@@ -121,7 +107,23 @@ fn main() -> ExitCode {
             return ExitCode::from(2);
         }
     };
-    let dir = match session_dir(&args, &cwd) {
+    if args.tool == "mcp" {
+        let mut server = forma_world::mcp::Server::new(forma_world::mcp::Options {
+            cwd: cwd.clone(),
+            session: args
+                .session
+                .map(|p| if p.is_relative() { cwd.join(p) } else { p }),
+        });
+        let stdin = std::io::stdin();
+        return match server.serve(stdin.lock(), std::io::stdout().lock()) {
+            Ok(()) => ExitCode::SUCCESS,
+            Err(e) => {
+                eprintln!("forma-world mcp: {e}");
+                ExitCode::from(1)
+            }
+        };
+    }
+    let dir = match Session::resolve_dir(&args.tool, &args.text, args.session.as_deref(), &cwd) {
         Ok(d) => d,
         Err(e) => {
             eprintln!("forma-world: {e}");
@@ -139,15 +141,12 @@ fn main() -> ExitCode {
     let reply = surface::call(&mut s, &args.tool, &args.text);
     s.close();
     if reply.ok && args.tool == "world" && args.session.is_none() {
-        let dir = if dir.is_absolute() {
-            dir
-        } else {
-            cwd.join(dir)
-        };
         let _ = Session::set_current(&cwd, &dir);
     }
     if args.json {
-        println!("{}", reply.json);
+        let mut j = reply.json.clone();
+        j["text"] = serde_json::Value::String(reply.text.clone());
+        println!("{j}");
     } else {
         print!("{}", reply.text);
     }
@@ -155,5 +154,38 @@ fn main() -> ExitCode {
         ExitCode::SUCCESS
     } else {
         ExitCode::from(1)
+    }
+}
+
+/// Background half of `shot render(final)`: `__render-final <session> <frames> <preset>
+/// <container>`. Renders to the end, then removes the session's lock file.
+fn render_final(a: &[String]) -> ExitCode {
+    let [dir, frames, preset, container] = a else {
+        eprintln!("forma-world: __render-final needs <session> <frames> <preset> <container>");
+        return ExitCode::from(2);
+    };
+    let dir = PathBuf::from(dir);
+    let _ = std::fs::write(
+        dir.join("renders").join("final.lock"),
+        std::process::id().to_string(),
+    );
+    let req = surface::shot::FinalRequest {
+        frames: frames.clone(),
+        preset: preset.clone(),
+        container: container.clone(),
+        out: "renders/final".into(),
+        budget_s: surface::shot::FINAL_BUDGET_S,
+    };
+    let r = surface::shot::run_final_job(&dir, &req);
+    let _ = std::fs::remove_file(dir.join("renders").join("final.lock"));
+    match r {
+        Ok(d) => {
+            println!("{d}");
+            ExitCode::SUCCESS
+        }
+        Err(e) => {
+            eprintln!("forma-world: final render: {e}");
+            ExitCode::from(1)
+        }
     }
 }

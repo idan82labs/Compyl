@@ -11,7 +11,7 @@ use super::common::{
 use super::names;
 use super::parse::{parse_ask, parse_world, Assign, Call, Val, WorldCmd};
 use super::reply::{n, sig, tag, v3, v3j, Answer, Out};
-use super::session::{kind_from, pose_rec, PlacementRec, Session, WriteBack};
+use super::session::{kind_from, pose_rec, PlacementRec, PushRec, Session, WriteBack};
 use crate::ingest::{parse_role, role_name, Ingested, Source};
 use crate::math::{up_of, V3};
 use crate::relations::{self, Relation};
@@ -591,21 +591,11 @@ fn place(s: &mut Session, name: &str, calls: &[Call], out: &mut Out) -> R<()> {
     };
     let info = &ing.bodies[i];
     let obj_pose = info.object_pose(&placement.pose);
-    // A body held by an earlier placement reads as animated; that hold is ours.
-    let held_before = s
-        .state
-        .placements
-        .iter()
-        .any(|p| p.body == bname && p.written == "blend" && !p.was_animated);
-    let was_animated = info.animated && !held_before;
     s.state.placements.retain(|p| p.body != bname);
     s.bump();
     let rev = s.state.revision;
-    let wb = s.write_pose(
-        &info.object,
-        obj_pose,
-        &format!("place_r{rev}_{}", info.object),
-    );
+    let wb = s.write_pose(&info.object, obj_pose);
+    let mut written_id = None;
     let (written, wline) = match wb {
         Ok(WriteBack::Written {
             push_id,
@@ -628,6 +618,17 @@ fn place(s: &mut Session, name: &str, calls: &[Call], out: &mut Out) -> R<()> {
                     ),
                     fix: None,
                     how: Provenance::Exact,
+                });
+            }
+            if !push_id.is_empty() {
+                written_id = Some(push_id.clone());
+                s.record_push(PushRec {
+                    id: push_id.clone(),
+                    tool: "world".into(),
+                    what: format!("place {bname} {}", rel_text.join(" ")),
+                    revision: rev,
+                    parts: vec![("undo".into(), push_id.clone())],
+                    ..Default::default()
                 });
             }
             (
@@ -662,7 +663,7 @@ fn place(s: &mut Session, name: &str, calls: &[Call], out: &mut Out) -> R<()> {
         revision: rev,
         seed,
         written: written.into(),
-        was_animated,
+        push_id: written_id,
     });
     s.invalidate();
     let ing = ingested(s)?;

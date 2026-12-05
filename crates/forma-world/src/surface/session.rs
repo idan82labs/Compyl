@@ -5,7 +5,10 @@
 //! <dir>/session.json   settings, placements, revision, seed, source, pull cache key
 //! <dir>/work.blend     working copy (the user's file is never opened by Blender)
 //! <dir>/pull/<key>/    scene.pull output for one state of the working copy
-//! <dir>/bake/…         bake packages written by `world place`
+//! <dir>/bake/…         bake packages written by `act`
+//! <dir>/check/…        read-back pulls of pushes
+//! <dir>/tx/<name>.blend checkpoints (`tx checkpoint`)
+//! <dir>/renders/…      proof and final renders (`shot render`)
 //! <dir>/log.jsonl      one line per tool call
 //! ```
 //!
@@ -23,11 +26,9 @@ use std::time::UNIX_EPOCH;
 use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
 
-use crate::bridge::bake::{write_bake, BakePackage, ObjectTracks};
 use crate::bridge::load::{load_scene, LoadedScene};
-use crate::bridge::schema::BakeProvenance;
 use crate::bridge::sha256::Sha256;
-use crate::bridge::worker::{Worker, WorkerConfig};
+use crate::bridge::worker::{CallError, Worker, WorkerConfig};
 use crate::ingest::{self, parse_role, BodyOverride, CharOverride, Ingested, Overrides};
 use crate::math::{Pose, Quat, V3};
 use crate::types::BodyKind;
@@ -106,10 +107,36 @@ pub struct PlacementRec {
     pub seed: u64,
     /// `blend` when written into the working copy, `session` when kept here only.
     pub written: String,
-    /// The object was animated in the file before this placement (a hold written over
-    /// user animation keeps the body kinematic).
-    #[serde(default)]
-    pub was_animated: bool,
+    /// Bridge push that wrote it (`tf_…`), when written.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub push_id: Option<String>,
+}
+
+/// One change written to the working copy, as `tx list` shows it.
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub struct PushRec {
+    /// The id the agent uses (`tx revert <id>`): the main bridge push id.
+    pub id: String,
+    /// Order of creation in this session (newest = largest).
+    pub seq: u64,
+    /// Tool that made it (`act`, `world`, `shot`).
+    pub tool: String,
+    /// What changed, one line.
+    pub what: String,
+    pub revision: u64,
+    /// Bridge pushes in the order they were made: `(log, push_id)`, log `undo` (bridge
+    /// revert log) or `knowhow` (know-how ledger). Reverted newest first.
+    pub parts: Vec<(String, String)>,
+}
+
+/// A named session snapshot (`tx checkpoint <name>`).
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub struct CheckpointRec {
+    /// Copy of the working copy, relative to the session directory.
+    pub file: Option<String>,
+    pub revision: u64,
+    /// The session state at that point (without checkpoints).
+    pub state: Value,
 }
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
@@ -133,6 +160,12 @@ pub struct SessionState {
     pub placements: Vec<PlacementRec>,
     #[serde(default)]
     pub calls: u64,
+    #[serde(default)]
+    pub pushes: Vec<PushRec>,
+    #[serde(default)]
+    pub push_seq: u64,
+    #[serde(default)]
+    pub checkpoints: BTreeMap<String, CheckpointRec>,
 }
 
 pub fn kind_from(s: &str) -> Option<BodyKind> {
@@ -191,12 +224,6 @@ impl SessionState {
                         },
                     )
                 })
-                .collect(),
-            held: self
-                .placements
-                .iter()
-                .filter(|p| p.written == "blend" && !p.was_animated)
-                .map(|p| p.body.clone())
                 .collect(),
         }
     }
@@ -357,6 +384,41 @@ impl Session {
         Ok(())
     }
 
+    /// The session directory for a call, as an absolute path: `explicit` (relative to
+    /// `cwd`) when given; else `world open <file>` uses [`Session::default_dir`]; else the
+    /// current session under `cwd`.
+    pub fn resolve_dir(
+        tool: &str,
+        text: &str,
+        explicit: Option<&Path>,
+        cwd: &Path,
+    ) -> std::result::Result<PathBuf, String> {
+        let dir = if let Some(e) = explicit {
+            e.to_path_buf()
+        } else {
+            let open = (tool == "world")
+                .then(|| super::parse::parse_world(text).ok())
+                .flatten()
+                .and_then(|cmds| match cmds.into_iter().next() {
+                    Some(super::parse::WorldCmd::Open { path, .. }) => Some(path),
+                    _ => None,
+                });
+            match open {
+                Some(p) => Self::default_dir(cwd, Path::new(&p)),
+                None => Self::current_dir(cwd).ok_or_else(|| {
+                    "no session: start with `world open <file.blend>` or pass a session directory"
+                        .to_string()
+                })?,
+            }
+        };
+        // The worker's job directory must not depend on the worker's own cwd.
+        Ok(if dir.is_relative() {
+            cwd.join(dir)
+        } else {
+            dir
+        })
+    }
+
     pub fn seed(&self) -> u64 {
         self.seed_override.unwrap_or(self.state.seed)
     }
@@ -512,7 +574,13 @@ impl Session {
         })
     }
 
-    fn ensure_worker(&mut self) -> Result<&mut Worker> {
+    /// Whether a Blender worker can be started (or is running).
+    pub fn blender_available(&self) -> bool {
+        self.worker.is_some() || WorkerConfig::from_env(&self.dir).is_ok()
+    }
+
+    /// The running worker with the working copy open (started on first use).
+    pub fn worker(&mut self) -> Result<&mut Worker> {
         if self.worker.is_none() {
             let cfg = WorkerConfig::from_env(&self.dir)?;
             let w = Worker::start(cfg).map_err(WorldError::from)?;
@@ -547,7 +615,7 @@ impl Session {
         let sha = sha256_file(&work)?;
         let rel = format!("pull/{}", &sha[..16]);
         if !self.rel(&rel).join("scene.json").exists() {
-            let w = self.ensure_worker()?;
+            let w = self.worker()?;
             w.pull(&rel, json!({"detail": "full"}))
                 .map_err(WorldError::from)?;
         }
@@ -615,10 +683,10 @@ impl Session {
         Ok(arc)
     }
 
-    /// Writes an object's new world pose into the working copy: a two-key hold
-    /// (`frame_start`, `frame_end`) pushed with `physics.push` on the `FORMA` NLA track,
-    /// saved in place (the working copy only), then re-pulled and compared.
-    pub fn write_pose(&mut self, object: &str, pose: Pose, tag: &str) -> Result<WriteBack> {
+    /// Writes an object's new world pose into the working copy with `transform.set`
+    /// (recorded in the bridge revert log), saves the working copy, re-pulls and compares.
+    /// An object with animation on its transform is not written (kept in the session).
+    pub fn write_pose(&mut self, object: &str, pose: Pose) -> Result<WriteBack> {
         let src = self.source()?.clone();
         if src.kind != "blend" {
             return Ok(WriteBack::SessionOnly(format!(
@@ -626,56 +694,71 @@ impl Session {
                 src.kind
             )));
         }
-        if WorkerConfig::from_env(&self.dir).is_err() && self.worker.is_none() {
+        if !self.blender_available() {
             return Ok(WriteBack::SessionOnly(
                 "Blender is not available (set FORMA_BLENDER or FORMA_BLENDER_PY)".into(),
             ));
         }
-        let ls = self.loaded_scene()?;
-        let (f0, f1) = (
-            ls.meta.frame_start,
-            ls.meta.frame_end.max(ls.meta.frame_start),
-        );
-        let frames: Vec<i32> = if f1 > f0 { vec![f0, f1] } else { vec![f0] };
-        let poses = frames.iter().map(|_| vec![pose]).collect();
-        let safe: String = tag
-            .chars()
-            .map(|c| if c.is_ascii_alphanumeric() { c } else { '_' })
-            .collect();
-        let bake_rel = format!("bake/{safe}");
-        let pkg = BakePackage {
-            fps: ls.meta.fps,
-            armatures: Vec::new(),
-            objects: Some(ObjectTracks {
-                names: vec![object.to_string()],
-                frames,
-                poses,
-            }),
-            events: Vec::new(),
-            provenance: BakeProvenance {
-                engine: "forma-world place".into(),
-                seed: self.seed(),
-                lint: None,
-            },
+        let w = self.worker()?;
+        let r = match w.set_transform(object, &pose, json!({"policy": "refuse"})) {
+            Ok(r) => r,
+            Err(CallError::Command { code, .. }) if code == "ANIMATED_TRANSFORM" => {
+                return Ok(WriteBack::SessionOnly(format!(
+                    "{object} has keyframes on its transform; the file keeps its animation"
+                )))
+            }
+            Err(e) => return Err(e.into()),
         };
-        write_bake(&self.rel(&bake_rel), &pkg)?;
-        let w = self.ensure_worker()?;
-        let r = w
-            .push_physics(&bake_rel, json!({"rb_policy": "keep", "take": "place"}))
-            .map_err(WorldError::from)?;
-        let push_id = r.data["push_id"].as_str().unwrap_or_default().to_string();
-        w.call("save", json!({"mode": "in_place", "allow_in_place": true}))
-            .map_err(WorldError::from)?;
+        let push_id = r.data["push_id"].as_str().map(str::to_string);
+        if push_id.is_some() {
+            self.save_work()?;
+        }
         let ls2 = self.loaded_scene()?;
         let got = ls2
             .object(object)
             .map(|o| o.pose)
             .ok_or_else(|| WorldError::NotFound(format!("{object} after re-pull")))?;
         Ok(WriteBack::Written {
-            push_id,
+            push_id: push_id.unwrap_or_default(),
             pos_err: (got.translation - pose.translation).length(),
             rot_err: got.rotation.angle_between(pose.rotation),
         })
+    }
+
+    /// Saves the open working copy in place (the user's file is never opened).
+    pub fn save_work(&mut self) -> Result<()> {
+        let w = self.worker()?;
+        w.call("save", json!({"mode": "in_place", "allow_in_place": true}))
+            .map_err(WorldError::from)?;
+        self.cache = None;
+        self.loaded = None;
+        Ok(())
+    }
+
+    /// A pull of the open working copy with `samples` into `<dir>/<rel>` (`detail:
+    /// physics`), loaded. Used for read-back checks.
+    pub fn pull_samples(&mut self, rel: &str, samples: Value) -> Result<LoadedScene> {
+        let _ = std::fs::remove_dir_all(self.dir.join(rel));
+        let w = self.worker()?;
+        w.pull(rel, json!({"detail": "physics", "samples": samples}))
+            .map_err(WorldError::from)?;
+        load_scene(&self.dir.join(rel))
+    }
+
+    /// Appends a push to the session's change list; returns its sequence number.
+    pub fn record_push(&mut self, mut rec: PushRec) -> u64 {
+        self.state.push_seq += 1;
+        rec.seq = self.state.push_seq;
+        self.state.pushes.retain(|p| p.id != rec.id);
+        self.state.pushes.push(rec);
+        self.state.push_seq
+    }
+
+    /// Forgets the open file in the worker (after the working copy was replaced on disk).
+    pub fn reopen(&mut self) {
+        self.worker_opened = false;
+        self.cache = None;
+        self.loaded = None;
     }
 
     /// Shuts the worker down (also happens on drop).
