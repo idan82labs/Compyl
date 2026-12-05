@@ -171,6 +171,7 @@ pub(crate) fn standing(feet: &[crate::math::Pose; 2], yaw: f64, look: Option<V3>
         swing: None,
         toes: None,
         toes_w: 0.0,
+        roll: None,
     };
     Posture {
         isch: V3::ZERO,

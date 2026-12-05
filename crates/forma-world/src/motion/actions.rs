@@ -15,7 +15,7 @@ use super::footsteps::{
 };
 use super::frame::Stage;
 use super::gait::{gait_for, Gait, GaitParams, Speed};
-use super::nav::{body_index, body_points, top_surface, NavLimits, WalkGrid};
+use super::nav::{body_index, body_points, seat_surface, top_surface, NavLimits, WalkGrid};
 use super::prims::{
     build_jump, build_reach, build_rise, build_sit, plan_seat, reach_lean, seated_hold, JumpSeg,
     ReachSeg, RiseSeg, SitSeg,
@@ -736,10 +736,24 @@ impl Planner<'_> {
                 }
                 let idx = body_index(self.world, on)
                     .ok_or_else(|| WorldError::NotFound(format!("seat body '{on}'")))?;
-                let top = top_surface(self.world, &self.stage.ground, idx).ok_or_else(|| {
+                let from = feet_center(self.rig, &state.feet);
+                // The level whose height suits sitting (0.6–1.4 knee heights, as `plan_seat`
+                // checks), not simply the body's top (a backrest).
+                let floor_z = self
+                    .stage
+                    .down(from.x, from.y, from.z + 0.3 * self.rig.leg_len)
+                    .map_or(from.z, |h| h.h);
+                let knee_h = self.rig.feet[0].ankle_h + self.rig.legs[0].b;
+                let top = seat_surface(
+                    self.world,
+                    &self.stage.ground,
+                    idx,
+                    floor_z,
+                    (0.6 * knee_h, 1.4 * knee_h),
+                )
+                .ok_or_else(|| {
                     WorldError::Invalid(format!("'{on}' has no up-facing surface to sit on"))
                 })?;
-                let from = feet_center(self.rig, &state.feet);
                 let pts = body_points(self.world, &self.stage.ground, idx);
                 let seat = plan_seat(self.rig, self.stage, &top, idx, from, &pts)?;
                 self.notes.extend(seat.notes.iter().cloned());
@@ -902,7 +916,9 @@ impl Planner<'_> {
         let sh = self.rig.scale();
         let mut cands: Vec<(f64, f64, f64, usize)> = Vec::new();
         for (k, &dk) in dist.iter().enumerate().take(grid.nx * grid.ny) {
-            if !dk.is_finite() || !grid.is_free(k) {
+            // A reach stance may stand closer to an edge than the walking radius (thighs
+            // against a table edge), but keeps a foot length of clearance.
+            if !dk.is_finite() || !grid.clear_within(k, 0.13 * sh) {
                 continue;
             }
             let c = grid.center(k);

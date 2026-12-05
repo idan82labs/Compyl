@@ -172,6 +172,32 @@ impl WalkGrid {
         self.class[k] == FREE
     }
 
+    /// True when every cell within `r` of cell `k` is walkable at `k`'s level (within the
+    /// step limit): a stance there keeps the feet and shins `r` clear of edges and overhangs.
+    pub fn clear_within(&self, k: usize, r: f64) -> bool {
+        if !self.is_walkable(k) {
+            return false;
+        }
+        let rc = (r / self.cell).ceil() as i64;
+        let (i, j) = ((k % self.nx) as i64, (k / self.nx) as i64);
+        for dj in -rc..=rc {
+            for di in -rc..=rc {
+                if ((di * di + dj * dj) as f64).sqrt() * self.cell > r {
+                    continue;
+                }
+                let (ii, jj) = (i + di, j + dj);
+                if ii < 0 || jj < 0 || ii >= self.nx as i64 || jj >= self.ny as i64 {
+                    return false;
+                }
+                let kk = jj as usize * self.nx + ii as usize;
+                if !self.is_walkable(kk) || (self.h[kk] - self.h[k]).abs() > self.limits.step_max {
+                    return false;
+                }
+            }
+        }
+        true
+    }
+
     pub fn is_walkable(&self, k: usize) -> bool {
         self.class[k] != BLOCKED
     }
@@ -437,6 +463,85 @@ pub fn top_surface(world: &World, ground: &Ground, idx: usize) -> Option<TopSurf
         center,
         normal,
         outline,
+    })
+}
+
+/// The up-facing surface of a body to sit on: of its up-facing levels (triangles within 30° of
+/// up, grouped by height within 2 cm) whose height above `floor` lies in `range`, the one with
+/// the largest area (a seat rather than an armrest); the highest level when none is in range
+/// (the caller then reports the height). The seat-height affordance of
+/// `oracle::affordance` classifies seats the same way, by height range.
+pub fn seat_surface(
+    world: &World,
+    ground: &Ground,
+    idx: usize,
+    floor: f64,
+    range: (f64, f64),
+) -> Option<TopSurface> {
+    let b = &world.bodies[idx];
+    let pts = body_points(world, ground, idx);
+    let cos30 = 30f64.to_radians().cos();
+    // (height, centroid, normal, area, vertex indices)
+    let mut tris: Vec<(f64, V3, V3, f64, [usize; 3])> = Vec::new();
+    for t in &b.mesh.tris {
+        let ix = [t[0] as usize, t[1] as usize, t[2] as usize];
+        let (a, bb, c) = (pts[ix[0]], pts[ix[1]], pts[ix[2]]);
+        let n = (bb - a).cross(c - a);
+        let area = 0.5 * n.length();
+        if area < 1e-9 {
+            continue;
+        }
+        let mut nn = n / (2.0 * area);
+        if nn.z < 0.0 {
+            if b.mesh.watertight {
+                continue;
+            }
+            nn = -nn;
+        }
+        if nn.z < cos30 {
+            continue;
+        }
+        tris.push(((a.z + bb.z + c.z) / 3.0, (a + bb + c) / 3.0, nn, area, ix));
+    }
+    if tris.is_empty() {
+        return None;
+    }
+    tris.sort_by(|a, b| b.0.total_cmp(&a.0));
+    // Levels, highest first.
+    let mut levels: Vec<Vec<usize>> = Vec::new();
+    for (i, t) in tris.iter().enumerate() {
+        match levels.last_mut() {
+            Some(l) if tris[l[0]].0 - t.0 <= 0.02 => l.push(i),
+            _ => levels.push(vec![i]),
+        }
+    }
+    let area = |l: &[usize]| l.iter().map(|&i| tris[i].3).sum::<f64>();
+    let in_range = |l: &[usize]| {
+        let h = tris[l[0]].0 - floor;
+        h >= range.0 && h <= range.1
+    };
+    let pick = levels
+        .iter()
+        .filter(|l| in_range(l))
+        .max_by(|a, b| area(a).total_cmp(&area(b)))
+        .or(levels.first())?;
+    let a = area(pick);
+    let center = pick
+        .iter()
+        .fold(V3::ZERO, |s, &i| s + tris[i].1 * tris[i].3)
+        / a;
+    let normal = pick
+        .iter()
+        .fold(V3::ZERO, |s, &i| s + tris[i].2 * tris[i].3)
+        .normalize_or(V3::Z);
+    let verts: Vec<V3> = pick
+        .iter()
+        .flat_map(|&i| tris[i].4.map(|k| pts[k]))
+        .collect();
+    Some(TopSurface {
+        center,
+        normal,
+        outline: hull2(&verts),
     })
 }
 

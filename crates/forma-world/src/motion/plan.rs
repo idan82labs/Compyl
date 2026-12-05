@@ -6,26 +6,28 @@
 //! plan — legs re-solved per output frame, so planted points stay on their anchors exactly
 //! rather than being interpolated between internal samples.
 
-use crate::math::{Pose, G_EARTH, V3};
+use crate::lint::{lint_clip, LintOptions};
+use crate::math::{Pose, Quat, G_EARTH, V3};
 use crate::rng::Rng;
 use crate::skeleton::{
     Character, ContactKind, ContactPoint, ContactSpan, MotionClip, Phase, PhaseKind, PoseFrame,
 };
-use crate::types::{Finding, Provenance, Severity, World};
+use crate::types::{Finding, Provenance, Report, Severity, World};
 use crate::{Result, WorldError};
 
 use super::actions::{Action, Planner, Seg};
 use super::body::Rig;
-use super::footsteps::{feet_center, snap};
+use super::footsteps::{feet_center, pivot, snap};
 use super::frame::{Ground, Stage};
 use super::gait::GaitParams;
-use super::ik::{hand_point, Solved};
+use super::ik::{hand_point, pelvis_room, Posture, Solved};
 use super::limits::{measure, rest_ankle, ROM};
 use super::nav::NavLimits;
 use super::prims::reach_lean;
-use super::realize::{calibrate, probe, realize, rest_offset, standing};
+use super::realize::{calibrate, probe, realize, rest_offset, standing, EXT_CAP};
 use super::seg::{mean_yaw, sole_yaw, Eval, RootGoal, SpanPoint, State};
-use super::swing::{joint_space_swings, world_of};
+use super::swing::{apply_swings, leg_chain, plan_swings, world_of, SwingRun};
+use super::whole::{body_kin, place, roll_angle, smooth_below, zmp_track, Fit, ZmpIn};
 
 /// Options for [`plan`].
 #[derive(Clone, Debug)]
@@ -172,6 +174,8 @@ fn initial_state(c: &Ctx) -> Result<State> {
         posture: standing(&feet, yaw, None),
         root: RootGoal::Com(V3::new(rig.com_rest.x, rig.com_rest.y, h + rig.h_com)),
         flight: false,
+        zmp: None,
+        track_z: false,
     };
     let mut off = rest_offset(rig);
     let r = realize(rig, &ev, &mut off, None);
@@ -186,18 +190,17 @@ fn initial_state(c: &Ctx) -> Result<State> {
     })
 }
 
-/// δ (≤ 0) per internal sample: never less lowering than required, with bounded vertical
-/// acceleration. Per run of centre-of-mass-driven samples: a min filter of radius `w`, the
-/// parabolic lower envelope `min_s [m(s) + ½·acc·(t − s)²]` (curvature ≤ `acc`, so the pelvis
-/// never drops faster than gravity-scaled bounds allow), then a box filter of radius `w`.
-/// Each step keeps δ(t) ≤ room(t).
+/// δ (≤ 0) per internal sample: never less lowering than required, with smooth vertical
+/// motion. Per run of centre-of-mass-driven samples: a min filter of radius `w` (time margin),
+/// then the smoothest curve below it ([`smooth_below`], time scale `tau`), clipped to it.
+/// Each step keeps δ(t) ≤ room(t); flight samples get 0.
 fn smooth_drops(
     room: &[f64],
     is_com: &[bool],
     flight: &[bool],
     w: usize,
     hz: f64,
-    acc: f64,
+    tau: f64,
 ) -> Vec<f64> {
     let n = room.len();
     let mut out = vec![0.0; n];
@@ -222,31 +225,123 @@ fn smooth_drops(
                 v
             })
             .collect();
-        let lo = m.iter().fold(0.0f64, |x, y| x.min(*y));
-        let reach = ((2.0 * -lo / acc).sqrt() * hz).ceil() as i64 + 1;
-        let env: Vec<f64> = (0..m.len() as i64)
-            .map(|i| {
-                let mut v: f64 = 0.0;
-                for j in (i - reach).max(0)..=(i + reach).min(m.len() as i64 - 1) {
-                    let dt = (i - j) as f64 / hz;
-                    v = v.min(m[j as usize] + 0.5 * acc * dt * dt);
-                }
-                v
-            })
-            .collect();
+        let d = smooth_below(&m, tau, 1.0 / hz);
         for i in a..=b {
-            let mut sum = 0.0;
-            for j in (i as i64 - w as i64)..=(i as i64 + w as i64) {
-                sum += env[cl(j) - a];
-            }
             out[i] = if flight[i] {
                 0.0
             } else {
-                sum / (2 * w + 1) as f64
+                d[i - a].min(m[i - a]).min(0.0)
             };
         }
     }
     out
+}
+
+/// Stance-foot miss (m) above which the whole-body pass lowers the pelvis.
+const FOOT_TOL: f64 = 2.0e-4;
+/// Passes of the whole-body correction (each: measure → ZMP track → place → refit swings).
+const WHOLE_ITERS: usize = 5;
+
+/// Pass at which the swing shapes are chosen again.
+const REPLAN_SWINGS: usize = 2;
+
+/// Time scale of the pelvis-drop smoothing at Earth gravity, s.
+const DROP_TAU: f64 = 0.15;
+
+/// Height of the support plane of a posture: mean of the stance soles (all soles if none).
+fn support_z(p: &Posture) -> f64 {
+    let st: Vec<f64> = p
+        .feet
+        .iter()
+        .filter(|f| f.stance)
+        .map(|f| f.sole.translation.z)
+        .collect();
+    if st.is_empty() {
+        0.5 * (p.feet[0].sole.translation.z + p.feet[1].sole.translation.z)
+    } else {
+        st.iter().sum::<f64>() / st.len() as f64
+    }
+}
+
+/// Gaussian smoothing width of the stylistic channels (arm swing, pelvis yaw), s.
+const STYLE_SIGMA: f64 = 0.04;
+
+/// Low-pass the stylistic scalar channels of the evaluated postures (arm swing angle and
+/// transverse pelvis rotation): they are derived from discretely sampled foot positions and
+/// carry sample-to-sample ripple that the joint-velocity checks see as pops.
+fn smooth_style(evals: &mut [Eval], sigma: usize) {
+    if sigma == 0 || evals.len() < 3 {
+        return;
+    }
+    let n = evals.len() as i64;
+    let r = 3 * sigma as i64;
+    let w: Vec<f64> = (-r..=r)
+        .map(|i| (-0.5 * (i as f64 / sigma as f64).powi(2)).exp())
+        .collect();
+    let get = |e: &Eval| {
+        [
+            e.posture.hands[0].swing,
+            e.posture.hands[1].swing,
+            e.posture.pelvis_yaw,
+        ]
+    };
+    let src: Vec<[f64; 3]> = evals.iter().map(get).collect();
+    for k in 0..n {
+        let mut acc = [0.0; 3];
+        let mut ws = 0.0;
+        for i in -r..=r {
+            let j = (k + i).clamp(0, n - 1) as usize;
+            let wi = w[(i + r) as usize];
+            for c in 0..3 {
+                acc[c] += wi * src[j][c];
+            }
+            ws += wi;
+        }
+        let e = &mut evals[k as usize];
+        e.posture.hands[0].swing = acc[0] / ws;
+        e.posture.hands[1].swing = acc[1] / ws;
+        e.posture.pelvis_yaw = acc[2] / ws;
+    }
+}
+
+/// Gaussian smoothing width of the heel-off roll angles, s.
+const ROLL_SIGMA: f64 = 0.025;
+
+/// Gaussian smoothing of each contiguous run of roll angles (per side), edges clamped.
+fn smooth_rolls(rolls: &mut [[Option<f64>; 2]], sigma: usize) {
+    if sigma == 0 {
+        return;
+    }
+    let r = 3 * sigma as i64;
+    let w: Vec<f64> = (-r..=r)
+        .map(|i| (-0.5 * (i as f64 / sigma as f64).powi(2)).exp())
+        .collect();
+    for side in 0..2 {
+        let n = rolls.len();
+        let mut k = 0;
+        while k < n {
+            if rolls[k][side].is_none() {
+                k += 1;
+                continue;
+            }
+            let a = k;
+            while k < n && rolls[k][side].is_some() {
+                k += 1;
+            }
+            let b = k - 1;
+            let src: Vec<f64> = (a..=b).map(|i| rolls[i][side].unwrap_or(0.0)).collect();
+            for (i, row) in rolls.iter_mut().enumerate().take(b + 1).skip(a) {
+                let (mut acc, mut ws) = (0.0, 0.0);
+                for d in -r..=r {
+                    let j = (i as i64 + d).clamp(a as i64, b as i64) as usize - a;
+                    let wi = w[(d + r) as usize];
+                    acc += wi * src[j];
+                    ws += wi;
+                }
+                row[side] = Some(acc / ws);
+            }
+        }
+    }
 }
 
 fn frame_of(rig: &Rig, ch: &Character, s: &Solved) -> PoseFrame {
@@ -325,7 +420,7 @@ pub fn plan(
     if !(fps > 0.0 && fps.is_finite()) {
         return Err(WorldError::Invalid(format!("fps {fps} is not positive")));
     }
-    let hz = opts.internal_hz.max(120.0);
+    let hz_req = opts.internal_hz.max(120.0);
     let variation = opts.variation.clamp(0.0, 1.0);
     let st0 = initial_state(&c)?;
     let mut planner = Planner {
@@ -371,10 +466,17 @@ pub fn plan(
     };
 
     // ---------------------------------------------------------------- internal samples
-    let n_int = (total * hz + 1e-9).floor() as usize;
-    let evals: Vec<Eval> = (0..=n_int)
-        .map(|k| seg_at(k as f64 / hz).eval(rig, k as f64 / hz))
+    // The internal rate is an integer multiple of the output rate, so the output clip is a
+    // subsample of the internal track (one motion, two sampling rates).
+    let m = ((hz_req / fps) - 1e-9).ceil().max(1.0) as usize;
+    let hz = fps * m as f64;
+    let dt = 1.0 / hz;
+    let n_out = (total * fps + 1e-9).floor() as usize;
+    let n_int = n_out * m;
+    let mut evals: Vec<Eval> = (0..=n_int)
+        .map(|k| seg_at(k as f64 * dt).eval(rig, k as f64 * dt))
         .collect();
+    smooth_style(&mut evals, (STYLE_SIGMA * hz).round() as usize);
     let mut off = rest_offset(rig);
     let mut room = Vec::with_capacity(evals.len());
     for ev in &evals {
@@ -387,67 +489,183 @@ pub fn plan(
     let flight: Vec<bool> = evals.iter().map(|e| e.flight).collect();
     let sc = (G_EARTH / c.ground.g).sqrt();
     let w = ((0.02 * sc * hz).round() as usize).max(1);
-    let drop = smooth_drops(&room, &is_com, &flight, w, hz, 0.2 * c.ground.g);
-    let max_drop = drop.iter().fold(0.0f64, |a, b| a.min(*b));
-    let delta_at = |t: f64| -> f64 {
-        let x = t * hz;
-        let i = (x.floor() as usize).min(n_int);
-        let j = (i + 1).min(n_int);
-        let u = (x - i as f64).clamp(0.0, 1.0);
-        drop[i] * (1.0 - u) + drop[j] * u
-    };
+    // Pelvis-drop smoothing time scale (Froude-scaled with gravity).
+    let tau = DROP_TAU * sc;
+    let mut drop = smooth_drops(&room, &is_com, &flight, w, hz, tau);
 
-    type Track = (
-        Vec<PoseFrame>,
-        Vec<Solved>,
-        Vec<V3>,
-        usize,
-        Vec<[Option<f64>; 2]>,
-    );
-    let solve_track = |times: &[f64], evs: Option<&[Eval]>| -> Track {
-        let mut off = rest_offset(rig);
-        let mut swings = Vec::with_capacity(times.len());
-        let mut frames = Vec::with_capacity(times.len());
-        let mut sols = Vec::with_capacity(times.len());
-        let mut coms = Vec::with_capacity(times.len());
-        let mut lean_fail = 0;
-        for (k, &tt) in times.iter().enumerate() {
-            let ev = match evs {
-                Some(e) => e[k],
-                None => seg_at(tt).eval(rig, tt),
-            };
-            swings.push([ev.posture.feet[0].swing, ev.posture.feet[1].swing]);
-            let d = if matches!(ev.root, RootGoal::Com(_)) && !ev.flight {
-                Some(delta_at(tt))
-            } else {
-                None
-            };
-            let r = realize(rig, &ev, &mut off, d.or(Some(0.0)));
-            if r.lean_fail {
-                lean_fail += 1;
-            }
-            coms.push(match ev.root {
-                RootGoal::Com(cm) => cm,
-                RootGoal::Lean { .. } => r.s.com,
-            });
-            frames.push(frame_of(rig, character, &r.s));
-            sols.push(r.s);
+    // Draft: every sample solved from the continuous plan.
+    let mut lean_fail = 0;
+    let mut post = Vec::with_capacity(evals.len());
+    let mut sols = Vec::with_capacity(evals.len());
+    let mut plan_com = Vec::with_capacity(evals.len());
+    let mut off = rest_offset(rig);
+    for (k, ev) in evals.iter().enumerate() {
+        let d = if is_com[k] && !flight[k] {
+            Some(drop[k])
+        } else {
+            Some(0.0)
+        };
+        let r = realize(rig, ev, &mut off, d);
+        if r.lean_fail {
+            lean_fail += 1;
         }
-        (frames, sols, coms, lean_fail, swings)
-    };
-    let t_int: Vec<f64> = (0..=n_int).map(|k| k as f64 / hz).collect();
-    let (mut frames_int, _, _, _, sw_int) = solve_track(&t_int, Some(&evals));
-    let n_out = (total * fps + 1e-9).floor() as usize;
-    let t_out: Vec<f64> = (0..=n_out).map(|f| f as f64 / fps).collect();
-    let (mut frames_out, mut sols_out, com_out, lean_fail, sw_out) = solve_track(&t_out, None);
-    // Swing shapes are chosen on the output track (where per-frame smoothness is judged) and
-    // reused on the internal track so both carry the same motion.
-    let (swing_js, swing_ik, chosen) =
-        joint_space_swings(rig, &c.stage, &mut frames_out, &sw_out, None);
-    joint_space_swings(rig, &c.stage, &mut frames_int, &sw_int, Some(&chosen));
-    for (s, fr) in sols_out.iter_mut().zip(&frames_out) {
-        s.world = world_of(rig, fr);
+        plan_com.push(match ev.root {
+            RootGoal::Com(cm) => cm,
+            RootGoal::Lean { .. } => r.s.com,
+        });
+        post.push(r.posture);
+        sols.push(r.s);
     }
+    let mut frames: Vec<PoseFrame> = sols.iter().map(|s| frame_of(rig, character, s)).collect();
+    let sw: Vec<[Option<f64>; 2]> = evals
+        .iter()
+        .map(|e| [e.posture.feet[0].swing, e.posture.feet[1].swing])
+        .collect();
+    let mut runs = plan_swings(rig, &c.stage, &mut frames, &sw, &[]);
+    let chains = [leg_chain(rig, 0), leg_chain(rig, 1)];
+    let held_of = |runs: &[SwingRun]| {
+        let mut held = vec![[false; 2]; evals.len()];
+        for r in runs.iter().filter(|r| r.shape.is_some()) {
+            for h in held.iter_mut().take(r.b + 1).skip(r.a) {
+                h[r.side] = true;
+            }
+        }
+        held
+    };
+    let mut held = held_of(&runs);
+
+    // Whole-body pass: the realized (forward-kinematics) centre of mass is moved, sample by
+    // sample, onto the path whose zero-moment point follows the plan's, given the measured
+    // vertical acceleration and angular-momentum rate of the realized motion.
+    let free: Vec<bool> = (0..evals.len()).map(|k| is_com[k] && !flight[k]).collect();
+    let contact: Vec<bool> = flight.iter().map(|f| !f).collect();
+    let zmp_t: Vec<V3> = evals
+        .iter()
+        .enumerate()
+        .map(|(k, e)| {
+            e.zmp
+                .unwrap_or_else(|| V3::new(plan_com[k].x, plan_com[k].y, support_z(&e.posture)))
+        })
+        .collect();
+    let mass: f64 = rig.sk.joints.iter().map(|j| j.mass.max(0.0)).sum();
+    // Ground pelvis height: the planned centre-of-mass height at the standing offset (as in
+    // `probe`), lowered by the smoothed reach drop.
+    let z_off = rest_offset(rig).z;
+    let z_base: Vec<f64> = plan_com.iter().map(|p| p.z - z_off).collect();
+    let mut lowest = drop.clone();
+    for it in 0..WHOLE_ITERS {
+        if it == REPLAN_SWINGS || it + 1 == WHOLE_ITERS {
+            // The stance legs have changed (pelvis placement, heel-off roll): choose the swing
+            // shapes again on the brackets they now have (and verify clearance once more
+            // before the last pass).
+            runs = plan_swings(rig, &c.stage, &mut frames, &sw, &runs);
+            held = held_of(&runs);
+        }
+        let worlds: Vec<Vec<Pose>> = frames.iter().map(|f| world_of(rig, f)).collect();
+        let bk = body_kin(rig.sk, &worlds, dt);
+        let acc_z: Vec<f64> = bk.acc.iter().map(|a| a.z).collect();
+        let tgt = zmp_track(&ZmpIn {
+            free: &free,
+            contact: &contact,
+            cur: &bk.com,
+            plan: &plan_com,
+            zmp: &zmp_t,
+            acc_z: &acc_z,
+            ldot: &bk.ldot,
+            mass,
+            g: c.ground.g,
+            dt,
+        });
+        // Heel-off roll angles from the current hips, smoothed along each roll.
+        let mut rolls: Vec<[Option<f64>; 2]> = (0..evals.len())
+            .map(|k| {
+                let mut r = [None, None];
+                for (side, rs) in r.iter_mut().enumerate() {
+                    if let Some(rl) = post[k].feet[side].roll {
+                        let hip = sols[k].world[rig.legs[side].upper].translation;
+                        *rs = Some(roll_angle(rig, side, hip, &rl));
+                    }
+                }
+                r
+            })
+            .collect();
+        smooth_rolls(&mut rolls, (ROLL_SIGMA * hz).round() as usize);
+        let mut need = drop.clone();
+        for k in 0..evals.len() {
+            if !free[k] {
+                continue;
+            }
+            for (foot, phi) in post[k].feet.iter_mut().zip(rolls[k]) {
+                if let (Some(rl), Some(phi)) = (foot.roll, phi) {
+                    foot.sole = pivot(rl.pivot, Quat::from_axis_angle(rl.axis, -phi), &rl.flat);
+                }
+            }
+            let keep: Vec<(usize, Quat)> = (0..2)
+                .filter(|&side| held[k][side])
+                .flat_map(|side| chains[side].iter().map(|&j| (j, frames[k].rot[j])))
+                .collect::<Vec<_>>();
+            let (fit, target) = if evals[k].track_z {
+                (Fit::Xyz, V3::new(tgt[k].x, tgt[k].y, plan_com[k].z))
+            } else {
+                (Fit::Xy(z_base[k] + drop[k]), tgt[k])
+            };
+            let s = place(rig, &mut post[k], target, fit, &keep);
+            if !evals[k].track_z {
+                if let Some(r) = pelvis_room(rig, &s, &post[k], EXT_CAP) {
+                    need[k] = (drop[k] + r).min(0.0);
+                }
+                // A stance foot the leg cannot reach (the pelvis moved away from it) asks for
+                // a lower pelvis by the miss, so the planted point stays put.
+                let miss = s.foot_err[0].max(s.foot_err[1]);
+                if miss > FOOT_TOL {
+                    need[k] = need[k].min(drop[k] - 1.5 * miss);
+                }
+            }
+            frames[k] = frame_of(rig, character, &s);
+            sols[k] = s;
+        }
+        apply_swings(rig, &mut frames, &runs);
+        // The required drop only deepens over the passes: a pelvis lowered to reach a foot
+        // would otherwise rise again next pass (there is room once it is lowered) and the
+        // passes would alternate between reaching and missing.
+        for (n, l) in need.iter_mut().zip(&lowest) {
+            *n = n.min(*l);
+        }
+        lowest.clone_from(&need);
+        drop = smooth_drops(&need, &is_com, &flight, w, hz, tau);
+    }
+    // The last refit moved the swing legs after their samples were placed: place those
+    // samples once more with the refit channels held.
+    for k in 0..evals.len() {
+        if !free[k] || !(held[k][0] || held[k][1]) {
+            continue;
+        }
+        let keep: Vec<(usize, Quat)> = (0..2)
+            .filter(|&side| held[k][side])
+            .flat_map(|side| chains[side].iter().map(|&j| (j, frames[k].rot[j])))
+            .collect::<Vec<_>>();
+        let target = sols[k].com;
+        let fit = if evals[k].track_z {
+            Fit::Xyz
+        } else {
+            Fit::Xy(post[k].isch.z)
+        };
+        let s = place(rig, &mut post[k], target, fit, &keep);
+        frames[k] = frame_of(rig, character, &s);
+        sols[k] = s;
+    }
+    let swing_js = runs.iter().filter(|r| r.shape.is_some()).count();
+    let swing_ik = runs.len() - swing_js;
+    let max_drop = drop.iter().fold(0.0f64, |a, b| a.min(*b));
+    for (s, fr) in sols.iter_mut().zip(&frames) {
+        s.world = world_of(rig, fr);
+        s.com = rig.sk.com(&s.world);
+        s.rot.clone_from(&fr.rot);
+    }
+    let frames_int = frames;
+    let frames_out: Vec<PoseFrame> = frames_int.iter().step_by(m).cloned().collect();
+    let sols_out: Vec<Solved> = sols.iter().step_by(m).cloned().collect();
+    let com_out: Vec<V3> = plan_com.iter().step_by(m).copied().collect();
 
     // ---------------------------------------------------------------- contacts, phases
     let to_w = |p: V3| c.ground.to_world(p);
@@ -648,7 +866,7 @@ pub fn plan(
     )];
     notes.extend(planner.notes);
     notes.push(format!(
-        "CONTACTS {} spans; legs re-solved per output frame; max foot IK error {:.2} mm; max planted drift {:.2} mm",
+        "CONTACTS {} spans; output = every {m}th internal sample; max foot IK error {:.2} mm; max planted drift {:.2} mm",
         contacts.len() + derived_spans.len(),
         max_foot_err * 1e3,
         worst_drift * 1e3
@@ -749,8 +967,58 @@ pub fn candidates(
     Ok(out)
 }
 
+/// Plan the seeded candidates of [`candidates`] (`n ≥ 1`) one at a time and keep the one whose
+/// output clip and internal track lint (default [`LintOptions`]) with the fewest `Fail`
+/// findings, then the fewest `Warn`s; ties keep the earlier candidate. Stops at the first
+/// candidate with neither. Returns that plan and the lint report of its output clip.
+pub fn best_of(
+    world: &World,
+    character: &Character,
+    actions: &[Action],
+    opts: &PlanOptions,
+    n: usize,
+) -> Result<(Plan, Report)> {
+    let var = if opts.variation > 0.0 {
+        opts.variation
+    } else {
+        0.5
+    };
+    let lo = LintOptions::default();
+    let count = |r: &Report, sev: Severity| r.findings.iter().filter(|f| f.severity == sev).count();
+    let mut best: Option<((usize, usize), Plan, Report)> = None;
+    for i in 0..n.max(1) {
+        let seed = if i == 0 {
+            opts.seed
+        } else {
+            Rng::stream(opts.seed, i as u64).next_u64()
+        };
+        let o = PlanOptions {
+            seed,
+            variation: var,
+            ..opts.clone()
+        };
+        let p = plan(world, character, actions, &o)?;
+        let out = lint_clip(world, character, &p.clip, &lo);
+        let int = lint_clip(world, character, &p.internal, &lo);
+        let score = (
+            count(&out, Severity::Fail) + count(&int, Severity::Fail),
+            count(&out, Severity::Warn) + count(&int, Severity::Warn),
+        );
+        if best.as_ref().is_none_or(|b| score < b.0) {
+            best = Some((score, p, out));
+        }
+        if score == (0, 0) {
+            break;
+        }
+    }
+    match best {
+        Some((_, p, r)) => Ok((p, r)),
+        None => Err(WorldError::Invalid("best_of: no candidate".into())),
+    }
+}
+
 /// Can the character's hand reach a world point? Tries the nearer-side hand from where the
-/// character stands (with up to 45° lean), then after stepping.
+/// character stands (with up to 60° lean), then after stepping.
 pub fn can_reach(world: &World, character: &Character, point: V3) -> Result<ReachAnswer> {
     let c = context(world, character)?;
     let rig = &c.rig;
@@ -812,9 +1080,48 @@ mod tests {
             .collect();
         let is_com = vec![true; n];
         let fl = vec![false; n];
-        let d = smooth_drops(&room, &is_com, &fl, 3, 120.0, 3.0);
+        let d = smooth_drops(&room, &is_com, &fl, 3, 120.0, 0.12);
         for i in 0..n {
             assert!(d[i] <= room[i] + 1e-15, "{i}: {} > {}", d[i], room[i]);
         }
+    }
+
+    #[test]
+    fn drops_have_bounded_vertical_acceleration() {
+        // Periodic pits (a walk's double-support phases) of different depths.
+        let hz = 120.0;
+        let n = 720;
+        let room: Vec<f64> = (0..n)
+            .map(|i| {
+                let t = i as f64 / hz;
+                let ph = (t / 0.54).fract();
+                let depth = 0.03 + 0.04 * ((t * 0.9).sin().abs());
+                // Rounded pits (the reach room's shape around double support).
+                let x = (ph - 0.5) / 0.15;
+                if x.abs() < 1.0 {
+                    -depth * (0.5 + 0.5 * (std::f64::consts::PI * x).cos())
+                } else {
+                    0.0
+                }
+            })
+            .collect();
+        let acc = 0.3 * 9.81;
+        let d = smooth_drops(&room, &vec![true; n], &vec![false; n], 2, hz, DROP_TAU);
+        let mut worst: f64 = 0.0;
+        for i in 1..n - 1 {
+            assert!(d[i] <= room[i] + 1e-15);
+            worst = worst.max(((d[i + 1] - 2.0 * d[i] + d[i - 1]) * hz * hz).abs());
+        }
+        let wi = (1..n - 1)
+            .max_by(|&a, &b| {
+                let f = |i: usize| ((d[i + 1] - 2.0 * d[i] + d[i - 1]) * hz * hz).abs();
+                f(a).total_cmp(&f(b))
+            })
+            .unwrap_or(1);
+        assert!(
+            worst <= acc * 1.001,
+            "|d''| = {worst} > {acc} at {wi}: {:?}",
+            &d[wi.saturating_sub(6)..(wi + 6).min(n)]
+        );
     }
 }

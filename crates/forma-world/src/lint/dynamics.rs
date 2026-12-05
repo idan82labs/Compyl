@@ -27,6 +27,12 @@ const MU_TOL: f64 = 1e-4;
 const MU_STEPS: usize = 16;
 /// "Unlimited" friction used as the reference for M6.
 const MU_MAX: f64 = 3.0;
+/// Below this normal load (fraction of body weight) the ZMP is not judged: `p = c + N/F_n`
+/// diverges as `F_n → 0` (the ZMP is defined only under a positive normal reaction,
+/// Vukobratović & Borovac 2004, Int. J. Humanoid Robotics 1(1) §2), so a sample at a
+/// take-off or landing edge would print metres. Such samples are still judged by M6/M7,
+/// whose NNLS residual measures whether the required wrench is producible at all.
+pub(crate) const ZMP_MIN_FN_BW: f64 = 0.10;
 
 /// Dynamics of one internal sample that has at least one active contact.
 #[derive(Clone, Debug)]
@@ -240,7 +246,7 @@ fn sample(ctx: &Ctx, s: usize, active: &[(usize, usize)], exact_mu: bool) -> Dyn
     let coplanar = contacts.iter().all(|ct| {
         ct.normal.dot(n_avg) >= cos_tol && (ct.pos - o).dot(n_avg).abs() <= th.coplanar_dist
     });
-    let zmp_margin = if coplanar && f_n > 0.0 {
+    let zmp_margin = if coplanar && f_n > ZMP_MIN_FN_BW * bw {
         let dz = (o - c).dot(n_avg);
         let p = c + n_avg * dz + (perp(f_req, n_avg) * dz + n_avg.cross(n_req)) / f_n;
         let e1 = perp(t_ref, n_avg)

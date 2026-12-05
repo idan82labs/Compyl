@@ -18,7 +18,7 @@ use super::body::{Rig, LEFT, RIGHT};
 use super::com::{bump, minjerk, smoothstep, Dcm};
 use super::frame::Stage;
 use super::gait::GaitParams;
-use super::ik::{FootGoal, HandGoal, Posture};
+use super::ik::{FootGoal, HandGoal, Posture, Roll};
 use super::nav::{hull2, poly_dist};
 use super::seg::{mean_yaw, sole_yaw, wrap, Eval, Phases, RawSpan, RootGoal, SpanPoint, State};
 
@@ -466,9 +466,28 @@ pub(crate) fn walk_steps(
             }
             n += 1;
         }
-        for k in 1..=n {
-            let forced = k == n && w[1].1;
-            positions.push((s0 + len * k as f64 / n as f64, forced, len / n as f64));
+        // Walkers shorten the last steps before a stop (about 60 % and 85 % of the gait step,
+        // Jian et al. 1993, J. Biomech. 26(9)); elsewhere the steps are equal.
+        let stop_here = w[1].0 >= total - 1e-9 && !near_stairs;
+        let weights = |n: usize| -> Vec<f64> {
+            (1..=n)
+                .map(|k| match (stop_here, n - k) {
+                    (true, 0) if n >= 2 => 0.6,
+                    (true, 1) if n >= 3 => 0.85,
+                    _ => 1.0,
+                })
+                .collect()
+        };
+        while stop_here && len / weights(n).iter().sum::<f64>() > 1.05 * smax && n < 200 {
+            n += 1;
+        }
+        let wts = weights(n);
+        let wsum: f64 = wts.iter().sum();
+        let mut acc = 0.0;
+        for (k, wk) in wts.iter().enumerate() {
+            let forced = k + 1 == n && w[1].1;
+            acc += wk;
+            positions.push((s0 + len * acc / wsum, forced, len * wk / wsum));
         }
     }
     let nwalk = positions.len();
@@ -730,7 +749,7 @@ fn toe_roll_ok(rig: &Rig, side: usize) -> bool {
     })
 }
 
-fn pivot(p: V3, q: Quat, s: &Pose) -> Pose {
+pub(crate) fn pivot(p: V3, q: Quat, s: &Pose) -> Pose {
     Pose::from_parts(p + q * (s.translation - p), (q * s.rotation).normalize())
 }
 
@@ -770,6 +789,7 @@ fn stance_pose(
             swing: None,
             toes: None,
             toes_w: 0.0,
+            roll: None,
         };
     }
     if let Some(th0) = t_heel {
@@ -786,6 +806,12 @@ fn stance_pose(
                 swing: None,
                 toes: toes_flat.map(|q| (q, anchor)),
                 toes_w: 1.0,
+                roll: Some(Roll {
+                    flat: *sole,
+                    pivot: sole.transform_point(f.roll),
+                    axis: right,
+                    u: ((t - th0) / (t1 - th0).max(1e-6)).clamp(0.0, 1.0),
+                }),
             };
         }
     }
@@ -795,6 +821,7 @@ fn stance_pose(
         swing: None,
         toes: None,
         toes_w: 0.0,
+        roll: None,
     }
 }
 
@@ -828,6 +855,7 @@ impl Loco {
                     swing: Some(u),
                     toes: toes_from.map(|q| (q, None)),
                     toes_w: 1.0 - smoothstep(u / 0.4).powi(2),
+                    roll: None,
                 }
             }
         }
@@ -849,8 +877,9 @@ impl Loco {
 
     pub fn eval(&self, rig: &Rig, t: f64) -> Eval {
         let feet = [self.foot(rig, LEFT, t), self.foot(rig, RIGHT, t)];
-        let (x, _, _, _) = self.dcm.eval(t);
-        let com = V3::new(x.x, x.y, self.height(t) + self.z_nom);
+        let (x, _, _, r) = self.dcm.eval(t);
+        let h = self.height(t);
+        let com = V3::new(x.x, x.y, h + self.z_nom);
         let yaw = mean_yaw(sole_yaw(&feet[0].sole), sole_yaw(&feet[1].sole));
         // Arm swing and pelvis rotation follow the feet's fore-aft split, low-pass filtered
         // (raised-cosine window) so they stay smooth while a foot swings quickly.
@@ -895,6 +924,8 @@ impl Loco {
             },
             root: RootGoal::Com(com),
             flight: false,
+            zmp: Some(V3::new(r.x, r.y, h)),
+            track_z: false,
         }
     }
 }

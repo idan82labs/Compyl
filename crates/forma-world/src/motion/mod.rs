@@ -27,7 +27,10 @@ pub(crate) mod prims;
 pub(crate) mod realize;
 pub(crate) mod seg;
 pub(crate) mod swing;
+pub(crate) mod whole;
 
 pub use actions::{parse_actions, Action, Hand, Target};
 pub use gait::{gait_for, Gait, GaitParams, Speed};
-pub use plan::{can_reach, candidates, plan, CapsuleProxy, Plan, PlanOptions, ReachAnswer};
+pub use plan::{
+    best_of, can_reach, candidates, plan, CapsuleProxy, Plan, PlanOptions, ReachAnswer,
+};

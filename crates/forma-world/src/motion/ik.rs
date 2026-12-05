@@ -112,6 +112,18 @@ pub(crate) struct FootGoal {
     pub toes: Option<(Quat, Option<V3>)>,
     /// Weight of the flat-toes target (1 = flat on the ground, 0 = rest relative to the foot).
     pub toes_w: f64,
+    /// Heel-off roll of a stance foot (the whole-body pass re-solves the roll angle).
+    pub roll: Option<Roll>,
+}
+
+/// Heel-off roll of a stance foot: the sole is the flat `flat` rotated by an angle about
+/// `axis` through `pivot`; `u ∈ [0, 1]` runs from heel-off to lift-off.
+#[derive(Clone, Copy, Debug)]
+pub(crate) struct Roll {
+    pub flat: Pose,
+    pub pivot: V3,
+    pub axis: V3,
+    pub u: f64,
 }
 
 /// Goal for one hand: neutral hang swung by `swing` radians, blended (`w`) towards a point.

@@ -49,6 +49,13 @@ impl Contacts {
             .and_then(|s| s.map(|i| &self.spans[i]))
     }
 
+    /// True when any point is in contact at clip frame `f` (false past the clip's end).
+    pub fn any_at_frame(&self, f: usize) -> bool {
+        self.on
+            .get(f)
+            .is_some_and(|r| r.iter().any(Option::is_some))
+    }
+
     /// Points that may bear load at internal sample `s` (`k` samples per frame): in contact
     /// at either bounding clip frame. Returns `(point, span index)`.
     pub fn active(&self, s: usize, k: usize) -> Vec<(usize, usize)> {

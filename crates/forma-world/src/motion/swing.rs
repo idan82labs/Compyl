@@ -15,10 +15,16 @@ use super::com::smoothstep;
 use super::frame::Stage;
 
 /// Clearance every foot point keeps above the stage inside a joint-space swing, m (scaled).
-const CLEAR: f64 = 0.012;
+const CLEAR: f64 = 0.015;
 /// Clearance shortfall tolerated next to lift-off and touchdown (the requirement there is
 /// ~0), m: at most this far below the surface.
 const END_SLACK: f64 = 0.001;
+/// Upper bound of the preferred peak swing knee flexion, rad (normal ≈ 60°, Perry &
+/// Burnfield 2010).
+const KNEE_PEAK_MAX: f64 = 64.0 * std::f64::consts::PI / 180.0;
+/// Preferred thigh-flexion overshoot above the larger of the lift-off and touchdown values,
+/// rad (normal swing peaks ≈ 5° above heel strike).
+const HIP_OVERSHOOT: f64 = 8.0 * std::f64::consts::PI / 180.0;
 /// Required clearance per metre of horizontal distance still to travel to the touchdown spot.
 const LAND_SLOPE: f64 = 0.5;
 
@@ -106,16 +112,24 @@ fn hermite(x: f64, p0: f64, m0: f64, p1: f64, m1: f64) -> f64 {
 fn flex_signs(rig: &Rig, f: &PoseFrame, side: usize) -> (f64, f64) {
     let leg = &rig.legs[side];
     let w0 = ground_fk(rig, f);
-    let k0 = knee_flex(rig, &w0, side);
+    let hips = &w0[rig.hips];
+    let fwd = hips.rotation * rig.hips_fwd_local;
+    let left = (hips.rotation * rig.hips_up_local).cross(fwd);
+    // Signed knee flexion (positive when the shank swings behind the thigh line), so the
+    // sign is right whatever the current angle (an unsigned angle is ambiguous near 0).
+    let signed = |w: &[Pose]| {
+        let th = w[leg.lower].translation - w[leg.upper].translation;
+        let sh = w[leg.foot].translation - w[leg.lower].translation;
+        th.cross(sh).dot(left).atan2(th.dot(sh))
+    };
+    let k0 = signed(&w0);
     let mut g = f.clone();
     g.rot[leg.lower] = (g.rot[leg.lower] * Quat::from_axis_angle(leg.h_lo, 0.1)).normalize();
-    let sk = if knee_flex(rig, &ground_fk(rig, &g), side) > k0 {
+    let sk = if signed(&ground_fk(rig, &g)) > k0 {
         1.0
     } else {
         -1.0
     };
-    let hips = &w0[rig.hips];
-    let fwd = hips.rotation * rig.hips_fwd_local;
     let kz = (w0[leg.lower].translation - w0[leg.upper].translation).dot(fwd);
     let mut g = f.clone();
     g.rot[leg.upper] = (g.rot[leg.upper] * Quat::from_axis_angle(leg.h_up, 0.1)).normalize();
@@ -249,13 +263,18 @@ impl SwingFit {
         let kp = k0.max(k1) + sh.amp;
         let hp = h0.max(h1) + sh.hip_gain * sh.amp;
         let tp = sh.knee_peak;
+        // Touchdown slopes are clamped to the Fritsch-Carlson bound (|m| ≤ 3·rise) so the
+        // descent does not overshoot its peak: a fast thigh retraction after touchdown must
+        // not turn into a high kick before it. Lift-off slopes are kept (velocity continuity
+        // out of stance).
+        let fc = |m: f64, rise: f64| m.clamp(-3.0 * rise.abs(), 3.0 * rise.abs());
         let knee = if v < tp {
             hermite(v / tp, k0, self.mk[0] * tp, kp, 0.0)
         } else {
             let m = if sh.knee_end < 1.0 {
                 0.0
             } else {
-                self.mk[1] * (1.0 - tp)
+                fc(self.mk[1] * (1.0 - tp), kp - k1)
             };
             hermite(((v - tp) / (sh.knee_end - tp)).min(1.0), kp, 0.0, k1, m)
         };
@@ -267,7 +286,7 @@ impl SwingFit {
                 hp,
                 0.0,
                 h1,
-                self.mh[1] * (1.0 - sh.hip_peak),
+                fc(self.mh[1] * (1.0 - sh.hip_peak), hp - h1),
             )
         };
         (0..self.chans.len())
@@ -300,43 +319,82 @@ impl SwingFit {
     }
 }
 
-/// Largest per-frame rotation (rad) of the given channels over frames `f0..=f1`.
-fn max_step(frames: &[PoseFrame], chans: &[usize], f0: usize, f1: usize) -> f64 {
+/// Largest rotation (rad) of any channel between consecutive rows, per frame of spacing.
+fn max_step_rows(rows: &[(usize, Vec<Quat>)]) -> f64 {
     let mut worst: f64 = 0.0;
-    for f in f0 + 1..=f1 {
-        for &j in chans {
-            let d = frames[f].rot[j].dot(frames[f - 1].rot[j]).abs().min(1.0);
-            worst = worst.max(2.0 * d.acos());
+    for w in rows.windows(2) {
+        let df = (w[1].0 - w[0].0).max(1) as f64;
+        for (a, b) in w[0].1.iter().zip(&w[1].1) {
+            let d = a.dot(*b).abs().min(1.0);
+            worst = worst.max(2.0 * d.acos() / df);
         }
     }
     worst
 }
 
-/// Shape chosen for each walking swing, per side in time order (`None`: kept as IK).
-pub(crate) type Chosen = [Vec<Option<Shape>>; 2];
+/// One walking swing of one leg: frames `a..=b` (bracketed by stance frames `a − 1`, `b + 1`)
+/// and the joint-space shape used for it (`None`: kept as an inverse-kinematics swing).
+#[derive(Clone, Debug)]
+pub(crate) struct SwingRun {
+    pub side: usize,
+    pub a: usize,
+    pub b: usize,
+    pub shape: Option<Shape>,
+}
 
-/// Replace the swing-leg channels of every walking swing (frames whose `swing[f][side]` is
-/// set, bracketed by stance frames). Among the swing shapes whose foot clears the stage, the one
-/// with the smallest per-frame joint rotation is used; with `hint` (the shapes chosen on another
-/// track of the same plan) the hinted shape is used when it clears and beats the IK swing, so both
-/// tracks carry the same motion. Returns (swings converted, swings kept as inverse-kinematics
-/// swings, shapes chosen).
-pub(crate) fn joint_space_swings(
+/// Leg-chain channels (upper, lower, foot, toes) of a side.
+pub(crate) fn leg_chain(rig: &Rig, side: usize) -> Vec<usize> {
+    let leg = &rig.legs[side];
+    [Some(leg.upper), Some(leg.lower), Some(leg.foot), leg.toes]
+        .into_iter()
+        .flatten()
+        .collect()
+}
+
+#[expect(
+    clippy::needless_range_loop,
+    reason = "`side` indexes the inner array of every row"
+)]
+fn swing_runs(swing: &[[Option<f64>; 2]]) -> Vec<(usize, usize, usize)> {
+    let n = swing.len();
+    let mut out = Vec::new();
+    for side in 0..2 {
+        let mut f = 0;
+        while f < n {
+            if swing[f][side].is_none() {
+                f += 1;
+                continue;
+            }
+            let a = f;
+            while f < n && swing[f][side].is_some() {
+                f += 1;
+            }
+            out.push((side, a, f - 1));
+        }
+    }
+    out
+}
+
+/// Choose a joint-space shape for every walking swing (frames whose `swing[f][side]` is set,
+/// bracketed by stance frames) and write it into `frames`. Among the shapes whose foot clears
+/// the stage, the one with the smallest per-frame joint rotation is used; a swing for which no
+/// shape is smoother than the inverse-kinematics swing and clears keeps the latter. Shapes are
+/// ranked on a grid of at most 17 instants per swing, so the cost does not grow with the rate;
+/// the chosen shape's clearance is verified on every frame.
+pub(crate) fn plan_swings(
     rig: &Rig,
     stage: &Stage,
     frames: &mut [PoseFrame],
     swing: &[[Option<f64>; 2]],
-    hint: Option<&Chosen>,
-) -> (usize, usize, Chosen) {
+    prev: &[SwingRun],
+) -> Vec<SwingRun> {
     let n = frames.len();
-    let (mut done, mut kept) = (0, 0);
-    let mut chosen: Chosen = [Vec::new(), Vec::new()];
     let sc = rig.scale();
     let mut shapes = Vec::new();
-    for amp_deg in (4..=24).map(|i| 2.5 * i as f64) {
-        for knee_peak in [0.2, 0.25, 0.3, 0.35, 0.4, 0.45, 0.5] {
+    for amp_deg in (2..=10).map(|i| 5.0 * i as f64) {
+        for knee_peak in [0.2, 0.3, 0.4, 0.5] {
             for knee_end in [1.0, 0.85] {
-                for hip_gain in [0.3, 0.5, 0.8] {
+                for hip_gain in [0.0, 0.15, 0.3, 0.5, 0.8] {
                     for hip_peak in [0.45, 0.55, 0.65] {
                         for ankle_mid in [0.35, 0.5] {
                             shapes.push(Shape {
@@ -353,95 +411,165 @@ pub(crate) fn joint_space_swings(
             }
         }
     }
-    for side in 0..2 {
+    let mut out = Vec::new();
+    for (side, a, b) in swing_runs(swing) {
         let leg = &rig.legs[side];
-        let mut f = 0;
-        while f < n {
-            if swing[f][side].is_none() {
-                f += 1;
-                continue;
-            }
-            let a = f;
-            while f < n && swing[f][side].is_some() {
-                f += 1;
-            }
-            let b = f - 1;
-            if a == 0 || b + 1 >= n {
-                kept += 1;
-                chosen[side].push(None);
-                continue;
-            }
-            let (f0, f1) = (a - 1, b + 1);
-            let span = (f1 - f0) as f64;
-            let fit = SwingFit::new(rig, frames, side, f0, f1);
-            let orig: Vec<Vec<Quat>> = (a..=b)
-                .map(|k| fit.chans.iter().map(|&j| frames[k].rot[j]).collect())
-                .collect();
-            let ik_cost = max_step(frames, &fit.chans, f0, f1);
-            // Touchdown ankle position: near it the foot may descend onto its spot with less
-            // clearance (it no longer travels over the ground).
-            let land = ground_fk(rig, &frames[f1])[leg.foot].translation;
-            let write = |frames: &mut [PoseFrame], sh: Shape| {
-                for (k, fr) in frames.iter_mut().enumerate().take(b + 1).skip(a) {
-                    let qs = fit.eval(rig, side, sh, (k - f0) as f64 / span);
-                    for (ci, &j) in fit.chans.iter().enumerate() {
-                        fr.rot[j] = qs[ci];
-                    }
-                }
-            };
-            let clears = |frames: &[PoseFrame]| {
-                (a..=b).all(|k| {
-                    let v = (k - f0) as f64 / span;
-                    let w = ground_fk(rig, &frames[k]);
-                    let c = foot_clearance(rig, stage, &w, side);
-                    let ank = w[leg.foot].translation;
-                    let d_land = V3::new(ank.x - land.x, ank.y - land.y, 0.0).length();
-                    let need = (CLEAR * sc * (std::f64::consts::PI * v).sin().powi(2))
-                        .min(LAND_SLOPE * d_land)
-                        - END_SLACK;
-                    c >= need
-                })
-            };
-            let idx = chosen[side].len();
-            let hinted = hint
-                .and_then(|h| h[side].get(idx).copied().flatten())
-                .filter(|&sh| {
-                    write(frames, sh);
-                    max_step(frames, &fit.chans, f0, f1) < ik_cost && clears(frames)
-                });
-            let best = hinted.or_else(|| {
-                // Cheapest first: rank the shapes by their largest per-frame joint rotation,
-                // keep those smoother than the inverse-kinematics swing, then take the first
-                // whose foot clears the stage.
-                let mut ranked: Vec<(f64, Shape)> = shapes
-                    .iter()
-                    .map(|&sh| {
-                        write(frames, sh);
-                        (max_step(frames, &fit.chans, f0, f1), sh)
-                    })
-                    .filter(|r| r.0 < ik_cost)
-                    .collect();
-                ranked.sort_by(|x, y| x.0.total_cmp(&y.0));
-                ranked.into_iter().map(|r| r.1).find(|&sh| {
-                    write(frames, sh);
-                    clears(frames)
-                })
+        if a == 0 || b + 1 >= n {
+            out.push(SwingRun {
+                side,
+                a,
+                b,
+                shape: None,
             });
-            chosen[side].push(best);
-            if let Some(sh) = best {
-                write(frames, sh);
-                done += 1;
-            } else {
-                for (i, k) in (a..=b).enumerate() {
-                    for (ci, &j) in fit.chans.iter().enumerate() {
-                        frames[k].rot[j] = orig[i][ci];
-                    }
+            continue;
+        }
+        let (f0, f1) = (a - 1, b + 1);
+        let span = (f1 - f0) as f64;
+        let fit = SwingFit::new(rig, frames, side, f0, f1);
+        // A swing that already carries a joint-space shape keeps one: re-chosen when another
+        // clears, else the previous shape refit to the current brackets.
+        let prev_shape = prev
+            .iter()
+            .find(|r| r.side == side && r.a == a && r.b == b)
+            .and_then(|r| r.shape);
+        let stride = ((f1 - f0) / 16).max(1);
+        let mut grid: Vec<usize> = (f0..=f1).step_by(stride).collect();
+        if grid.last() != Some(&f1) {
+            grid.push(f1);
+        }
+        let ik_rows: Vec<(usize, Vec<Quat>)> = grid
+            .iter()
+            .map(|&k| (k, fit.chans.iter().map(|&j| frames[k].rot[j]).collect()))
+            .collect();
+        let ik_cost = max_step_rows(&ik_rows);
+        let orig: Vec<Vec<Quat>> = (a..=b)
+            .map(|k| fit.chans.iter().map(|&j| frames[k].rot[j]).collect())
+            .collect();
+        let land = ground_fk(rig, &frames[f1])[leg.foot].translation;
+        let write = |frames: &mut [PoseFrame], sh: Shape, ks: &[usize]| {
+            for &k in ks {
+                let qs = fit.eval(rig, side, sh, (k - f0) as f64 / span);
+                for (ci, &j) in fit.chans.iter().enumerate() {
+                    frames[k].rot[j] = qs[ci];
                 }
-                kept += 1;
+            }
+        };
+        let clears = |frames: &[PoseFrame], ks: &[usize]| {
+            ks.iter().all(|&k| {
+                let v = (k - f0) as f64 / span;
+                let w = ground_fk(rig, &frames[k]);
+                let c = foot_clearance(rig, stage, &w, side);
+                let ank = w[leg.foot].translation;
+                let d_land = V3::new(ank.x - land.x, ank.y - land.y, 0.0).length();
+                let need = (CLEAR * sc * (std::f64::consts::PI * v).sin().powi(2))
+                    .min(LAND_SLOPE * d_land)
+                    - END_SLACK;
+                c >= need
+            })
+        };
+        // Normal swing (Perry & Burnfield 2010, ch. 6-8): peak knee flexion about 60° early
+        // in swing, thigh flexion peaking only a little above its touchdown value. Shapes
+        // within those bounds are tried first (smoothest first), the others only when none
+        // of them clears.
+        let ([k0, k1], [h0, h1]) = (fit.k, fit.h);
+        let human = |sh: &Shape| {
+            let kp = k0.max(k1) + sh.amp;
+            let hp = h0.max(h1) + sh.hip_gain * sh.amp;
+            (kp <= KNEE_PEAK_MAX || sh.amp <= 0.2) && hp <= h0.max(h1) + HIP_OVERSHOOT
+        };
+        let ends: [Vec<Quat>; 2] =
+            [f0, f1].map(|k| fit.chans.iter().map(|&j| frames[k].rot[j]).collect());
+        let rank = |pick: &dyn Fn(&Shape) -> bool| -> Vec<(f64, Shape)> {
+            let mut v: Vec<(f64, Shape)> = shapes
+                .iter()
+                .filter(|sh| pick(sh))
+                .map(|&sh| {
+                    let rows: Vec<(usize, Vec<Quat>)> = grid
+                        .iter()
+                        .map(|&k| {
+                            let q = if k == f0 {
+                                ends[0].clone()
+                            } else if k == f1 {
+                                ends[1].clone()
+                            } else {
+                                fit.eval(rig, side, sh, (k - f0) as f64 / span)
+                            };
+                            (k, q)
+                        })
+                        .collect();
+                    (max_step_rows(&rows), sh)
+                })
+                .filter(|r| r.0 < ik_cost || prev_shape.is_some())
+                .collect();
+            v.sort_by(|x, y| x.0.total_cmp(&y.0));
+            v
+        };
+        let all: Vec<usize> = (a..=b).collect();
+        let inner: Vec<usize> = grid.iter().copied().filter(|&k| k >= a && k <= b).collect();
+        let first_clear = |frames: &mut [PoseFrame], list: Vec<(f64, Shape)>| {
+            for (_, sh) in list {
+                write(frames, sh, &inner);
+                if !clears(frames, &inner) {
+                    continue;
+                }
+                write(frames, sh, &all);
+                if clears(frames, &all) {
+                    return Some(sh);
+                }
+            }
+            None
+        };
+        let mut best = first_clear(frames, rank(&human));
+        if best.is_none() {
+            // Then the others, least excess over those bounds first (2° bins), smoothest
+            // within a bin.
+            let mut rest = rank(&|sh: &Shape| !human(sh));
+            let over = |sh: &Shape| {
+                let hip = (sh.hip_gain * sh.amp - HIP_OVERSHOOT).max(0.0);
+                let knee = (k0.max(k1) + sh.amp - KNEE_PEAK_MAX).max(0.0);
+                (hip.max(knee) / 2f64.to_radians()).round() as i64
+            };
+            rest.sort_by(|x, y| over(&x.1).cmp(&over(&y.1)).then(x.0.total_cmp(&y.0)));
+            best = first_clear(frames, rest);
+        }
+        if best.is_none() {
+            if let Some(sh) = prev_shape {
+                write(frames, sh, &all);
+                best = Some(sh);
+            }
+        }
+        if best.is_none() {
+            for (i, k) in (a..=b).enumerate() {
+                for (ci, &j) in fit.chans.iter().enumerate() {
+                    frames[k].rot[j] = orig[i][ci];
+                }
+            }
+        }
+        out.push(SwingRun {
+            side,
+            a,
+            b,
+            shape: best,
+        });
+    }
+    out
+}
+
+/// Re-fit every joint-space swing to its (possibly changed) bracketing stance frames and
+/// write it into `frames`.
+pub(crate) fn apply_swings(rig: &Rig, frames: &mut [PoseFrame], runs: &[SwingRun]) {
+    for r in runs {
+        let Some(sh) = r.shape else { continue };
+        let (f0, f1) = (r.a - 1, r.b + 1);
+        let span = (f1 - f0) as f64;
+        let fit = SwingFit::new(rig, frames, r.side, f0, f1);
+        for (k, fr) in frames.iter_mut().enumerate().take(r.b + 1).skip(r.a) {
+            let qs = fit.eval(rig, r.side, sh, (k - f0) as f64 / span);
+            for (ci, &j) in fit.chans.iter().enumerate() {
+                fr.rot[j] = qs[ci];
             }
         }
     }
-    (done, kept, chosen)
 }
 
 /// Ground-frame joint poses of a frame (for re-measuring after the swing pass).

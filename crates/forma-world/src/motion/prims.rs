@@ -53,6 +53,7 @@ fn stance_goals(feet: &[Pose; 2]) -> [FootGoal; 2] {
         swing: None,
         toes: None,
         toes_w: 0.0,
+        roll: None,
     };
     [g(feet[0]), g(feet[1])]
 }
@@ -126,6 +127,8 @@ impl SitSeg {
                 origin: self.origin,
             },
             flight: false,
+            zmp: None,
+            track_z: false,
         }
     }
 }
@@ -272,6 +275,8 @@ pub(crate) fn build_sit(
         posture: standing(&state.feet, yaw, state.look),
         root: RootGoal::Com(state.com),
         flight: false,
+        zmp: None,
+        track_z: false,
     };
     let mut off = rest_offset(rig);
     let r0 = realize(rig, &ev0, &mut off, None);
@@ -449,6 +454,8 @@ impl RiseSeg {
                 origin: self.origin,
             },
             flight: false,
+            zmp: None,
+            track_z: false,
         }
     }
 }
@@ -557,6 +564,8 @@ impl ReachSeg {
             posture: p,
             root: RootGoal::Com(self.com),
             flight: false,
+            zmp: None,
+            track_z: false,
         }
     }
     pub fn hold_window(&self) -> (f64, f64) {
@@ -564,7 +573,7 @@ impl ReachSeg {
     }
 }
 
-/// Smallest lean (0–45°) at which the hand reaches `target` from the stance in `state`, and
+/// Smallest lean (0–60°: trunk flexion across a table) at which the hand reaches `target` from the stance in `state`, and
 /// the residual distance at that lean.
 pub(crate) fn reach_lean(rig: &Rig, state: &State, hand: usize, target: V3) -> (f64, f64) {
     let eval = |lean: f64| -> f64 {
@@ -585,6 +594,8 @@ pub(crate) fn reach_lean(rig: &Rig, state: &State, hand: usize, target: V3) -> (
             posture: p,
             root: RootGoal::Com(c),
             flight: false,
+            zmp: None,
+            track_z: false,
         };
         let mut off = rest_offset(rig);
         let r = realize(rig, &ev, &mut off, None);
@@ -597,7 +608,7 @@ pub(crate) fn reach_lean(rig: &Rig, state: &State, hand: usize, target: V3) -> (
     }
     let step = 5f64.to_radians();
     let mut prev = 0.0;
-    for k in 1..=9 {
+    for k in 1..=12 {
         let th = step * k as f64;
         let e = eval(th);
         if e < best.1 {
@@ -634,6 +645,8 @@ pub(crate) fn build_reach(
         posture: standing(&state.feet, state.yaw, Some(target)),
         root: RootGoal::Com(state.com),
         flight: false,
+        zmp: None,
+        track_z: false,
     };
     let mut off = rest_offset(rig);
     let r0 = realize(rig, &ev0, &mut off, None);
@@ -780,7 +793,13 @@ impl JumpSeg {
             let u = (t - t2) / self.t_f;
             let s = minjerk(u);
             for side in 0..2 {
-                let rel = self.rel0[side].lerp(self.rel1[side], s) + V3::Z * (self.tuck * bump(u));
+                let rel = flight_rel(
+                    self.rel0[side],
+                    self.rel1[side],
+                    self.tuck,
+                    self.v0 * self.t_f,
+                    u,
+                );
                 let q = self.feet0[side]
                     .rotation
                     .slerp(self.feet1[side].rotation, s);
@@ -790,18 +809,43 @@ impl JumpSeg {
                     swing: None,
                     toes: None,
                     toes_w: 0.0,
+                    roll: None,
                 };
             }
-            let _ = rig;
         } else if t >= t3 {
             p.feet = stance_goals(&self.feet1);
         }
+        let zmp = if t < t2 {
+            Some(super::footsteps::feet_center(rig, &self.feet0))
+        } else if t >= t3 {
+            Some(super::footsteps::feet_center(rig, &self.feet1))
+        } else {
+            None
+        };
         Eval {
             posture: p,
             root: RootGoal::Com(c),
             flight,
+            zmp,
+            track_z: true,
         }
     }
+}
+
+/// Landing peak-force bound in body weights (the motion lint's landing bound, R3 M8).
+const LAND_MAX_BW: f64 = 4.5;
+
+/// Foot position relative to the centre of mass at flight fraction `u`: the take-off layout
+/// blended into the landing layout, lifted by the tuck `16u²(1−u)²` (feet pull up right after
+/// take-off), minus `span·u(1−u)²` where `span` is
+/// the take-off velocity times the flight time. That last term makes the feet leave the
+/// ground with zero velocity (the COM moves at `v0`, the feet trail it), so the take-off has
+/// no velocity jump.
+fn flight_rel(rel0: V3, rel1: V3, tuck: f64, span: V3, u: f64) -> V3 {
+    let u = u.clamp(0.0, 1.0);
+    let w = u * (1.0 - u) * (1.0 - u);
+    let lift = 16.0 * u * u * (1.0 - u) * (1.0 - u);
+    rel0.lerp(rel1, minjerk(u)) + V3::Z * (tuck * lift) - span * w
 }
 
 /// Plan a jump from the feet in `state` (already facing the jump) to land with the feet
@@ -856,15 +900,16 @@ pub(crate) fn build_jump(
     for h in pcr.hands.iter_mut() {
         h.swing = -0.6;
     }
-    let (s_cr, _) = at_extension(rig, pcr, c0 - f * (0.02 * sh), 0.70);
+    let crouch_at = c0 - f * (0.02 * sh);
     let mut ptd = mk(&feet1, 0.15);
     for h in ptd.hands.iter_mut() {
         h.swing = 0.3;
     }
     let (s_td, _) = at_extension(rig, ptd, c1 + f * (0.03 * sh), 0.95);
-    let (c_to, c_cr, c_td) = (s_to.com, s_cr.com, s_td.com);
+    let (c_to, c_td) = (s_to.com, s_td.com);
     let d = c_td - c_to;
-    let (mut t_f, _) = min_speed_flight(d, gv);
+    let (t_min, _) = min_speed_flight(d, gv);
+    let mut t_f = t_min;
     let v_of = |t: f64| d / t - gv * (0.5 * t);
     // At least 20° of elevation for a recognisable jump.
     for _ in 0..200 {
@@ -890,13 +935,18 @@ pub(crate) fn build_jump(
             let c = ballistic(c_to, v0, gv, u * t_f).0;
             let s = minjerk(u);
             for side in 0..2 {
-                let rel = rel0[side].lerp(rel1[side], s) + V3::Z * (tuck * bump(u));
+                let rel = flight_rel(rel0[side], rel1[side], tuck, v0 * t_f, u);
                 let q = state.feet[side].rotation.slerp(feet1[side].rotation, s);
                 let sole = Pose::from_parts(c + rel, q);
                 for pt in rig.feet[side].samples.iter() {
                     let w = sole.transform_point(*pt);
                     if let Some(h) = stage.down(w.x, w.y, w.z + 0.5 * rig.leg_len) {
-                        let lim = if u > 0.92 { -0.002 } else { 0.01 };
+                        // Soles leave and reach the ground at the ends of the flight.
+                        let lim = if !(0.1..=0.92).contains(&u) {
+                            -0.002
+                        } else {
+                            0.01
+                        };
                         if w.z - h.h < lim {
                             return false;
                         }
@@ -906,35 +956,88 @@ pub(crate) fn build_jump(
         }
         true
     };
-    let mut ok = false;
-    for _ in 0..40 {
-        if clear(t_f) {
-            ok = true;
-            break;
+    let a_max = 2.1 * G_EARTH;
+    let land_of = |t: f64| {
+        let vl = (v_of(t) + gv * t).length();
+        let d_land = (vl * vl / (0.667 * g)).clamp(0.10 * rig.leg_len, 0.45 * rig.leg_len);
+        // The landing decelerates the COM uniformly over `d_land` (see `com`), so the normal
+        // force is m(a + g); 20% margin for the whole-body pass.
+        (1.2 * (vl * vl / (2.0 * d_land) + g) / g, vl, d_land)
+    };
+    let search = |t0: f64| {
+        let mut t = t0;
+        for _ in 0..40 {
+            if clear(t) {
+                return Some(t);
+            }
+            t *= 1.06;
         }
-        t_f *= 1.06;
-    }
-    if !ok {
+        None
+    };
+    let elevated = search(t_f);
+    // Hop-off fallback: the slowest arc that clears (a drop-down is a step off the edge), among
+    // those whose landing stays under the bound when any does.
+    let clearing: Vec<f64> = (0..=120)
+        .map(|i| t_min * (0.5 + 0.025 * i as f64))
+        .filter(|t| clear(*t))
+        .collect();
+    let soft: Vec<f64> = clearing
+        .iter()
+        .copied()
+        .filter(|t| land_of(*t).0 <= LAND_MAX_BW)
+        .collect();
+    let slow = if soft.is_empty() { &clearing } else { &soft }
+        .iter()
+        .copied()
+        .min_by(|a, b| v_of(*a).length().total_cmp(&v_of(*b).length()));
+    if elevated.is_none() && slow.is_none() {
         return Err(WorldError::Invalid(
             "jump: no flight arc clears the obstacles between take-off and landing".into(),
         ));
     }
-    let v0 = v_of(t_f);
-    let d_push = (c_to - c_cr).length();
-    let a_max = 2.1 * G_EARTH;
-    let v_max = (2.0 * d_push * (a_max - g)).max(0.0).sqrt();
-    if v0.length() > v_max {
-        return Err(WorldError::Invalid(format!(
-            "jump needs take-off speed {:.2} m/s; legs give at most {:.2} m/s under g={:.2} (push {:.2} m)",
-            v0.length(),
-            v_max,
-            g,
-            d_push
-        )));
+    // Crouch depth: the shallowest countermovement whose push gives the needed speed.
+    let mut chosen = None;
+    let mut last = None;
+    for ext in [0.70, 0.62, 0.55] {
+        let (s_cr, _) = at_extension(rig, pcr, crouch_at, ext);
+        let d_push = (c_to - s_cr.com).length();
+        let v_max = (2.0 * d_push * (a_max - g)).max(0.0).sqrt();
+        let ok = |t: &f64| v_of(*t).length() <= v_max && land_of(*t).0 <= LAND_MAX_BW;
+        if let Some(t) = elevated.filter(ok).or(slow.filter(ok)) {
+            chosen = Some((t, s_cr.com, d_push, v_max));
+            break;
+        }
+        last = Some((s_cr.com, d_push, v_max));
     }
-    // Push duration: the one nearest the constant-acceleration estimate 2·d/v whose cubic
-    // Hermite push (from rest at the crouch to v0 at take-off; acceleration extreme at the ends)
-    // stays within the leg limit, else the one minimising that peak.
+    let (t_sel, c_cr, d_push, v_max) = match (chosen, last) {
+        (Some(c), _) => c,
+        (None, Some((_, d_push, v_max))) => {
+            let t = slow.or(elevated).unwrap_or(t_f);
+            let (pk, vl, dl) = land_of(t);
+            return Err(WorldError::Invalid(if v_of(t).length() > v_max {
+                format!(
+                    "jump needs take-off speed {:.2} m/s; legs give at most {:.2} m/s under g={:.2} (push {:.2} m)",
+                    v_of(t).length(),
+                    v_max,
+                    g,
+                    d_push
+                )
+            } else {
+                format!(
+                    "landing peak force {pk:.1} BW exceeds {LAND_MAX_BW} BW (touchdown {vl:.2} m/s, absorb {dl:.2} m); lower the drop"
+                )
+            }));
+        }
+        (None, None) => return Err(WorldError::Invalid("jump: no crouch".into())),
+    };
+    if Some(t_sel) != elevated {
+        notes.push(format!(
+            "JUMP hop-off: the 20 deg arc is not feasible (legs or landing); slowest clear arc {:.2} m/s",
+            v_of(t_sel).length()
+        ));
+    }
+    t_f = t_sel;
+    let v0 = v_of(t_f);
     let dp = c_to - c_cr;
     let peak = |t_p: f64| {
         let a_start = (dp * 6.0 - v0 * (2.0 * t_p)) / (t_p * t_p);
@@ -969,12 +1072,7 @@ pub(crate) fn build_jump(
     let v_td = v0 + gv * t_f;
     let vl = v_td.length();
     let d_land = (vl * vl / (0.667 * g)).clamp(0.10 * rig.leg_len, 0.45 * rig.leg_len);
-    let peak_bw = 1.5 * (vl * vl / (2.0 * d_land) + g) / g;
-    if peak_bw > 4.5 {
-        return Err(WorldError::Invalid(format!(
-            "landing peak force {peak_bw:.1} BW exceeds 4.5 BW (touchdown {vl:.2} m/s, absorb {d_land:.2} m); lower the drop"
-        )));
-    }
+    let peak_bw = land_of(t_f).0;
     let t_l = 2.0 * d_land / vl.max(1e-3);
     let c_low = c_td + v_td * (0.5 * t_l);
     // Standing on the landing feet.
@@ -995,6 +1093,8 @@ pub(crate) fn build_jump(
             c1.z + rig.h_com,
         )),
         flight: false,
+        zmp: None,
+        track_z: false,
     };
     let mut off = rest_offset(rig);
     let r_stand = realize(rig, &ev, &mut off, None);

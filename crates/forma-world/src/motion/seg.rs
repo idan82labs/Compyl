@@ -67,6 +67,12 @@ pub(crate) struct Eval {
     pub root: RootGoal,
     /// No body point touches anything: the centre of mass must be ballistic.
     pub flight: bool,
+    /// Target zero-moment point (ground frame; `z` = height of the support plane), when the
+    /// segment plans one. `None`: the planned centre of mass projected on the feet.
+    pub zmp: Option<V3>,
+    /// The vertical centre of mass is tracked exactly (jumps); otherwise the pelvis height
+    /// follows the plan and the vertical centre of mass is whatever the limbs make it.
+    pub track_z: bool,
 }
 
 pub(crate) type Phases = Vec<(PhaseKind, f64, f64)>;

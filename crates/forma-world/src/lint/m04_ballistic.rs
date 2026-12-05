@@ -1,16 +1,23 @@
 //! M4 ballistic consistency (R3 §4): in samples with no contact the COM must follow
 //! gravity and the centroidal angular momentum must be conserved.
 //!
-//! `e_b = M‖c̈ − g‖/BW` and `‖L̇_G‖/(BW·L)` with L = leg length. A flight sample needs no
-//! contact at itself and at both neighbours, so finite-difference stencils never straddle a
-//! take-off or a landing.
+//! `e_b = M‖c̈ − g‖/BW` and `‖L̇_G‖/(BW·L)` with L = leg length.
+//!
+//! A sample is judged as flight only when every clip key that its acceleration depends on is
+//! airborne. `c̈` at sample `s` is a central difference over samples `s−1..s+1`; when the
+//! track is upsampled (`k > 1` samples per frame) those samples are Catmull-Rom
+//! interpolants, each built from four keys `f−1..f+2`. A stencil that reaches a take-off
+//! or landing key carries the contact impulse into the "flight" sample: a clean 24 fps
+//! parabola then reads as several hundred %BW off gravity. So flight needs no contact on
+//! keys `⌊(s−1)/k⌋−1 ..= ⌈(s+1)/k⌉+1` (on `s−1..=s+1` when `k = 1`), i.e. the interior
+//! flight frames.
 
 use crate::lint::dynamics::Dynamics;
 use crate::lint::{beats, grade, runs, Ctx, F};
 use crate::math::V3;
 use crate::types::{Finding, Severity};
 
-pub fn run(ctx: &Ctx, dy: &Dynamics) -> Vec<Finding> {
+pub fn run(ctx: &Ctx, _dy: &Dynamics) -> Vec<Finding> {
     let th = ctx.th;
     let tr = &ctx.track;
     let n = tr.len();
@@ -19,13 +26,7 @@ pub fn run(ctx: &Ctx, dy: &Dynamics) -> Vec<Finding> {
         return out;
     }
     let flight: Vec<bool> = (0..n)
-        .map(|s| {
-            s > 0
-                && s + 1 < n
-                && dy.samples[s - 1].is_none()
-                && dy.samples[s].is_none()
-                && dy.samples[s + 1].is_none()
-        })
+        .map(|s| s > 0 && s + 1 < n && stencil_airborne(ctx, s))
         .collect();
     let leg = ctx.ch.leg_length.max(0.1);
     let mut worst_f: Option<(f64, usize, usize)> = None;
@@ -99,6 +100,7 @@ pub fn run(ctx: &Ctx, dy: &Dynamics) -> Vec<Finding> {
             );
         }
     }
+    out.extend(unjudged_flights(ctx, &flight));
     if !any_flight {
         return out;
     }
@@ -125,6 +127,48 @@ pub fn run(ctx: &Ctx, dy: &Dynamics) -> Vec<Finding> {
                     .done(),
             );
         }
+    }
+    out
+}
+
+/// No contact on any clip key that the interpolation and difference stencils of sample `s`
+/// read. `s ≥ 1` is required by the caller.
+fn stencil_airborne(ctx: &Ctx, s: usize) -> bool {
+    let k = ctx.track.k.max(1);
+    let (fa, fb) = if k == 1 {
+        (s - 1, s + 1)
+    } else {
+        (((s - 1) / k).saturating_sub(1), (s + 1).div_ceil(k) + 1)
+    };
+    let last = ctx.clip.frames.len().saturating_sub(1);
+    (fa..=fb.min(last)).all(|f| !ctx.contacts.any_at_frame(f))
+}
+
+/// Airborne key runs too short for any sample to qualify as flight. They are reported, not
+/// silently skipped: a hop of two or three frames is never checked against gravity here.
+fn unjudged_flights(ctx: &Ctx, flight: &[bool]) -> Vec<Finding> {
+    let tr = &ctx.track;
+    let nf = ctx.clip.frames.len();
+    let airborne: Vec<bool> = (0..nf).map(|f| !ctx.contacts.any_at_frame(f)).collect();
+    let need = if tr.k.max(1) == 1 { 3.0 } else { 4.0 };
+    let mut out = Vec::new();
+    for (f0, f1) in runs(&airborne) {
+        let (s0, s1) = (tr.sample(f0), tr.sample(f1));
+        if (s0..=s1).any(|s| flight.get(s).copied().unwrap_or(false)) {
+            continue;
+        }
+        out.push(
+            F::new("M4_UNJUDGED", Severity::Warn, &ctx.ch.name)
+                .frames(ctx.span(f0, f1))
+                .val((f1 - f0 + 1) as f64, need, "frames")
+                .msg(format!(
+                    "{} airborne frame(s): too short to check against gravity",
+                    f1 - f0 + 1
+                ))
+                .fix("keep a foot in contact, or lengthen the flight so it can be verified")
+                .how(ctx.dyn_how())
+                .done(),
+        );
     }
     out
 }

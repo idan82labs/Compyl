@@ -77,6 +77,35 @@ pub fn box_body(name: &str, lo: V3, hi: V3, kind: BodyKind, pose: Pose) -> Body 
     }
 }
 
+/// One static body made of several axis-aligned boxes `(lo, hi)` (like the verifier's
+/// multi-box chairs and staircases).
+pub fn multi_box(name: &str, boxes: &[(V3, V3)]) -> Body {
+    let mut verts = Vec::new();
+    let mut tris = Vec::new();
+    for (lo, hi) in boxes {
+        let one = box_body(name, *lo, *hi, BodyKind::Static, Pose::IDENTITY);
+        let base = verts.len() as u32;
+        verts.extend(one.mesh.verts.iter().copied());
+        tris.extend(
+            one.mesh
+                .tris
+                .iter()
+                .map(|t| [t[0] + base, t[1] + base, t[2] + base]),
+        );
+    }
+    let (lo, hi) = boxes.iter().fold(
+        (V3::splat(f64::INFINITY), V3::splat(f64::NEG_INFINITY)),
+        |(a, b), (l, h)| (a.min(*l), b.max(*h)),
+    );
+    let mut b = box_body(name, lo, hi, BodyKind::Static, Pose::IDENTITY);
+    b.mesh = Arc::new(TriMeshData {
+        verts,
+        tris,
+        watertight: true,
+    });
+    b
+}
+
 pub fn stat(name: &str, lo: V3, hi: V3) -> Body {
     box_body(name, lo, hi, BodyKind::Static, Pose::IDENTITY)
 }

@@ -1,8 +1,9 @@
 //! M5 ZMP margin (R3 §4, §5.2): signed distance from the required ZMP to the convex hull of
 //! the active coplanar contact points (positive inside). Samples with non-coplanar contacts
-//! are left to M6.
+//! are left to M6; samples whose required normal load is under `ZMP_MIN_FN_BW` of body
+//! weight (where the ZMP is undefined) are left to M6/M7.
 
-use crate::lint::dynamics::Dynamics;
+use crate::lint::dynamics::{Dynamics, ZMP_MIN_FN_BW};
 use crate::lint::{arg_min, runs, Ctx, F};
 use crate::types::{Finding, Severity};
 
@@ -67,6 +68,20 @@ pub fn run(ctx: &Ctx, dy: &Dynamics) -> Vec<Finding> {
         .count();
     let msg = if multi > 0 {
         format!("{msg}; {multi} multi-level samples left to M6")
+    } else {
+        msg
+    };
+    let light = dy
+        .samples
+        .iter()
+        .flatten()
+        .filter(|d| !d.multi_level && d.zmp_margin.is_none())
+        .count();
+    let msg = if light > 0 {
+        format!(
+            "{msg}; {light} samples under {:.0}%BW normal load left to M6/M7",
+            ZMP_MIN_FN_BW * 100.0
+        )
     } else {
         msg
     };
