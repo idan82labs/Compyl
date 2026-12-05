@@ -21,7 +21,10 @@ say "== machine"
 { uname -a
   if [ "$(uname)" = "Darwin" ]; then
     sw_vers; sysctl -n machdep.cpu.brand_string; sysctl -n hw.ncpu hw.memsize
-    system_profiler SPDisplaysDataType 2>/dev/null | grep -E "Chipset|Metal|Cores|VRAM|Model" 
+    system_profiler SPDisplaysDataType 2>/dev/null | grep -E "Chipset|Metal|Cores|VRAM|Model"
+    # model and chip only (no serial number or hardware id): the chassis size decides throttling
+    system_profiler SPHardwareDataType 2>/dev/null | grep -E "Model Name|Model Identifier|Chip|Memory:"
+    pmset -g 2>/dev/null | grep -iE "powermode|lowpowermode"; pmset -g batt 2>/dev/null | head -1
   else
     (command -v nvidia-smi >/dev/null && nvidia-smi --query-gpu=name,driver_version,memory.total --format=csv) || true
     (command -v vulkaninfo >/dev/null && vulkaninfo --summary 2>/dev/null | head -40) || true
@@ -60,6 +63,20 @@ for scene in cornell character area world; do
   done
 done
 say "bench lines: $(wc -l < "$OUT/bench.jsonl") (failures logged in $OUT/bench.err: $(wc -l < "$OUT/bench.err" 2>/dev/null || echo 0) lines)"
+
+# Sustained load: a laptop may slow down as it heats. Same job repeated for SUSTAIN_S seconds
+# (default 300; set SUSTAIN_S=0 to skip); the first and last lines are compared afterwards.
+SUSTAIN_S="${SUSTAIN_S:-300}"
+if [ "$SUSTAIN_S" -gt 0 ]; then
+  say "== sustained load (${SUSTAIN_S}s, gpu backend, scene world)"
+  : > "$OUT/sustained.jsonl"; t0=$(date +%s); n=0
+  while [ $(( $(date +%s) - t0 )) -lt "$SUSTAIN_S" ]; do
+    line=$("$BIN" bench --scene world --backend gpu --size 1280x720 --spp 64 --frames 12 2>>"$OUT/bench.err" | head -1)
+    [ -n "$line" ] || { say "sustained run stopped: bench failed"; break; }
+    printf '{"t":%s,"out":%s}\n' "$(( $(date +%s) - t0 ))" "$line" >> "$OUT/sustained.jsonl"; n=$((n+1))
+  done
+  say "sustained lines: $n"
+fi
 
 say "== one picture per backend (to compare by eye and by number)"
 for backend in cpu gpu gpu-ray-query; do

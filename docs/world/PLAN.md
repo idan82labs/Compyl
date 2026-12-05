@@ -513,5 +513,59 @@ Policy:
   adapter and times CPU, GPU compute and hardware ray queries. Its report is the first real
   data point; the plan is revised from it and from research R20.
 
+### 14.1 What research R20 changed (2026-12-05)
+
+Full report: `research/R20_gpu_metal_rtx.md`. Nothing below has run on real hardware yet.
+
+- **Hardware ray tracing on the Mac needs no new code path** [verified in the library source by
+  the lead]: the portable layer at our pinned version exposes ray queries on Apple silicon
+  (macOS 15 or newer), so the existing `hw-rt` feature should run on an M5 Max as is.
+- **First suspect if CPU and GPU disagree on Metal**: the layer compiles Metal shaders with
+  Apple's default fast-math setting (the source sets no override). Fix if seen: ship shaders
+  precompiled with fast math off, before touching any tolerance.
+- **Limits to design around**: one storage binding ≤ 4 GiB (chunk large scenes), 29 buffers per
+  stage, 65,535 work groups per dimension, no f64, no acceleration-structure refit on any backend
+  (deforming meshes are rebuilt; static ones stay resident).
+- **Expectation, not a result**: Cycles on an M5 Max scores about half an RTX 5090 with OptiX
+  (Blender Open Data 5.2.0: 8,151 vs 16,127; RTX 4090 11,553). A 14-inch chassis loses 7–25 %
+  under sustained load; the 16-inch holds. The kit therefore records a five-minute sustained run.
+- **Physics on Apple GPUs is open ground**: the major batched simulators are CPU-only on macOS;
+  small Metal-native engines report 0.3–1.9 M environment steps/s on M4-class chips.
+- **OIDN ≥ 2.5.0 is required on M5** (earlier versions corrupt output there): the bridge's
+  `doctor` must check it.
+
+Markers (targets are estimates until the kit has run; R20 §9 has sources):
+
+| Capability | Best published | M5 Max via Metal (target) | RTX 5090-class (target) |
+|---|---|---|---|
+| Path tracing, software traversal | ≈ 5 G rays/s (RTX 5080 laptop) | ≥ 0.4 G rays/s | ≥ 1.5 G rays/s |
+| Path tracing, hardware traversal | ≈ 3.5 G primary rays/s on M5 Max (community) | ≥ 1 G incoherent rays/s | ≥ 3 G rays/s |
+| Hardware vs software, same GPU | 2.1× (M5) | ≥ 2× | ≥ 2× |
+| Batched articulated physics with contact | 1.86 M env-steps/s (M4 Max, community); 3.35 M humanoid (NVIDIA) | 0.2–0.5 M humanoid-class | 0.5–1.5 M |
+| Cloth | ≈ 1.8 × 10⁹ vertex-iterations/s (RTX 4090) | 100 k vertices × 80 iterations ≤ 16 ms | ≥ 1.5 × 10⁹/s |
+
+Decisions (confidence in brackets):
+
+1. Run the kit on the owner's Mac before building anything GPU-specific [high]. Results that
+   change the plan: ray queries failing or slower than software → native Metal path early;
+   agreement tests failing only on Metal → fast math; software traversal under 0.2 G rays/s →
+   restructure the kernel before anything else; more than 15 % slowdown in the sustained run →
+   quote sustained numbers, not peaks.
+2. Renderer kernels stay in the current shading language over the portable layer [medium-high].
+   Physics and cloth kernels: a one-week spike of Rust-authored kernels against hand-written
+   ones, on a shared core used by both CPU and GPU, decides the authoring route [medium].
+3. No direct CUDA/OptiX path now [high for rendering, medium for physics]; RTX is reached through
+   Vulkan/DX12. Revisit if measured more than 1.5× behind Cycles OptiX at equal samples.
+4. A native Metal side path only for what the portable layer lacks and a measurement shows we
+   need: refit for skinned characters, curves, Apple's real-time denoiser for previews [medium].
+5. Order: kit → renderer correct on Metal → speed → hardware traversal with instancing for dense
+   scenes → cloth/rope GPU-first → batched physics (S11, after the CPU contact gate) → preview
+   denoiser → learned models as a sidecar.
+
+Test T34 (GPU acceptance, on the owner's hardware): agreement tests pass on the real adapter;
+hardware and software traversal give the same picture within the existing tolerance; timings
+recorded for the three backends on four scenes; sustained-load curve recorded. Baseline: Cycles
+on the same machine and device, same scene, time to equal noise.
+
 `DYNAMICS.md` said a GPU solver was "not built now"; that stands for the first slices (parity
 with the reference comes first) but batched GPU simulation is now a planned stage, not excluded.
