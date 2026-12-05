@@ -114,6 +114,7 @@ pub struct Collider {
     sap: Sap,
     sap_out: Vec<(u32, u32)>,
     cand: Vec<(u32, usize, usize)>,
+    cand_raw: Vec<(u32, usize, usize)>,
     pre: Vec<PreContact>,
     pub stats: PassStats,
 }
@@ -253,6 +254,7 @@ impl Collider {
             sap: Sap::default(),
             sap_out: Vec::new(),
             cand: Vec::new(),
+            cand_raw: Vec::new(),
             pre: vec![PreContact::default(); 64],
             stats: PassStats::default(),
         };
@@ -517,7 +519,7 @@ impl Collider {
         self.proxy_lo = lo;
         self.proxy_hi = hi;
         // geom pairs of overlapping proxies
-        let mut cand = std::mem::take(&mut self.cand);
+        let mut cand = std::mem::take(&mut self.cand_raw);
         cand.clear();
         let mut nbodypairs = 0;
         for &(i, j) in &out {
@@ -550,7 +552,8 @@ impl Collider {
         // proxies of static geometry only once, but be safe)
         cand.sort_unstable();
         cand.dedup();
-        let mut ordered: Vec<(u32, usize, usize)> = Vec::with_capacity(cand.len() + self.pairs.len());
+        let mut ordered = std::mem::take(&mut self.cand);
+        ordered.clear();
         let mut pa = 0;
         let npair = self.pairs.len();
         let mut k = 0;
@@ -579,8 +582,8 @@ impl Collider {
         self.stats.body_pairs = nbodypairs;
         self.stats.geom_pairs_tested = ordered.len();
         self.cand = ordered;
+        self.cand_raw = cand;
         self.sap_out = out;
-        let _ = cand;
         Ok(())
     }
 

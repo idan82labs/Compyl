@@ -125,7 +125,7 @@ pub fn query(o1: &Placed, o2: &Placed, opt: &ConvexOptions) -> ConvexResult {
         let g = gjk(&c1, &c2, opt.max_gjk, tol);
         if g.dist > tol.max(1e-9 * scale) {
             // separated cores: exact inflation by the radii
-            let n = scl(&sub(&g.b, &g.a), 1.0 / g.dist);
+            let n = separation_normal(&g);
             let p1 = add_scl(&g.a, &n, c1.radius);
             let p2 = add_scl(&g.b, &n, -c2.radius);
             return ConvexResult {
@@ -142,12 +142,37 @@ pub fn query(o1: &Placed, o2: &Placed, opt: &ConvexOptions) -> ConvexResult {
     let f2 = Core::full(*o2);
     let g = gjk(&f1, &f2, opt.max_gjk, tol);
     if !g.inside {
-        let n = if g.dist > 0.0 { scl(&sub(&g.b, &g.a), 1.0 / g.dist) } else { [0.0, 0.0, 1.0] };
+        let n = if g.dist > 0.0 { separation_normal(&g) } else { [0.0, 0.0, 1.0] };
         return ConvexResult { dist: g.dist, normal: n, p1: g.a, p2: g.b, err: g.err, iterations: g.iters };
     }
     let mut r = epa(&f1, &f2, &g.simplex[..g.n], opt.max_epa, tol);
     r.iterations += g.iters;
     r
+}
+
+/// Unit normal from shape 1 to shape 2 of a separated pair. When GJK ends on a face of the
+/// Minkowski difference (vertex–face or edge–edge features), the face normal from a cross
+/// product is used: unlike the closest-point difference it does not lose accuracy as the
+/// distance shrinks.
+fn separation_normal(g: &Gjk) -> V3 {
+    let d = sub(&g.b, &g.a);
+    let fallback = scl(&d, 1.0 / g.dist);
+    if g.n == 3 {
+        let (w0, w1, w2) = (g.simplex[0].w, g.simplex[1].w, g.simplex[2].w);
+        let c = cross(&sub(&w1, &w0), &sub(&w2, &w0));
+        let l = norm(&c);
+        if l > 0.0 && l.is_finite() {
+            let mut n = scl(&c, 1.0 / l);
+            if dot(&n, &d) < 0.0 {
+                n = scl(&n, -1.0);
+            }
+            // accept only if consistent with the closest-point direction
+            if dot(&n, &fallback) > 1.0 - 1e-6 {
+                return n;
+            }
+        }
+    }
+    fallback
 }
 
 fn scale_of(c1: &Core, c2: &Core) -> f64 {

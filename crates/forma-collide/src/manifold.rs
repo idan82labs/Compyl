@@ -75,14 +75,27 @@ pub fn plane_convex(con: &mut [PreContact], margin: f64, g1: GeomFrame, s2: &Sha
     ncon
 }
 
-fn area4(p: &[V3], a: usize, b: usize, c: usize, d: usize) -> f64 {
+fn area4<P: std::ops::Index<usize, Output = V3> + ?Sized>(p: &P, a: usize, b: usize, c: usize, d: usize) -> f64 {
     0.5 * norm(&cross(&sub(&p[a], &p[c]), &sub(&p[b], &p[d])))
+}
+
+/// The vertices of one hull polygon, indexable without copying.
+struct PolyView<'a> {
+    h: &'a ConvexHull,
+    poly: &'a [u32],
+}
+
+impl std::ops::Index<usize> for PolyView<'_> {
+    type Output = V3;
+    fn index(&self, i: usize) -> &V3 {
+        &self.h.verts[self.poly[i] as usize]
+    }
 }
 
 /// MuJoCo's `hull4f`: maximal-area quadrilateral of a convex polygon with a fixed anchor.
 fn hull4_anchor(res: &mut [usize; 4], h: &ConvexHull, poly: &[u32], a: usize) -> usize {
     let nh = poly.len();
-    let pts: Vec<V3> = poly.iter().map(|&i| h.verts[i as usize]).collect();
+    let pts = PolyView { h, poly };
     let (mut b, mut c, mut d) = ((a + 1) % nh, (a + 2) % nh, (a + 3) % nh);
     *res = [a, b, c, d];
     if nh <= 4 {
@@ -286,8 +299,15 @@ fn features(shape: &Shape, f: &GeomFrame, w: &V3, scale: f64) -> Feat {
             if out.nn == 2 {
                 // shared edge of the two polygons
                 let (pa, pb) = (&h.polys[out.ids[0]], &h.polys[out.ids[1]]);
-                let common: Vec<u32> = pa.iter().copied().filter(|x| pb.contains(x)).collect();
-                if common.len() >= 2 {
+                let mut common = [0u32; 2];
+                let mut nc = 0;
+                for &x in pa.iter() {
+                    if nc < 2 && pb.contains(&x) {
+                        common[nc] = x;
+                        nc += 1;
+                    }
+                }
+                if nc == 2 {
                     out.push_e(to_world(f, &h.verts[common[0] as usize]), to_world(f, &h.verts[common[1] as usize]));
                 }
             } else if out.nn >= 3 {

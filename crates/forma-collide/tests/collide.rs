@@ -1,0 +1,528 @@
+//! Unit and degenerate-case tests of forma-collide (no reference engine needed).
+
+use forma_collide::collider::narrow_shapes;
+use forma_collide::convex::{query, ConvexOptions, Placed};
+use forma_collide::math::{col, dot, mul_mv, norm, quat2mat, sub, IDENTITY, M3, V3};
+use forma_collide::mesh::{read_vertices, ConvexHull};
+use forma_collide::params::{mix, mix_solimp, mix_solref, FricMix, GeomParams, SolMix, MINMU};
+use forma_collide::query::{ray_shape, time_of_impact, Motion};
+use forma_collide::shape::point_distance;
+use forma_collide::{CollideOptions, Collider, ContactSource, PreContact, Shape};
+use std::sync::Arc;
+
+fn pair(s1: &Shape, p1: V3, m1: M3, s2: &Shape, p2: V3, m2: M3, margin: f64) -> Vec<PreContact> {
+    let mut con = vec![PreContact::default(); 8];
+    let n = narrow_shapes(&mut con, margin, s1, &p1, &m1, s2, &p2, &m2, &CollideOptions::default()).expect("narrow");
+    con.truncate(n);
+    con
+}
+
+fn rot(axis: V3, angle: f64) -> M3 {
+    let n = norm(&axis);
+    let s = (0.5 * angle).sin() / n;
+    quat2mat(&[(0.5 * angle).cos(), axis[0] * s, axis[1] * s, axis[2] * s])
+}
+
+fn tmp(name: &str) -> std::path::PathBuf {
+    let d = std::path::PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join("forma_collide_tests");
+    std::fs::create_dir_all(&d).expect("tmp dir");
+    d.join(name)
+}
+
+// ------------------------------------------------------------------------- mesh readers
+
+#[test]
+fn obj_reader_keeps_referenced_vertices_only() {
+    let p = tmp("a.obj");
+    std::fs::write(&p, "# cube corner\nv 0 0 0\nv 1 0 0\nv 0 1 0\nv 0 0 1\nv 9 9 9\nf 1 2 3\nf 1/1/1 2//2 4\nf -5 -4 -2\n").expect("write");
+    let v = read_vertices(&p).expect("read");
+    assert_eq!(v.len(), 4, "the unreferenced vertex is dropped");
+    assert!(!v.contains(&[9.0, 9.0, 9.0]));
+}
+
+#[test]
+fn readers_fail_loudly() {
+    let bad_obj = tmp("bad.obj");
+    std::fs::write(&bad_obj, "v 0 0 0\nf 1 2 3\n").expect("write");
+    assert!(read_vertices(&bad_obj).is_err(), "out-of-range face index");
+    let bad_stl = tmp("bad.stl");
+    std::fs::write(&bad_stl, vec![0u8; 90]).expect("write");
+    assert!(read_vertices(&bad_stl).is_err(), "binary STL size mismatch");
+    let bad_msh = tmp("bad.msh");
+    std::fs::write(&bad_msh, [4i32, 0, 0, 1].iter().flat_map(|x| x.to_le_bytes()).collect::<Vec<u8>>()).expect("write");
+    assert!(read_vertices(&bad_msh).is_err(), "MSH truncated");
+    assert!(read_vertices(&tmp("missing.obj")).is_err(), "missing file");
+    let other = tmp("x.ply");
+    std::fs::write(&other, "ply").expect("write");
+    assert!(read_vertices(&other).is_err(), "unsupported format");
+}
+
+#[test]
+fn stl_binary_ascii_and_msh_agree() {
+    let tri = [[0.0f32, 0.0, 0.0], [1.0, 0.0, 0.0], [0.0, 1.0, 0.0], [0.0, 0.0, 1.0]];
+    let faces = [[0usize, 2, 1], [0, 1, 3], [1, 2, 3], [0, 3, 2]];
+    // binary STL
+    let mut b = vec![0u8; 80];
+    b.extend_from_slice(&(faces.len() as u32).to_le_bytes());
+    for f in &faces {
+        b.extend_from_slice(&[0u8; 12]);
+        for &i in f {
+            for c in 0..3 {
+                b.extend_from_slice(&tri[i][c].to_le_bytes());
+            }
+        }
+        b.extend_from_slice(&[0u8; 2]);
+    }
+    let pb = tmp("t.stl");
+    std::fs::write(&pb, &b).expect("write");
+    // ASCII STL
+    let mut a = String::from("solid t\n");
+    for f in &faces {
+        a.push_str(" facet normal 0 0 0\n  outer loop\n");
+        for &i in f {
+            a.push_str(&format!("   vertex {} {} {}\n", tri[i][0], tri[i][1], tri[i][2]));
+        }
+        a.push_str("  endloop\n endfacet\n");
+    }
+    a.push_str("endsolid t\n");
+    let pa = tmp("ta.stl");
+    std::fs::write(&pa, a).expect("write");
+    // MSH
+    let mut m: Vec<u8> = Vec::new();
+    for x in [4i32, 0, 0, 4] {
+        m.extend_from_slice(&x.to_le_bytes());
+    }
+    for v in &tri {
+        for c in 0..3 {
+            m.extend_from_slice(&v[c].to_le_bytes());
+        }
+    }
+    for f in &faces {
+        for &i in f {
+            m.extend_from_slice(&(i as i32).to_le_bytes());
+        }
+    }
+    let pm = tmp("t.msh");
+    std::fs::write(&pm, &m).expect("write");
+    let mut vb = read_vertices(&pb).expect("binary");
+    let mut va = read_vertices(&pa).expect("ascii");
+    let mut vm = read_vertices(&pm).expect("msh");
+    for v in [&mut vb, &mut va, &mut vm] {
+        v.sort_by(|x, y| x.partial_cmp(y).expect("finite"));
+    }
+    assert_eq!(vb.len(), 4, "STL vertices are deduplicated");
+    assert_eq!(vb, va);
+    assert_eq!(vb, vm);
+}
+
+// ------------------------------------------------------------------------------- hulls
+
+fn lcg(s: &mut u64) -> f64 {
+    *s = s.wrapping_mul(6364136223846793005).wrapping_add(1442695040888963407);
+    ((*s >> 11) as f64) / ((1u64 << 53) as f64) * 2.0 - 1.0
+}
+
+#[test]
+fn hull_of_cube_with_interior_points() {
+    let mut pts = Vec::new();
+    for i in 0..8 {
+        pts.push([if i & 1 != 0 { 1.0 } else { -1.0 }, if i & 2 != 0 { 1.0 } else { -1.0 }, if i & 4 != 0 { 1.0 } else { -1.0 }]);
+    }
+    let mut s = 7u64;
+    for _ in 0..200 {
+        pts.push([0.9 * lcg(&mut s), 0.9 * lcg(&mut s), 0.9 * lcg(&mut s)]);
+    }
+    // points on faces must not create extra polygons
+    pts.push([1.0, 0.3, -0.2]);
+    let h = ConvexHull::new(&pts).expect("hull");
+    assert_eq!(h.verts.len(), 8);
+    assert_eq!(h.polys.len(), 6, "coplanar triangles merge into quadrilaterals");
+    assert!(h.polys.iter().all(|p| p.len() == 4));
+    assert!((h.volume - 8.0).abs() < 1e-12);
+    assert!(norm(&h.centroid) < 1e-12);
+}
+
+#[test]
+fn hull_contains_every_point_and_matches_brute_force_support() {
+    let mut s = 11u64;
+    for trial in 0..20 {
+        let n = 10 + 37 * trial;
+        let pts: Vec<V3> = (0..n).map(|_| [lcg(&mut s), 0.3 * lcg(&mut s), 2.0 * lcg(&mut s)]).collect();
+        let h = ConvexHull::new(&pts).expect("hull");
+        for p in &pts {
+            for (nn, d) in h.tri_normals.iter().zip(&h.tri_offsets) {
+                assert!(dot(nn, p) - d <= 1e-9, "point outside the hull");
+            }
+        }
+        for _ in 0..200 {
+            let dir = [lcg(&mut s), lcg(&mut s), lcg(&mut s)];
+            let brute = pts.iter().map(|p| dot(p, &dir)).fold(f64::MIN, f64::max);
+            let hv = h.verts[h.support_index(&dir, 0)];
+            assert!((dot(&hv, &dir) - brute).abs() <= 1e-9, "support mismatch");
+        }
+    }
+}
+
+#[test]
+fn degenerate_meshes_fail_loudly() {
+    let flat: Vec<V3> = (0..10).map(|i| [i as f64, (i * i) as f64, 0.0]).collect();
+    assert!(ConvexHull::new(&flat).is_err(), "coplanar");
+    let line: Vec<V3> = (0..10).map(|i| [i as f64, 2.0 * i as f64, 0.0]).collect();
+    assert!(ConvexHull::new(&line).is_err(), "collinear");
+    assert!(ConvexHull::new(&[[0.0; 3]; 5]).is_err(), "colocated");
+}
+
+// ----------------------------------------------------------------------------- mixing
+
+#[test]
+fn parameter_mixing_follows_the_reference() {
+    let a = GeomParams { priority: 0, condim: 3, friction: [0.5, 0.01, 0.001], solref: [0.02, 1.0], solimp: [0.9, 0.95, 0.001, 0.5, 2.0] };
+    let b = GeomParams { priority: 0, condim: 6, friction: [1.5, 0.0, 0.0], solref: [0.04, 0.5], solimp: [0.8, 0.9, 0.002, 0.4, 3.0] };
+    let (c, f, sr, si) = mix(&a, &b, SolMix::Average, FricMix::Max);
+    assert_eq!(c, 6, "condim: max on equal priority");
+    assert_eq!(f, [1.5, 1.5, 0.01, 0.001, 0.001]);
+    assert_eq!(sr, [0.03, 0.75], "solref: average");
+    assert_eq!(si, [0.5 * (0.9 + 0.8), 0.5 * (0.95 + 0.9), 0.5 * (0.001 + 0.002), 0.5 * (0.5 + 0.4), 2.5]);
+    let hi = GeomParams { priority: 2, ..b };
+    let (c, f, sr, _) = mix(&a, &hi, SolMix::Average, FricMix::Max);
+    assert_eq!((c, sr), (6, [0.04, 0.5]), "higher priority wins");
+    assert_eq!(f[2], MINMU, "friction is clamped to mjMINMU");
+    // direct (negative) solref mixes by minimum
+    assert_eq!(mix_solref(&[-100.0, -10.0], &[0.02, 1.0], SolMix::Average), [-100.0, -10.0]);
+    // series rule on two equal standard solrefs is the identity
+    let s = mix_solref(&[0.02, 1.0], &[0.02, 1.0], SolMix::Series);
+    assert!((s[0] - 0.02).abs() < 1e-15 && (s[1] - 1.0).abs() < 1e-15);
+    let si = mix_solimp(&[0.9, 0.95, 0.001, 0.5, 2.0], &[0.9, 0.95, 0.001, 0.5, 2.0], SolMix::Series);
+    assert!((si[0] - 0.9).abs() < 1e-15);
+    let (_, f, _, _) = mix(&a, &b, SolMix::Average, FricMix::Geometric);
+    assert!((f[0] - (0.75f64).sqrt()).abs() < 1e-15);
+}
+
+// -------------------------------------------------------------------------- filtering
+
+const FILTER_XML: &str = r#"<mujoco>
+  <worldbody>
+    <geom name="floor" type="plane" size="0 0 1"/>
+    <body name="a" pos="0 0 1">
+      <freejoint/>
+      <geom name="ga" type="sphere" size="0.1"/>
+      <body name="welded" pos="0 0 0.1">
+        <geom name="gw" type="sphere" size="0.1"/>
+      </body>
+      <body name="child" pos="0 0 0.2">
+        <joint type="hinge"/>
+        <geom name="gc" type="sphere" size="0.1"/>
+        <body name="grandchild" pos="0 0 0.2">
+          <joint type="hinge"/>
+          <geom name="gg" type="sphere" size="0.1"/>
+          <geom name="gnone" type="sphere" size="0.1" contype="0" conaffinity="0"/>
+        </body>
+      </body>
+    </body>
+    <body name="b" pos="1 0 1">
+      <freejoint/>
+      <geom name="gb" type="box" size="0.1 0.1 0.1" contype="2" conaffinity="2"/>
+    </body>
+  </worldbody>
+  <contact>
+    <exclude body1="a" body2="grandchild"/>
+    <pair geom1="gc" geom2="ga" margin="0.1"/>
+  </contact>
+</mujoco>"#;
+
+#[test]
+fn filtering_rules() {
+    let m = forma_dyn::mjcf::load_str(FILTER_XML).expect("model");
+    let c = Collider::new(&m, CollideOptions::default()).expect("collider");
+    let id = |n: &str| m.geoms.iter().position(|g| g.name == n).expect("geom");
+    let cand = c.candidate_pairs_all();
+    let has = |a: &str, b: &str, explicit: bool| {
+        let (x, y) = (id(a), id(b));
+        cand.iter().any(|p| ((p.geom1, p.geom2) == (x, y) || (p.geom1, p.geom2) == (y, x)) && p.pair.is_some() == explicit)
+    };
+    assert!(has("floor", "ga", false), "world collides with a free body");
+    assert!(!has("ga", "gw", false), "a welded child is the same body");
+    assert!(!has("ga", "gc", false), "parent-child filtered");
+    assert!(has("gc", "ga", true), "explicit pair bypasses filters");
+    assert!(!has("ga", "gg", false), "excluded body pair");
+    assert!(has("gw", "gg", false), "welded body vs grandchild: not parent-child after welding? (grandparent)");
+    assert!(!has("gnone", "floor", false), "contype/conaffinity zero");
+    assert!(!has("gb", "ga", false), "bitmask 2 vs 1");
+    // filterparent off: parent-child pairs appear, world exception unchanged
+    let c2 = Collider::new(&m, CollideOptions { filterparent: false, ..CollideOptions::default() }).expect("collider");
+    let cand2 = c2.candidate_pairs_all();
+    let (x, y) = (id("gc"), id("gg"));
+    assert!(cand2.iter().any(|p| (p.geom1, p.geom2) == (x, y) || (p.geom1, p.geom2) == (y, x)));
+}
+
+// ---------------------------------------------------------------------- degenerate cases
+
+#[test]
+fn parallel_faces_give_the_full_face_manifold() {
+    let b = Shape::Box { half: [0.5, 0.5, 0.5] };
+    let small = Shape::Box { half: [0.2, 0.3, 0.1] };
+    // small box resting on the big one, faces exactly parallel, 1 mm penetration
+    let c = pair(&b, [0.0; 3], IDENTITY, &small, [0.1, -0.05, 0.599], IDENTITY, 0.0);
+    assert_eq!(c.len(), 4);
+    for k in &c {
+        assert!((k.dist + 0.001).abs() < 1e-15, "{}", k.dist);
+        assert_eq!(k.normal, [0.0, 0.0, 1.0]);
+    }
+    // the same through the convex path (mesh of the box) gives the same polygon
+    let mut v = Vec::new();
+    for i in 0..8 {
+        v.push([if i & 1 != 0 { 0.2 } else { -0.2 }, if i & 2 != 0 { 0.3 } else { -0.3 }, if i & 4 != 0 { 0.1 } else { -0.1 }]);
+    }
+    let mesh = Shape::Convex(Arc::new(ConvexHull::new(&v).expect("hull")));
+    let cm = pair(&b, [0.0; 3], IDENTITY, &mesh, [0.1, -0.05, 0.599], IDENTITY, 0.0);
+    assert_eq!(cm.len(), 4);
+    for k in &cm {
+        assert!((k.dist + 0.001).abs() < 1e-12);
+    }
+}
+
+#[test]
+fn edge_edge_boxes() {
+    let b = Shape::Box { half: [0.5, 0.5, 0.5] };
+    // two unit cubes, one rotated 45° about x and z, edges crossing with 1 cm penetration
+    let r = quat2mat(&{
+        let q1 = [(std::f64::consts::FRAC_PI_8).cos(), (std::f64::consts::FRAC_PI_8).sin(), 0.0, 0.0];
+        let q2 = [(std::f64::consts::FRAC_PI_8).cos(), 0.0, 0.0, (std::f64::consts::FRAC_PI_8).sin()];
+        forma_collide::math::mul_quat(&q2, &q1)
+    });
+    // the edge of the rotated cube reaches down by sqrt(2)/2 along its tilted axis
+    let reach = (0..8)
+        .map(|i| {
+            let l = [if i & 1 != 0 { 0.5 } else { -0.5 }, if i & 2 != 0 { 0.5 } else { -0.5 }, if i & 4 != 0 { 0.5 } else { -0.5 }];
+            mul_mv(&r, &l)[2]
+        })
+        .fold(f64::MAX, f64::min);
+    let z = 0.5 - reach - 0.01;
+    let c = pair(&b, [0.0; 3], IDENTITY, &b, [0.0, 0.0, z], r, 0.0);
+    assert!(!c.is_empty());
+    let deepest = c.iter().map(|k| k.dist).fold(f64::MAX, f64::min);
+    assert!((deepest + 0.01).abs() < 1e-9, "{deepest}");
+    let q = query(&Placed { shape: &b, pos: [0.0; 3], mat: IDENTITY }, &Placed { shape: &b, pos: [0.0, 0.0, z], mat: r }, &ConvexOptions::default());
+    assert!((q.dist + 0.01).abs() < 1e-12, "{}", q.dist);
+}
+
+#[test]
+fn exactly_touching() {
+    let s = Shape::Sphere { radius: 0.5 };
+    let c = pair(&s, [0.0; 3], IDENTITY, &s, [1.0, 0.0, 0.0], IDENTITY, 0.0);
+    assert_eq!(c.len(), 1, "touching spheres report a zero-distance contact, as the reference");
+    assert_eq!(c[0].dist, 0.0);
+    let b = Shape::Box { half: [0.5; 3] };
+    let c = pair(&Shape::Plane, [0.0; 3], IDENTITY, &b, [0.0, 0.0, 0.5], IDENTITY, 0.0);
+    assert_eq!(c.len(), 4);
+    assert!(c.iter().all(|k| k.dist == 0.0));
+    let q = query(&Placed { shape: &b, pos: [0.0; 3], mat: IDENTITY }, &Placed { shape: &b, pos: [1.0, 0.0, 0.0], mat: IDENTITY }, &ConvexOptions::default());
+    assert!(q.dist.abs() <= 1e-15, "{}", q.dist);
+}
+
+#[test]
+fn deeply_penetrating_and_concentric() {
+    let s = Shape::Sphere { radius: 0.5 };
+    let c = pair(&s, [0.0; 3], IDENTITY, &s, [0.0; 3], rot([1.0, 0.0, 0.0], 0.3), 0.0);
+    assert_eq!(c.len(), 1);
+    assert_eq!(c[0].dist, -1.0);
+    assert!((norm(&c[0].normal) - 1.0).abs() < 1e-15, "a unit normal even for coincident centres");
+    // sphere centre inside a box: depth = nearest face + radius
+    let b = Shape::Box { half: [1.0, 2.0, 3.0] };
+    let c = pair(&Shape::Sphere { radius: 0.1 }, [0.2, 0.0, 0.0], IDENTITY, &b, [0.0; 3], IDENTITY, 0.0);
+    assert!((c[0].dist + 0.9).abs() < 1e-15);
+    // box deep inside a box (convex path)
+    let q = query(
+        &Placed { shape: &Shape::Box { half: [0.1; 3] }, pos: [0.3, 0.0, 0.0], mat: rot([1.0, 1.0, 0.0], 0.4) },
+        &Placed { shape: &b, pos: [0.0; 3], mat: IDENTITY },
+        &ConvexOptions::default(),
+    );
+    let reach = (0..3).map(|k| 0.1 * col(&rot([1.0, 1.0, 0.0], 0.4), k)[0].abs()).sum::<f64>();
+    assert!((q.dist + (1.0 - 0.3) + reach).abs() < 1e-12, "{} vs {}", q.dist, -(0.7 + reach));
+}
+
+#[test]
+fn size_ratios_from_1e3_to_1e_minus_3() {
+    for &s in &[1e-3, 1e-2, 1.0, 1e2, 1e3] {
+        // small sphere against a big box and big ellipsoid, and the converse
+        let r = 0.1 * s;
+        let b = Shape::Box { half: [1.0, 1.5, 2.0] };
+        let c = pair(&Shape::Sphere { radius: r }, [1.0 + 0.5 * r, 0.2, 0.3], IDENTITY, &b, [0.0; 3], IDENTITY, 0.0);
+        assert!((c[0].dist + 0.5 * r).abs() <= 1e-15 * (1.0 + s), "s={s}");
+        let e = Shape::Ellipsoid { radii: [1.0 * s, 0.6 * s, 0.4 * s] };
+        let p = [0.3 * s, 0.7 * s, -0.2 * s];
+        let rr = 0.05;
+        let q = query(&Placed { shape: &Shape::Sphere { radius: rr }, pos: p, mat: IDENTITY }, &Placed { shape: &e, pos: [0.0; 3], mat: IDENTITY }, &ConvexOptions::default());
+        let exact = point_distance(&e, &p) - rr;
+        assert!((q.dist - exact).abs() <= 1e-11 * (1.0 + s), "s={s}: {} vs {exact}", q.dist);
+    }
+}
+
+#[test]
+fn near_parallel_capsules() {
+    let c = Shape::Capsule { radius: 0.1, half_length: 0.5 };
+    // within 0.006° of parallel: two contacts (both ends of the overlap)
+    let m2 = rot([0.0, 1.0, 0.0], 1e-5);
+    let k = pair(&c, [0.0; 3], IDENTITY, &c, [0.19, 0.0, 0.3], m2, 0.0);
+    assert_eq!(k.len(), 2);
+    // well beyond: one contact
+    let m3 = rot([0.0, 1.0, 0.0], 0.01);
+    let k = pair(&c, [0.0; 3], IDENTITY, &c, [0.19, 0.0, 0.3], m3, 0.0);
+    assert_eq!(k.len(), 1);
+    // exactly parallel, distance exact
+    let k = pair(&c, [0.0; 3], IDENTITY, &c, [0.19, 0.0, 0.3], IDENTITY, 0.0);
+    assert_eq!(k.len(), 2);
+    assert!(k.iter().all(|x| (x.dist + 0.01).abs() < 1e-15));
+}
+
+// ----------------------------------------------------------- determinism and allocation
+
+const SCENE_XML: &str = r#"<mujoco>
+  <worldbody>
+    <geom type="plane" size="0 0 1"/>
+    <geom type="box" size="0.3 0.3 0.1" pos="0.5 0 0.1"/>
+    <body pos="0 0 0.25"><freejoint/><geom type="box" size="0.1 0.2 0.15"/></body>
+    <body pos="0.4 0 0.25"><freejoint/><geom type="capsule" size="0.05 0.2"/><geom type="sphere" size="0.08" pos="0 0 0.2"/></body>
+    <body pos="-0.3 0 0.08"><freejoint/><geom type="cylinder" size="0.1 0.1"/></body>
+    <body pos="0 0.4 0.1"><freejoint/><geom type="ellipsoid" size="0.1 0.15 0.1"/></body>
+  </worldbody>
+</mujoco>"#;
+
+fn scene() -> (forma_dyn::Model, forma_dyn::Data) {
+    let m = forma_dyn::mjcf::load_str(SCENE_XML).expect("model");
+    let mut d = forma_dyn::Data::new(&m);
+    forma_dyn::smooth::kinematics(&m, &mut d);
+    (m, d)
+}
+
+fn bytes(c: &[forma_collide::Contact]) -> Vec<u8> {
+    let mut b = Vec::new();
+    for k in c {
+        for x in k.pos.iter().chain(k.frame.iter()).chain([k.dist].iter()) {
+            b.extend_from_slice(&x.to_bits().to_le_bytes());
+        }
+        b.extend_from_slice(&(k.geom[0] as u64).to_le_bytes());
+        b.extend_from_slice(&(k.geom[1] as u64).to_le_bytes());
+    }
+    b
+}
+
+#[test]
+fn deterministic_bytes() {
+    let (m, d) = scene();
+    let mut a = Collider::new(&m, CollideOptions::default()).expect("collider");
+    let mut b = Collider::new(&m, CollideOptions::default()).expect("collider");
+    let (mut ca, mut cb) = (Vec::new(), Vec::new());
+    a.contacts(&m, &d, &mut ca).expect("a");
+    a.contacts(&m, &d, &mut ca).expect("a again");
+    b.contacts(&m, &d, &mut cb).expect("b");
+    assert!(!ca.is_empty());
+    assert_eq!(bytes(&ca), bytes(&cb));
+}
+
+mod alloc_count {
+    use std::alloc::{GlobalAlloc, Layout, System};
+    use std::sync::atomic::{AtomicUsize, Ordering};
+    pub static ALLOCS: AtomicUsize = AtomicUsize::new(0);
+    pub struct Counting;
+    // SAFETY: forwards every call to the system allocator unchanged; only counts calls.
+    unsafe impl GlobalAlloc for Counting {
+        unsafe fn alloc(&self, l: Layout) -> *mut u8 {
+            ALLOCS.fetch_add(1, Ordering::Relaxed);
+            // SAFETY: same contract as the caller's.
+            unsafe { System.alloc(l) }
+        }
+        unsafe fn dealloc(&self, p: *mut u8, l: Layout) {
+            // SAFETY: `p` was allocated by `System.alloc` with layout `l`.
+            unsafe { System.dealloc(p, l) }
+        }
+        unsafe fn realloc(&self, p: *mut u8, l: Layout, n: usize) -> *mut u8 {
+            ALLOCS.fetch_add(1, Ordering::Relaxed);
+            // SAFETY: same contract as the caller's.
+            unsafe { System.realloc(p, l, n) }
+        }
+    }
+}
+#[global_allocator]
+static GLOBAL: alloc_count::Counting = alloc_count::Counting;
+
+#[test]
+fn no_allocation_per_pass_after_warm_up() {
+    let (m, d) = scene();
+    let mut c = Collider::new(&m, CollideOptions::default()).expect("collider");
+    let mut out = Vec::new();
+    for _ in 0..3 {
+        c.contacts(&m, &d, &mut out).expect("warm up");
+    }
+    // other tests run concurrently on other threads; count only this thread's window by
+    // repeating until a window shows zero growth from our own calls
+    let mut best = usize::MAX;
+    for _ in 0..20 {
+        let before = alloc_count::ALLOCS.load(std::sync::atomic::Ordering::SeqCst);
+        c.contacts(&m, &d, &mut out).expect("pass");
+        let after = alloc_count::ALLOCS.load(std::sync::atomic::Ordering::SeqCst);
+        best = best.min(after - before);
+    }
+    assert_eq!(best, 0, "a collision pass allocated");
+}
+
+// ------------------------------------------------------------------------------ queries
+
+#[test]
+fn ray_casts() {
+    let b = Shape::Box { half: [1.0, 2.0, 3.0] };
+    let (t, n) = ray_shape(&b, &[0.0; 3], &IDENTITY, &[5.0, 0.5, 0.5], &[-1.0, 0.0, 0.0], 100.0).expect("hit");
+    assert!((t - 4.0).abs() < 1e-15 && n == [1.0, 0.0, 0.0]);
+    let s = Shape::Sphere { radius: 1.0 };
+    let (t, _) = ray_shape(&s, &[0.0, 0.0, 0.0], &IDENTITY, &[0.0, 0.0, 5.0], &[0.0, 0.0, -1.0], 100.0).expect("hit");
+    assert!((t - 4.0).abs() < 1e-15);
+    assert!(ray_shape(&s, &[0.0; 3], &IDENTITY, &[0.0, 2.0, 5.0], &[0.0, 0.0, -1.0], 100.0).is_none());
+    let c = Shape::Cylinder { radius: 0.5, half_length: 1.0 };
+    let (t, n) = ray_shape(&c, &[0.0; 3], &IDENTITY, &[0.0, 0.0, 3.0], &[0.0, 0.0, -1.0], 100.0).expect("cap");
+    assert!((t - 2.0).abs() < 1e-15 && n == [0.0, 0.0, 1.0]);
+    let (t, _) = ray_shape(&c, &[0.0; 3], &IDENTITY, &[3.0, 0.0, 0.0], &[-1.0, 0.0, 0.0], 100.0).expect("side");
+    assert!((t - 2.5).abs() < 1e-15);
+    let cap = Shape::Capsule { radius: 0.5, half_length: 1.0 };
+    let (t, _) = ray_shape(&cap, &[0.0; 3], &IDENTITY, &[0.0, 0.0, 3.0], &[0.0, 0.0, -1.0], 100.0).expect("end");
+    assert!((t - 1.5).abs() < 1e-15);
+    let e = Shape::Ellipsoid { radii: [1.0, 2.0, 3.0] };
+    let (t, _) = ray_shape(&e, &[0.0; 3], &IDENTITY, &[0.0, 5.0, 0.0], &[0.0, -1.0, 0.0], 100.0).expect("ellipsoid");
+    assert!((t - 3.0).abs() < 1e-15);
+}
+
+#[test]
+fn clearance_between_bodies() {
+    let (m, d) = scene();
+    let mut c = Collider::new(&m, CollideOptions::default()).expect("collider");
+    c.update(&d);
+    // box body (1) and cylinder body (3): separated along x
+    let q = c.body_distance(1, 3).expect("distance");
+    assert!(q.dist > 0.0);
+    let expect = 0.3 - 0.1 - 0.1; // box half-width 0.1 at x=0, cylinder radius 0.1 at x=-0.3
+    assert!((q.dist - expect).abs() < 1e-12, "{}", q.dist);
+}
+
+#[test]
+fn bullet_through_plate() {
+    // a 5 mm ball at 1000 m/s towards a 1 cm plate 0.6 m away; one 1 ms step moves it 1 m
+    let ball = Shape::Sphere { radius: 0.005 };
+    let plate = Shape::Box { half: [0.5, 0.5, 0.005] };
+    let p0 = [0.0, 0.0, 0.6];
+    let v = Motion { lin: [0.0, 0.0, -1000.0], ang: [0.0; 3] };
+    let dt = 1e-3;
+    // discrete checks at both ends of the step miss the plate entirely
+    let at = |t: f64| query(&Placed { shape: &ball, pos: [0.0, 0.0, 0.6 - 1000.0 * t], mat: IDENTITY }, &Placed { shape: &plate, pos: [0.0; 3], mat: IDENTITY }, &ConvexOptions::default()).dist;
+    assert!(at(0.0) > 0.0 && at(dt) > 0.0, "tunnels with discrete checks");
+    let t = time_of_impact(&ball, &p0, &IDENTITY, &v, &plate, &[0.0; 3], &IDENTITY, &Motion::default(), dt, 0.0, 1e-12).expect("impact found");
+    let exact = (0.6 - 0.005 - 0.005) / 1000.0;
+    assert!((t - exact).abs() < 1e-14, "{t} vs {exact}");
+    // a spinning long bar sweeping through a thin post is caught as well
+    let bar = Shape::Box { half: [1.0, 0.01, 0.01] };
+    let post = Shape::Box { half: [0.01, 0.01, 1.0] };
+    let spin = Motion { lin: [0.0; 3], ang: [0.0, 0.0, 3000.0] };
+    let t = time_of_impact(&bar, &[0.0; 3], &IDENTITY, &spin, &post, &[0.0, 0.5, 0.0], &IDENTITY, &Motion::default(), dt, 0.0, 1e-9);
+    assert!(t.is_some(), "rotational sweep");
+    // a miss returns None
+    assert!(time_of_impact(&ball, &[2.0, 0.0, 0.6], &IDENTITY, &v, &plate, &[0.0; 3], &IDENTITY, &Motion::default(), dt, 0.0, 1e-12).is_none());
+    let _ = sub;
+}
