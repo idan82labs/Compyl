@@ -5,6 +5,7 @@
 
 pub mod bridge;
 pub mod cli; // CONTRACT CHANGE (studio)
+pub mod figure;
 pub mod film;
 pub mod film_build;
 pub mod geom;

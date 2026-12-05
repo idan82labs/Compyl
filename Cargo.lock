@@ -390,6 +390,7 @@ name = "forma-world"
 version = "0.1.0"
 dependencies = [
  "forma-core",
+ "forma-figure",
  "forma-lang",
  "libm",
  "rapier3d-f64",

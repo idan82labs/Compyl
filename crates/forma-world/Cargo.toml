@@ -17,6 +17,7 @@ path = "src/main.rs"
 [dependencies]
 forma-core = { path = "../forma-core" }
 forma-lang = { path = "../forma-lang" }
+forma-figure = { path = "../forma-figure" }
 serde = { version = "1.0", features = ["derive"] }
 serde_json = "1.0"
 thiserror = "2.0"
