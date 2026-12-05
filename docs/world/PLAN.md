@@ -1,6 +1,6 @@
 # Forma World — master plan
 
-Status: v5 (v4 + markers to beat from the field, section 10). v4: the engine as a simulation and data substrate, section 9. v3: hybrid + in-engine ray tracing. v2 kept Blender as the only final renderer; v3 adds
+Status: v6 (v5 + surface realism and effects, section 11). v5: markers to beat from the field, section 10. v4: the engine as a simulation and data substrate, section 9. v3: hybrid + in-engine ray tracing. v2 kept Blender as the only final renderer; v3 adds
 our own ray-traced renderer that runs on any GPU or CPU and uses hardware ray tracing when present.
 Research behind every decision: `docs/world/research/R1…R7`.
 
@@ -360,3 +360,86 @@ source.
 3. `studio` → `render2` (R1–R6) → `gen` (D1–D3).
 4. `t9`/`t15` agent trials as soon as `studio` lands (A1–A4).
 5. `t16` simulator head-to-heads; `robots`.
+
+## 11. Surface realism and effects (v6)
+
+Added 2026-12-05 from the owner's direction. Both were outside v1; both are now in the product.
+Sources: `research/R13` (materials and textures), `R14` (particles, fluids, effects).
+
+### 11.1 Where we are
+
+- **Surfaces**: one constant material per triangle (base colour, metallic, roughness, emission),
+  a uniform-colour world, no UVs, textures, normal maps, displacement, subsurface, transmission or
+  volumes. Inputs driven by Blender nodes are replaced by their unlinked defaults and flagged
+  `Estimated`. The BSDF is a diffuse/glossy mix, not Principled v2 (no multiscatter GGX, no F82).
+  Useful pieces already present: a UV unwrapper in `forma-core`, a 29-class physical material
+  table with provenance, the bridge's fixed-command worker.
+- **Effects**: none. But the pinned Rapier (0.36) ships soft bodies — ropes, cloth, volumes with
+  tearing, simulated with the rigid bodies (verified in the vendored source).
+
+### 11.2 Surfaces: build order (track `materials`, after `studio`)
+
+1. Frame contract v2 (`film/2`): per-corner UVs, tangents (MikkTSpace, as Blender) and colours;
+   texture references per material map; an image list; an HDRI world; material source and
+   provenance. Textured core: image cache, ray-cone mip selection, software texture sampling from
+   buffers on CPU and GPU (keeps the bit-exact CPU/GPU tests), pass-through import when a Blender
+   material is image textures feeding Principled.
+2. HDRI world lighting.
+3. `materials.bake` bridge command for every other node graph: classify, bake each Principled
+   input, cache by content hash, report what could not be baked (view-dependent nodes, mixed
+   BSDFs, shader displacement) with machine-coded reasons.
+4. Principled-v2 parity: multiscatter GGX, F82 tint, specular level, coat, sheen.
+5. Transmission, thin wall, alpha cut-out; then subsurface and displacement (to dense meshes via
+   Blender).
+6. Materials by name: `material(oak, wear=worn)` resolves in a fixed order — the scene's own
+   material, a CC0 library match (ambientCG 2,047, Poly Haven 874 with physical size and wear
+   tags, MatSynth 4,069), a native parametric recipe, a generator — and always carries the
+   physical class (density, friction, restitution) and provenance, plus a per-material FLIP score
+   against Cycles.
+
+Internal parameter set: OpenPBR 1.1; import dialect: Principled v2; exchange: glTF + KHR, MaterialX.
+
+| # | Marker | Baseline | Target | Tier |
+|---|---|---|---|---|
+| X1 | Share of materials in a `.blend` corpus rendered without approximation | constant-Principled only | ≥ 95 % | T17 |
+| X2 | Per-material fidelity vs Cycles | — | mean FLIP ≤ 0.05 | T17 |
+| X3 | Texture memory, 4K four-map material | Cycles before 5.2 had no texture cache (one user test: 15.8 GB vs 1.6 GB with it) | ≈ 90 MiB (BC7/BC5) vs ≈ 341 MiB raw | T17 |
+| X4 | Realism of generated data | physically based renders beat render-and-paste by +24 % / +11 % mAP@.75 (Hodaň 2019) | distribution distance (CMMD/KID) no worse than Cycles + 5 %; material-recognition agreement ≥ on Cycles renders | T13 |
+| X5 | Named-material coverage with linked physics | none in Blender | ≥ 3,000 materials indexed, each with physics class and provenance | T17 |
+
+Delegated to Blender through the bridge: node-graph evaluation (baking), fallback UV unwrap,
+tangents, displacement to dense meshes, reference renders.
+
+### 11.3 Effects: build order (tracks `soft`, then `mpm`, then `volumes`)
+
+1. Effects contract: frame contract for particles, volumes and strands; material registry with
+   provenance (reuses 11.2); effect lints (mass conservation, penetration, energy, CFL).
+2. `soft`: cloth, rope and soft props on Rapier's soft bodies, coupled with rigid bodies and
+   characters, validated against analytic cases (catenary, pendulum period, drape area), rendered
+   through the existing deforming-mesh path.
+3. `mpm`: one new solver — sparse-grid MLS-MPM on CPU with deterministic transfers — for water,
+   sand, snow and dough, two-way coupled to rigid bodies; wgpu compute later for scale.
+4. Oracle answers from seeded ensembles: "does the glass overflow?", "how long until the sand
+   settles?".
+5. `volumes`: NanoVDB-style grid in the path tracer (delta/ratio tracking), then smoke and fire
+   on the same sparse grid; sphere and strand primitives; surfacing for liquids.
+
+| # | Marker | Baseline | Target | Tier |
+|---|---|---|---|---|
+| F1 | 250k-particle splash, preview | Mantaflow 500k particles, 150 frames: 73.7 min CPU (one uncontrolled report; GPU solvers 2.2–5.9 min) | ≤ 60 s on 8 CPU cores; 1 M particles ≤ 30 s on a mid GPU | T18 |
+| F2 | Particle-substeps per CPU core | ≈ 4 M/s per core (16 M on 4 cores, published MPM) | ≥ 3 M/s, deterministic | T18 |
+| F3 | Garment on a moving character | Blender classic cloth: 12.3k vertices at 0.5 fps with self-collision | 20k vertices at ≈ 40 ms/frame on 4 cores | T18 |
+| F4 | Penetrations per frame | unverified in Blender | 0, checked by a verifier | T18 |
+| F5 | Determinism | Newton's particle-grid and cloth solvers are not deterministic | bitwise on CPU | T18 |
+| F6 | Cache | bake to disk before render | none by default: re-simulate from seed and checkpoints | T18 |
+| F7 | Sparse 128³ smoke; single-scatter volume proof | Cycles volumes costly (5.0 unbiased volumes slowed CPU renders) | ≤ 60 s simulate; ≤ 1 s proof on CPU | T18 |
+
+Not built: a VFX node graph, hero-scale solvers (> 10 M particles), learned simulators as ground
+truth. Delegated: hero re-simulation in Houdini/EmberGen/Blender through NanoVDB/Alembic/USD
+caches; imports come back labelled as imported.
+
+### 11.4 Order
+
+`materials` right after `studio` (same crate; affects every frame and the data product).
+`soft` as soon as a build slot frees (cheap, disjoint files). `mpm` and `volumes` after the
+motion tracks, which stay the critical path.
