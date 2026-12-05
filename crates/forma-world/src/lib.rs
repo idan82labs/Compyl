@@ -3,6 +3,7 @@
 //! See `docs/world/PLAN.md`. Shared contracts live in [`types`], [`skeleton`], [`math`]
 //! and [`geom`]; every other module is owned by one track.
 
+pub mod bridge;
 pub mod geom;
 pub mod mannequin;
 pub mod math;
