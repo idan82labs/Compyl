@@ -84,7 +84,7 @@ parents-first order, 5 three-phalanx fingers and 5 toes per side, and published 
 Our own LBS and dual-quaternion skinning (`skin.rs`). Gates stated before measuring
 (`quality.rs`): |ΔV| ≤ 10 % of the adjacent segments; self-intersection ≤ 25 mm at elbow/knee
 ≥ 120°, ≤ 10 mm elsewhere; twist cross-section ≥ 85 % at ±80°. Results (T35): DQS keeps volume
-(worst −4.2 %) and the twist (≥ 0.926; LBS 0.60), but **deep flexion fails the intersection
+(worst −4.2 %) and the twist (≥ 0.938 of the rest cross-section; LBS 0.60), but **deep flexion fails the intersection
 gate**: knee 140° ≈ 35 mm, hip 110° ≈ 32 mm, elbow 105–140° ≈ 21–28 mm, arm adducted to 0° ≈
 33 mm. Corrective shapes or contact-aware skinning are needed (measured need; not built).
 
@@ -92,8 +92,8 @@ gate**: knee 140° ≈ 35 mm, hip 110° ≈ 32 mm, elbow 105–140° ≈ 21–28
 
 Catmull–Clark (`subdiv.rs`) with weights carried by the same stencils (pruned to 8,
 renormalised) and UVs face-varying linear: level 2 = 428,096 triangles, level 3 =
-1,712,384; times and memory in `evidence/figures/density.md`; posed (DQS) bounds and normals
-valid at every level.
+1,712,384 (124 ms and 585 ms to subdivide, 24.7 MB and 99.6 MB; `evidence/figures/density.md`);
+posed (DQS) bounds and normals valid at every level.
 
 ## 7. In the engine and in Blender
 
@@ -124,14 +124,27 @@ expressions, wrinkles and cloth simulation.
 
 ## 9. Results (T35) and what is not met
 
-See `evidence/figures/t35.md`. Met: anthropometry over 200 survey figures (stature max
-0.042 %, mass max 0.191 %, others max 2.35 %); population percentiles within ~1 cm / 5 kg of
-ANSUR II; 0 rig defects; creation 19 + 40 tokens, `ask` 295 tokens; Blender round trip.
-**Not met / open**: build time p95 vs < 200 ms (see t35.md for the run's numbers); upper-arm
-segment mass 2.1× de Leva (the arm keeps the deltoid and shoulder cap); deformation
-intersection at deep flexion; walking: on this revision the planner collapses the pelvis
-for some import-path characters (figures and the Mixamo-style fixture), which the motion lint
-does not flag — reproduction `cargo run --release -p forma-figure --example walk_repro`.
+Index: `evidence/figures/README.md`. Met: anthropometry over 200 survey figures (stature max
+0.042 %, mass max 0.191 %, others max 2.35 %; gates 1 % / 3 %); population percentiles within
+about 1 cm and 5 kg of ANSUR II; 0 rig defects over 200; creation 19 + 40 tokens, `ask` 295
+tokens (o200k); Blender round trip (≤ 6.1e-8 m, 3.0e-8, 5.7e-8 m); checker positive and
+negative controls; density ≥ 200k and ≥ 1M triangles.
+
+**Not met / open** (numbers in the evidence):
+- build time: median 101 ms, p95 203 ms, max 351 ms (gate < 200 ms; the p95 is the heavy
+  figures that need a second mass-model solve);
+- segment masses: upper arm 2.1× de Leva (the arm keeps the deltoid and shoulder cap; fix:
+  an anatomical acromion–axilla cut), female hand 0.68×; trunk, forearm, shank, foot within
+  ±30 %;
+- deformation: skin self-intersection at deep flexion above the stated gates (knee 140°
+  ≈ 35 mm); needs corrective shapes or contact-aware skinning;
+- clothes: poke-through 0 at rest and moderate poses, up to 49 mm at deep flexion; no hair
+  and no skin textures (asset pack unreachable);
+- walking: the planner collapses the pelvis for some import-path characters — 20 of 40 T35
+  figures on a 6 m walk, the short gate figure on the stairs, and the Mixamo-style fixture in
+  both scenarios — and the motion lint does not flag it; `tests/figure_walk.rs` fails on it.
+  Where the pelvis stays up, tall and heavy figures lint better than every reference rig.
+  Reproduction: `cargo run --release -p forma-figure --example walk_repro`.
 
 ## 10. Next slice
 
