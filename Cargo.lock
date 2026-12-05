@@ -308,6 +308,13 @@ dependencies = [
 ]
 
 [[package]]
+name = "forma-figure"
+version = "0.1.0"
+dependencies = [
+ "serde_json",
+]
+
+[[package]]
 name = "forma-lang"
 version = "0.4.5"
 dependencies = [

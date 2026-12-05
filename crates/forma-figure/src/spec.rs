@@ -1,0 +1,509 @@
+//! What an agent asks for: measurable targets or distributions of them, never raw slider
+//! values. Unstated dimensions follow the survey: their conditional mean given sex, stature
+//! and mass (ANSUR II linear regressions, fitted 2026-12-05 on the public male n=4,082 and
+//! female n=1,986 files), plus a seeded residual when `vary=1`.
+
+use crate::rng::Rng;
+use crate::{FigError, Result};
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Sex {
+    Female,
+    Male,
+}
+
+impl Sex {
+    pub fn word(self) -> &'static str {
+        match self {
+            Sex::Female => "female",
+            Sex::Male => "male",
+        }
+    }
+    pub fn gender(self) -> f64 {
+        match self {
+            Sex::Female => 0.0,
+            Sex::Male => 1.0,
+        }
+    }
+}
+
+/// A parameter that is a number or a distribution (sampled with the spec's seed).
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub enum Dist {
+    Fixed(f64),
+    Normal { mean: f64, sd: f64 },
+    Uniform { lo: f64, hi: f64 },
+}
+
+impl Dist {
+    pub fn sample(&self, rng: &mut Rng) -> f64 {
+        match *self {
+            Dist::Fixed(x) => x,
+            Dist::Normal { mean, sd } => mean + sd * rng.normal(),
+            Dist::Uniform { lo, hi } => lo + (hi - lo) * rng.uniform(),
+        }
+    }
+    pub fn is_fixed(&self) -> bool {
+        matches!(self, Dist::Fixed(_))
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Build {
+    Slim,
+    Average,
+    Athletic,
+    Heavy,
+}
+
+impl Build {
+    pub fn word(self) -> &'static str {
+        match self {
+            Build::Slim => "slim",
+            Build::Average => "average",
+            Build::Athletic => "athletic",
+            Build::Heavy => "heavy",
+        }
+    }
+    /// Muscle macro prior.
+    pub fn muscle(self) -> f64 {
+        match self {
+            Build::Slim => 0.4,
+            Build::Average => 0.5,
+            Build::Athletic => 0.8,
+            Build::Heavy => 0.45,
+        }
+    }
+    /// Offset of ln(mass) from the survey's conditional mean given stature.
+    pub fn log_mass_offset(self) -> f64 {
+        match self {
+            Build::Slim => -0.13,
+            Build::Average => 0.0,
+            Build::Athletic => 0.05,
+            Build::Heavy => 0.22,
+        }
+    }
+}
+
+/// A figure request. Lengths in metres, mass in kg, age in years.
+#[derive(Clone, Debug, PartialEq)]
+pub struct FigureSpec {
+    pub sex: Sex,
+    pub age: Dist,
+    pub stature: Option<Dist>,
+    pub mass: Option<Dist>,
+    pub build: Build,
+    /// Biacromial breadth.
+    pub shoulders: Option<Dist>,
+    /// Hip breadth (standing).
+    pub hips: Option<Dist>,
+    /// Crotch height (inside leg).
+    pub legs: Option<Dist>,
+    /// Acromion–radiale length (upper arm).
+    pub arms: Option<Dist>,
+    /// 0 = unstated dimensions at their conditional mean; 1 = plus a survey residual.
+    pub vary: f64,
+    pub seed: u64,
+}
+
+impl Default for FigureSpec {
+    fn default() -> Self {
+        FigureSpec {
+            sex: Sex::Female,
+            age: Dist::Fixed(30.0),
+            stature: None,
+            mass: None,
+            build: Build::Average,
+            shoulders: None,
+            hips: None,
+            legs: None,
+            arms: None,
+            vary: 0.0,
+            seed: 0,
+        }
+    }
+}
+
+/// Resolved numeric targets for one figure.
+#[derive(Clone, Debug, PartialEq)]
+pub struct Targets {
+    pub sex: Sex,
+    pub age: f64,
+    pub build: Build,
+    pub stature: f64,
+    pub mass: f64,
+    pub shoulders: f64,
+    pub hips: f64,
+    pub legs: f64,
+    pub arms: f64,
+    /// Which targets were stated (true) or followed the survey (false), in the order
+    /// stature, mass, shoulders, hips, legs, arms.
+    pub stated: [bool; 6],
+}
+
+/// ANSUR II summary (2012 survey, public 2017): stature mean and SD (m); ln(mass) | stature
+/// intercept, slope, residual SD; and for biacromial, hip breadth, crotch height,
+/// acromion–radiale: intercept, stature slope, mass slope (per kg), residual SD (m).
+pub struct Survey {
+    pub stature: (f64, f64),
+    pub ln_mass: (f64, f64, f64),
+    pub dims: [(f64, f64, f64, f64); 4],
+}
+
+pub const SURVEY_MALE: Survey = Survey {
+    stature: (1.7562, 0.0686),
+    ln_mass: (2.44088, 1.13554, 0.14595),
+    dims: [
+        (0.20459, 0.09168, 0.00059, 0.01447),
+        (0.23257, -0.00647, 0.00146, 0.01279),
+        (-0.20957, 0.61999, -0.00039, 0.02337),
+        (-0.01456, 0.19553, 0.00007, 0.01056),
+    ],
+};
+
+pub const SURVEY_FEMALE: Survey = Survey {
+    stature: (1.6285, 0.0642),
+    ln_mass: (2.00997, 1.34671, 0.13523),
+    dims: [
+        (0.13199, 0.12829, 0.00036, 0.01472),
+        (0.26242, -0.03156, 0.00211, 0.01488),
+        (-0.20528, 0.61992, -0.00032, 0.02340),
+        (-0.01853, 0.19451, 0.00019, 0.01031),
+    ],
+};
+
+impl FigureSpec {
+    pub fn survey(&self) -> &'static Survey {
+        match self.sex {
+            Sex::Male => &SURVEY_MALE,
+            Sex::Female => &SURVEY_FEMALE,
+        }
+    }
+
+    /// Resolve every target for this spec's seed.
+    pub fn resolve(&self) -> Result<Targets> {
+        let sv = self.survey();
+        let mut rng = Rng::stream(self.seed, 1);
+        let vary = self.vary.clamp(0.0, 1.0);
+        let age = self.age.sample(&mut rng);
+        let stature = match &self.stature {
+            Some(d) => d.sample(&mut rng),
+            None => sv.stature.0 + vary * sv.stature.1 * rng.normal(),
+        };
+        let mass = match &self.mass {
+            Some(d) => d.sample(&mut rng),
+            None => (sv.ln_mass.0
+                + sv.ln_mass.1 * stature
+                + self.build.log_mass_offset()
+                + vary * sv.ln_mass.2 * rng.normal())
+            .exp(),
+        };
+        let mut dim = |k: usize, d: &Option<Dist>| match d {
+            Some(d) => d.sample(&mut rng),
+            None => {
+                let (a, b, c, s) = sv.dims[k];
+                a + b * stature + c * mass + vary * s * rng.normal()
+            }
+        };
+        let shoulders = dim(0, &self.shoulders);
+        let hips = dim(1, &self.hips);
+        let legs = dim(2, &self.legs);
+        let arms = dim(3, &self.arms);
+        let t = Targets {
+            sex: self.sex,
+            age,
+            build: self.build,
+            stature,
+            mass,
+            shoulders,
+            hips,
+            legs,
+            arms,
+            stated: [
+                self.stature.is_some(),
+                self.mass.is_some(),
+                self.shoulders.is_some(),
+                self.hips.is_some(),
+                self.legs.is_some(),
+                self.arms.is_some(),
+            ],
+        };
+        if !(1.2..=2.3).contains(&t.stature) {
+            return Err(FigError::Spec(format!(
+                "height {:.2} m outside 1.20–2.30 m -> height=1.70m",
+                t.stature
+            )));
+        }
+        if !(crate::model::MIN_AGE_Y..=crate::model::MAX_AGE_Y).contains(&t.age) {
+            return Err(FigError::Spec(format!(
+                "age {:.0} outside 11–90 -> age=30",
+                t.age
+            )));
+        }
+        let bmi = t.mass / (t.stature * t.stature);
+        if !(13.0..=50.0).contains(&bmi) {
+            return Err(FigError::Spec(format!(
+                "mass {:.1} kg at {:.2} m is BMI {bmi:.1}, outside 13–50",
+                t.mass, t.stature
+            )));
+        }
+        Ok(t)
+    }
+
+    /// Parse the statement form, e.g.
+    /// `female age=34 height=1.68m mass=62kg build=athletic seed=3`,
+    /// `male height=normal(1.76m,7cm) vary=1 seed=12`.
+    pub fn parse(text: &str) -> Result<FigureSpec> {
+        let mut s = FigureSpec::default();
+        let mut sex_set = false;
+        for tok in split_top(text) {
+            let t = tok.trim();
+            if t.is_empty() || t == "person" || t == ":" {
+                continue;
+            }
+            match t {
+                "female" | "woman" | "f" => {
+                    s.sex = Sex::Female;
+                    sex_set = true;
+                    continue;
+                }
+                "male" | "man" | "m" => {
+                    s.sex = Sex::Male;
+                    sex_set = true;
+                    continue;
+                }
+                "slim" | "average" | "athletic" | "heavy" => {
+                    s.build = parse_build(t)?;
+                    continue;
+                }
+                _ => {}
+            }
+            let Some((k, v)) = t.split_once('=') else {
+                return Err(FigError::Spec(format!(
+                    "unknown word '{t}' -> female age=30 height=1.65m mass=60kg build=average"
+                )));
+            };
+            match k {
+                "sex" => {
+                    s.sex = match v {
+                        "female" | "f" => Sex::Female,
+                        "male" | "m" => Sex::Male,
+                        _ => return Err(FigError::Spec(format!("sex={v} -> sex=female|male"))),
+                    };
+                    sex_set = true;
+                }
+                "age" => s.age = parse_dist(v, Unit::Years)?,
+                "height" | "stature" => s.stature = Some(parse_dist(v, Unit::Length)?),
+                "mass" | "weight" => s.mass = Some(parse_dist(v, Unit::Mass)?),
+                "build" => s.build = parse_build(v)?,
+                "shoulders" => s.shoulders = Some(parse_dist(v, Unit::Length)?),
+                "hips" => s.hips = Some(parse_dist(v, Unit::Length)?),
+                "legs" | "inseam" => s.legs = Some(parse_dist(v, Unit::Length)?),
+                "arms" | "upperarm" => s.arms = Some(parse_dist(v, Unit::Length)?),
+                "vary" => {
+                    s.vary = v
+                        .parse::<f64>()
+                        .map_err(|_| FigError::Spec(format!("vary={v} -> vary=1")))?
+                }
+                "seed" => {
+                    s.seed = v
+                        .parse::<u64>()
+                        .map_err(|_| FigError::Spec(format!("seed={v} -> seed=7")))?
+                }
+                _ => {
+                    return Err(FigError::Spec(format!(
+                        "unknown key '{k}'; keys: age height mass build shoulders hips legs arms vary seed"
+                    )))
+                }
+            }
+        }
+        if !sex_set {
+            return Err(FigError::Spec(
+                "sex not stated -> female ... or male ...".into(),
+            ));
+        }
+        Ok(s)
+    }
+
+    /// The canonical statement for this spec (round-trips through [`FigureSpec::parse`]).
+    pub fn statement(&self) -> String {
+        let mut out = vec![self.sex.word().to_string()];
+        out.push(format!("age={}", fmt_dist(&self.age, Unit::Years)));
+        let opt = |k: &str, d: &Option<Dist>, u: Unit, out: &mut Vec<String>| {
+            if let Some(d) = d {
+                out.push(format!("{k}={}", fmt_dist(d, u)));
+            }
+        };
+        opt("height", &self.stature, Unit::Length, &mut out);
+        opt("mass", &self.mass, Unit::Mass, &mut out);
+        if self.build != Build::Average {
+            out.push(format!("build={}", self.build.word()));
+        }
+        opt("shoulders", &self.shoulders, Unit::Length, &mut out);
+        opt("hips", &self.hips, Unit::Length, &mut out);
+        opt("legs", &self.legs, Unit::Length, &mut out);
+        opt("arms", &self.arms, Unit::Length, &mut out);
+        if self.vary != 0.0 {
+            out.push(format!("vary={}", self.vary));
+        }
+        out.push(format!("seed={}", self.seed));
+        out.join(" ")
+    }
+}
+
+fn parse_build(v: &str) -> Result<Build> {
+    Ok(match v {
+        "slim" => Build::Slim,
+        "average" => Build::Average,
+        "athletic" | "muscular" => Build::Athletic,
+        "heavy" => Build::Heavy,
+        _ => {
+            return Err(FigError::Spec(format!(
+                "build={v} -> build=slim|average|athletic|heavy"
+            )))
+        }
+    })
+}
+
+/// Split on whitespace outside parentheses.
+fn split_top(text: &str) -> Vec<String> {
+    let mut out = Vec::new();
+    let mut cur = String::new();
+    let mut depth = 0i32;
+    for ch in text.chars() {
+        match ch {
+            '(' => {
+                depth += 1;
+                cur.push(ch);
+            }
+            ')' => {
+                depth -= 1;
+                cur.push(ch);
+            }
+            c if c.is_whitespace() && depth == 0 => {
+                if !cur.is_empty() {
+                    out.push(std::mem::take(&mut cur));
+                }
+            }
+            c => cur.push(c),
+        }
+    }
+    if !cur.is_empty() {
+        out.push(cur);
+    }
+    out
+}
+
+#[derive(Clone, Copy)]
+enum Unit {
+    Length,
+    Mass,
+    Years,
+}
+
+fn parse_num(v: &str, u: Unit) -> Result<f64> {
+    let v = v.trim();
+    let (num, scale) = match u {
+        Unit::Length => {
+            if let Some(n) = v.strip_suffix("mm") {
+                (n, 1e-3)
+            } else if let Some(n) = v.strip_suffix("cm") {
+                (n, 1e-2)
+            } else if let Some(n) = v.strip_suffix('m') {
+                (n, 1.0)
+            } else {
+                return Err(FigError::Spec(format!(
+                    "'{v}' needs a unit -> {v}m or {v}cm"
+                )));
+            }
+        }
+        Unit::Mass => {
+            if let Some(n) = v.strip_suffix("kg") {
+                (n, 1.0)
+            } else if let Some(n) = v.strip_suffix('g') {
+                (n, 1e-3)
+            } else {
+                return Err(FigError::Spec(format!("'{v}' needs a unit -> {v}kg")));
+            }
+        }
+        Unit::Years => (v.strip_suffix('y').unwrap_or(v), 1.0),
+    };
+    num.parse::<f64>()
+        .map(|x| x * scale)
+        .map_err(|_| FigError::Spec(format!("'{v}' is not a number")))
+}
+
+fn parse_dist(v: &str, u: Unit) -> Result<Dist> {
+    let args = |s: &str| -> Result<(f64, f64)> {
+        let inner = s
+            .split_once('(')
+            .and_then(|(_, r)| r.strip_suffix(')'))
+            .ok_or_else(|| FigError::Spec(format!("'{s}' -> normal(1.70m,7cm)")))?;
+        let (a, b) = inner
+            .split_once(',')
+            .ok_or_else(|| FigError::Spec(format!("'{s}' needs two arguments")))?;
+        Ok((parse_num(a, u)?, parse_num(b, u)?))
+    };
+    if v.starts_with("normal(") {
+        let (mean, sd) = args(v)?;
+        Ok(Dist::Normal { mean, sd })
+    } else if v.starts_with("uniform(") {
+        let (lo, hi) = args(v)?;
+        Ok(Dist::Uniform { lo, hi })
+    } else {
+        Ok(Dist::Fixed(parse_num(v, u)?))
+    }
+}
+
+fn fmt_num(x: f64, u: Unit) -> String {
+    match u {
+        Unit::Length => format!("{}m", trim(x, 4)),
+        Unit::Mass => format!("{}kg", trim(x, 2)),
+        Unit::Years => trim(x, 1),
+    }
+}
+
+fn trim(x: f64, d: usize) -> String {
+    let s = format!("{x:.d$}");
+    let s = s.trim_end_matches('0').trim_end_matches('.');
+    s.to_string()
+}
+
+fn fmt_dist(d: &Dist, u: Unit) -> String {
+    match *d {
+        Dist::Fixed(x) => fmt_num(x, u),
+        Dist::Normal { mean, sd } => format!("normal({},{})", fmt_num(mean, u), fmt_num(sd, u)),
+        Dist::Uniform { lo, hi } => format!("uniform({},{})", fmt_num(lo, u), fmt_num(hi, u)),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn parse_round_trip() {
+        let s = FigureSpec::parse(
+            "female age=34 height=normal(1.68m,6cm) mass=62kg build=athletic seed=3",
+        )
+        .expect("parse");
+        assert_eq!(s.sex, Sex::Female);
+        assert_eq!(s.build, Build::Athletic);
+        let again = FigureSpec::parse(&s.statement()).expect("reparse");
+        assert_eq!(s, again);
+    }
+
+    #[test]
+    fn errors_name_the_fix() {
+        let e = FigureSpec::parse("female height=170").expect_err("unitless");
+        assert!(e.to_string().contains("170m or 170cm"), "{e}");
+        let e = FigureSpec::parse("height=1.7m").expect_err("no sex");
+        assert!(e.to_string().contains("female"), "{e}");
+    }
+
+    #[test]
+    fn same_seed_same_targets() {
+        let s = FigureSpec::parse("male height=normal(1.76m,7cm) vary=1 seed=9").expect("parse");
+        assert_eq!(s.resolve().expect("a"), s.resolve().expect("b"));
+    }
+}

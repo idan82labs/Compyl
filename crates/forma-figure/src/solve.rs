@@ -1,0 +1,328 @@
+//! Solve morph parameters that meet measurable targets: damped Gauss–Newton
+//! (Levenberg–Marquardt) on our own measurements of the morphed mesh, bounded parameters, a
+//! weak prior toward the build's defaults, and the residual reported per target.
+
+use crate::figure::Prep;
+use crate::measure::{self, Core, MassModel};
+use crate::model::{self, Macro, MODIFIERS, NMOD};
+use crate::spec::Targets;
+
+/// Unknowns: macro height, weight, muscle; measure modifiers shoulder distance, hip girth,
+/// leg length (upper and lower leg together), upper-arm length.
+pub const N: usize = 9;
+pub const NAMES: [&str; N] = [
+    "height", "weight", "muscle", "shoulder", "hips", "legs", "arms", "girth", "belly",
+];
+/// Bounds: the asset's range, except weight, hips, girth and belly, which may extrapolate
+/// to 1.3 (flagged in the report when used).
+const LO: [f64; N] = [0.0, 0.0, 0.0, -1.0, -1.3, -1.0, -1.0, -1.0, 0.0];
+const HI: [f64; N] = [1.0, 1.15, 1.0, 1.0, 1.0, 1.0, 1.0, 1.3, 1.3];
+/// The asset's own range, for the extrapolation flag.
+const ASSET_LO: [f64; N] = [0.0, 0.0, 0.0, -1.0, -1.0, -1.0, -1.0, -1.0, 0.0];
+const ASSET_HI: [f64; N] = [1.0; N];
+
+/// Targets driven, with the tolerance one residual unit stands for.
+pub const TARGETS: [(&str, f64); 6] = [
+    ("stature", 0.001),
+    ("mass", 0.2),
+    ("shoulders", 0.002),
+    ("hips", 0.002),
+    ("legs", 0.002),
+    ("arms", 0.002),
+];
+
+#[derive(Clone, Debug)]
+pub struct Residual {
+    pub name: &'static str,
+    pub target: f64,
+    pub got: f64,
+}
+
+impl Residual {
+    pub fn rel(&self) -> f64 {
+        (self.got - self.target) / self.target
+    }
+}
+
+#[derive(Clone, Debug)]
+pub struct SolveReport {
+    pub iterations: usize,
+    pub evaluations: usize,
+    pub params: [f64; N],
+    pub residuals: Vec<Residual>,
+    /// Parameters that ended on a bound (a target may be out of the model's range).
+    pub at_bound: Vec<&'static str>,
+    /// Parameters beyond the asset's own range (targets extrapolated linearly).
+    pub extrapolated: Vec<&'static str>,
+}
+
+pub fn index_of(name: &str) -> Option<usize> {
+    MODIFIERS.iter().position(|m| {
+        m.rsplit('/')
+            .next()
+            .is_some_and(|t| t.trim_start_matches("measure-") == name || t == name)
+    })
+}
+
+/// Model inputs for a parameter vector.
+pub fn to_model(theta: &[f64; N], t: &Targets) -> (Macro, [f64; NMOD]) {
+    let mac = Macro {
+        gender: t.sex.gender(),
+        age: model::age_var(t.age),
+        height: theta[0],
+        weight: theta[1],
+        muscle: theta[2],
+        ..Macro::default()
+    };
+    let mut m = [0.0; NMOD];
+    let set = |m: &mut [f64; NMOD], k: &str, v: f64| {
+        if let Some(i) = index_of(k) {
+            m[i] = v;
+        }
+    };
+    set(&mut m, "shoulder-dist", theta[3]);
+    set(&mut m, "hips-circ", theta[4]);
+    set(&mut m, "hip-scale-horiz", theta[4]);
+    set(&mut m, "upperleg-height", theta[5]);
+    set(&mut m, "lowerleg-height", theta[5]);
+    set(&mut m, "upperarm-length", theta[6]);
+    // Girth: soft-tissue girths together (waist, bust, thigh, calf, upper arm, neck).
+    for k in [
+        "waist-circ",
+        "bust-circ",
+        "calf-circ",
+        "upperarm-circ",
+        "neck-circ",
+    ] {
+        set(&mut m, k, theta[7]);
+    }
+    // Belly: abdominal depth (torso depth and abdomen together).
+    set(&mut m, "torso-scale-depth", theta[8]);
+    set(&mut m, "stomach-pregnant", theta[8]);
+    (mac, m)
+}
+
+/// Morph the whole base mesh for a parameter vector.
+pub fn morph_all(prep: &Prep, theta: &[f64; N], t: &Targets) -> Vec<crate::math::V3> {
+    let (mac, m) = to_model(theta, t);
+    model::morph(&prep.assets, &model::target_weights(&mac, &m))
+}
+
+/// Morph the body and measure.
+pub fn evaluate(prep: &Prep, theta: &[f64; N], t: &Targets) -> (Vec<crate::math::V3>, Core) {
+    let (mac, m) = to_model(theta, t);
+    let body = prep.morph_body(&model::target_weights(&mac, &m));
+    let c = measure::core(&prep.view(&body));
+    (body, c)
+}
+
+fn residuals(c: &Core, mm: &MassModel, t: &Targets) -> [f64; 6] {
+    let got = [
+        c.stature,
+        mm.mass(c.volume),
+        c.biacromial,
+        c.hip_breadth,
+        c.crotch_height,
+        c.acromion_radiale,
+    ];
+    let want = [t.stature, t.mass, t.shoulders, t.hips, t.legs, t.arms];
+    let mut r = [0.0; 6];
+    for k in 0..6 {
+        r[k] = (got[k] - want[k]) / TARGETS[k].1;
+    }
+    r
+}
+
+/// Solve `A x = b` for a small symmetric positive-definite system (Cholesky).
+#[expect(
+    clippy::needless_range_loop,
+    reason = "triangular index ranges over the same small matrices"
+)]
+fn chol_solve(a: &[[f64; N]; N], b: &[f64; N]) -> Option<[f64; N]> {
+    let mut l = [[0.0f64; N]; N];
+    for i in 0..N {
+        for j in 0..=i {
+            let mut s = a[i][j];
+            for k in 0..j {
+                s -= l[i][k] * l[j][k];
+            }
+            if i == j {
+                if s <= 0.0 {
+                    return None;
+                }
+                l[i][i] = s.sqrt();
+            } else {
+                l[i][j] = s / l[j][j];
+            }
+        }
+    }
+    let mut y = [0.0; N];
+    for i in 0..N {
+        let mut s = b[i];
+        for k in 0..i {
+            s -= l[i][k] * y[k];
+        }
+        y[i] = s / l[i][i];
+    }
+    let mut x = [0.0; N];
+    for i in (0..N).rev() {
+        let mut s = y[i];
+        for k in i + 1..N {
+            s -= l[k][i] * x[k];
+        }
+        x[i] = s / l[i][i];
+    }
+    Some(x)
+}
+
+/// Prior centre and scale per parameter (residual units per unit of parameter).
+fn prior(t: &Targets) -> ([f64; N], [f64; N]) {
+    let c = [0.5, 0.5, t.build.muscle(), 0.0, 0.0, 0.0, 0.0, 0.0, 0.0];
+    // Weight 1/σ: muscle is held near the build (σ = 0.15); the measure modifiers are mildly
+    // held at zero (σ = 0.6); height and weight are free (σ = 10).
+    let w = [
+        0.1,
+        0.1,
+        1.0 / 0.15,
+        1.0 / 0.6,
+        1.0 / 0.6,
+        1.0 / 0.6,
+        1.0 / 0.6,
+        1.0 / 0.5,
+        1.0 / 0.4,
+    ];
+    (c, w)
+}
+
+/// Run the solver from `start`.
+pub fn solve(
+    prep: &Prep,
+    t: &Targets,
+    mm: &MassModel,
+    start: [f64; N],
+) -> (SolveReport, Vec<crate::math::V3>, Core) {
+    let (pc, pw) = prior(t);
+    let cost = |r: &[f64; 6], th: &[f64; N]| -> f64 {
+        let mut s: f64 = r.iter().map(|x| x * x).sum();
+        for i in 0..N {
+            s += (pw[i] * (th[i] - pc[i])).powi(2);
+        }
+        s
+    };
+    let mut theta = start;
+    let mut evals = 0usize;
+    let (mut all, mut c) = evaluate(prep, &theta, t);
+    evals += 1;
+    let mut r = residuals(&c, mm, t);
+    let mut f = cost(&r, &theta);
+    let mut lambda = 1e-3;
+    let mut iters = 0usize;
+    for _ in 0..15 {
+        iters += 1;
+        // Forward-difference Jacobian, stepping inward from a bound.
+        let mut jac = [[0.0f64; N]; 6];
+        for i in 0..N {
+            let h = 1e-3;
+            let mut tp = theta;
+            let step = if tp[i] + h > HI[i] { -h } else { h };
+            tp[i] += step;
+            let (_, cp) = evaluate(prep, &tp, t);
+            evals += 1;
+            let rp = residuals(&cp, mm, t);
+            for k in 0..6 {
+                jac[k][i] = (rp[k] - r[k]) / step;
+            }
+        }
+        let mut a = [[0.0f64; N]; N];
+        let mut g = [0.0f64; N];
+        for i in 0..N {
+            for j in 0..N {
+                let mut s = 0.0;
+                for row in &jac {
+                    s += row[i] * row[j];
+                }
+                a[i][j] = s;
+            }
+            let mut s = 0.0;
+            for k in 0..6 {
+                s += jac[k][i] * r[k];
+            }
+            a[i][i] += pw[i] * pw[i];
+            g[i] = s + pw[i] * pw[i] * (theta[i] - pc[i]);
+        }
+        let mut improved = false;
+        for _ in 0..8 {
+            let mut al = a;
+            for (i, row) in al.iter_mut().enumerate() {
+                row[i] += lambda * (a[i][i] + 1e-9);
+            }
+            let neg: [f64; N] = std::array::from_fn(|i| -g[i]);
+            let Some(d) = chol_solve(&al, &neg) else {
+                lambda *= 10.0;
+                continue;
+            };
+            let mut tn = theta;
+            for i in 0..N {
+                tn[i] = (tn[i] + d[i]).clamp(LO[i], HI[i]);
+            }
+            let (alln, cn) = evaluate(prep, &tn, t);
+            evals += 1;
+            let rn = residuals(&cn, mm, t);
+            let fnew = cost(&rn, &tn);
+            if fnew < f {
+                let gain = f - fnew;
+                theta = tn;
+                all = alln;
+                c = cn;
+                r = rn;
+                f = fnew;
+                lambda = (lambda * 0.3).max(1e-7);
+                improved = true;
+                let within = r.iter().all(|x| x.abs() < 0.25);
+                if gain < 2e-3 * (1.0 + f) || within {
+                    lambda = -1.0;
+                }
+                break;
+            }
+            lambda *= 10.0;
+        }
+        if !improved || lambda < 0.0 {
+            break;
+        }
+    }
+    let got = [
+        c.stature,
+        mm.mass(c.volume),
+        c.biacromial,
+        c.hip_breadth,
+        c.crotch_height,
+        c.acromion_radiale,
+    ];
+    let want = [t.stature, t.mass, t.shoulders, t.hips, t.legs, t.arms];
+    let residuals = (0..6)
+        .map(|k| Residual {
+            name: TARGETS[k].0,
+            target: want[k],
+            got: got[k],
+        })
+        .collect();
+    let at_bound = (0..N)
+        .filter(|&i| theta[i] <= LO[i] + 1e-9 || theta[i] >= HI[i] - 1e-9)
+        .map(|i| NAMES[i])
+        .collect();
+    (
+        SolveReport {
+            iterations: iters,
+            evaluations: evals,
+            params: theta,
+            residuals,
+            at_bound,
+            extrapolated: (0..N)
+                .filter(|&i| theta[i] < ASSET_LO[i] - 1e-9 || theta[i] > ASSET_HI[i] + 1e-9)
+                .map(|i| NAMES[i])
+                .collect(),
+        },
+        all,
+        c,
+    )
+}

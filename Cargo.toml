@@ -11,6 +11,7 @@ members = [
     "crates/forma-world",
     "crates/forma-render",
     "crates/forma-studio",
+    "crates/forma-figure",
 ]
 default-members = [
     "crates/forma-core",
