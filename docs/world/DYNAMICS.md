@@ -80,6 +80,43 @@ code generation, learned actuator networks, fixed-wing aerodynamics beyond strip
 
 The 34-test suite with closed forms and tolerances is R18 §3; it becomes World-Bench tier T33.
 
+### 3.1 Slice 1 measured (2026-12-05) and two gates corrected
+
+Full tables: `bench/world/dyncore/RESULTS.md`. The lead re-ran S1 with its own seed on three
+robots (agreement 1e-13 to 1e-16) and the gear run with its own ratio, speed and load (hard
+constraint 1.6e-10 rad over 1,962 revolutions; MuJoCo's equality 3.8e-2 rad on the same run).
+
+| Gate | Measured | Verdict |
+|---|---|---|
+| S0 round trip | worst 1.1e-14 over 12 models | pass |
+| S1 mass matrix, bias force | ≤ 2.7e-15 | pass |
+| S1 acceleration, round trip | 1.0e-12 to 1.5e-10 on ill-conditioned models (Cassie, κ(M) ≈ 9e6) | failed the gate as written — see below |
+| S2 trajectories | pass on 5 models; chaotic runs sit at MuJoCo's own one-ulp floor | partial — see below |
+| Suite 1–4, 6–9, 30 | as gated | pass |
+| Suite 5 (momentum under internal torque, RK4) | 1.88e-11 against 1e-12 | **fail** (truncation; fourth-order convergence shown) |
+| S3 linkage tests 26–29 | residual 1.0e-12 | pass |
+| Gear phase after 10⁴ revolutions | **5.5e-10 rad** (velocity-level 4.4e-9; MuJoCo equality 0.10) | pass |
+| Loop residual over 10⁵ steps | 1.0e-12 in 3 of 4 runs; Cassie with Euler at full control diverges at step 40,370 | **fail** (1 of 4) |
+| Constrained forward dynamics | Cassie 166 µs against a ≈ 9 µs class | **fail** |
+| Time per step, humanoid / G1 | 8.8 / 13.5 µs (MuJoCo through Python: 10.3 / 16.3) | ahead, to be re-measured against MuJoCo's C API |
+
+Two gates were mis-specified and are corrected here — not to turn a failure green, but because
+the old wording could not be met by any floating-point solver, MuJoCo included:
+
+- **S1 solves** (acceleration, forward∘inverse round trip): a fixed 1e-12 ignores conditioning.
+  Per state the gate is now error ≤ max(1e-12, 8·κ₂(M)·ε) **and** ≤ 2 × MuJoCo's own error
+  against an exact-arithmetic-refined solve of the same system. Mass matrix and bias force stay
+  at 1e-12. Both the old and the new verdict are printed.
+- **S2 trajectories**: (i) restarted from the reference state every step, one-step error within
+  the S1 bound; (ii) free-running, error at 1 s ≤ max(1e-10, 3 × the divergence of MuJoCo from
+  itself after a one-ulp perturbation). A run on which the reference itself blows up has no
+  reference and is reported as such.
+
+Not corrected: suite 5 keeps 1e-12 and needs a momentum-conserving integrator; the loop-drift
+and constrained-speed gates stand and are the first work of slice 2 (sparse constrained solve;
+RATTLE-type consistency; a Lie-group variational integrator), followed by contact (S5). The
+general collision layer (S4) is built in parallel in its own crate.
+
 ## 4. Markers (this machine unless stated; sources in R18)
 
 | Capability | Best | Our target |

@@ -1,0 +1,18 @@
+[package]
+name = "forma-dyn"
+version = "0.1.0"
+edition = "2021"
+rust-version = "1.90"
+license = "GPL-3.0-or-later"
+description = "Articulated rigid-body dynamics core for forma-world: MJCF/URDF models, Featherstone tree algorithms, integrators, MuJoCo-semantics actuators and position-level holonomic constraints"
+
+[lib]
+name = "forma_dyn"
+path = "src/lib.rs"
+
+[dependencies]
+# Pure-Rust transcendental functions: identical results on every platform (determinism).
+libm = "0.2"
+
+[lints]
+workspace = true
