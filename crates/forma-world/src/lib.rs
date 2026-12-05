@@ -7,6 +7,7 @@ pub mod bridge;
 pub mod film;
 pub mod geom;
 pub mod ingest;
+pub mod lint;
 pub mod mannequin;
 pub mod math;
 pub mod oracle;
