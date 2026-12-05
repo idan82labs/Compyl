@@ -1,0 +1,28 @@
+//! Forma World: a physical world layer for Forma and a bridge to headless Blender.
+//!
+//! See `docs/world/PLAN.md`. Shared contracts live in [`types`], [`skeleton`], [`math`]
+//! and [`geom`]; every other module is owned by one track.
+
+pub mod geom;
+pub mod mannequin;
+pub mod math;
+pub mod skeleton;
+pub mod types;
+
+#[derive(Debug, thiserror::Error)]
+pub enum WorldError {
+    #[error("{0}")]
+    Invalid(String),
+    #[error("not found: {0}")]
+    NotFound(String),
+    #[error("io: {0}")]
+    Io(#[from] std::io::Error),
+    #[error("json: {0}")]
+    Json(#[from] serde_json::Error),
+    #[error("blender: {0}")]
+    Blender(String),
+    #[error("unsupported: {0}")]
+    Unsupported(String),
+}
+
+pub type Result<T> = std::result::Result<T, WorldError>;

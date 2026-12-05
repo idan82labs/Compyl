@@ -1,0 +1,25 @@
+[package]
+name = "forma-world"
+version = "0.1.0"
+edition = "2021"
+license = "GPL-3.0-or-later"
+description = "Opt-in physical world layer for Forma: physics, oracle queries, grounded character motion, motion lint, and a headless Blender bridge"
+
+[lib]
+name = "forma_world"
+path = "src/lib.rs"
+
+[[bin]]
+name = "forma-world"
+path = "src/main.rs"
+
+[dependencies]
+forma-core = { path = "../forma-core" }
+forma-lang = { path = "../forma-lang" }
+serde = { version = "1.0", features = ["derive"] }
+serde_json = "1.0"
+thiserror = "2.0"
+rapier3d-f64 = { version = "=0.36.1", features = ["enhanced-determinism"] }
+
+[lints]
+workspace = true
