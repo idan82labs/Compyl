@@ -157,6 +157,9 @@ fn run<R: Real>(a: &Args) {
     if let Some(ss) = a.substeps {
         s.world.params.substeps = ss;
     }
+    if std::env::var("FROZEN").is_ok_and(|v| v == "0") {
+        s.world.params.frozen_gradients = false;
+    }
     let nv = s.world.model.n();
     println!(
         "scene={} real={} vertices={} tris={} substeps={} self={} threads={}",

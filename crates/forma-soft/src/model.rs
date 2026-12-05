@@ -208,6 +208,8 @@ pub struct SceneBuilder {
     pub rod_ss: Vec<RodSS<f64>>,
     pub rod_bt: Vec<RodBT<f64>>,
     pub chains: Vec<Chain<f64>>,
+    /// Tether of each particle: (pin, rest length) — set by [`SceneBuilder::tethers`].
+    pub tether: Vec<Option<(u32, f64)>>,
     pub aero: Aero,
 }
 
@@ -681,6 +683,10 @@ impl SceneBuilder {
                 }
             }
             if let Some((d, p)) = best {
+                if self.tether.len() < self.pos.len() {
+                    self.tether.resize(self.pos.len(), None);
+                }
+                self.tether[i] = Some((p as u32, d * slack));
                 self.dists.push(Dist {
                     v: [p as u32, i as u32],
                     rest: d * slack,
@@ -840,6 +846,15 @@ impl SceneBuilder {
                     beta: R::f(c.beta),
                 })
                 .collect(),
+            tether: (0..n)
+                .map(|i| {
+                    self.tether
+                        .get(i)
+                        .copied()
+                        .flatten()
+                        .map(|(p, l)| (p, R::f(l)))
+                })
+                .collect(),
             rest: x,
             aero: self.aero,
         }
@@ -930,6 +945,8 @@ pub struct Model<R: Real> {
     pub rod_bt: Colored<RodBT<R>>,
     /// Ropes solved directly.
     pub chains: Vec<Chain<R>>,
+    /// Tether of each particle (pin, rest length).
+    pub tether: Vec<Option<(u32, R)>>,
     /// Initial positions (rest placement).
     pub rest: Vec<V3<R>>,
     pub aero: Aero,

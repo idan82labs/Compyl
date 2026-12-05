@@ -148,10 +148,15 @@ pub fn hinge<R: Real>(h: &Hinge<R>, lam: &mut R, ctx: &Ctx<R>) {
     // one is then kept (its correction is negligible either way)
     let floor = (q[1] - q[0]).norm2() * R::f(1e-12);
     let tiny = cq.norm2() <= floor || cp.norm2() <= floor;
-    // c is linear in the positions, so the frozen direction needs no linearisation
-    let d = if ctx.frozen && !(tiny && cq.norm2() <= R::ZERO) {
+    // frozen direction only while it agrees with the current one (a curvature vector can
+    // swing quickly through zero on a taut rope; a stale direction there acts explicitly);
+    // a curvature at rounding-noise level keeps the frozen one (negligible either way)
+    let d = if ctx.frozen && cq.norm2() > R::ZERO && (tiny || agree(cq, cp)) {
         cq
     } else {
+        if ctx.frozen && !tiny {
+            GUARD_TRIPS.fetch_add(1, Ordering::Relaxed);
+        }
         cp
     };
     let dn = d.norm();
@@ -580,13 +585,28 @@ pub fn chain<R: Real>(c: &Chain<R>, lam: &mut [R], sc: &mut ChainScratch<R>, ctx
         let ep = ctx.xp[b] - ctx.xp[a];
         let lp = ep.norm();
         let e = ctx.x.get(b) - ctx.x.get(a);
-        let n = if ctx.frozen && lp > R::EPS {
+        // Frozen directions treat a taut link's transverse (geometric) stiffness explicitly;
+        // they are used only while its transverse wave is resolved by the step,
+        // √(T/μ)·h < ½ L (T from the link's stretch at the substep start, μ its lumped
+        // density); otherwise the current direction (implicit, nonlinear) is used.
+        let wsum = ctx.w[a] + ctx.w[b];
+        let resolved = {
+            let t = (lp - c.rest[j]).max(R::ZERO) / c.alpha[j].max(R::EPS * R::EPS);
+            let mu = if wsum > R::ZERO {
+                R::f(2.0) / (wsum * c.rest[j])
+            } else {
+                R::ONE
+            };
+            (t / mu).sqrt() * (R::ONE / ctx.inv_h) < R::f(0.5) * c.rest[j]
+        };
+        let frozen = ctx.frozen && lp > R::EPS && resolved;
+        let n = if frozen {
             ep * (R::ONE / lp)
         } else {
             e.normalized()
         };
         sc.n[j] = n;
-        let cval = if ctx.frozen {
+        let cval = if frozen {
             n.dot(e) - c.rest[j]
         } else {
             e.norm() - c.rest[j]

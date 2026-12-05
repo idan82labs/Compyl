@@ -51,6 +51,8 @@ pub struct Params {
     /// Settle-only velocity damping (1/s) for static solves: v ← v·e^(−c h) each substep. It
     /// cannot move a static equilibrium; 0 (off) for every dynamic use.
     pub settle_damping: f64,
+    /// Newton passes of the direct rope solve per iteration.
+    pub chain_newton: usize,
     /// Include bending in the warm start (unstable when bending modes are stiff for the step).
     pub warm_bending: bool,
 }
@@ -77,6 +79,7 @@ impl Default for Params {
             warm_factor: 1.0,
             warm_bending: false,
             settle_damping: 0.0,
+            chain_newton: 4,
             // (env override for experiments)
         }
     }
@@ -190,6 +193,9 @@ pub struct SoftWorld<R: Real> {
     since_broad: usize,
     broad_margin: f64,
     broad_x: Vec<V3<R>>,
+    feat: Vec<V3<R>>,
+    #[allow(clippy::type_complexity)]
+    welds: Vec<(usize, usize, V3<R>, R, V3<R>, V3<R>, R)>,
     h: f64,
     /// Largest ratio of particle displacement to the allowed broad-phase margin seen so far.
     pub max_margin_use: f64,
@@ -284,6 +290,8 @@ impl<R: Real> SoftWorld<R> {
             since_broad: 0,
             broad_margin: 0.0,
             broad_x: Vec::new(),
+            feat: Vec::new(),
+            welds: Vec::new(),
             h: 1.0 / 600.0,
             max_margin_use: 0.0,
             last_contacts: 0,
@@ -504,9 +512,7 @@ impl<R: Real> SoftWorld<R> {
             run_colored(&self.model.dists, &mut self.lam_d, |c, l| {
                 xpbd::dist(c, l, &ctx)
             });
-            for (c, l) in self.model.chains.iter().zip(self.lam_c.iter_mut()) {
-                xpbd::chain(c, l, &mut self.chain_scratch, &ctx);
-            }
+
             for _ in 0..self.params.solid_sweeps.max(1) {
                 run_colored(&self.model.tets, &mut self.lam_t, |c, l| {
                     xpbd::tet(c, l, &ctx)
@@ -527,8 +533,12 @@ impl<R: Real> SoftWorld<R> {
             }
             let t3 = Instant::now();
             self.profile.other_elastic += (t3 - t2).as_secs_f64();
+            if !self.model.chains.is_empty() {
+                self.chain_pass(h, rs);
+            }
             contacts += self.attachments_pass(rs);
             contacts += self.rigid_contacts(rs);
+            contacts += self.body_feature_contacts(rs);
             let t4 = Instant::now();
             self.profile.rigid += (t4 - t3).as_secs_f64();
             contacts += self.obstacle_pass();
@@ -572,6 +582,8 @@ impl<R: Real> SoftWorld<R> {
                     extra += 1;
                 }
                 self.failsafe_passes += extra;
+                // contacts with obstacles have the last word
+                self.obstacle_pass();
             }
             self.profile.self_contact += t5.elapsed().as_secs_f64();
         }
@@ -641,8 +653,13 @@ impl<R: Real> SoftWorld<R> {
         let span = h * self.params.broad_every.max(1) as f64;
         self.broad_margin = 2.0 * (vmax + gl * span) * span;
         // relative acceleration bound 2|g|, safety ×2
-        self.selfcol
-            .gather(m, R::f(span), R::f(2.0 * gl), R::f(2.0));
+        self.selfcol.gather(
+            m,
+            R::f(span),
+            R::f(2.0 * gl),
+            R::f(2.0),
+            R::f(self.params.max_speed),
+        );
         self.broad_x.clear();
         for i in 0..m.n() {
             self.broad_x.push(m.x.get(i));
@@ -772,6 +789,16 @@ impl<R: Real> SoftWorld<R> {
                 let wp = self.w_eff[i];
                 let r = m.contact[i].radius;
                 let x = m.x.get(i);
+                // an object does not collide with a body it is attached to (contact would fight
+                // the attachment)
+                let obj = m.object_of[i];
+                if self
+                    .attachments
+                    .iter()
+                    .any(|a| a.body == b && m.object_of[a.particle] == obj)
+                {
+                    continue;
+                }
                 if let Some(bd) = bound {
                     if (x - pose.p).norm() > bd + r + R::f(0.01) {
                         continue;
@@ -786,6 +813,11 @@ impl<R: Real> SoftWorld<R> {
                 let depth = r - h_.phi;
                 let at = x - n * h_.phi;
                 let wb = body_w(rs, b, at, n);
+                let (pdir, wp) = if wp > R::ZERO {
+                    self.mobility(i, n)
+                } else {
+                    (n, wp)
+                };
                 if wp + wb <= R::ZERO {
                     continue;
                 }
@@ -798,7 +830,8 @@ impl<R: Real> SoftWorld<R> {
                 }
                 count += 1;
                 let dl = depth / (wp + wb);
-                let mut xn = x + n * (wp * dl);
+                let wraw = self.w_eff[i];
+                let mut xn = x + pdir * (wraw * dl);
                 rs.apply_correction(b, at, n * (-dl));
                 // friction against the body's surface motion over the substep
                 let pl = prev.to_local(at);
@@ -823,6 +856,212 @@ impl<R: Real> SoftWorld<R> {
                     rs.apply_correction(b, at, tdir * dlt);
                 }
                 m.x.set(i, xn);
+            }
+        }
+        count
+    }
+
+    /// Direct rope solves. A particle attached to a rigid body is welded to it for the solve:
+    /// its inverse mass becomes the series value w_p w_b / (w_p + w_b) (w_b the body's
+    /// generalised inverse mass along the end link), and the body receives the impulse that
+    /// moves its attachment point with the particle. This carries a heavy load through the
+    /// chain exactly instead of through Gauss–Seidel exchanges at a large mass ratio.
+    fn chain_pass(&mut self, h: R, rs: &mut dyn RigidSide<R>) {
+        // welds: (particle, body, world point, saved w, direction)
+        self.welds.clear();
+        for a in &self.attachments {
+            let pose = rs.pose(a.body);
+            let at = pose.p + pose.q.rotate(a.local);
+            let i = a.particle;
+            // direction of the link touching the particle (if it is a chain end)
+            let mut dir = V3::zero();
+            for c in &self.model.chains {
+                let f = c.first as usize;
+                let l = f + c.links();
+                if i == l && l > f {
+                    dir = (self.model.x_prev[l] - self.model.x_prev[l - 1]).normalized();
+                } else if i == f && l > f {
+                    dir = (self.model.x_prev[f] - self.model.x_prev[f + 1]).normalized();
+                }
+            }
+            if dir == V3::zero() || self.w_eff[i] <= R::ZERO {
+                continue;
+            }
+            let wb = body_w(rs, a.body, at, dir);
+            let wp = self.w_eff[i];
+            let wser = if wb > R::ZERO {
+                wp * wb / (wp + wb)
+            } else {
+                R::ZERO
+            };
+            self.welds
+                .push((i, a.body, at, wp, dir, self.model.x.get(i), wb));
+            self.w_eff[i] = wser;
+        }
+        {
+            let ctx = Ctx {
+                x: &self.model.x,
+                xp: &self.model.x_prev,
+                w: &self.w_eff,
+                inv_h2: R::ONE / (h * h),
+                inv_h: R::ONE / h,
+                frozen: self.params.frozen_gradients,
+                sor: R::ONE,
+            };
+            // a few Newton passes: links that fall back to current directions are nonlinear
+            for _ in 0..self.params.chain_newton.max(1) {
+                for (c, l) in self.model.chains.iter().zip(self.lam_c.iter_mut()) {
+                    xpbd::chain(c, l, &mut self.chain_scratch, &ctx);
+                }
+            }
+        }
+        for k in 0..self.welds.len() {
+            let (i, b, at, wp, dir, x0, wb) = self.welds[k];
+            self.w_eff[i] = wp;
+            if wb > R::ZERO {
+                // the body point follows the particle along the link
+                let dx = (self.model.x.get(i) - x0).dot(dir);
+                rs.apply_correction(b, at, dir * (dx / wb));
+            }
+        }
+    }
+
+    /// Particle displacement direction and inverse mass for a push along `n`: when the
+    /// particle's tether is taut and the push would lengthen it, the component along the tether
+    /// is blocked (the pin carries it), i.e. the particle's mobility is w (I − t tᵀ).
+    fn mobility(&self, i: usize, n: V3<R>) -> (V3<R>, R) {
+        let w = self.w_eff[i];
+        if w <= R::ZERO {
+            return (V3::zero(), R::ZERO);
+        }
+        if let Some(Some((pin, rest))) = self.model.tether.get(i) {
+            let d = self.model.x.get(i) - self.model.x.get(*pin as usize);
+            let l = d.norm();
+            if l >= *rest * R::f(0.999) && l > R::EPS {
+                let t = d * (R::ONE / l);
+                let nt = n.dot(t);
+                if nt > R::ZERO {
+                    let dir = n - t * nt;
+                    return (dir, w * dir.dot(n));
+                }
+            }
+        }
+        (n, w)
+    }
+
+    /// Body features (box corners and points along its edges) against cloth triangles, so a
+    /// sharp body cannot pass between cloth vertices. Two-way, sided by the configuration at
+    /// the start of the substep.
+    fn body_feature_contacts(&mut self, rs: &mut dyn RigidSide<R>) -> usize {
+        let m = &self.model;
+        if m.tris.is_empty() {
+            return 0;
+        }
+        let mut count = 0;
+        // feature spacing: half the mean cloth edge
+        let spacing = {
+            let mut s = R::ZERO;
+            let k = m.edges.len().min(256).max(1);
+            for e in &m.edges[..k] {
+                s += (m.x_prev[e[0] as usize] - m.x_prev[e[1] as usize]).norm();
+            }
+            s / R::f(k as f64) * R::f(0.5)
+        };
+        for b in 0..rs.num_bodies() {
+            let crate::collide::Geom::Box { h: he, .. } = rs.geom(b).clone() else {
+                continue;
+            };
+            // local feature points: corners + points along the 12 edges
+            self.feat.clear();
+            let sgn = |i: usize, bit: usize| if i & bit != 0 { R::ONE } else { -R::ONE };
+            for i in 0..8 {
+                self.feat.push(V3::new(
+                    he.x * sgn(i, 1),
+                    he.y * sgn(i, 2),
+                    he.z * sgn(i, 4),
+                ));
+            }
+            for axis in 0..3 {
+                let len = he.get(axis) * R::f(2.0);
+                let nseg = ((len / spacing).to_f64().ceil() as usize).clamp(1, 64);
+                for (s1, s2) in [(-1.0, -1.0), (-1.0, 1.0), (1.0, -1.0), (1.0, 1.0)] {
+                    for k in 1..nseg {
+                        let t = -he.get(axis) + len * R::f(k as f64 / nseg as f64);
+                        let (o1, o2) = ((axis + 1) % 3, (axis + 2) % 3);
+                        let mut p = [R::ZERO; 3];
+                        p[axis] = t;
+                        p[o1] = he.get(o1) * R::f(s1);
+                        p[o2] = he.get(o2) * R::f(s2);
+                        self.feat.push(V3::new(p[0], p[1], p[2]));
+                    }
+                }
+            }
+            let pose = rs.pose(b);
+            let prev = rs.pose_prev(b);
+            let r_body = he.norm();
+            let attached: Vec<u32> = self
+                .attachments
+                .iter()
+                .filter(|a| a.body == b)
+                .map(|a| m.object_of[a.particle])
+                .collect();
+            for ti in 0..m.tris.len() {
+                let t = m.tris[ti];
+                let id = [t[0] as usize, t[1] as usize, t[2] as usize];
+                if attached.contains(&m.object_of[id[0]]) {
+                    continue;
+                }
+                let pa = [m.x.get(id[0]), m.x.get(id[1]), m.x.get(id[2])];
+                let cen = (pa[0] + pa[1] + pa[2]) * R::f(1.0 / 3.0);
+                if (cen - pose.p).norm() > r_body + spacing * R::f(4.0) {
+                    continue;
+                }
+                let thick = m.contact[id[0]].radius;
+                for fi in 0..self.feat.len() {
+                    let lp = self.feat[fi];
+                    let s_now = pose.p + pose.q.rotate(lp);
+                    let s_pre = prev.p + prev.q.rotate(lp);
+                    let pa = [m.x.get(id[0]), m.x.get(id[1]), m.x.get(id[2])];
+                    let bc = crate::collide::closest_bary(s_now, pa[0], pa[1], pa[2]);
+                    let lo = R::f(-1e-9);
+                    if bc[0] < lo || bc[1] < lo || bc[2] < lo {
+                        continue;
+                    }
+                    let nt = (pa[1] - pa[0]).cross(pa[2] - pa[0]);
+                    if nt.norm() <= R::EPS {
+                        continue;
+                    }
+                    let nt = nt.normalized();
+                    let q = [m.x_prev[id[0]], m.x_prev[id[1]], m.x_prev[id[2]]];
+                    let qc = q[0] * bc[0] + q[1] * bc[1] + q[2] * bc[2];
+                    let side = if (s_pre - qc).dot(nt) >= R::ZERO {
+                        R::ONE
+                    } else {
+                        -R::ONE
+                    };
+                    let n = nt * side;
+                    let pt = pa[0] * bc[0] + pa[1] * bc[1] + pa[2] * bc[2];
+                    let c = (s_now - pt).dot(n) - thick;
+                    if c >= R::ZERO || c < -spacing * R::f(4.0) {
+                        continue;
+                    }
+                    let wt: R = (0..3)
+                        .map(|k| self.w_eff[id[k]] * bc[k] * bc[k])
+                        .fold(R::ZERO, |a, v| a + v);
+                    let wb = body_w(rs, b, s_now, n);
+                    if wt + wb <= R::ZERO {
+                        continue;
+                    }
+                    let dl = -c / (wt + wb);
+                    for k in 0..3 {
+                        let w = self.w_eff[id[k]];
+                        if w > R::ZERO {
+                            m.x.add(id[k], n * (-w * bc[k] * dl));
+                        }
+                    }
+                    rs.apply_correction(b, s_now, n * dl);
+                    count += 1;
+                }
             }
         }
         count

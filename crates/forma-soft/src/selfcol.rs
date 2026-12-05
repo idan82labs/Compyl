@@ -139,8 +139,10 @@ impl<R: Real> SelfCollision<R> {
             let (a, b) = (self.key(lo), self.key(hi));
             // cap pathological boxes (a feature moving many cells per interval)
             let span = (b.0 - a.0 + 1) * (b.1 - a.1 + 1) * (b.2 - a.2 + 1);
-            if span > 4096 {
+            if !(0..=4096).contains(&span) {
+                // pathological box (non-finite state): not bucketed, counted
                 self.stats.overflow += 1;
+                continue;
             }
             for ci in a.0..=b.0 {
                 for cj in a.1..=b.1 {
@@ -187,7 +189,7 @@ impl<R: Real> SelfCollision<R> {
     /// A pair is kept when its distance is below thickness + `safety`·(|Δv|·span + a·span²),
     /// the relative displacement the two features can reach before the next broad phase
     /// (common motion, including gravity, cancels in Δv).
-    pub fn gather(&mut self, m: &Model<R>, span: R, accel: R, safety: R) {
+    pub fn gather(&mut self, m: &Model<R>, span: R, accel: R, safety: R, vmax_stated: R) {
         self.pairs.clear();
         self.stats = SelfStats::default();
         if !self.enabled || m.tris.is_empty() {
@@ -211,7 +213,18 @@ impl<R: Real> SelfCollision<R> {
             let r = m.contact[i].radius;
             max_r = max_r.max(r);
             let a = x[i];
-            let b = a + m.v[i] * (safety * span);
+            // sweeps are bounded by the stated maximum speed (the guarantee's limit)
+            let mut v = m.v[i];
+            let vl = v.norm();
+            if !(vl <= vmax_stated) {
+                v = if vl.is_finite() {
+                    v * (vmax_stated / vl)
+                } else {
+                    V3::zero()
+                };
+                self.stats.overflow += 1;
+            }
+            let b = a + v * (safety * span);
             let e = V3::splat(r + infl);
             self.pbox.push((a.cmin(b) - e, a.cmax(b) + e));
         }
