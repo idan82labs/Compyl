@@ -1,6 +1,7 @@
 //! `FrameScene` → flat buffers: triangle soup, BVH, materials, lights and camera.
 
 pub mod camera;
+pub mod instances;
 pub mod pack;
 
 use std::time::Instant;
@@ -72,6 +73,8 @@ pub struct Prepared {
     pub(crate) id: u64,
     /// Bumped whenever the packed buffers change (GPU re-upload trigger).
     pub(crate) generation: u64,
+    /// Two-level scenes (instances): BLASes, TLAS and instance tables. `None` = flat.
+    pub(crate) inst: Option<Box<instances::InstState>>,
 }
 
 /// How the acceleration structure was last produced.
@@ -86,9 +89,15 @@ pub struct AccelStats {
 }
 
 impl Prepared {
-    /// Triangles in the packed scene.
+    /// Triangles in the packed scene (instanced triangles for two-level scenes).
     pub fn triangle_count(&self) -> usize {
-        self.tris.len()
+        self.inst
+            .as_ref()
+            .map_or(self.tris.len(), |s| s.two.instanced_triangles() as usize)
+    }
+    /// Two-level state (`None` for flat scenes).
+    pub fn instancing(&self) -> Option<&instances::InstState> {
+        self.inst.as_deref()
     }
     /// Image size from the scene camera.
     pub fn resolution(&self) -> [u32; 2] {
@@ -116,6 +125,7 @@ impl Prepared {
         crate::accel::trace::Geo {
             nodes: &self.nodes,
             tris: &self.tris,
+            two: self.inst.as_ref().map(|s| &s.two),
         }
     }
 }
@@ -302,8 +312,13 @@ fn ms(t: Instant) -> f64 {
     t.elapsed().as_secs_f64() * 1e3
 }
 
-/// Pack a frame from scratch (BVH build).
+/// Pack a frame from scratch: two-level when meshes repeat (instances), flat otherwise.
 pub(crate) fn prepare(scene: &FrameScene) -> Result<Prepared, RenderError> {
+    instances::prepare_frame(scene, instances::AccelMode::Auto)
+}
+
+/// Pack a frame from scratch into one flat BVH (the reference path).
+pub(crate) fn prepare_flat(scene: &FrameScene) -> Result<Prepared, RenderError> {
     let mut notes = scene.notes.clone();
     let (soup, mats) = gather(scene, &mut notes)?;
     if soup.tris.len() >= SMOOTH_BIT as usize {
@@ -343,12 +358,16 @@ pub(crate) fn prepare(scene: &FrameScene) -> Result<Prepared, RenderError> {
         },
         id: NEXT_ID.fetch_add(1, std::sync::atomic::Ordering::Relaxed),
         generation: 1,
+        inst: None,
     })
 }
 
 /// Advance `prep` to a new frame: refit when every mesh keeps its topology key, vertex and
 /// triangle count; rebuild otherwise (or when the refit tree degrades past a SAH limit).
 pub(crate) fn update(prep: &mut Prepared, scene: &FrameScene) -> Result<(), RenderError> {
+    if prep.inst.is_some() {
+        return instances::update_frame(prep, scene);
+    }
     let same_topology = prep.soup.topo.len() == scene.meshes.len()
         && prep
             .soup

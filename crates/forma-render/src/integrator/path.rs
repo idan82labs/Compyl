@@ -5,7 +5,7 @@
 
 use std::f32::consts::PI;
 
-use crate::accel::trace::Geo;
+use crate::accel::trace::{offset_origin, Geo};
 use crate::math::{oct_decode, onb, v3, V3};
 use crate::rng::Rng;
 use crate::scene::camera::camera_ray;
@@ -14,7 +14,8 @@ use crate::scene::pack::{LightRec, LightTri, MatRec, Params, TriRec, NONE, SMOOT
 use crate::shading::bsdf::{self, Lobes};
 use crate::shading::lights;
 
-/// Offset of secondary-ray origins along the geometric normal (metres).
+/// Former fixed offset of secondary-ray origins (metres); origins now use the scale-relative
+/// [`offset_origin`].
 pub const RAY_EPS: f32 = 1e-4;
 
 /// Read-only scene view used by the CPU integrator.
@@ -136,7 +137,7 @@ pub fn radiance(s: &SceneView, o_in: V3, d_in: V3, tmax0: f32, rng: &mut Rng) ->
             }
             break;
         }
-        let tr = &s.geo.tris[hit.tri as usize];
+        let tr = &s.geo.hit_tri(&hit);
         let pos = o + d * hit.t;
         let (ng, ns) = normals(tr, d, hit.u, hit.v);
         let m = &s.mats[tr.mat as usize];
@@ -161,7 +162,7 @@ pub fn radiance(s: &SceneView, o_in: V3, d_in: V3, tmax0: f32, rng: &mut Rng) ->
         if lobes.is_black() {
             break;
         }
-        let po = pos + ng * RAY_EPS;
+        let po = offset_origin(pos, ng, o);
         // At the last vertex no BSDF ray follows, so light samples take the full weight.
         let last = depth + 1 == p.max_depth;
         // ---- next-event estimation ----
@@ -187,7 +188,7 @@ pub fn radiance(s: &SceneView, o_in: V3, d_in: V3, tmax0: f32, rng: &mut Rng) ->
         let (u1, u2, u3) = (rng.f(), rng.f(), rng.f());
         if p.n_ltris > 0 {
             let lt = &s.ltris[pick_ltri(s.ltris, u3)];
-            let ltr = &s.geo.tris[lt.tri as usize];
+            let ltr = &s.geo.light_tri(lt.tri);
             let (mut b1, mut b2) = (u1, u2);
             if b1 + b2 > 1.0 {
                 b1 = 1.0 - b1;
@@ -276,9 +277,6 @@ pub fn centre_aov(s: &SceneView, cam: &CamPack, x: u32, y: u32) -> (f32, u32) {
     if hit.tri == NONE {
         (0.0, 0)
     } else {
-        (
-            cam.near + hit.t * r.depth_k,
-            s.geo.tris[hit.tri as usize].obj,
-        )
+        (cam.near + hit.t * r.depth_k, s.geo.hit_tri(&hit).obj)
     }
 }

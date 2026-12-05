@@ -28,6 +28,7 @@ pub mod export;
 pub mod gpu;
 pub mod integrator;
 pub mod kernels;
+pub mod lod;
 pub mod math;
 pub mod metrics;
 pub mod output;

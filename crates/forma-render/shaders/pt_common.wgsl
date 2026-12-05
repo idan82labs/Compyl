@@ -33,7 +33,7 @@ const FMAX: f32 = 3.40282347e38;
 const BIG: f32 = FMAX;
 const NO_HIT: u32 = 0xffffffffu;
 const SMOOTH_BIT: u32 = 0x80000000u;
-const T_MIN: f32 = 1e-4;
+const T_MIN: f32 = 0.0;
 const RAY_EPS: f32 = 1e-4;
 const IOR: f32 = 1.5;
 const MIN_ALPHA: f32 = 1e-3;
@@ -105,6 +105,12 @@ fn oct_decode(p: u32) -> vec3f {
     return vec3f(e.x + sx, e.y + sy, z);
 }
 fn finite3(v: vec3f) -> bool { return all(abs(v) <= vec3f(FMAX)); }
+// Scale-relative secondary-ray offset (src/accel/trace.rs `offset_origin`).
+fn offset_origin(p: vec3f, ng: vec3f, o: vec3f) -> vec3f {
+    let a = max(abs(p), abs(o));
+    let m = max(max(a.x, a.y), a.z);
+    return p + ng * max(m * (1.0 / 32768.0), 1e-30);
+}
 
 // ---------------------------------------------------------------- camera (src/scene/camera.rs)
 struct CamRay { o: vec3f, d: vec3f, tmax: f32, depth_k: f32 }
@@ -424,7 +430,7 @@ fn radiance(o_in: vec3f, d_in: vec3f, tmax0: f32) -> PathOut {
             normal = nn.ns;
         }
         if (lum(lb.kd) + lum(lb.ks) <= 0.0) { break; }
-        x.po = pos + nn.ng * RAY_EPS;
+        x.po = offset_origin(pos, nn.ng, o);
         x.beta = beta;
         x.last = depth + 1u == P.max_depth;
         // Emissive triangles.

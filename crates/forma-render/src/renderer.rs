@@ -4,7 +4,6 @@ use std::time::{Duration, Instant};
 
 use forma_world::film::FrameScene;
 
-use crate::accel::trace::Geo;
 use crate::denoise;
 use crate::diag::{peak_rss_mb, Diagnostics};
 use crate::integrator::cpu::{render_pass, PixAcc};
@@ -399,10 +398,7 @@ fn cpu_render(
     deadline: Option<Instant>,
 ) -> (Vec<PixAcc>, u32, u64) {
     let view = SceneView {
-        geo: Geo {
-            nodes: &prep.nodes,
-            tris: &prep.tris,
-        },
+        geo: prep.geo(),
         mats: &prep.mats,
         lights: &prep.lights,
         ltris: &prep.ltris,

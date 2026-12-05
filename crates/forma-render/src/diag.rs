@@ -61,7 +61,7 @@ impl Diagnostics {
             frame: prep.frame,
             width: prep.width,
             height: prep.height,
-            triangles: prep.tris.len(),
+            triangles: prep.triangle_count(),
             lights: prep.lights.len(),
             emissive_triangles: prep.ltris.len(),
             bvh_mode: a.mode,

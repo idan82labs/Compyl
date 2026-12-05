@@ -158,6 +158,7 @@ fn brute(geo: &Geo, o: V3, d: V3, tmax: f32) -> Hit {
         tri: NONE,
         u: 0.0,
         v: 0.0,
+        inst: NONE,
     };
     let mut best_prim = NONE;
     for (i, tr) in geo.tris.iter().enumerate() {
@@ -169,6 +170,7 @@ fn brute(geo: &Geo, o: V3, d: V3, tmax: f32) -> Hit {
                 tri: i as u32,
                 u,
                 v,
+                inst: NONE,
             };
             best_prim = prim;
         }
