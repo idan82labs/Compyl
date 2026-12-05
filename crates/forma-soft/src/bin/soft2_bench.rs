@@ -244,8 +244,74 @@ fn rayon_threads() -> usize {
     rayon::current_num_threads()
 }
 
+#[cfg(feature = "gpu")]
+fn gpu_bench(a: &Args) {
+    use forma_soft::gpu::{GpuObstacles, GpuSoft};
+    let fab = Fabric::by_name(&a.fabric).unwrap_or_else(Fabric::cotton);
+    let mut s = scenes::drape_sphere::<f32>(a.n, &fab, false);
+    s.world.params.air_density = 0.0;
+    if let Some(ss) = a.substeps {
+        s.world.params.substeps = ss;
+    }
+    let obs = GpuObstacles {
+        sphere: Some(([0.0, 0.0, 0.3], 0.3, 0.4, 0.3)),
+        plane: Some((0.0, 0.5, 0.4)),
+    };
+    let allow_sw = std::env::var("FORMA_SOFT_ALLOW_SOFTWARE_GPU").is_ok();
+    let mut g = match GpuSoft::new(&s.world.model, &s.world.params, obs, allow_sw) {
+        Ok(g) => g,
+        Err(e) => {
+            eprintln!(
+                "gpu: {e} (set FORMA_SOFT_ALLOW_SOFTWARE_GPU=1 to accept a software adapter)"
+            );
+            std::process::exit(2);
+        }
+    };
+    let nv = s.world.model.n();
+    println!(
+        "gpu adapter={} backend={} type={} vertices={nv} substeps={} colours(m/h/d)={}/{}/{}",
+        g.info.name,
+        g.info.backend,
+        g.info.device_type,
+        s.world.params.substeps,
+        s.world.model.membranes.colors.len(),
+        s.world.model.hinges.colors.len(),
+        s.world.model.dists.colors.len()
+    );
+    // warm-up frame (pipeline compile), then timed frames with a sync at the end
+    let _ = g.step(1.0 / 30.0);
+    let _ = g.positions();
+    let t = Instant::now();
+    for _ in 0..a.frames {
+        if let Err(e) = g.step(1.0 / 30.0) {
+            eprintln!("gpu: {e}");
+            std::process::exit(2);
+        }
+    }
+    let _ = g.positions();
+    let ms = t.elapsed().as_secs_f64() * 1e3 / a.frames as f64;
+    let vi = nv as f64 * s.world.params.substeps as f64 * 30.0;
+    println!(
+        "gpu summary vertices={nv} frames={} ms_per_frame={ms:.2} vertex_substeps_per_s={:.3e}",
+        a.frames,
+        vi * (1000.0 / 30.0) / ms
+    );
+}
+
 fn main() {
     let a = parse();
+    if a.scene == "gpu" {
+        #[cfg(feature = "gpu")]
+        {
+            gpu_bench(&a);
+            return;
+        }
+        #[cfg(not(feature = "gpu"))]
+        {
+            eprintln!("build with --features gpu");
+            std::process::exit(2);
+        }
+    }
     let pool = rayon::ThreadPoolBuilder::new()
         .num_threads(a.threads)
         .build();

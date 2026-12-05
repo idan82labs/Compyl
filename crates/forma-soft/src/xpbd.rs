@@ -203,7 +203,7 @@ pub fn dist<R: Real>(d: &Dist<R>, lam: &mut R, ctx: &Ctx<R>) {
     if l <= R::EPS {
         return;
     }
-    if d.unilateral && l <= d.rest && *lam >= R::ZERO {
+    if d.unilateral && l <= d.rest {
         return;
     }
     let ep = ctx.xp[a] - ctx.xp[b];

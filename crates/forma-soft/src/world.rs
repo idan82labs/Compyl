@@ -190,6 +190,9 @@ pub struct SoftWorld<R: Real> {
     v_tri_off: Vec<u32>,
     v_tri: Vec<u32>,
     wake_flags: Vec<bool>,
+    /// Fastest dynamic body touching each object during the last frame (m/s).
+    touch_speed: Vec<f64>,
+    body_speed: Vec<f64>,
     since_broad: usize,
     broad_margin: f64,
     broad_x: Vec<V3<R>>,
@@ -275,6 +278,8 @@ impl<R: Real> SoftWorld<R> {
             tri_force: vec![V3::zero(); model.tris.len()],
             sleep: vec![SleepState::default(); model.objects.len()],
             wake_flags: vec![false; model.objects.len()],
+            touch_speed: vec![0.0; model.objects.len()],
+            body_speed: Vec::new(),
             kin_vel: vec![V3::zero(); n],
             v_tri_off: counts,
             v_tri,
@@ -371,6 +376,15 @@ impl<R: Real> SoftWorld<R> {
         self.time += dt;
         self.frame += 1;
         self.profile.frames += 1;
+        self.body_speed.clear();
+        for b in 0..rs.num_bodies() {
+            let p = rs.pose(b);
+            self.body_speed.push(if rs.inv_mass(b) > R::ZERO {
+                p.v.norm().to_f64() + 0.1 * p.w.norm().to_f64()
+            } else {
+                0.0
+            });
+        }
         self.update_sleep(dt);
     }
 
@@ -822,13 +836,19 @@ impl<R: Real> SoftWorld<R> {
                     continue;
                 }
                 if wp <= R::ZERO && self.sleep[m.object_of[i] as usize].asleep {
-                    // a sleeping particle touched by an awake body: wake its object
-                    if rs.inv_mass(b) > R::ZERO || pose.v.norm() > R::f(1e-4) {
+                    // a sleeping particle is a fixed surface for the body; a body arriving
+                    // faster than the sleep speed wakes the object
+                    let vb = pose.point_velocity(at).norm();
+                    if vb > R::f(self.params.sleep.map(|p| p.speed).unwrap_or(1e-3)) {
                         self.wake_flags[m.object_of[i] as usize] = true;
                     }
-                    continue;
                 }
                 count += 1;
+                let obj_i = m.object_of[i] as usize;
+                let vb = rs.pose(b).v.norm().to_f64() + rs.pose(b).w.norm().to_f64() * 0.1;
+                if rs.inv_mass(b) > R::ZERO && vb > self.touch_speed[obj_i] {
+                    self.touch_speed[obj_i] = vb;
+                }
                 let dl = depth / (wp + wb);
                 let wraw = self.w_eff[i];
                 let mut xn = x + pdir * (wraw * dl);
@@ -1092,6 +1112,7 @@ impl<R: Real> SoftWorld<R> {
     }
 
     fn update_sleep(&mut self, dt: f64) {
+        let _ = &self.body_speed;
         let Some(sp) = self.params.sleep else {
             return;
         };
@@ -1119,8 +1140,15 @@ impl<R: Real> SoftWorld<R> {
                 }
             }
             let thr = 0.5 * mass * sp.speed * sp.speed;
+            // a dynamic body touching or attached to the object must be slow too
+            let attached_fast = self.attachments.iter().any(|a| {
+                m.object_of[a.particle] as usize == oi
+                    && self.body_speed.get(a.body).is_some_and(|&v| v > sp.speed)
+            });
+            let touched_fast = self.touch_speed[oi] > sp.speed;
+            self.touch_speed[oi] = 0.0;
             let st = &mut self.sleep[oi];
-            if !moving_pin && ke <= thr {
+            if !moving_pin && !attached_fast && !touched_fast && ke <= thr {
                 st.calm += dt;
                 if st.calm >= sp.window {
                     st.asleep = true;
