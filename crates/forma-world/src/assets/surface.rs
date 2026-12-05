@@ -125,7 +125,7 @@ fn ingest_cmd(words: &[&str], out: &mut Out) {
 pub fn world(s: &mut Session, text: &str) -> Option<Out> {
     let t = text.trim();
     let first = t.split_whitespace().next().unwrap_or("");
-    if matches!(first, "room" | "add" | "scatter" | "drop") {
+    if matches!(first, "room" | "add" | "scatter" | "drop" | "render" | "save") {
         return Some(scene_cmds(s, t));
     }
     let rest = t.strip_prefix("assets ")?;
@@ -478,6 +478,23 @@ fn scene_cmds(s: &mut Session, text: &str) -> Out {
                 ));
                 Ok(())
             }
+            "render" | "save" => {
+                let outp = w.get(1).cloned().ok_or(("PARSE".into(), format!("{verb} <file> [hdri=ID] [samples=N]"), 0.0, 0.0))?;
+                let opt = |k: &str| w.iter().find_map(|x| x.strip_prefix(k).map(str::to_string));
+                let r = render_scene(
+                    &dir,
+                    &scene,
+                    &mut lib,
+                    &outp,
+                    verb == "render",
+                    opt("hdri=").as_deref(),
+                    opt("samples=").and_then(|x| x.parse().ok()).unwrap_or(64),
+                    opt("width=").and_then(|x| x.parse().ok()).unwrap_or(960),
+                )
+                .map_err(|e| ("BLENDER".to_string(), e, 0.0, 0.0))?;
+                lines.push(r);
+                Ok(())
+            }
             "drop" => {
                 let name = w.get(1).cloned().unwrap_or_default();
                 let before = scene.items.len();
@@ -535,4 +552,109 @@ pub fn show(scene: &super::scene::Scene, lib: &mut super::scene::Library) -> Vec
         ));
     }
     v
+}
+
+/// First pinned entry of a kind whose category or id contains one of `keys`.
+fn pick_entry(kind: &str, keys: &[&str]) -> Option<ingest::LockEntry> {
+    let entries = ingest::read_lock(&lock_path()).ok()?;
+    keys.iter().find_map(|k| {
+        entries
+            .iter()
+            .find(|e| e.kind == kind && (e.category.contains(k) || e.id.contains(k)))
+            .cloned()
+    })
+}
+
+/// The JSON the bridge's `assets.build` takes for a scene.
+pub fn build_args(
+    scene: &super::scene::Scene,
+    lib: &mut super::scene::Library,
+    out_blend: Option<&str>,
+) -> std::result::Result<serde_json::Value, String> {
+    let cache = cache_dir();
+    let mut statics = Vec::new();
+    let bodies = match &scene.room {
+        Some(r) => super::scene::room_bodies(r),
+        None => vec![super::body::static_box(
+            "floor",
+            crate::math::V3::new(-5.0, -5.0, -0.1),
+            crate::math::V3::new(5.0, 5.0, 0.0),
+            "wood",
+        )],
+    };
+    for b in &bodies {
+        let (lo, hi) = crate::world::world_aabb(b).ok_or("empty room body")?;
+        statics.push(json!({"name": b.name, "lo": [lo.x, lo.y, lo.z], "hi": [hi.x, hi.y, hi.z],
+                            "material": if b.name == "floor" { "floor" } else { "wall" }}));
+    }
+    let mut items = Vec::new();
+    for it in &scene.items {
+        let rec = lib.record(&it.asset).map_err(|e| e.to_string())?;
+        let path = cache.join("models").join(&rec.id).join(&rec.main);
+        items.push(json!({
+            "name": it.name, "asset": rec.id, "path": path.display().to_string(),
+            "up": rec.frame.up_from, "offset": rec.frame.offset, "pose": it.pose,
+        }));
+    }
+    let mut mats = serde_json::Map::new();
+    if let Some(e) = pick_entry("material", &["floor", "wood"]) {
+        mats.insert("floor".into(), json!(cache.join("materials").join(&e.id).display().to_string()));
+    }
+    if let Some(e) = pick_entry("material", &["plaster", "paint", "concrete"]) {
+        mats.insert("wall".into(), json!(cache.join("materials").join(&e.id).display().to_string()));
+    }
+    let mut v = json!({"statics": statics, "items": items, "materials": mats});
+    if let Some(o) = out_blend {
+        v["out_blend"] = json!(o);
+    }
+    Ok(v)
+}
+
+#[allow(clippy::too_many_arguments)]
+fn render_scene(
+    dir: &Path,
+    scene: &super::scene::Scene,
+    lib: &mut super::scene::Library,
+    out: &str,
+    render: bool,
+    hdri: Option<&str>,
+    samples: u32,
+    width: u32,
+) -> std::result::Result<String, String> {
+    use crate::bridge::worker::{Worker, WorkerConfig};
+    let cache = cache_dir();
+    let mut cfg = WorkerConfig::from_env(dir).map_err(|e| e.to_string())?;
+    cfg.read_roots.push(cache.clone());
+    cfg.call_timeout = std::time::Duration::from_secs(3600);
+    let mut w = Worker::start(cfg).map_err(|e| format!("{e:?}"))?;
+    let blend = if render {
+        dir.join("asset_scene.blend")
+    } else {
+        dir.join(out)
+    };
+    let args = build_args(scene, lib, Some(&blend.display().to_string()))?;
+    let t0 = std::time::Instant::now();
+    w.call("assets.build", args).map_err(|e| format!("{e:?}"))?;
+    if !render {
+        return Ok(format!("saved {} ({} items)", blend.display(), scene.items.len()));
+    }
+    let h = match hdri {
+        Some(id) => ingest::read_lock(&lock_path())
+            .ok()
+            .and_then(|es| es.into_iter().find(|e| e.kind == "hdri" && e.id.contains(id))),
+        None => pick_entry("hdri", &["indoor"]),
+    };
+    let mut rargs = json!({"out": dir.join(out).display().to_string(), "samples": samples,
+                           "width": width, "height": width * 2 / 3});
+    if let Some(e) = &h {
+        rargs["hdri"] = json!(cache.join("hdris").join(&e.id).join(&e.main).display().to_string());
+    }
+    let rep = w.call("assets.render", rargs).map_err(|e| format!("{e:?}"))?;
+    let _ = rep;
+    Ok(format!(
+        "rendered {} (Cycles CPU, {samples} spp, hdri {}) in {:.0} s",
+        dir.join(out).display(),
+        h.map_or("none".into(), |e| e.id),
+        t0.elapsed().as_secs_f64()
+    ))
 }
