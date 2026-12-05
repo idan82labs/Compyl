@@ -3,6 +3,7 @@ render settings for every entrant; only the model and its materials differ.
 
 usage: python -I studio_shot.py --in model.glb|scene.blend --out DIR [--name hero] [--spp 192]
                                 [--views hero,front,right,back,top] [--res 1280x720]
+                                [--frames 1,25,49]   (animated scenes: one image per view and frame)
 Conventions for the model: metres, Z up, resting on z = lowest point, front facing -Y.
 """
 import argparse, math, os, sys, time
@@ -16,6 +17,7 @@ p.add_argument("--name", default="shot")
 p.add_argument("--spp", type=int, default=192)
 p.add_argument("--views", default="hero")
 p.add_argument("--res", default="1280x720")
+p.add_argument("--frames", default="", help="comma-separated frame numbers; default: the first frame")
 a = p.parse_args(sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else sys.argv[1:])
 os.makedirs(a.out, exist_ok=True)
 t0 = time.time()
@@ -114,6 +116,10 @@ def shoot(view, tag):
     scene.render.filepath = out
     t = time.time(); bpy.ops.render.render(write_still=True)
     print(f"STUDIO wrote {out} ({W}x{H}, {a.spp} spp max, {time.time()-t:.1f} s)")
+frames = [int(f) for f in a.frames.split(",") if f.strip()]
 for v in a.views.split(","):
-    shoot(v.strip(), v.strip())
+    if not frames:
+        shoot(v.strip(), v.strip())
+    for f in frames:
+        scene.frame_set(f); shoot(v.strip(), f"{v.strip()}_f{f:04d}")
 print(f"STUDIO done in {time.time()-t0:.1f} s")
