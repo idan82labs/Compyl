@@ -111,12 +111,16 @@ impl Prep {
             ext_joint("upperleg01.L____head", &mut ext),
             ext_joint("upperleg01.R____head", &mut ext),
         ];
+        let limb = ["L", "R"].map(|sd| {
+            ["lowerarm01", "wrist", "lowerleg01", "foot"]
+                .map(|b| ext_joint(&format!("{b}.{sd}____head"), &mut ext))
+        });
         let pos0: Vec<V3> = ext
             .iter()
             .map(|&i| assets.base.positions[i as usize])
             .collect();
         let joint = |n: &str| measure::joint_at(&assets, &assets.base.positions, n);
-        let lm = measure::choose_landmarks(&pos0, nb, gh, hipj, &tris, &seg, &joint);
+        let lm = measure::choose_landmarks(&pos0, nb, gh, hipj, limb, &tris, &seg, &joint);
         let mut body_targets = std::collections::BTreeMap::new();
         for (name, t) in &assets.targets {
             let mut bt = crate::assets::Target::default();
@@ -282,26 +286,39 @@ fn start(prep: &Prep, t: &Targets) -> [f64; solve::N] {
 /// Build a figure.
 pub fn build(prep: &Prep, spec: &FigureSpec) -> Result<Figure> {
     let t0 = Instant::now();
+    let prof = std::env::var_os("FORMA_FIGURE_PROFILE").is_some();
+    let lap = |what: &str| {
+        if prof {
+            eprintln!("  {what}: {:.1} ms", t0.elapsed().as_secs_f64() * 1e3);
+        }
+    };
     let targets = spec.resolve()?;
     let th0 = start(prep, &targets);
     let lung = measure::lung_gas(targets.stature, targets.age, targets.sex.gender());
     // Mass model from the starting body's segment fractions; refreshed from the solved body
     // at the final voxel size and re-solved when the mass misses by more than 0.2 %.
     let (body0, _) = solve::evaluate(prep, &th0, &targets);
+    lap("start");
     let rep0 = measure::mass_report(&prep.view(&body0), VOXEL * 2.0, lung);
+    lap("coarse voxels");
     let mm = measure::mass_model(&segment_volumes(&rep0), lung);
     let (mut rep, mut body1, _) = solve::solve(prep, &targets, &mm, th0);
-    for _ in 0..2 {
+    lap("solve");
+    // The last fine report always belongs to the final solved body.
+    let mut tries = 0;
+    let mut fine = loop {
         let r = measure::mass_report(&prep.view(&body1), VOXEL, lung);
+        lap("fine voxels");
         let mm1 = measure::mass_model(&segment_volumes(&r), lung);
         let v = measure::volume(&body1, &prep.tris);
-        if (mm1.mass(v) - targets.mass).abs() / targets.mass <= 2e-3 {
-            break;
+        if (mm1.mass(v) - targets.mass).abs() / targets.mass <= 2e-3 || tries == 2 {
+            break r;
         }
+        tries += 1;
         let (r2, b2, _) = solve::solve(prep, &targets, &mm1, rep.params);
         rep = r2;
         body1 = b2;
-    }
+    };
     let all = solve::morph_all(prep, &rep.params, &targets);
     let (mac, meas) = solve::to_model(&rep.params, &targets);
 
@@ -321,7 +338,12 @@ pub fn build(prep: &Prep, spec: &FigureSpec) -> Result<Figure> {
         .all(|(b, n)| b.name == *n));
 
     let view = prep.view(&ext_pos);
-    let mut mass = measure::mass_report(&view, VOXEL, lung);
+    // Same mesh as the last fine report, moved by `shift`: move its centres.
+    for sgm in &mut fine.segments {
+        sgm.com += shift;
+    }
+    fine.com += shift;
+    let mut mass = fine;
     // Scale voxel volumes to the exact (divergence) volume so totals agree.
     let exact = measure::volume(&positions, &prep.tris);
     if mass.voxel_volume > 0.0 {
@@ -338,6 +360,7 @@ pub fn build(prep: &Prep, spec: &FigureSpec) -> Result<Figure> {
         mass.mass = m;
         mass.com = if m > 0.0 { first / m } else { V3::ZERO };
     }
+    lap("final voxels");
     let anthro = measure::full(&view, &joints(prep, &all, &skeleton), &mass);
     // Report the solve residual against the final measured mass.
     if let Some(r) = rep.residuals.iter_mut().find(|r| r.name == "mass") {

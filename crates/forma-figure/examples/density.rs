@@ -2,7 +2,7 @@
 use std::time::Instant;
 
 use forma_figure::figure::Prep;
-use forma_figure::quality::{self, Method, Motion};
+use forma_figure::quality::{self, Motion};
 use forma_figure::skin;
 use forma_figure::subdiv::{subdivide, Dense};
 use forma_figure::FigureSpec;

@@ -20,6 +20,9 @@ pub struct Landmarks {
     pub gh: [Vec<u32>; 2],
     /// Joint-cube vertices of the hip joint centres, extended indices.
     pub hipj: [Vec<u32>; 2],
+    /// Joint-cube vertices (extended indices) of elbow, wrist, knee and ankle centres, per
+    /// side, in that order — the segment cut planes of the mass distribution.
+    pub limb: [[Vec<u32>; 4]; 2],
     /// Skin vertex on the shoulder shelf (used only for shoulder height).
     pub acromion: [u32; 2],
     pub radiale: [u32; 2],
@@ -94,11 +97,16 @@ fn is_arm(s: Segment) -> bool {
 
 /// Choose landmarks on the neutral (base) mesh. `joint` gives base-mesh joint centres by
 /// name (already morphed to the neutral body).
+#[expect(
+    clippy::too_many_arguments,
+    reason = "landmark inputs are distinct arrays"
+)]
 pub fn choose_landmarks(
     pos: &[V3],
     nb: usize,
     gh: [Vec<u32>; 2],
     hipj: [Vec<u32>; 2],
+    limb: [[Vec<u32>; 4]; 2],
     tris: &[[u32; 3]],
     seg: &[Segment],
     joint: &dyn Fn(&str) -> V3,
@@ -192,6 +200,7 @@ pub fn choose_landmarks(
         nb,
         gh,
         hipj,
+        limb,
     }
 }
 
@@ -567,6 +576,50 @@ pub fn mass_report(b: &BodyView, h: f64, lung: f64) -> MassReport {
                 queue.push_back(r);
             }
         }
+    }
+    // Segment boundaries at joint centres (de Leva's segments run joint centre to joint
+    // centre): a voxel labelled with a limb segment that lies proximal to the plane through
+    // its proximal joint, normal to the segment axis, belongs to the parent segment.
+    let mut cuts: Vec<(usize, V3, V3, usize)> = Vec::new();
+    let si = |s: Segment| segments::ALL.iter().position(|x| *x == s).unwrap_or(1);
+    for k in 0..2 {
+        let c = |ids: &[u32]| centroid(b.pos, ids);
+        let (gh, hip) = (b.lm.gh_centre(b.pos, k), b.lm.hip_centre(b.pos, k));
+        let [el, wr, kn, an] = [
+            c(&b.lm.limb[k][0]),
+            c(&b.lm.limb[k][1]),
+            c(&b.lm.limb[k][2]),
+            c(&b.lm.limb[k][3]),
+        ];
+        let (ua, fa, ha, th, sh, ft) = if k == 0 {
+            (
+                Segment::UpperArmL,
+                Segment::ForearmL,
+                Segment::HandL,
+                Segment::ThighL,
+                Segment::ShankL,
+                Segment::FootL,
+            )
+        } else {
+            (
+                Segment::UpperArmR,
+                Segment::ForearmR,
+                Segment::HandR,
+                Segment::ThighR,
+                Segment::ShankR,
+                Segment::FootR,
+            )
+        };
+        let d = |a: V3, b: V3| (b - a).normalize_or(-V3::Z);
+        // Upper arm: lateral of the sagittal plane through the shoulder joint centre (the
+        // axilla–acromion boundary is near-vertical; the rest pose holds the arm abducted).
+        let lat = if k == 0 { V3::X } else { -V3::X };
+        cuts.push((si(ua), gh, lat, si(Segment::Trunk)));
+        cuts.push((si(fa), el, d(el, wr), si(ua)));
+        cuts.push((si(ha), wr, d(el, wr), si(fa)));
+        cuts.push((si(th), hip, d(hip, kn), si(Segment::Trunk)));
+        cuts.push((si(sh), kn, d(kn, an), si(th)));
+        cuts.push((si(ft), an, d(kn, an), si(sh)));
     }
     // Integrate.
     let cell = h * h * h;

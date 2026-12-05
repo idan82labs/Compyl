@@ -7,7 +7,11 @@
 //!
 //! Asserted here: roles mapped with nothing ambiguous; every plan succeeds; no contact-
 //! integrity failure (M1 drift/skate, M2 penetration, M3 float) — the parts of the result the
-//! figure's rig, feet and soles decide. The comparative gate is reported, not asserted.
+//! figure's rig, feet and soles decide. The comparative gate is reported, not asserted: on
+//! this revision the planner collapses the pelvis of every character built through the
+//! import path (figures and the Mixamo-style fixture alike; column "min pelvis / rest"),
+//! which the lint does not flag. Reproduction: `cargo run --release -p forma-figure
+//! --example walk_repro`.
 //!
 //! Needs the figure assets: `bench/world/figures/fetch_assets.sh` (sha256-pinned).
 
@@ -20,7 +24,7 @@ use forma_world::math::{Pose, Quat, G_EARTH, V3};
 use forma_world::motion::{plan, Action, PlanOptions, Speed, Target};
 use forma_world::rig::fixtures;
 use forma_world::rig::{build_character, map_roles, BuildOptions, Overrides};
-use forma_world::skeleton::Character;
+use forma_world::skeleton::{Character, Role};
 use forma_world::types::{Severity, World};
 use motion_support::*;
 
@@ -61,6 +65,18 @@ fn run(who: &str, w: &World, ch: &Character, scenario: &str, to: V3) -> Row {
         }
     };
     let rep = lint_clip(w, ch, &p.clip, &LintOptions::default());
+    // Posture the lint does not judge: lowest pelvis height over the clip / at rest.
+    let hips = ch.skeleton.joint(Role::Hips).expect("hips");
+    let rest_z = ch.skeleton.fk(&ch.skeleton.rest_frame(ch.root_rest))[hips]
+        .translation
+        .z;
+    let low = p
+        .clip
+        .frames
+        .iter()
+        .map(|f| ch.skeleton.fk(f)[hips].translation.z)
+        .fold(f64::INFINITY, f64::min)
+        - to.z.min(0.0);
     let sv = summary_values(&rep);
     let fails: Vec<&str> = rep
         .findings
@@ -86,7 +102,8 @@ fn run(who: &str, w: &World, ch: &Character, scenario: &str, to: V3) -> Row {
         fails: fails.len(),
         contact_fails,
         line: format!(
-            "| {who} | {scenario} | {} | {} | {:.3} | {} | {} | {} | {} |",
+            "| {who} | {scenario} | {:.2} | {} | {} | {:.3} | {} | {} | {} | {} |",
+            low / rest_z,
             fails.len(),
             rep.findings
                 .iter()
