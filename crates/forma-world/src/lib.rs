@@ -23,6 +23,7 @@ pub mod sim;
 pub mod skeleton;
 pub mod surface;
 pub mod types;
+pub mod wbto;
 pub mod world;
 
 #[derive(Debug, thiserror::Error)]
