@@ -40,7 +40,7 @@ fn threads() -> usize {
 /// A single smooth mesh of `n²·2` triangles (a bumpy sphere) for build and trace timing.
 fn big_mesh(n: u32) -> scenes::Mesh {
     let mut m = scenes::sphere(v3(0.0, 0.0, 1.0), 1.0, 2 * n, n, true);
-    for (p, q) in m.v.iter_mut().zip(m.n.as_ref().map(|n| n.clone()).unwrap_or_default()) {
+    for (p, q) in m.v.iter_mut().zip(m.n.clone().unwrap_or_default()) {
         let b = 1.0 + 0.03 * (17.0 * p.x).sin() * (13.0 * p.y).cos() * (11.0 * p.z).sin();
         *p = v3(0.0, 0.0, 1.0) + (*p - v3(0.0, 0.0, 1.0)) * b;
         let _ = q;
@@ -59,13 +59,26 @@ fn single_mesh_two_level_rays_per_second() {
         ("cornell (16k tris, 12 meshes)", scenes::cornell(320, 180)),
         ("character (33 meshes)", scenes::character(320, 180, 0.0)),
     ];
-    let mut b = scenes::Builder::new(scenes::camera(v3(0.0, -4.0, 2.0), v3(0.0, 0.0, 1.0), 35.0, 320, 180));
+    let mut b = scenes::Builder::new(scenes::camera(
+        v3(0.0, -4.0, 2.0),
+        v3(0.0, 0.0, 1.0),
+        35.0,
+        320,
+        180,
+    ));
     let m = b.mat(scenes::mat("clay", [0.6, 0.55, 0.5], 0.0, 0.6));
     let g = b.mat(scenes::mat("floor", [0.5, 0.5, 0.5], 0.0, 0.8));
     b.add("bumpy", &big_mesh(700), m, 1);
-    b.add("floor", &scenes::quad(v3(-5.0, -5.0, 0.0), v3(10.0, 0.0, 0.0), v3(0.0, 10.0, 0.0)), g, 2);
+    b.add(
+        "floor",
+        &scenes::quad(v3(-5.0, -5.0, 0.0), v3(10.0, 0.0, 0.0), v3(0.0, 10.0, 0.0)),
+        g,
+        2,
+    );
     b.scene.world.radiance = [0.4, 0.45, 0.5];
-    b.scene.lights.push(dense_common::sun(v3(0.3, -0.4, 1.0), 3.0));
+    b.scene
+        .lights
+        .push(dense_common::sun(v3(0.3, -0.4, 1.0), 3.0));
     scenes_.push(("980k-triangle mesh + floor", b.scene.clone()));
     let mut only = b.scene;
     only.meshes.truncate(1);
@@ -214,7 +227,10 @@ fn deforming_mesh_refit_cost_and_guard() {
         let mut pos = Vec::with_capacity(n * n);
         for j in 0..n {
             for i in 0..n {
-                let (x, y) = (i as f32 / n as f32 * 4.0 - 2.0, j as f32 / n as f32 * 4.0 - 2.0);
+                let (x, y) = (
+                    i as f32 / n as f32 * 4.0 - 2.0,
+                    j as f32 / n as f32 * 4.0 - 2.0,
+                );
                 let z = 1.0 + 0.2 * (3.0 * x + f).sin() * (2.0 * y - 0.5 * f).cos();
                 // `crumple` folds the sheet onto itself (large motion → refit degrades).
                 let (xc, yc) = (x * (1.0 - crumple) + crumple * (x * 3.0).sin() * 0.3, y);
@@ -250,7 +266,8 @@ fn deforming_mesh_refit_cost_and_guard() {
     let tris = sc.meshes[2].tris.len();
     let mut refits = Vec::new();
     for f in 1..20 {
-        let (ms, rebuilt) = instances::deform_mesh(&mut prep, &cloth(0.2 * f as f32, 0.0), 2).expect("deform");
+        let (ms, rebuilt) =
+            instances::deform_mesh(&mut prep, &cloth(0.2 * f as f32, 0.0), 2).expect("deform");
         assert!(!rebuilt, "gentle wave keeps the refit");
         refits.push(ms);
     }
@@ -261,7 +278,8 @@ fn deforming_mesh_refit_cost_and_guard() {
     // Large deformation: the guard must fire.
     let mut fired = false;
     for k in 1..=10 {
-        let (_, rebuilt) = instances::deform_mesh(&mut prep, &cloth(4.0, 0.1 * k as f32), 2).expect("crumple");
+        let (_, rebuilt) =
+            instances::deform_mesh(&mut prep, &cloth(4.0, 0.1 * k as f32), 2).expect("crumple");
         fired |= rebuilt;
     }
     println!(

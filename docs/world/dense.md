@@ -91,7 +91,8 @@ Measured (`FORMA_DENSE_PERF=1 cargo test --release --test dense_perf`, loadavg �
   recovers transforms and rebuilds the TLAS only (mode `"tlas"`, 0.10–0.15 ms for 41
   instances); every camera ray of the updated scene hits the same object at the same `t`
   (1e-4) as a flat BVH of that frame (0 / 19,200 rays differ, 5 frames).
-* **500-part mechanism over 100 frames**: see §5 (T36 `machine`, 936 moving parts).
+* **500-part mechanism over 100 frames**: T36 `machine` (936 moving parts): acceleration
+  updates are **0.50 %** of frame time (0.68 ms of 136 ms at 1 spp). Gate (< 2 %): met.
 * **Deforming meshes** (80k-triangle cloth, `dense_perf`): refit + record repack **2.61 ms**
   per frame against **18.3 ms** for a fresh preparation; worst refit SAH 1.15× the build under a
   gentle wave; the guard (rebuild when the refit tree's SAH exceeds **1.6×** the last build, the
@@ -107,7 +108,9 @@ Measured (`FORMA_DENSE_PERF=1 cargo test --release --test dense_perf`, loadavg �
   axes with an in-place partition; the root and the first levels partition sequentially
   (binning is parallel), so 4 threads give 3.6×. What closes it: Morton-code presplitting of the
   top levels (LBVH-style, ≥ 30 M tris/s published on 4 cores) with SAH below, and SIMD binning.
-* 10⁷ unique and 10⁹ instanced triangles: see §5 (`street`, `warehouse`; peak RSS per run).
+* **10⁷ unique** (street, 10,471,394): load 366 ms, build 1.78 s, peak RSS 1,355 MB, first pixel
+  2.46 s. **10⁹ instanced** (warehouse, 1,041,734,162 from 41,846 unique): build 57 ms, peak RSS
+  85 MB, first pixel 171 ms. Both well inside 15 GiB.
 
 ### 3.4 Level of detail (`tests/dense_lod.rs`, T36 `--lod-eval`)
 
@@ -123,8 +126,10 @@ Measured (`FORMA_DENSE_PERF=1 cargo test --release --test dense_perf`, loadavg �
   reference), 86 % of the instanced triangles kept, 0.08 % object-id pixels different. Gate
   (≤ 1 dB): met. Note the price: the normal criterion keeps most instances fine on glossy
   scenes, so LOD saves little there.
-* No popping: along a monotone dolly-out every instance's level is non-decreasing; under ±3 cm
-  camera jitter, hysteresis 0.25 gives 0 toggles. Flicker over animations: §5.
+* No popping: along a monotone dolly-out every instance's level is non-decreasing; under
+  ±0.3 m camera jitter (±1.7 % of the distance) hysteresis 0.25 gives **0** level toggles in 40
+  frames against **160** without. (This test found that the small-instance exemption had no
+  hysteresis band; it has one now.) Flicker over animations: §5.
 * Exact geometry: `lod::disable` / `pixel_error = 0` puts every instance at level 0.
 * Tessellation on demand: the frame contract carries triangles only and `forma-world` exposes
   no cheap parametric surfaces, so it is specified (`src/lod/tess.rs`: `Tessellate` trait,
@@ -180,15 +185,91 @@ ran on Metal or RTX; no GPU speed is claimed.
 
 ## 5. T36: ours (flat, two-level, two-level + LOD) against Cycles CPU
 
-Filled from `docs/world/evidence/dense/summary.md` (see below).
+Run: `bench/world/dense/run.sh` then `report.py` (README there), 2026-12-05, 480×270, 16 spp,
+4 bounces, 100-frame animations at 1 spp, one process per run, loadavg 0.6–3.8 at start (the
+batch itself; nothing else ran). Blender 5.3.0 (`pip install bpy`), Cycles CPU, 4 threads,
+instancing on (Geometry Nodes for repeated static meshes, shared mesh data for moving parts,
+persistent data). Raw rows: `docs/world/evidence/dense/summary.json`.
+
+Scene equivalence: instance and triangle counts from Blender's evaluated depsgraph equal ours
+on all three (1,337 / 952,332; 103,021 / 1,041,734,162; 378 / 10,592,174). Moving-part
+silhouette (ours object-id mask vs Cycles' 16-spp alpha with everything else held out):
+0.13 %, 0.010 %, 0.022 % of pixels disagree (IoU 0.998, 0.998, 0.996). Mean luminance ours /
+Cycles: 0.999, 1.007, 1.009; in the warehouse bins (lower-right quarter) ours is 3.3 % darker
+at 16 spp with Cycles showing heavier fireflies on the metal bolts — not resolved (bias or
+heavy-tailed noise; a converged comparison was not run).
+
+| scene | renderer | load ms | build ms | peak RSS MB | TTFP ms | ms/spp | noise@16 | time to Cycles' noise ms | anim frame ms (mean) | accel share |
+|---|---|---|---|---|---|---|---|---|---|---|
+| machine | ours flat | 6.4 | 896.9 | 406 | 1079.6 | 133.8 | 0.3086 | 3294 | 328.9 | 0.3813 |
+| machine | ours two | 7.2 | 2.5 | 40 | 148.2 | 101.3 | 0.3086 | 1817 | 135.8 | 0.0050 |
+| machine | ours lod | 5.9 | 16.3 | 60 | 145.8 | 91.3 | 0.3106 | 1672 | 127.5 | 0.0058 |
+| machine | Cycles CPU | 119.1 | 67.6 (sync+BVH) | 383 | 667.2 | 62.7 | 0.2917 | 1072 | 199.7 | — |
+| warehouse | ours flat | skipped: flat BVH of 1041734162 triangles needs ≈240 GB (230 B/triangle measured peak), 15.8 GB available | | | | | | | | |
+| warehouse | ours two | 15.6 | 56.8 | 85 | 170.5 | 67.8 | 0.0675 | 308 | 117.1 | 0.2965 |
+| warehouse | ours lod | 14.9 | 269.6 | 147 | 424.5 | 61.4 | 0.0675 | 497 | 121.8 | 0.3239 |
+| warehouse | Cycles CPU | 374.0 | 418.7 (sync+BVH) | 579 | 1232.2 | 71.4 | 0.1402 | 1561 | 698.3 | — |
+| street | ours flat | 413.5 | 10282.4 | 3526 | 11101.7 | 343.2 | 0.2127 | 15416 | 1414.8 | 0.7222 |
+| street | ours two | 366.4 | 1780.3 | 1355 | 2460.2 | 258.9 | 0.2128 | 5656 | 310.7 | 0.0008 |
+| street | ours lod | 371.1 | 25455.1 | 3290 | 27896.5 | 269.8 | 0.2128 | 29495 | 312.6 | 0.0011 |
+| street | Cycles CPU | 6396.9 | 1344.8 (sync+BVH) | 2766 | 8297.3 | 181.9 | 0.2200 | 4255 | 1429.9 | — |
+
+Pictures: `{machine,warehouse,street}_ours_vs_cycles.png` (ours two-level | Cycles, 16 spp each)
+and `{scene}_lod_levels.png` (level per pixel: green 0 → yellow 1 → orange 2 → red 3 → magenta 4+).
+
+Against the targets (faster than Cycles CPU on every row, ≥ 3× on animation frames and time
+to first pixel):
+
+| | machine | warehouse | street |
+|---|---|---|---|
+| TTFP | **4.5×** (148 vs 667 ms) | **7.2×** (171 vs 1,232) | **3.4×** (2,460 vs 8,297) |
+| animation frame | **1.47× — miss** (136 vs 200 ms) | **6.0×** (117 vs 698) | **4.6×** (311 vs 1,430) |
+| load | 16× | 24× | 17× |
+| build | 27× (2.5 vs 68 ms) | 7.4× | **0.76× — miss** (1,780 vs 1,345 ms) |
+| peak RSS | 9.6× less (40 vs 383 MB) | 6.8× less (85 vs 579) | 2.0× less (1,355 vs 2,766) |
+| time to Cycles' noise | **0.59× — miss** (1,817 vs 1,072 ms) | 5.1× (308 vs 1,561) | **0.75× — miss** (5,656 vs 4,255) |
+
+Causes of the misses, measured: **per-sample cost** — Cycles (Embree, wide SIMD BVH) takes
+62.7 ms/spp on the machine and 181.9 on the street against our 101.3 and 258.9 (scalar BVH2
+traversal); noise per sample is equal there (0.309 vs 0.292; 0.213 vs 0.220), so time to equal
+noise follows ms/spp. The machine's animation frame at 1 spp is one sample plus overhead, so
+the same cost caps it at 1.47× (our acceleration update is 0.68 ms of 136 ms). In the
+warehouse our noise at 16 spp is half Cycles' (0.068 vs 0.140, the metal fireflies above), which
+is what makes that row a win — not traversal speed (67.8 vs 71.4 ms/spp). **Build** on the
+street: 10.5 M unique triangles at our 3.6 M tris/s parallel binned SAH (§3.3) against Embree.
+What would close them: a wide (4/8) BVH with SIMD traversal and ray streams (R12 roadmap #6:
+1.3–2× published), a Morton presplit for the build.
+
+Other rows:
+
+* **Flat cannot hold the warehouse**: 1.04 × 10⁹ triangles at the measured 230 B/triangle peak
+  of the flat path ≈ 240 GB; skipped with that reason. Two-level holds it in 85 MB peak RSS
+  (BLAS 8.9 MB, instance tables 16.5 MB).
+* **Acceleration share of frame time** (100 frames): machine (936 moving parts, gate < 2 %)
+  **0.50 %** two-level vs 38 % flat (refit of 952k world-space triangles + re-pack per frame);
+  street 0.08 % vs 72 %; warehouse 30 % (35 ms TLAS rebuild of 103k instances per frame at
+  1 spp, 68 ms/spp; within the 50 ms gate for 100k, but large against a 1-spp frame).
+* **LOD** (`--lod-eval`, default 1 px / 2°): warehouse 1.04 × 10⁹ → 3.17 × 10⁸ rendered
+  triangles (69,873 bolts at their coarsest level), PSNR loss **−0.02 dB** (within noise), 0
+  silhouette pixels;
+  machine 952k → 821k, loss **0.14 dB**; street 10.59 M → 10.50 M, loss **0.00 dB**. Gate
+  (≤ 1 dB per scene): met on all three. Flicker over the 100 animated frames: level switches
+  0 / 0 / 19 (street: cars), ratio of the LOD sequence's frame-to-frame change to the
+  full-detail sequence's mean 0.994–1.003, max 1.006–1.021 (no popping spike). Cost: chain
+  building 14 ms (machine), 209 ms (warehouse), **25.5 s (street, 10.5 M unique triangles)** —
+  the street gains nothing from LOD (normal criterion, all buildings near) and its TTFP grows to
+  27.9 s; LOD should be off for unique-geometry scenes or its chains built lazily (next slice).
 
 ## 6. Limits
 
-* Bytes per triangle (108 B) and per instance (192 B) are above the targets (§2).
+* Per-sample speed: 1.4–1.6× slower than Cycles CPU (Embree) on the machine and the street,
+  so time to equal noise and the machine's animation frame miss their targets (§5).
+* Bytes per triangle (108 B) and per instance (160–192 B) are above the targets (§2).
 * Build 3.6–3.9 M tris/s on 4 threads, below 5 M (§3.3).
 * The strict image tolerance against a flattened copy is met only where float-level changes do
   not flip samples; §3.1 quantifies the residual against a ±1 ulp control.
-* LOD on glossy scenes keeps most instances at full detail (normal criterion); the simplifier
+* LOD chains are built eagerly for every mesh: 25.5 s on the street (10.5 M unique triangles)
+  for no saving there. LOD on glossy scenes keeps most instances at full detail (normal criterion); the simplifier
   is half-edge collapse (vertices never move), which is robust and keeps watertightness but
   is less accurate than optimal placement; chains are built per mesh, not as a cluster DAG.
 * GPU: lavapipe only; the hardware path ran in software; chunking covers triangles, not nodes

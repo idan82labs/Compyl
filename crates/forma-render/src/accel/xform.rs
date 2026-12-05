@@ -179,6 +179,10 @@ impl Affine {
     }
 
     /// `self · o` (apply `o` first).
+    #[expect(
+        clippy::needless_range_loop,
+        reason = "row/column indices address two matrices at once"
+    )]
     pub fn compose(&self, o: &Affine) -> Affine {
         let a = |i: usize, j: usize| f64::from(self.m[i][j]);
         let b = |i: usize, j: usize| f64::from(o.m[i][j]);

@@ -336,7 +336,7 @@ fn refine(canon: &[[f32; 3]], target: &[[f32; 3]]) -> Option<Affine> {
         - mm[0][1] * (mm[1][0] * mm[2][2] - mm[1][2] * mm[2][0])
         + mm[0][2] * (mm[1][0] * mm[2][1] - mm[1][1] * mm[2][0]);
     let tr = mm[0][0] + mm[1][1] + mm[2][2];
-    if !(det.abs() > 1e-18 * tr * tr * tr) {
+    if det.abs().partial_cmp(&(1e-18 * tr * tr * tr)) != Some(std::cmp::Ordering::Greater) {
         return None;
     }
     let id = 1.0 / det;
@@ -390,8 +390,12 @@ fn fit_verify(
     )
 }
 
-/// Per-canonical-mesh data kept for frame updates.
+/// Per-canonical-mesh data kept for frame updates (same `Arc` types as the frame contract).
 #[derive(Clone, Debug)]
+#[expect(
+    clippy::rc_buffer,
+    reason = "shares the frame contract's Arc<Vec<_>> buffers"
+)]
 pub(crate) struct Canon {
     pub positions: Arc<Vec<[f32; 3]>>,
     pub normals: Option<Arc<Vec<[f32; 3]>>>,
@@ -546,7 +550,7 @@ impl InstancedScene {
                 bindings: Vec::new(),
                 materials: scene.materials.clone(),
                 lights: scene.lights.clone(),
-                world: scene.world.clone(),
+                world: scene.world,
                 camera: scene.camera.clone(),
                 notes,
             },
@@ -666,7 +670,7 @@ impl InstancedScene {
             meshes,
             materials: self.materials.clone(),
             lights: self.lights.clone(),
-            world: self.world.clone(),
+            world: self.world,
             camera: self.camera.clone(),
             notes: self.notes.clone(),
         }

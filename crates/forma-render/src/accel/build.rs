@@ -254,8 +254,11 @@ fn flatten(sub: Sub, out: &mut Vec<Node>, slot: usize) {
                 }
                 n
             };
-            out[slot] = fix(&v[0]);
-            out.extend(v[1..].iter().map(fix));
+            let mut it = v.iter().map(fix);
+            if let Some(r) = it.next() {
+                out[slot] = r;
+            }
+            out.extend(it);
         }
         Sub::Split(nb, l, r) => {
             let pair = out.len();

@@ -1,5 +1,9 @@
 //! Shared helpers for the `dense_*` tests: agreement metrics and small seeded instanced scenes.
 #![allow(dead_code, reason = "each test crate uses a subset of these helpers")]
+#![allow(
+    clippy::approx_constant,
+    reason = "layout constants of the seeded test scenes; changing them changes recorded results"
+)]
 
 use forma_render::accel::xform::Affine;
 use forma_render::math::{v3, V3};

@@ -166,8 +166,7 @@ fn two_level_gpu_chunks_under_binding_limit() {
     let mut sc = bolts(w, h, 0, 1);
     for k in 0..7 {
         let m = scenes::sphere(v3(0.0, 0.0, 0.0), 0.3, 96 + (k % 3), 64, true);
-        sc.meshes
-            .push(mesh_data(&format!("s{k}"), &m, 1 + (k as u32 % 2)));
+        sc.meshes.push(mesh_data(&format!("s{k}"), &m, 1 + (k % 2)));
         sc.instances.push(forma_render::scene::instances::Instance {
             mesh: sc.meshes.len() as u32 - 1,
             transform: Affine::translate(v3(
@@ -175,7 +174,7 @@ fn two_level_gpu_chunks_under_binding_limit() {
                 -4.0 + 2.0 * (k / 9) as f32,
                 0.4,
             )),
-            object_id: 100 + k as u32,
+            object_id: 100 + k,
             binding: forma_render::scene::pack::NONE,
             visible: true,
         });

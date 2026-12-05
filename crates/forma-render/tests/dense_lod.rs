@@ -222,26 +222,31 @@ fn levels_do_not_pop() {
         .expect("lod");
         let mut last = level_of(&p);
         let mut toggles = 0;
-        for f in 0..40 {
-            let j = if f % 2 == 0 { 0.03 } else { -0.03 };
+        for f in 0..41 {
+            // ±0.3 m on a ≈ 18 m camera distance (±1.7 %): inside the 25 % hysteresis band.
+            let j = if f % 2 == 0 { 0.3 } else { -0.3 };
             let eye = eye0 + dir * (6.0 + j);
             let cam = forma_render::scenes::camera(eye, v3(0.0, 0.0, 0.3), 32.0, 320, 180);
             instances::set_camera(&mut p, &cam);
             instances::set_transforms(&mut p, &tf).expect("frame");
             let lv = level_of(&p);
-            toggles += lv.iter().zip(&last).filter(|(a, b)| a != b).count();
+            // Frame 0 settles from the enable-time camera; count only the jitter frames.
+            if f > 0 {
+                toggles += lv.iter().zip(&last).filter(|(a, b)| a != b).count();
+            }
             last = lv;
         }
         toggles
     };
     let (with, without) = (count_toggles(0.25), count_toggles(0.0));
-    println!("camera jitter ±3 cm: {with} level toggles with hysteresis 0.25, {without} without");
-    let n = base.instances.len();
-    assert!(
-        with <= n,
-        "with hysteresis an instance may settle once, then stays"
+    println!(
+        "camera jitter ±0.3 m, 40 frames after settling: {with} level toggles with hysteresis 0.25, {without} without"
     );
-    assert!(with < without || without == 0);
+    assert_eq!(
+        with, 0,
+        "hysteresis holds levels under jitter inside its band"
+    );
+    assert!(with <= without);
 }
 
 fn psnr(a: &RenderOutput, b: &RenderOutput) -> f64 {

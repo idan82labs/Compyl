@@ -221,7 +221,7 @@ fn repeated_parts_arrive_as_instances() {
         "two boxes do not justify instancing"
     );
     // Content-hash dedup of directly built scenes.
-    let mut dup = sc.clone();
+    let mut dup = sc;
     dup.meshes.push(dup.meshes[1].clone());
     dup.instances[5].mesh = 2;
     assert_eq!(dup.dedup_meshes(), 1);

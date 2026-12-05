@@ -16,7 +16,8 @@
 //! * **Hysteresis**: an instance moves to a coarser level only when that level's projected
 //!   error is below `(1 − hysteresis) · pixel_error`, and back to a finer one only when the
 //!   current level's error exceeds `pixel_error`, so slow camera or part motion does not
-//!   toggle levels frame to frame.
+//!   toggle levels frame to frame; the small-instance exemption from the normal criterion has
+//!   the same band.
 //! * **Exact geometry**: [`disable`] (or `pixel_error = 0`) selects level 0 everywhere.
 //! * Emissive instances are never coarsened (their light table is built from level 0).
 //!
@@ -100,10 +101,13 @@ pub struct LodState {
     pub chain_ms: f64,
 }
 
+/// Levels below full detail: mesh, measured deviation, open edges (input, output).
+pub type Chain = Vec<(MeshData, Deviation, (usize, usize))>;
+
 /// Build the chain of `m` (level 0 excluded): repeated halving until `min_triangles`, a
 /// level that cannot be simplified further, or `max_levels`. Each level's error is measured
 /// against `m` itself.
-pub fn build_chain(m: &MeshData, opts: &LodOptions) -> Vec<(MeshData, Deviation, (usize, usize))> {
+pub fn build_chain(m: &MeshData, opts: &LodOptions) -> Chain {
     let mut out = Vec::new();
     if m.tris.len() < opts.min_mesh_triangles {
         return out;
@@ -146,13 +150,12 @@ pub fn enable(prep: &mut Prepared, opts: &LodOptions) -> Result<(), RenderError>
     let t0 = std::time::Instant::now();
     let meshes = &st.meshes[..st.n_meshes];
     #[cfg(feature = "cpu")]
-    let chains: Vec<Vec<(MeshData, Deviation, (usize, usize))>> = {
+    let chains: Vec<Chain> = {
         use rayon::prelude::*;
         meshes.par_iter().map(|m| build_chain(m, opts)).collect()
     };
     #[cfg(not(feature = "cpu"))]
-    let chains: Vec<Vec<(MeshData, Deviation, (usize, usize))>> =
-        meshes.iter().map(|m| build_chain(m, opts)).collect();
+    let chains: Vec<Chain> = meshes.iter().map(|m| build_chain(m, opts)).collect();
     let mut lod = LodState {
         opts: Some(*opts),
         ..Default::default()
@@ -269,7 +272,16 @@ impl LodState {
             };
             let cur = (self.prev[id] as usize).min(chain.len() - 1);
             let diam = (wb.max - wb.min).len() / smax.max(1e-30);
-            let small = proj(diam) <= o.small_px;
+            // Hysteresis on the small-instance exemption too: entering it needs
+            // (1 − h)·small_px, staying in it (current level only allowed because the instance
+            // is small) needs small_px.
+            let was_small = chain[cur].normal_error > o.normal_error;
+            let small_lim = if was_small {
+                o.small_px
+            } else {
+                (1.0 - o.hysteresis) * o.small_px
+            };
+            let small = proj(diam) <= small_lim;
             // Coarsest level within the budget (with hysteresis for going coarser).
             let mut lv = 0;
             for (k, l) in chain.iter().enumerate() {

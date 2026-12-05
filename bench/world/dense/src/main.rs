@@ -552,9 +552,25 @@ fn ours(dir: &Path, args: &[String]) -> Res<String> {
             let worst: Vec<String> = l
                 .chains
                 .iter()
-                .map(|c| format!("[{}]", c.iter().map(|x| format!("{:.3e}/{:.1}°/{}", x.error, x.normal_error.to_degrees(), x.triangles)).collect::<Vec<_>>().join(",")))
+                .map(|c| {
+                    format!(
+                        "[{}]",
+                        c.iter()
+                            .map(|x| format!(
+                                "{:.3e}/{:.1}°/{}",
+                                x.error,
+                                x.normal_error.to_degrees(),
+                                x.triangles
+                            ))
+                            .collect::<Vec<_>>()
+                            .join(",")
+                    )
+                })
                 .collect();
-            row.raw("lod_chains", format!("\"{}\"", worst.join(" ").replace('"', "'")));
+            row.raw(
+                "lod_chains",
+                format!("\"{}\"", worst.join(" ").replace('"', "'")),
+            );
         }
     }
     if let Some(st) = prep.instancing() {
@@ -600,15 +616,27 @@ fn ours(dir: &Path, args: &[String]) -> Res<String> {
     if let Some(fp) = full.as_ref() {
         // Image-error budget: PSNR against a 4×-spp full-detail reference (another seed), for
         // full detail and for LOD at the same spp; silhouette = object-id disagreement.
-        let reference = r.render(fp, &settings(4 * spp, bounces, 9)).map_err(|e| e.to_string())?;
-        let f1 = r.render(fp, &settings(spp, bounces, 1)).map_err(|e| e.to_string())?;
+        let reference = r
+            .render(fp, &settings(4 * spp, bounces, 9))
+            .map_err(|e| e.to_string())?;
+        let f1 = r
+            .render(fp, &settings(spp, bounces, 1))
+            .map_err(|e| e.to_string())?;
         let pf = forma_render::metrics::psnr_linear(&f1.color, &reference.color);
         let pl = forma_render::metrics::psnr_linear(&a.color, &reference.color);
         row.num("lod_psnr_full_db", pf);
         row.num("lod_psnr_lod_db", pl);
         row.num("lod_psnr_loss_db", pf - pl);
-        let ids = f1.object_id.iter().zip(&a.object_id).filter(|(x, y)| x != y).count();
-        row.num("lod_silhouette_px_frac", ids as f64 / f1.object_id.len() as f64);
+        let ids = f1
+            .object_id
+            .iter()
+            .zip(&a.object_id)
+            .filter(|(x, y)| x != y)
+            .count();
+        row.num(
+            "lod_silhouette_px_frac",
+            ids as f64 / f1.object_id.len() as f64,
+        );
     }
     if let Some(p) = &img {
         a.save_png(format!("{p}.png")).map_err(|e| e.to_string())?;
@@ -726,7 +754,10 @@ fn ours(dir: &Path, args: &[String]) -> Res<String> {
         // (same seed each frame): 1 = no extra temporal change; popping shows as spikes.
         let mean = flicker.iter().sum::<f64>() / flicker.len() as f64;
         row.num("lod_temporal_ratio_mean", mean);
-        row.num("lod_temporal_ratio_max", flicker.iter().copied().fold(0.0, f64::max));
+        row.num(
+            "lod_temporal_ratio_max",
+            flicker.iter().copied().fold(0.0, f64::max),
+        );
         row.raw("lod_level_switches", switches.to_string());
     }
     if !total.is_empty() {
