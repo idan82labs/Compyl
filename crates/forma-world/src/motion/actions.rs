@@ -400,7 +400,7 @@ impl Planner<'_> {
     fn omega(&self) -> f64 {
         (self.g() / (0.95 * self.rig.h_com)).sqrt()
     }
-    fn next_stream(&mut self) -> u64 {
+    pub(crate) fn next_stream(&mut self) -> u64 {
         self.stream += 1;
         self.stream
     }
@@ -492,7 +492,7 @@ impl Planner<'_> {
         Ok(st)
     }
 
-    fn gait(&mut self, speed: Speed) -> Result<GaitParams> {
+    pub(crate) fn gait(&mut self, speed: Speed) -> Result<GaitParams> {
         let gp = gait_for(self.g(), self.rig.leg_len, self.rig.height, speed);
         if gp.gait != Gait::Walk {
             return Err(WorldError::Unsupported(format!(
@@ -525,7 +525,12 @@ impl Planner<'_> {
     }
 
     /// Path from the current feet centre to a point (or near a body).
-    fn path_to(&mut self, state: &State, goal: V3, near_body: Option<usize>) -> Result<Vec<V3>> {
+    pub(crate) fn path_to(
+        &mut self,
+        state: &State,
+        goal: V3,
+        near_body: Option<usize>,
+    ) -> Result<Vec<V3>> {
         let start = feet_center(self.rig, &state.feet);
         let extra: Vec<V3> = near_body
             .map(|i| body_points(self.world, &self.stage.ground, i))

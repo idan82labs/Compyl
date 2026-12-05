@@ -38,7 +38,9 @@ fn assert_soles_on_ground(name: &str, c: &Character, sole: f64) {
     let w = sk.fk(&sk.rest_frame(Pose::IDENTITY));
     let up = V3::Z;
     let pts = sk.contact_positions(&w);
-    assert_eq!(pts.len(), 8, "{name}");
+    // CONTRACT CHANGE (loco): heel, ball and toe lines each carry a medial and a lateral
+    // point (6 per foot) instead of one heel and one toe point (4 per foot).
+    assert_eq!(pts.len(), 12, "{name}");
     for p in pts {
         assert!((p.dot(up) - sole).abs() < 1e-9, "{name}: contact {p:?}");
     }
@@ -254,24 +256,45 @@ fn sole_points_and_skin_volumes_are_used() {
     let w = sk.fk(&sk.rest_frame(Pose::IDENTITY));
     let p = sk.contact_positions(&w);
     let fwd = c.forward;
+    // CONTRACT CHANGE (loco): each line carries medial/lateral points; checked by kind.
+    let n = p.len() / 2;
     for foot in 0..2 {
-        let (heel, b1, b2, toe) = (
-            p[4 * foot],
-            p[4 * foot + 1],
-            p[4 * foot + 2],
-            p[4 * foot + 3],
+        let of = |k: ContactKind| -> Vec<(usize, V3)> {
+            (foot * n..(foot + 1) * n)
+                .filter(|&i| sk.contacts[i].kind == k)
+                .map(|i| (i, p[i]))
+                .collect()
+        };
+        let (heels, balls, toes) = (
+            of(ContactKind::Heel),
+            of(ContactKind::Ball),
+            of(ContactKind::Toe),
         );
-        assert!(heel.dot(fwd) < b1.dot(fwd) && b1.dot(fwd) < toe.dot(fwd));
-        assert!((b1 - b2).length() > 0.01);
+        let x = |v: &V3| v.dot(fwd);
+        let heel_max = heels.iter().map(|q| x(&q.1)).fold(f64::MIN, f64::max);
+        let heel_min = heels.iter().map(|q| x(&q.1)).fold(f64::MAX, f64::min);
+        let ball_min = balls.iter().map(|q| x(&q.1)).fold(f64::MAX, f64::min);
+        let ball_max = balls.iter().map(|q| x(&q.1)).fold(f64::MIN, f64::max);
+        let toe_min = toes.iter().map(|q| x(&q.1)).fold(f64::MAX, f64::min);
+        let toe_max = toes.iter().map(|q| x(&q.1)).fold(f64::MIN, f64::max);
         assert!(
-            (heel.dot(fwd) - (-0.040 * 1.75)).abs() < 1e-9,
-            "heel {heel:?}"
+            heel_max < ball_min && ball_max < toe_min,
+            "{heels:?} {balls:?} {toes:?}"
         );
-        assert!((toe.dot(fwd) - 0.112 * 1.75).abs() < 1e-9, "toe {toe:?}");
+        assert_eq!(balls.len(), 2);
+        assert!((balls[0].1 - balls[1].1).length() > 0.01);
+        assert!((heel_min - (-0.040 * 1.75)).abs() < 1e-9, "heel {heels:?}");
+        assert!((toe_max - 0.112 * 1.75).abs() < 1e-9, "toe {toes:?}");
+        // Toe contacts live on the toes joint.
+        let tj = sk
+            .joint(if foot == 0 {
+                Role::LeftToes
+            } else {
+                Role::RightToes
+            })
+            .expect("toes");
+        assert!(toes.iter().all(|&(i, _)| sk.contacts[i].joint == tj));
     }
-    // Toe contact lives on the toes joint.
-    let toes = sk.joint(Role::LeftToes).expect("toes");
-    assert_eq!(sk.contacts[3].joint, toes);
 }
 
 #[test]

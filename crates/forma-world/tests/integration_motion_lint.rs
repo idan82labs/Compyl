@@ -256,7 +256,7 @@ fn scenario(name: &str, kind: RigKind) -> (World, Character, Vec<Action>) {
             // character.
             let r = Quat::from_axis_angle(V3::new(1.0, 1.0, 0.0).normalize(), 30f64.to_radians());
             let mut fl = floor();
-            fl.rest = Pose::from_parts(V3::ZERO, r);
+            fl.rest = Pose::from_parts(V3::ZERO, r) * fl.rest;
             let mut w = world(vec![fl], G_EARTH);
             w.rules.gravity = r * V3::new(0.0, 0.0, -G_EARTH);
             let mut ch = at(0.0, 0.0, 0.0);
@@ -870,13 +870,13 @@ fn walk_looks_human(kind: RigKind) {
 }
 
 #[test]
-#[ignore = "measured: swing hip 49.2 deg (>40), knee 56.9..77.0 deg (>75), toe clearance 1.0..3.4 cm, pelvis excursion 1.2 cm (<2)"]
+#[ignore = "measured: swing hip 46.5 deg (>40), pelvis excursion 5.7 cm (>5); knee 51.5..71.2 deg and toe clearance 2..3 cm pass"]
 fn walk_looks_human_mannequin() {
     walk_looks_human(RigKind::Mannequin);
 }
 
 #[test]
-#[ignore = "measured: swing hip 52.0 deg (>40), knee 55.1..78.9 deg (>75), toe clearance 1.6..4.4 cm (>4)"]
+#[ignore = "measured: swing hip 48.6 deg (>40), pelvis excursion 5.7 cm (>5); knee 50.6..74.0 deg and toe clearance 2..3 cm pass"]
 fn walk_looks_human_rig_b() {
     walk_looks_human(RigKind::RigB);
 }

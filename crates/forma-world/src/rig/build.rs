@@ -479,6 +479,11 @@ pub fn build_character(
         let ball_x = (ball - ankle).dot(fdir);
         let mut used_mesh = false;
         if have_soles && pts.len() >= 3 {
+            // CONTRACT CHANGE (loco): the sole is a polygon with width at the heel and the
+            // toes, from the mesh's own sole band: the rearmost and foremost points, the
+            // medial/lateral extremes within 15 % of the foot length of the heel, around the
+            // ball (as before) and within 10 % of the toe tip. Points closer than 5 mm to one
+            // already kept are dropped; no point is invented off the mesh.
             let zmin = pts.iter().map(|&p| h(p)).fold(f64::INFINITY, f64::min);
             let band: Vec<V3> = pts
                 .iter()
@@ -491,26 +496,46 @@ pub fn build_character(
             let toe = band.iter().max_by(|a, b| x(a).total_cmp(&x(b))).copied();
             if let (Some(heel), Some(toe)) = (heel, toe) {
                 let foot_len = x(&toe) - x(&heel);
-                let near: Vec<V3> = band
-                    .iter()
-                    .copied()
-                    .filter(|p| (x(p) - ball_x).abs() <= 0.15 * foot_len.max(1e-6))
-                    .collect();
-                let med = near.iter().min_by(|a, b| y(a).total_cmp(&y(b))).copied();
-                let latp = near.iter().max_by(|a, b| y(a).total_cmp(&y(b))).copied();
-                if let (Some(m), Some(l)) = (med, latp) {
-                    if (y(&l) - y(&m)).abs() > 1e-4 && foot_len > 1e-3 {
-                        add(fj, heel, ContactKind::Heel);
-                        add(fj, m, ContactKind::Ball);
-                        add(fj, l, ContactKind::Ball);
-                        let tjj = if x(&toe) >= ball_x {
+                let extremes = |keep: &dyn Fn(&V3) -> bool| -> Option<(V3, V3)> {
+                    let near: Vec<V3> = band.iter().copied().filter(|p| keep(p)).collect();
+                    let m = near.iter().min_by(|a, b| y(a).total_cmp(&y(b))).copied()?;
+                    let l = near.iter().max_by(|a, b| y(a).total_cmp(&y(b))).copied()?;
+                    Some((m, l))
+                };
+                let fl = foot_len.max(1e-6);
+                let ball_pair = extremes(&|p| (x(p) - ball_x).abs() <= 0.15 * fl);
+                let heel_pair = extremes(&|p| x(p) <= x(&heel) + 0.15 * fl);
+                let toe_pair = extremes(&|p| x(p) >= x(&toe) - 0.10 * fl);
+                if let Some((m, l)) =
+                    ball_pair.filter(|(m, l)| (y(l) - y(m)).abs() > 1e-4 && foot_len > 1e-3)
+                {
+                    let mut kept: Vec<(V3, ContactKind)> = Vec::new();
+                    let mut keep = |p: V3, k: ContactKind| {
+                        if kept.iter().all(|(q, _)| (*q - p).length() >= 0.005) {
+                            kept.push((p, k));
+                        }
+                    };
+                    keep(heel, ContactKind::Heel);
+                    if let Some((hm, hl)) = heel_pair {
+                        keep(hm, ContactKind::Heel);
+                        keep(hl, ContactKind::Heel);
+                    }
+                    keep(m, ContactKind::Ball);
+                    keep(l, ContactKind::Ball);
+                    keep(toe, ContactKind::Toe);
+                    if let Some((tm, tl)) = toe_pair {
+                        keep(tm, ContactKind::Toe);
+                        keep(tl, ContactKind::Toe);
+                    }
+                    for (p, k) in kept {
+                        let joint = if k == ContactKind::Toe && x(&p) >= ball_x {
                             tj.unwrap_or(fj)
                         } else {
                             fj
                         };
-                        add(tjj, toe, ContactKind::Toe);
-                        used_mesh = true;
+                        add(joint, p, k);
                     }
+                    used_mesh = true;
                 }
             }
         }
@@ -519,15 +544,19 @@ pub fn build_character(
                 notes.push(format!("SOLE_FALLBACK:{foot:?}"));
             }
             // Proportional defaults (R3 §9.7): foot 0.152 H, heel 0.25 ℓf behind the ankle.
+            // CONTRACT CHANGE (loco): half-widths 0.017 H at the heel, 0.025 H at the ball and
+            // 0.020 H at the toes (as the mannequin; Drillis & Contini 1966 foot breadth).
             let lf = 0.152 * height;
             let heel = ground(ankle) - fdir * (0.25 * lf);
             let ball_c = ground(ball);
-            let half_w = 0.025 / 1.75 * height;
+            let (half_heel, half_w, half_toe) = (0.017 * height, 0.025 * height, 0.020 * height);
             let toe = toe_tip.map_or(heel + fdir * lf, ground);
-            add(fj, heel, ContactKind::Heel);
+            add(fj, heel - lat * half_heel, ContactKind::Heel);
+            add(fj, heel + lat * half_heel, ContactKind::Heel);
             add(fj, ball_c - lat * half_w, ContactKind::Ball);
             add(fj, ball_c + lat * half_w, ContactKind::Ball);
-            add(tj.unwrap_or(fj), toe, ContactKind::Toe);
+            add(tj.unwrap_or(fj), toe - lat * half_toe, ContactKind::Toe);
+            add(tj.unwrap_or(fj), toe + lat * half_toe, ContactKind::Toe);
         }
     }
     if no_toes {

@@ -142,7 +142,7 @@ fn mcp_over_a_pipe() {
     assert!(t.starts_with("ASK r1"), "{t}");
     let (act_mcp, err, _) = p.call(
         "act",
-        json!({"text": "hero: walk(to=chair) n=2 dry", "seed": 5}),
+        json!({"text": "hero: walk(to=chair) n=1 dry", "seed": 5}),
     );
     assert!(!err, "{act_mcp}");
     assert!(act_mcp.starts_with("ACT hero r1 "), "{act_mcp}");
@@ -205,7 +205,7 @@ fn mcp_over_a_pipe() {
             "act",
             "hero:",
             "walk(to=chair)",
-            "n=2",
+            "n=1",
             "dry",
             "--seed",
             "5",

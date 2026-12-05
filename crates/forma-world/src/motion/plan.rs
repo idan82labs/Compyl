@@ -90,6 +90,50 @@ pub struct Plan {
     pub duration: f64,
     /// Reach checks: (hand 0=L/1=R, world target, output frame range of the hold).
     pub reach_holds: Vec<(usize, V3, usize, usize)>,
+    /// The planner's own solution per internal sample (contact schedule, planned centre of
+    /// mass, ZMP and contact forces) for consumers such as inverse dynamics, simulation and
+    /// labelled data. Filled by the locomotion core; empty (`rate == 0`) for plans compiled by
+    /// the segment compiler.
+    pub solution: PlanSolution,
+}
+
+/// A contact point bearing load over a time interval (planned contact schedule).
+#[derive(Clone, Debug)]
+pub struct LoadedContact {
+    /// Index into `Skeleton::contacts`.
+    pub point: usize,
+    /// Interval, seconds from the clip start (inclusive).
+    pub t0: f64,
+    pub t1: f64,
+    /// World position where the point is planted, m.
+    pub anchor: V3,
+    /// Body it rests on, when known.
+    pub surface: Option<String>,
+}
+
+/// The planner's internal solution. World frame, SI units; sample `k` is at `k / rate` seconds
+/// from the clip start (the same instants as `Plan::internal`'s frames).
+#[derive(Clone, Debug, Default)]
+pub struct PlanSolution {
+    /// Sample rate, Hz (0 when not available).
+    pub rate: f64,
+    /// Gravity used by the plan, m/s².
+    pub gravity: V3,
+    /// Total body mass of the planner's model, kg.
+    pub mass: f64,
+    /// Contact schedule: which contact points are loaded, from when to when.
+    pub contacts: Vec<LoadedContact>,
+    /// Planned whole-body centre of mass: position (m), velocity (m/s), acceleration (m/s²).
+    /// Horizontal components come from the COM plan; vertical from the realized body.
+    pub com: Vec<V3>,
+    pub com_vel: Vec<V3>,
+    pub com_acc: Vec<V3>,
+    /// Planned zero-moment point / centre of pressure on the support plane (m), `None` with
+    /// no contact.
+    pub zmp: Vec<Option<V3>>,
+    /// Planned contact force on each foot [left, right] (N): the total `m (c̈ − g)` shared
+    /// between the feet so that their centres of pressure reproduce the planned ZMP.
+    pub foot_force: Vec<[V3; 2]>,
 }
 
 /// Answer of [`can_reach`].
@@ -112,14 +156,14 @@ pub enum ReachAnswer {
     Unreachable { residual: f64 },
 }
 
-struct Ctx<'a> {
-    rig: Rig<'a>,
-    stage: Stage,
-    ground: Ground,
-    limits: NavLimits,
+pub(crate) struct Ctx<'a> {
+    pub rig: Rig<'a>,
+    pub stage: Stage,
+    pub ground: Ground,
+    pub limits: NavLimits,
 }
 
-fn context<'a>(world: &World, ch: &'a Character) -> Result<Ctx<'a>> {
+pub(crate) fn context<'a>(world: &World, ch: &'a Character) -> Result<Ctx<'a>> {
     let ground = Ground::new(
         world.rules.gravity,
         ch.root_rest.translation,
@@ -142,7 +186,7 @@ fn context<'a>(world: &World, ch: &'a Character) -> Result<Ctx<'a>> {
     })
 }
 
-fn initial_state(c: &Ctx) -> Result<State> {
+pub(crate) fn initial_state(c: &Ctx) -> Result<State> {
     let rig = &c.rig;
     let mut feet = [rig.rest_sole(0), rig.rest_sole(1)];
     let mut bodies = [None, None];
@@ -344,7 +388,7 @@ fn smooth_rolls(rolls: &mut [[Option<f64>; 2]], sigma: usize) {
     }
 }
 
-fn frame_of(rig: &Rig, ch: &Character, s: &Solved) -> PoseFrame {
+pub(crate) fn frame_of(rig: &Rig, ch: &Character, s: &Solved) -> PoseFrame {
     let mut loc = vec![V3::ZERO; s.rot.len()];
     loc[rig.hips] = s.loc;
     PoseFrame {
@@ -354,7 +398,7 @@ fn frame_of(rig: &Rig, ch: &Character, s: &Solved) -> PoseFrame {
     }
 }
 
-fn span_frames(t0: f64, t1: f64, fps: f64) -> Option<(usize, usize)> {
+pub(crate) fn span_frames(t0: f64, t1: f64, fps: f64) -> Option<(usize, usize)> {
     let f0 = (t0 * fps - 1e-9).ceil().max(0.0) as usize;
     let f1 = (t1 * fps + 1e-9).floor();
     if f1 < f0 as f64 {
@@ -363,7 +407,7 @@ fn span_frames(t0: f64, t1: f64, fps: f64) -> Option<(usize, usize)> {
     Some((f0, f1 as usize))
 }
 
-fn merge_spans(mut v: Vec<ContactSpan>) -> Vec<ContactSpan> {
+pub(crate) fn merge_spans(mut v: Vec<ContactSpan>) -> Vec<ContactSpan> {
     v.sort_by(|a, b| a.point.cmp(&b.point).then(a.f0.cmp(&b.f0)));
     let mut out: Vec<ContactSpan> = Vec::new();
     for s in v {
@@ -412,6 +456,9 @@ pub fn plan(
     actions: &[Action],
     opts: &PlanOptions,
 ) -> Result<Plan> {
+    if super::loco::handles(actions) {
+        return super::loco::plan_with_gates(world, character, actions, opts).map(|(p, _)| p);
+    }
     let c = context(world, character)?;
     let rig = &c.rig;
     let fps = opts
@@ -733,75 +780,8 @@ pub fn plan(
 
     // ---------------------------------------------------------------- outputs
     let to_wpose = |p: &Pose| c.ground.pose * *p;
-    let mut capsules = Vec::with_capacity(sols_out.len());
-    for s in &sols_out {
-        let mut v = Vec::new();
-        for (j, jt) in rig.sk.joints.iter().enumerate() {
-            if jt.radius > 0.0 {
-                let wp = to_wpose(&s.world[j]);
-                v.push(CapsuleProxy {
-                    joint: j,
-                    a: wp.translation,
-                    b: wp.transform_point(V3::new(0.0, jt.length, 0.0)),
-                    radius: jt.radius,
-                });
-            }
-        }
-        capsules.push(v);
-    }
-
-    // Joint ranges.
-    let ra = rest_ankle(rig);
-    let mut findings = Vec::new();
-    let side_name = |s: usize| match s {
-        0 => "left_",
-        1 => "right_",
-        _ => "",
-    };
-    let mut worst: std::collections::BTreeMap<(usize, usize), (f64, usize, usize, usize)> =
-        Default::default();
-    for (f, s) in sols_out.iter().enumerate() {
-        for (m, side, v) in measure(rig, &s.world, &ra) {
-            if v > ROM[m].1 {
-                let e = worst.entry((m, side)).or_insert((v, f, f, f));
-                if v > e.0 {
-                    e.0 = v;
-                    e.3 = f;
-                }
-                e.1 = e.1.min(f);
-                e.2 = e.2.max(f);
-            }
-        }
-    }
-    for ((m, side), (v, f0, f1, _fw)) in worst {
-        let (name, warn, fail) = ROM[m];
-        let sev = if v > fail {
-            Severity::Fail
-        } else {
-            Severity::Warn
-        };
-        findings.push(Finding {
-            code: "M9_ROM".into(),
-            severity: sev,
-            subject: format!("{}/{}{}", character.name, side_name(side), name),
-            frames: Some((world.frame_start + f0 as i32, world.frame_start + f1 as i32)),
-            value: v,
-            limit: if sev == Severity::Fail { fail } else { warn },
-            unit: "deg",
-            message: format!(
-                "{}{} reaches {:.0} deg (warn {:.0}, fail {:.0})",
-                side_name(side),
-                name,
-                v,
-                warn,
-                fail
-            ),
-            fix: None,
-            how: Provenance::Estimated {
-                reason: "ROM_TABLE".into(),
-            },
-        });
-    }
+    let capsules = capsules_of(rig, &c.ground, &sols_out);
+    let mut findings = rom_findings(rig, character, world, &sols_out);
 
     // Self-check: planted points on their anchors (FK on the output clip).
     let mut worst_drift: f64 = 0.0;
@@ -920,7 +900,91 @@ pub fn plan(
         footholds: planner.footholds,
         duration: total,
         reach_holds,
+        solution: PlanSolution::default(),
     })
+}
+
+/// Capsule proxies of every joint with a radius, per output frame (world coordinates).
+pub(crate) fn capsules_of(rig: &Rig, ground: &Ground, sols: &[Solved]) -> Vec<Vec<CapsuleProxy>> {
+    let to_wpose = |p: &Pose| ground.pose * *p;
+    let mut capsules = Vec::with_capacity(sols.len());
+    for s in sols {
+        let mut v = Vec::new();
+        for (j, jt) in rig.sk.joints.iter().enumerate() {
+            if jt.radius > 0.0 {
+                let wp = to_wpose(&s.world[j]);
+                v.push(CapsuleProxy {
+                    joint: j,
+                    a: wp.translation,
+                    b: wp.transform_point(V3::new(0.0, jt.length, 0.0)),
+                    radius: jt.radius,
+                });
+            }
+        }
+        capsules.push(v);
+    }
+    capsules
+}
+
+/// Joint-range findings (`M9_ROM`) over the output frames.
+pub(crate) fn rom_findings(
+    rig: &Rig,
+    character: &Character,
+    world: &World,
+    sols_out: &[Solved],
+) -> Vec<Finding> {
+    let ra = rest_ankle(rig);
+    let mut findings = Vec::new();
+    let side_name = |s: usize| match s {
+        0 => "left_",
+        1 => "right_",
+        _ => "",
+    };
+    let mut worst: std::collections::BTreeMap<(usize, usize), (f64, usize, usize, usize)> =
+        Default::default();
+    for (f, s) in sols_out.iter().enumerate() {
+        for (m, side, v) in measure(rig, &s.world, &ra) {
+            if v > ROM[m].1 {
+                let e = worst.entry((m, side)).or_insert((v, f, f, f));
+                if v > e.0 {
+                    e.0 = v;
+                    e.3 = f;
+                }
+                e.1 = e.1.min(f);
+                e.2 = e.2.max(f);
+            }
+        }
+    }
+    for ((m, side), (v, f0, f1, _fw)) in worst {
+        let (name, warn, fail) = ROM[m];
+        let sev = if v > fail {
+            Severity::Fail
+        } else {
+            Severity::Warn
+        };
+        findings.push(Finding {
+            code: "M9_ROM".into(),
+            severity: sev,
+            subject: format!("{}/{}{}", character.name, side_name(side), name),
+            frames: Some((world.frame_start + f0 as i32, world.frame_start + f1 as i32)),
+            value: v,
+            limit: if sev == Severity::Fail { fail } else { warn },
+            unit: "deg",
+            message: format!(
+                "{}{} reaches {:.0} deg (warn {:.0}, fail {:.0})",
+                side_name(side),
+                name,
+                v,
+                warn,
+                fail
+            ),
+            fix: None,
+            how: Provenance::Estimated {
+                reason: "ROM_TABLE".into(),
+            },
+        });
+    }
+    findings
 }
 
 fn short(a: &Action) -> &'static str {

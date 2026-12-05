@@ -214,7 +214,10 @@ pub fn mannequin(name: &str, height: f64, mass: f64, root: Pose) -> Character {
     ] {
         let (fi, ti) = (roles[&foot], roles[&toes]);
         let x = sx * hip_x;
-        let half_w = 0.025;
+        // CONTRACT CHANGE (loco): a sole with width at the heel and the toes, not a kite.
+        // Foot breadth ≈ 0.055 H (Drillis & Contini 1966); heel breadth ≈ 0.65 of it.
+        // Half-widths (fractions of H): heel 0.017, ball 0.025 (unchanged), toes 0.020.
+        let (half_heel, half_w, half_toe) = (0.017, 0.025, 0.020);
         let mut add = |joint: usize, p: V3, kind: ContactKind| {
             contacts.push(ContactPoint {
                 joint,
@@ -222,10 +225,12 @@ pub fn mannequin(name: &str, height: f64, mass: f64, root: Pose) -> Character {
                 kind,
             });
         };
-        add(fi, v(x, y_heel, 0.0), ContactKind::Heel);
+        add(fi, v(x - half_heel, y_heel, 0.0), ContactKind::Heel);
+        add(fi, v(x + half_heel, y_heel, 0.0), ContactKind::Heel);
         add(fi, v(x - half_w, y_ball, 0.0), ContactKind::Ball);
         add(fi, v(x + half_w, y_ball, 0.0), ContactKind::Ball);
-        add(ti, v(x, y_toe, 0.0), ContactKind::Toe);
+        add(ti, v(x - half_toe, y_toe, 0.0), ContactKind::Toe);
+        add(ti, v(x + half_toe, y_toe, 0.0), ContactKind::Toe);
     }
 
     Character {

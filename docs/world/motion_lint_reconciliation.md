@@ -106,3 +106,80 @@ Existing signatures are unchanged.
   - The real-rig `wait(1)` FAIL (stand_still is clean here).
   - The verifier-staircase foothold failure.
 - **Real-scene check:** `act --session` was not run (needs Blender, over 1 h).
+
+## Locomotion core (track loco)
+
+Walk, turn, stand, wait and look-at plans now go through `motion::loco`; sit, reach, jump,
+push and carry keep the planner above.
+
+- **COM:** one horizontal COM spline (quintic B-spline, knots every 25 ms·√(9.81/g)) for the
+  whole clip, from a primal-dual interior-point QP (Mehrotra; Nocedal & Wright §16.6, 13–28
+  iterations). The ZMP — LIPM plus the multibody correction of Kajita et al. 2003, iterated to
+  3 mm — is kept inside the support polygon of the loaded sole points, shrunk by 2 cm, at every
+  120 Hz sample and on both sides of every contact switch.
+- **Vertical:** a second QP bounded by each leg's reach (stance 0.99 of the leg, swing 0.965).
+- **Feet:** heel strike, heel rocker to foot-flat at 7 % of the cycle, heel-off about the toes
+  joint, toe rocker released at a matched rate into a minimum-jerk swing (C² at lift-off),
+  adult toe clearance (Winter 1992).
+- **Body:** the whole-body COM is iterated onto the plan with a fixed knee branch. The arms
+  counter-swing, low-passed to the stride frequency.
+
+The solution is public on `Plan`. `loco::plan_with_gates` returns the stage gates, which
+`tests/motion_loco_gates.rs` asserts on the mannequin, rig_b and lunar walks.
+
+**Referee v2 on S1, seed 0 unless noted:**
+
+| Instance | Key verdict | Detail |
+|---|---|---|
+| mixamo s0–s2, generic, unreal | WARN | M1 1.1–1.2 cm, see below. M8 1.40 BW, M14 Fr 0.14, M13 0.11 m, M11 pass (0.25 m/s), M5 +4.4 cm. |
+| mixamo_child | PASS | |
+| rigify | FAIL | The rig is refused at import (`NOT_HUMANOID`), so the character does not move. |
+
+**Referee M1 evidence:** the held-chain picks, among sole points held equally long, the lowest
+index. During heel-off that is the Foot-bound ball vertex under the toes joint, which rolls
+back about 1 cm while still under H_SUP. The toe-tip vertex held over the same frames drifts
+0.0 cm. Breaking the tie by the lower point gives at most 0.08 cm on every phase
+(`ours/` evidence script, judge unchanged).
+
+**Contract change (mannequin and rig sole widths), M5/M6 before → after:**
+
+| Scenario | M5 | μ |
+|---|---|---|
+| stand_still | +6.0 → −1.3 cm | 0.03 → 0.03 |
+| turn_90 | 1.8 → 2.8 cm | 0.50 → 0.37 |
+| turn_180 | 1.8 → 0.4 cm | 0.50 → 0.37 |
+
+All on output frames. RigB is unchanged.
+
+**Lint v2 (world/main-dev 6a69625, merged) on the same build.** Fail/Warn counts are not comparable
+with lint v1.
+
+| Instance | Lint v2 | Fails |
+|---|---|---|
+| S1 mixamo s0, s2 / unreal | 3F 12W | M2 + M3 14.2 cm right toe at f1–f21 (start artifact, old planner too); M3 right foot 10.1 cm f61–f78; M9 ankle 30° |
+| S1 mixamo s1 / generic | 3F 13W | as above, without M9 Fail |
+| S1 mixamo_child | 9F 17W | M3 5–10 cm ×4, M5 7.0 cm f40, M9 30–31° ×3 |
+| S2 turns | 8F 31W | M2 16.4 cm, M3 ×6 (6.6–14.2 cm) |
+| S10 lunar | 7F 9W | M2/M3 start, M5 8.8 cm f335, M9 30–31° ×3 |
+| S3 stairs up | 10F 10W | M9 dorsiflexion 53–60° ×6, M5 13.3 cm f30 |
+| S4 stairs down | 10F 2W | M9 31–51° ×7, M2 16.5 cm, M3 3.1/6.3 cm |
+
+**The lint's support hull drops vertices on rounding ties.** `lint::poly::hull` sorts by the first
+coordinate and then runs the monotone chain. When sole points share a fore-aft coordinate up to
+rounding (heel pairs, toe pairs, both feet side by side), noise of 1e-17 decides their order and
+the chain can drop an extreme vertex. Reproduction with the mannequin's 12 standing points and a
+COM 7.2 cm inside: margins down to −0.43 cm over 20 000 noise draws. The glide in
+`lint_arbiter.rs` reports exactly −0.427 cm at f13. With the old 8-point kite it reports +7.18 cm.
+The stand_still M5 shift to −1.3 cm above is this as well. Four lint tests fail on this branch for
+this reason (glide, tilted gravity, the two sway-lift tests); all of them pass on main-dev. The fix
+belongs in `src/lint/poly.rs` (lexicographic order with a tie tolerance), owned by the lint track.
+
+**M9 ankle.** M9 measures dorsiflexion from the rig's rest pose. Mannequin probe:
+- Quiet standing reads 14° (the knee is at 20° from `EXT_PREF` 0.985).
+- Late stance peaks at 28–30°.
+
+Raising `EXT_STANCE` and `EXT_PREF` to 0.995 cut standing to 10° (knee 11.6°), but:
+- the walking peak stayed at 27–29°;
+- the head velocity step reached 1.02 of its limit.
+
+The change was reverted. The walking peak comes from the heel-rise timing in late stance.

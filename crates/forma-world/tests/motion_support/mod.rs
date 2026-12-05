@@ -19,14 +19,18 @@ use forma_world::types::{
 
 pub const G_MOON: f64 = 1.62;
 
-/// Axis-aligned box mesh in the body's local frame.
+/// Axis-aligned box spanning `lo..hi` (placed by `pose`), with its body origin at the box
+/// centre so the mesh and its `Box` collider coincide.
 pub fn box_body(name: &str, lo: V3, hi: V3, kind: BodyKind, pose: Pose) -> Body {
+    // The body origin sits at the box centre so the mesh and the `Box` collider (centred on
+    // the body origin by contract) coincide; `pose` still places the `lo..hi` box as before.
+    let c = (lo + hi) * 0.5;
     let v = |i: usize| {
         V3::new(
             if i & 1 == 0 { lo.x } else { hi.x },
             if i & 2 == 0 { lo.y } else { hi.y },
             if i & 4 == 0 { lo.z } else { hi.z },
-        )
+        ) - c
     };
     let verts: Vec<V3> = (0..8).map(v).collect();
     // Outward-wound faces.
@@ -53,12 +57,12 @@ pub fn box_body(name: &str, lo: V3, hi: V3, kind: BodyKind, pose: Pose) -> Body 
             tris,
             watertight: true,
         }),
-        rest: pose,
+        rest: pose * Pose::from_parts(c, Quat::IDENTITY),
         collider: ColliderShape::Box { half },
         mass: MassProps {
             mass: 0.0,
             volume: 8.0 * half.x * half.y * half.z,
-            com_local: (lo + hi) * 0.5,
+            com_local: V3::ZERO,
             inertia_local: M3::IDENTITY,
             how: Provenance::Estimated {
                 reason: "TEST".into(),
@@ -689,7 +693,8 @@ pub fn walk_check(w: &World, ch: &Character, dest: V3, opts: &PlanOptions, label
     let dt = (b - a) as f64 / p.clip.fps;
     let d = c[b] - c[a];
     let speed = (d - u * d.dot(u)).length() / dt;
-    let heel_strikes = p
+    // One strike per foot and touchdown frame (a heel line can carry several points).
+    let mut strikes: Vec<(usize, usize)> = p
         .clip
         .contacts
         .iter()
@@ -699,7 +704,11 @@ pub fn walk_check(w: &World, ch: &Character, dest: V3, opts: &PlanOptions, label
                 && s.f0 >= a
                 && s.f0 < b
         })
-        .count();
+        .map(|s| (side_of(ch, s.point), s.f0))
+        .collect();
+    strikes.sort_unstable();
+    strikes.dedup();
+    let heel_strikes = strikes.len();
     let cadence = heel_strikes as f64 / dt * 60.0;
     let g = p.gait.as_ref().expect("walk gait");
     println!("{label}: mean speed {speed:.3} m/s vs gait {:.3} m/s; cadence {cadence:.0}/min vs gait {:.0}/min", g.speed, g.cadence);
