@@ -229,7 +229,8 @@ pub fn format_report(report: &Report, header: &Header) -> String {
     let mut lines = Vec::new();
     let g = header.gravity;
     let mut head = format!(
-        "MOTION LINT  clip={}  {}Hz->{}fps  g=({},{},{})  seed={}",
+        "MOTION LINT v{}  clip={}  {}Hz->{}fps  g=({},{},{})  seed={}",
+        crate::lint::LINT_VERSION,
         header.clip,
         fmt_num(header.internal_hz),
         fmt_num(header.fps),
@@ -300,4 +301,44 @@ pub fn format_report(report: &Report, header: &Header) -> String {
     let mut s = lines.join("\n");
     s.push('\n');
     s
+}
+
+/// Machine-readable report: `lint_version`, the header fields, the aggregate score and every
+/// finding (code, severity, subject, frames, value, limit, unit, message, fix, provenance).
+pub fn report_json(report: &Report, header: &Header) -> serde_json::Value {
+    use serde_json::json;
+    let findings: Vec<serde_json::Value> = report
+        .findings
+        .iter()
+        .map(|f| {
+            let how = match &f.how {
+                crate::types::Provenance::Estimated { reason } => {
+                    json!({"tag": f.how.tag(), "reason": reason})
+                }
+                other => json!({"tag": other.tag()}),
+            };
+            json!({
+                "code": f.code,
+                "severity": format!("{:?}", f.severity).to_uppercase(),
+                "subject": f.subject,
+                "frames": f.frames.map(|(a, b)| json!([a, b])),
+                "value": if f.value.is_finite() { json!(f.value) } else { json!(null) },
+                "limit": if f.limit.is_finite() { json!(f.limit) } else { json!(null) },
+                "unit": f.unit,
+                "message": f.message,
+                "fix": f.fix,
+                "how": how,
+            })
+        })
+        .collect();
+    json!({
+        "lint_version": crate::lint::LINT_VERSION,
+        "clip": header.clip,
+        "fps": header.fps,
+        "internal_hz": header.internal_hz,
+        "gravity": [header.gravity.x, header.gravity.y, header.gravity.z],
+        "seed": header.seed,
+        "score": score(report),
+        "findings": findings,
+    })
 }

@@ -6,10 +6,15 @@
 //! the NNLS is therefore directly M7's "% BW" and "% BW·h_com".
 //!
 //! Required friction (M6): the smallest friction, all surfaces scaled together, for which the
-//! NNLS reaches the residual that unlimited friction (μ = 3) would reach, plus a small slack.
-//! Every contact sample is classified exactly against 0.8·μ and μ; the required value itself
-//! is found by bisection on flagged samples and, when nothing is flagged, on the sample with
-//! the largest tangential-to-normal force ratio.
+//! *force* rows of the NNLS reach the residual that unlimited friction (μ = 3) would reach,
+//! plus a small slack. Friction bounds the direction of each contact force, not where it acts:
+//! whether the moment is producible is the ZMP's question (M5) and the residual's (M7). Solving
+//! the full wrench here let friction stand in for a missing moment arm, so any ZMP estimate
+//! outside the contact hull read as μ at the search cap (lint 2: 35 of 39 recorded human clips
+//! at μ = 3 while their force ratio |F_t|/F_n stayed ≤ 0.44). On one flat surface the value is
+//! exactly |F_t|/F_n. Every contact sample is classified exactly against 0.8·μ and μ; the
+//! required value itself is found by bisection on flagged samples and, when nothing is
+//! flagged, on the sample with the largest tangential-to-normal force ratio.
 
 use std::f64::consts::TAU;
 
@@ -50,6 +55,9 @@ pub struct DynSample {
     pub res_force: f64,
     /// Residual moment ‖r_τ‖ / (BW·h).
     pub res_moment: f64,
+    /// Residual of the force rows alone at the surfaces' own friction, / BW: what no contact
+    /// force can supply wherever it acts (pull, or beyond friction).
+    pub res_force_only: f64,
     /// Friction class of this sample: PASS (needs ≤ 0.8·μ), WARN (≤ μ), FAIL (> μ).
     pub mu_class: Severity,
     /// Required friction on the limiting surface, when it was computed (see module docs).
@@ -112,9 +120,9 @@ pub(crate) fn compute(ctx: &Ctx) -> Dynamics {
     Dynamics { samples }
 }
 
-fn sample(ctx: &Ctx, s: usize, active: &[(usize, usize)], exact_mu: bool) -> DynSample {
+fn sample(ctx: &Ctx, s: usize, active: &[(usize, Option<usize>)], exact_mu: bool) -> DynSample {
     let tr = &ctx.track;
-    let th = ctx.th;
+    let th = &ctx.th;
     let c = tr.com[s];
     let f_req = (tr.com_acc[s] - ctx.g) * ctx.mass;
     let n_req = tr.ang_mom_rate[s];
@@ -123,14 +131,36 @@ fn sample(ctx: &Ctx, s: usize, active: &[(usize, usize)], exact_mu: bool) -> Dyn
     let fn_bw = f_req.dot(ctx.up) / bw;
     let t_ref = ctx.forward_at(s);
 
+    // Imported motion: a loaded foot supports anywhere on its sole. Which sole points are
+    // within the band at a given sample is not resolved by the filtered kinematics (heel and
+    // toe rockers last 50–100 ms, under the 6 Hz bandwidth), so the support of a loaded limb is
+    // the footprint of all its points projected onto the surface it stands on. Planned motion
+    // keeps the points actually in contact.
+    let expanded: Vec<(usize, Option<usize>)>;
+    let active = if ctx.imported {
+        let mut out: Vec<(usize, Option<usize>)> = Vec::new();
+        for &(p, body) in active {
+            for &q in &ctx.groups[ctx.group_of[p]].points {
+                if !out.iter().any(|x| x.0 == q) {
+                    out.push((q, body));
+                }
+            }
+        }
+        out.sort_by_key(|x| x.0);
+        expanded = out;
+        expanded.as_slice()
+    } else {
+        active
+    };
     let contacts: Vec<Contact> = active
         .iter()
-        .map(|&(p, si)| {
+        .map(|&(p, body)| {
             let pos = tr.contact_pos[s][p];
-            let span_body = ctx.contacts.spans[si].body;
-            match ctx.scene.query_on(span_body, pos) {
+            match ctx.scene.query_on(body, pos) {
+                // Forces act where the sole meets the surface: the point's projection onto
+                // its surface (it lies within the support band of it).
                 Some(hit) => Contact {
-                    pos,
+                    pos: hit.point,
                     normal: hit.normal,
                     mu: ctx.world.bodies[hit.body].material.friction.max(0.0),
                     body: Some(hit.body),
@@ -154,7 +184,7 @@ fn sample(ctx: &Ctx, s: usize, active: &[(usize, usize)], exact_mu: bool) -> Dyn
         n_req.z / (bw * h),
     ];
     let sides = th.pyramid_sides.max(3);
-    let cols = |scale: f64| -> Vec<Col> {
+    let cols = |scale: f64, moments: bool| -> Vec<Col> {
         let mut out = Vec::with_capacity(contacts.len() * sides);
         for ct in &contacts {
             let n = ct.normal;
@@ -162,7 +192,7 @@ fn sample(ctx: &Ctx, s: usize, active: &[(usize, usize)], exact_mu: bool) -> Dyn
             let mu = ct.mu * scale;
             if mu <= 0.0 {
                 // A frictionless contact has a single generator: its normal.
-                let m = arm.cross(n) / h;
+                let m = if moments { arm.cross(n) / h } else { V3::ZERO };
                 out.push([n.x, n.y, n.z, m.x, m.y, m.z]);
                 continue;
             }
@@ -180,16 +210,19 @@ fn sample(ctx: &Ctx, s: usize, active: &[(usize, usize)], exact_mu: bool) -> Dyn
             for i in 0..sides {
                 let th_i = TAU * i as f64 / sides as f64;
                 let g = (n + (t1 * th_i.cos() + t2 * th_i.sin()) * mu).normalize();
-                let m = arm.cross(g) / h;
+                let m = if moments { arm.cross(g) / h } else { V3::ZERO };
                 out.push([g.x, g.y, g.z, m.x, m.y, m.z]);
             }
         }
         out
     };
-    let res = |scale: f64| nnls::solve(&cols(scale), &w, EPS).residual_norm();
-    let sol = nnls::solve(&cols(1.0), &w, EPS);
+    // Friction search on the force rows only (see module docs).
+    let w_force = [w[0], w[1], w[2], 0.0, 0.0, 0.0];
+    let res = |scale: f64| nnls::solve(&cols(scale, false), &w_force, EPS).residual_norm();
+    let sol = nnls::solve(&cols(1.0, true), &w, EPS);
     let norm3 = |r: &[f64]| (r[0] * r[0] + r[1] * r[1] + r[2] * r[2]).sqrt();
     let res_force = norm3(&sol.residual[0..3]);
+    let res_force_only = res(1.0);
     let res_moment = norm3(&sol.residual[3..6]);
 
     let (mu_avail, mu_body) = contacts
@@ -211,7 +244,12 @@ fn sample(ctx: &Ctx, s: usize, active: &[(usize, usize)], exact_mu: bool) -> Dyn
     };
 
     // Friction class and, where needed, the required friction.
-    let (mu_class, mu_req) = if fn_bw <= 0.0 {
+    // Imported motion: under ZMP_MIN_FN_BW of normal load |F_t|/F_n is ill-conditioned
+    // (touch-down and take-off edges, where filtered kinematics smear the impulse), and slip
+    // studies read the required friction only above a vertical-load threshold for the same
+    // reason (e.g. Redfern et al. 2001, Ergonomics 44(13)). Lint 2 recorded runs read μ 1.9–5
+    // at those edges alone.
+    let (mu_class, mu_req) = if fn_bw <= 0.0 || (ctx.imported && fn_bw < ZMP_MIN_FN_BW) {
         (Severity::Pass, None)
     } else {
         let s_max = MU_MAX / mu_avail.max(1e-3);
@@ -232,7 +270,7 @@ fn sample(ctx: &Ctx, s: usize, active: &[(usize, usize)], exact_mu: bool) -> Dyn
             (Severity::Pass, Some(0.0))
         } else if res(pass) <= target {
             (Severity::Pass, exact_mu.then(|| bisect(0.0, pass)))
-        } else if sol.residual_norm() <= target {
+        } else if res_force_only <= target {
             (Severity::Warn, Some(bisect(pass, 1.0)))
         } else {
             (Severity::Fail, Some(bisect(1.0, s_max)))
@@ -271,6 +309,7 @@ fn sample(ctx: &Ctx, s: usize, active: &[(usize, usize)], exact_mu: bool) -> Dyn
         fn_bw,
         res_force,
         res_moment,
+        res_force_only,
         mu_class,
         mu_req,
         mu_ratio,

@@ -153,10 +153,13 @@ fn single_frame_elbow_pop() {
             .unwrap_or_else(|| panic!("no M11 FAIL\n{}", dump(&r)));
         // Clip frame 30 is host frame 31.
         assert_eq!(pop.frames, Some((31, 31)), "{}", pop.message);
-        let want = 40f64.to_radians() * FPS;
-        assert_near("pop rad/s", pop.value, want, 0.05);
+        // Lint 2 measures a pop as the key's deviation from its neighbours' cubic
+        // prediction (deg): a one-key glitch of θ reads θ at any frame rate. (Lint 1 read
+        // the angular speed, θ·fps rad/s, which tied the metric to the sampling rate.)
+        let want = 40.0;
+        assert_near("pop deg", pop.value, want, 0.05);
         println!(
-            "{}: 40 deg pop at clip f30 -> {} [{}] {:?} {:.3} rad/s (40 deg x 30 fps = {:.3}): {}",
+            "{}: 40 deg pop at clip f30 -> {} [{}] {:?} {:.3} deg (want {:.3}): {}",
             ch.name, pop.code, pop.subject, pop.frames, pop.value, want, pop.message
         );
     }

@@ -25,7 +25,7 @@ use crate::types::{BodyKind, Finding, Severity};
 use crate::world::materials;
 
 /// Every query, for did-you-mean and the spec.
-pub const QUERIES: [&str; 22] = [
+pub const QUERIES: [&str; 23] = [
     "mass",
     "com",
     "inertia",
@@ -48,6 +48,7 @@ pub const QUERIES: [&str; 22] = [
     "help",
     "contacts",
     "volume",
+    "lint",
 ];
 
 /// Answer lines shown per query before `… +N more`.
@@ -101,7 +102,12 @@ pub fn run(s: &mut Session, text: &str) -> (Out, bool) {
         uncapped: false,
     };
     for c in &calls {
-        if let Err(e) = one(&mut cx, c, &mut out) {
+        let r = if c.name == "lint" {
+            lint(s, &mut cx, c, &mut out)
+        } else {
+            one(&mut cx, c, &mut out)
+        };
+        if let Err(e) = r {
             let q = c.text();
             out.answer(Answer {
                 lines: vec![format!(
@@ -214,6 +220,128 @@ fn push(out: &mut Out, q: &str, lines: Vec<String>, json: Value) {
         json: j,
         more,
     });
+}
+
+/// `lint(character[, frames=(a,b)])`: the motion lint (imported profile) on the character's
+/// animation as Blender evaluates it in the session's current file.
+fn lint(s: &mut Session, cx: &mut Cx, c: &Call, out: &mut Out) -> R<()> {
+    use crate::lint::import::{clip_from_armature_poses, ArmaturePoses};
+    use crate::lint::{lint_clip, report_json, Header, LintOptions, SourceMode, LINT_VERSION};
+    check_keys(c, &["frames"])?;
+    let q = c.text();
+    let ing = Arc::clone(&cx.ing);
+    let name = arg_name(c, 0, "a character name")?;
+    let Some(info) = ing.char_info(&name) else {
+        let all: Vec<&str> = ing.chars.iter().map(|c| c.name.as_str()).collect();
+        return Err(Err::new(
+            "UNKNOWN_NAME",
+            format!(
+                "col {}: no character named '{name}'{}; characters: {}",
+                c.at + 1,
+                names::hint(&name, all.iter().copied()),
+                if all.is_empty() {
+                    "none".to_string()
+                } else {
+                    all.join(", ")
+                }
+            ),
+        ));
+    };
+    let Some(ci) = info.built else {
+        return Err(Err::new(
+            "CHAR_NOT_BUILT",
+            format!(
+                "{name} could not be built: {}",
+                info.refused
+                    .clone()
+                    .unwrap_or_else(|| "unknown reason".into())
+            ),
+        ));
+    };
+    let ch = &ing.world.characters[ci];
+    let (f0, f1) = match c.kw("frames") {
+        None => (ing.info.frame_start, ing.info.frame_end),
+        Some(a) => match &a.val {
+            Val::Tuple(v) if v.len() == 2 && v[0] <= v[1] => {
+                (v[0].round() as i32, v[1].round() as i32)
+            }
+            v => {
+                return Err(Err::new(
+                    "BAD_ARG",
+                    format!(
+                        "col {}: frames must be a range like (1,48), got {}",
+                        a.at + 1,
+                        v.text()
+                    ),
+                ))
+            }
+        },
+    };
+    let ls = s
+        .pull_samples(
+            "check/lint",
+            json!({"frames": [f0, f1], "objects": [name], "armatures": true}),
+        )
+        .map_err(Err::from)?;
+    let no_samples = || {
+        Err::new(
+            "NO_ANIMATION",
+            format!("{name}: Blender returned no samples"),
+        )
+    };
+    let bs = ls
+        .bone_samples
+        .iter()
+        .find(|b| b.object == name)
+        .ok_or_else(no_samples)?;
+    let tr = ls.object_samples.as_ref().ok_or_else(no_samples)?;
+    let oi = tr
+        .names
+        .iter()
+        .position(|x| *x == name)
+        .ok_or_else(no_samples)?;
+    if bs.frames.len() < 3 || tr.frames.len() != bs.frames.len() {
+        return Err(Err::new(
+            "NO_ANIMATION",
+            format!(
+                "{name}: {} sampled frames; the lint needs 3",
+                bs.frames.len()
+            ),
+        ));
+    }
+    let src = ArmaturePoses {
+        fps: ing.world.fps,
+        frame_start: bs.frames[0],
+        object: tr.frames.iter().map(|fr| fr[oi]).collect(),
+        bones: bs.bones.clone(),
+        armature_from_bone: bs.armature_from_bone.clone(),
+    };
+    let clip = clip_from_armature_poses(ch, &src).map_err(Err::from)?;
+    let opts = LintOptions {
+        source: SourceMode::Imported,
+        ..Default::default()
+    };
+    let rep = lint_clip(&ing.world, ch, &clip, &opts);
+    let header = Header::for_clip(&name, &ing.world, &clip, &opts);
+    let nf = count_sev(&rep.findings, Severity::Fail);
+    let nw = count_sev(&rep.findings, Severity::Warn);
+    for f in &rep.findings {
+        out.finding(f);
+    }
+    // Findings are listed in full, like `findings()`.
+    cx.uncapped = true;
+    push(
+        out,
+        &q,
+        vec![format!(
+            "{q} f{}-f{} lint v{LINT_VERSION} imported: {nf} FAIL, {nw} WARN, score {}",
+            bs.frames[0],
+            bs.frames[bs.frames.len() - 1],
+            n(crate::lint::score(&rep), 2)
+        )],
+        report_json(&rep, &header),
+    );
+    Ok(())
 }
 
 fn one(cx: &mut Cx, c: &Call, out: &mut Out) -> R<()> {

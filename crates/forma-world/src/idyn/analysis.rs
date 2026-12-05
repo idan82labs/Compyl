@@ -91,6 +91,10 @@ pub struct Env<'a> {
     pub k: usize,
     /// Moment normaliser (standing COM height), m.
     pub h_com: f64,
+    /// Imported motion (lint 2): contact points per limb. A loaded limb then supports on all
+    /// of its sole points, each projected onto the surface it stands on, as in the lint's
+    /// centroidal dynamics. `None` for planned motion (the points actually in contact).
+    pub limbs: Option<&'a [Vec<usize>]>,
 }
 
 impl Env<'_> {
@@ -160,19 +164,41 @@ impl Env<'_> {
         let sk = &self.ch.skeleton;
         let up = up_of(model.gravity);
         let mut out: Vec<ContactForce> = Vec::new();
-        for (p, si) in self.contacts.active(s, self.k) {
+        let mut active = self.contacts.active(s, self.k);
+        if let Some(limbs) = self.limbs {
+            let mut all: Vec<(usize, Option<usize>)> = Vec::new();
+            for &(p, surf) in &active {
+                let one = [p];
+                let pts = limbs
+                    .iter()
+                    .find(|l| l.contains(&p))
+                    .map_or(&one[..], |l| l.as_slice());
+                for &q in pts {
+                    if !all.iter().any(|x| x.0 == q) {
+                        all.push((q, surf));
+                    }
+                }
+            }
+            all.sort_by_key(|x| x.0);
+            active = all;
+        }
+        for (p, span_body) in active {
             let cp = &sk.contacts[p];
             let Some(body) = model.body_of_joint.get(cp.joint).copied().flatten() else {
                 continue;
             };
-            let pos = k.pose[body].transform_point(cp.local);
-            let span_body = self.contacts.spans[si].body;
+            let mut pos = k.pose[body].transform_point(cp.local);
             let (normal, mu, surface) = match self.scene.query_on(span_body, pos) {
-                Some(hit) => (
-                    hit.normal,
-                    self.world.bodies[hit.body].material.friction.max(0.0),
-                    Some(hit.body),
-                ),
+                Some(hit) => {
+                    if self.limbs.is_some() {
+                        pos = hit.point;
+                    }
+                    (
+                        hit.normal,
+                        self.world.bodies[hit.body].material.friction.max(0.0),
+                        Some(hit.body),
+                    )
+                }
                 None => (up, self.th.default_friction, None),
             };
             out.push(ContactForce {

@@ -93,7 +93,7 @@ impl FrameScan {
 }
 
 pub fn run(ctx: &Ctx, scan: &FrameScan) -> Vec<Finding> {
-    let th = ctx.th;
+    let th = &ctx.th;
     if ctx.scene.is_empty() || scan.depth.is_empty() {
         return Vec::new();
     }

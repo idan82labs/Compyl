@@ -263,7 +263,7 @@ fn format_report_golden() {
         seed: 42,
     };
     let want = "\
-MOTION LINT  clip=jump_down_box  120Hz->30fps  g=(0,0,-9.81)  seed=42  kin=cubic
+MOTION LINT v2  clip=jump_down_box  120Hz->30fps  g=(0,0,-9.81)  seed=42  kin=cubic
 FAIL M4 ballistic    f41-f52   COM accelerates 38%BW off gravity with no contact (jet-pack)
      -> use a gravity arc from f41: v0=(1.10,0.00,0.40)m/s
 FAIL M8 grf          f53-f55   peak ground reaction 7.9 BW in landing (bound 4.5); left knee nearly

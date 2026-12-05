@@ -1,11 +1,11 @@
 //! M9 joint limits (R3 §3.2, §4) at clip frames, for the roles the rig has. Joints that
 //! cannot be measured are listed in an `M9_ROLE_ABSENT` note instead of being guessed.
 
-use crate::lint::{arg_max, beats, runs, Ctx, F};
+use crate::lint::{arg_max, beats, runs, Ctx, ADVISORY, F};
 use crate::types::{Finding, Provenance, Severity};
 
 pub fn run(ctx: &Ctx) -> Vec<Finding> {
-    let th = ctx.th;
+    let th = &ctx.th;
     let am = &ctx.angles;
     let nf = ctx.clip.frames.len();
     let mut out = Vec::new();
@@ -64,6 +64,15 @@ pub fn run(ctx: &Ctx) -> Vec<Finding> {
             let fw = arg_max((f0..=f1).map(|f| (f, vals[f][i].abs()))).map_or(f0, |x| x.0);
             let vw = vals[fw][i];
             let sev = sev_at(vw);
+            // Imported motion: angles are read against the rig's rest pose, which for
+            // recorded skeletons is not anatomical neutral (CMU rest: legs abducted ~20°,
+            // feet 20–35° off the shank-perpendicular), so the reading carries the rest
+            // offset. Advisory until a geometric neutral is measured per joint.
+            let sev = if ctx.imported {
+                sev.min(Severity::Warn)
+            } else {
+                sev
+            };
             flagged = true;
             let (motion, rom) = if vw >= 0.0 {
                 (sp.pos_name, sp.rom_pos)
@@ -76,7 +85,8 @@ pub fn run(ctx: &Ctx) -> Vec<Finding> {
                     .frames(ctx.span(f0, f1))
                     .val(vw.abs(), rom, "deg")
                     .msg(format!(
-                        "{} {motion} {:.0} deg exceeds {:.0} deg by {:.0} deg at f{}",
+                        "{}{} {motion} {:.0} deg exceeds {:.0} deg by {:.0} deg at f{}",
+                        if ctx.imported { ADVISORY } else { "" },
                         sp.joint,
                         vw.abs(),
                         rom,

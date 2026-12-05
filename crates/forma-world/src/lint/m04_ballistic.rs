@@ -11,14 +11,31 @@
 //! parabola then reads as several hundred %BW off gravity. So flight needs no contact on
 //! keys `⌊(s−1)/k⌋−1 ..= ⌈(s+1)/k⌉+1` (on `s−1..=s+1` when `k = 1`), i.e. the interior
 //! flight frames.
+//!
+//! Imported motion (lint 2): the low-pass that makes recorded kinematics differentiable
+//! spreads every take-off and landing impulse over ±1/(2·f_c) ≈ ±80 ms, longer than a
+//! 24 fps run's whole flight, so sample accelerations inside a recorded flight are not a
+//! measurement of it (lint 1 read 72–292 %BW "jet-packs" in every recorded jump and run).
+//! Instead the unfiltered COM of the airborne keys (one label-uncertainty key trimmed at
+//! each end, `IMPORTED_TRIM_S`) is fitted with a parabola by least squares; its curvature
+//! is the flight's acceleration and `M‖q − g‖/BW` is judged against the same bounds. Spin
+//! is the slope of a straight-line fit to the angular momentum over the same keys. A flight
+//! with fewer than `IMPORTED_MIN_KEYS` keys after trimming is reported as unjudged.
 
 use crate::lint::dynamics::Dynamics;
 use crate::lint::{beats, grade, runs, Ctx, F};
 use crate::math::V3;
-use crate::types::{Finding, Severity};
+use crate::types::{Finding, Provenance, Severity};
 
-pub fn run(ctx: &Ctx, _dy: &Dynamics) -> Vec<Finding> {
-    let th = ctx.th;
+pub fn run(ctx: &Ctx, dy: &Dynamics) -> Vec<Finding> {
+    if ctx.imported {
+        return run_imported(ctx);
+    }
+    run_planned(ctx, dy)
+}
+
+fn run_planned(ctx: &Ctx, _dy: &Dynamics) -> Vec<Finding> {
+    let th = &ctx.th;
     let tr = &ctx.track;
     let n = tr.len();
     let mut out = Vec::new();
@@ -179,6 +196,204 @@ fn limit(sev: Severity, pass: f64, warn: f64) -> f64 {
     } else {
         pass * 100.0
     }
+}
+
+/// Label uncertainty trimmed from each end of an imported airborne run, s (one key at 24 fps).
+const IMPORTED_TRIM_S: f64 = 0.03;
+/// Fewest keys a parabola fit needs to be checked (3 parameters + 2 degrees of freedom).
+const IMPORTED_MIN_KEYS: usize = 5;
+/// Shortest fitted arc, s. The curvature of a least-squares parabola over N keys spanning T
+/// has standard deviation ≈ 2·√(180/N)·σ/T²; with σ ≈ 2 mm of segment-model COM jitter and
+/// 24 keys (120 fps) that is 0.3 m/s² (3 %BW) at T = 0.2 s but 1.2 m/s² at 0.1 s, so
+/// shorter arcs (every recorded run stride) cannot be told from gravity and stay unjudged.
+const IMPORTED_MIN_S: f64 = 0.2;
+
+fn run_imported(ctx: &Ctx) -> Vec<Finding> {
+    let th = &ctx.th;
+    let pass = th.ballistic_pass;
+    let tr = &ctx.track;
+    let nf = ctx.clip.frames.len();
+    let fps = ctx.clip.fps;
+    let leg = ctx.ch.leg_length.max(0.1);
+    let trim = (IMPORTED_TRIM_S * fps).ceil().max(1.0) as usize;
+    let airborne: Vec<bool> = (0..nf).map(|f| !ctx.contacts.any_at_frame(f)).collect();
+    let mut out = Vec::new();
+    let mut worst: Option<(f64, f64, usize, usize, V3)> = None;
+    for (f0, f1) in runs(&airborne) {
+        // A run touching the clip ends has an unseen take-off or landing: still a flight.
+        let a = f0 + trim;
+        let b = f1.saturating_sub(trim);
+        if b < a || b - a + 1 < IMPORTED_MIN_KEYS || ((b - a) as f64) / fps < IMPORTED_MIN_S {
+            out.push(
+                F::new("M4_UNJUDGED", Severity::Warn, &ctx.ch.name)
+                    .frames(ctx.span(f0, f1))
+                    .val(
+                        (f1 - f0 + 1) as f64 / fps,
+                        IMPORTED_MIN_S + 2.0 * trim as f64 / fps,
+                        "s",
+                    )
+                    .msg(format!(
+                        "{} airborne frame(s): too short to resolve a gravity arc in recorded motion",
+                        f1 - f0 + 1
+                    ))
+                    .fix("keep a foot in contact, or lengthen the flight so it can be verified")
+                    .how(ctx.dyn_how())
+                    .done(),
+            );
+            continue;
+        }
+        let ts: Vec<f64> = (a..=b).map(|f| (f - a) as f64 / fps).collect();
+        let com: Vec<V3> = (a..=b)
+            .map(|f| ctx.ch.skeleton.com(&tr.poses[tr.sample(f)]))
+            .collect();
+        let lmom: Vec<V3> = (a..=b).map(|f| tr.ang_mom[tr.sample(f)]).collect();
+        let (Some(q), Some(l_rate)) = (fit_curvature(&ts, &com), fit_slope(&ts, &lmom)) else {
+            continue;
+        };
+        let e = ctx.mass * (q - ctx.g).length() / ctx.bw;
+        let e_l = l_rate.length() / (ctx.bw * leg);
+        if worst.is_none_or(|w| beats(e.max(e_l), w.0.max(w.1))) {
+            worst = Some((e, e_l, a, b, q));
+        }
+        let sev = grade(e, pass, th.ballistic_warn);
+        if sev != Severity::Pass {
+            out.push(
+                F::new("M4_BALLISTIC", sev, &ctx.ch.name)
+                    .frames(ctx.span(a, b))
+                    .val(e * 100.0, limit(sev, pass, th.ballistic_warn), "%BW")
+                    .msg(format!(
+                        "airborne COM arc curves at {} = {:.0}%BW off gravity",
+                        fmt_a(q),
+                        e * 100.0
+                    ))
+                    .fix("make the airborne COM a gravity parabola")
+                    .how(arc_how(ctx))
+                    .done(),
+            );
+        }
+        let sev_l = grade(e_l, pass, th.ballistic_warn);
+        if sev_l != Severity::Pass {
+            out.push(
+                F::new("M4_SPIN", sev_l, &ctx.ch.name)
+                    .frames(ctx.span(a, b))
+                    .val(e_l * 100.0, limit(sev_l, pass, th.ballistic_warn), "%BW*L")
+                    .msg(format!(
+                        "angular momentum changes {:.0}% BW*L in flight (spin from nothing)",
+                        e_l * 100.0
+                    ))
+                    .fix("keep whole-body spin constant while airborne; rotate limbs against it")
+                    .how(arc_how(ctx))
+                    .done(),
+            );
+        }
+    }
+    if let Some((e, e_l, a, b, q)) = worst {
+        if !out.iter().any(|f| f.code == "M4_BALLISTIC") {
+            out.push(
+                F::new("M4_BALLISTIC", Severity::Pass, &ctx.ch.name)
+                    .frames(ctx.span(a, b))
+                    .val(e * 100.0, pass * 100.0, "%BW")
+                    .msg(format!(
+                        "airborne COM arc curves at {}, within {:.1}%BW of gravity",
+                        fmt_a(q),
+                        e * 100.0
+                    ))
+                    .how(arc_how(ctx))
+                    .done(),
+            );
+        }
+        if !out.iter().any(|f| f.code == "M4_SPIN") {
+            out.push(
+                F::new("M4_SPIN", Severity::Pass, &ctx.ch.name)
+                    .frames(ctx.span(a, b))
+                    .val(e_l * 100.0, pass * 100.0, "%BW*L")
+                    .msg(format!("flight spin drift {:.1}% BW*L", e_l * 100.0))
+                    .how(arc_how(ctx))
+                    .done(),
+            );
+        }
+    }
+    out
+}
+
+/// Least-squares parabola `x(t) = a + b·t + ½·q·t²` per axis; returns `q`.
+fn fit_curvature(t: &[f64], x: &[V3]) -> Option<V3> {
+    // Normal equations on the basis (1, t, t²/2).
+    let mut m = [[0.0f64; 3]; 3];
+    let mut r = [V3::ZERO; 3];
+    for (ti, xi) in t.iter().zip(x) {
+        let phi = [1.0, *ti, 0.5 * ti * ti];
+        for i in 0..3 {
+            for j in 0..3 {
+                m[i][j] += phi[i] * phi[j];
+            }
+            r[i] += *xi * phi[i];
+        }
+    }
+    let sol = solve3(m, r)?;
+    Some(sol[2])
+}
+
+/// Least-squares straight line `x(t) = a + b·t` per axis; returns `b`.
+fn fit_slope(t: &[f64], x: &[V3]) -> Option<V3> {
+    let n = t.len() as f64;
+    if n < 2.0 {
+        return None;
+    }
+    let tm = t.iter().sum::<f64>() / n;
+    let xm = x.iter().fold(V3::ZERO, |a, v| a + *v) / n;
+    let stt: f64 = t.iter().map(|ti| (ti - tm) * (ti - tm)).sum();
+    if stt <= 0.0 {
+        return None;
+    }
+    let stx = t
+        .iter()
+        .zip(x)
+        .fold(V3::ZERO, |a, (ti, xi)| a + (*xi - xm) * (ti - tm));
+    Some(stx / stt)
+}
+
+/// Solve a 3×3 system with vector right-hand sides (Gaussian elimination, partial pivoting).
+fn solve3(mut m: [[f64; 3]; 3], mut r: [V3; 3]) -> Option<[V3; 3]> {
+    for c in 0..3 {
+        let p = (c..3).max_by(|&a, &b| m[a][c].abs().total_cmp(&m[b][c].abs()))?;
+        if m[p][c].abs() < 1e-12 {
+            return None;
+        }
+        m.swap(c, p);
+        r.swap(c, p);
+        for i in c + 1..3 {
+            let f = m[i][c] / m[c][c];
+            let pivot_row = m[c];
+            for (mij, mcj) in m[i].iter_mut().zip(pivot_row).skip(c) {
+                *mij -= f * mcj;
+            }
+            let rc = r[c];
+            r[i] -= rc * f;
+        }
+    }
+    let mut x = [V3::ZERO; 3];
+    for c in (0..3).rev() {
+        let mut acc = r[c];
+        for j in c + 1..3 {
+            acc -= x[j] * m[c][j];
+        }
+        x[c] = acc / m[c][c];
+    }
+    Some(x)
+}
+
+fn arc_how(ctx: &Ctx) -> Provenance {
+    match ctx.dyn_how() {
+        Provenance::Estimated { reason } => Provenance::Estimated {
+            reason: format!("{reason}+ARC_FIT"),
+        },
+        other => other,
+    }
+}
+
+fn fmt_a(a: V3) -> String {
+    format!("({:.1},{:.1},{:.1})m/s2", a.x, a.y, a.z)
 }
 
 pub(crate) fn fmt_v(v: V3) -> String {

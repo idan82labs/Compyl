@@ -63,15 +63,18 @@ pub fn from_track(model: &Model, track: &Track, loc_ignored: f64) -> States {
             })
             .collect();
     }
+    // Imported motion is low-passed before differentiation exactly as the lint does (zero-lag
+    // 6 Hz, `kin::IMPORTED_LOWPASS_HZ`), so M10 and the centroidal metrics see the same signal.
     let imported = track.path == KinPath::Imported;
+    let (fs, fc) = (1.0 / dt, kin::IMPORTED_LOWPASS_HZ);
     if imported {
-        kin::sg9(&mut base_p);
+        kin::lowpass_zero_lag(&mut base_p, fs, fc);
     }
     // World angular velocities of the base and relative ones of the joints (in the frame the
     // relative rotation acts from), then into body axes.
     let mut w_base = kin::angular_velocity(&base_r, dt);
     if imported {
-        kin::sg9(&mut w_base);
+        kin::lowpass_zero_lag(&mut w_base, fs, fc);
     }
     let wl_base: Vec<V3> = (0..n)
         .map(|s| base_r[s].inverse().mul_vec3(w_base[s]))
@@ -80,7 +83,7 @@ pub fn from_track(model: &Model, track: &Track, loc_ignored: f64) -> States {
     for b in 1..nb {
         let mut w = kin::angular_velocity(&rel[b], dt);
         if imported {
-            kin::sg9(&mut w);
+            kin::lowpass_zero_lag(&mut w, fs, fc);
         }
         wl[b] = (0..n).map(|s| rel[b][s].inverse().mul_vec3(w[s])).collect();
     }

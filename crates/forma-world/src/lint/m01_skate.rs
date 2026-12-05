@@ -1,15 +1,25 @@
 //! M1 foot skate (R3 §4): tangential motion of planted contact points.
 //!
-//! * Mean skate: over internal sample pairs where the point is held at both ends,
-//!   `s = ‖Π⊥û(p_t − p_{t−1})‖`, expressed per frame at 30 fps.
+//! * Mean skate: mean tangential speed `‖Π⊥û ṗ‖` of held points over internal samples,
+//!   expressed as distance per frame at 30 fps. (Lint 1 summed per-sample path length, which
+//!   grows with the sampling rate on any jitter: the same recorded clips read 0.6–2.2 mm at
+//!   24 fps and 2.7–6.8 mm at 120 fps. The velocity is the track's own: on imported motion
+//!   it is taken after the contact low-pass.)
 //! * Drift per contact span: `D = ‖Π⊥û(p_end − p_start)‖`, reported per limb (the largest
 //!   drift of the limb's points over overlapping spans).
+//! * Imported motion also: the slide of each loaded limb's pivot (see `run`).
 
-use crate::lint::{beats, grade, perp, Ctx, F};
+use crate::lint::{beats, grade, perp, runs, Ctx, F};
+use crate::math::V3;
+
+/// Load-transfer time excluded at each end of a loaded run when measuring its slide, s.
+const SLIP_GUARD_S: f64 = 0.04;
+/// Window of the loaded slide, s: about one walking stance (0.6 s at 1.3 m/s).
+const SLIP_WINDOW_S: f64 = 0.5;
 use crate::types::{Finding, Severity};
 
 pub fn run(ctx: &Ctx) -> Vec<Finding> {
-    let th = ctx.th;
+    let th = &ctx.th;
     let tr = &ctx.track;
     let mut out = Vec::new();
     if ctx.ch.skeleton.contacts.is_empty() || tr.len() < 2 {
@@ -29,14 +39,14 @@ pub fn run(ctx: &Ctx) -> Vec<Finding> {
                     _ => false,
                 };
                 if same {
-                    sum += perp(tr.contact_pos[s][p] - tr.contact_pos[s - 1][p], ctx.up).length();
+                    sum += perp(tr.contact_vel[s][p], ctx.up).length();
                     count += 1;
                 }
             }
         }
     }
-    let per_sample = if count > 0 { sum / count as f64 } else { 0.0 };
-    let mean_mm = per_sample * tr.rate / 30.0 * 1000.0;
+    let mean_speed = if count > 0 { sum / count as f64 } else { 0.0 };
+    let mean_mm = mean_speed / 30.0 * 1000.0;
 
     // Drift per span, merged per limb group over overlapping spans.
     struct Drift {
@@ -67,6 +77,90 @@ pub fn run(ctx: &Ctx) -> Vec<Finding> {
                 d,
             }),
         }
+    }
+    // Imported motion: planted spans need v ≤ 0.1 m/s, so a foot that skates while bearing
+    // load is never "planted" and its slide would go unseen. Over every loaded run of a
+    // limb (minus `SLIP_GUARD_S` at each end, where load moves on or off), the limb's pivot
+    // is its slowest point in the support band; the slide is the net tangential displacement
+    // of the pivot (its velocity integrated as a vector, so capture jitter averages out
+    // while a skate accumulates). A rolling foot pivots about a point that stays put.
+    let mut slides: Vec<Drift> = Vec::new();
+    if ctx.imported {
+        let nf = ctx.clip.frames.len();
+        let guard = (SLIP_GUARD_S * ctx.clip.fps).ceil() as usize;
+        for g in 0..ctx.groups.len() {
+            let in_group = |f: usize| -> Vec<usize> {
+                ctx.contacts
+                    .support_at(f)
+                    .iter()
+                    .filter(|x| ctx.group_of[x.0] == g)
+                    .map(|x| x.0)
+                    .collect()
+            };
+            let loaded: Vec<bool> = (0..nf).map(|f| !in_group(f).is_empty()).collect();
+            for (a, b) in runs(&loaded) {
+                if b < a + 2 * guard + 1 {
+                    continue;
+                }
+                let (fa, fb) = (a + guard, b - guard);
+                // Cumulative pivot displacement; the slide is its largest change over any
+                // `SLIP_WINDOW_S` (a long stand may shuffle slowly; a skate is fast).
+                let mut path = vec![V3::ZERO];
+                for s in tr.sample(fa)..tr.sample(fb) {
+                    let v = in_group(ctx.frame_of(s))
+                        .iter()
+                        .map(|&p| perp(tr.contact_vel[s][p], ctx.up))
+                        .min_by(|x, y| x.length().total_cmp(&y.length()))
+                        .unwrap_or(V3::ZERO);
+                    let last = path[path.len() - 1];
+                    path.push(last + v * tr.dt);
+                }
+                let w = ((SLIP_WINDOW_S / tr.dt).round() as usize).clamp(1, path.len() - 1);
+                let d = (0..path.len() - w)
+                    .map(|i| (path[i + w] - path[i]).length())
+                    .fold(0.0, f64::max);
+                slides.push(Drift {
+                    group: g,
+                    f0: fa,
+                    f1: fb,
+                    d,
+                });
+            }
+        }
+    }
+    // Loaded slides are graded one step coarser than planted drift: the pivot is a
+    // discrete sole point, so rolling between points reads up to ~3.4 cm on the controls.
+    let (slide_pass, slide_warn) = (th.drift_warn, 2.0 * th.drift_warn);
+    let mut worst_slide: Option<&Drift> = None;
+    for sl in &slides {
+        if worst_slide.is_none_or(|w| beats(sl.d, w.d)) {
+            worst_slide = Some(sl);
+        }
+    }
+    if let Some(sl) = worst_slide {
+        let sev = grade(sl.d, slide_pass, slide_warn);
+        let name = &ctx.groups[sl.group].name;
+        out.push(
+            F::new("M1_SLIDE", sev, name)
+                .frames(ctx.span(sl.f0, sl.f1))
+                .val(
+                    sl.d * 100.0,
+                    if sev == Severity::Fail {
+                        slide_warn * 100.0
+                    } else {
+                        slide_pass * 100.0
+                    },
+                    "cm",
+                )
+                .msg(format!(
+                    "loaded {name} pivot slides {:.1} cm within {:.1} s",
+                    sl.d * 100.0,
+                    SLIP_WINDOW_S
+                ))
+                .fix(format!("pin the {name} while it bears weight (foot IK)"))
+                .how(ctx.geo_how())
+                .done(),
+        );
     }
     let mean_sev = if mean_mm <= th.skate_mean_mm {
         Severity::Pass

@@ -12,7 +12,7 @@ use crate::skeleton::PhaseKind;
 use crate::types::{Finding, Severity};
 
 pub fn run(ctx: &Ctx, scan: &FrameScan) -> Vec<Finding> {
-    let th = ctx.th;
+    let th = &ctx.th;
     let tr = &ctx.track;
     let mut out = Vec::new();
     if ctx.scene.is_empty() {

@@ -49,7 +49,7 @@ ask predict(ball, v=(2,0,0), t=2)
 ask los(CAM_main, mug)
 ask fits(sofa, hole=(0.9,2)); fits(mug, box=(0.1,0.1,0.12)); fits(book, shelf)
 ask affordances(kind=seat)
-ask findings(); materials()
+ask findings(); materials(); lint(hero)
 ```
 
 `stable()` is the instant static check; `stable(sim, seeds=N)` and `settle(seeds=N)` run N

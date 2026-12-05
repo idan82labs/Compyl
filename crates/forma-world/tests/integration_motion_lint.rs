@@ -659,11 +659,20 @@ fn naive_mismatched_stride_loop_fails() {
     let rep = lint_clip(&w, &ch, &clip, &LintOptions::default());
     let codes = fail_codes(&rep);
     println!("naive loop fails: {codes:?}");
+    // Lint 2: the skating stance feet stay load-bearing (in the support band, slower than the
+    // 1 m/s pivot bound), so the skate is caught where it belongs, by M1's loaded-pivot
+    // slide. Lint 1 caught it only because its contact rule (v ≤ 0.1 m/s) read every
+    // skating foot as airborne, i.e. as a float / jet-pack (M3/M4) -- the same mislabelling
+    // that failed every recorded walk; the loop's restarts are M11 pops.
     assert!(
         codes
             .iter()
-            .any(|c| c.starts_with("M3") || c.starts_with("M4")),
+            .any(|c| c.starts_with("M1") || c.starts_with("M3") || c.starts_with("M4")),
         "naive loop must fail for skating or floating: {codes:?}"
+    );
+    assert!(
+        codes.iter().any(|c| c.starts_with("M11")),
+        "naive loop restarts must pop: {codes:?}"
     );
 }
 

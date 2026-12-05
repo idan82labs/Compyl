@@ -2,7 +2,7 @@
 //!
 //! Every contact sample is classified exactly (does the NNLS reach the unlimited-friction
 //! residual with 0.8·μ, with μ?); the required friction is the smallest friction, all
-//! surfaces scaled together, that reaches it (see `dynamics`). This isolates friction from
+//! surfaces scaled together, that reaches it on the force rows (see `dynamics`). This isolates friction from
 //! moment infeasibility (M5/M7). The value is reported on the limiting (lowest-μ) surface.
 
 use crate::lint::dynamics::Dynamics;
@@ -10,7 +10,7 @@ use crate::lint::{arg_max, runs, Ctx, F};
 use crate::types::{Finding, Severity};
 
 pub fn run(ctx: &Ctx, dy: &Dynamics) -> Vec<Finding> {
-    let th = ctx.th;
+    let th = &ctx.th;
     let n = dy.samples.len();
     let sev = dy
         .samples

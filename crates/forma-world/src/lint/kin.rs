@@ -6,9 +6,15 @@
 //!   (Barry–Goldman pyramid), so the track is C¹. Catmull–Rom reproduces quadratics exactly,
 //!   so a ballistic parabola keyed at any frame rate is resampled without error.
 //! * Derivatives: central differences at the internal rate (exact for cubics inside a
-//!   segment). On the *imported* path positions and angular velocities are first smoothed
-//!   with a Savitzky–Golay filter (window 9, order 3, R3 §4 implementation notes); the
-//!   filter preserves cubics, so smooth motion is unchanged.
+//!   segment). On the *imported* path (measured motion) segment centres of mass, contact
+//!   points and segment angular velocities are first low-passed with a zero-lag Butterworth
+//!   filter: a 2nd-order section run forward and backward (4th order overall, no phase
+//!   lag), design cutoff `fc / 0.802` so the combined −3 dB point is `fc` (Winter 2009,
+//!   *Biomechanics and Motor Control of Human Movement*, 4th ed., §3.4.4; 6 Hz is his
+//!   recommendation for gait markers). The cutoff is a physical frequency, so the same
+//!   motion captured at 24 or 120 fps is differentiated with the same bandwidth; the
+//!   Savitzky–Golay window used before (9 samples) was 75 ms at 120 Hz but its bandwidth
+//!   followed the sampling rate, which left marker noise in the 120 Hz accelerations.
 //! * Mass model: every joint with `mass > 0` is a point mass at `com_local` plus a solid
 //!   cylinder about that point, axis along the bone (+Y), length `length`, radius `radius`:
 //!   `I_axis = m r²/2`, `I_perp = m (ℓ²/12 + r²/4)`. This is the "slender rod" segment of
@@ -22,15 +28,22 @@ use crate::skeleton::{MotionClip, PoseFrame, Skeleton};
 pub enum KinPath {
     /// Cubic interpolation + central differences.
     Planned,
-    /// Savitzky–Golay (9, 3) smoothing, then central differences.
+    /// Zero-lag Butterworth low-pass (`IMPORTED_LOWPASS_HZ`), then central differences.
     Imported,
 }
+
+/// Cutoff of the imported path's zero-lag low-pass, Hz (Winter 2009 §3.4.4: 6 Hz for gait).
+pub const IMPORTED_LOWPASS_HZ: f64 = 6.0;
+
+/// Winter's correction for a 2nd-order section applied twice (forward + backward): the
+/// design cutoff is `fc / C` with `C = (2^(1/2) − 1)^(1/4) ≈ 0.802`.
+pub const DUAL_PASS_CORRECTION: f64 = 0.802;
 
 impl KinPath {
     pub fn tag(&self) -> &'static str {
         match self {
             KinPath::Planned => "cubic",
-            KinPath::Imported => "sg9/3",
+            KinPath::Imported => "lp6hz",
         }
     }
 }
@@ -85,8 +98,26 @@ pub fn upsample_factor(fps: f64, hz: f64) -> usize {
     }
 }
 
-/// Build the internal track for `clip` on skeleton `sk`.
+/// Build the internal track for `clip` on skeleton `sk` (imported cutoff
+/// [`IMPORTED_LOWPASS_HZ`]).
 pub fn build(sk: &Skeleton, clip: &MotionClip, hz: f64, path: KinPath) -> Track {
+    build_with(sk, clip, hz, path, IMPORTED_LOWPASS_HZ, CONTACT_LOWPASS_HZ)
+}
+
+/// Cutoff of the imported path's low-pass on contact-point tracks (contact labelling only),
+/// Hz. Gait events (heel strike, toe-off) last one or two 24 fps frames; the 6 Hz dynamics
+/// bandwidth would smear the swing velocity ±80 ms into the stance.
+pub const CONTACT_LOWPASS_HZ: f64 = 12.0;
+
+/// [`build`] with an explicit imported-path cutoff `lowpass_hz` (ignored on the planned path).
+pub fn build_with(
+    sk: &Skeleton,
+    clip: &MotionClip,
+    hz: f64,
+    path: KinPath,
+    lowpass_hz: f64,
+    contact_lowpass_hz: f64,
+) -> Track {
     let nf = clip.frames.len();
     let k = upsample_factor(clip.fps, hz);
     let rate = clip.fps * k as f64;
@@ -134,14 +165,11 @@ pub fn build(sk: &Skeleton, clip: &MotionClip, hz: f64, path: KinPath) -> Track 
         })
         .collect();
     if path == KinPath::Imported {
-        for tr in seg_com.iter_mut() {
-            sg9(tr);
+        for tr in seg_com.iter_mut().chain(omega.iter_mut()) {
+            lowpass_zero_lag(tr, rate, lowpass_hz);
         }
         for tr in contact_tracks.iter_mut() {
-            sg9(tr);
-        }
-        for tr in omega.iter_mut() {
-            sg9(tr);
+            lowpass_zero_lag(tr, rate, contact_lowpass_hz);
         }
     }
 
@@ -377,20 +405,52 @@ pub fn deriv2(x: &[V3], dt: f64) -> Vec<V3> {
     a
 }
 
-/// In-place Savitzky–Golay smoothing, window 9, polynomial order 3 (interior samples only;
-/// the four samples at each end are left as they are).
-pub fn sg9(x: &mut [V3]) {
-    const C: [f64; 9] = [-21.0, 14.0, 39.0, 54.0, 59.0, 54.0, 39.0, 14.0, -21.0];
+/// Zero-lag low-pass in place: a 2nd-order Butterworth section (bilinear transform with
+/// pre-warping) at design cutoff `fc / DUAL_PASS_CORRECTION`, run forward then backward, so
+/// the overall response is 4th order with its −3 dB point at `fc` and no phase lag.
+///
+/// Ends are padded with an odd reflection about the end sample (preserves position and
+/// slope, like `filtfilt(padtype="odd")`) of `2·fs/fc` samples, and the filter state starts
+/// at the first padded value. A signal shorter than 3 samples, or `fc` at or above the
+/// Nyquist frequency after correction, is left unchanged.
+pub fn lowpass_zero_lag(x: &mut [V3], fs: f64, fc: f64) {
     let n = x.len();
-    if n < 9 {
+    let fd = fc / DUAL_PASS_CORRECTION;
+    if n < 3 || !(fd > 0.0 && fd < 0.5 * fs) {
         return;
     }
-    let src = x.to_vec();
-    for s in 4..n - 4 {
-        let mut acc = V3::ZERO;
-        for (i, c) in C.iter().enumerate() {
-            acc += src[s + i - 4] * *c;
-        }
-        x[s] = acc / 231.0;
+    let k = (std::f64::consts::PI * fd / fs).tan();
+    let r2 = std::f64::consts::SQRT_2;
+    let norm = 1.0 / (1.0 + r2 * k + k * k);
+    let b0 = k * k * norm;
+    let (b1, b2) = (2.0 * b0, b0);
+    let a1 = 2.0 * (k * k - 1.0) * norm;
+    let a2 = (1.0 - r2 * k + k * k) * norm;
+    let pad = ((2.0 * fs / fc).ceil() as usize).clamp(1, n - 1);
+    let mut ext: Vec<V3> = Vec::with_capacity(n + 2 * pad);
+    for i in (1..=pad).rev() {
+        ext.push(x[0] * 2.0 - x[i]);
     }
+    ext.extend_from_slice(x);
+    for i in 1..=pad {
+        ext.push(x[n - 1] * 2.0 - x[n - 1 - i]);
+    }
+    let pass = |v: &mut Vec<V3>| {
+        let (mut x1, mut x2) = (v[0], v[0]);
+        let (mut y1, mut y2) = (v[0], v[0]);
+        for s in v.iter_mut() {
+            let x0 = *s;
+            let y0 = x0 * b0 + x1 * b1 + x2 * b2 - y1 * a1 - y2 * a2;
+            x2 = x1;
+            x1 = x0;
+            y2 = y1;
+            y1 = y0;
+            *s = y0;
+        }
+    };
+    pass(&mut ext);
+    ext.reverse();
+    pass(&mut ext);
+    ext.reverse();
+    x.copy_from_slice(&ext[pad..pad + n]);
 }

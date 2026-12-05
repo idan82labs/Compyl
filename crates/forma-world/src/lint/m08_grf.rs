@@ -8,13 +8,26 @@ use crate::skeleton::PhaseKind;
 use crate::types::{Finding, Severity};
 
 pub fn run(ctx: &Ctx, dy: &Dynamics) -> Vec<Finding> {
-    let th = ctx.th;
+    let th = &ctx.th;
     let n = dy.samples.len();
     let window = (th.landing_window / ctx.track.dt).round() as usize;
     let mut last_flight: Option<usize> = None;
     let mut out = Vec::new();
     // (class name, bound) per contact sample.
     let mut class: Vec<Option<(&'static str, f64)>> = vec![None; n];
+    // Imported clips carry no phase annotations: a stance near a flight is a run/jump stance.
+    let near_flight: Vec<bool> = if ctx.imported {
+        let w = (th.imported.run_window / ctx.track.dt).round() as usize;
+        let fl: Vec<usize> = (0..n).filter(|&s| dy.samples[s].is_none()).collect();
+        (0..n)
+            .map(|s| {
+                let i = fl.partition_point(|&x| x < s);
+                (i < fl.len() && fl[i] - s <= w) || (i > 0 && s - fl[i - 1] <= w)
+            })
+            .collect()
+    } else {
+        vec![false; n]
+    };
     for (s, (d, cls)) in dy.samples.iter().zip(class.iter_mut()).enumerate() {
         match d {
             None => last_flight = Some(s),
@@ -25,7 +38,8 @@ pub fn run(ctx: &Ctx, dy: &Dynamics) -> Vec<Finding> {
                     .clip
                     .phases
                     .iter()
-                    .any(|p| p.kind == PhaseKind::Run && p.f0 <= f && f <= p.f1);
+                    .any(|p| p.kind == PhaseKind::Run && p.f0 <= f && f <= p.f1)
+                    || near_flight[s];
                 *cls = Some(if landing {
                     ("landing", th.grf_landing)
                 } else if running {

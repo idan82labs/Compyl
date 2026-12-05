@@ -42,7 +42,7 @@ pub fn froude_transition(g: f64) -> f64 {
 }
 
 pub fn run(ctx: &Ctx, dy: &Dynamics) -> Vec<Finding> {
-    let th = ctx.th;
+    let th = &ctx.th;
     let mut out = Vec::new();
     let h = ctx.ch.height;
     let hsev = if h >= th.height_warn.0 && h <= th.height_warn.1 {

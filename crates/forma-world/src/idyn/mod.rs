@@ -31,10 +31,9 @@ pub use model::{InertiaModel, JointType, Model, ModelOptions};
 pub use rnea::{fk, forward, mass_matrix, rnea, ExtForce};
 pub use state::States;
 
-use crate::lint::contacts::{self, Contacts};
-use crate::lint::kin::{self, KinPath};
-use crate::lint::scene::Scene;
-use crate::lint::{SourceMode, Thresholds};
+use crate::lint::contacts::Contacts;
+use crate::lint::kin::KinPath;
+use crate::lint::{Ctx, LintOptions, SourceMode, Thresholds};
 use crate::math::Pose;
 use crate::skeleton::{Character, MotionClip};
 use crate::types::{Provenance, World};
@@ -183,23 +182,29 @@ pub fn analyze(
     let mut mo = ModelOptions::new(world.rules.gravity);
     mo.inertia = opts.inertia;
     let model = Model::build(ch, &mo)?;
-    let th = &opts.thresholds;
+    // Track, contact labels and support exactly as the lint builds them (lint 2: low-pass,
+    // per-limb load-bearing support, whole-sole support on imported motion).
+    let lopts = LintOptions {
+        thresholds: opts.thresholds.clone(),
+        source: opts.source,
+        ..LintOptions::default()
+    };
+    let ctx = Ctx::new(world, ch, clip, &lopts);
     let path = kin_path(clip, opts.source);
-    let track = kin::build(&ch.skeleton, clip, th.internal_hz, path);
-    let scene = Scene::statics(world);
-    let contacts = contacts::label(world, &ch.skeleton, clip, &track, &scene, th);
+    let limbs: Vec<Vec<usize>> = ctx.groups.iter().map(|g| g.points.clone()).collect();
     let h_com = standing_com_height(ch);
     let loc = loc_ignored(&model, clip);
-    let states = state::from_track(&model, &track, loc);
+    let states = state::from_track(&model, &ctx.track, loc);
     let env = Env {
         model: &model,
         world,
         ch,
-        scene: &scene,
-        contacts: &contacts,
-        th,
-        k: track.k,
+        scene: &ctx.scene,
+        contacts: &ctx.contacts,
+        th: &ctx.th,
+        k: ctx.track.k,
         h_com,
+        limbs: ctx.imported.then_some(limbs.as_slice()),
     };
     let samples = analysis::run(&env, &states);
     let bw = env.bw();
@@ -207,6 +212,7 @@ pub fn analyze(
     if loc > 1e-9 {
         notes.push(format!("LOC_IGNORED:{loc:.4}m"));
     }
+    let contacts = ctx.contacts;
     let how = dyn_how(&model, path, contacts.auto);
     Ok(ClipDynamics {
         contact_names: contact_names(ch),

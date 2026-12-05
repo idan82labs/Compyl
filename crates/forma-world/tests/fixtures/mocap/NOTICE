@@ -1,0 +1,24 @@
+Motion-capture fixtures for the motion lint's controls (tests/lint_controls*.rs).
+
+Source: CMU Graphics Lab Motion Capture Database, http://mocap.cs.cmu.edu/
+"The data used in this project was obtained from mocap.cs.cmu.edu.
+ The database was created with funding from NSF EIA-0196217."
+
+Terms of use (from the database's info page): the data is free to use, modify and
+include in products, including commercially sold products, but may not be resold
+directly, even in converted form.
+
+Files (24 fps; subject/trial numbers of the database):
+  140_07_24.json  standing, frames 0-71 of the exported trial
+  16_15_24.json   walk
+  16_01_24.json   jump
+  16_35_24.json   run
+  16_17_24.json   walk with a turn
+
+Derivation: the control study's import of each trial (ASF/AMC via Blender, decimated
+from 120 to 24 fps, floor fitted to the soles), exported with the study's lint.py
+`export` (proportional sole fallback), then cropped and rounded to 5 decimals by
+bench/world/controls/lint_runner/make_fixtures.py. Each file holds the source skeleton
+(bones, rest poses, sole vertices), the per-frame pose-bone keys and the fitted floor.
+The clips keep the source skeleton rather than being retargeted onto the mannequin, so
+no retargeting error enters the controls.

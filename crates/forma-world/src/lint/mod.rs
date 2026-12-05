@@ -13,6 +13,7 @@ pub mod angles;
 pub mod contacts;
 pub mod describe;
 pub mod dynamics;
+pub mod import;
 pub mod kin;
 mod m01_skate;
 mod m02_penetration;
@@ -34,14 +35,15 @@ mod report;
 pub mod scene;
 
 pub use m10_torque::M10Options;
-pub use report::{format_report, score, summary_values, Header, SummaryValues};
+pub use report::{format_report, report_json, score, summary_values, Header, SummaryValues};
 
 use crate::math::{up_of, Pose, V3};
 use crate::skeleton::{Character, MotionClip, Role};
 use crate::types::{Finding, Provenance, Report, Severity, Trajectory, World};
 
 /// Whether the clip is treated as planned (exact interpolation, central differences) or as
-/// imported (Savitzky–Golay smoothing before differencing, R3 §4 implementation notes).
+/// imported (zero-lag low-pass before differencing, `ImportedProfile`, plus the imported
+/// estimators and measurement allowances; see `docs/world/lint_changelog.md`).
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Default)]
 pub enum SourceMode {
     /// Imported when the clip has neither contact spans nor phases, planned otherwise.
@@ -129,13 +131,11 @@ pub struct Thresholds {
     pub landing_window: f64,
     /// M9 FAIL beyond the AAOS range plus this, degrees. R3 §3.2.
     pub joint_fail_margin: f64,
-    /// M11 spike: value above this multiple of the rolling median. R3 §4 M11 [P].
-    pub pop_ratio: f64,
-    /// M11 FAIL: angular velocity above this, rad/s, outside impacts. R3 §4 M11 [P].
-    pub pop_ang_vel: f64,
-    /// M11: spikes below this angular velocity are ignored, rad/s. Ours (noise floor).
-    pub pop_floor: f64,
-    /// M11 FAIL: root/effector velocity change per frame at 30 fps, m/s. R3 §4 M11.
+    /// M11 FAIL: a key's rotation off the cubic through its four 30 fps-equivalent
+    /// neighbours, degrees (see `m11_pops`). Lint 2.
+    pub pop_angle_deg: f64,
+    /// M11 FAIL: equivalent velocity step of the root / an effector on the same stencil, m/s.
+    /// R3 §4 M11 (0.5 m/s per frame at 30 fps).
     pub pop_dv: f64,
     /// M14 WARN outside this standing height range, m. R3 §4 M14(c).
     pub height_warn: (f64, f64),
@@ -152,6 +152,106 @@ pub struct Thresholds {
     pub prop_contact: f64,
     /// M15(d) WARN: interpenetration deeper than this, m. R3 §4 M15.
     pub prop_pen: f64,
+    /// Allowances used only on the imported (measured-motion) path.
+    pub imported: ImportedProfile,
+}
+
+/// Measurement allowances for imported (captured) motion. Planned motion is exact and is
+/// judged without them; every value here is a stated measurement error, not a tolerance
+/// for bad motion (`docs/world/lint_changelog.md`).
+#[derive(Clone, Debug)]
+pub struct ImportedProfile {
+    /// Zero-lag low-pass before differentiation, Hz (Winter 2009 §3.4.4: 6 Hz for gait).
+    pub lowpass_hz: f64,
+    /// Low-pass of contact-point tracks for contact labelling only, Hz.
+    pub contact_lowpass_hz: f64,
+    /// Support band: a sole point within this height of a surface touches it, m. Floor-fit
+    /// error (residual half-IQR up to 4.9 mm in the CMU control) plus the rigid sole model
+    /// against a compliant heel pad and shoe (trailing toe 7–14 mm above the floor at heel
+    /// strike while both feet are loaded; control finding 3).
+    pub support_band: f64,
+    /// Hysteresis band for staying loaded, m.
+    pub support_exit_band: f64,
+    /// A limb becomes loaded when a point in the band is at most this fast (horizontal),
+    /// m/s. Measured on the 20-clip control at 24 and 120 fps with the 12 Hz contact
+    /// low-pass: stance and its heel-strike / toe-off edges stay under 1 m/s, while swing
+    /// passes through the 2 cm band at 2–5.3 m/s (minimum toe clearance happens near peak
+    /// foot speed, ≈4.5 m/s: Winter 1992, Phys. Ther. 72(1)). 0.1 m/s (lint 1, planned)
+    /// left heel strike and toe-off unloaded, i.e. walks "flew" at every step change.
+    pub pivot_speed: f64,
+    /// It stays loaded while a point in the exit band is at most this fast, m/s.
+    pub pivot_exit_speed: f64,
+    /// M4 PASS bound on imported flights, fraction of BW. Measurement allowance: the arc
+    /// fit on recorded jumps (n = 4 clips × 2 rates) reads 2.8–7.0 %BW off gravity from
+    /// template segment parameters and COM jitter; planned stays at `ballistic_pass`.
+    pub ballistic_pass: f64,
+    /// M8: a stance within this time of a flight is a run / jump stance (bound `grf_run`);
+    /// imported clips carry no phase annotations. Running contact ≈0.2–0.3 s and stride
+    /// ≈0.7 s (Cavanagh & Lafortune 1980, J. Biomech. 13(5)).
+    pub run_window: f64,
+    /// M11 FAIL: equivalent velocity step of the root / an effector, m/s. Measurement
+    /// allowance: on the 20-clip control the largest step away from load changes was, per
+    /// clip, root ≤ 1.04 m/s, hand ≤ 1.7 m/s (one jump 16_01: 5.8–7.2) and foot ≤ 1.47 m/s at
+    /// 120 fps (≤ 0.64 / 1.14 / 0.64 at 24 fps) against the planned 0.5 m/s.
+    pub pop_dv: f64,
+    /// M11 FAIL, deg: the pop bound on a contact limb's proximal chain (thigh, shank) within
+    /// one stride of that limb's load change; its contact joints are exempt there. Heel
+    /// strike and toe-off kink the leg: per clip and joint, the largest residual of femur
+    /// and tibia inside those windows on the 20-clip control (n = 160 clip × joint × rate)
+    /// had p95 10.4° (24 fps) / 8.4° (120 fps) and maximum 14.0°, apart from 16_17's
+    /// whole-body capture glitch at f465 (31.7°).
+    pub pop_load_change_deg: f64,
+    /// M1: added to the planted-drift bounds, m. Measurement allowance: per-point drift of
+    /// labelled planted spans on the 20-clip control reached 0.4–3.8 cm (p50 1.6, p90 3.3 at
+    /// 24 and 120 fps) from foot roll inside the 5 mm label band and soft-tissue / shoe
+    /// motion of a rigid sole model.
+    pub drift_allowance: f64,
+    /// M1: added to the mean-skate bound, mm per 30 fps frame (control: 0.6–2.2).
+    pub skate_allowance_mm: f64,
+    /// M2: added to the penetration bounds, m. Measurement allowance: floor-fit error plus
+    /// rigid capsule feet against a compressed heel pad and shoe; per-clip deepest foot
+    /// capsule on the control p50 2.2 cm, p90 3.1 cm (n = 20 × 2 rates).
+    pub penetration_allowance: f64,
+    /// M3: added to the hover bounds, m (the support band).
+    pub float_allowance: f64,
+}
+
+impl ImportedProfile {
+    /// `base` with this profile's measurement allowances applied (imported motion only).
+    pub fn apply(&self, base: &Thresholds) -> Thresholds {
+        let mut t = base.clone();
+        t.drift_pass += self.drift_allowance;
+        t.drift_warn += self.drift_allowance;
+        t.skate_mean_mm += self.skate_allowance_mm;
+        t.pen_pass += self.penetration_allowance;
+        t.pen_warn += self.penetration_allowance;
+        t.float_pass += self.float_allowance;
+        t.float_warn += self.float_allowance;
+        t.ballistic_pass = self.ballistic_pass;
+        t.pop_dv = self.pop_dv;
+        t
+    }
+}
+
+impl Default for ImportedProfile {
+    fn default() -> Self {
+        Self {
+            lowpass_hz: kin::IMPORTED_LOWPASS_HZ,
+            contact_lowpass_hz: kin::CONTACT_LOWPASS_HZ,
+            support_band: 0.02,
+            support_exit_band: 0.03,
+            pivot_speed: 1.0,
+            pivot_exit_speed: 1.5,
+            ballistic_pass: 0.10,
+            run_window: 0.5,
+            pop_dv: 2.0,
+            pop_load_change_deg: 15.0,
+            drift_allowance: 0.02,
+            skate_allowance_mm: 2.0,
+            penetration_allowance: 0.027,
+            float_allowance: 0.02,
+        }
+    }
 }
 
 impl Default for Thresholds {
@@ -193,9 +293,7 @@ impl Default for Thresholds {
             grf_fail: 6.0,
             landing_window: 0.25,
             joint_fail_margin: 10.0,
-            pop_ratio: 6.0,
-            pop_ang_vel: 25.0,
-            pop_floor: 2.0,
+            pop_angle_deg: 10.0,
             pop_dv: 0.5,
             height_warn: (0.5, 2.5),
             height_fail: (0.1, 10.0),
@@ -204,6 +302,7 @@ impl Default for Thresholds {
             prop_ballistic: 0.20,
             prop_contact: 0.005,
             prop_pen: 0.005,
+            imported: ImportedProfile::default(),
         }
     }
 }
@@ -348,6 +447,37 @@ pub fn lint_clip(
     Report { findings: out }
 }
 
+/// The kinematic track and contact labels the lint would use for `clip` (diagnostics: what
+/// was judged as planted, which points carried load at each frame).
+pub fn label_contacts(
+    world: &World,
+    character: &Character,
+    clip: &MotionClip,
+    opts: &LintOptions,
+) -> Option<(kin::Track, contacts::Contacts)> {
+    if input_problem(character, clip).is_some() {
+        return None;
+    }
+    let ctx = Ctx::new(world, character, clip, opts);
+    Some((ctx.track, ctx.contacts))
+}
+
+/// Contact labels and centroidal dynamics of a clip, as the lint computes them (diagnostics
+/// and controls; `None` when the input is malformed).
+pub fn analyse(
+    world: &World,
+    character: &Character,
+    clip: &MotionClip,
+    opts: &LintOptions,
+) -> Option<(kin::Track, contacts::Contacts, dynamics::Dynamics)> {
+    if input_problem(character, clip).is_some() {
+        return None;
+    }
+    let ctx = Ctx::new(world, character, clip, opts);
+    let dy = dynamics::compute(&ctx);
+    Some((ctx.track, ctx.contacts, dy))
+}
+
 /// Lint a prop trajectory (M15): teleports, unsupported props at rest, interpenetration.
 pub fn lint_props(world: &World, traj: &Trajectory, opts: &LintOptions) -> Report {
     Report {
@@ -391,12 +521,23 @@ pub(crate) struct Group {
     pub points: Vec<usize>,
 }
 
+/// Version of the lint's estimators and thresholds, printed in `format_report`'s header and
+/// `report_json`. Bumped whenever a verdict on the same input can change; every bump has an
+/// entry in `docs/world/lint_changelog.md`.
+pub const LINT_VERSION: u32 = 2;
+
+/// Message prefix of findings that cannot FAIL because their estimator is not validated on
+/// imported motion (M5, M7 moment; see their modules).
+pub(crate) const ADVISORY: &str = "advisory on imported motion: ";
+
 /// Shared state for one `lint_clip` run.
 pub(crate) struct Ctx<'a> {
     pub world: &'a World,
     pub ch: &'a Character,
     pub clip: &'a MotionClip,
-    pub th: &'a Thresholds,
+    /// Thresholds in force: the options' own, with `ImportedProfile` allowances applied on
+    /// imported motion.
+    pub th: Thresholds,
     pub opts: &'a LintOptions,
     pub g: V3,
     pub up: V3,
@@ -416,10 +557,12 @@ pub(crate) struct Ctx<'a> {
     /// Character forward in the Hips joint frame (reference for tangents and posture).
     pub fwd_hips_local: V3,
     pub hips: usize,
+    /// Judged as imported motion (`SourceMode::Imported`, or `Auto` without annotations).
+    pub imported: bool,
 }
 
 impl<'a> Ctx<'a> {
-    fn new(
+    pub(crate) fn new(
         world: &'a World,
         ch: &'a Character,
         clip: &'a MotionClip,
@@ -441,11 +584,44 @@ impl<'a> Ctx<'a> {
         } else {
             kin::KinPath::Planned
         };
-        let track = kin::build(&ch.skeleton, clip, th.internal_hz, path);
+        let track = kin::build_with(
+            &ch.skeleton,
+            clip,
+            th.internal_hz,
+            path,
+            th.imported.lowpass_hz,
+            th.imported.contact_lowpass_hz,
+        );
         let scene = scene::Scene::statics(world);
-        let contacts = contacts::label(world, &ch.skeleton, clip, &track, &scene, th);
-        let angles = angles::AngleModel::new(ch);
         let (groups, group_of) = limb_groups(ch);
+        let rule = if imported {
+            contacts::SupportRule {
+                band: th.imported.support_band,
+                pivot_speed: th.imported.pivot_speed,
+                exit_speed: th.imported.pivot_exit_speed,
+                exit_band: th.imported.support_exit_band,
+                min_frames: th.contact_min_frames,
+            }
+        } else {
+            contacts::SupportRule {
+                band: th.contact_height,
+                pivot_speed: th.contact_speed,
+                exit_speed: th.contact_exit_speed,
+                exit_band: th.contact_exit_height,
+                min_frames: th.contact_min_frames,
+            }
+        };
+        let contacts = contacts::label(
+            world,
+            &ch.skeleton,
+            clip,
+            &track,
+            &scene,
+            th,
+            &group_of,
+            &rule,
+        );
+        let angles = angles::AngleModel::new(ch);
         let hips = ch.skeleton.joint(Role::Hips).unwrap_or(0);
         let rest = ch.skeleton.fk(&ch.skeleton.rest_frame(Pose::IDENTITY));
         let fwd_hips_local = rest[hips]
@@ -467,7 +643,11 @@ impl<'a> Ctx<'a> {
             world,
             ch,
             clip,
-            th,
+            th: if imported {
+                th.imported.apply(th)
+            } else {
+                th.clone()
+            },
             opts,
             g,
             up,
@@ -483,6 +663,7 @@ impl<'a> Ctx<'a> {
             group_of,
             fwd_hips_local,
             hips,
+            imported,
         }
     }
 
@@ -529,7 +710,7 @@ impl<'a> Ctx<'a> {
     pub fn dyn_how(&self) -> Provenance {
         let mut reason = String::from("CENTROIDAL_ID");
         if self.track.path == kin::KinPath::Imported {
-            reason.push_str("+SG_SMOOTHED");
+            reason.push_str("+LOWPASS");
         }
         if self.contacts.auto {
             reason.push_str("+AUTO_CONTACTS");

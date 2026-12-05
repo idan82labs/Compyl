@@ -2,13 +2,20 @@
 //! the active coplanar contact points (positive inside). Samples with non-coplanar contacts
 //! are left to M6; samples whose required normal load is under `ZMP_MIN_FN_BW` of body
 //! weight (where the ZMP is undefined) are left to M6/M7.
+//!
+//! Imported motion (lint 2): advisory, never FAIL. The ZMP of recorded motion rests on the
+//! angular-momentum rate of a template segment model (rig-builder masses, not the subject's)
+//! and on 6 Hz kinematics; on 20 recorded human clips it left the support hull by 5–90 cm
+//! (median clip ≈ 12 cm) for up to 0.14 s, and smoothing it over 0.25 s still left 8 of 20
+//! clips more than 2 cm outside. An excursion that short tips a standing body by well under
+//! a degree, so it is neither physically visible nor separable from the estimate's error.
 
 use crate::lint::dynamics::{Dynamics, ZMP_MIN_FN_BW};
-use crate::lint::{arg_min, runs, Ctx, F};
+use crate::lint::{arg_min, runs, Ctx, ADVISORY, F};
 use crate::types::{Finding, Severity};
 
 pub fn run(ctx: &Ctx, dy: &Dynamics) -> Vec<Finding> {
-    let th = ctx.th;
+    let th = &ctx.th;
     let n = dy.samples.len();
     let margin: Vec<Option<f64>> = dy
         .samples
@@ -35,6 +42,11 @@ pub fn run(ctx: &Ctx, dy: &Dynamics) -> Vec<Finding> {
         Severity::Warn
     } else {
         Severity::Pass
+    };
+    let sev = if ctx.imported {
+        sev.min(Severity::Warn)
+    } else {
+        sev
     };
     // Report the run around the worst sample where the margin is below the PASS bound.
     let low: Vec<bool> = (0..n)
@@ -82,6 +94,11 @@ pub fn run(ctx: &Ctx, dy: &Dynamics) -> Vec<Finding> {
             "{msg}; {light} samples under {:.0}%BW normal load left to M6/M7",
             ZMP_MIN_FN_BW * 100.0
         )
+    } else {
+        msg
+    };
+    let msg = if ctx.imported {
+        format!("{ADVISORY}{msg}")
     } else {
         msg
     };

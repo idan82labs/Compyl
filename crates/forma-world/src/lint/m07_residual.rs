@@ -2,12 +2,12 @@
 //! surfaces' own friction. Force in % BW, moment in % BW·h_com; RMS and peak over contact
 //! samples. Unilateral violations (the ground would have to pull) always fail.
 
-use crate::lint::dynamics::Dynamics;
-use crate::lint::{arg_max, runs, Ctx, F};
+use crate::lint::dynamics::{DynSample, Dynamics};
+use crate::lint::{arg_max, runs, Ctx, ADVISORY, F};
 use crate::types::{Finding, Severity};
 
 pub fn run(ctx: &Ctx, dy: &Dynamics) -> Vec<Finding> {
-    let th = ctx.th;
+    let th = &ctx.th;
     let n = dy.samples.len();
     let mut out = Vec::new();
     let contact: Vec<usize> = (0..n).filter(|&s| dy.samples[s].is_some()).collect();
@@ -18,7 +18,11 @@ pub fn run(ctx: &Ctx, dy: &Dynamics) -> Vec<Finding> {
         (
             "M7_FORCE",
             "force",
-            (|d: &crate::lint::dynamics::DynSample| d.res_force) as fn(&_) -> f64,
+            if ctx.imported {
+                (|d: &DynSample| d.res_force_only) as fn(&DynSample) -> f64
+            } else {
+                |d: &DynSample| d.res_force
+            },
         ),
         ("M7_MOMENT", "moment", |d| d.res_moment),
     ] {
@@ -34,6 +38,12 @@ pub fn run(ctx: &Ctx, dy: &Dynamics) -> Vec<Finding> {
             Severity::Warn
         } else {
             Severity::Fail
+        };
+        let advisory = ctx.imported && what == "moment";
+        let sev = if advisory {
+            sev.min(Severity::Warn)
+        } else {
+            sev
         };
         let over: Vec<bool> = (0..n)
             .map(|s| {
@@ -56,7 +66,8 @@ pub fn run(ctx: &Ctx, dy: &Dynamics) -> Vec<Finding> {
                 .frames(ctx.sample_span(s0, s1))
                 .val(peak * 100.0, limit * 100.0, unit)
                 .msg(format!(
-                    "invisible support {what}: peak {:.1}{unit}, RMS {:.1}{unit}",
+                    "{}invisible support {what}: peak {:.1}{unit}, RMS {:.1}{unit}",
+                    if advisory { ADVISORY } else { "" },
                     peak * 100.0,
                     rms * 100.0
                 ))

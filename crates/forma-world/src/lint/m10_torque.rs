@@ -57,15 +57,17 @@ pub fn run(ctx: &Ctx, opts: &M10Options) -> Vec<Finding> {
         }
     };
     let states = state::from_track(&model, &ctx.track, loc_ignored(&model, ctx.clip));
+    let limbs: Vec<Vec<usize>> = ctx.groups.iter().map(|g| g.points.clone()).collect();
     let env = Env {
         model: &model,
         world: ctx.world,
         ch: ctx.ch,
         scene: &ctx.scene,
         contacts: &ctx.contacts,
-        th: ctx.th,
+        th: &ctx.th,
         k: ctx.track.k,
         h_com: ctx.h_com,
+        limbs: ctx.imported.then_some(limbs.as_slice()),
     };
     let lims = opts
         .limits
