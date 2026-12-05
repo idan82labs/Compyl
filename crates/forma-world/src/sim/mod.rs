@@ -20,10 +20,9 @@ pub mod queries;
 pub mod run;
 pub mod trace;
 
-// The oracle module tree is owned by another track; until it declares `pub mod dynamic;`
-// the file is compiled here so the dynamic oracle is reachable.
-#[path = "../oracle/dynamic.rs"]
-pub mod dynamic;
+/// The dynamic oracle lives in [`crate::oracle::dynamic`]; re-exported here for callers
+/// that reach it through the simulation module.
+pub use crate::oracle::dynamic;
 
 pub use engine::{BuildOptions, CapsuleSpec, Engine, SimProfile, ENGINE};
 pub use ensemble::{ensemble, wilson, BodyOutcome, EnsembleOptions, EnsembleReport, Perturbation};

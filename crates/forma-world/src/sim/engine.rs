@@ -4,8 +4,9 @@
 //! `Kinematic` → kinematic position-based), one collider per body (a `Compound` shape becomes
 //! one compound collider), and the body's mass, centre of mass and inertia passed **explicitly**
 //! from `Body::mass` (the engine never derives them; see [`super::mass`]). Friction and
-//! restitution come from `Body::material`, combined per contact pair with the engine's
-//! default rule (arithmetic mean). Gravity is `WorldRules::gravity`.
+//! restitution come from `Body::material`, combined per contact pair as the static oracle
+//! does (`world::materials`): geometric mean for friction, arithmetic mean for restitution.
+//! Gravity is `WorldRules::gravity`.
 //!
 //! Solver settings follow `docs/world/research/R4_physics_engine.md` §0: the default
 //! (`Simplified`) friction model, contact clustering on, one PGS and one stabilisation pass
@@ -21,8 +22,8 @@ use std::collections::BTreeMap;
 use std::sync::Arc;
 
 use rapier3d_f64::prelude::{
-    ColliderBuilder, ColliderHandle, FrictionModel, PhysicsWorld, RigidBodyBuilder,
-    RigidBodyHandle, SharedShape, TriMeshFlags,
+    CoefficientCombineRule, ColliderBuilder, ColliderHandle, FrictionModel, PhysicsWorld,
+    RigidBodyBuilder, RigidBodyHandle, SharedShape, TriMeshFlags,
 };
 
 use super::forces::{drag_coefficient, BodyView, DragShape, ForceField, Wrench};
@@ -489,6 +490,8 @@ fn insert_body(
     let mut cb = ColliderBuilder::new(shape)
         .friction(b.material.friction)
         .restitution(b.material.restitution)
+        .friction_combine_rule(CoefficientCombineRule::GeometricMean)
+        .restitution_combine_rule(CoefficientCombineRule::Average)
         .user_data(index as u128);
     let (mass, com_local, inertia_local) = if kind == BodyKind::Dynamic {
         cb = cb.mass_properties(engine_mass_props(&b.name, &b.mass)?);
@@ -531,6 +534,7 @@ fn insert_capsule(phys: &mut PhysicsWorld, index: usize, c: &CapsuleSpec) -> Res
         .user_data(index as u128);
     let cb = ColliderBuilder::new(shape)
         .friction(c.friction)
+        .friction_combine_rule(CoefficientCombineRule::GeometricMean)
         .density(0.0)
         .user_data(index as u128);
     let (handle, collider) = phys.insert(rb, cb);

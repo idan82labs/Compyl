@@ -7,8 +7,7 @@
 //! in every rollout. Bodies whose rollouts disagree get `SIM_CHAOTIC` (near a threshold:
 //! never trust a single rollout for them).
 //!
-//! Uses only `crate::sim` paths so it can be mounted both as `oracle::dynamic` and (until the
-//! oracle module tree exists) as `sim::dynamic`.
+//! Uses only `crate::sim` paths; also re-exported as `sim::dynamic`.
 
 use crate::sim::ensemble::{ensemble, EnsembleOptions, EnsembleReport};
 use crate::sim::queries::{clip, settle, SettleOptions, SettleReport, Verdict};

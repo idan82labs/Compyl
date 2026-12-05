@@ -6,11 +6,14 @@
 pub mod geom;
 pub mod mannequin;
 pub mod math;
+pub mod oracle;
+pub mod relations;
 pub mod rig;
 pub mod rng;
 pub mod sim;
 pub mod skeleton;
 pub mod types;
+pub mod world;
 
 #[derive(Debug, thiserror::Error)]
 pub enum WorldError {
