@@ -1,0 +1,37 @@
+[package]
+name = "dense-verify"
+version = "0.1.0"
+edition = "2021"
+publish = false
+autobins = false
+license = "GPL-3.0-or-later"
+description = "Independent verification of the dense track (two-level acceleration, ray offsets, LOD, T36)"
+
+# Standalone: not a member of the repository workspace.
+[workspace]
+
+[features]
+default = ["head"]
+# Instancing APIs exist only on the dense branch; `--no-default-features` builds the parts
+# that also compile against the base revision (21ea9fc) for before/after comparisons.
+head = []
+
+[lib]
+path = "src/lib.rs"
+
+[[bin]]
+name = "offset"
+path = "src/bin/offset.rs"
+
+[[bin]]
+name = "verify"
+path = "src/bin/verify.rs"
+required-features = ["head"]
+
+[dependencies]
+forma-render = { path = "../../../../crates/forma-render" }
+forma-world = { path = "../../../../crates/forma-world" }
+rayon = "1.12"
+
+[profile.release]
+debug = 0

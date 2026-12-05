@@ -1,0 +1,220 @@
+//! Failing tests that document defects found by the verification of the dense track. They are
+//! bug reports, not repairs: each one fails on the dense branch head (4ee3d37) and states the
+//! expected behaviour. Run: `cargo test --release` in `bench/world/dense/verify`.
+
+use std::sync::Arc;
+
+use forma_render::accel::trace::offset_origin;
+use forma_render::accel::xform::Affine;
+use forma_render::math::{v3, V3};
+use forma_render::scene::instances::{self, AccelMode, Instance, InstancedScene, MeshData};
+use forma_render::scene::pack::NONE;
+use forma_render::scenes::{self, box_rot, quad, Builder};
+use forma_world::film::{FrameScene, Light, WorldLight};
+
+fn md(m: &scenes::Mesh) -> MeshData {
+    MeshData {
+        name: "m".into(),
+        positions: Arc::new(m.v.iter().map(|p| p.arr()).collect()),
+        tris: Arc::new(m.t.clone()),
+        normals: None,
+        tri_material: Arc::new(vec![0]),
+    }
+}
+
+struct Sm(u64);
+impl Sm {
+    fn f(&mut self) -> f32 {
+        self.0 = self.0.wrapping_add(0x9e37_79b9_7f4a_7c15);
+        let mut z = self.0;
+        z = (z ^ (z >> 30)).wrapping_mul(0xbf58_476d_1ce4_e5b9);
+        z = (z ^ (z >> 27)).wrapping_mul(0x94d0_49bb_1331_11eb);
+        ((z ^ (z >> 31)) >> 40) as f32 / (1u64 << 24) as f32
+    }
+}
+
+/// `accel/tlas.rs` documents: "Closest hits are made independent of tree shape (and equal to
+/// the flat BVH's choice) by a total order on ties: equal t → lower (instance id, local
+/// primitive id) wins". Two exact copies of one instance (same mesh, same transform) must
+/// therefore always report the first copy, as the flat BVH of the flattened scene does.
+/// Fails: box culling against `best.t` prunes the tied copy when the triangle lies on its
+/// bounding-box face, so the copy visited first wins (here the second one).
+#[test]
+fn duplicate_instances_follow_the_documented_tie_break() {
+    let mut s = InstancedScene {
+        frame: 0,
+        // a closed cylinder: its caps lie on the faces of its bounding box
+        meshes: vec![md(&scenes::cylinder(v3(0.0, 0.0, 0.0), 0.5, 0.4, 16))],
+        instances: vec![],
+        bindings: vec![],
+        materials: vec![scenes::mat("a", [0.5, 0.5, 0.5], 0.0, 0.5)],
+        lights: vec![],
+        world: WorldLight { radiance: [1.0; 3] },
+        camera: scenes::camera(v3(0.0, -3.0, 2.0), V3::ZERO, 35.0, 32, 32),
+        notes: vec![],
+    };
+    // 64 sheets on a grid, each placed twice (object ids 2k+1 and 2k+2, consecutive instances).
+    let mut tfs = vec![];
+    for k in 0..64u32 {
+        let (i, j) = ((k % 8) as f32, (k / 8) as f32);
+        let tf = Affine::trs(
+            v3(1.5 * i, 1.5 * j, 0.1 * (k % 3) as f32),
+            v3(0.3, 0.5, 0.8),
+            0.7 + 0.1 * k as f32,
+            v3(1.3, 0.8, 1.0),
+        );
+        tfs.push(tf);
+        for c in 1..=2u32 {
+            s.instances.push(Instance {
+                mesh: 0,
+                transform: tf,
+                object_id: 2 * k + c,
+                binding: NONE,
+                visible: true,
+            });
+        }
+    }
+    let two = instances::prepare(&s).expect("two");
+    let flat = instances::prepare_frame(&s.flatten(), AccelMode::Flat).expect("flat");
+    let (gt, gf) = (two.geo(), flat.geo());
+    let mut r = Sm(1);
+    let (mut n, mut first_two, mut first_flat) = (0, 0, 0);
+    for i in 0..20_000 {
+        let tf = tfs[i % 64];
+        let (a, b) = (r.f() - 0.5, r.f() - 0.5);
+        // a point on the top cap (z = 0.4, on the box face), seen from above
+        let p = tf.point(v3(a * 0.6, b * 0.6, 0.4));
+        let o = p + tf.vector(v3(r.f() - 0.5, r.f() - 0.5, 1.0)).norm() * 0.5;
+        let d = (p - o).norm();
+        let (ht, hf) = (gt.trace(o, d, f32::MAX, false), gf.trace(o, d, f32::MAX, false));
+        if ht.tri == NONE || hf.tri == NONE {
+            continue;
+        }
+        n += 1;
+        let first = 2 * (i % 64) as u32 + 1;
+        first_two += usize::from(gt.hit_tri(&ht).obj == first);
+        first_flat += usize::from(gf.hit_tri(&hf).obj == first);
+    }
+    println!("{n} rays on two exact copies: flat reports the first copy {first_flat}×, two-level {first_two}×");
+    assert_eq!(first_flat, n, "flat oracle: lower primitive id wins");
+    assert_eq!(first_two, n, "two-level must report the lower instance id on exact ties");
+}
+
+/// A floor at `t` with a box of height `h` standing on it, a sun at 25° elevation.
+fn floor_box(t: V3, h: f32, eye_k: f32) -> FrameScene {
+    let target = t + v3(0.0, 0.0, 0.05);
+    let eye = target + v3(0.35, -1.6, 0.9) * eye_k;
+    let mut cam = scenes::camera(eye, target, 35.0 * f64::from(eye_k), 96, 60);
+    let dd = f64::from((eye - target).len());
+    cam.clip = [dd * 0.2, dd * 5.0];
+    let mut b = Builder::new(cam);
+    let m = b.mat(scenes::mat("floor", [0.6, 0.6, 0.6], 0.0, 1.0));
+    b.add(
+        "floor",
+        &quad(t + v3(-3.0, -3.0, 0.0), v3(6.0, 0.0, 0.0), v3(0.0, 6.0, 0.0)),
+        m,
+        1,
+    );
+    b.add(
+        "box",
+        &box_rot(t + v3(-0.06, 0.09, 0.0), t + v3(0.06, 0.21, h), 0.3),
+        m,
+        2,
+    );
+    let e = 25f32.to_radians();
+    b.scene.lights.push(Light::Sun {
+        direction: v3(-0.6 * e.cos(), 0.8 * e.cos(), e.sin()).arr(),
+        irradiance: [3.0; 3],
+        angle: 0.0,
+    });
+    b.scene
+}
+
+/// The shadow ray the integrator casts from floor point `p` (`integrator/path.rs`:
+/// `po = offset_origin(pos, ng, o)`, then `geo.occluded(po, wi, dist)` toward the sun).
+fn sun_blocked(scene: &FrameScene, p: V3, o: V3) -> bool {
+    let prep = instances::prepare_frame(scene, AccelMode::Flat).expect("flat");
+    let e = 25f32.to_radians();
+    let wi = v3(-0.6 * e.cos(), 0.8 * e.cos(), e.sin()).norm();
+    let po = offset_origin(p, v3(0.0, 0.0, 1.0), o);
+    prep.geo().occluded(po, wi, f32::MAX)
+}
+
+/// Contact shadows must not depend on where the scene sits in the world. A 10 cm box on a
+/// floor casts a shadow on the floor point 5 cm behind it (sun at 25°: shadow length 21 cm),
+/// whether the scene is at the origin or 1 km / 10 km away (a street or a city in metres).
+/// Fails at 1 km and 10 km: the origin offset is 2⁻¹⁵ × max |coordinate| over the hit point and
+/// the previous ray origin (0.03 m at 1 km, 0.3 m at 10 km), applied along the floor normal even
+/// though the floor's z coordinate is exact, so the shadow ray starts above the box.
+#[test]
+fn contact_shadow_is_independent_of_world_position() {
+    for &x in &[0.0f32, 1e3, 1e4] {
+        let t = v3(x, x, 0.0);
+        let scene = floor_box(t, 0.1, 1.0);
+        // floor point 5 cm from the box base on the side away from the sun
+        let base = t + v3(0.0, 0.15, 0.0);
+        let q = base + v3(0.6, -0.8, 0.0).norm() * 0.11;
+        let cam = scene.camera.world_from_camera.translation;
+        let o = v3(cam.x as f32, cam.y as f32, cam.z as f32);
+        let blocked = sun_blocked(&scene, q, o);
+        println!(
+            "world offset {x:e} m: shadow ray origin raised by {:.3e} m; sun blocked {blocked}",
+            (offset_origin(q, v3(0.0, 0.0, 1.0), o) - q).len()
+        );
+        assert!(blocked, "contact shadow lost at {x} m from the origin");
+    }
+}
+
+/// The offset must not depend on how far away the camera is. A 2 cm box seen through a long
+/// lens from 1.8 km (same framing) still shadows the floor point 2 cm behind it.
+/// Fails: the camera ray's origin enters the offset (|o| = 1.8 km → 5.6 cm), so every shadow
+/// ray seen by that camera starts 5.6 cm above the floor.
+#[test]
+fn contact_shadow_is_independent_of_camera_distance() {
+    for &k in &[1.0f32, 100.0, 1000.0] {
+        let scene = floor_box(V3::ZERO, 0.02, k);
+        let base = v3(0.0, 0.15, 0.0);
+        let q = base + v3(0.6, -0.8, 0.0).norm() * 0.08;
+        let cam = scene.camera.world_from_camera.translation;
+        let o = v3(cam.x as f32, cam.y as f32, cam.z as f32);
+        // the primary ray from the camera hits q; its offset uses the camera origin
+        let blocked = sun_blocked(&scene, q, o);
+        println!(
+            "camera at {:.0} m: offset {:.3e} m; sun blocked {blocked}",
+            o.len(),
+            (offset_origin(q, v3(0.0, 0.0, 1.0), o) - q).len()
+        );
+        assert!(blocked, "contact shadow lost with the camera {} m away", o.len());
+    }
+}
+
+/// The same defect seen in rendered pixels (direct light only): the shadow area of four boxes
+/// (2–30 cm) must be the same at the origin and 10 km away. Fails: 100 % of the shadow pixels
+/// are lost at 10 km (17 % at 1 km). The base revision (fixed 0.1 mm offset, T_MIN = 1e-4)
+/// keeps them (`docs/world/evidence/dense/verify_offset_sheet.png`).
+#[test]
+fn rendered_shadows_survive_at_10_km() {
+    let count = |t: V3| {
+        let mut sc = floor_box(t, 0.3, 1.0);
+        sc.world = WorldLight { radiance: [0.0; 3] };
+        let r = forma_render::Renderer::new(forma_render::Backend::Cpu).expect("cpu");
+        let prep = r.prepare(&sc).expect("prep");
+        let mut s = forma_render::RenderSettings::tier(forma_render::Tier::Final);
+        s.spp = 4;
+        s.max_bounces = 0;
+        s.denoise = forma_render::Denoise::None;
+        let o = r.render(&prep, &s).expect("render");
+        o.color
+            .iter()
+            .zip(&o.object_id)
+            .filter(|(c, &id)| id == 1 && c[1] < 0.05)
+            .count()
+    };
+    let (a, b) = (count(V3::ZERO), count(v3(1e4, 1e4, 0.0)));
+    println!("shadow pixels: origin {a}, 10 km {b}");
+    assert!(a > 50);
+    assert!(
+        (b as f64) >= 0.9 * a as f64,
+        "shadow pixels at 10 km: {b} of {a} at the origin"
+    );
+}
