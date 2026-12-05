@@ -1,0 +1,5383 @@
+{
+ "units": "m",
+ "fps": 24,
+ "frames": [
+  1,
+  97
+ ],
+ "crank_deg_per_frame": 7.5,
+ "params": {
+  "bore": 0.08,
+  "stroke": 0.086,
+  "crank_radius": 0.043,
+  "rod_length": 0.145,
+  "cylinder_spacing": 0.09,
+  "deck_height": 0.219,
+  "valve_lift_max": 0.0089,
+  "firing_order": [
+   1,
+   3,
+   4,
+   2
+  ],
+  "crank_axis_z": 0.15,
+  "cam_axis_z": 0.454892,
+  "compression_height": 0.0305,
+  "valve_angle_deg": 20.0,
+  "intake_centerline_deg": 470.0,
+  "exhaust_centerline_deg": 250.0,
+  "valve_duration_deg": 260.0,
+  "chain_pitch": 0.0095054,
+  "chain_links": 96,
+  "crank_sprocket_teeth": 21,
+  "cam_sprocket_teeth": 42
+ },
+ "parts": [
+  {
+   "name": "crankshaft",
+   "object": "crankshaft",
+   "moving": true
+  },
+  {
+   "name": "flywheel",
+   "object": "flywheel",
+   "moving": true
+  },
+  {
+   "name": "ring_gear",
+   "object": "ring_gear",
+   "moving": true
+  },
+  {
+   "name": "flywheel_bolt_1",
+   "object": "flywheel_bolt_1",
+   "moving": true
+  },
+  {
+   "name": "flywheel_bolt_2",
+   "object": "flywheel_bolt_2",
+   "moving": true
+  },
+  {
+   "name": "flywheel_bolt_3",
+   "object": "flywheel_bolt_3",
+   "moving": true
+  },
+  {
+   "name": "flywheel_bolt_4",
+   "object": "flywheel_bolt_4",
+   "moving": true
+  },
+  {
+   "name": "flywheel_bolt_5",
+   "object": "flywheel_bolt_5",
+   "moving": true
+  },
+  {
+   "name": "flywheel_bolt_6",
+   "object": "flywheel_bolt_6",
+   "moving": true
+  },
+  {
+   "name": "crank_sprocket",
+   "object": "crank_sprocket",
+   "moving": true
+  },
+  {
+   "name": "crank_pulley_hub",
+   "object": "crank_pulley_hub",
+   "moving": true
+  },
+  {
+   "name": "damper_rubber",
+   "object": "damper_rubber",
+   "moving": true
+  },
+  {
+   "name": "damper_ring",
+   "object": "damper_ring",
+   "moving": true
+  },
+  {
+   "name": "crank_pulley_bolt",
+   "object": "crank_pulley_bolt",
+   "moving": true
+  },
+  {
+   "name": "rod_1",
+   "object": "rod_1",
+   "moving": true
+  },
+  {
+   "name": "rod_cap_1",
+   "object": "rod_cap_1",
+   "moving": true
+  },
+  {
+   "name": "rod_bolt_1_1",
+   "object": "rod_bolt_1_1",
+   "moving": true
+  },
+  {
+   "name": "rod_bolt_1_2",
+   "object": "rod_bolt_1_2",
+   "moving": true
+  },
+  {
+   "name": "piston_1",
+   "object": "piston_1",
+   "moving": true
+  },
+  {
+   "name": "wrist_pin_1",
+   "object": "wrist_pin_1",
+   "moving": true
+  },
+  {
+   "name": "circlip_1_1",
+   "object": "circlip_1_1",
+   "moving": true
+  },
+  {
+   "name": "circlip_1_2",
+   "object": "circlip_1_2",
+   "moving": true
+  },
+  {
+   "name": "ring_1_1",
+   "object": "ring_1_1",
+   "moving": true
+  },
+  {
+   "name": "ring_1_2",
+   "object": "ring_1_2",
+   "moving": true
+  },
+  {
+   "name": "ring_1_3",
+   "object": "ring_1_3",
+   "moving": true
+  },
+  {
+   "name": "rod_2",
+   "object": "rod_2",
+   "moving": true
+  },
+  {
+   "name": "rod_cap_2",
+   "object": "rod_cap_2",
+   "moving": true
+  },
+  {
+   "name": "rod_bolt_2_1",
+   "object": "rod_bolt_2_1",
+   "moving": true
+  },
+  {
+   "name": "rod_bolt_2_2",
+   "object": "rod_bolt_2_2",
+   "moving": true
+  },
+  {
+   "name": "piston_2",
+   "object": "piston_2",
+   "moving": true
+  },
+  {
+   "name": "wrist_pin_2",
+   "object": "wrist_pin_2",
+   "moving": true
+  },
+  {
+   "name": "circlip_2_1",
+   "object": "circlip_2_1",
+   "moving": true
+  },
+  {
+   "name": "circlip_2_2",
+   "object": "circlip_2_2",
+   "moving": true
+  },
+  {
+   "name": "ring_2_1",
+   "object": "ring_2_1",
+   "moving": true
+  },
+  {
+   "name": "ring_2_2",
+   "object": "ring_2_2",
+   "moving": true
+  },
+  {
+   "name": "ring_2_3",
+   "object": "ring_2_3",
+   "moving": true
+  },
+  {
+   "name": "rod_3",
+   "object": "rod_3",
+   "moving": true
+  },
+  {
+   "name": "rod_cap_3",
+   "object": "rod_cap_3",
+   "moving": true
+  },
+  {
+   "name": "rod_bolt_3_1",
+   "object": "rod_bolt_3_1",
+   "moving": true
+  },
+  {
+   "name": "rod_bolt_3_2",
+   "object": "rod_bolt_3_2",
+   "moving": true
+  },
+  {
+   "name": "piston_3",
+   "object": "piston_3",
+   "moving": true
+  },
+  {
+   "name": "wrist_pin_3",
+   "object": "wrist_pin_3",
+   "moving": true
+  },
+  {
+   "name": "circlip_3_1",
+   "object": "circlip_3_1",
+   "moving": true
+  },
+  {
+   "name": "circlip_3_2",
+   "object": "circlip_3_2",
+   "moving": true
+  },
+  {
+   "name": "ring_3_1",
+   "object": "ring_3_1",
+   "moving": true
+  },
+  {
+   "name": "ring_3_2",
+   "object": "ring_3_2",
+   "moving": true
+  },
+  {
+   "name": "ring_3_3",
+   "object": "ring_3_3",
+   "moving": true
+  },
+  {
+   "name": "rod_4",
+   "object": "rod_4",
+   "moving": true
+  },
+  {
+   "name": "rod_cap_4",
+   "object": "rod_cap_4",
+   "moving": true
+  },
+  {
+   "name": "rod_bolt_4_1",
+   "object": "rod_bolt_4_1",
+   "moving": true
+  },
+  {
+   "name": "rod_bolt_4_2",
+   "object": "rod_bolt_4_2",
+   "moving": true
+  },
+  {
+   "name": "piston_4",
+   "object": "piston_4",
+   "moving": true
+  },
+  {
+   "name": "wrist_pin_4",
+   "object": "wrist_pin_4",
+   "moving": true
+  },
+  {
+   "name": "circlip_4_1",
+   "object": "circlip_4_1",
+   "moving": true
+  },
+  {
+   "name": "circlip_4_2",
+   "object": "circlip_4_2",
+   "moving": true
+  },
+  {
+   "name": "ring_4_1",
+   "object": "ring_4_1",
+   "moving": true
+  },
+  {
+   "name": "ring_4_2",
+   "object": "ring_4_2",
+   "moving": true
+  },
+  {
+   "name": "ring_4_3",
+   "object": "ring_4_3",
+   "moving": true
+  },
+  {
+   "name": "camshaft",
+   "object": "camshaft",
+   "moving": true
+  },
+  {
+   "name": "cam_sprocket",
+   "object": "cam_sprocket",
+   "moving": true
+  },
+  {
+   "name": "cam_sprocket_bolt",
+   "object": "cam_sprocket_bolt",
+   "moving": true
+  },
+  {
+   "name": "valve_in_1",
+   "object": "valve_in_1",
+   "moving": true
+  },
+  {
+   "name": "retainer_in_1",
+   "object": "retainer_in_1",
+   "moving": true
+  },
+  {
+   "name": "keepers_in_1",
+   "object": "keepers_in_1",
+   "moving": true
+  },
+  {
+   "name": "spring_in_1",
+   "object": "spring_in_1",
+   "moving": true
+  },
+  {
+   "name": "valve_guide_in_1",
+   "object": "valve_guide_in_1",
+   "moving": false
+  },
+  {
+   "name": "spring_seat_in_1",
+   "object": "spring_seat_in_1",
+   "moving": false
+  },
+  {
+   "name": "rocker_in_1",
+   "object": "rocker_in_1",
+   "moving": true
+  },
+  {
+   "name": "adjuster_in_1",
+   "object": "adjuster_in_1",
+   "moving": true
+  },
+  {
+   "name": "locknut_in_1",
+   "object": "locknut_in_1",
+   "moving": true
+  },
+  {
+   "name": "valve_ex_1",
+   "object": "valve_ex_1",
+   "moving": true
+  },
+  {
+   "name": "retainer_ex_1",
+   "object": "retainer_ex_1",
+   "moving": true
+  },
+  {
+   "name": "keepers_ex_1",
+   "object": "keepers_ex_1",
+   "moving": true
+  },
+  {
+   "name": "spring_ex_1",
+   "object": "spring_ex_1",
+   "moving": true
+  },
+  {
+   "name": "valve_guide_ex_1",
+   "object": "valve_guide_ex_1",
+   "moving": false
+  },
+  {
+   "name": "spring_seat_ex_1",
+   "object": "spring_seat_ex_1",
+   "moving": false
+  },
+  {
+   "name": "rocker_ex_1",
+   "object": "rocker_ex_1",
+   "moving": true
+  },
+  {
+   "name": "adjuster_ex_1",
+   "object": "adjuster_ex_1",
+   "moving": true
+  },
+  {
+   "name": "locknut_ex_1",
+   "object": "locknut_ex_1",
+   "moving": true
+  },
+  {
+   "name": "valve_in_2",
+   "object": "valve_in_2",
+   "moving": true
+  },
+  {
+   "name": "retainer_in_2",
+   "object": "retainer_in_2",
+   "moving": true
+  },
+  {
+   "name": "keepers_in_2",
+   "object": "keepers_in_2",
+   "moving": true
+  },
+  {
+   "name": "spring_in_2",
+   "object": "spring_in_2",
+   "moving": true
+  },
+  {
+   "name": "valve_guide_in_2",
+   "object": "valve_guide_in_2",
+   "moving": false
+  },
+  {
+   "name": "spring_seat_in_2",
+   "object": "spring_seat_in_2",
+   "moving": false
+  },
+  {
+   "name": "rocker_in_2",
+   "object": "rocker_in_2",
+   "moving": true
+  },
+  {
+   "name": "adjuster_in_2",
+   "object": "adjuster_in_2",
+   "moving": true
+  },
+  {
+   "name": "locknut_in_2",
+   "object": "locknut_in_2",
+   "moving": true
+  },
+  {
+   "name": "valve_ex_2",
+   "object": "valve_ex_2",
+   "moving": true
+  },
+  {
+   "name": "retainer_ex_2",
+   "object": "retainer_ex_2",
+   "moving": true
+  },
+  {
+   "name": "keepers_ex_2",
+   "object": "keepers_ex_2",
+   "moving": true
+  },
+  {
+   "name": "spring_ex_2",
+   "object": "spring_ex_2",
+   "moving": true
+  },
+  {
+   "name": "valve_guide_ex_2",
+   "object": "valve_guide_ex_2",
+   "moving": false
+  },
+  {
+   "name": "spring_seat_ex_2",
+   "object": "spring_seat_ex_2",
+   "moving": false
+  },
+  {
+   "name": "rocker_ex_2",
+   "object": "rocker_ex_2",
+   "moving": true
+  },
+  {
+   "name": "adjuster_ex_2",
+   "object": "adjuster_ex_2",
+   "moving": true
+  },
+  {
+   "name": "locknut_ex_2",
+   "object": "locknut_ex_2",
+   "moving": true
+  },
+  {
+   "name": "valve_in_3",
+   "object": "valve_in_3",
+   "moving": true
+  },
+  {
+   "name": "retainer_in_3",
+   "object": "retainer_in_3",
+   "moving": true
+  },
+  {
+   "name": "keepers_in_3",
+   "object": "keepers_in_3",
+   "moving": true
+  },
+  {
+   "name": "spring_in_3",
+   "object": "spring_in_3",
+   "moving": true
+  },
+  {
+   "name": "valve_guide_in_3",
+   "object": "valve_guide_in_3",
+   "moving": false
+  },
+  {
+   "name": "spring_seat_in_3",
+   "object": "spring_seat_in_3",
+   "moving": false
+  },
+  {
+   "name": "rocker_in_3",
+   "object": "rocker_in_3",
+   "moving": true
+  },
+  {
+   "name": "adjuster_in_3",
+   "object": "adjuster_in_3",
+   "moving": true
+  },
+  {
+   "name": "locknut_in_3",
+   "object": "locknut_in_3",
+   "moving": true
+  },
+  {
+   "name": "valve_ex_3",
+   "object": "valve_ex_3",
+   "moving": true
+  },
+  {
+   "name": "retainer_ex_3",
+   "object": "retainer_ex_3",
+   "moving": true
+  },
+  {
+   "name": "keepers_ex_3",
+   "object": "keepers_ex_3",
+   "moving": true
+  },
+  {
+   "name": "spring_ex_3",
+   "object": "spring_ex_3",
+   "moving": true
+  },
+  {
+   "name": "valve_guide_ex_3",
+   "object": "valve_guide_ex_3",
+   "moving": false
+  },
+  {
+   "name": "spring_seat_ex_3",
+   "object": "spring_seat_ex_3",
+   "moving": false
+  },
+  {
+   "name": "rocker_ex_3",
+   "object": "rocker_ex_3",
+   "moving": true
+  },
+  {
+   "name": "adjuster_ex_3",
+   "object": "adjuster_ex_3",
+   "moving": true
+  },
+  {
+   "name": "locknut_ex_3",
+   "object": "locknut_ex_3",
+   "moving": true
+  },
+  {
+   "name": "valve_in_4",
+   "object": "valve_in_4",
+   "moving": true
+  },
+  {
+   "name": "retainer_in_4",
+   "object": "retainer_in_4",
+   "moving": true
+  },
+  {
+   "name": "keepers_in_4",
+   "object": "keepers_in_4",
+   "moving": true
+  },
+  {
+   "name": "spring_in_4",
+   "object": "spring_in_4",
+   "moving": true
+  },
+  {
+   "name": "valve_guide_in_4",
+   "object": "valve_guide_in_4",
+   "moving": false
+  },
+  {
+   "name": "spring_seat_in_4",
+   "object": "spring_seat_in_4",
+   "moving": false
+  },
+  {
+   "name": "rocker_in_4",
+   "object": "rocker_in_4",
+   "moving": true
+  },
+  {
+   "name": "adjuster_in_4",
+   "object": "adjuster_in_4",
+   "moving": true
+  },
+  {
+   "name": "locknut_in_4",
+   "object": "locknut_in_4",
+   "moving": true
+  },
+  {
+   "name": "valve_ex_4",
+   "object": "valve_ex_4",
+   "moving": true
+  },
+  {
+   "name": "retainer_ex_4",
+   "object": "retainer_ex_4",
+   "moving": true
+  },
+  {
+   "name": "keepers_ex_4",
+   "object": "keepers_ex_4",
+   "moving": true
+  },
+  {
+   "name": "spring_ex_4",
+   "object": "spring_ex_4",
+   "moving": true
+  },
+  {
+   "name": "valve_guide_ex_4",
+   "object": "valve_guide_ex_4",
+   "moving": false
+  },
+  {
+   "name": "spring_seat_ex_4",
+   "object": "spring_seat_ex_4",
+   "moving": false
+  },
+  {
+   "name": "rocker_ex_4",
+   "object": "rocker_ex_4",
+   "moving": true
+  },
+  {
+   "name": "adjuster_ex_4",
+   "object": "adjuster_ex_4",
+   "moving": true
+  },
+  {
+   "name": "locknut_ex_4",
+   "object": "locknut_ex_4",
+   "moving": true
+  },
+  {
+   "name": "chain_link_001",
+   "object": "chain_link_001",
+   "moving": true
+  },
+  {
+   "name": "chain_link_002",
+   "object": "chain_link_002",
+   "moving": true
+  },
+  {
+   "name": "chain_link_003",
+   "object": "chain_link_003",
+   "moving": true
+  },
+  {
+   "name": "chain_link_004",
+   "object": "chain_link_004",
+   "moving": true
+  },
+  {
+   "name": "chain_link_005",
+   "object": "chain_link_005",
+   "moving": true
+  },
+  {
+   "name": "chain_link_006",
+   "object": "chain_link_006",
+   "moving": true
+  },
+  {
+   "name": "chain_link_007",
+   "object": "chain_link_007",
+   "moving": true
+  },
+  {
+   "name": "chain_link_008",
+   "object": "chain_link_008",
+   "moving": true
+  },
+  {
+   "name": "chain_link_009",
+   "object": "chain_link_009",
+   "moving": true
+  },
+  {
+   "name": "chain_link_010",
+   "object": "chain_link_010",
+   "moving": true
+  },
+  {
+   "name": "chain_link_011",
+   "object": "chain_link_011",
+   "moving": true
+  },
+  {
+   "name": "chain_link_012",
+   "object": "chain_link_012",
+   "moving": true
+  },
+  {
+   "name": "chain_link_013",
+   "object": "chain_link_013",
+   "moving": true
+  },
+  {
+   "name": "chain_link_014",
+   "object": "chain_link_014",
+   "moving": true
+  },
+  {
+   "name": "chain_link_015",
+   "object": "chain_link_015",
+   "moving": true
+  },
+  {
+   "name": "chain_link_016",
+   "object": "chain_link_016",
+   "moving": true
+  },
+  {
+   "name": "chain_link_017",
+   "object": "chain_link_017",
+   "moving": true
+  },
+  {
+   "name": "chain_link_018",
+   "object": "chain_link_018",
+   "moving": true
+  },
+  {
+   "name": "chain_link_019",
+   "object": "chain_link_019",
+   "moving": true
+  },
+  {
+   "name": "chain_link_020",
+   "object": "chain_link_020",
+   "moving": true
+  },
+  {
+   "name": "chain_link_021",
+   "object": "chain_link_021",
+   "moving": true
+  },
+  {
+   "name": "chain_link_022",
+   "object": "chain_link_022",
+   "moving": true
+  },
+  {
+   "name": "chain_link_023",
+   "object": "chain_link_023",
+   "moving": true
+  },
+  {
+   "name": "chain_link_024",
+   "object": "chain_link_024",
+   "moving": true
+  },
+  {
+   "name": "chain_link_025",
+   "object": "chain_link_025",
+   "moving": true
+  },
+  {
+   "name": "chain_link_026",
+   "object": "chain_link_026",
+   "moving": true
+  },
+  {
+   "name": "chain_link_027",
+   "object": "chain_link_027",
+   "moving": true
+  },
+  {
+   "name": "chain_link_028",
+   "object": "chain_link_028",
+   "moving": true
+  },
+  {
+   "name": "chain_link_029",
+   "object": "chain_link_029",
+   "moving": true
+  },
+  {
+   "name": "chain_link_030",
+   "object": "chain_link_030",
+   "moving": true
+  },
+  {
+   "name": "chain_link_031",
+   "object": "chain_link_031",
+   "moving": true
+  },
+  {
+   "name": "chain_link_032",
+   "object": "chain_link_032",
+   "moving": true
+  },
+  {
+   "name": "chain_link_033",
+   "object": "chain_link_033",
+   "moving": true
+  },
+  {
+   "name": "chain_link_034",
+   "object": "chain_link_034",
+   "moving": true
+  },
+  {
+   "name": "chain_link_035",
+   "object": "chain_link_035",
+   "moving": true
+  },
+  {
+   "name": "chain_link_036",
+   "object": "chain_link_036",
+   "moving": true
+  },
+  {
+   "name": "chain_link_037",
+   "object": "chain_link_037",
+   "moving": true
+  },
+  {
+   "name": "chain_link_038",
+   "object": "chain_link_038",
+   "moving": true
+  },
+  {
+   "name": "chain_link_039",
+   "object": "chain_link_039",
+   "moving": true
+  },
+  {
+   "name": "chain_link_040",
+   "object": "chain_link_040",
+   "moving": true
+  },
+  {
+   "name": "chain_link_041",
+   "object": "chain_link_041",
+   "moving": true
+  },
+  {
+   "name": "chain_link_042",
+   "object": "chain_link_042",
+   "moving": true
+  },
+  {
+   "name": "chain_link_043",
+   "object": "chain_link_043",
+   "moving": true
+  },
+  {
+   "name": "chain_link_044",
+   "object": "chain_link_044",
+   "moving": true
+  },
+  {
+   "name": "chain_link_045",
+   "object": "chain_link_045",
+   "moving": true
+  },
+  {
+   "name": "chain_link_046",
+   "object": "chain_link_046",
+   "moving": true
+  },
+  {
+   "name": "chain_link_047",
+   "object": "chain_link_047",
+   "moving": true
+  },
+  {
+   "name": "chain_link_048",
+   "object": "chain_link_048",
+   "moving": true
+  },
+  {
+   "name": "chain_link_049",
+   "object": "chain_link_049",
+   "moving": true
+  },
+  {
+   "name": "chain_link_050",
+   "object": "chain_link_050",
+   "moving": true
+  },
+  {
+   "name": "chain_link_051",
+   "object": "chain_link_051",
+   "moving": true
+  },
+  {
+   "name": "chain_link_052",
+   "object": "chain_link_052",
+   "moving": true
+  },
+  {
+   "name": "chain_link_053",
+   "object": "chain_link_053",
+   "moving": true
+  },
+  {
+   "name": "chain_link_054",
+   "object": "chain_link_054",
+   "moving": true
+  },
+  {
+   "name": "chain_link_055",
+   "object": "chain_link_055",
+   "moving": true
+  },
+  {
+   "name": "chain_link_056",
+   "object": "chain_link_056",
+   "moving": true
+  },
+  {
+   "name": "chain_link_057",
+   "object": "chain_link_057",
+   "moving": true
+  },
+  {
+   "name": "chain_link_058",
+   "object": "chain_link_058",
+   "moving": true
+  },
+  {
+   "name": "chain_link_059",
+   "object": "chain_link_059",
+   "moving": true
+  },
+  {
+   "name": "chain_link_060",
+   "object": "chain_link_060",
+   "moving": true
+  },
+  {
+   "name": "chain_link_061",
+   "object": "chain_link_061",
+   "moving": true
+  },
+  {
+   "name": "chain_link_062",
+   "object": "chain_link_062",
+   "moving": true
+  },
+  {
+   "name": "chain_link_063",
+   "object": "chain_link_063",
+   "moving": true
+  },
+  {
+   "name": "chain_link_064",
+   "object": "chain_link_064",
+   "moving": true
+  },
+  {
+   "name": "chain_link_065",
+   "object": "chain_link_065",
+   "moving": true
+  },
+  {
+   "name": "chain_link_066",
+   "object": "chain_link_066",
+   "moving": true
+  },
+  {
+   "name": "chain_link_067",
+   "object": "chain_link_067",
+   "moving": true
+  },
+  {
+   "name": "chain_link_068",
+   "object": "chain_link_068",
+   "moving": true
+  },
+  {
+   "name": "chain_link_069",
+   "object": "chain_link_069",
+   "moving": true
+  },
+  {
+   "name": "chain_link_070",
+   "object": "chain_link_070",
+   "moving": true
+  },
+  {
+   "name": "chain_link_071",
+   "object": "chain_link_071",
+   "moving": true
+  },
+  {
+   "name": "chain_link_072",
+   "object": "chain_link_072",
+   "moving": true
+  },
+  {
+   "name": "chain_link_073",
+   "object": "chain_link_073",
+   "moving": true
+  },
+  {
+   "name": "chain_link_074",
+   "object": "chain_link_074",
+   "moving": true
+  },
+  {
+   "name": "chain_link_075",
+   "object": "chain_link_075",
+   "moving": true
+  },
+  {
+   "name": "chain_link_076",
+   "object": "chain_link_076",
+   "moving": true
+  },
+  {
+   "name": "chain_link_077",
+   "object": "chain_link_077",
+   "moving": true
+  },
+  {
+   "name": "chain_link_078",
+   "object": "chain_link_078",
+   "moving": true
+  },
+  {
+   "name": "chain_link_079",
+   "object": "chain_link_079",
+   "moving": true
+  },
+  {
+   "name": "chain_link_080",
+   "object": "chain_link_080",
+   "moving": true
+  },
+  {
+   "name": "chain_link_081",
+   "object": "chain_link_081",
+   "moving": true
+  },
+  {
+   "name": "chain_link_082",
+   "object": "chain_link_082",
+   "moving": true
+  },
+  {
+   "name": "chain_link_083",
+   "object": "chain_link_083",
+   "moving": true
+  },
+  {
+   "name": "chain_link_084",
+   "object": "chain_link_084",
+   "moving": true
+  },
+  {
+   "name": "chain_link_085",
+   "object": "chain_link_085",
+   "moving": true
+  },
+  {
+   "name": "chain_link_086",
+   "object": "chain_link_086",
+   "moving": true
+  },
+  {
+   "name": "chain_link_087",
+   "object": "chain_link_087",
+   "moving": true
+  },
+  {
+   "name": "chain_link_088",
+   "object": "chain_link_088",
+   "moving": true
+  },
+  {
+   "name": "chain_link_089",
+   "object": "chain_link_089",
+   "moving": true
+  },
+  {
+   "name": "chain_link_090",
+   "object": "chain_link_090",
+   "moving": true
+  },
+  {
+   "name": "chain_link_091",
+   "object": "chain_link_091",
+   "moving": true
+  },
+  {
+   "name": "chain_link_092",
+   "object": "chain_link_092",
+   "moving": true
+  },
+  {
+   "name": "chain_link_093",
+   "object": "chain_link_093",
+   "moving": true
+  },
+  {
+   "name": "chain_link_094",
+   "object": "chain_link_094",
+   "moving": true
+  },
+  {
+   "name": "chain_link_095",
+   "object": "chain_link_095",
+   "moving": true
+  },
+  {
+   "name": "chain_link_096",
+   "object": "chain_link_096",
+   "moving": true
+  },
+  {
+   "name": "block",
+   "object": "block",
+   "moving": false
+  },
+  {
+   "name": "head_gasket",
+   "object": "head_gasket",
+   "moving": false
+  },
+  {
+   "name": "cylinder_head",
+   "object": "cylinder_head",
+   "moving": false
+  },
+  {
+   "name": "cam_tower_1",
+   "object": "cam_tower_1",
+   "moving": false
+  },
+  {
+   "name": "cam_cap_1",
+   "object": "cam_cap_1",
+   "moving": false
+  },
+  {
+   "name": "cam_tower_2",
+   "object": "cam_tower_2",
+   "moving": false
+  },
+  {
+   "name": "cam_cap_2",
+   "object": "cam_cap_2",
+   "moving": false
+  },
+  {
+   "name": "cam_tower_3",
+   "object": "cam_tower_3",
+   "moving": false
+  },
+  {
+   "name": "cam_cap_3",
+   "object": "cam_cap_3",
+   "moving": false
+  },
+  {
+   "name": "cam_tower_4",
+   "object": "cam_tower_4",
+   "moving": false
+  },
+  {
+   "name": "cam_cap_4",
+   "object": "cam_cap_4",
+   "moving": false
+  },
+  {
+   "name": "cam_tower_5",
+   "object": "cam_tower_5",
+   "moving": false
+  },
+  {
+   "name": "cam_cap_5",
+   "object": "cam_cap_5",
+   "moving": false
+  },
+  {
+   "name": "rocker_shaft_in",
+   "object": "rocker_shaft_in",
+   "moving": false
+  },
+  {
+   "name": "rocker_shaft_ex",
+   "object": "rocker_shaft_ex",
+   "moving": false
+  },
+  {
+   "name": "head_bolt_01",
+   "object": "head_bolt_01",
+   "moving": false
+  },
+  {
+   "name": "head_bolt_02",
+   "object": "head_bolt_02",
+   "moving": false
+  },
+  {
+   "name": "main_cap_bolt_1_f",
+   "object": "main_cap_bolt_1_f",
+   "moving": false
+  },
+  {
+   "name": "main_cap_bolt_1_r",
+   "object": "main_cap_bolt_1_r",
+   "moving": false
+  },
+  {
+   "name": "head_bolt_03",
+   "object": "head_bolt_03",
+   "moving": false
+  },
+  {
+   "name": "head_bolt_04",
+   "object": "head_bolt_04",
+   "moving": false
+  },
+  {
+   "name": "main_cap_bolt_2_r",
+   "object": "main_cap_bolt_2_r",
+   "moving": false
+  },
+  {
+   "name": "head_bolt_05",
+   "object": "head_bolt_05",
+   "moving": false
+  },
+  {
+   "name": "head_bolt_06",
+   "object": "head_bolt_06",
+   "moving": false
+  },
+  {
+   "name": "main_cap_bolt_3_r",
+   "object": "main_cap_bolt_3_r",
+   "moving": false
+  },
+  {
+   "name": "head_bolt_07",
+   "object": "head_bolt_07",
+   "moving": false
+  },
+  {
+   "name": "head_bolt_08",
+   "object": "head_bolt_08",
+   "moving": false
+  },
+  {
+   "name": "main_cap_bolt_4_r",
+   "object": "main_cap_bolt_4_r",
+   "moving": false
+  },
+  {
+   "name": "head_bolt_09",
+   "object": "head_bolt_09",
+   "moving": false
+  },
+  {
+   "name": "head_bolt_10",
+   "object": "head_bolt_10",
+   "moving": false
+  },
+  {
+   "name": "main_cap_bolt_5_f",
+   "object": "main_cap_bolt_5_f",
+   "moving": false
+  },
+  {
+   "name": "main_cap_bolt_5_r",
+   "object": "main_cap_bolt_5_r",
+   "moving": false
+  },
+  {
+   "name": "main_cap_1",
+   "object": "main_cap_1",
+   "moving": false
+  },
+  {
+   "name": "main_bearing_shell_1",
+   "object": "main_bearing_shell_1",
+   "moving": false
+  },
+  {
+   "name": "main_cap_2",
+   "object": "main_cap_2",
+   "moving": false
+  },
+  {
+   "name": "main_bearing_shell_2",
+   "object": "main_bearing_shell_2",
+   "moving": false
+  },
+  {
+   "name": "main_cap_3",
+   "object": "main_cap_3",
+   "moving": false
+  },
+  {
+   "name": "main_bearing_shell_3",
+   "object": "main_bearing_shell_3",
+   "moving": false
+  },
+  {
+   "name": "main_cap_4",
+   "object": "main_cap_4",
+   "moving": false
+  },
+  {
+   "name": "main_bearing_shell_4",
+   "object": "main_bearing_shell_4",
+   "moving": false
+  },
+  {
+   "name": "main_cap_5",
+   "object": "main_cap_5",
+   "moving": false
+  },
+  {
+   "name": "main_bearing_shell_5",
+   "object": "main_bearing_shell_5",
+   "moving": false
+  },
+  {
+   "name": "oil_pan",
+   "object": "oil_pan",
+   "moving": false
+  },
+  {
+   "name": "pan_bolt_1_f",
+   "object": "pan_bolt_1_f",
+   "moving": false
+  },
+  {
+   "name": "pan_bolt_1_r",
+   "object": "pan_bolt_1_r",
+   "moving": false
+  },
+  {
+   "name": "pan_bolt_2_r",
+   "object": "pan_bolt_2_r",
+   "moving": false
+  },
+  {
+   "name": "pan_bolt_3_r",
+   "object": "pan_bolt_3_r",
+   "moving": false
+  },
+  {
+   "name": "pan_bolt_4_r",
+   "object": "pan_bolt_4_r",
+   "moving": false
+  },
+  {
+   "name": "pan_bolt_5_r",
+   "object": "pan_bolt_5_r",
+   "moving": false
+  },
+  {
+   "name": "pan_bolt_6_r",
+   "object": "pan_bolt_6_r",
+   "moving": false
+  },
+  {
+   "name": "pan_bolt_7_f",
+   "object": "pan_bolt_7_f",
+   "moving": false
+  },
+  {
+   "name": "pan_bolt_7_r",
+   "object": "pan_bolt_7_r",
+   "moving": false
+  },
+  {
+   "name": "pan_bolt_end_f_-0.06",
+   "object": "pan_bolt_end_f_-0.06",
+   "moving": false
+  },
+  {
+   "name": "pan_bolt_end_f_+0.06",
+   "object": "pan_bolt_end_f_+0.06",
+   "moving": false
+  },
+  {
+   "name": "pan_bolt_end_r_-0.06",
+   "object": "pan_bolt_end_r_-0.06",
+   "moving": false
+  },
+  {
+   "name": "pan_bolt_end_r_+0.06",
+   "object": "pan_bolt_end_r_+0.06",
+   "moving": false
+  },
+  {
+   "name": "oil_drain_plug",
+   "object": "oil_drain_plug",
+   "moving": false
+  },
+  {
+   "name": "valve_cover",
+   "object": "valve_cover",
+   "moving": false
+  },
+  {
+   "name": "oil_filler_cap",
+   "object": "oil_filler_cap",
+   "moving": false
+  },
+  {
+   "name": "cover_bolt_1",
+   "object": "cover_bolt_1",
+   "moving": false
+  },
+  {
+   "name": "cover_bolt_2",
+   "object": "cover_bolt_2",
+   "moving": false
+  },
+  {
+   "name": "spark_plug_1",
+   "object": "spark_plug_1",
+   "moving": false
+  },
+  {
+   "name": "plug_boot_1",
+   "object": "plug_boot_1",
+   "moving": false
+  },
+  {
+   "name": "spark_plug_2",
+   "object": "spark_plug_2",
+   "moving": false
+  },
+  {
+   "name": "plug_boot_2",
+   "object": "plug_boot_2",
+   "moving": false
+  },
+  {
+   "name": "spark_plug_3",
+   "object": "spark_plug_3",
+   "moving": false
+  },
+  {
+   "name": "plug_boot_3",
+   "object": "plug_boot_3",
+   "moving": false
+  },
+  {
+   "name": "spark_plug_4",
+   "object": "spark_plug_4",
+   "moving": false
+  },
+  {
+   "name": "plug_boot_4",
+   "object": "plug_boot_4",
+   "moving": false
+  },
+  {
+   "name": "intake_manifold",
+   "object": "intake_manifold",
+   "moving": false
+  },
+  {
+   "name": "throttle_plate",
+   "object": "throttle_plate",
+   "moving": false
+  },
+  {
+   "name": "throttle_lever",
+   "object": "throttle_lever",
+   "moving": false
+  },
+  {
+   "name": "intake_nut_1_l",
+   "object": "intake_nut_1_l",
+   "moving": false
+  },
+  {
+   "name": "intake_nut_1_u",
+   "object": "intake_nut_1_u",
+   "moving": false
+  },
+  {
+   "name": "intake_nut_2_l",
+   "object": "intake_nut_2_l",
+   "moving": false
+  },
+  {
+   "name": "intake_nut_2_u",
+   "object": "intake_nut_2_u",
+   "moving": false
+  },
+  {
+   "name": "intake_nut_3_l",
+   "object": "intake_nut_3_l",
+   "moving": false
+  },
+  {
+   "name": "intake_nut_3_u",
+   "object": "intake_nut_3_u",
+   "moving": false
+  },
+  {
+   "name": "intake_nut_4_l",
+   "object": "intake_nut_4_l",
+   "moving": false
+  },
+  {
+   "name": "intake_nut_4_u",
+   "object": "intake_nut_4_u",
+   "moving": false
+  },
+  {
+   "name": "oil_filter",
+   "object": "oil_filter",
+   "moving": false
+  },
+  {
+   "name": "chain_guide",
+   "object": "chain_guide",
+   "moving": false
+  },
+  {
+   "name": "guide_bolt_1",
+   "object": "guide_bolt_1",
+   "moving": false
+  },
+  {
+   "name": "guide_bolt_2",
+   "object": "guide_bolt_2",
+   "moving": false
+  },
+  {
+   "name": "tensioner_arm",
+   "object": "tensioner_arm",
+   "moving": false
+  },
+  {
+   "name": "tensioner_pivot_bolt",
+   "object": "tensioner_pivot_bolt",
+   "moving": false
+  },
+  {
+   "name": "chain_tensioner",
+   "object": "chain_tensioner",
+   "moving": false
+  },
+  {
+   "name": "tensioner_plunger",
+   "object": "tensioner_plunger",
+   "moving": false
+  },
+  {
+   "name": "water_pump_pulley",
+   "object": "water_pump_pulley",
+   "moving": true
+  },
+  {
+   "name": "water_pump_pulley_bolt_1",
+   "object": "water_pump_pulley_bolt_1",
+   "moving": true
+  },
+  {
+   "name": "water_pump_pulley_bolt_2",
+   "object": "water_pump_pulley_bolt_2",
+   "moving": true
+  },
+  {
+   "name": "water_pump_pulley_bolt_3",
+   "object": "water_pump_pulley_bolt_3",
+   "moving": true
+  },
+  {
+   "name": "water_pump_pulley_bolt_4",
+   "object": "water_pump_pulley_bolt_4",
+   "moving": true
+  },
+  {
+   "name": "alternator_pulley",
+   "object": "alternator_pulley",
+   "moving": true
+  },
+  {
+   "name": "alternator_pulley_nut",
+   "object": "alternator_pulley_nut",
+   "moving": true
+  },
+  {
+   "name": "alternator_fan",
+   "object": "alternator_fan",
+   "moving": true
+  },
+  {
+   "name": "water_pump",
+   "object": "water_pump",
+   "moving": false
+  },
+  {
+   "name": "water_pump_bolt_1",
+   "object": "water_pump_bolt_1",
+   "moving": false
+  },
+  {
+   "name": "water_pump_bolt_2",
+   "object": "water_pump_bolt_2",
+   "moving": false
+  },
+  {
+   "name": "water_pump_bolt_3",
+   "object": "water_pump_bolt_3",
+   "moving": false
+  },
+  {
+   "name": "water_pump_bolt_4",
+   "object": "water_pump_bolt_4",
+   "moving": false
+  },
+  {
+   "name": "alternator",
+   "object": "alternator",
+   "moving": false
+  },
+  {
+   "name": "alternator_terminal_cap",
+   "object": "alternator_terminal_cap",
+   "moving": false
+  },
+  {
+   "name": "alternator_bolt",
+   "object": "alternator_bolt",
+   "moving": false
+  },
+  {
+   "name": "accessory_belt",
+   "object": "accessory_belt",
+   "moving": false
+  }
+ ],
+ "joints": [
+  {
+   "name": "main_bearings",
+   "type": "revolute",
+   "parent": "block",
+   "child": "crankshaft",
+   "axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "origin": [
+    0.0,
+    0.0,
+    0.15
+   ]
+  },
+  {
+   "name": "flywheel_fix",
+   "type": "fixed",
+   "parent": "crankshaft",
+   "child": "flywheel",
+   "axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "origin": [
+    0.0,
+    0.0,
+    0.15
+   ]
+  },
+  {
+   "name": "ring_gear_fix",
+   "type": "fixed",
+   "parent": "flywheel",
+   "child": "ring_gear",
+   "axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "origin": [
+    0.0,
+    0.0,
+    0.15
+   ]
+  },
+  {
+   "name": "flywheel_bolt_1_fix",
+   "type": "fixed",
+   "parent": "flywheel",
+   "child": "flywheel_bolt_1",
+   "axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "origin": [
+    0.0,
+    0.0,
+    0.15
+   ]
+  },
+  {
+   "name": "flywheel_bolt_2_fix",
+   "type": "fixed",
+   "parent": "flywheel",
+   "child": "flywheel_bolt_2",
+   "axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "origin": [
+    0.0,
+    0.0,
+    0.15
+   ]
+  },
+  {
+   "name": "flywheel_bolt_3_fix",
+   "type": "fixed",
+   "parent": "flywheel",
+   "child": "flywheel_bolt_3",
+   "axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "origin": [
+    0.0,
+    0.0,
+    0.15
+   ]
+  },
+  {
+   "name": "flywheel_bolt_4_fix",
+   "type": "fixed",
+   "parent": "flywheel",
+   "child": "flywheel_bolt_4",
+   "axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "origin": [
+    0.0,
+    0.0,
+    0.15
+   ]
+  },
+  {
+   "name": "flywheel_bolt_5_fix",
+   "type": "fixed",
+   "parent": "flywheel",
+   "child": "flywheel_bolt_5",
+   "axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "origin": [
+    0.0,
+    0.0,
+    0.15
+   ]
+  },
+  {
+   "name": "flywheel_bolt_6_fix",
+   "type": "fixed",
+   "parent": "flywheel",
+   "child": "flywheel_bolt_6",
+   "axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "origin": [
+    0.0,
+    0.0,
+    0.15
+   ]
+  },
+  {
+   "name": "crank_sprocket_fix",
+   "type": "fixed",
+   "parent": "crankshaft",
+   "child": "crank_sprocket",
+   "axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "origin": [
+    0.0,
+    0.0,
+    0.15
+   ]
+  },
+  {
+   "name": "crank_pulley_hub_fix",
+   "type": "fixed",
+   "parent": "crankshaft",
+   "child": "crank_pulley_hub",
+   "axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "origin": [
+    0.0,
+    0.0,
+    0.15
+   ]
+  },
+  {
+   "name": "damper_rubber_fix",
+   "type": "fixed",
+   "parent": "crankshaft",
+   "child": "damper_rubber",
+   "axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "origin": [
+    0.0,
+    0.0,
+    0.15
+   ]
+  },
+  {
+   "name": "damper_ring_fix",
+   "type": "fixed",
+   "parent": "crankshaft",
+   "child": "damper_ring",
+   "axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "origin": [
+    0.0,
+    0.0,
+    0.15
+   ]
+  },
+  {
+   "name": "crank_pulley_bolt_fix",
+   "type": "fixed",
+   "parent": "crankshaft",
+   "child": "crank_pulley_bolt",
+   "axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "origin": [
+    0.0,
+    0.0,
+    0.15
+   ]
+  },
+  {
+   "name": "crankpin_1",
+   "type": "revolute",
+   "parent": "crankshaft",
+   "child": "rod_1",
+   "axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "origin": [
+    -0.135,
+    -0.0,
+    0.193
+   ]
+  },
+  {
+   "name": "rod_cap_1_fix",
+   "type": "fixed",
+   "parent": "rod_1",
+   "child": "rod_cap_1",
+   "axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "origin": [
+    -0.135,
+    -0.0,
+    0.193
+   ]
+  },
+  {
+   "name": "rod_bolt_1_1_fix",
+   "type": "fixed",
+   "parent": "rod_cap_1",
+   "child": "rod_bolt_1_1",
+   "axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "origin": [
+    -0.135,
+    -0.0,
+    0.193
+   ]
+  },
+  {
+   "name": "rod_bolt_1_2_fix",
+   "type": "fixed",
+   "parent": "rod_cap_1",
+   "child": "rod_bolt_1_2",
+   "axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "origin": [
+    -0.135,
+    -0.0,
+    0.193
+   ]
+  },
+  {
+   "name": "bore_1",
+   "type": "prismatic",
+   "parent": "block",
+   "child": "piston_1",
+   "axis": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "origin": [
+    -0.135,
+    0.0,
+    0.338
+   ]
+  },
+  {
+   "name": "wristpin_1",
+   "type": "revolute",
+   "parent": "piston_1",
+   "child": "rod_1",
+   "axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "origin": [
+    -0.135,
+    0.0,
+    0.338
+   ]
+  },
+  {
+   "name": "wrist_pin_1_fix",
+   "type": "fixed",
+   "parent": "piston_1",
+   "child": "wrist_pin_1",
+   "axis": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "origin": [
+    -0.135,
+    0.0,
+    0.338
+   ]
+  },
+  {
+   "name": "circlip_1_1_fix",
+   "type": "fixed",
+   "parent": "piston_1",
+   "child": "circlip_1_1",
+   "axis": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "origin": [
+    -0.135,
+    0.0,
+    0.338
+   ]
+  },
+  {
+   "name": "circlip_1_2_fix",
+   "type": "fixed",
+   "parent": "piston_1",
+   "child": "circlip_1_2",
+   "axis": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "origin": [
+    -0.135,
+    0.0,
+    0.338
+   ]
+  },
+  {
+   "name": "ring_1_1_fix",
+   "type": "fixed",
+   "parent": "piston_1",
+   "child": "ring_1_1",
+   "axis": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "origin": [
+    -0.135,
+    0.0,
+    0.338
+   ]
+  },
+  {
+   "name": "ring_1_2_fix",
+   "type": "fixed",
+   "parent": "piston_1",
+   "child": "ring_1_2",
+   "axis": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "origin": [
+    -0.135,
+    0.0,
+    0.338
+   ]
+  },
+  {
+   "name": "ring_1_3_fix",
+   "type": "fixed",
+   "parent": "piston_1",
+   "child": "ring_1_3",
+   "axis": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "origin": [
+    -0.135,
+    0.0,
+    0.338
+   ]
+  },
+  {
+   "name": "crankpin_2",
+   "type": "revolute",
+   "parent": "crankshaft",
+   "child": "rod_2",
+   "axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "origin": [
+    -0.045,
+    -0.0,
+    0.107
+   ]
+  },
+  {
+   "name": "rod_cap_2_fix",
+   "type": "fixed",
+   "parent": "rod_2",
+   "child": "rod_cap_2",
+   "axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "origin": [
+    -0.045,
+    -0.0,
+    0.107
+   ]
+  },
+  {
+   "name": "rod_bolt_2_1_fix",
+   "type": "fixed",
+   "parent": "rod_cap_2",
+   "child": "rod_bolt_2_1",
+   "axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "origin": [
+    -0.045,
+    -0.0,
+    0.107
+   ]
+  },
+  {
+   "name": "rod_bolt_2_2_fix",
+   "type": "fixed",
+   "parent": "rod_cap_2",
+   "child": "rod_bolt_2_2",
+   "axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "origin": [
+    -0.045,
+    -0.0,
+    0.107
+   ]
+  },
+  {
+   "name": "bore_2",
+   "type": "prismatic",
+   "parent": "block",
+   "child": "piston_2",
+   "axis": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "origin": [
+    -0.045,
+    0.0,
+    0.252
+   ]
+  },
+  {
+   "name": "wristpin_2",
+   "type": "revolute",
+   "parent": "piston_2",
+   "child": "rod_2",
+   "axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "origin": [
+    -0.045,
+    0.0,
+    0.252
+   ]
+  },
+  {
+   "name": "wrist_pin_2_fix",
+   "type": "fixed",
+   "parent": "piston_2",
+   "child": "wrist_pin_2",
+   "axis": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "origin": [
+    -0.045,
+    0.0,
+    0.252
+   ]
+  },
+  {
+   "name": "circlip_2_1_fix",
+   "type": "fixed",
+   "parent": "piston_2",
+   "child": "circlip_2_1",
+   "axis": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "origin": [
+    -0.045,
+    0.0,
+    0.252
+   ]
+  },
+  {
+   "name": "circlip_2_2_fix",
+   "type": "fixed",
+   "parent": "piston_2",
+   "child": "circlip_2_2",
+   "axis": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "origin": [
+    -0.045,
+    0.0,
+    0.252
+   ]
+  },
+  {
+   "name": "ring_2_1_fix",
+   "type": "fixed",
+   "parent": "piston_2",
+   "child": "ring_2_1",
+   "axis": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "origin": [
+    -0.045,
+    0.0,
+    0.252
+   ]
+  },
+  {
+   "name": "ring_2_2_fix",
+   "type": "fixed",
+   "parent": "piston_2",
+   "child": "ring_2_2",
+   "axis": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "origin": [
+    -0.045,
+    0.0,
+    0.252
+   ]
+  },
+  {
+   "name": "ring_2_3_fix",
+   "type": "fixed",
+   "parent": "piston_2",
+   "child": "ring_2_3",
+   "axis": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "origin": [
+    -0.045,
+    0.0,
+    0.252
+   ]
+  },
+  {
+   "name": "crankpin_3",
+   "type": "revolute",
+   "parent": "crankshaft",
+   "child": "rod_3",
+   "axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "origin": [
+    0.045,
+    -0.0,
+    0.107
+   ]
+  },
+  {
+   "name": "rod_cap_3_fix",
+   "type": "fixed",
+   "parent": "rod_3",
+   "child": "rod_cap_3",
+   "axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "origin": [
+    0.045,
+    -0.0,
+    0.107
+   ]
+  },
+  {
+   "name": "rod_bolt_3_1_fix",
+   "type": "fixed",
+   "parent": "rod_cap_3",
+   "child": "rod_bolt_3_1",
+   "axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "origin": [
+    0.045,
+    -0.0,
+    0.107
+   ]
+  },
+  {
+   "name": "rod_bolt_3_2_fix",
+   "type": "fixed",
+   "parent": "rod_cap_3",
+   "child": "rod_bolt_3_2",
+   "axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "origin": [
+    0.045,
+    -0.0,
+    0.107
+   ]
+  },
+  {
+   "name": "bore_3",
+   "type": "prismatic",
+   "parent": "block",
+   "child": "piston_3",
+   "axis": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "origin": [
+    0.045,
+    0.0,
+    0.252
+   ]
+  },
+  {
+   "name": "wristpin_3",
+   "type": "revolute",
+   "parent": "piston_3",
+   "child": "rod_3",
+   "axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "origin": [
+    0.045,
+    0.0,
+    0.252
+   ]
+  },
+  {
+   "name": "wrist_pin_3_fix",
+   "type": "fixed",
+   "parent": "piston_3",
+   "child": "wrist_pin_3",
+   "axis": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "origin": [
+    0.045,
+    0.0,
+    0.252
+   ]
+  },
+  {
+   "name": "circlip_3_1_fix",
+   "type": "fixed",
+   "parent": "piston_3",
+   "child": "circlip_3_1",
+   "axis": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "origin": [
+    0.045,
+    0.0,
+    0.252
+   ]
+  },
+  {
+   "name": "circlip_3_2_fix",
+   "type": "fixed",
+   "parent": "piston_3",
+   "child": "circlip_3_2",
+   "axis": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "origin": [
+    0.045,
+    0.0,
+    0.252
+   ]
+  },
+  {
+   "name": "ring_3_1_fix",
+   "type": "fixed",
+   "parent": "piston_3",
+   "child": "ring_3_1",
+   "axis": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "origin": [
+    0.045,
+    0.0,
+    0.252
+   ]
+  },
+  {
+   "name": "ring_3_2_fix",
+   "type": "fixed",
+   "parent": "piston_3",
+   "child": "ring_3_2",
+   "axis": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "origin": [
+    0.045,
+    0.0,
+    0.252
+   ]
+  },
+  {
+   "name": "ring_3_3_fix",
+   "type": "fixed",
+   "parent": "piston_3",
+   "child": "ring_3_3",
+   "axis": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "origin": [
+    0.045,
+    0.0,
+    0.252
+   ]
+  },
+  {
+   "name": "crankpin_4",
+   "type": "revolute",
+   "parent": "crankshaft",
+   "child": "rod_4",
+   "axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "origin": [
+    0.135,
+    -0.0,
+    0.193
+   ]
+  },
+  {
+   "name": "rod_cap_4_fix",
+   "type": "fixed",
+   "parent": "rod_4",
+   "child": "rod_cap_4",
+   "axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "origin": [
+    0.135,
+    -0.0,
+    0.193
+   ]
+  },
+  {
+   "name": "rod_bolt_4_1_fix",
+   "type": "fixed",
+   "parent": "rod_cap_4",
+   "child": "rod_bolt_4_1",
+   "axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "origin": [
+    0.135,
+    -0.0,
+    0.193
+   ]
+  },
+  {
+   "name": "rod_bolt_4_2_fix",
+   "type": "fixed",
+   "parent": "rod_cap_4",
+   "child": "rod_bolt_4_2",
+   "axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "origin": [
+    0.135,
+    -0.0,
+    0.193
+   ]
+  },
+  {
+   "name": "bore_4",
+   "type": "prismatic",
+   "parent": "block",
+   "child": "piston_4",
+   "axis": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "origin": [
+    0.135,
+    0.0,
+    0.338
+   ]
+  },
+  {
+   "name": "wristpin_4",
+   "type": "revolute",
+   "parent": "piston_4",
+   "child": "rod_4",
+   "axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "origin": [
+    0.135,
+    0.0,
+    0.338
+   ]
+  },
+  {
+   "name": "wrist_pin_4_fix",
+   "type": "fixed",
+   "parent": "piston_4",
+   "child": "wrist_pin_4",
+   "axis": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "origin": [
+    0.135,
+    0.0,
+    0.338
+   ]
+  },
+  {
+   "name": "circlip_4_1_fix",
+   "type": "fixed",
+   "parent": "piston_4",
+   "child": "circlip_4_1",
+   "axis": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "origin": [
+    0.135,
+    0.0,
+    0.338
+   ]
+  },
+  {
+   "name": "circlip_4_2_fix",
+   "type": "fixed",
+   "parent": "piston_4",
+   "child": "circlip_4_2",
+   "axis": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "origin": [
+    0.135,
+    0.0,
+    0.338
+   ]
+  },
+  {
+   "name": "ring_4_1_fix",
+   "type": "fixed",
+   "parent": "piston_4",
+   "child": "ring_4_1",
+   "axis": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "origin": [
+    0.135,
+    0.0,
+    0.338
+   ]
+  },
+  {
+   "name": "ring_4_2_fix",
+   "type": "fixed",
+   "parent": "piston_4",
+   "child": "ring_4_2",
+   "axis": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "origin": [
+    0.135,
+    0.0,
+    0.338
+   ]
+  },
+  {
+   "name": "ring_4_3_fix",
+   "type": "fixed",
+   "parent": "piston_4",
+   "child": "ring_4_3",
+   "axis": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "origin": [
+    0.135,
+    0.0,
+    0.338
+   ]
+  },
+  {
+   "name": "cam_bearings",
+   "type": "revolute",
+   "parent": "cylinder_head",
+   "child": "camshaft",
+   "axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "origin": [
+    0.0,
+    0.0,
+    0.4548918
+   ]
+  },
+  {
+   "name": "timing_chain",
+   "type": "coupling",
+   "parent": "crankshaft",
+   "child": "camshaft",
+   "axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "origin": [
+    0.0,
+    0.0,
+    0.4548918
+   ],
+   "ratio": 0.5
+  },
+  {
+   "name": "cam_sprocket_fix",
+   "type": "fixed",
+   "parent": "camshaft",
+   "child": "cam_sprocket",
+   "axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "origin": [
+    0.0,
+    0.0,
+    0.4548918
+   ]
+  },
+  {
+   "name": "cam_sprocket_bolt_fix",
+   "type": "fixed",
+   "parent": "camshaft",
+   "child": "cam_sprocket_bolt",
+   "axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "origin": [
+    0.0,
+    0.0,
+    0.4548918
+   ]
+  },
+  {
+   "name": "chain_sprockets",
+   "type": "coupling",
+   "parent": "crank_sprocket",
+   "child": "cam_sprocket",
+   "axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "origin": [
+    -0.225,
+    0.0,
+    0.4548918
+   ],
+   "ratio": 0.5
+  },
+  {
+   "name": "valve_guide_in_1",
+   "type": "prismatic",
+   "parent": "cylinder_head",
+   "child": "valve_in_1",
+   "axis": [
+    -0.0,
+    -0.3420201,
+    -0.9396926
+   ],
+   "origin": [
+    -0.143,
+    0.019,
+    0.3792846
+   ]
+  },
+  {
+   "name": "retainer_in_1_fix",
+   "type": "fixed",
+   "parent": "valve_in_1",
+   "child": "retainer_in_1",
+   "axis": [
+    -0.0,
+    -0.3420201,
+    -0.9396926
+   ],
+   "origin": [
+    -0.143,
+    0.019,
+    0.3792846
+   ]
+  },
+  {
+   "name": "keepers_in_1_fix",
+   "type": "fixed",
+   "parent": "valve_in_1",
+   "child": "keepers_in_1",
+   "axis": [
+    -0.0,
+    -0.3420201,
+    -0.9396926
+   ],
+   "origin": [
+    -0.143,
+    0.019,
+    0.3792846
+   ]
+  },
+  {
+   "name": "spring_in_1_compress",
+   "type": "prismatic",
+   "parent": "cylinder_head",
+   "child": "spring_in_1",
+   "axis": [
+    -0.0,
+    -0.3420201,
+    -0.9396926
+   ],
+   "origin": [
+    -0.143,
+    0.0364088,
+    0.4271149
+   ]
+  },
+  {
+   "name": "rocker_shaft_in_1",
+   "type": "revolute",
+   "parent": "rocker_shaft_in",
+   "child": "rocker_in_1",
+   "axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "origin": [
+    -0.143,
+    0.0303177,
+    0.4922461
+   ]
+  },
+  {
+   "name": "adjuster_in_1_fix",
+   "type": "fixed",
+   "parent": "rocker_in_1",
+   "child": "adjuster_in_1",
+   "axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "origin": [
+    -0.143,
+    0.0303177,
+    0.4922461
+   ]
+  },
+  {
+   "name": "locknut_in_1_fix",
+   "type": "fixed",
+   "parent": "rocker_in_1",
+   "child": "locknut_in_1",
+   "axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "origin": [
+    -0.143,
+    0.0303177,
+    0.4922461
+   ]
+  },
+  {
+   "name": "valve_guide_ex_1",
+   "type": "prismatic",
+   "parent": "cylinder_head",
+   "child": "valve_ex_1",
+   "axis": [
+    -0.0,
+    0.3420201,
+    -0.9396926
+   ],
+   "origin": [
+    -0.127,
+    -0.019,
+    0.3792846
+   ]
+  },
+  {
+   "name": "retainer_ex_1_fix",
+   "type": "fixed",
+   "parent": "valve_ex_1",
+   "child": "retainer_ex_1",
+   "axis": [
+    -0.0,
+    0.3420201,
+    -0.9396926
+   ],
+   "origin": [
+    -0.127,
+    -0.019,
+    0.3792846
+   ]
+  },
+  {
+   "name": "keepers_ex_1_fix",
+   "type": "fixed",
+   "parent": "valve_ex_1",
+   "child": "keepers_ex_1",
+   "axis": [
+    -0.0,
+    0.3420201,
+    -0.9396926
+   ],
+   "origin": [
+    -0.127,
+    -0.019,
+    0.3792846
+   ]
+  },
+  {
+   "name": "spring_ex_1_compress",
+   "type": "prismatic",
+   "parent": "cylinder_head",
+   "child": "spring_ex_1",
+   "axis": [
+    -0.0,
+    0.3420201,
+    -0.9396926
+   ],
+   "origin": [
+    -0.127,
+    -0.0364088,
+    0.4271149
+   ]
+  },
+  {
+   "name": "rocker_shaft_ex_1",
+   "type": "revolute",
+   "parent": "rocker_shaft_ex",
+   "child": "rocker_ex_1",
+   "axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "origin": [
+    -0.127,
+    -0.0303177,
+    0.4922461
+   ]
+  },
+  {
+   "name": "adjuster_ex_1_fix",
+   "type": "fixed",
+   "parent": "rocker_ex_1",
+   "child": "adjuster_ex_1",
+   "axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "origin": [
+    -0.127,
+    -0.0303177,
+    0.4922461
+   ]
+  },
+  {
+   "name": "locknut_ex_1_fix",
+   "type": "fixed",
+   "parent": "rocker_ex_1",
+   "child": "locknut_ex_1",
+   "axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "origin": [
+    -0.127,
+    -0.0303177,
+    0.4922461
+   ]
+  },
+  {
+   "name": "valve_guide_in_2",
+   "type": "prismatic",
+   "parent": "cylinder_head",
+   "child": "valve_in_2",
+   "axis": [
+    -0.0,
+    -0.3420201,
+    -0.9396926
+   ],
+   "origin": [
+    -0.053,
+    0.019,
+    0.3792846
+   ]
+  },
+  {
+   "name": "retainer_in_2_fix",
+   "type": "fixed",
+   "parent": "valve_in_2",
+   "child": "retainer_in_2",
+   "axis": [
+    -0.0,
+    -0.3420201,
+    -0.9396926
+   ],
+   "origin": [
+    -0.053,
+    0.019,
+    0.3792846
+   ]
+  },
+  {
+   "name": "keepers_in_2_fix",
+   "type": "fixed",
+   "parent": "valve_in_2",
+   "child": "keepers_in_2",
+   "axis": [
+    -0.0,
+    -0.3420201,
+    -0.9396926
+   ],
+   "origin": [
+    -0.053,
+    0.019,
+    0.3792846
+   ]
+  },
+  {
+   "name": "spring_in_2_compress",
+   "type": "prismatic",
+   "parent": "cylinder_head",
+   "child": "spring_in_2",
+   "axis": [
+    -0.0,
+    -0.3420201,
+    -0.9396926
+   ],
+   "origin": [
+    -0.053,
+    0.0364088,
+    0.4271149
+   ]
+  },
+  {
+   "name": "rocker_shaft_in_2",
+   "type": "revolute",
+   "parent": "rocker_shaft_in",
+   "child": "rocker_in_2",
+   "axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "origin": [
+    -0.053,
+    0.0303177,
+    0.4922461
+   ]
+  },
+  {
+   "name": "adjuster_in_2_fix",
+   "type": "fixed",
+   "parent": "rocker_in_2",
+   "child": "adjuster_in_2",
+   "axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "origin": [
+    -0.053,
+    0.0303177,
+    0.4922461
+   ]
+  },
+  {
+   "name": "locknut_in_2_fix",
+   "type": "fixed",
+   "parent": "rocker_in_2",
+   "child": "locknut_in_2",
+   "axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "origin": [
+    -0.053,
+    0.0303177,
+    0.4922461
+   ]
+  },
+  {
+   "name": "valve_guide_ex_2",
+   "type": "prismatic",
+   "parent": "cylinder_head",
+   "child": "valve_ex_2",
+   "axis": [
+    -0.0,
+    0.3420201,
+    -0.9396926
+   ],
+   "origin": [
+    -0.037,
+    -0.019,
+    0.3792846
+   ]
+  },
+  {
+   "name": "retainer_ex_2_fix",
+   "type": "fixed",
+   "parent": "valve_ex_2",
+   "child": "retainer_ex_2",
+   "axis": [
+    -0.0,
+    0.3420201,
+    -0.9396926
+   ],
+   "origin": [
+    -0.037,
+    -0.019,
+    0.3792846
+   ]
+  },
+  {
+   "name": "keepers_ex_2_fix",
+   "type": "fixed",
+   "parent": "valve_ex_2",
+   "child": "keepers_ex_2",
+   "axis": [
+    -0.0,
+    0.3420201,
+    -0.9396926
+   ],
+   "origin": [
+    -0.037,
+    -0.019,
+    0.3792846
+   ]
+  },
+  {
+   "name": "spring_ex_2_compress",
+   "type": "prismatic",
+   "parent": "cylinder_head",
+   "child": "spring_ex_2",
+   "axis": [
+    -0.0,
+    0.3420201,
+    -0.9396926
+   ],
+   "origin": [
+    -0.037,
+    -0.0364088,
+    0.4271149
+   ]
+  },
+  {
+   "name": "rocker_shaft_ex_2",
+   "type": "revolute",
+   "parent": "rocker_shaft_ex",
+   "child": "rocker_ex_2",
+   "axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "origin": [
+    -0.037,
+    -0.0303177,
+    0.4922461
+   ]
+  },
+  {
+   "name": "adjuster_ex_2_fix",
+   "type": "fixed",
+   "parent": "rocker_ex_2",
+   "child": "adjuster_ex_2",
+   "axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "origin": [
+    -0.037,
+    -0.0303177,
+    0.4922461
+   ]
+  },
+  {
+   "name": "locknut_ex_2_fix",
+   "type": "fixed",
+   "parent": "rocker_ex_2",
+   "child": "locknut_ex_2",
+   "axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "origin": [
+    -0.037,
+    -0.0303177,
+    0.4922461
+   ]
+  },
+  {
+   "name": "valve_guide_in_3",
+   "type": "prismatic",
+   "parent": "cylinder_head",
+   "child": "valve_in_3",
+   "axis": [
+    -0.0,
+    -0.3420201,
+    -0.9396926
+   ],
+   "origin": [
+    0.037,
+    0.019,
+    0.3792846
+   ]
+  },
+  {
+   "name": "retainer_in_3_fix",
+   "type": "fixed",
+   "parent": "valve_in_3",
+   "child": "retainer_in_3",
+   "axis": [
+    -0.0,
+    -0.3420201,
+    -0.9396926
+   ],
+   "origin": [
+    0.037,
+    0.019,
+    0.3792846
+   ]
+  },
+  {
+   "name": "keepers_in_3_fix",
+   "type": "fixed",
+   "parent": "valve_in_3",
+   "child": "keepers_in_3",
+   "axis": [
+    -0.0,
+    -0.3420201,
+    -0.9396926
+   ],
+   "origin": [
+    0.037,
+    0.019,
+    0.3792846
+   ]
+  },
+  {
+   "name": "spring_in_3_compress",
+   "type": "prismatic",
+   "parent": "cylinder_head",
+   "child": "spring_in_3",
+   "axis": [
+    -0.0,
+    -0.3420201,
+    -0.9396926
+   ],
+   "origin": [
+    0.037,
+    0.0364088,
+    0.4271149
+   ]
+  },
+  {
+   "name": "rocker_shaft_in_3",
+   "type": "revolute",
+   "parent": "rocker_shaft_in",
+   "child": "rocker_in_3",
+   "axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "origin": [
+    0.037,
+    0.0303177,
+    0.4922461
+   ]
+  },
+  {
+   "name": "adjuster_in_3_fix",
+   "type": "fixed",
+   "parent": "rocker_in_3",
+   "child": "adjuster_in_3",
+   "axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "origin": [
+    0.037,
+    0.0303177,
+    0.4922461
+   ]
+  },
+  {
+   "name": "locknut_in_3_fix",
+   "type": "fixed",
+   "parent": "rocker_in_3",
+   "child": "locknut_in_3",
+   "axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "origin": [
+    0.037,
+    0.0303177,
+    0.4922461
+   ]
+  },
+  {
+   "name": "valve_guide_ex_3",
+   "type": "prismatic",
+   "parent": "cylinder_head",
+   "child": "valve_ex_3",
+   "axis": [
+    -0.0,
+    0.3420201,
+    -0.9396926
+   ],
+   "origin": [
+    0.053,
+    -0.019,
+    0.3792846
+   ]
+  },
+  {
+   "name": "retainer_ex_3_fix",
+   "type": "fixed",
+   "parent": "valve_ex_3",
+   "child": "retainer_ex_3",
+   "axis": [
+    -0.0,
+    0.3420201,
+    -0.9396926
+   ],
+   "origin": [
+    0.053,
+    -0.019,
+    0.3792846
+   ]
+  },
+  {
+   "name": "keepers_ex_3_fix",
+   "type": "fixed",
+   "parent": "valve_ex_3",
+   "child": "keepers_ex_3",
+   "axis": [
+    -0.0,
+    0.3420201,
+    -0.9396926
+   ],
+   "origin": [
+    0.053,
+    -0.019,
+    0.3792846
+   ]
+  },
+  {
+   "name": "spring_ex_3_compress",
+   "type": "prismatic",
+   "parent": "cylinder_head",
+   "child": "spring_ex_3",
+   "axis": [
+    -0.0,
+    0.3420201,
+    -0.9396926
+   ],
+   "origin": [
+    0.053,
+    -0.0364088,
+    0.4271149
+   ]
+  },
+  {
+   "name": "rocker_shaft_ex_3",
+   "type": "revolute",
+   "parent": "rocker_shaft_ex",
+   "child": "rocker_ex_3",
+   "axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "origin": [
+    0.053,
+    -0.0303177,
+    0.4922461
+   ]
+  },
+  {
+   "name": "adjuster_ex_3_fix",
+   "type": "fixed",
+   "parent": "rocker_ex_3",
+   "child": "adjuster_ex_3",
+   "axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "origin": [
+    0.053,
+    -0.0303177,
+    0.4922461
+   ]
+  },
+  {
+   "name": "locknut_ex_3_fix",
+   "type": "fixed",
+   "parent": "rocker_ex_3",
+   "child": "locknut_ex_3",
+   "axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "origin": [
+    0.053,
+    -0.0303177,
+    0.4922461
+   ]
+  },
+  {
+   "name": "valve_guide_in_4",
+   "type": "prismatic",
+   "parent": "cylinder_head",
+   "child": "valve_in_4",
+   "axis": [
+    -0.0,
+    -0.3420201,
+    -0.9396926
+   ],
+   "origin": [
+    0.127,
+    0.019,
+    0.3792846
+   ]
+  },
+  {
+   "name": "retainer_in_4_fix",
+   "type": "fixed",
+   "parent": "valve_in_4",
+   "child": "retainer_in_4",
+   "axis": [
+    -0.0,
+    -0.3420201,
+    -0.9396926
+   ],
+   "origin": [
+    0.127,
+    0.019,
+    0.3792846
+   ]
+  },
+  {
+   "name": "keepers_in_4_fix",
+   "type": "fixed",
+   "parent": "valve_in_4",
+   "child": "keepers_in_4",
+   "axis": [
+    -0.0,
+    -0.3420201,
+    -0.9396926
+   ],
+   "origin": [
+    0.127,
+    0.019,
+    0.3792846
+   ]
+  },
+  {
+   "name": "spring_in_4_compress",
+   "type": "prismatic",
+   "parent": "cylinder_head",
+   "child": "spring_in_4",
+   "axis": [
+    -0.0,
+    -0.3420201,
+    -0.9396926
+   ],
+   "origin": [
+    0.127,
+    0.0364088,
+    0.4271149
+   ]
+  },
+  {
+   "name": "rocker_shaft_in_4",
+   "type": "revolute",
+   "parent": "rocker_shaft_in",
+   "child": "rocker_in_4",
+   "axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "origin": [
+    0.127,
+    0.0303177,
+    0.4922461
+   ]
+  },
+  {
+   "name": "adjuster_in_4_fix",
+   "type": "fixed",
+   "parent": "rocker_in_4",
+   "child": "adjuster_in_4",
+   "axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "origin": [
+    0.127,
+    0.0303177,
+    0.4922461
+   ]
+  },
+  {
+   "name": "locknut_in_4_fix",
+   "type": "fixed",
+   "parent": "rocker_in_4",
+   "child": "locknut_in_4",
+   "axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "origin": [
+    0.127,
+    0.0303177,
+    0.4922461
+   ]
+  },
+  {
+   "name": "valve_guide_ex_4",
+   "type": "prismatic",
+   "parent": "cylinder_head",
+   "child": "valve_ex_4",
+   "axis": [
+    -0.0,
+    0.3420201,
+    -0.9396926
+   ],
+   "origin": [
+    0.143,
+    -0.019,
+    0.3792846
+   ]
+  },
+  {
+   "name": "retainer_ex_4_fix",
+   "type": "fixed",
+   "parent": "valve_ex_4",
+   "child": "retainer_ex_4",
+   "axis": [
+    -0.0,
+    0.3420201,
+    -0.9396926
+   ],
+   "origin": [
+    0.143,
+    -0.019,
+    0.3792846
+   ]
+  },
+  {
+   "name": "keepers_ex_4_fix",
+   "type": "fixed",
+   "parent": "valve_ex_4",
+   "child": "keepers_ex_4",
+   "axis": [
+    -0.0,
+    0.3420201,
+    -0.9396926
+   ],
+   "origin": [
+    0.143,
+    -0.019,
+    0.3792846
+   ]
+  },
+  {
+   "name": "spring_ex_4_compress",
+   "type": "prismatic",
+   "parent": "cylinder_head",
+   "child": "spring_ex_4",
+   "axis": [
+    -0.0,
+    0.3420201,
+    -0.9396926
+   ],
+   "origin": [
+    0.143,
+    -0.0364088,
+    0.4271149
+   ]
+  },
+  {
+   "name": "rocker_shaft_ex_4",
+   "type": "revolute",
+   "parent": "rocker_shaft_ex",
+   "child": "rocker_ex_4",
+   "axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "origin": [
+    0.143,
+    -0.0303177,
+    0.4922461
+   ]
+  },
+  {
+   "name": "adjuster_ex_4_fix",
+   "type": "fixed",
+   "parent": "rocker_ex_4",
+   "child": "adjuster_ex_4",
+   "axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "origin": [
+    0.143,
+    -0.0303177,
+    0.4922461
+   ]
+  },
+  {
+   "name": "locknut_ex_4_fix",
+   "type": "fixed",
+   "parent": "rocker_ex_4",
+   "child": "locknut_ex_4",
+   "axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "origin": [
+    0.143,
+    -0.0303177,
+    0.4922461
+   ]
+  },
+  {
+   "name": "chain_pin_001",
+   "type": "revolute",
+   "parent": "chain_link_096",
+   "child": "chain_link_001",
+   "axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "origin": [
+    -0.225,
+    -0.0315964,
+    0.1466897
+   ]
+  },
+  {
+   "name": "chain_pin_002",
+   "type": "revolute",
+   "parent": "chain_link_001",
+   "child": "chain_link_002",
+   "axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "origin": [
+    -0.225,
+    -0.029217,
+    0.1375235
+   ]
+  },
+  {
+   "name": "chain_pin_003",
+   "type": "revolute",
+   "parent": "chain_link_002",
+   "child": "chain_link_003",
+   "axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "origin": [
+    -0.225,
+    -0.0242414,
+    0.129466
+   ]
+  },
+  {
+   "name": "chain_pin_004",
+   "type": "revolute",
+   "parent": "chain_link_003",
+   "child": "chain_link_004",
+   "axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "origin": [
+    -0.225,
+    -0.0171119,
+    0.1232329
+   ]
+  },
+  {
+   "name": "chain_pin_005",
+   "type": "revolute",
+   "parent": "chain_link_004",
+   "child": "chain_link_005",
+   "axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "origin": [
+    -0.225,
+    -0.008462,
+    0.1193783
+   ]
+  },
+  {
+   "name": "chain_pin_006",
+   "type": "revolute",
+   "parent": "chain_link_005",
+   "child": "chain_link_006",
+   "axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "origin": [
+    -0.225,
+    0.0009399,
+    0.1182445
+   ]
+  },
+  {
+   "name": "chain_pin_007",
+   "type": "revolute",
+   "parent": "chain_link_006",
+   "child": "chain_link_007",
+   "axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "origin": [
+    -0.225,
+    0.0102582,
+    0.1199324
+   ]
+  },
+  {
+   "name": "chain_pin_008",
+   "type": "revolute",
+   "parent": "chain_link_007",
+   "child": "chain_link_008",
+   "axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "origin": [
+    -0.225,
+    0.0186651,
+    0.1242918
+   ]
+  },
+  {
+   "name": "chain_pin_009",
+   "type": "revolute",
+   "parent": "chain_link_008",
+   "child": "chain_link_009",
+   "axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "origin": [
+    -0.225,
+    0.0254134,
+    0.1309356
+   ]
+  },
+  {
+   "name": "chain_pin_010",
+   "type": "revolute",
+   "parent": "chain_link_009",
+   "child": "chain_link_010",
+   "axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "origin": [
+    -0.225,
+    0.0299037,
+    0.1392733
+   ]
+  },
+  {
+   "name": "chain_pin_011",
+   "type": "revolute",
+   "parent": "chain_link_010",
+   "child": "chain_link_011",
+   "axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "origin": [
+    -0.225,
+    0.0317923,
+    0.1485595
+   ]
+  },
+  {
+   "name": "chain_pin_012",
+   "type": "revolute",
+   "parent": "chain_link_011",
+   "child": "chain_link_012",
+   "axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "origin": [
+    -0.225,
+    0.0327828,
+    0.1580131
+   ]
+  },
+  {
+   "name": "chain_pin_013",
+   "type": "revolute",
+   "parent": "chain_link_012",
+   "child": "chain_link_013",
+   "axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "origin": [
+    -0.225,
+    0.0337732,
+    0.1674667
+   ]
+  },
+  {
+   "name": "chain_pin_014",
+   "type": "revolute",
+   "parent": "chain_link_013",
+   "child": "chain_link_014",
+   "axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "origin": [
+    -0.225,
+    0.0347637,
+    0.1769204
+   ]
+  },
+  {
+   "name": "chain_pin_015",
+   "type": "revolute",
+   "parent": "chain_link_014",
+   "child": "chain_link_015",
+   "axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "origin": [
+    -0.225,
+    0.0357541,
+    0.186374
+   ]
+  },
+  {
+   "name": "chain_pin_016",
+   "type": "revolute",
+   "parent": "chain_link_015",
+   "child": "chain_link_016",
+   "axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "origin": [
+    -0.225,
+    0.0367446,
+    0.1958276
+   ]
+  },
+  {
+   "name": "chain_pin_017",
+   "type": "revolute",
+   "parent": "chain_link_016",
+   "child": "chain_link_017",
+   "axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "origin": [
+    -0.225,
+    0.037735,
+    0.2052813
+   ]
+  },
+  {
+   "name": "chain_pin_018",
+   "type": "revolute",
+   "parent": "chain_link_017",
+   "child": "chain_link_018",
+   "axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "origin": [
+    -0.225,
+    0.0387255,
+    0.2147349
+   ]
+  },
+  {
+   "name": "chain_pin_019",
+   "type": "revolute",
+   "parent": "chain_link_018",
+   "child": "chain_link_019",
+   "axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "origin": [
+    -0.225,
+    0.0397159,
+    0.2241885
+   ]
+  },
+  {
+   "name": "chain_pin_020",
+   "type": "revolute",
+   "parent": "chain_link_019",
+   "child": "chain_link_020",
+   "axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "origin": [
+    -0.225,
+    0.0407064,
+    0.2336422
+   ]
+  },
+  {
+   "name": "chain_pin_021",
+   "type": "revolute",
+   "parent": "chain_link_020",
+   "child": "chain_link_021",
+   "axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "origin": [
+    -0.225,
+    0.0416968,
+    0.2430958
+   ]
+  },
+  {
+   "name": "chain_pin_022",
+   "type": "revolute",
+   "parent": "chain_link_021",
+   "child": "chain_link_022",
+   "axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "origin": [
+    -0.225,
+    0.0426873,
+    0.2525494
+   ]
+  },
+  {
+   "name": "chain_pin_023",
+   "type": "revolute",
+   "parent": "chain_link_022",
+   "child": "chain_link_023",
+   "axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "origin": [
+    -0.225,
+    0.0436777,
+    0.2620031
+   ]
+  },
+  {
+   "name": "chain_pin_024",
+   "type": "revolute",
+   "parent": "chain_link_023",
+   "child": "chain_link_024",
+   "axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "origin": [
+    -0.225,
+    0.0446682,
+    0.2714567
+   ]
+  },
+  {
+   "name": "chain_pin_025",
+   "type": "revolute",
+   "parent": "chain_link_024",
+   "child": "chain_link_025",
+   "axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "origin": [
+    -0.225,
+    0.0456586,
+    0.2809103
+   ]
+  },
+  {
+   "name": "chain_pin_026",
+   "type": "revolute",
+   "parent": "chain_link_025",
+   "child": "chain_link_026",
+   "axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "origin": [
+    -0.225,
+    0.0466491,
+    0.290364
+   ]
+  },
+  {
+   "name": "chain_pin_027",
+   "type": "revolute",
+   "parent": "chain_link_026",
+   "child": "chain_link_027",
+   "axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "origin": [
+    -0.225,
+    0.0476395,
+    0.2998176
+   ]
+  },
+  {
+   "name": "chain_pin_028",
+   "type": "revolute",
+   "parent": "chain_link_027",
+   "child": "chain_link_028",
+   "axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "origin": [
+    -0.225,
+    0.04863,
+    0.3092712
+   ]
+  },
+  {
+   "name": "chain_pin_029",
+   "type": "revolute",
+   "parent": "chain_link_028",
+   "child": "chain_link_029",
+   "axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "origin": [
+    -0.225,
+    0.0496204,
+    0.3187249
+   ]
+  },
+  {
+   "name": "chain_pin_030",
+   "type": "revolute",
+   "parent": "chain_link_029",
+   "child": "chain_link_030",
+   "axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "origin": [
+    -0.225,
+    0.0506109,
+    0.3281785
+   ]
+  },
+  {
+   "name": "chain_pin_031",
+   "type": "revolute",
+   "parent": "chain_link_030",
+   "child": "chain_link_031",
+   "axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "origin": [
+    -0.225,
+    0.0516013,
+    0.3376321
+   ]
+  },
+  {
+   "name": "chain_pin_032",
+   "type": "revolute",
+   "parent": "chain_link_031",
+   "child": "chain_link_032",
+   "axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "origin": [
+    -0.225,
+    0.0525918,
+    0.3470858
+   ]
+  },
+  {
+   "name": "chain_pin_033",
+   "type": "revolute",
+   "parent": "chain_link_032",
+   "child": "chain_link_033",
+   "axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "origin": [
+    -0.225,
+    0.0535822,
+    0.3565394
+   ]
+  },
+  {
+   "name": "chain_pin_034",
+   "type": "revolute",
+   "parent": "chain_link_033",
+   "child": "chain_link_034",
+   "axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "origin": [
+    -0.225,
+    0.0545727,
+    0.365993
+   ]
+  },
+  {
+   "name": "chain_pin_035",
+   "type": "revolute",
+   "parent": "chain_link_034",
+   "child": "chain_link_035",
+   "axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "origin": [
+    -0.225,
+    0.0555631,
+    0.3754467
+   ]
+  },
+  {
+   "name": "chain_pin_036",
+   "type": "revolute",
+   "parent": "chain_link_035",
+   "child": "chain_link_036",
+   "axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "origin": [
+    -0.225,
+    0.0565536,
+    0.3849003
+   ]
+  },
+  {
+   "name": "chain_pin_037",
+   "type": "revolute",
+   "parent": "chain_link_036",
+   "child": "chain_link_037",
+   "axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "origin": [
+    -0.225,
+    0.057544,
+    0.394354
+   ]
+  },
+  {
+   "name": "chain_pin_038",
+   "type": "revolute",
+   "parent": "chain_link_037",
+   "child": "chain_link_038",
+   "axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "origin": [
+    -0.225,
+    0.0585345,
+    0.4038076
+   ]
+  },
+  {
+   "name": "chain_pin_039",
+   "type": "revolute",
+   "parent": "chain_link_038",
+   "child": "chain_link_039",
+   "axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "origin": [
+    -0.225,
+    0.0595249,
+    0.4132612
+   ]
+  },
+  {
+   "name": "chain_pin_040",
+   "type": "revolute",
+   "parent": "chain_link_039",
+   "child": "chain_link_040",
+   "axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "origin": [
+    -0.225,
+    0.0605154,
+    0.4227149
+   ]
+  },
+  {
+   "name": "chain_pin_041",
+   "type": "revolute",
+   "parent": "chain_link_040",
+   "child": "chain_link_041",
+   "axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "origin": [
+    -0.225,
+    0.0615058,
+    0.4321685
+   ]
+  },
+  {
+   "name": "chain_pin_042",
+   "type": "revolute",
+   "parent": "chain_link_041",
+   "child": "chain_link_042",
+   "axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "origin": [
+    -0.225,
+    0.0624963,
+    0.4416221
+   ]
+  },
+  {
+   "name": "chain_pin_043",
+   "type": "revolute",
+   "parent": "chain_link_042",
+   "child": "chain_link_043",
+   "axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "origin": [
+    -0.225,
+    0.0634244,
+    0.4510814
+   ]
+  },
+  {
+   "name": "chain_pin_044",
+   "type": "revolute",
+   "parent": "chain_link_043",
+   "child": "chain_link_044",
+   "axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "origin": [
+    -0.225,
+    0.0632839,
+    0.4605768
+   ]
+  },
+  {
+   "name": "chain_pin_045",
+   "type": "revolute",
+   "parent": "chain_link_044",
+   "child": "chain_link_045",
+   "axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "origin": [
+    -0.225,
+    0.0617298,
+    0.4699453
+   ]
+  },
+  {
+   "name": "chain_pin_046",
+   "type": "revolute",
+   "parent": "chain_link_045",
+   "child": "chain_link_046",
+   "axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "origin": [
+    -0.225,
+    0.0587967,
+    0.4789775
+   ]
+  },
+  {
+   "name": "chain_pin_047",
+   "type": "revolute",
+   "parent": "chain_link_046",
+   "child": "chain_link_047",
+   "axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "origin": [
+    -0.225,
+    0.0545502,
+    0.4874717
+   ]
+  },
+  {
+   "name": "chain_pin_048",
+   "type": "revolute",
+   "parent": "chain_link_047",
+   "child": "chain_link_048",
+   "axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "origin": [
+    -0.225,
+    0.0490851,
+    0.4952381
+   ]
+  },
+  {
+   "name": "chain_pin_049",
+   "type": "revolute",
+   "parent": "chain_link_048",
+   "child": "chain_link_049",
+   "axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "origin": [
+    -0.225,
+    0.0425236,
+    0.5021032
+   ]
+  },
+  {
+   "name": "chain_pin_050",
+   "type": "revolute",
+   "parent": "chain_link_049",
+   "child": "chain_link_050",
+   "axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "origin": [
+    -0.225,
+    0.0350121,
+    0.5079137
+   ]
+  },
+  {
+   "name": "chain_pin_051",
+   "type": "revolute",
+   "parent": "chain_link_050",
+   "child": "chain_link_051",
+   "axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "origin": [
+    -0.225,
+    0.0267185,
+    0.5125398
+   ]
+  },
+  {
+   "name": "chain_pin_052",
+   "type": "revolute",
+   "parent": "chain_link_051",
+   "child": "chain_link_052",
+   "axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "origin": [
+    -0.225,
+    0.0178281,
+    0.5158781
+   ]
+  },
+  {
+   "name": "chain_pin_053",
+   "type": "revolute",
+   "parent": "chain_link_052",
+   "child": "chain_link_053",
+   "axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "origin": [
+    -0.225,
+    0.0085394,
+    0.5178541
+   ]
+  },
+  {
+   "name": "chain_pin_054",
+   "type": "revolute",
+   "parent": "chain_link_053",
+   "child": "chain_link_054",
+   "axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "origin": [
+    -0.225,
+    -0.00094,
+    0.5184236
+   ]
+  },
+  {
+   "name": "chain_pin_055",
+   "type": "revolute",
+   "parent": "chain_link_054",
+   "child": "chain_link_055",
+   "axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "origin": [
+    -0.225,
+    -0.0103984,
+    0.5175739
+   ]
+  },
+  {
+   "name": "chain_pin_056",
+   "type": "revolute",
+   "parent": "chain_link_055",
+   "child": "chain_link_056",
+   "axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "origin": [
+    -0.225,
+    -0.0196245,
+    0.515324
+   ]
+  },
+  {
+   "name": "chain_pin_057",
+   "type": "revolute",
+   "parent": "chain_link_056",
+   "child": "chain_link_057",
+   "axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "origin": [
+    -0.225,
+    -0.0284123,
+    0.5117241
+   ]
+  },
+  {
+   "name": "chain_pin_058",
+   "type": "revolute",
+   "parent": "chain_link_057",
+   "child": "chain_link_058",
+   "axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "origin": [
+    -0.225,
+    -0.0365654,
+    0.5068547
+   ]
+  },
+  {
+   "name": "chain_pin_059",
+   "type": "revolute",
+   "parent": "chain_link_058",
+   "child": "chain_link_059",
+   "axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "origin": [
+    -0.225,
+    -0.0439017,
+    0.5008245
+   ]
+  },
+  {
+   "name": "chain_pin_060",
+   "type": "revolute",
+   "parent": "chain_link_059",
+   "child": "chain_link_060",
+   "axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "origin": [
+    -0.225,
+    -0.0502572,
+    0.4937683
+   ]
+  },
+  {
+   "name": "chain_pin_061",
+   "type": "revolute",
+   "parent": "chain_link_060",
+   "child": "chain_link_061",
+   "axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "origin": [
+    -0.225,
+    -0.0554902,
+    0.4858436
+   ]
+  },
+  {
+   "name": "chain_pin_062",
+   "type": "revolute",
+   "parent": "chain_link_061",
+   "child": "chain_link_062",
+   "axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "origin": [
+    -0.225,
+    -0.0594835,
+    0.4772275
+   ]
+  },
+  {
+   "name": "chain_pin_063",
+   "type": "revolute",
+   "parent": "chain_link_062",
+   "child": "chain_link_063",
+   "axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "origin": [
+    -0.225,
+    -0.0621481,
+    0.4681125
+   ]
+  },
+  {
+   "name": "chain_pin_064",
+   "type": "revolute",
+   "parent": "chain_link_063",
+   "child": "chain_link_064",
+   "axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "origin": [
+    -0.225,
+    -0.0634244,
+    0.4587021
+   ]
+  },
+  {
+   "name": "chain_pin_065",
+   "type": "revolute",
+   "parent": "chain_link_064",
+   "child": "chain_link_065",
+   "axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "origin": [
+    -0.225,
+    -0.0632839,
+    0.4492067
+   ]
+  },
+  {
+   "name": "chain_pin_066",
+   "type": "revolute",
+   "parent": "chain_link_065",
+   "child": "chain_link_066",
+   "axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "origin": [
+    -0.225,
+    -0.0623004,
+    0.4397523
+   ]
+  },
+  {
+   "name": "chain_pin_067",
+   "type": "revolute",
+   "parent": "chain_link_066",
+   "child": "chain_link_067",
+   "axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "origin": [
+    -0.225,
+    -0.0613099,
+    0.4302987
+   ]
+  },
+  {
+   "name": "chain_pin_068",
+   "type": "revolute",
+   "parent": "chain_link_067",
+   "child": "chain_link_068",
+   "axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "origin": [
+    -0.225,
+    -0.0603195,
+    0.4208451
+   ]
+  },
+  {
+   "name": "chain_pin_069",
+   "type": "revolute",
+   "parent": "chain_link_068",
+   "child": "chain_link_069",
+   "axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "origin": [
+    -0.225,
+    -0.059329,
+    0.4113914
+   ]
+  },
+  {
+   "name": "chain_pin_070",
+   "type": "revolute",
+   "parent": "chain_link_069",
+   "child": "chain_link_070",
+   "axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "origin": [
+    -0.225,
+    -0.0583386,
+    0.4019378
+   ]
+  },
+  {
+   "name": "chain_pin_071",
+   "type": "revolute",
+   "parent": "chain_link_070",
+   "child": "chain_link_071",
+   "axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "origin": [
+    -0.225,
+    -0.0573481,
+    0.3924842
+   ]
+  },
+  {
+   "name": "chain_pin_072",
+   "type": "revolute",
+   "parent": "chain_link_071",
+   "child": "chain_link_072",
+   "axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "origin": [
+    -0.225,
+    -0.0563577,
+    0.3830305
+   ]
+  },
+  {
+   "name": "chain_pin_073",
+   "type": "revolute",
+   "parent": "chain_link_072",
+   "child": "chain_link_073",
+   "axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "origin": [
+    -0.225,
+    -0.0553672,
+    0.3735769
+   ]
+  },
+  {
+   "name": "chain_pin_074",
+   "type": "revolute",
+   "parent": "chain_link_073",
+   "child": "chain_link_074",
+   "axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "origin": [
+    -0.225,
+    -0.0543768,
+    0.3641233
+   ]
+  },
+  {
+   "name": "chain_pin_075",
+   "type": "revolute",
+   "parent": "chain_link_074",
+   "child": "chain_link_075",
+   "axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "origin": [
+    -0.225,
+    -0.0533863,
+    0.3546696
+   ]
+  },
+  {
+   "name": "chain_pin_076",
+   "type": "revolute",
+   "parent": "chain_link_075",
+   "child": "chain_link_076",
+   "axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "origin": [
+    -0.225,
+    -0.0523959,
+    0.345216
+   ]
+  },
+  {
+   "name": "chain_pin_077",
+   "type": "revolute",
+   "parent": "chain_link_076",
+   "child": "chain_link_077",
+   "axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "origin": [
+    -0.225,
+    -0.0514054,
+    0.3357624
+   ]
+  },
+  {
+   "name": "chain_pin_078",
+   "type": "revolute",
+   "parent": "chain_link_077",
+   "child": "chain_link_078",
+   "axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "origin": [
+    -0.225,
+    -0.050415,
+    0.3263087
+   ]
+  },
+  {
+   "name": "chain_pin_079",
+   "type": "revolute",
+   "parent": "chain_link_078",
+   "child": "chain_link_079",
+   "axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "origin": [
+    -0.225,
+    -0.0494245,
+    0.3168551
+   ]
+  },
+  {
+   "name": "chain_pin_080",
+   "type": "revolute",
+   "parent": "chain_link_079",
+   "child": "chain_link_080",
+   "axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "origin": [
+    -0.225,
+    -0.0484341,
+    0.3074015
+   ]
+  },
+  {
+   "name": "chain_pin_081",
+   "type": "revolute",
+   "parent": "chain_link_080",
+   "child": "chain_link_081",
+   "axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "origin": [
+    -0.225,
+    -0.0474436,
+    0.2979478
+   ]
+  },
+  {
+   "name": "chain_pin_082",
+   "type": "revolute",
+   "parent": "chain_link_081",
+   "child": "chain_link_082",
+   "axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "origin": [
+    -0.225,
+    -0.0464532,
+    0.2884942
+   ]
+  },
+  {
+   "name": "chain_pin_083",
+   "type": "revolute",
+   "parent": "chain_link_082",
+   "child": "chain_link_083",
+   "axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "origin": [
+    -0.225,
+    -0.0454627,
+    0.2790406
+   ]
+  },
+  {
+   "name": "chain_pin_084",
+   "type": "revolute",
+   "parent": "chain_link_083",
+   "child": "chain_link_084",
+   "axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "origin": [
+    -0.225,
+    -0.0444723,
+    0.2695869
+   ]
+  },
+  {
+   "name": "chain_pin_085",
+   "type": "revolute",
+   "parent": "chain_link_084",
+   "child": "chain_link_085",
+   "axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "origin": [
+    -0.225,
+    -0.0434818,
+    0.2601333
+   ]
+  },
+  {
+   "name": "chain_pin_086",
+   "type": "revolute",
+   "parent": "chain_link_085",
+   "child": "chain_link_086",
+   "axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "origin": [
+    -0.225,
+    -0.0424914,
+    0.2506796
+   ]
+  },
+  {
+   "name": "chain_pin_087",
+   "type": "revolute",
+   "parent": "chain_link_086",
+   "child": "chain_link_087",
+   "axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "origin": [
+    -0.225,
+    -0.0415009,
+    0.241226
+   ]
+  },
+  {
+   "name": "chain_pin_088",
+   "type": "revolute",
+   "parent": "chain_link_087",
+   "child": "chain_link_088",
+   "axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "origin": [
+    -0.225,
+    -0.0405105,
+    0.2317724
+   ]
+  },
+  {
+   "name": "chain_pin_089",
+   "type": "revolute",
+   "parent": "chain_link_088",
+   "child": "chain_link_089",
+   "axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "origin": [
+    -0.225,
+    -0.03952,
+    0.2223187
+   ]
+  },
+  {
+   "name": "chain_pin_090",
+   "type": "revolute",
+   "parent": "chain_link_089",
+   "child": "chain_link_090",
+   "axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "origin": [
+    -0.225,
+    -0.0385296,
+    0.2128651
+   ]
+  },
+  {
+   "name": "chain_pin_091",
+   "type": "revolute",
+   "parent": "chain_link_090",
+   "child": "chain_link_091",
+   "axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "origin": [
+    -0.225,
+    -0.0375391,
+    0.2034115
+   ]
+  },
+  {
+   "name": "chain_pin_092",
+   "type": "revolute",
+   "parent": "chain_link_091",
+   "child": "chain_link_092",
+   "axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "origin": [
+    -0.225,
+    -0.0365487,
+    0.1939578
+   ]
+  },
+  {
+   "name": "chain_pin_093",
+   "type": "revolute",
+   "parent": "chain_link_092",
+   "child": "chain_link_093",
+   "axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "origin": [
+    -0.225,
+    -0.0355582,
+    0.1845042
+   ]
+  },
+  {
+   "name": "chain_pin_094",
+   "type": "revolute",
+   "parent": "chain_link_093",
+   "child": "chain_link_094",
+   "axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "origin": [
+    -0.225,
+    -0.0345678,
+    0.1750506
+   ]
+  },
+  {
+   "name": "chain_pin_095",
+   "type": "revolute",
+   "parent": "chain_link_094",
+   "child": "chain_link_095",
+   "axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "origin": [
+    -0.225,
+    -0.0335773,
+    0.1655969
+   ]
+  },
+  {
+   "name": "chain_pin_096",
+   "type": "revolute",
+   "parent": "chain_link_095",
+   "child": "chain_link_096",
+   "axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "origin": [
+    -0.225,
+    -0.0325869,
+    0.1561433
+   ]
+  },
+  {
+   "name": "water_pump_pulley_bolt_1_fix",
+   "type": "fixed",
+   "parent": "water_pump_pulley",
+   "child": "water_pump_pulley_bolt_1",
+   "axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "origin": [
+    0.0,
+    0.0,
+    0.305
+   ]
+  },
+  {
+   "name": "water_pump_pulley_bolt_2_fix",
+   "type": "fixed",
+   "parent": "water_pump_pulley",
+   "child": "water_pump_pulley_bolt_2",
+   "axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "origin": [
+    0.0,
+    0.0,
+    0.305
+   ]
+  },
+  {
+   "name": "water_pump_pulley_bolt_3_fix",
+   "type": "fixed",
+   "parent": "water_pump_pulley",
+   "child": "water_pump_pulley_bolt_3",
+   "axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "origin": [
+    0.0,
+    0.0,
+    0.305
+   ]
+  },
+  {
+   "name": "water_pump_pulley_bolt_4_fix",
+   "type": "fixed",
+   "parent": "water_pump_pulley",
+   "child": "water_pump_pulley_bolt_4",
+   "axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "origin": [
+    0.0,
+    0.0,
+    0.305
+   ]
+  },
+  {
+   "name": "water_pump_bearing",
+   "type": "revolute",
+   "parent": "block",
+   "child": "water_pump_pulley",
+   "axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "origin": [
+    0.0,
+    0.0,
+    0.305
+   ]
+  },
+  {
+   "name": "belt_water_pump",
+   "type": "coupling",
+   "parent": "crankshaft",
+   "child": "water_pump_pulley",
+   "axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "origin": [
+    0.0,
+    0.0,
+    0.305
+   ],
+   "ratio": 1.382409
+  },
+  {
+   "name": "alternator_pulley_nut_fix",
+   "type": "fixed",
+   "parent": "alternator_pulley",
+   "child": "alternator_pulley_nut",
+   "axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "origin": [
+    0.0,
+    0.15,
+    0.27
+   ]
+  },
+  {
+   "name": "alternator_fan_fix",
+   "type": "fixed",
+   "parent": "alternator_pulley",
+   "child": "alternator_fan",
+   "axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "origin": [
+    0.0,
+    0.15,
+    0.27
+   ]
+  },
+  {
+   "name": "alternator_bearing",
+   "type": "revolute",
+   "parent": "block",
+   "child": "alternator_pulley",
+   "axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "origin": [
+    0.0,
+    0.15,
+    0.27
+   ]
+  },
+  {
+   "name": "belt_alternator",
+   "type": "coupling",
+   "parent": "crankshaft",
+   "child": "alternator_pulley",
+   "axis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "origin": [
+    0.0,
+    0.15,
+    0.27
+   ],
+   "ratio": 2.23839
+  }
+ ],
+ "stats": {
+  "parts": 334,
+  "moving": 221,
+  "joints": 229,
+  "triangles": 1164528
+ }
+}

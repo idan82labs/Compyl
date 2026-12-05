@@ -203,7 +203,7 @@ Tolerances are fixed before results are seen; every checker has positive and neg
 | Memory per triangle | 26 B compact, 70 B fast (Embree) | ≤ 48 B unique, ≤ 100 B per instance |
 | BVH build, 4 cores | 5–7 M triangles/s quality build | ≥ 5 M triangles/s |
 | Step rate with N joints | not found | kinematic solve of 100 closures ≥ 1 kHz; dynamics of 500 joints ≥ 240 Hz (to be measured) |
-| Our baseline | Blender Python agent on the engine ask: being measured | — |
+| Our baseline | Blender Python agent on the engine ask (measured 2026-12-05, `bench/world/modeling/trial_engine/RESULTS.md`): 0 checker FAILs, 334 parts, 1.16 M triangles, at 171 k tokens, 123 calls, 144 min, 76.6 k characters of script | same ask: 0 FAILs, ≥ same density, ≤ 85 k tokens, and a stroke/rod-length edit that stays correct without re-authoring motion |
 
 ## 8. Build order
 
@@ -220,7 +220,7 @@ relations at merge (its relations are kept as data with named connectors for thi
 
 ## 9. Limits, said plainly
 
-- Nothing in this plan exists yet; the baseline is being measured.
+- Nothing in this plan is merged yet. The baseline is measured and it is strong: it passes the checker outright, so correctness alone will not separate us — cost, editability and density must.
 - Image, scan or mesh → articulation (inferring joints of an existing model) and learned
   auto-rigging need a GPU or a hosted model; everything else here runs on CPU.
 - Kinematic truth is exact; realism of dense surface detail still depends on the `model` and

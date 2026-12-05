@@ -12,7 +12,8 @@ Generic checks (from the manifest's joints, sampled at every frame):
   coupling   child angle / parent angle equals the declared ratio
   rigidity   no part changes size while it moves (a stretching rod hides a wrong mechanism)
 Interpenetration: every pair with at least one moving part, at every `pen-stride`-th frame;
-depth = how far vertices of one part sit inside the other (closed, outward-facing meshes).
+depth = how far vertices of one part sit inside the other (closed, outward-facing meshes);
+"inside" is decided by the generalized winding number on Blender's own triangulation.
 --engine adds the inline-four checks: crank speed, slider-crank piston law from the declared
 crank radius and rod length, cam at half crank speed, valve events.
 
@@ -101,7 +102,11 @@ def M(part, i):
 
 def rot_angle_axis(R):
     """Angle (rad) and unit axis of a 3x3 rotation."""
-    q = R.to_quaternion()
+    U, _, Vt = np.linalg.svd(np.array(R.to_3x3() if len(R) == 4 else R, dtype=np.float64))
+    Rp = U @ Vt  # nearest rotation (polar factor): a part that stretches along a tilted axis has not turned
+    if np.linalg.det(Rp) < 0:
+        U[:, -1] *= -1; Rp = U @ Vt
+    q = Matrix(Rp.tolist()).to_quaternion()
     ang = 2 * math.atan2(Vector((q.x, q.y, q.z)).length, q.w)
     ax = Vector((q.x, q.y, q.z))
     if ax.length < 1e-12:
@@ -133,7 +138,7 @@ def rel(parent, child, i):
     return (M(parent, 0) @ M(parent, i).inverted() @ D) if parent else D
 
 def world_angle(part, axis):
-    xs = [signed_angle_about((M(part, i) @ M(part, 0).inverted()).to_3x3().normalized(), axis)[0] for i in range(len(frames))]
+    xs = [signed_angle_about((M(part, i) @ M(part, 0).inverted()).to_3x3(), axis)[0] for i in range(len(frames))]
     return unwrap(xs)
 
 # ---- joints ------------------------------------------------------------------------------
@@ -153,7 +158,7 @@ for j in man.get("joints", []):
         for i in range(len(frames)):
             D = rel(par, ch, i)
             err = max(err, ((D @ o) - o).length)
-            stray = max(stray, signed_angle_about(D.to_3x3().normalized(), axis)[1])
+            stray = max(stray, signed_angle_about(D.to_3x3(), axis)[1])
         row.update(attach_mm=err * 1000, stray_deg=math.degrees(stray))
         if err * 1000 > TOL["attach_mm"]:
             fail("JOINT_DETACHED", f"revolute {name}: {ch} leaves {par or 'world'} by {err*1000:.3f} mm at the joint")
@@ -165,7 +170,7 @@ for j in man.get("joints", []):
             D = rel(par, ch, i)
             t = D.to_translation() + (D.to_3x3() @ Vector(M(ch, 0).to_translation())) - Vector(M(ch, 0).to_translation())
             travel.append(t.dot(axis)); off = max(off, (t - axis * t.dot(axis)).length)
-            stray = max(stray, abs(rot_angle_axis(D.to_3x3().normalized())[0]))
+            stray = max(stray, abs(rot_angle_axis(D.to_3x3())[0]))
         row.update(off_axis_mm=off * 1000, stray_deg=math.degrees(stray), travel_mm=(max(travel) - min(travel)) * 1000)
         if off * 1000 > TOL["slide_mm"]:
             fail("SLIDE_OFF_AXIS", f"prismatic {name}: {ch} drifts {off*1000:.3f} mm off its axis")
@@ -176,7 +181,7 @@ for j in man.get("joints", []):
         for i in range(len(frames)):
             D = rel(par, ch, i)
             c0 = Vector(M(ch, 0).to_translation())
-            d = max(d, ((D @ c0) - c0).length + abs(rot_angle_axis(D.to_3x3().normalized())[0]) * 0.05)
+            d = max(d, ((D @ c0) - c0).length + abs(rot_angle_axis(D.to_3x3())[0]) * 0.05)
         row.update(drift_mm=d * 1000)
         if d * 1000 > TOL["attach_mm"]:
             fail("FIXED_MOVES", f"fixed {name}: {ch} moves {d*1000:.3f} mm relative to {par or 'world'}")
@@ -304,11 +309,30 @@ for j in man.get("joints", []):
 def geom(o, dg):
     ev = o.evaluated_get(dg); me = ev.to_mesh(); mw = ev.matrix_world
     vs = [mw @ v.co for v in me.vertices]
-    ps = [tuple(pl.vertices) for pl in me.polygons]
+    # Blender's own triangulation: BVHTree.FromPolygons fans n-gons, which closes the holes of a
+    # concave face (a cutaway deck with its bores) with surface that is not there
+    me.calc_loop_triangles()
+    ps = [tuple(t.vertices) for t in me.loop_triangles]
     ev.to_mesh_clear()
     arr = np.array([tuple(v) for v in vs], dtype=np.float64).reshape(-1, 3)
-    return vs, ps, arr.min(axis=0), arr.max(axis=0), arr
+    return vs, ps, arr.min(axis=0), arr.max(axis=0), arr, np.array(ps, dtype=np.int64).reshape(-1, 3)
 
+def winding(P, V, T):
+    """Generalized winding number of points P about the triangle mesh (V, T): 1 inside a closed,
+    outward-facing mesh, 0 outside; unaffected by how a ray happens to graze edges."""
+    out = np.zeros(len(P))
+    step = max(1, int(2_000_000 // max(1, len(T))))
+    for s0 in range(0, len(P), step):
+        p = P[s0:s0 + step, None, :]
+        a = V[T[:, 0]][None] - p; b = V[T[:, 1]][None] - p; c = V[T[:, 2]][None] - p
+        la, lb, lc = (np.linalg.norm(x, axis=2) for x in (a, b, c))
+        num = np.einsum("ijk,ijk->ij", a, np.cross(b, c))
+        den = (la * lb * lc + np.einsum("ijk,ijk->ij", a, b) * lc
+               + np.einsum("ijk,ijk->ij", b, c) * la + np.einsum("ijk,ijk->ij", c, a) * lb)
+        out[s0:s0 + step] = (2 * np.arctan2(num, den)).sum(axis=1) / (4 * math.pi)
+    return out
+
+MAX_CONFIRM = 2048  # deepest candidates confirmed per ordered pair and frame
 MAX_PROBE = 20000
 pen = {}
 static_cache = {}
@@ -321,31 +345,35 @@ for f in pen_frames:
     def get(o):
         if o.name in moving:
             if o.name not in G:
-                vs, ps, lo, hi, arr = geom(o, dg); G[o.name] = (vs, BVHTree.FromPolygons(vs, ps), lo, hi, arr)
+                vs, ps, lo, hi, arr, tri = geom(o, dg); G[o.name] = (vs, BVHTree.FromPolygons(vs, ps), lo, hi, arr, tri)
             return G[o.name]
         if o.name not in static_cache:
-            vs, ps, lo, hi, arr = geom(o, dg); static_cache[o.name] = (vs, BVHTree.FromPolygons(vs, ps), lo, hi, arr)
+            vs, ps, lo, hi, arr, tri = geom(o, dg); static_cache[o.name] = (vs, BVHTree.FromPolygons(vs, ps), lo, hi, arr, tri)
         return static_cache[o.name]
     def depth(A, B):
-        """Deepest vertex of A inside B (m); at most MAX_PROBE vertices of A are tried (evenly thinned)."""
-        vsA, _, _, _, arrA = A; _, tB, loB, hiB, _ = B; d = 0.0
+        """Deepest vertex of A inside B (m); at most MAX_PROBE vertices of A are tried (evenly thinned).
+        A vertex counts when it lies behind the nearest face of B by more than the tolerance and the
+        winding number of B about it says inside."""
+        vsA, _, _, _, arrA, _ = A; _, tB, loB, hiB, arrB, triB = B
         idx = np.nonzero(np.all((arrA >= loB) & (arrA <= hiB), axis=1))[0]
         if len(idx) > MAX_PROBE:
             idx = idx[:: int(math.ceil(len(idx) / MAX_PROBE))]
+        cand = []
         for ii in idx:
             v = vsA[int(ii)]
             loc, nor, _, dist = tB.find_nearest(v)
-            if loc is not None and dist > d and (v - loc).dot(nor) < 0:
-                # confirm with a parity ray so open or flipped faces do not count
-                hits, org, dirv = 0, v, Vector((0.5345, 0.2673, 0.8018))
-                for _ in range(64):
-                    h = tB.ray_cast(org, dirv)
-                    if h[0] is None:
-                        break
-                    hits += 1; org = h[0] + dirv * 1e-7
-                if hits % 2 == 1:
-                    d = dist
-        return d
+            if loc is not None and dist * 1000 > TOL["pen_mm"] and (v - loc).dot(nor) < 0:
+                cand.append((dist, int(ii)))
+        if not cand:
+            return 0.0
+        cand.sort(reverse=True); cand = cand[:MAX_CONFIRM]
+        for s0 in range(0, len(cand), 64):
+            chunk = cand[s0:s0 + 64]
+            w = winding(arrA[[i for _, i in chunk]], arrB, triB)
+            for (dist, _), wi in zip(chunk, w):
+                if abs(wi) > 0.5:
+                    return dist
+        return 0.0
     for i, A in enumerate(mov_mesh):
         for B in mov_mesh[i + 1:] + sta_mesh:
             ga, gb = get(A), get(B)
@@ -357,7 +385,7 @@ for f in pen_frames:
                 pen[key] = (d, f)
 rows = sorted(({"a": k[0], "b": k[1], "depth_mm": v[0], "frame": v[1], "jointed": frozenset(k) in jointed}
                for k, v in pen.items() if v[0] > TOL["pen_mm"]), key=lambda r: -r["depth_mm"])
-report["penetration"] = {"frames_checked": len(pen_frames), "max_probe_vertices_per_pair": MAX_PROBE, "pairs_over_tolerance": len(rows),
+report["penetration"] = {"frames_checked": len(pen_frames), "max_probe_vertices_per_pair": MAX_PROBE, "inside_test": "generalized winding number on Blender loop triangles", "pairs_over_tolerance": len(rows),
                          "unjointed_pairs": len([r for r in rows if not r["jointed"]]), "worst": rows[:20]}
 for r in [r for r in rows if not r["jointed"]][:12]:
     fail("PENETRATION", f"{r['a']} passes {r['depth_mm']:.2f} mm into {r['b']} at frame {r['frame']}")

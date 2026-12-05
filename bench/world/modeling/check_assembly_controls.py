@@ -1,7 +1,11 @@
 """Controls for check_assembly.py: a box-and-cylinder inline four with exact baked keys (must pass)
 and seeded broken variants (each must be caught by the named check).
 
-usage: python -I check_assembly_controls.py --out DIR --variant ok|rod|cam|valve_twice|order|crash|detach
+usage: python -I check_assembly_controls.py --out DIR --variant ok|rod|cam|valve_twice|order|crash|detach|ngon|ngon_crash|stretch
+
+ngon: a static deck whose faces are concave n-gons (boolean output, as real cutaway blocks are) with the
+pistons running in its bores at 0.5 mm clearance - must pass; ngon_crash: bores 2 mm too small - must be
+caught; stretch: springs that shorten along a tilted axis - a size-change warning, not a rotation failure.
 """
 import argparse, json, math, os, sys
 import bpy, bmesh
@@ -55,6 +59,25 @@ for k in range(1, 5):
         valves[(s, k)] = (v, Vector((xs[k - 1], dy, CRANK_Z + R + L + 0.06 + (-0.03 if V == "crash" and s == "in" else 0.0))))
         joints.append({"name": f"guide_{s}_{k}", "type": "prismatic", "parent": "", "child": f"valve_{s}_{k}", "axis": [0, 0, -1]})
 
+springs = []
+if V in ("ngon", "ngon_crash"):
+    rb = BORE / 2 - (0.002 if V == "ngon_crash" else 0.0)
+    deck = add("deck", box(4.6 * SP, 0.12, 0.14, (0, 0, 0.27)), moving=False)
+    cme = bpy.data.meshes.new("cut"); cbm = bmesh.new()
+    for x in xs:
+        bmesh.ops.create_cone(cbm, cap_ends=True, segments=32, radius1=rb, radius2=rb, depth=0.3, matrix=Matrix.Translation((x, 0, 0.27)))
+    cbm.to_mesh(cme); cbm.free(); cut = bpy.data.objects.new("cut", cme); sc.collection.objects.link(cut)
+    m = deck.modifiers.new("b", "BOOLEAN"); m.operation = "DIFFERENCE"; m.solver = "EXACT"; m.object = cut
+    me = bpy.data.meshes.new_from_object(deck.evaluated_get(bpy.context.evaluated_depsgraph_get()))
+    deck.modifiers.clear(); deck.data = me; bpy.data.objects.remove(cut)
+    print("CONTROL deck polygons", len(me.polygons), "largest polygon", max(len(q.vertices) for q in me.polygons), "vertices")
+if V == "stretch":
+    tilt = math.radians(20.0); axis = Vector((0, -math.sin(tilt), math.cos(tilt)))
+    for k in range(1, 5):
+        sp = add(f"spring_{k}", cyl(0.012, 0.04, "Z")); sp.rotation_euler = (tilt, 0, 0)
+        springs.append((sp, Vector((xs[k - 1], 0.06, CRANK_Z + R + L + 0.20)), axis))
+        joints.append({"name": f"spring_{k}_compress", "type": "prismatic", "parent": "", "child": f"spring_{k}", "axis": list(axis)})
+
 # firing order 1-3-4-2: power TDC of cylinder k at crank angle fire[k]
 fire = {1: 0.0, 3: 180.0, 4: 360.0, 2: 540.0}
 if V == "order":
@@ -71,6 +94,9 @@ for f in range(1, 98):
     deg = 7.5 * (f - 1); th = math.radians(deg)
     crank.rotation_euler = (th, 0, 0); key(crank, f)
     cam.rotation_euler = (th * (0.51 if V == "cam" else 0.5), 0, 0); key(cam, f)
+    for sp, base, axis in springs:                       # shortens by up to 24 % about its fixed lower end
+        c = 0.12 * (1 - math.cos(2 * th))
+        sp.scale = (1, 1, 1 - c); sp.location = base - axis * (0.02 * c); key(sp, f); sp.keyframe_insert("scale", frame=f)
     for k in range(1, 5):
         t = th + phase[k]
         # crank pin (rotation about +X by th carries (0,0,R) to (0,-R sin, R cos))

@@ -1,0 +1,1505 @@
+{
+ "tolerances": {
+  "attach_mm": 0.1,
+  "slide_mm": 0.05,
+  "rot_deg": 0.05,
+  "piston_mm": 0.1,
+  "crank_deg": 0.05,
+  "ratio_rel": 0.001,
+  "pen_mm": 0.2,
+  "closed_mm": 0.05
+ },
+ "frames": [
+  1,
+  97
+ ],
+ "joints": [
+  {
+   "name": "main_bearings",
+   "type": "revolute",
+   "attach_mm": 1.4901161193847656e-05,
+   "stray_deg": 2.3051888448792722e-05
+  },
+  {
+   "name": "flywheel_fix",
+   "type": "fixed",
+   "drift_mm": 3.2398802840232836e-05
+  },
+  {
+   "name": "ring_gear_fix",
+   "type": "fixed",
+   "drift_mm": 3.2398802840232836e-05
+  },
+  {
+   "name": "flywheel_bolt_1_fix",
+   "type": "fixed",
+   "drift_mm": 3.2398802840232836e-05
+  },
+  {
+   "name": "flywheel_bolt_2_fix",
+   "type": "fixed",
+   "drift_mm": 3.2398802840232836e-05
+  },
+  {
+   "name": "flywheel_bolt_3_fix",
+   "type": "fixed",
+   "drift_mm": 3.2398802840232836e-05
+  },
+  {
+   "name": "flywheel_bolt_4_fix",
+   "type": "fixed",
+   "drift_mm": 3.2398802840232836e-05
+  },
+  {
+   "name": "flywheel_bolt_5_fix",
+   "type": "fixed",
+   "drift_mm": 3.2398802840232836e-05
+  },
+  {
+   "name": "flywheel_bolt_6_fix",
+   "type": "fixed",
+   "drift_mm": 3.2398802840232836e-05
+  },
+  {
+   "name": "crank_sprocket_fix",
+   "type": "fixed",
+   "drift_mm": 3.2398802840232836e-05
+  },
+  {
+   "name": "crank_pulley_hub_fix",
+   "type": "fixed",
+   "drift_mm": 3.2398802840232836e-05
+  },
+  {
+   "name": "damper_rubber_fix",
+   "type": "fixed",
+   "drift_mm": 3.2398802840232836e-05
+  },
+  {
+   "name": "damper_ring_fix",
+   "type": "fixed",
+   "drift_mm": 3.2398802840232836e-05
+  },
+  {
+   "name": "crank_pulley_bolt_fix",
+   "type": "fixed",
+   "drift_mm": 3.2398802840232836e-05
+  },
+  {
+   "name": "crankpin_1",
+   "type": "revolute",
+   "attach_mm": 6.143906154658885e-05,
+   "stray_deg": 1.8783020217534897e-05
+  },
+  {
+   "name": "rod_cap_1_fix",
+   "type": "fixed",
+   "drift_mm": 2.9933003112651775e-05
+  },
+  {
+   "name": "rod_bolt_1_1_fix",
+   "type": "fixed",
+   "drift_mm": 2.9933003112651775e-05
+  },
+  {
+   "name": "rod_bolt_1_2_fix",
+   "type": "fixed",
+   "drift_mm": 2.9933003112651775e-05
+  },
+  {
+   "name": "bore_1",
+   "type": "prismatic",
+   "off_axis_mm": 0.0,
+   "stray_deg": 0.0,
+   "travel_mm": 85.999995470047
+  },
+  {
+   "name": "wristpin_1",
+   "type": "revolute",
+   "attach_mm": 2.9802322387695312e-05,
+   "stray_deg": 5.12264187750956e-06
+  },
+  {
+   "name": "wrist_pin_1_fix",
+   "type": "fixed",
+   "drift_mm": 0.0
+  },
+  {
+   "name": "circlip_1_1_fix",
+   "type": "fixed",
+   "drift_mm": 0.0
+  },
+  {
+   "name": "circlip_1_2_fix",
+   "type": "fixed",
+   "drift_mm": 0.0
+  },
+  {
+   "name": "ring_1_1_fix",
+   "type": "fixed",
+   "drift_mm": 0.0
+  },
+  {
+   "name": "ring_1_2_fix",
+   "type": "fixed",
+   "drift_mm": 0.0
+  },
+  {
+   "name": "ring_1_3_fix",
+   "type": "fixed",
+   "drift_mm": 0.0
+  },
+  {
+   "name": "crankpin_2",
+   "type": "revolute",
+   "attach_mm": 4.012260442327338e-05,
+   "stray_deg": 2.0490567510038036e-05
+  },
+  {
+   "name": "rod_cap_2_fix",
+   "type": "fixed",
+   "drift_mm": 2.2660056241967602e-05
+  },
+  {
+   "name": "rod_bolt_2_1_fix",
+   "type": "fixed",
+   "drift_mm": 2.2660056241967602e-05
+  },
+  {
+   "name": "rod_bolt_2_2_fix",
+   "type": "fixed",
+   "drift_mm": 2.2660056241967602e-05
+  },
+  {
+   "name": "bore_2",
+   "type": "prismatic",
+   "off_axis_mm": 0.0,
+   "stray_deg": 0.0,
+   "travel_mm": 85.999995470047
+  },
+  {
+   "name": "wristpin_2",
+   "type": "revolute",
+   "attach_mm": 2.9860473315941913e-05,
+   "stray_deg": 5.12264187750956e-06
+  },
+  {
+   "name": "wrist_pin_2_fix",
+   "type": "fixed",
+   "drift_mm": 0.0
+  },
+  {
+   "name": "circlip_2_1_fix",
+   "type": "fixed",
+   "drift_mm": 0.0
+  },
+  {
+   "name": "circlip_2_2_fix",
+   "type": "fixed",
+   "drift_mm": 0.0
+  },
+  {
+   "name": "ring_2_1_fix",
+   "type": "fixed",
+   "drift_mm": 0.0
+  },
+  {
+   "name": "ring_2_2_fix",
+   "type": "fixed",
+   "drift_mm": 0.0
+  },
+  {
+   "name": "ring_2_3_fix",
+   "type": "fixed",
+   "drift_mm": 0.0
+  },
+  {
+   "name": "crankpin_3",
+   "type": "revolute",
+   "attach_mm": 4.012260442327338e-05,
+   "stray_deg": 2.0490567510038036e-05
+  },
+  {
+   "name": "rod_cap_3_fix",
+   "type": "fixed",
+   "drift_mm": 2.2660056241967602e-05
+  },
+  {
+   "name": "rod_bolt_3_1_fix",
+   "type": "fixed",
+   "drift_mm": 2.2660056241967602e-05
+  },
+  {
+   "name": "rod_bolt_3_2_fix",
+   "type": "fixed",
+   "drift_mm": 2.2660056241967602e-05
+  },
+  {
+   "name": "bore_3",
+   "type": "prismatic",
+   "off_axis_mm": 0.0,
+   "stray_deg": 0.0,
+   "travel_mm": 85.999995470047
+  },
+  {
+   "name": "wristpin_3",
+   "type": "revolute",
+   "attach_mm": 2.9860473315941913e-05,
+   "stray_deg": 5.12264187750956e-06
+  },
+  {
+   "name": "wrist_pin_3_fix",
+   "type": "fixed",
+   "drift_mm": 0.0
+  },
+  {
+   "name": "circlip_3_1_fix",
+   "type": "fixed",
+   "drift_mm": 0.0
+  },
+  {
+   "name": "circlip_3_2_fix",
+   "type": "fixed",
+   "drift_mm": 0.0
+  },
+  {
+   "name": "ring_3_1_fix",
+   "type": "fixed",
+   "drift_mm": 0.0
+  },
+  {
+   "name": "ring_3_2_fix",
+   "type": "fixed",
+   "drift_mm": 0.0
+  },
+  {
+   "name": "ring_3_3_fix",
+   "type": "fixed",
+   "drift_mm": 0.0
+  },
+  {
+   "name": "crankpin_4",
+   "type": "revolute",
+   "attach_mm": 6.143906154658885e-05,
+   "stray_deg": 1.8783020217534897e-05
+  },
+  {
+   "name": "rod_cap_4_fix",
+   "type": "fixed",
+   "drift_mm": 2.9933003112651775e-05
+  },
+  {
+   "name": "rod_bolt_4_1_fix",
+   "type": "fixed",
+   "drift_mm": 2.9933003112651775e-05
+  },
+  {
+   "name": "rod_bolt_4_2_fix",
+   "type": "fixed",
+   "drift_mm": 2.9933003112651775e-05
+  },
+  {
+   "name": "bore_4",
+   "type": "prismatic",
+   "off_axis_mm": 0.0,
+   "stray_deg": 0.0,
+   "travel_mm": 85.999995470047
+  },
+  {
+   "name": "wristpin_4",
+   "type": "revolute",
+   "attach_mm": 2.9802322387695312e-05,
+   "stray_deg": 5.12264187750956e-06
+  },
+  {
+   "name": "wrist_pin_4_fix",
+   "type": "fixed",
+   "drift_mm": 0.0
+  },
+  {
+   "name": "circlip_4_1_fix",
+   "type": "fixed",
+   "drift_mm": 0.0
+  },
+  {
+   "name": "circlip_4_2_fix",
+   "type": "fixed",
+   "drift_mm": 0.0
+  },
+  {
+   "name": "ring_4_1_fix",
+   "type": "fixed",
+   "drift_mm": 0.0
+  },
+  {
+   "name": "ring_4_2_fix",
+   "type": "fixed",
+   "drift_mm": 0.0
+  },
+  {
+   "name": "ring_4_3_fix",
+   "type": "fixed",
+   "drift_mm": 0.0
+  },
+  {
+   "name": "cam_bearings",
+   "type": "revolute",
+   "attach_mm": 0.0001494301193962364,
+   "stray_deg": 2.3051888448792722e-05
+  },
+  {
+   "name": "timing_chain",
+   "type": "coupling",
+   "ratio": 0.5,
+   "want": 0.5,
+   "max_phase_error_deg": 1.2775591893852518e-05
+  },
+  {
+   "name": "cam_sprocket_fix",
+   "type": "fixed",
+   "drift_mm": 6.433545067597382e-05
+  },
+  {
+   "name": "cam_sprocket_bolt_fix",
+   "type": "fixed",
+   "drift_mm": 6.433545067597382e-05
+  },
+  {
+   "name": "chain_sprockets",
+   "type": "coupling",
+   "ratio": 0.5,
+   "want": 0.5,
+   "max_phase_error_deg": 1.2775591893852518e-05
+  },
+  {
+   "name": "valve_guide_in_1",
+   "type": "prismatic",
+   "off_axis_mm": 1.6004460729737207e-05,
+   "stray_deg": 0.0,
+   "travel_mm": 8.895889515649014
+  },
+  {
+   "name": "retainer_in_1_fix",
+   "type": "fixed",
+   "drift_mm": 9.884312124119401e-05
+  },
+  {
+   "name": "keepers_in_1_fix",
+   "type": "fixed",
+   "drift_mm": 9.884312124119401e-05
+  },
+  {
+   "name": "spring_in_1_compress",
+   "type": "prismatic",
+   "off_axis_mm": 2.023758558712502e-05,
+   "stray_deg": 9.449892171434504e-07,
+   "travel_mm": 5.855829310341676e-05
+  },
+  {
+   "name": "rocker_shaft_in_1",
+   "type": "revolute",
+   "attach_mm": 3.0321666218526113e-05,
+   "stray_deg": 1.02452837550191e-05
+  },
+  {
+   "name": "adjuster_in_1_fix",
+   "type": "fixed",
+   "drift_mm": 3.727036102171717e-05
+  },
+  {
+   "name": "locknut_in_1_fix",
+   "type": "fixed",
+   "drift_mm": 3.727036102171717e-05
+  },
+  {
+   "name": "valve_guide_ex_1",
+   "type": "prismatic",
+   "off_axis_mm": 1.6004460729737207e-05,
+   "stray_deg": 0.0,
+   "travel_mm": 8.895889515649014
+  },
+  {
+   "name": "retainer_ex_1_fix",
+   "type": "fixed",
+   "drift_mm": 9.884312124119401e-05
+  },
+  {
+   "name": "keepers_ex_1_fix",
+   "type": "fixed",
+   "drift_mm": 9.884312124119401e-05
+  },
+  {
+   "name": "spring_ex_1_compress",
+   "type": "prismatic",
+   "off_axis_mm": 2.023758558712502e-05,
+   "stray_deg": 9.449892171434504e-07,
+   "travel_mm": 5.855829310341676e-05
+  },
+  {
+   "name": "rocker_shaft_ex_1",
+   "type": "revolute",
+   "attach_mm": 3.0321666218526113e-05,
+   "stray_deg": 1.02452837550191e-05
+  },
+  {
+   "name": "adjuster_ex_1_fix",
+   "type": "fixed",
+   "drift_mm": 3.5275439074667273e-05
+  },
+  {
+   "name": "locknut_ex_1_fix",
+   "type": "fixed",
+   "drift_mm": 3.5275439074667273e-05
+  },
+  {
+   "name": "valve_guide_in_2",
+   "type": "prismatic",
+   "off_axis_mm": 6.926467074380963e-06,
+   "stray_deg": 0.0,
+   "travel_mm": 8.895889515649014
+  },
+  {
+   "name": "retainer_in_2_fix",
+   "type": "fixed",
+   "drift_mm": 9.453726962543666e-05
+  },
+  {
+   "name": "keepers_in_2_fix",
+   "type": "fixed",
+   "drift_mm": 9.453726962543666e-05
+  },
+  {
+   "name": "spring_in_2_compress",
+   "type": "prismatic",
+   "off_axis_mm": 1.4191302029024454e-05,
+   "stray_deg": 9.449892171434504e-07,
+   "travel_mm": 5.855829310341676e-05
+  },
+  {
+   "name": "rocker_shaft_in_2",
+   "type": "revolute",
+   "attach_mm": 3.0321666218526113e-05,
+   "stray_deg": 1.02452837550191e-05
+  },
+  {
+   "name": "adjuster_in_2_fix",
+   "type": "fixed",
+   "drift_mm": 3.401981517034206e-05
+  },
+  {
+   "name": "locknut_in_2_fix",
+   "type": "fixed",
+   "drift_mm": 3.401981517034206e-05
+  },
+  {
+   "name": "valve_guide_ex_2",
+   "type": "prismatic",
+   "off_axis_mm": 1.1943307399185763e-05,
+   "stray_deg": 0.0,
+   "travel_mm": 8.895889157429338
+  },
+  {
+   "name": "retainer_ex_2_fix",
+   "type": "fixed",
+   "drift_mm": 9.13266142616515e-05
+  },
+  {
+   "name": "keepers_ex_2_fix",
+   "type": "fixed",
+   "drift_mm": 9.13266142616515e-05
+  },
+  {
+   "name": "spring_ex_2_compress",
+   "type": "prismatic",
+   "off_axis_mm": 3.819801730256552e-05,
+   "stray_deg": 1.8075475498906175e-06,
+   "travel_mm": 5.8558292437282944e-05
+  },
+  {
+   "name": "rocker_shaft_ex_2",
+   "type": "revolute",
+   "attach_mm": 5.986600622530355e-05,
+   "stray_deg": 7.683962816264332e-06
+  },
+  {
+   "name": "adjuster_ex_2_fix",
+   "type": "fixed",
+   "drift_mm": 9.166984567842145e-05
+  },
+  {
+   "name": "locknut_ex_2_fix",
+   "type": "fixed",
+   "drift_mm": 9.166984567842145e-05
+  },
+  {
+   "name": "valve_guide_in_3",
+   "type": "prismatic",
+   "off_axis_mm": 1.1943307399185763e-05,
+   "stray_deg": 0.0,
+   "travel_mm": 8.895889157429338
+  },
+  {
+   "name": "retainer_in_3_fix",
+   "type": "fixed",
+   "drift_mm": 9.13266142616515e-05
+  },
+  {
+   "name": "keepers_in_3_fix",
+   "type": "fixed",
+   "drift_mm": 9.13266142616515e-05
+  },
+  {
+   "name": "spring_in_3_compress",
+   "type": "prismatic",
+   "off_axis_mm": 3.819801730256552e-05,
+   "stray_deg": 1.8075475498906175e-06,
+   "travel_mm": 5.8558292437282944e-05
+  },
+  {
+   "name": "rocker_shaft_in_3",
+   "type": "revolute",
+   "attach_mm": 5.986600622530355e-05,
+   "stray_deg": 7.683962816264332e-06
+  },
+  {
+   "name": "adjuster_in_3_fix",
+   "type": "fixed",
+   "drift_mm": 9.166984567842145e-05
+  },
+  {
+   "name": "locknut_in_3_fix",
+   "type": "fixed",
+   "drift_mm": 9.166984567842145e-05
+  },
+  {
+   "name": "valve_guide_ex_3",
+   "type": "prismatic",
+   "off_axis_mm": 6.926467074380963e-06,
+   "stray_deg": 0.0,
+   "travel_mm": 8.895889515649014
+  },
+  {
+   "name": "retainer_ex_3_fix",
+   "type": "fixed",
+   "drift_mm": 9.453726962543666e-05
+  },
+  {
+   "name": "keepers_ex_3_fix",
+   "type": "fixed",
+   "drift_mm": 9.453726962543666e-05
+  },
+  {
+   "name": "spring_ex_3_compress",
+   "type": "prismatic",
+   "off_axis_mm": 1.4191302029024454e-05,
+   "stray_deg": 9.449892171434504e-07,
+   "travel_mm": 5.855829310341676e-05
+  },
+  {
+   "name": "rocker_shaft_ex_3",
+   "type": "revolute",
+   "attach_mm": 3.0321666218526113e-05,
+   "stray_deg": 1.02452837550191e-05
+  },
+  {
+   "name": "adjuster_ex_3_fix",
+   "type": "fixed",
+   "drift_mm": 3.401981517034206e-05
+  },
+  {
+   "name": "locknut_ex_3_fix",
+   "type": "fixed",
+   "drift_mm": 3.401981517034206e-05
+  },
+  {
+   "name": "valve_guide_in_4",
+   "type": "prismatic",
+   "off_axis_mm": 2.01183056820398e-05,
+   "stray_deg": 0.0,
+   "travel_mm": 8.89588951395126
+  },
+  {
+   "name": "retainer_in_4_fix",
+   "type": "fixed",
+   "drift_mm": 9.606627343764623e-05
+  },
+  {
+   "name": "keepers_in_4_fix",
+   "type": "fixed",
+   "drift_mm": 9.606627343764623e-05
+  },
+  {
+   "name": "spring_in_4_compress",
+   "type": "prismatic",
+   "off_axis_mm": 2.29870511478149e-05,
+   "stray_deg": 9.573395356136318e-07,
+   "travel_mm": 6.110654160451645e-05
+  },
+  {
+   "name": "rocker_shaft_in_4",
+   "type": "revolute",
+   "attach_mm": 3.5144318387123206e-05,
+   "stray_deg": 6.8301891700127425e-06
+  },
+  {
+   "name": "adjuster_in_4_fix",
+   "type": "fixed",
+   "drift_mm": 6.155189738369846e-05
+  },
+  {
+   "name": "locknut_in_4_fix",
+   "type": "fixed",
+   "drift_mm": 6.155189738369846e-05
+  },
+  {
+   "name": "valve_guide_ex_4",
+   "type": "prismatic",
+   "off_axis_mm": 2.01183056820398e-05,
+   "stray_deg": 0.0,
+   "travel_mm": 8.89588951395126
+  },
+  {
+   "name": "retainer_ex_4_fix",
+   "type": "fixed",
+   "drift_mm": 9.606627343764623e-05
+  },
+  {
+   "name": "keepers_ex_4_fix",
+   "type": "fixed",
+   "drift_mm": 9.606627343764623e-05
+  },
+  {
+   "name": "spring_ex_4_compress",
+   "type": "prismatic",
+   "off_axis_mm": 1.7503140162474473e-05,
+   "stray_deg": 9.573395356136318e-07,
+   "travel_mm": 6.110654160451645e-05
+  },
+  {
+   "name": "rocker_shaft_ex_4",
+   "type": "revolute",
+   "attach_mm": 3.817286627724617e-05,
+   "stray_deg": 6.8301891700127425e-06
+  },
+  {
+   "name": "adjuster_ex_4_fix",
+   "type": "fixed",
+   "drift_mm": 6.280733384224536e-05
+  },
+  {
+   "name": "locknut_ex_4_fix",
+   "type": "fixed",
+   "drift_mm": 6.280733384224536e-05
+  },
+  {
+   "name": "chain_pin_001",
+   "type": "revolute",
+   "attach_mm": 0.03544854787772825,
+   "stray_deg": 6.8301891700127425e-06
+  },
+  {
+   "name": "chain_pin_002",
+   "type": "revolute",
+   "attach_mm": 0.035458225193285536,
+   "stray_deg": 7.683962816264332e-06
+  },
+  {
+   "name": "chain_pin_003",
+   "type": "revolute",
+   "attach_mm": 0.035474433990470705,
+   "stray_deg": 6.8301891700127425e-06
+  },
+  {
+   "name": "chain_pin_004",
+   "type": "revolute",
+   "attach_mm": 0.03547283157723022,
+   "stray_deg": 6.830189984234694e-06
+  },
+  {
+   "name": "chain_pin_005",
+   "type": "revolute",
+   "attach_mm": 0.03547334172836194,
+   "stray_deg": 7.683962816264332e-06
+  },
+  {
+   "name": "chain_pin_006",
+   "type": "revolute",
+   "attach_mm": 0.03544498199825872,
+   "stray_deg": 6.8301891700127425e-06
+  },
+  {
+   "name": "chain_pin_007",
+   "type": "revolute",
+   "attach_mm": 0.03549223718993052,
+   "stray_deg": 8.537736462515923e-06
+  },
+  {
+   "name": "chain_pin_008",
+   "type": "revolute",
+   "attach_mm": 0.03545790875777735,
+   "stray_deg": 8.537736462515923e-06
+  },
+  {
+   "name": "chain_pin_009",
+   "type": "revolute",
+   "attach_mm": 0.03546116417086211,
+   "stray_deg": 8.537736462515923e-06
+  },
+  {
+   "name": "chain_pin_010",
+   "type": "revolute",
+   "attach_mm": 0.035438749852603244,
+   "stray_deg": 6.8301891700127425e-06
+  },
+  {
+   "name": "chain_pin_011",
+   "type": "revolute",
+   "attach_mm": 0.02922593567229915,
+   "stray_deg": 6.8301883557906956e-06
+  },
+  {
+   "name": "chain_pin_012",
+   "type": "revolute",
+   "attach_mm": 0.008918548042541743,
+   "stray_deg": 8.537736462515923e-06
+  },
+  {
+   "name": "chain_pin_013",
+   "type": "revolute",
+   "attach_mm": 0.008897852563560453,
+   "stray_deg": 7.683962816264332e-06
+  },
+  {
+   "name": "chain_pin_014",
+   "type": "revolute",
+   "attach_mm": 0.008931406603647522,
+   "stray_deg": 7.683963540017185e-06
+  },
+  {
+   "name": "chain_pin_015",
+   "type": "revolute",
+   "attach_mm": 0.008934575831785998,
+   "stray_deg": 8.537736462515923e-06
+  },
+  {
+   "name": "chain_pin_016",
+   "type": "revolute",
+   "attach_mm": 0.008914594776267817,
+   "stray_deg": 7.683962816264332e-06
+  },
+  {
+   "name": "chain_pin_017",
+   "type": "revolute",
+   "attach_mm": 0.00891541047550162,
+   "stray_deg": 7.683962816264332e-06
+  },
+  {
+   "name": "chain_pin_018",
+   "type": "revolute",
+   "attach_mm": 0.008958671799186954,
+   "stray_deg": 7.683962816264332e-06
+  },
+  {
+   "name": "chain_pin_019",
+   "type": "revolute",
+   "attach_mm": 0.00894462293108652,
+   "stray_deg": 8.537736462515923e-06
+  },
+  {
+   "name": "chain_pin_020",
+   "type": "revolute",
+   "attach_mm": 0.008914207915710792,
+   "stray_deg": 7.683962816264332e-06
+  },
+  {
+   "name": "chain_pin_021",
+   "type": "revolute",
+   "attach_mm": 0.008915373116862203,
+   "stray_deg": 7.683963540017185e-06
+  },
+  {
+   "name": "chain_pin_022",
+   "type": "revolute",
+   "attach_mm": 0.008958288391237624,
+   "stray_deg": 8.537736462515923e-06
+  },
+  {
+   "name": "chain_pin_023",
+   "type": "revolute",
+   "attach_mm": 0.00892712091997854,
+   "stray_deg": 7.683962816264332e-06
+  },
+  {
+   "name": "chain_pin_024",
+   "type": "revolute",
+   "attach_mm": 0.008928681566605262,
+   "stray_deg": 7.683962816264332e-06
+  },
+  {
+   "name": "chain_pin_025",
+   "type": "revolute",
+   "attach_mm": 0.008989084578287412,
+   "stray_deg": 7.683962816264332e-06
+  },
+  {
+   "name": "chain_pin_026",
+   "type": "revolute",
+   "attach_mm": 0.008904582370049938,
+   "stray_deg": 8.537736462515923e-06
+  },
+  {
+   "name": "chain_pin_027",
+   "type": "revolute",
+   "attach_mm": 0.008951295094321115,
+   "stray_deg": 7.683962816264332e-06
+  },
+  {
+   "name": "chain_pin_028",
+   "type": "revolute",
+   "attach_mm": 0.00892945246268448,
+   "stray_deg": 7.683963540017185e-06
+  },
+  {
+   "name": "chain_pin_029",
+   "type": "revolute",
+   "attach_mm": 0.008937045186143086,
+   "stray_deg": 8.537736462515923e-06
+  },
+  {
+   "name": "chain_pin_030",
+   "type": "revolute",
+   "attach_mm": 0.008987590008362013,
+   "stray_deg": 7.683962816264332e-06
+  },
+  {
+   "name": "chain_pin_031",
+   "type": "revolute",
+   "attach_mm": 0.008926368478912379,
+   "stray_deg": 7.683962816264332e-06
+  },
+  {
+   "name": "chain_pin_032",
+   "type": "revolute",
+   "attach_mm": 0.008930583041694551,
+   "stray_deg": 7.683962816264332e-06
+  },
+  {
+   "name": "chain_pin_033",
+   "type": "revolute",
+   "attach_mm": 0.008959480387612833,
+   "stray_deg": 8.537736462515923e-06
+  },
+  {
+   "name": "chain_pin_034",
+   "type": "revolute",
+   "attach_mm": 0.008950241558303687,
+   "stray_deg": 7.683962816264332e-06
+  },
+  {
+   "name": "chain_pin_035",
+   "type": "revolute",
+   "attach_mm": 0.00890413896588219,
+   "stray_deg": 7.683963540017185e-06
+  },
+  {
+   "name": "chain_pin_036",
+   "type": "revolute",
+   "attach_mm": 0.008923820746220439,
+   "stray_deg": 8.537736462515923e-06
+  },
+  {
+   "name": "chain_pin_037",
+   "type": "revolute",
+   "attach_mm": 0.008959056739751576,
+   "stray_deg": 7.683962816264332e-06
+  },
+  {
+   "name": "chain_pin_038",
+   "type": "revolute",
+   "attach_mm": 0.008929028944347009,
+   "stray_deg": 7.683962816264332e-06
+  },
+  {
+   "name": "chain_pin_039",
+   "type": "revolute",
+   "attach_mm": 0.008931012701886612,
+   "stray_deg": 7.683962816264332e-06
+  },
+  {
+   "name": "chain_pin_040",
+   "type": "revolute",
+   "attach_mm": 0.008899812083612796,
+   "stray_deg": 8.537736462515923e-06
+  },
+  {
+   "name": "chain_pin_041",
+   "type": "revolute",
+   "attach_mm": 0.008957147365045518,
+   "stray_deg": 7.683962816264332e-06
+  },
+  {
+   "name": "chain_pin_042",
+   "type": "revolute",
+   "attach_mm": 0.008929790485842224,
+   "stray_deg": 7.257075226811912e-06
+  },
+  {
+   "name": "chain_pin_043",
+   "type": "revolute",
+   "attach_mm": 0.008231502465397146,
+   "stray_deg": 6.830189984234694e-06
+  },
+  {
+   "name": "chain_pin_044",
+   "type": "revolute",
+   "attach_mm": 0.008971513844433105,
+   "stray_deg": 6.8301891700127425e-06
+  },
+  {
+   "name": "chain_pin_045",
+   "type": "revolute",
+   "attach_mm": 0.008938517932109032,
+   "stray_deg": 6.8301891700127425e-06
+  },
+  {
+   "name": "chain_pin_046",
+   "type": "revolute",
+   "attach_mm": 0.008921808946262832,
+   "stray_deg": 6.8301891700127425e-06
+  },
+  {
+   "name": "chain_pin_047",
+   "type": "revolute",
+   "attach_mm": 0.008913164787484773,
+   "stray_deg": 6.8301891700127425e-06
+  },
+  {
+   "name": "chain_pin_048",
+   "type": "revolute",
+   "attach_mm": 0.008960630409235368,
+   "stray_deg": 6.8301891700127425e-06
+  },
+  {
+   "name": "chain_pin_049",
+   "type": "revolute",
+   "attach_mm": 0.008948963039363352,
+   "stray_deg": 5.12264187750956e-06
+  },
+  {
+   "name": "chain_pin_050",
+   "type": "revolute",
+   "attach_mm": 0.008894932366539212,
+   "stray_deg": 3.4150945850063742e-06
+  },
+  {
+   "name": "chain_pin_051",
+   "type": "revolute",
+   "attach_mm": 0.008930575271880542,
+   "stray_deg": 5.12264187750956e-06
+  },
+  {
+   "name": "chain_pin_052",
+   "type": "revolute",
+   "attach_mm": 0.00893130871252443,
+   "stray_deg": 3.4150945850063742e-06
+  },
+  {
+   "name": "chain_pin_053",
+   "type": "revolute",
+   "attach_mm": 0.008920891548656792,
+   "stray_deg": 3.4150945850063742e-06
+  },
+  {
+   "name": "chain_pin_054",
+   "type": "revolute",
+   "attach_mm": 0.008903553700916162,
+   "stray_deg": 6.8301891700127425e-06
+  },
+  {
+   "name": "chain_pin_055",
+   "type": "revolute",
+   "attach_mm": 0.008918366759814597,
+   "stray_deg": 6.8301891700127425e-06
+  },
+  {
+   "name": "chain_pin_056",
+   "type": "revolute",
+   "attach_mm": 0.026579721508081543,
+   "stray_deg": 6.8301891700127425e-06
+  },
+  {
+   "name": "chain_pin_057",
+   "type": "revolute",
+   "attach_mm": 0.026549577081810542,
+   "stray_deg": 6.8301891700127425e-06
+  },
+  {
+   "name": "chain_pin_058",
+   "type": "revolute",
+   "attach_mm": 0.026557826289599015,
+   "stray_deg": 7.257076759465084e-06
+  },
+  {
+   "name": "chain_pin_059",
+   "type": "revolute",
+   "attach_mm": 0.026585383811792145,
+   "stray_deg": 7.683962816264332e-06
+  },
+  {
+   "name": "chain_pin_060",
+   "type": "revolute",
+   "attach_mm": 0.02656877040863037,
+   "stray_deg": 6.8301891700127425e-06
+  },
+  {
+   "name": "chain_pin_061",
+   "type": "revolute",
+   "attach_mm": 0.026526735448560133,
+   "stray_deg": 7.683962816264332e-06
+  },
+  {
+   "name": "chain_pin_062",
+   "type": "revolute",
+   "attach_mm": 0.026577486743173024,
+   "stray_deg": 8.537736462515923e-06
+  },
+  {
+   "name": "chain_pin_063",
+   "type": "revolute",
+   "attach_mm": 0.02663478279281436,
+   "stray_deg": 7.683963540017185e-06
+  },
+  {
+   "name": "chain_pin_064",
+   "type": "revolute",
+   "attach_mm": 0.026562389847789365,
+   "stray_deg": 8.537736462515923e-06
+  },
+  {
+   "name": "chain_pin_065",
+   "type": "revolute",
+   "attach_mm": 0.026586833910967285,
+   "stray_deg": 6.8301891700127425e-06
+  },
+  {
+   "name": "chain_pin_066",
+   "type": "revolute",
+   "attach_mm": 0.03544698501116469,
+   "stray_deg": 8.537736462515923e-06
+  },
+  {
+   "name": "chain_pin_067",
+   "type": "revolute",
+   "attach_mm": 0.03548049402589683,
+   "stray_deg": 6.8301891700127425e-06
+  },
+  {
+   "name": "chain_pin_068",
+   "type": "revolute",
+   "attach_mm": 0.035483230521000976,
+   "stray_deg": 7.257075226811912e-06
+  },
+  {
+   "name": "chain_pin_069",
+   "type": "revolute",
+   "attach_mm": 0.035478172934016734,
+   "stray_deg": 6.8301891700127425e-06
+  },
+  {
+   "name": "chain_pin_070",
+   "type": "revolute",
+   "attach_mm": 0.03550433783639021,
+   "stray_deg": 6.8301891700127425e-06
+  },
+  {
+   "name": "chain_pin_071",
+   "type": "revolute",
+   "attach_mm": 0.035510142454400054,
+   "stray_deg": 6.828520828939027e-06
+  },
+  {
+   "name": "chain_pin_072",
+   "type": "revolute",
+   "attach_mm": 0.03547854786283149,
+   "stray_deg": 6.8301891700127425e-06
+  },
+  {
+   "name": "chain_pin_073",
+   "type": "revolute",
+   "attach_mm": 0.035423565079758974,
+   "stray_deg": 8.537737439582267e-06
+  },
+  {
+   "name": "chain_pin_074",
+   "type": "revolute",
+   "attach_mm": 0.0354535940334272,
+   "stray_deg": 6.8301891700127425e-06
+  },
+  {
+   "name": "chain_pin_075",
+   "type": "revolute",
+   "attach_mm": 0.03547700352964853,
+   "stray_deg": 7.257075226811912e-06
+  },
+  {
+   "name": "chain_pin_076",
+   "type": "revolute",
+   "attach_mm": 0.035449687294000505,
+   "stray_deg": 6.8301891700127425e-06
+  },
+  {
+   "name": "chain_pin_077",
+   "type": "revolute",
+   "attach_mm": 0.035478948212804555,
+   "stray_deg": 6.8301891700127425e-06
+  },
+  {
+   "name": "chain_pin_078",
+   "type": "revolute",
+   "attach_mm": 0.03545086464581767,
+   "stray_deg": 6.828520828939027e-06
+  },
+  {
+   "name": "chain_pin_079",
+   "type": "revolute",
+   "attach_mm": 0.03545202669188745,
+   "stray_deg": 6.8301891700127425e-06
+  },
+  {
+   "name": "chain_pin_080",
+   "type": "revolute",
+   "attach_mm": 0.03545438002677386,
+   "stray_deg": 8.537737439582267e-06
+  },
+  {
+   "name": "chain_pin_081",
+   "type": "revolute",
+   "attach_mm": 0.03544620433507595,
+   "stray_deg": 6.8301891700127425e-06
+  },
+  {
+   "name": "chain_pin_082",
+   "type": "revolute",
+   "attach_mm": 0.03545163582431773,
+   "stray_deg": 7.257075226811912e-06
+  },
+  {
+   "name": "chain_pin_083",
+   "type": "revolute",
+   "attach_mm": 0.035480114032792935,
+   "stray_deg": 6.8301891700127425e-06
+  },
+  {
+   "name": "chain_pin_084",
+   "type": "revolute",
+   "attach_mm": 0.035448522822294756,
+   "stray_deg": 6.8301891700127425e-06
+  },
+  {
+   "name": "chain_pin_085",
+   "type": "revolute",
+   "attach_mm": 0.035448532218084396,
+   "stray_deg": 6.828520828939027e-06
+  },
+  {
+   "name": "chain_pin_086",
+   "type": "revolute",
+   "attach_mm": 0.03544968416217296,
+   "stray_deg": 6.8301891700127425e-06
+  },
+  {
+   "name": "chain_pin_087",
+   "type": "revolute",
+   "attach_mm": 0.035436816865996125,
+   "stray_deg": 8.537737439582267e-06
+  },
+  {
+   "name": "chain_pin_088",
+   "type": "revolute",
+   "attach_mm": 0.03543525661514101,
+   "stray_deg": 6.8301891700127425e-06
+  },
+  {
+   "name": "chain_pin_089",
+   "type": "revolute",
+   "attach_mm": 0.035465285060772525,
+   "stray_deg": 7.257075226811912e-06
+  },
+  {
+   "name": "chain_pin_090",
+   "type": "revolute",
+   "attach_mm": 0.03542005721923166,
+   "stray_deg": 6.8301891700127425e-06
+  },
+  {
+   "name": "chain_pin_091",
+   "type": "revolute",
+   "attach_mm": 0.03548089318050796,
+   "stray_deg": 6.8301891700127425e-06
+  },
+  {
+   "name": "chain_pin_092",
+   "type": "revolute",
+   "attach_mm": 0.03543331501729383,
+   "stray_deg": 6.828520828939027e-06
+  },
+  {
+   "name": "chain_pin_093",
+   "type": "revolute",
+   "attach_mm": 0.035449298749532725,
+   "stray_deg": 6.8301891700127425e-06
+  },
+  {
+   "name": "chain_pin_094",
+   "type": "revolute",
+   "attach_mm": 0.03543564609684498,
+   "stray_deg": 8.537737439582267e-06
+  },
+  {
+   "name": "chain_pin_095",
+   "type": "revolute",
+   "attach_mm": 0.035462578487796256,
+   "stray_deg": 6.8301891700127425e-06
+  },
+  {
+   "name": "chain_pin_096",
+   "type": "revolute",
+   "attach_mm": 0.03543642622228533,
+   "stray_deg": 7.257075226811912e-06
+  },
+  {
+   "name": "water_pump_pulley_bolt_1_fix",
+   "type": "fixed",
+   "drift_mm": 6.17838677188371e-05
+  },
+  {
+   "name": "water_pump_pulley_bolt_2_fix",
+   "type": "fixed",
+   "drift_mm": 6.17838677188371e-05
+  },
+  {
+   "name": "water_pump_pulley_bolt_3_fix",
+   "type": "fixed",
+   "drift_mm": 6.17838677188371e-05
+  },
+  {
+   "name": "water_pump_pulley_bolt_4_fix",
+   "type": "fixed",
+   "drift_mm": 6.17838677188371e-05
+  },
+  {
+   "name": "water_pump_bearing",
+   "type": "revolute",
+   "attach_mm": 2.9802322387695312e-05,
+   "stray_deg": 2.219811480254116e-05
+  },
+  {
+   "name": "belt_water_pump",
+   "type": "coupling",
+   "ratio": 1.3824091623258883,
+   "want": 1.382409,
+   "max_phase_error_deg": 0.00016111241474647825
+  },
+  {
+   "name": "alternator_pulley_nut_fix",
+   "type": "fixed",
+   "drift_mm": 6.143906154658885e-05
+  },
+  {
+   "name": "alternator_fan_fix",
+   "type": "fixed",
+   "drift_mm": 6.143906154658885e-05
+  },
+  {
+   "name": "alternator_bearing",
+   "type": "revolute",
+   "attach_mm": 3.332000937312528e-05,
+   "stray_deg": 2.3905662095044283e-05
+  },
+  {
+   "name": "belt_alternator",
+   "type": "coupling",
+   "ratio": 2.2383899867791133,
+   "want": 2.23839,
+   "max_phase_error_deg": 0.0001634761217670976
+  }
+ ],
+ "engine": {
+  "crank_total_deg": 720.0000200358245,
+  "crank_step_dev_deg": 4.498242236294914e-05,
+  "piston_1_law_mm": 2.8111180105927502e-05,
+  "piston_1_stroke_mm": 85.999995470047,
+  "piston_2_law_mm": 2.8680047475804216e-05,
+  "piston_2_stroke_mm": 85.999995470047,
+  "piston_3_law_mm": 2.8680047475804216e-05,
+  "piston_3_stroke_mm": 85.999995470047,
+  "piston_4_law_mm": 2.8111180105927502e-05,
+  "piston_4_stroke_mm": 85.999995470047,
+  "cam_ratio": 0.5,
+  "valve_in_1": {
+   "max_lift_mm": 8.895889307977361,
+   "open_fraction": 0.3333333333333333,
+   "openings": 1
+  },
+  "valve_in_2": {
+   "max_lift_mm": 8.895889307977361,
+   "open_fraction": 0.3333333333333333,
+   "openings": 1
+  },
+  "valve_in_3": {
+   "max_lift_mm": 8.895889307977361,
+   "open_fraction": 0.3333333333333333,
+   "openings": 1
+  },
+  "valve_in_4": {
+   "max_lift_mm": 8.895889307977361,
+   "open_fraction": 0.3333333333333333,
+   "openings": 1
+  },
+  "valve_ex_1": {
+   "max_lift_mm": 8.895889307977361,
+   "open_fraction": 0.3333333333333333,
+   "openings": 1
+  },
+  "valve_ex_2": {
+   "max_lift_mm": 8.895889307977361,
+   "open_fraction": 0.3333333333333333,
+   "openings": 1
+  },
+  "valve_ex_3": {
+   "max_lift_mm": 8.895889307977361,
+   "open_fraction": 0.3333333333333333,
+   "openings": 1
+  },
+  "valve_ex_4": {
+   "max_lift_mm": 8.895889307977361,
+   "open_fraction": 0.3333333333333333,
+   "openings": 1
+  },
+  "in_gap_1_3_deg": 180.00000000000006,
+  "in_gap_3_4_deg": 180.0,
+  "in_gap_4_2_deg": 180.0,
+  "in_gap_2_1_deg": 179.99999999999994,
+  "ex_gap_1_3_deg": 179.99999999999994,
+  "ex_gap_3_4_deg": 180.00000000000006,
+  "ex_gap_4_2_deg": 180.0,
+  "ex_gap_2_1_deg": 180.0,
+  "lobe_separation_1_deg": 217.49999999999994,
+  "lobe_separation_2_deg": 217.5,
+  "lobe_separation_3_deg": 217.50000000000006,
+  "lobe_separation_4_deg": 217.5
+ },
+ "density": {
+  "mesh_objects": 334,
+  "moving_objects": 221,
+  "manifest_parts": 334,
+  "joints": 229,
+  "triangles_total": 1164528,
+  "triangles_unique_meshes": 749190,
+  "shared_mesh_objects": 140
+ },
+ "penetration": {
+  "frames_checked": 24,
+  "max_probe_vertices_per_pair": 20000,
+  "inside_test": "generalized winding number on Blender loop triangles",
+  "pairs_over_tolerance": 4,
+  "unjointed_pairs": 0,
+  "worst": [
+   {
+    "a": "water_pump_pulley",
+    "b": "water_pump_pulley_bolt_1",
+    "depth_mm": 11.540445499122143,
+    "frame": 41,
+    "jointed": true
+   },
+   {
+    "a": "water_pump_pulley",
+    "b": "water_pump_pulley_bolt_3",
+    "depth_mm": 11.540445499122143,
+    "frame": 41,
+    "jointed": true
+   },
+   {
+    "a": "water_pump_pulley",
+    "b": "water_pump_pulley_bolt_2",
+    "depth_mm": 11.540443636476994,
+    "frame": 13,
+    "jointed": true
+   },
+   {
+    "a": "water_pump_pulley",
+    "b": "water_pump_pulley_bolt_4",
+    "depth_mm": 11.540443636476994,
+    "frame": 13,
+    "jointed": true
+   }
+  ]
+ },
+ "findings": [
+  {
+   "level": "WARN",
+   "code": "NOT_RIGID",
+   "msg": "part spring_in_1 changes size by 24.04 % during the motion (rigid parts must not stretch)"
+  },
+  {
+   "level": "WARN",
+   "code": "NOT_RIGID",
+   "msg": "part spring_ex_1 changes size by 24.04 % during the motion (rigid parts must not stretch)"
+  },
+  {
+   "level": "WARN",
+   "code": "NOT_RIGID",
+   "msg": "part spring_in_2 changes size by 24.04 % during the motion (rigid parts must not stretch)"
+  },
+  {
+   "level": "WARN",
+   "code": "NOT_RIGID",
+   "msg": "part spring_ex_2 changes size by 14.92 % during the motion (rigid parts must not stretch)"
+  },
+  {
+   "level": "WARN",
+   "code": "NOT_RIGID",
+   "msg": "part spring_in_3 changes size by 14.92 % during the motion (rigid parts must not stretch)"
+  },
+  {
+   "level": "WARN",
+   "code": "NOT_RIGID",
+   "msg": "part spring_ex_3 changes size by 24.04 % during the motion (rigid parts must not stretch)"
+  },
+  {
+   "level": "WARN",
+   "code": "NOT_RIGID",
+   "msg": "part spring_in_4 changes size by 23.09 % during the motion (rigid parts must not stretch)"
+  },
+  {
+   "level": "WARN",
+   "code": "NOT_RIGID",
+   "msg": "part spring_ex_4 changes size by 23.09 % during the motion (rigid parts must not stretch)"
+  },
+  {
+   "level": "WARN",
+   "code": "JOINT_BY_OVERLAP",
+   "msg": "water_pump_pulley and water_pump_pulley_bolt_1 share a joint and overlap by 11.54 mm (no bore modelled?)"
+  },
+  {
+   "level": "WARN",
+   "code": "JOINT_BY_OVERLAP",
+   "msg": "water_pump_pulley and water_pump_pulley_bolt_3 share a joint and overlap by 11.54 mm (no bore modelled?)"
+  },
+  {
+   "level": "WARN",
+   "code": "JOINT_BY_OVERLAP",
+   "msg": "water_pump_pulley and water_pump_pulley_bolt_2 share a joint and overlap by 11.54 mm (no bore modelled?)"
+  },
+  {
+   "level": "WARN",
+   "code": "JOINT_BY_OVERLAP",
+   "msg": "water_pump_pulley and water_pump_pulley_bolt_4 share a joint and overlap by 11.54 mm (no bore modelled?)"
+  }
+ ],
+ "summary": {
+  "fail": 0,
+  "warn": 12,
+  "seconds": 375.8
+ }
+}

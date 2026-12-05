@@ -1,0 +1,19 @@
+19:30:26 probe: API probe (numpy, boolean solvers, action API) - not a model evaluation
+19:48:32 eval 1: build_engine.py first full build
+19:54:21 eval 2: rebuild with Manifold booleans (eval 1 aborted: EXACT boolean stalled >8 min after cam lobes; lobe contact check passed gap 0.03-0.07 mm)
+19:54:37 eval 3: check.py all 97 frames on build2 (parts=319 moving=213 joints=219 tris=1.10M)
+19:54:37 look 1: hero+front f1 960x540 32spp
+19:54:45 eval 4: check.py rerun (checker unpack bug fixed)
+19:59:44 eval 5: check.py frames 1,5 with hit locations (diagnosis)
+20:04:16 eval 6: build3 - sprocket outline fix, unions, rod bolts out, piston boss clip, nut holes, pan/cover clearances, accessory drive
+20:04:31 eval 7: check.py all frames on build3
+20:04:31 look 2: hero f1 960x540 32spp (build3)
+20:14:47 eval 8: build4/5 - bad n-gon detection + EXACT fallback, sprocket chamfer dropped, fan hub axis fix, cover pocket widened
+20:14:51 eval 9: check.py all frames on build5
+20:17:41 eval 10: build6 - pan edge radius fix (self-intersecting cap), cast grain bump materials
+20:17:41 look 3: hero+front f13 960x540 48spp (build6)
+20:22:39 eval 11: build7 - joint parent names fixed (cylinder_head / rocker_shaft_*), joint-ref validation
+20:22:39 eval 12: check.py all frames on build7
+20:22:39 look 4: FINAL renders hero+front frames 1,13,25,37,49,73 1280x720 96spp
+21:41:02 final renders complete (12 images, all distinct); check4: KIN exact, 0 interpenetration pairs over 97 frames
+note: between eval 7 and eval 8, 7 short diagnostic scripts (probe2-8.py, fixngon.py) queried engine.blend geometry (n-gon triangulation faults, overlap locations, rocker extents) - counted here as diagnostics, not full evaluations
