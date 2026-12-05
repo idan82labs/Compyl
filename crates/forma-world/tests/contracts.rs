@@ -147,3 +147,41 @@ fn mannequin_stands_on_the_ground_facing_minus_y() {
     let along = w[knee].transform_vector(V3::Y);
     assert!((along - V3::NEG_Z).length() < 1e-9);
 }
+
+#[test]
+fn film_camera_ray_and_project_round_trip() {
+    use forma_world::film::{FilmCamera, Projection, SensorFit};
+    use forma_world::math::V3;
+    let mut cam = FilmCamera::look_at(V3::new(3.0, -4.0, 2.0), V3::new(0.0, 0.0, 1.0), [640, 360]);
+    cam.shift = [0.1, -0.05];
+    for fit in [SensorFit::Auto, SensorFit::Horizontal, SensorFit::Vertical] {
+        cam.sensor_fit = fit;
+        for (px, py) in [(0.5, 0.5), (320.0, 180.0), (639.5, 359.5), (100.25, 300.75)] {
+            let (o, d) = cam.ray(px, py);
+            let (uv, depth) = cam.project(o + d * 7.0).expect("in front of the camera");
+            assert!(
+                (uv[0] - px).abs() < 1e-8 && (uv[1] - py).abs() < 1e-8,
+                "{fit:?} {uv:?}"
+            );
+            assert!(depth > 0.0);
+        }
+    }
+    // The image centre looks at the target when there is no shift.
+    cam.shift = [0.0, 0.0];
+    cam.sensor_fit = SensorFit::Auto;
+    let (uv, _) = cam
+        .project(V3::new(0.0, 0.0, 1.0))
+        .expect("target is visible");
+    assert!((uv[0] - 320.0).abs() < 1e-8 && (uv[1] - 180.0).abs() < 1e-8);
+    // Horizontal field of view of a 50 mm lens on a 36 mm sensor.
+    let (_, left) = cam.ray(0.0, 180.0);
+    let (_, right) = cam.ray(640.0, 180.0);
+    let fov = left.dot(right).acos();
+    assert!((fov - 2.0 * (18.0f64 / 50.0).atan()).abs() < 1e-9);
+    // Orthographic: parallel rays, extent equals the scale.
+    cam.projection = Projection::Orthographic(4.0);
+    let (o0, d0) = cam.ray(0.0, 180.0);
+    let (o1, d1) = cam.ray(640.0, 180.0);
+    assert!((d0 - d1).length() < 1e-12 && ((o1 - o0).length() - 4.0).abs() < 1e-9);
+    assert!(cam.project(o0 + d0 * 2.0).is_some());
+}

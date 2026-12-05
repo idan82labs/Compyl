@@ -4,6 +4,7 @@
 //! and [`geom`]; every other module is owned by one track.
 
 pub mod bridge;
+pub mod film;
 pub mod geom;
 pub mod mannequin;
 pub mod math;

@@ -8,7 +8,7 @@ Read `docs/world/PLAN.md` first, then the research report(s) named in your brief
   `/home/user/forma-world`, another worktree, or `/home/user/wrong-nebula`. Never push.
 - Edit only the files your brief says you own. Do not edit `crates/forma-core`,
   `crates/forma-lang`, or any other existing crate.
-- Shared contracts are read-only: `src/{types,skeleton,math,geom,mannequin,rng}.rs`.
+- Shared contracts are read-only: `src/{types,skeleton,math,geom,mannequin,rng,film}.rs`.
   In `src/lib.rs` you may only add your own `pub mod …;` line(s). In `Cargo.toml` add a
   dependency only if your brief allows it.
 - If you truly need a contract change, make the smallest additive change, mark it with a

@@ -1,0 +1,54 @@
+[package]
+name = "render_spike"
+version = "0.1.0"
+edition = "2021"
+license = "GPL-3.0-or-later"
+publish = false
+
+[dependencies]
+rayon = "1.12"
+png = "0.18"
+obvhs = { version = "0.4", optional = true, features = ["parallel"] }
+glam34 = { package = "glam", version = "0.34", optional = true }
+bvh = { version = "0.13", optional = true }
+wgpu = { version = "31.0.1", optional = true }
+pollster = { version = "1.0", optional = true }
+bytemuck = { version = "1", features = ["derive"], optional = true }
+oidn = { version = "2.5.1", optional = true }
+naga = { version = "31.0.1", features = ["wgsl-in", "spv-out", "msl-out", "hlsl-out", "glsl-out"], optional = true }
+
+[features]
+default = []
+cmp = ["dep:obvhs", "dep:glam34"]
+gpu = ["dep:wgpu", "dep:pollster", "dep:bytemuck"]
+nagaval = ["dep:naga"]
+oidn = ["dep:oidn"]
+
+[[bin]]
+name = "pt_cpu"
+path = "src/bin/pt_cpu.rs"
+
+[[bin]]
+name = "pt_gpu"
+path = "src/bin/pt_gpu.rs"
+required-features = ["gpu"]
+
+[[bin]]
+name = "naga_check"
+path = "src/bin/naga_check.rs"
+required-features = ["nagaval"]
+
+[[bin]]
+name = "bvh_cmp"
+path = "src/bin/bvh_cmp.rs"
+required-features = ["cmp"]
+
+[profile.release]
+debug = false
+opt-level = 3
+codegen-units = 4
+
+[[bin]]
+name = "oidn_run"
+path = "src/bin/oidn_run.rs"
+required-features = ["oidn"]
