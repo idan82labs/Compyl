@@ -64,6 +64,7 @@ fn synthetic(n: usize, seed: u64) -> Vec<Entry> {
             surfaces: vec![("shelf_12".into(), 1.23), ("seat".into(), 0.45)],
             grasp: true,
             scale: "ok".into(),
+            patches: Vec::new(),
         })
         .collect()
 }

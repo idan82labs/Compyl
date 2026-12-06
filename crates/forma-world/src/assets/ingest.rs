@@ -50,6 +50,9 @@ pub struct LockEntry {
     pub source_dims_m: Option<[f64; 3]>,
     #[serde(default)]
     pub listing_mass_kg: Option<f64>,
+    /// Seller's dimensions (length, width, height), metres.
+    #[serde(default)]
+    pub listing_dims_m: Option<ListingDims>,
 }
 
 #[derive(Deserialize)]
@@ -59,6 +62,14 @@ struct Lock {
 }
 
 /// Reads the pinned list.
+/// Seller's stated dimensions; any may be missing.
+#[derive(Clone, Debug, Default, Deserialize, Serialize)]
+pub struct ListingDims {
+    pub length: Option<f64>,
+    pub width: Option<f64>,
+    pub height: Option<f64>,
+}
+
 pub fn read_lock(path: &Path) -> Result<Vec<LockEntry>> {
     let l: Lock = serde_json::from_slice(&std::fs::read(path)?)?;
     if l.schema != "forma.assets.lock/1" {
@@ -147,9 +158,13 @@ pub fn measure(cache: &Path, e: &LockEntry) -> Result<Measured> {
         .ok_or_else(|| WorldError::Invalid(format!("{}: degenerate geometry", e.id)))?;
     frame.front_measured = Some(super::front::front(&g.grid));
     let dims = facts::dims(&g, e.source_dims_m);
-    let scale = facts::scale(&e.category, &dims);
     let containers = facts::containers(&g);
     let surfaces = facts::surfaces(&g, &e.category, &containers);
+    let listing = e
+        .listing_dims_m
+        .as_ref()
+        .map(|l| [l.length, l.width, l.height]);
+    let scale = facts::scale(&e.category, &e.name, &dims, listing, &surfaces);
     let collision = facts::collision(&g);
     let mut words: Vec<String> = e.tags.iter().map(|t| t.to_lowercase()).collect();
     words.push(e.name.to_lowercase());

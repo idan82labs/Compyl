@@ -222,3 +222,99 @@ fn inside_a_container() {
     let r = place::add(&mut s, &mut lib, "syn_block", "b", &sp, "").expect_err("too big");
     assert_eq!(r.code, "DOES_NOT_FIT");
 }
+
+/// Relations and support are re-verified on the final poses by `check_scene`: a scene
+/// whose item was turned away from its target, or lifted off its support, fails there
+/// (geometry, not the surface table, decides support).
+#[test]
+fn check_scene_reverifies_relations_and_support_on_geometry() {
+    let f = ingested("place_reverify");
+    let mut lib = Library::open(&f.lib);
+    let mut s = room(4.0, 4.0);
+    place::add(
+        &mut s,
+        &mut lib,
+        "syn_table",
+        "table",
+        &Spec {
+            on: Some("floor".into()),
+            centred: true,
+            ..Spec::default()
+        },
+        "",
+    )
+    .expect("table");
+    place::add(
+        &mut s,
+        &mut lib,
+        "syn_block",
+        "seat",
+        &Spec {
+            on: Some("floor".into()),
+            facing: Some("table".into()),
+            near: Some(("table".into(), 1.0)),
+            ..Spec::default()
+        },
+        "",
+    )
+    .expect("seat");
+    place::add(
+        &mut s,
+        &mut lib,
+        "syn_block",
+        "r",
+        &Spec {
+            on: Some("floor".into()),
+            against: Some("wall_s".into()),
+            row: Some((3, 0.05)),
+            ..Spec::default()
+        },
+        "",
+    )
+    .expect("row");
+    let ok = place::check_scene(&s, &mut lib).expect("check");
+    for c in &ok {
+        assert!(
+            c.relation_violations.is_empty() && c.supported,
+            "{}: {:?}",
+            c.name,
+            c.relation_violations
+        );
+    }
+    // Turn the seat by 90 degrees about its vertical axis.
+    let mut bad = s.clone();
+    let it = bad
+        .items
+        .iter_mut()
+        .find(|i| i.name == "seat")
+        .expect("seat");
+    let p = it.pose();
+    let q = forma_world::math::Quat::from_rotation_z(std::f64::consts::FRAC_PI_2) * p.rotation;
+    it.pose = [
+        p.translation.x,
+        p.translation.y,
+        p.translation.z,
+        q.x,
+        q.y,
+        q.z,
+        q.w,
+    ];
+    // Lift the middle row member by 3 cm.
+    let it = bad.items.iter_mut().find(|i| i.name == "r_2").expect("r_2");
+    it.pose[2] += 0.03;
+    let c = place::check_scene(&bad, &mut lib).expect("check");
+    let seat = c.iter().find(|c| c.name == "seat").expect("seat");
+    assert!(
+        seat.relation_violations
+            .iter()
+            .any(|v| v.starts_with("facing")),
+        "{:?}",
+        seat.relation_violations
+    );
+    let r2 = c.iter().find(|c| c.name == "r_2").expect("r_2");
+    assert!(
+        !r2.supported,
+        "lifted item reads as supported: gap {}",
+        r2.support_gap
+    );
+}

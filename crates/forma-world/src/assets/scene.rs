@@ -71,6 +71,23 @@ pub struct Item {
     /// `None` = placed statically, no simulation.
     #[serde(default)]
     pub settled: Option<String>,
+    /// Relations the statement asked for, re-verified on the final pose.
+    #[serde(default)]
+    pub rel: Rel,
+}
+
+/// Relations of an item besides its support and wall (see `place::relation_errors`).
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub struct Rel {
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub facing: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub near: Option<(String, f64)>,
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub centred: bool,
+    /// Previous member of the row, centre-to-centre pitch (m), direction (x, y).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub row_after: Option<(String, f64, [f64; 2])>,
 }
 
 impl Item {

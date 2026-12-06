@@ -33,6 +33,8 @@ pub enum Need {
     Sit {
         child: bool,
     },
+    /// A seat for several people: a seat patch at least 0.5 m long per person.
+    SitFor(usize),
     Lie,
     PutOn,
     Carry {
@@ -62,6 +64,14 @@ impl Need {
             // Nothing of the asset above the patch (a shelf under a top is not a seat).
             let free = head < 0.0;
             match need {
+                Need::SitFor(k) => {
+                    let (lo, hi, s, _) = Need::seat_range(false);
+                    e.default_stable
+                        && free
+                        && (lo..=hi).contains(&h)
+                        && short >= s
+                        && long >= 0.5 * k as f64
+                }
                 Need::Sit { child } => {
                     let (lo, hi, s, _) = Need::seat_range(child);
                     e.default_stable && free && (lo..=hi).contains(&h) && short >= s
@@ -99,6 +109,10 @@ impl Need {
                     .fold(f64::MAX, f64::min)
             }
             Need::Lie => -self.surfaces(e).map(|p| p[2]).fold(0.0, f64::max),
+            Need::SitFor(_) => self
+                .surfaces(e)
+                .map(|p| (p[0] - 0.45).abs())
+                .fold(f64::MAX, f64::min),
             // Side-table height first (0.6 m), then anything within 0.3-1.2 m.
             Need::PutOn => self
                 .surfaces(e)
@@ -117,6 +131,7 @@ impl Need {
     pub fn words(&self) -> &'static [&'static str] {
         match self {
             Need::Sit { .. } => &["seat", "chair", "stool", "bench", "sofa", "ottoman"],
+            Need::SitFor(_) => &["sofa", "bench", "loveseat", "settee"],
             Need::Lie => &["bed", "sofa"],
             Need::PutOn => &["table", "desk", "cabinet", "shelf", "stool"],
             _ => &[],
@@ -127,6 +142,7 @@ impl Need {
         match self {
             Need::Sit { child: true } => "seat 20-40cm",
             Need::Sit { child: false } => "seat 38-55cm",
+            Need::SitFor(_) => "seat>=0.5m each",
             Need::Lie => "bed>=1.7m",
             Need::PutOn => "top 30-120cm",
             Need::Carry { one_hand: true } => "grasp<=5kg",
@@ -295,7 +311,32 @@ pub fn interpret(text: &str) -> Option<Functional> {
             _ => {}
         }
     }
-    if has(&["sit", "seat", "sat"]) {
+    let people = toks.iter().find_map(|t| match t.as_str() {
+        "two" | "2" | "couple" | "pair" => Some(2),
+        "three" | "3" => Some(3),
+        "four" | "4" => Some(4),
+        _ => None,
+    });
+    if has(&["sit", "seat", "sat"]) && people.is_some() {
+        f.needs.push(Need::SitFor(people.unwrap_or(2)));
+        used.iter_mut().zip(&toks).for_each(|(u, t)| {
+            if matches!(
+                t.as_str(),
+                "two"
+                    | "2"
+                    | "couple"
+                    | "pair"
+                    | "three"
+                    | "3"
+                    | "four"
+                    | "4"
+                    | "people"
+                    | "persons"
+            ) {
+                *u = true;
+            }
+        });
+    } else if has(&["sit", "seat", "sat"]) {
         f.needs.push(Need::Sit {
             child: has(&["child", "kid", "kids", "children", "toddler"]),
         });

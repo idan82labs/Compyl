@@ -10,8 +10,7 @@ use rapier3d_f64::parry::transformation::vhacd::{VHACDParameters, VHACD};
 
 use super::priors::{self, prior};
 use super::record::{
-    arr, r, r3, v3, CollisionRec, ContainerRec, DimsRec, Fact, FrameRec, GraspRec, MeshRec,
-    SurfaceRec,
+    arr, r, r3, CollisionRec, ContainerRec, DimsRec, Fact, FrameRec, GraspRec, MeshRec, SurfaceRec,
 };
 use super::source::{SourceMesh, UpAxis};
 use super::voxel::{Grid, INTERIOR, SURFACE};
@@ -232,7 +231,69 @@ pub fn dims(g: &Geometry, source_dims: Option<[f64; 3]>) -> DimsRec {
         obb_yaw_deg: r(yaw, 2),
         source_dims,
         source_dims_diff_mm: diff,
+        parts: parts(&g.verts, &g.tris),
     }
+}
+
+/// Connected parts after welding coincident vertices (1 µm): AABB of each, largest extent
+/// first, at most 8.
+pub fn parts(verts: &[V3], tris: &[[u32; 3]]) -> Vec<[f64; 6]> {
+    let key = |v: V3| {
+        (
+            (v.x * 1e6).round() as i64,
+            (v.y * 1e6).round() as i64,
+            (v.z * 1e6).round() as i64,
+        )
+    };
+    let mut id: HashMap<(i64, i64, i64), usize> = HashMap::new();
+    let w: Vec<usize> = verts
+        .iter()
+        .map(|v| {
+            let n = id.len();
+            *id.entry(key(*v)).or_insert(n)
+        })
+        .collect();
+    let mut parent: Vec<usize> = (0..id.len()).collect();
+    fn find(p: &mut [usize], mut x: usize) -> usize {
+        while p[x] != x {
+            p[x] = p[p[x]];
+            x = p[x];
+        }
+        x
+    }
+    for t in tris {
+        let a = find(&mut parent, w[t[0] as usize]);
+        for k in [t[1], t[2]] {
+            let b = find(&mut parent, w[k as usize]);
+            if a != b {
+                parent[b] = a;
+            }
+        }
+    }
+    let mut boxes: HashMap<usize, [f64; 6]> = HashMap::new();
+    for t in tris {
+        let root = find(&mut parent, w[t[0] as usize]);
+        let bx = boxes.entry(root).or_insert([
+            f64::MAX,
+            f64::MAX,
+            f64::MAX,
+            f64::MIN,
+            f64::MIN,
+            f64::MIN,
+        ]);
+        for k in t {
+            let v = verts[*k as usize];
+            for (i, c) in [v.x, v.y, v.z].into_iter().enumerate() {
+                bx[i] = bx[i].min(c);
+                bx[i + 3] = bx[i + 3].max(c);
+            }
+        }
+    }
+    let mut out: Vec<[f64; 6]> = boxes.into_values().collect();
+    let mx = |b: &[f64; 6]| (b[3] - b[0]).max(b[4] - b[1]).max(b[5] - b[2]);
+    out.sort_by(|a, b| mx(b).total_cmp(&mx(a)).then(a[0].total_cmp(&b[0])));
+    out.truncate(8);
+    out.into_iter().map(|b| b.map(|x| r(x, 5))).collect()
 }
 
 /// Material hints from the asset's own name and tags, checked before the category prior:
@@ -265,25 +326,127 @@ pub fn surface_area(g: &Geometry) -> f64 {
         .sum()
 }
 
+/// An open shell closed by filling each boundary loop with a fan from its centroid: the
+/// closed volume and the summed bound `(2/3)·A·r` (`r = √(A/π)`) per hole — a hemispherical
+/// bulge or dent over each filled disc. `None` when the loops do not close it into one
+/// watertight, non-overlapping solid (open sheets, non-manifold borders).
+pub fn hole_filled_volume(verts: &[V3], tris: &[[u32; 3]]) -> Option<(f64, f64, usize)> {
+    use std::collections::HashMap;
+    // Weld coincident vertices.
+    let key = |v: V3| {
+        (
+            (v.x * 1e6).round() as i64,
+            (v.y * 1e6).round() as i64,
+            (v.z * 1e6).round() as i64,
+        )
+    };
+    let mut id: HashMap<(i64, i64, i64), u32> = HashMap::new();
+    let mut vs: Vec<V3> = Vec::new();
+    let remap: Vec<u32> = verts
+        .iter()
+        .map(|v| {
+            *id.entry(key(*v)).or_insert_with(|| {
+                vs.push(*v);
+                (vs.len() - 1) as u32
+            })
+        })
+        .collect();
+    let mut ts: Vec<[u32; 3]> = tris
+        .iter()
+        .map(|t| {
+            [
+                remap[t[0] as usize],
+                remap[t[1] as usize],
+                remap[t[2] as usize],
+            ]
+        })
+        .filter(|t| t[0] != t[1] && t[1] != t[2] && t[0] != t[2])
+        .collect();
+    // Directed edges; a boundary edge has no reverse twin.
+    let mut count: HashMap<(u32, u32), usize> = HashMap::new();
+    for t in &ts {
+        for (a, b) in [(t[0], t[1]), (t[1], t[2]), (t[2], t[0])] {
+            *count.entry((a, b)).or_insert(0) += 1;
+        }
+    }
+    let mut next: HashMap<u32, u32> = HashMap::new();
+    for (&(a, b), &c) in &count {
+        if c != 1 {
+            return None;
+        }
+        if !count.contains_key(&(b, a)) {
+            // Fill runs opposite to the boundary edge: b -> a.
+            if next.insert(b, a).is_some() {
+                return None; // a vertex on two boundary loops: not a simple hole
+            }
+        }
+    }
+    if next.is_empty() || next.len() > 20_000 {
+        return None;
+    }
+    let mut seen: std::collections::HashSet<u32> = std::collections::HashSet::new();
+    let mut starts: Vec<u32> = next.keys().copied().collect();
+    starts.sort_unstable();
+    let mut bound = 0.0;
+    let mut loops = 0usize;
+    for s0 in starts {
+        if seen.contains(&s0) {
+            continue;
+        }
+        let mut lp = vec![s0];
+        seen.insert(s0);
+        let mut cur = *next.get(&s0)?;
+        while cur != s0 {
+            if !seen.insert(cur) {
+                return None;
+            }
+            lp.push(cur);
+            cur = *next.get(&cur)?;
+        }
+        if lp.len() < 3 {
+            return None;
+        }
+        let c = lp.iter().fold(V3::ZERO, |a, &k| a + vs[k as usize]) / lp.len() as f64;
+        vs.push(c);
+        let ci = (vs.len() - 1) as u32;
+        let mut a_loop = 0.0;
+        for k in 0..lp.len() {
+            let (a, b) = (lp[k], lp[(k + 1) % lp.len()]);
+            ts.push([a, b, ci]);
+            a_loop += 0.5 * (vs[a as usize] - c).cross(vs[b as usize] - c).length();
+        }
+        let r_loop = (a_loop / std::f64::consts::PI).sqrt();
+        bound += 2.0 / 3.0 * a_loop * r_loop;
+        loops += 1;
+    }
+    let data = TriMeshData {
+        verts: vs.clone(),
+        tris: ts.clone(),
+        watertight: false,
+    };
+    let chk = check_mesh(&data);
+    if !chk.watertight || chk.overlapping_shells > 0 {
+        return None;
+    }
+    let i = integrals(&vs, &ts)?;
+    let v = i.volume.abs();
+    (v > 0.0).then_some((v, bound, loops))
+}
+
 /// Volume, mass and principal inertia, plus the scale from unit-density inertia to the
 /// asset's. Mass = ρ · min(V_solid, A/2 · t) (see [`super::priors`]). Open shells without
-/// a liquid basin take the collision proxy's convex parts as the closed proxy (between the
-/// shell-only voxel volume and the hull).
+/// a liquid basin are closed by filling their holes ([`hole_filled_volume`]) or, when that
+/// fails, reported as `unknown` with the interval from the shell-only voxel volume to the
+/// convex hull.
 pub fn mass_facts(
     g: &Geometry,
     category: &str,
     words: &[String],
-    collision: &CollisionRec,
+    _collision: &CollisionRec,
     has_basin: bool,
 ) -> (Fact, Fact, [f64; 3], f64) {
     let shell_like = !g.exact && g.interior_voxels < g.surface_voxels && !has_basin;
-    let parts_vol: f64 = collision
-        .parts
-        .iter()
-        .map(|p| hull_volume(&p.iter().map(|q| v3(*q)).collect::<Vec<_>>()))
-        .sum();
     let hull_vol = hull_integrals(&g.verts).map_or(0.0, |h| h.0.volume.abs());
-    let proxy = parts_vol.min(hull_vol);
     let (value, err, how, method) = if g.exact {
         (
             g.volume,
@@ -291,17 +454,33 @@ pub fn mass_facts(
             "exact".to_string(),
             "polyhedral integrals of the closed mesh".to_string(),
         )
-    } else if shell_like && proxy > g.volume {
-        (
-            proxy,
-            proxy - g.volume,
-            "estimated:CONVEX_PARTS".to_string(),
-            format!(
-                "open shell: closed proxy = convex parts of the collision proxy (<= hull); \
-                 shell-only voxel volume {:.4} m3 is the lower bound",
-                g.volume
+    } else if shell_like {
+        // Open scan: close its holes when they are simple loops (volume ± a bulge bound per
+        // hole); otherwise the volume is unknown and the interval runs from the shell-only
+        // voxel volume to the convex hull (the object cannot be larger than its hull).
+        match hole_filled_volume(&g.verts, &g.tris) {
+            Some((v, b, loops)) => (
+                v,
+                b,
+                "estimated:HOLES_FILLED".to_string(),
+                format!(
+                    "open shell closed by fan-filling {loops} boundary loop(s); bound = sum of \
+                     (2/3)·A·r per hole (a hemispherical bulge or dent over each fill)"
+                ),
             ),
-        )
+            None => {
+                let (lo, hi) = (g.volume.min(hull_vol), hull_vol.max(g.volume));
+                (
+                    0.5 * (lo + hi),
+                    0.5 * (hi - lo),
+                    "unknown:OPEN_SHELL".to_string(),
+                    format!(
+                        "open shell that does not close: interval from the shell-only voxel \
+                         volume {lo:.4} m3 to the convex hull {hi:.4} m3; value = its middle"
+                    ),
+                )
+            }
+        }
     } else {
         (
             g.volume,
@@ -394,6 +573,9 @@ fn vertical_hits(g: &Geometry, x: f64, y: f64, top: f64, bottom: f64, cos_tilt: 
     out
 }
 
+/// Least share of its convex outline a support patch must fill.
+pub const MIN_FILL: f64 = 0.5;
+
 /// Support surfaces: upward patches found by vertical ray stacks on a grid (every layer, so
 /// shelves under shelves are found), merged by 4-neighbour continuity within 6 mm.
 pub fn surfaces(g: &Geometry, category: &str, containers: &[ContainerRec]) -> Vec<SurfaceRec> {
@@ -461,7 +643,13 @@ pub fn surfaces(g: &Geometry, category: &str, containers: &[ContainerRec]) -> Ve
         zs.sort_by(f64::total_cmp);
         let zmed = zs[zs.len() / 2];
         let rms = (zs.iter().map(|z| (z - zmed).powi(2)).sum::<f64>() / zs.len() as f64).sqrt();
-        if rms > 0.01 {
+        // Upholstered seats are domed: 2.5 cm RMS on seating, 1 cm elsewhere.
+        let max_rms = if matches!(category, "chair" | "sofa" | "bench" | "stool" | "ottoman") {
+            0.025
+        } else {
+            0.01
+        };
+        if rms > max_rms {
             continue;
         }
         // Outline through the cell centres: up to half a cell inside the true edge, so an
@@ -511,6 +699,13 @@ pub fn surfaces(g: &Geometry, category: &str, containers: &[ContainerRec]) -> Ve
                     continue;
                 }
             }
+        }
+        // A ring, rim or frame of bars: its convex outline covers empty space (a cake pan's
+        // rim read as an "inside" 4 cm above the pan's floor), so placing on the outline
+        // would float. Kept only when the patch fills at least half its outline.
+        let hull_area = crate::oracle::poly2::area(&hull).abs();
+        if hull_area > 0.0 && area < MIN_FILL * hull_area {
+            continue;
         }
         let step = hull.len().div_ceil(16).max(1);
         let mut yaw = libm::atan2(axis.y, axis.x).to_degrees();
@@ -760,7 +955,26 @@ pub fn grasp(g: &Geometry, d: &DimsRec, category: &str, mass: f64) -> Vec<GraspR
         });
     }
     let t = tunnels(&g.grid);
-    if t > 0 && !matches!(category, "chair" | "sofa" | "bench" | "stool" | "ottoman") {
+    // Furniture frames (legs, stretchers, open sides) make tunnels that are not handles.
+    let frame = matches!(
+        category,
+        "chair"
+            | "sofa"
+            | "bench"
+            | "stool"
+            | "ottoman"
+            | "side_table"
+            | "coffee_table"
+            | "dining_table"
+            | "desk"
+            | "cabinet"
+            | "shelving"
+            | "bed"
+            | "rack"
+            | "cart"
+            | "ladder"
+    );
+    if t > 0 && !frame {
         out.push(GraspRec {
             kind: format!("loop x{t}"),
             width: 0.0,
@@ -865,12 +1079,30 @@ pub fn collision(g: &Geometry) -> CollisionRec {
     }
 }
 
-/// Size verdict against the category prior (never changes the asset).
-pub fn scale(category: &str, d: &DimsRec) -> priors::ScaleVerdict {
-    let mx = d.aabb.iter().fold(0.0f64, |a, &b| a.max(b));
-    let mut v = priors::scale_verdict(category, d.aabb[2], mx);
-    v.measured_m = r(v.measured_m, 5);
-    v
+/// Size verdict from independent evidence (never changes the asset): see [`super::scale`].
+pub fn scale(
+    category: &str,
+    name: &str,
+    d: &DimsRec,
+    listing: Option<[Option<f64>; 3]>,
+    surfaces: &[SurfaceRec],
+) -> priors::ScaleVerdict {
+    let h = |n: &str| {
+        surfaces
+            .iter()
+            .filter(|s| s.name == n)
+            .map(|s| s.height)
+            .fold(None, |a: Option<f64>, b| Some(a.map_or(b, |a| a.max(b))))
+    };
+    super::scale::judge(&super::scale::Inputs {
+        category,
+        name,
+        aabb: d.aabb,
+        parts: &d.parts,
+        listing,
+        seat: h("seat"),
+        top: h("top"),
+    })
 }
 
 /// Unit rotation taking `a` onto `b` (both unit).

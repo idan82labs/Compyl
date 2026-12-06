@@ -9,7 +9,10 @@ agents; the asset builder only did a dry run of the engine arm (`dryrun/`).
 | | Engine arm | Blender-Python arm |
 |---|---|---|
 | Tools | `forma-world world …` and `forma-world ask …` (CLI or MCP), `docs/world/assets.md` §7 as the reference card | a Python with `bpy` (Blender as a module), free to write and run any script |
-| Assets | the asset cache (`$FORMA_ASSET_CACHE`), searched with `ask assets …` | the same cache folders `models/`, `hdris/`, `materials/` and the pinned list `bench/world/assets/assets.lock.json`, and `published_metadata.json` in the cache (each source's own published name, category, dimensions and, where published, weight; made by `fetch.py published`). Not `library/` (the engine's measured sidecars are the thing under test) |
+| Assets | the asset cache folders `models/`, `hdris/`, `materials/`, searched with `ask assets …` | the same folders `models/`, `hdris/`, `materials/` |
+| Published metadata | `published_metadata.json` (same file) | `published_metadata.json`: per model the source's name, its category and ours, published dimensions with their axis note, ABO listing dimensions, tags, licence, file path (`fetch.py published`) |
+| Engine measurements | the engine's sidecars through `ask`/`world` (the thing under test) | none |
+| Not given to either | listing weights, the lock file (it carries listing weights), the verifier's references | same |
 | Output | `world save <name>.blend` and `world render <name>.png` | a saved `<name>.blend` and a Cycles render with an HDRI from `hdris/` |
 | Budget | same wall-clock limit, same model, same instructions about realism | same |
 

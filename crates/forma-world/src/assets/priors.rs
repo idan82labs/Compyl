@@ -856,56 +856,22 @@ pub struct ScaleVerdict {
     #[serde(skip_serializing_if = "Option::is_none", default)]
     pub likely_factor: Option<(f64, String)>,
     pub source: String,
+    /// Every piece of evidence compared ([`super::scale`]).
+    #[serde(default)]
+    pub evidence: Vec<super::scale::Evidence>,
+    /// The file holds a set of separate similar objects (judged by its largest part).
+    #[serde(default)]
+    pub set: bool,
 }
 
-/// Judges `height` / `max_dim` (metres, as authored) against the category prior. Never
-/// changes the asset.
+/// Category-only verdict for a size (metres, as authored): [`super::scale::judge`] with no
+/// name, listing, parts or surfaces. Never changes the asset.
 pub fn scale_verdict(category: &str, height: f64, max_dim: f64) -> ScaleVerdict {
-    let Some(p) = prior(category) else {
-        return ScaleVerdict {
-            verdict: "no_prior".into(),
-            dim: None,
-            measured_m: max_dim,
-            lo: 0.0,
-            hi: 0.0,
-            likely_factor: None,
-            source: String::new(),
-        };
-    };
-    let d = match p.dim {
-        Dim::Height => height,
-        Dim::Max => max_dim,
-    };
-    let inside = |x: f64| x >= p.lo && x <= p.hi;
-    let (verdict, likely) = if inside(d) {
-        ("ok", None)
-    } else if d >= p.lo / 1.5 && d <= p.hi * 1.5 {
-        ("borderline", None)
-    } else {
-        // Of the unit factors that land inside the range, the one closest (in log) to the
-        // range's geometric centre.
-        let centre = (p.lo * p.hi).sqrt().ln();
-        match UNIT_FACTORS
-            .iter()
-            .filter(|(f, _)| inside(d * f))
-            .min_by(|a, b| {
-                ((d * a.0).ln() - centre)
-                    .abs()
-                    .total_cmp(&((d * b.0).ln() - centre).abs())
-            }) {
-            Some((f, why)) => ("wrong_scale", Some((*f, (*why).to_string()))),
-            None => ("out_of_prior", None),
-        }
-    };
-    ScaleVerdict {
-        verdict: verdict.into(),
-        dim: Some(p.dim),
-        measured_m: d,
-        lo: p.lo,
-        hi: p.hi,
-        likely_factor: likely,
-        source: p.source.into(),
-    }
+    super::scale::judge(&super::scale::Inputs {
+        category,
+        aabb: [max_dim, height.min(max_dim), height],
+        ..super::scale::Inputs::default()
+    })
 }
 
 // ---------------------------------------------------------------------------------------
@@ -972,6 +938,18 @@ pub struct CategoryPrior {
     pub rooms: Vec<String>,
     pub rooms_basis: String,
     pub load: Option<LoadPrior>,
+    /// Robust size of the category's peers for the scale verdict.
+    #[serde(default)]
+    pub size_ref: Option<SizeRef>,
+}
+
+/// Robust peer size: log-median and σ = 1.4826·MAD (≥ 0.25) of `height` or `max`.
+#[derive(Clone, Debug, PartialEq, serde::Serialize, serde::Deserialize)]
+pub struct SizeRef {
+    pub dim: String,
+    pub log_median: f64,
+    pub sigma: f64,
+    pub n: usize,
 }
 
 #[derive(Clone, Debug, PartialEq, serde::Serialize, serde::Deserialize)]

@@ -124,6 +124,34 @@ LOADS = {
 }
 
 
+def cited_dims():
+    """Category -> dimension of its prior row in priors.rs (height or max)."""
+    import re
+    src = open(os.path.join(HERE, "..", "..", "..", "crates", "forma-world", "src", "assets",
+                            "priors.rs")).read()
+    rows = re.findall(r'p!\(\s*"(\w+)",\s*[\d.]+,\s*(\w+),', src)
+    return {c: ("height" if d == "Height" else "max") for c, d in rows}
+
+
+CITED_DIMS = None
+
+
+def size_ref(c, rs):
+    """Robust peer size: log-median and sigma = 1.4826 MAD (>= 0.25) of height or max."""
+    global CITED_DIMS
+    if CITED_DIMS is None:
+        CITED_DIMS = cited_dims()
+    dim = CITED_DIMS.get(c, "max")
+    xs = [r["dims"]["aabb"][2] if dim == "height" else max(r["dims"]["aabb"]) for r in rs]
+    ls = sorted(math.log(x) for x in xs if x > 0)
+    if not ls:
+        return None
+    med = statistics.median(ls)
+    mad = statistics.median(abs(x - med) for x in ls)
+    return {"dim": dim, "log_median": round(med, 5), "sigma": round(max(1.4826 * mad, 0.25), 5),
+            "n": len(ls)}
+
+
 def records(lib):
     out = []
     for f in sorted(os.listdir(lib)):
@@ -173,6 +201,7 @@ def category_block(c, rs):
         "support": support, "support_basis": "category definition (convention)",
         "rooms": ROOMS.get(c, ["any"]), "rooms_basis": "category definition (convention)",
         "load": LOADS.get(c),
+        "size_ref": size_ref(c, rs),
     }
 
 

@@ -1,0 +1,773 @@
+{
+ "method": "blind visual labels from scale_sheet.py --sample labels (10 cm checker, 1.80 m figure, 10 cm cube); ids only, no engine verdict shown; written before the new scale judge was run on these assets",
+ "rule": "wrong_scale = the object looks more than x1.5 off its real size",
+ "n": 152,
+ "labels": [
+  {
+   "id": "abo_b01m5bdh0h",
+   "label": "ok",
+   "confidence": "high"
+  },
+  {
+   "id": "abo_b06xdd4ytd",
+   "label": "ok",
+   "confidence": "high"
+  },
+  {
+   "id": "abo_b07121zwnc",
+   "label": "ok",
+   "confidence": "high"
+  },
+  {
+   "id": "abo_b07124wch8",
+   "label": "ok",
+   "confidence": "high"
+  },
+  {
+   "id": "abo_b07124wn22",
+   "label": "ok",
+   "confidence": "high"
+  },
+  {
+   "id": "abo_b07124wqlw",
+   "label": "ok",
+   "confidence": "high"
+  },
+  {
+   "id": "abo_b0718wyq8d",
+   "label": "ok",
+   "confidence": "high"
+  },
+  {
+   "id": "abo_b0718zkl8b",
+   "label": "ok",
+   "confidence": "high"
+  },
+  {
+   "id": "abo_b071fjr46l",
+   "label": "ok",
+   "confidence": "high"
+  },
+  {
+   "id": "abo_b071fmsy5s",
+   "label": "ok",
+   "confidence": "high"
+  },
+  {
+   "id": "abo_b071j7q32j",
+   "label": "ok",
+   "confidence": "high"
+  },
+  {
+   "id": "abo_b0728ksp2r",
+   "label": "ok",
+   "confidence": "high"
+  },
+  {
+   "id": "abo_b073g947xm",
+   "label": "ok",
+   "confidence": "high"
+  },
+  {
+   "id": "abo_b074kkmqbg",
+   "label": "ok",
+   "confidence": "high"
+  },
+  {
+   "id": "abo_b074kkxlk1",
+   "label": "ok",
+   "confidence": "high"
+  },
+  {
+   "id": "abo_b074kn35k2",
+   "label": "ok",
+   "confidence": "high"
+  },
+  {
+   "id": "abo_b074l4976t",
+   "label": "ok",
+   "confidence": "high"
+  },
+  {
+   "id": "abo_b074vkvp98",
+   "label": "ok",
+   "confidence": "high"
+  },
+  {
+   "id": "abo_b075hr7kyq",
+   "label": "ok",
+   "confidence": "high"
+  },
+  {
+   "id": "abo_b075hr7ljg",
+   "label": "ok",
+   "confidence": "high"
+  },
+  {
+   "id": "abo_b075hwbl9q",
+   "label": "ok",
+   "confidence": "high"
+  },
+  {
+   "id": "abo_b075hwds6p",
+   "label": "ok",
+   "confidence": "high"
+  },
+  {
+   "id": "abo_b075hwds7y",
+   "label": "ok",
+   "confidence": "high"
+  },
+  {
+   "id": "abo_b075hwdt12",
+   "label": "ok",
+   "confidence": "high"
+  },
+  {
+   "id": "abo_b075hx7jb2",
+   "label": "ok",
+   "confidence": "high"
+  },
+  {
+   "id": "abo_b075x25byc",
+   "label": "ok",
+   "confidence": "high"
+  },
+  {
+   "id": "abo_b075ymn19p",
+   "label": "ok",
+   "confidence": "high"
+  },
+  {
+   "id": "abo_b075ymn1j8",
+   "label": "ok",
+   "confidence": "high"
+  },
+  {
+   "id": "abo_b075z7hqhy",
+   "label": "ok",
+   "confidence": "high"
+  },
+  {
+   "id": "abo_b075z7hqk5",
+   "label": "ok",
+   "confidence": "high"
+  },
+  {
+   "id": "abo_b07847y5bg",
+   "label": "ok",
+   "confidence": "high"
+  },
+  {
+   "id": "abo_b07b8nsy3z",
+   "label": "ok",
+   "confidence": "high"
+  },
+  {
+   "id": "gso_3d_dollhouse_tablepurple",
+   "label": "ok",
+   "confidence": "high"
+  },
+  {
+   "id": "gso_android_figure_panda",
+   "label": "ok",
+   "confidence": "high"
+  },
+  {
+   "id": "gso_aroma_stainless_steel_milk_frother_2_cup",
+   "label": "ok",
+   "confidence": "high"
+  },
+  {
+   "id": "gso_asics_gel1140v_whiteblacksilver",
+   "label": "ok",
+   "confidence": "high"
+  },
+  {
+   "id": "gso_asics_gelblur33_20_gs_blackwhitesafety_orange",
+   "label": "ok",
+   "confidence": "high"
+  },
+  {
+   "id": "gso_asics_gellinksmaster_whitesilvercarolina_blue",
+   "label": "ok",
+   "confidence": "high"
+  },
+  {
+   "id": "gso_bia_cordon_bleu_white_porcelain_utensil_holder_9",
+   "label": "ok",
+   "confidence": "high"
+  },
+  {
+   "id": "gso_clue_board_game_classic_edition",
+   "label": "ok",
+   "confidence": "high"
+  },
+  {
+   "id": "gso_cole_hardware_bowl_scirocco_yellowblue",
+   "label": "ok",
+   "confidence": "high"
+  },
+  {
+   "id": "gso_cole_hardware_mug_classic_blue",
+   "label": "ok",
+   "confidence": "high"
+  },
+  {
+   "id": "gso_cole_hardware_plant_saucer_brown_125",
+   "label": "ok",
+   "confidence": "high"
+  },
+  {
+   "id": "gso_cole_hardware_saucer_electric",
+   "label": "ok",
+   "confidence": "high"
+  },
+  {
+   "id": "gso_digital_camo_double_decker_lunch_bag",
+   "label": "ok",
+   "confidence": "high"
+  },
+  {
+   "id": "gso_don_franciscos_gourmet_coffee_medium_decaf_100_c",
+   "label": "ok",
+   "confidence": "high"
+  },
+  {
+   "id": "gso_ecoforms_cup_b4_san",
+   "label": "ok",
+   "confidence": "high"
+  },
+  {
+   "id": "gso_ecoforms_plant_container_12_pot_nova",
+   "label": "ok",
+   "confidence": "high"
+  },
+  {
+   "id": "gso_hefty_waste_basket_decorative_bronze_85_liter",
+   "label": "ok",
+   "confidence": "high"
+  },
+  {
+   "id": "gso_jarrodophilusfos_value_size",
+   "label": "ok",
+   "confidence": "high"
+  },
+  {
+   "id": "gso_jarrow_formulas_glucosamine_hci_mega_1000_100_ct",
+   "label": "ok",
+   "confidence": "high"
+  },
+  {
+   "id": "gso_kanex_multisync_wireless_keyboard",
+   "label": "ok",
+   "confidence": "high"
+  },
+  {
+   "id": "gso_mens_billfish_slip_on_in_coffee_nk6ajjahoae",
+   "label": "ok",
+   "confidence": "high"
+  },
+  {
+   "id": "gso_mens_mako_canoe_moc_2eye_boat_shoe_in_coffee_k9e",
+   "label": "ok",
+   "confidence": "high"
+  },
+  {
+   "id": "gso_moving_mouse_pw_6pcsset",
+   "label": "ok",
+   "confidence": "high"
+  },
+  {
+   "id": "gso_nordic_ware_original_bundt_pan",
+   "label": "ok",
+   "confidence": "high"
+  },
+  {
+   "id": "ph_ammo_box",
+   "label": "ok",
+   "confidence": "high"
+  },
+  {
+   "id": "ph_anthurium_botany_01",
+   "label": "ok",
+   "confidence": "high"
+  },
+  {
+   "id": "ph_binder_notebook",
+   "label": "ok",
+   "confidence": "high"
+  },
+  {
+   "id": "ph_brass_candleholders",
+   "label": "ok",
+   "confidence": "high"
+  },
+  {
+   "id": "ph_brass_pot_02",
+   "label": "ok",
+   "confidence": "high"
+  },
+  {
+   "id": "ph_brass_vase_03",
+   "label": "ok",
+   "confidence": "high"
+  },
+  {
+   "id": "ph_camera_01",
+   "label": "ok",
+   "confidence": "high"
+  },
+  {
+   "id": "ph_cassette_player",
+   "label": "ok",
+   "confidence": "high"
+  },
+  {
+   "id": "ph_chess_set",
+   "label": "ok",
+   "confidence": "high"
+  },
+  {
+   "id": "ph_coffee_table_round_01",
+   "label": "ok",
+   "confidence": "high"
+  },
+  {
+   "id": "ph_coffeetable_01",
+   "label": "ok",
+   "confidence": "high"
+  },
+  {
+   "id": "ph_compost_bags",
+   "label": "ok",
+   "confidence": "high"
+  },
+  {
+   "id": "ph_concrete_road_barrier",
+   "label": "ok",
+   "confidence": "high"
+  },
+  {
+   "id": "ph_croissant",
+   "label": "ok",
+   "confidence": "moderate"
+  },
+  {
+   "id": "ph_cross_pein_hammer",
+   "label": "ok",
+   "confidence": "high"
+  },
+  {
+   "id": "ph_dartboard",
+   "label": "ok",
+   "confidence": "high"
+  },
+  {
+   "id": "ph_didelta_spinosa",
+   "label": "ok",
+   "confidence": "high"
+  },
+  {
+   "id": "ph_digital_wrist_watch",
+   "label": "ok",
+   "confidence": "high"
+  },
+  {
+   "id": "ph_dining_chair_02",
+   "label": "ok",
+   "confidence": "high"
+  },
+  {
+   "id": "ph_drain_cleaner",
+   "label": "ok",
+   "confidence": "high"
+  },
+  {
+   "id": "ph_drawer_cabinet",
+   "label": "ok",
+   "confidence": "high"
+  },
+  {
+   "id": "ph_drill_01",
+   "label": "ok",
+   "confidence": "high"
+  },
+  {
+   "id": "ph_fancy_picture_frame_02",
+   "label": "ok",
+   "confidence": "high"
+  },
+  {
+   "id": "ph_fern_02",
+   "label": "ok",
+   "confidence": "high"
+  },
+  {
+   "id": "ph_fir_sapling_medium",
+   "label": "wrong_scale",
+   "direction": "too_big",
+   "approx_factor_off": 10,
+   "confidence": "high",
+   "note": "trees several times the 1.8 m figure; a sapling is <= ~2 m"
+  },
+  {
+   "id": "ph_flower_gazania",
+   "label": "ok",
+   "confidence": "high"
+  },
+  {
+   "id": "ph_flower_stinkkruid",
+   "label": "ok",
+   "confidence": "high"
+  },
+  {
+   "id": "ph_food_apple_01",
+   "label": "ok",
+   "confidence": "high"
+  },
+  {
+   "id": "ph_food_ginger_01",
+   "label": "wrong_scale",
+   "direction": "too_big",
+   "approx_factor_off": 2,
+   "confidence": "low",
+   "note": "a ginger root about 0.3 m tall; real rhizomes ~0.1-0.15 m"
+  },
+  {
+   "id": "ph_garden_gloves_01",
+   "label": "ok",
+   "confidence": "high"
+  },
+  {
+   "id": "ph_gate_latch_01",
+   "label": "ok",
+   "confidence": "high"
+  },
+  {
+   "id": "ph_industrial_coffee_table",
+   "label": "ok",
+   "confidence": "moderate"
+  },
+  {
+   "id": "ph_korean_public_payphone_01",
+   "label": "ok",
+   "confidence": "high"
+  },
+  {
+   "id": "ph_lantern_chandelier_01",
+   "label": "ok",
+   "confidence": "high"
+  },
+  {
+   "id": "ph_leipoldtia_schultzei",
+   "label": "ok",
+   "confidence": "high"
+  },
+  {
+   "id": "ph_lightbulb_led",
+   "label": "ok",
+   "confidence": "high"
+  },
+  {
+   "id": "ph_lion_head",
+   "label": "ok",
+   "confidence": "high"
+  },
+  {
+   "id": "ph_magnifying_glass_01",
+   "label": "ok",
+   "confidence": "high"
+  },
+  {
+   "id": "ph_medical_box",
+   "label": "ok",
+   "confidence": "high"
+  },
+  {
+   "id": "ph_metal_office_desk",
+   "label": "ok",
+   "confidence": "high"
+  },
+  {
+   "id": "ph_metal_trash_can",
+   "label": "ok",
+   "confidence": "high"
+  },
+  {
+   "id": "ph_modular_airduct_rectangular_01",
+   "label": "ok",
+   "confidence": "high"
+  },
+  {
+   "id": "ph_modular_electric_cables",
+   "label": "ok",
+   "confidence": "high"
+  },
+  {
+   "id": "ph_mousetrap",
+   "label": "ok",
+   "confidence": "high"
+  },
+  {
+   "id": "ph_office_notepads",
+   "label": "ok",
+   "confidence": "high"
+  },
+  {
+   "id": "ph_ottoman_01",
+   "label": "ok",
+   "confidence": "high"
+  },
+  {
+   "id": "ph_pachira_aquatica_01",
+   "label": "ok",
+   "confidence": "high"
+  },
+  {
+   "id": "ph_painted_wooden_cabinet",
+   "label": "ok",
+   "confidence": "high"
+  },
+  {
+   "id": "ph_painted_wooden_cabinet_02",
+   "label": "ok",
+   "confidence": "high"
+  },
+  {
+   "id": "ph_painted_wooden_chair_02",
+   "label": "ok",
+   "confidence": "high"
+  },
+  {
+   "id": "ph_painted_wooden_shelves",
+   "label": "ok",
+   "confidence": "high"
+  },
+  {
+   "id": "ph_picke_dirty_01",
+   "label": "ok",
+   "confidence": "high"
+  },
+  {
+   "id": "ph_planter_box_02",
+   "label": "ok",
+   "confidence": "high"
+  },
+  {
+   "id": "ph_planter_pot_clay",
+   "label": "ok",
+   "confidence": "high"
+  },
+  {
+   "id": "ph_plastic_broom",
+   "label": "ok",
+   "confidence": "high"
+  },
+  {
+   "id": "ph_plunger",
+   "label": "ok",
+   "confidence": "high"
+  },
+  {
+   "id": "ph_portable_welding_cart",
+   "label": "ok",
+   "confidence": "high"
+  },
+  {
+   "id": "ph_postcard_set_01",
+   "label": "ok",
+   "confidence": "high"
+  },
+  {
+   "id": "ph_pot_enamel_01",
+   "label": "ok",
+   "confidence": "high"
+  },
+  {
+   "id": "ph_potted_plant_01",
+   "label": "ok",
+   "confidence": "high"
+  },
+  {
+   "id": "ph_propane_torch_02",
+   "label": "ok",
+   "confidence": "high"
+  },
+  {
+   "id": "ph_pull_chain_light_socket",
+   "label": "ok",
+   "confidence": "high"
+  },
+  {
+   "id": "ph_rollershutter_door",
+   "label": "ok",
+   "confidence": "high"
+  },
+  {
+   "id": "ph_rollershutter_window_02",
+   "label": "ok",
+   "confidence": "high"
+  },
+  {
+   "id": "ph_round_wooden_table_01",
+   "label": "ok",
+   "confidence": "high"
+  },
+  {
+   "id": "ph_russian_food_cans_01",
+   "label": "ok",
+   "confidence": "high"
+  },
+  {
+   "id": "ph_rusted_wheel_rim_01",
+   "label": "ok",
+   "confidence": "high"
+  },
+  {
+   "id": "ph_rusted_wheel_rim_02",
+   "label": "ok",
+   "confidence": "high"
+  },
+  {
+   "id": "ph_seadogs_compass",
+   "label": "ok",
+   "confidence": "high"
+  },
+  {
+   "id": "ph_security_light",
+   "label": "ok",
+   "confidence": "high"
+  },
+  {
+   "id": "ph_seeding_tray_01",
+   "label": "ok",
+   "confidence": "high"
+  },
+  {
+   "id": "ph_sofa_01",
+   "label": "ok",
+   "confidence": "high"
+  },
+  {
+   "id": "ph_sofa_02",
+   "label": "ok",
+   "confidence": "high"
+  },
+  {
+   "id": "ph_spray_paint_bottles_02",
+   "label": "ok",
+   "confidence": "high"
+  },
+  {
+   "id": "ph_standing_chalkboard_01",
+   "label": "ok",
+   "confidence": "high"
+  },
+  {
+   "id": "ph_standing_picture_frame_01",
+   "label": "ok",
+   "confidence": "high"
+  },
+  {
+   "id": "ph_strawberry_chocolate_cake",
+   "label": "ok",
+   "confidence": "high"
+  },
+  {
+   "id": "ph_sungka_board_02",
+   "label": "ok",
+   "confidence": "high"
+  },
+  {
+   "id": "ph_sweet_potato",
+   "label": "ok",
+   "confidence": "high"
+  },
+  {
+   "id": "ph_television_01",
+   "label": "ok",
+   "confidence": "high"
+  },
+  {
+   "id": "ph_trashbag",
+   "label": "ok",
+   "confidence": "high"
+  },
+  {
+   "id": "ph_vintage_oil_lamp",
+   "label": "ok",
+   "confidence": "moderate"
+  },
+  {
+   "id": "ph_vintage_suitcase",
+   "label": "ok",
+   "confidence": "high"
+  },
+  {
+   "id": "ph_vintage_video_camera",
+   "label": "ok",
+   "confidence": "high"
+  },
+  {
+   "id": "ph_vintage_wooden_drawer_01",
+   "label": "ok",
+   "confidence": "high"
+  },
+  {
+   "id": "ph_wheelchair_01",
+   "label": "ok",
+   "confidence": "high"
+  },
+  {
+   "id": "ph_wicker_basket_01",
+   "label": "ok",
+   "confidence": "high"
+  },
+  {
+   "id": "ph_wooden_axe_03",
+   "label": "ok",
+   "confidence": "high"
+  },
+  {
+   "id": "ph_wooden_broom",
+   "label": "ok",
+   "confidence": "high"
+  },
+  {
+   "id": "ph_wooden_bucket_02",
+   "label": "ok",
+   "confidence": "high"
+  },
+  {
+   "id": "ph_wooden_crate_01",
+   "label": "ok",
+   "confidence": "high"
+  },
+  {
+   "id": "ph_wooden_display_shelves_01",
+   "label": "ok",
+   "confidence": "high"
+  },
+  {
+   "id": "ph_wooden_lantern_01",
+   "label": "ok",
+   "confidence": "high"
+  },
+  {
+   "id": "ph_wooden_spoon",
+   "label": "ok",
+   "confidence": "high"
+  },
+  {
+   "id": "ph_wooden_stool_02",
+   "label": "ok",
+   "confidence": "high"
+  },
+  {
+   "id": "ph_woodentable_02",
+   "label": "ok",
+   "confidence": "high"
+  }
+ ]
+}

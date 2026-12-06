@@ -31,7 +31,7 @@ use crate::rng::Rng;
 use crate::sim::engine::Engine;
 
 use super::record::{v3, AssetRecord};
-use super::scene::{penetration, pose_arr, world_of, Item, Library, Room, Scene, WALL_T};
+use super::scene::{penetration, pose_arr, world_of, Item, Library, Rel, Room, Scene, WALL_T};
 use crate::{Result, WorldError};
 
 /// Largest allowed penetration after settling, metres.
@@ -40,6 +40,14 @@ pub const PEN_TOL: f64 = 1e-3;
 pub const SUPPORT_TOL: f64 = 2e-3;
 /// Largest drift from the resolved pose before a warning, metres.
 pub const DRIFT_TOL: f64 = 5e-3;
+/// Relation tolerances, checked on the final poses (a violation refuses the statement):
+/// facing — angle between the item's front and the direction to the target, degrees;
+pub const FACING_TOL_DEG: f64 = 10.0;
+/// centred — footprint centre to the support's centre, metres;
+pub const CENTRED_TOL: f64 = 0.01;
+/// row — centre-to-centre pitch error, metres; against a wall — back-gap error, metres.
+pub const ROW_TOL: f64 = 5e-3;
+pub const WALL_TOL: f64 = 5e-3;
 /// Depth of the keep-clear zone in front of a door, metres.
 pub const DOOR_ZONE: f64 = 0.9;
 /// Footprints keep this far inside a support outline, metres (settling moves items by up to
@@ -465,7 +473,12 @@ struct Resolved {
     pos: V3,
     support: Support,
     rest: String,
+    /// Row direction and centre-to-centre pitch (rows only).
+    row: Option<(P2, f64)>,
 }
+
+/// Member 0 of a row: its position, the row direction and pitch.
+type RowStart = (V3, P2, f64);
 
 fn resolve(
     scene: &Scene,
@@ -474,6 +487,7 @@ fn resolve(
     name: &str,
     spec: &Spec,
     k_in_row: usize,
+    row0: Option<RowStart>,
 ) -> std::result::Result<Resolved, Refusal> {
     let g = lib
         .geom(asset)
@@ -566,29 +580,27 @@ fn resolve(
             have,
         ));
     }
-    // Facing overrides the yaw (keeps the fit check above conservative for rectangles).
-    if let Some(f) = &spec.facing {
-        let c = item_center(scene, lib, f).ok_or_else(|| {
-            refuse(
-                "UNKNOWN_TARGET",
-                format!("nothing called '{f}' to face"),
-                0.0,
-                0.0,
-            )
-        })?;
-        let c0 = poly2_centroid(&support.poly);
-        let d = P2::new(c.x - c0.x, c.y - c0.y);
-        if d.length() > 1e-9 {
-            yaw = libm::atan2(d.x, -d.y);
-            fp = footprint(&g.hull, q_of(yaw)).0;
+    // Facing: the yaw is computed from each candidate position (below); here only the
+    // target is resolved.
+    let face_at: Option<P2> = match &spec.facing {
+        Some(f) => {
+            let c = item_center(scene, lib, f).ok_or_else(|| {
+                refuse(
+                    "UNKNOWN_TARGET",
+                    format!("nothing called '{f}' to face"),
+                    0.0,
+                    0.0,
+                )
+            })?;
+            Some(P2::new(c.x, c.y))
         }
-    }
-    let q = q_of(yaw);
+        None => None,
+    };
     let occ = occupancy(scene, lib, name, &support.owner)
         .map_err(|e| refuse("NO_ASSET", e.to_string(), 0.0, 0.0))?;
     let zb = support.z - z0;
-    let free = |p: P2| -> bool {
-        let poly = shift(&fp, p);
+    let free_fp = |fp: &[P2], p: P2| -> bool {
+        let poly = shift(fp, p);
         if inside_poly(&poly, &support.poly, edge_margin(&support)) < -1e-9 {
             return false;
         }
@@ -597,9 +609,35 @@ fn resolve(
             lo < *b - 1e-3 && hi > *a + 1e-3 && overlap(&poly, o)
         })
     };
-    // Candidate positions.
+    // Yaw and footprint at a candidate footprint centre `c` (facing turns towards the
+    // target from there; otherwise the yaw found above).
+    let at = |c: P2| -> (f64, Vec<P2>) {
+        match face_at {
+            Some(t) if (t - c).length() > 1e-9 => {
+                let d = t - c;
+                let y = libm::atan2(d.x, -d.y);
+                (y, footprint(&g.hull, q_of(y)).0)
+            }
+            _ => (yaw, fp.clone()),
+        }
+    };
+    let n_row = spec.row.map_or(1, |r| r.0.max(1));
+    let row_dir_pitch = |y: f64, fp: &[P2]| -> (P2, f64) {
+        let t = match wall {
+            Some((_, _, t, _)) => t,
+            None => P2::new(y.cos(), y.sin()),
+        };
+        let ext = fp.iter().map(|p| p.dot(t)).fold(f64::MIN, f64::max)
+            - fp.iter().map(|p| p.dot(t)).fold(f64::MAX, f64::min);
+        (t, ext + spec.row.map_or(0.0, |r| r.1.max(0.0)))
+    };
+    // Candidate footprint centres, best first.
     let mut cands: Vec<P2> = Vec::new();
-    if let Some((wp, n, t, half)) = wall {
+    let fc0 = poly2_centroid(&fp);
+    if let Some((p0, t, pitch)) = row0 {
+        // Later members of a row: exactly one slot.
+        cands.push(P2::new(p0.x, p0.y) + fc0 + t * (k_in_row as f64 * pitch));
+    } else if let Some((wp, n, t, half)) = wall {
         // Back touching the wall + gap: the footprint's extent against the normal.
         let back = fp.iter().map(|p| -(p.dot(n))).fold(f64::MIN, f64::max);
         let base = wp + n * (back + spec.gap.max(0.0) + 1e-3);
@@ -607,7 +645,7 @@ fn resolve(
             - fp.iter().map(|p| p.dot(t)).fold(f64::MAX, f64::min);
         let want = if let Some((row_n, spacing)) = spec.row {
             let total = row_n as f64 * along_w + (row_n as f64 - 1.0) * spacing;
-            -total * 0.5 + along_w * 0.5 + k_in_row as f64 * (along_w + spacing)
+            -total * 0.5 + along_w * 0.5
         } else if let Some((nm, _)) = &spec.near {
             item_center(scene, lib, nm).map_or(0.0, |c| P2::new(c.x, c.y).dot(t) - wp.dot(t))
         } else {
@@ -615,14 +653,21 @@ fn resolve(
         };
         let steps = ((half * 2.0) / 0.02) as i64;
         let mut s: Vec<f64> = (-steps..=steps).map(|k| k as f64 * 0.02).collect();
+        s.push(want);
         s.sort_by(|a, b| {
             (a - want)
                 .abs()
                 .total_cmp(&(b - want).abs())
                 .then(a.total_cmp(b))
         });
-        cands.extend(s.into_iter().map(|u| base + t * u));
-        if !cands.iter().any(|c| free(*c)) {
+        cands.extend(s.into_iter().map(|u| base + t * u + fc0));
+        let whole = |c: P2| -> bool {
+            let (y, f) = at(c);
+            let (rt, pitch) = row_dir_pitch(y, &f);
+            let fc = poly2_centroid(&f);
+            (0..n_row).all(|k| free_fp(&f, c - fc + rt * (k as f64 * pitch)))
+        };
+        if !cands.iter().any(|c| whole(*c)) {
             // Limiting number: largest free interval along the wall.
             let mut occ1: Vec<(f64, f64)> = occ
                 .iter()
@@ -644,28 +689,36 @@ fn resolve(
                 cur = cur.max(b);
             }
             gap_best = gap_best.max(half - cur);
+            let need = if let Some((row_n, spacing)) = spec.row {
+                row_n as f64 * along_w + (row_n as f64 - 1.0) * spacing
+            } else {
+                along_w
+            };
             return Err(refuse(
                 "DOES_NOT_FIT",
                 format!(
-                    "does not fit against {}: needs {along_w:.2} m, largest gap is {:.2} m",
+                    "does not fit against {}: needs {need:.2} m, largest gap is {:.2} m",
                     spec.against.clone().unwrap_or_default(),
                     gap_best.max(0.0)
                 ),
-                along_w,
+                need,
                 gap_best.max(0.0),
             ));
         }
     } else {
         let c0 = poly2_centroid(&support.poly);
-        let anchor = if let Some(a) = against_item {
+        let mut anchor = if let Some(a) = against_item {
             a
         } else if let Some((nm, _)) = &spec.near {
             item_center(scene, lib, nm).map_or(c0, |c| P2::new(c.x, c.y))
         } else {
             c0
         };
-        // Offset so that the footprint centre (not the asset origin) lands on the anchor.
-        let fc = poly2_centroid(&fp);
+        if n_row > 1 {
+            // Centre the row on the anchor.
+            let (rt, pitch) = row_dir_pitch(yaw, &fp);
+            anchor = anchor - rt * ((n_row - 1) as f64 * pitch * 0.5);
+        }
         let (lo, hi) = support.poly.iter().fold(
             (P2::new(f64::MAX, f64::MAX), P2::new(f64::MIN, f64::MIN)),
             |(a, b), p| {
@@ -681,31 +734,61 @@ fn resolve(
         let mut grid: Vec<P2> = Vec::new();
         for i in 0..=nx {
             for j in 0..=ny {
-                grid.push(P2::new(lo.x + i as f64 * step, lo.y + j as f64 * step) - fc);
+                grid.push(P2::new(lo.x + i as f64 * step, lo.y + j as f64 * step));
             }
         }
-        let a = anchor - fc;
-        grid.push(a);
+        grid.push(anchor);
         let mut rng = Rng::stream(spec.seed, 0x5eed);
         let jit: Vec<f64> = grid.iter().map(|_| rng.uniform() * 1e-9).collect();
         let mut idx: Vec<usize> = (0..grid.len()).collect();
         idx.sort_by(|&x, &y| {
-            ((grid[x] - a).length() + jit[x]).total_cmp(&((grid[y] - a).length() + jit[y]))
+            ((grid[x] - anchor).length() + jit[x])
+                .total_cmp(&((grid[y] - anchor).length() + jit[y]))
         });
         cands.extend(idx.into_iter().map(|k| grid[k]));
+        if spec.centred && n_row == 1 {
+            cands.retain(|c| (*c - anchor).length() <= CENTRED_TOL);
+        }
         if let Some((nm, max)) = &spec.near {
-            let _ = nm;
-            cands.retain(|c| (*c - a).length() <= *max);
+            // Within `max` of the target's centre.
+            let tc = item_center(scene, lib, nm).map_or(anchor, |c| P2::new(c.x, c.y));
+            cands.retain(|c| (*c - tc).length() <= *max);
         }
     }
-    let pos = cands.into_iter().find(|c| free(*c)).ok_or_else(|| {
+    // First candidate whose footprint (at its own yaw) is free — for member 0 of a row,
+    // every slot of the row must be free.
+    let pick = cands.into_iter().find_map(|c| {
+        let (y, f) = at(c);
+        let fc = poly2_centroid(&f);
+        let p = c - fc;
+        let ok = if row0.is_none() && n_row > 1 {
+            let (rt, pitch) = row_dir_pitch(y, &f);
+            (0..n_row).all(|k| free_fp(&f, p + rt * (k as f64 * pitch)))
+        } else {
+            free_fp(&f, p)
+        };
+        ok.then_some((p, y, f))
+    });
+    let Some((pos, yaw_c, fp_c)) = pick else {
+        if row0.is_some() {
+            return Err(refuse(
+                "NO_FREE_SPOT",
+                format!(
+                    "row member {} does not fit at its slot (spacing {:.3} m)",
+                    k_in_row + 1,
+                    spec.row.map_or(0.0, |r| r.1)
+                ),
+                0.0,
+                0.0,
+            ));
+        }
         let used: f64 = occ
             .iter()
             .map(|(o, _, _, _)| poly2::area(&poly2::clip(o, &support.poly)).abs())
             .sum();
         let have = (poly2::area(&support.poly).abs() - used).max(0.0);
-        let need = poly2::area(&fp).abs();
-        refuse(
+        let need = poly2::area(&fp).abs() * n_row as f64;
+        return Err(refuse(
             "NO_FREE_SPOT",
             format!(
                 "no free spot on {}: footprint needs {need:.3} m2, {have:.3} m2 is free but not in one piece",
@@ -713,13 +796,15 @@ fn resolve(
             ),
             need,
             have,
-        )
-    })?;
+        ));
+    };
+    let row = (n_row > 1).then(|| row_dir_pitch(yaw_c, &fp_c));
     Ok(Resolved {
-        q,
+        q: q_of(yaw_c),
         pos: V3::new(pos.x, pos.y, zb),
         support,
         rest,
+        row,
     })
 }
 
@@ -1128,8 +1213,21 @@ pub fn add(
     }
     let mut trial = scene.clone();
     let mut resolved = Vec::new();
+    let mut row0: Option<RowStart> = None;
     for (k, nm) in names.iter().enumerate() {
-        let r = resolve(&trial, lib, asset, nm, spec, k)?;
+        let r = resolve(&trial, lib, asset, nm, spec, k, row0)?;
+        if k == 0 {
+            row0 = r.row.map(|(t, pitch)| (r.pos, t, pitch));
+        }
+        let rel = Rel {
+            facing: spec.facing.clone(),
+            near: spec.near.clone(),
+            centred: spec.centred && n == 1,
+            row_after: match (k, row0) {
+                (1.., Some((_, t, pitch))) => Some((names[k - 1].clone(), pitch, [t.x, t.y])),
+                _ => None,
+            },
+        };
         trial.items.push(Item {
             name: nm.clone(),
             asset: asset.to_string(),
@@ -1149,6 +1247,7 @@ pub fn add(
                 .map(|a| (a.clone(), spec.gap.max(0.0))),
             drift: 0.0,
             settled: None,
+            rel,
         });
         resolved.push(r);
     }
@@ -1285,6 +1384,19 @@ fn settle_and_check(
                 ),
                 SUPPORT_TOL,
                 gap.abs(),
+            ));
+        }
+        let violated = match trial.item(nm).cloned() {
+            Some(it) => relation_errors(&trial, lib, &it)
+                .map_err(|e| refuse("VERIFY_FAILED", e.to_string(), 0.0, 0.0))?,
+            None => Vec::new(),
+        };
+        if !violated.is_empty() {
+            return Err(refuse(
+                "RELATION_VIOLATED",
+                format!("{nm}: {}", violated.join("; ")),
+                0.0,
+                0.0,
             ));
         }
         if let Some(it) = trial.items.iter_mut().find(|i| &i.name == nm) {
@@ -1479,16 +1591,109 @@ pub fn scatter(
             against_wall: None,
             drift: 0.0,
             settled: None,
+            rel: Rel::default(),
         });
         resolved.push(Resolved {
             q,
             pos,
             support: support.clone(),
             rest,
+            row: None,
         });
         names.push(name);
     }
     settle_and_check(scene, trial, lib, &names, &resolved)
+}
+
+/// Centre of an item's footprint (its convex hull projected), world xy.
+fn footprint_centre(g: &super::scene::AssetGeom, p: &Pose) -> P2 {
+    let pts: Vec<P2> = g
+        .hull
+        .iter()
+        .map(|v| {
+            let q = p.transform_point(*v);
+            P2::new(q.x, q.y)
+        })
+        .collect();
+    poly2_centroid(&poly2::convex_hull(&pts))
+}
+
+/// Relations of `it` that its final pose violates, each with the measured number.
+pub fn relation_errors(scene: &Scene, lib: &mut Library, it: &Item) -> Result<Vec<String>> {
+    let g = lib.geom(&it.asset)?;
+    let p = it.pose();
+    let c = footprint_centre(&g, &p);
+    let front = p.rotation * V3::new(0.0, -1.0, 0.0);
+    let f2 = P2::new(front.x, front.y);
+    let ang = |a: P2, b: P2| {
+        libm::atan2(a.x * b.y - a.y * b.x, a.dot(b))
+            .to_degrees()
+            .abs()
+    };
+    let mut out = Vec::new();
+    if let (Some((w, want)), Some(room)) = (&it.against_wall, &scene.room) {
+        if let Some((wp, n, _, _)) = wall_frame(room, w) {
+            let back = g
+                .hull
+                .iter()
+                .map(|v| {
+                    let q = p.transform_point(*v);
+                    (P2::new(q.x, q.y) - wp).dot(n)
+                })
+                .fold(f64::MAX, f64::min);
+            let e = (back - want - 1e-3).abs();
+            if e > WALL_TOL {
+                out.push(format!("against {w}: back gap off by {:.1} mm", e * 1000.0));
+            }
+            let a = ang(f2, n);
+            if a > FACING_TOL_DEG {
+                out.push(format!("against {w}: front {a:.0} deg from the room"));
+            }
+        }
+    }
+    if let Some(f) = &it.rel.facing {
+        if let Some(t) = item_center(scene, lib, f) {
+            let d = P2::new(t.x, t.y) - c;
+            if d.length() > 1e-6 {
+                let a = ang(f2, d);
+                if a > FACING_TOL_DEG {
+                    out.push(format!("facing {f}: {a:.0} deg off"));
+                }
+            }
+        }
+    }
+    if let Some((nm, max)) = &it.rel.near {
+        if let Some(t) = item_center(scene, lib, nm) {
+            let d = (P2::new(t.x, t.y) - c).length();
+            if d > max + 1e-3 {
+                out.push(format!("near {nm}: {d:.2} m (max {max:.2} m)"));
+            }
+        }
+    }
+    if it.rel.centred {
+        if let Ok(sup) = support_of(scene, lib, &it.support, it.inside) {
+            let d = (poly2_centroid(&sup.poly) - c).length();
+            if d > CENTRED_TOL {
+                out.push(format!("centred: {:.1} cm off", d * 100.0));
+            }
+        }
+    }
+    if let Some((prev, pitch, dir)) = &it.rel.row_after {
+        if let Some(pi) = scene.item(prev) {
+            let gp = lib.geom(&pi.asset)?;
+            let cp = footprint_centre(&gp, &pi.pose());
+            let d = c - cp;
+            let along = d.dot(P2::new(dir[0], dir[1]));
+            let across = (d - P2::new(dir[0], dir[1]) * along).length();
+            if (along - pitch).abs() > ROW_TOL || across > ROW_TOL {
+                out.push(format!(
+                    "row after {prev}: pitch {along:.3} m (wanted {pitch:.3}), {:.1} mm out of line",
+                    across * 1000.0
+                ));
+            }
+        }
+    }
+    Ok(out)
 }
 
 /// One item's verification in a finished scene.
@@ -1505,6 +1710,8 @@ pub struct Check {
     pub drift: f64,
     /// Why it was settled by simulation (`None` = static placement).
     pub settled: Option<String>,
+    /// Relations its final pose violates (empty = all hold).
+    pub relation_violations: Vec<String>,
     /// |measured back-to-wall gap − requested gap − 1 mm clearance|, metres.
     pub wall_gap_err: Option<f64>,
 }
@@ -1560,6 +1767,7 @@ pub fn check_scene(scene: &Scene, lib: &mut Library) -> Result<Vec<Check>> {
             supported,
             drift: it.drift,
             settled: it.settled.clone(),
+            relation_violations: relation_errors(scene, lib, it)?,
             wall_gap_err,
         });
     }

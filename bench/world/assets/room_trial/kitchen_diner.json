@@ -1,25 +1,163 @@
 {
  "name": "kitchen_diner",
  "brief": "A small kitchen-diner, 3.5 x 4.5 m, ceiling 2.6 m, door 0.9 m wide in the middle of the east wall. A dining table with four chairs around it. A cabinet or sideboard against a wall with at least three pieces of crockery or kitchenware on top. On the table a bowl with fruit in it and two mugs or cups. A kettle or other small appliance, a bin and a potted plant. The table and the cabinet must be reachable from the door through a 0.6 m walkway; nothing may block the door.",
- "room": {"w": 3.5, "d": 4.5, "h": 2.6, "doors": [{"wall": "e", "offset": 0.0, "width": 0.9}]},
+ "room": {
+  "w": 3.5,
+  "d": 4.5,
+  "h": 2.6,
+  "doors": [
+   {
+    "wall": "e",
+    "offset": 0.0,
+    "width": 0.9
+   }
+  ]
+ },
  "walkway_min": 0.6,
  "required": [
-  {"role": "table", "min": 1, "reachable": true},
-  {"role": "chair", "min": 4},
-  {"role": "cabinet", "min": 1, "reachable": true},
-  {"role": "kitchenware", "min": 3},
-  {"role": "bowl", "min": 1},
-  {"role": "fruit", "min": 1},
-  {"role": "mug", "min": 2},
-  {"role": "appliance", "min": 1},
-  {"role": "bin", "min": 1},
-  {"role": "plant", "min": 1}
+  {
+   "role": "table",
+   "min": 1,
+   "reachable": true
+  },
+  {
+   "role": "chair",
+   "min": 4
+  },
+  {
+   "role": "cabinet",
+   "min": 1,
+   "reachable": true
+  },
+  {
+   "role": "kitchenware",
+   "min": 3
+  },
+  {
+   "role": "bowl",
+   "min": 1
+  },
+  {
+   "role": "fruit",
+   "min": 1
+  },
+  {
+   "role": "mug",
+   "min": 2
+  },
+  {
+   "role": "appliance",
+   "min": 1
+  },
+  {
+   "role": "bin",
+   "min": 1
+  },
+  {
+   "role": "plant",
+   "min": 1
+  }
  ],
  "sizes": {
-  "table": {"dim": "height", "lo": 0.6, "hi": 1.1}, "chair": {"dim": "height", "lo": 0.7, "hi": 1.25},
-  "cabinet": {"dim": "height", "lo": 0.4, "hi": 2.4}, "bowl": {"dim": "max", "lo": 0.05, "hi": 0.45},
-  "mug": {"dim": "max", "lo": 0.05, "hi": 0.45}, "fruit": {"dim": "max", "lo": 0.02, "hi": 0.4},
-  "plant": {"dim": "height", "lo": 0.1, "hi": 2.5}, "bin": {"dim": "height", "lo": 0.15, "hi": 1.4},
-  "kitchenware": {"dim": "max", "lo": 0.05, "hi": 0.6}, "appliance": {"dim": "max", "lo": 0.1, "hi": 2.0}
- }
+  "table": {
+   "dim": "height",
+   "lo": 0.7,
+   "hi": 0.78,
+   "src": "Neufert: dining tables 0.72-0.76 m"
+  },
+  "chair": {
+   "dim": "height",
+   "lo": 0.75,
+   "hi": 1.3,
+   "src": "EN 1335-1 / EN 12520: seat 0.40-0.51 m plus backrest (estimate of overall height)"
+  },
+  "cabinet": {
+   "dim": "height",
+   "lo": 0.7,
+   "hi": 2.2,
+   "src": "EN 14749 kitchen base 0.85-0.90 m; tall units to 2.2 m (estimate)"
+  },
+  "bowl": {
+   "dim": "max",
+   "lo": 0.1,
+   "hi": 0.4,
+   "src": "typical fruit bowl (estimate)"
+  },
+  "mug": {
+   "dim": "max",
+   "lo": 0.07,
+   "hi": 0.18,
+   "src": "typical mug incl. handle (estimate)"
+  },
+  "fruit": {
+   "dim": "max",
+   "lo": 0.03,
+   "hi": 0.3,
+   "src": "Codex STAN 299 apples 60-90 mm; bananas to 0.25 m"
+  },
+  "plant": {
+   "dim": "height",
+   "lo": 0.15,
+   "hi": 2.0,
+   "src": "indoor potted plants (estimate)"
+  },
+  "bin": {
+   "dim": "height",
+   "lo": 0.25,
+   "hi": 0.9,
+   "src": "kitchen bins 30-60 L (estimate)"
+  },
+  "kitchenware": {
+   "dim": "max",
+   "lo": 0.05,
+   "hi": 0.6,
+   "src": "crockery and pans (estimate)"
+  },
+  "appliance": {
+   "dim": "max",
+   "lo": 0.15,
+   "hi": 0.7,
+   "src": "kettles 0.2-0.3 m, microwaves 0.45-0.6 m (estimate)"
+  }
+ },
+ "relations": [
+  {
+   "type": "near",
+   "role": "chair",
+   "target": "table",
+   "max": 0.5
+  },
+  {
+   "type": "facing",
+   "role": "chair",
+   "target": "table",
+   "tol_deg": 60
+  },
+  {
+   "type": "against_wall",
+   "role": "cabinet",
+   "max_gap": 0.05
+  },
+  {
+   "type": "on",
+   "role": "kitchenware",
+   "target": "cabinet"
+  },
+  {
+   "type": "on",
+   "role": "bowl",
+   "target": "table"
+  },
+  {
+   "type": "inside",
+   "role": "fruit",
+   "target": "bowl"
+  },
+  {
+   "type": "on",
+   "role": "mug",
+   "target": "table"
+  }
+ ],
+ "sizes_note": "ranges from the cited sources (or stated estimates) in 'src'; not from the engine's priors; the referee allows x1.5"
 }

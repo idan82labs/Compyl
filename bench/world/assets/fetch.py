@@ -684,9 +684,9 @@ def cmd_stats(args):
 def cmd_published(args):
     """Each pinned model's source-published metadata (no engine measurement) as one plain
     JSON for the Blender-Python arm of the room trial: name, our category and the source's,
-    published dimensions with their axis convention, listing dimensions and weight where the
-    source has them (ABO), tags, licence. Written into the cache (third-party data stays out
-    of the repository)."""
+    published dimensions with their axis convention, listing dimensions where the source has
+    them (ABO), tags, licence. No listing weights: the engine arm does not get them either.
+    Written into the cache (third-party data stays out of the repository)."""
     cache = cache_dir(args.cache)
     out = []
     for e in load_lock():
@@ -698,8 +698,7 @@ def cmd_published(args):
             "category": e["category"], "source_category": e.get("source_category"),
             "path": os.path.join("models", e["id"], e["main"]),
             "source_dims_m": e.get("source_dims_m"), "source_dims_note": e.get("source_dims_note"),
-            "listing_dims_m": e.get("listing_dims_m"), "listing_mass_kg": e.get("listing_mass_kg"),
-            "tags": e.get("tags", []),
+            "listing_dims_m": e.get("listing_dims_m"), "tags": e.get("tags", []),
         })
     path = os.path.join(cache, "published_metadata.json")
     with open(path, "w") as f:
@@ -707,8 +706,7 @@ def cmd_published(args):
                    "note": "as published by each source; not measured", "models": out},
                   f, indent=1)
     n_dims = sum(1 for m in out if m["source_dims_m"] or m["listing_dims_m"])
-    n_mass = sum(1 for m in out if m["listing_mass_kg"])
-    print(f"published: {len(out)} models, {n_dims} with dimensions, {n_mass} with weight -> {path}")
+    print(f"published: {len(out)} models, {n_dims} with dimensions -> {path}")
 
 
 def main():

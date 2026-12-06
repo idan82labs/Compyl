@@ -57,48 +57,92 @@
  "sizes": {
   "desk": {
    "dim": "height",
-   "lo": 0.62,
-   "hi": 1.6
+   "lo": 0.68,
+   "hi": 0.8,
+   "src": "EN 527-1 / Neufert: fixed work desks 0.72-0.76 m"
   },
   "chair": {
    "dim": "height",
-   "lo": 0.7,
-   "hi": 1.25
+   "lo": 0.75,
+   "hi": 1.3,
+   "src": "EN 1335-1 / EN 12520: seat 0.40-0.51 m plus backrest (estimate of overall height)"
   },
   "bookcase": {
    "dim": "height",
-   "lo": 0.4,
-   "hi": 2.5
+   "lo": 0.75,
+   "hi": 2.3,
+   "src": "Neufert: shelving 0.76-2.25 m (estimate)"
   },
   "mug": {
    "dim": "max",
-   "lo": 0.05,
-   "hi": 0.45
+   "lo": 0.07,
+   "hi": 0.18,
+   "src": "typical mug incl. handle (estimate)"
   },
   "lamp": {
    "dim": "height",
-   "lo": 0.25,
-   "hi": 2.0
+   "lo": 1.2,
+   "hi": 2.0,
+   "src": "floor lamps (estimate)"
   },
   "plant": {
    "dim": "height",
-   "lo": 0.1,
-   "hi": 2.5
+   "lo": 0.15,
+   "hi": 2.0,
+   "src": "indoor potted plants (estimate)"
   },
   "rug": {
    "dim": "max",
-   "lo": 0.6,
-   "hi": 4.0
+   "lo": 0.9,
+   "hi": 4.0,
+   "src": "rug sizes 3x5 ft to 9x12 ft"
   },
   "electronics": {
    "dim": "max",
-   "lo": 0.05,
-   "hi": 1.6
+   "lo": 0.1,
+   "hi": 0.9,
+   "src": "laptops 0.27-0.40 m, monitors to 0.8 m (estimate)"
   },
   "shelfitem": {
    "dim": "max",
    "lo": 0.03,
-   "hi": 0.8
+   "hi": 0.6,
+   "src": "objects that fit a 0.3 m deep shelf (estimate)"
   }
- }
+ },
+ "relations": [
+  {
+   "type": "near",
+   "role": "chair",
+   "target": "desk",
+   "max": 0.6
+  },
+  {
+   "type": "facing",
+   "role": "chair",
+   "target": "desk",
+   "tol_deg": 60
+  },
+  {
+   "type": "on",
+   "role": "electronics",
+   "target": "desk"
+  },
+  {
+   "type": "on",
+   "role": "mug",
+   "target": "desk"
+  },
+  {
+   "type": "against_wall",
+   "role": "bookcase",
+   "max_gap": 0.05
+  },
+  {
+   "type": "on",
+   "role": "shelfitem",
+   "target": "bookcase"
+  }
+ ],
+ "sizes_note": "ranges from the cited sources (or stated estimates) in 'src'; not from the engine's priors; the referee allows x1.5"
 }

@@ -505,7 +505,11 @@ fn scene_cmds(s: &mut Session, text: &str) -> Out {
                         .map_err(|e| ("CHECK_FAILED".to_string(), e.to_string(), 0.0, 0.0))?;
                     let bad: Vec<&place::Check> = checks
                         .iter()
-                        .filter(|c| c.penetration > place::PEN_TOL || !c.supported)
+                        .filter(|c| {
+                            c.penetration > place::PEN_TOL
+                                || !c.supported
+                                || !c.relation_violations.is_empty()
+                        })
                         .collect();
                     let mx =
                         |f: &dyn Fn(&place::Check) -> f64| checks.iter().map(f).fold(0.0, f64::max);
@@ -520,12 +524,17 @@ fn scene_cmds(s: &mut Session, text: &str) -> Out {
                     ));
                     for c in bad.iter().take(8) {
                         lines.push(format!(
-                            " FAIL {} pen {} with {} gap {} supported {}",
+                            " FAIL {} pen {} with {} gap {} supported {}{}",
                             c.name,
                             mm(c.penetration),
                             c.with,
                             mm(c.support_gap),
-                            c.supported
+                            c.supported,
+                            if c.relation_violations.is_empty() {
+                                String::new()
+                            } else {
+                                format!(" {}", c.relation_violations.join("; "))
+                            }
                         ));
                     }
                     let _ = std::fs::write(

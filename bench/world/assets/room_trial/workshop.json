@@ -1,24 +1,152 @@
 {
  "name": "workshop",
  "brief": "A workshop corner, 3 x 3 m, ceiling 2.7 m, door 0.9 m wide in the middle of the south wall. A workbench (a sturdy table or desk) against a wall with at least three hand tools and one power tool on it. A shelving unit against another wall with at least five tools, cans or boxes on its shelves. A stool at the workbench, a toolbox, a ladder against a wall and two crates or bins on the floor. The workbench and the shelving must be reachable through a 0.6 m walkway; nothing may block the door.",
- "room": {"w": 3.0, "d": 3.0, "h": 2.7, "doors": [{"wall": "s", "offset": 0.0, "width": 0.9}]},
+ "room": {
+  "w": 3.0,
+  "d": 3.0,
+  "h": 2.7,
+  "doors": [
+   {
+    "wall": "s",
+    "offset": 0.0,
+    "width": 0.9
+   }
+  ]
+ },
  "walkway_min": 0.6,
  "required": [
-  {"role": "workbench", "min": 1, "reachable": true},
-  {"role": "tool", "min": 3},
-  {"role": "powertool", "min": 1},
-  {"role": "shelving", "min": 1, "reachable": true},
-  {"role": "shelfitem", "min": 5},
-  {"role": "stool", "min": 1},
-  {"role": "toolbox", "min": 1},
-  {"role": "ladder", "min": 1},
-  {"role": "crate", "min": 2}
+  {
+   "role": "workbench",
+   "min": 1,
+   "reachable": true
+  },
+  {
+   "role": "tool",
+   "min": 3
+  },
+  {
+   "role": "powertool",
+   "min": 1
+  },
+  {
+   "role": "shelving",
+   "min": 1,
+   "reachable": true
+  },
+  {
+   "role": "shelfitem",
+   "min": 5
+  },
+  {
+   "role": "stool",
+   "min": 1
+  },
+  {
+   "role": "toolbox",
+   "min": 1
+  },
+  {
+   "role": "ladder",
+   "min": 1
+  },
+  {
+   "role": "crate",
+   "min": 2
+  }
  ],
  "sizes": {
-  "workbench": {"dim": "height", "lo": 0.6, "hi": 1.6}, "shelving": {"dim": "height", "lo": 0.4, "hi": 2.5},
-  "stool": {"dim": "height", "lo": 0.3, "hi": 0.95}, "ladder": {"dim": "height", "lo": 0.5, "hi": 4.0},
-  "tool": {"dim": "max", "lo": 0.05, "hi": 1.2}, "powertool": {"dim": "max", "lo": 0.1, "hi": 2.0},
-  "crate": {"dim": "max", "lo": 0.1, "hi": 1.5}, "toolbox": {"dim": "max", "lo": 0.1, "hi": 2.0},
-  "shelfitem": {"dim": "max", "lo": 0.02, "hi": 1.0}
- }
+  "workbench": {
+   "dim": "height",
+   "lo": 0.75,
+   "hi": 1.05,
+   "src": "Neufert: workbenches 0.85-1.00 m"
+  },
+  "shelving": {
+   "dim": "height",
+   "lo": 0.75,
+   "hi": 2.3,
+   "src": "Neufert: shelving 0.76-2.25 m (estimate)"
+  },
+  "stool": {
+   "dim": "height",
+   "lo": 0.4,
+   "hi": 0.85,
+   "src": "seat heights: low 0.45 m to counter/bar 0.65-0.81 m (estimate)"
+  },
+  "ladder": {
+   "dim": "height",
+   "lo": 0.6,
+   "hi": 3.0,
+   "src": "step ladders 2-8 steps (estimate)"
+  },
+  "tool": {
+   "dim": "max",
+   "lo": 0.08,
+   "hi": 0.8,
+   "src": "hand tools (estimate)"
+  },
+  "powertool": {
+   "dim": "max",
+   "lo": 0.15,
+   "hi": 0.6,
+   "src": "drills, sanders, saws (estimate)"
+  },
+  "crate": {
+   "dim": "max",
+   "lo": 0.25,
+   "hi": 1.2,
+   "src": "crates and bins (estimate)"
+  },
+  "toolbox": {
+   "dim": "max",
+   "lo": 0.3,
+   "hi": 0.8,
+   "src": "toolboxes 14-26 in"
+  },
+  "shelfitem": {
+   "dim": "max",
+   "lo": 0.03,
+   "hi": 0.6,
+   "src": "objects that fit a 0.3 m deep shelf (estimate)"
+  }
+ },
+ "relations": [
+  {
+   "type": "against_wall",
+   "role": "workbench",
+   "max_gap": 0.05
+  },
+  {
+   "type": "on",
+   "role": "tool",
+   "target": "workbench"
+  },
+  {
+   "type": "on",
+   "role": "powertool",
+   "target": "workbench"
+  },
+  {
+   "type": "against_wall",
+   "role": "shelving",
+   "max_gap": 0.05
+  },
+  {
+   "type": "on",
+   "role": "shelfitem",
+   "target": "shelving"
+  },
+  {
+   "type": "near",
+   "role": "stool",
+   "target": "workbench",
+   "max": 0.6
+  },
+  {
+   "type": "against_wall",
+   "role": "ladder",
+   "max_gap": 0.1
+  }
+ ],
+ "sizes_note": "ranges from the cited sources (or stated estimates) in 'src'; not from the engine's priors; the referee allows x1.5"
 }

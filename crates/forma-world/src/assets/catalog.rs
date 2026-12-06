@@ -120,6 +120,11 @@ pub fn words(s: &str) -> Vec<String> {
     out
 }
 
+/// Words that are never the head noun of a query.
+const STOP_HEAD: &[&str] = &[
+    "the", "and", "any", "some", "small", "large", "big", "tall", "short", "old", "new",
+];
+
 /// The searchable catalogue.
 pub struct Catalog {
     pub entries: Vec<Entry>,
@@ -219,10 +224,47 @@ impl Catalog {
 
     /// Runs a parsed query: matching entries in rank order with their scores.
     pub fn search(&self, q: &Query) -> Vec<(usize, f64)> {
-        let qw: Vec<String> = q.text.iter().flat_map(|w| words(w)).collect();
+        // Negations: words after `without`, `no`, `not`, `non` exclude entries that carry a
+        // word starting with them ("chair without arms" drops armchairs and armrests).
+        let mut qw: Vec<String> = Vec::new();
+        let mut neg: Vec<String> = Vec::new();
+        let mut negating = false;
+        for w in q.text.iter().flat_map(|w| words(w)) {
+            match w.as_str() {
+                "without" | "no" | "not" | "non" => negating = true,
+                "with" | "and" | "for" | "of" | "that" | "which" => negating = false,
+                _ if negating => neg.push(w),
+                _ => qw.push(w),
+            }
+        }
+        // The head noun (last content word before `with/for/of/that`) must name the entry:
+        // a query whose object is not in the library returns nothing rather than neighbours.
+        let head = q
+            .text
+            .iter()
+            .flat_map(|w| words(w))
+            .take_while(|w| {
+                !matches!(
+                    w.as_str(),
+                    "with" | "without" | "for" | "of" | "that" | "which" | "no" | "not"
+                )
+            })
+            .filter(|w| w.len() > 2 && !STOP_HEAD.contains(&w.as_str()))
+            .last();
         let mut hits: Vec<(usize, f64)> = (0..self.entries.len())
             .filter(|&i| q.filters.iter().all(|f| f.test(&self.entries[i])))
             .filter(|&i| q.needs.iter().all(|n| n.test(&self.entries[i])))
+            .filter(|&i| {
+                neg.is_empty()
+                    || !self.bags[i].keys().any(|k| {
+                        neg.iter()
+                            .any(|n| n.len() >= 3 && k.starts_with(n.as_str()))
+                    })
+            })
+            .filter(|&i| {
+                head.as_ref()
+                    .is_none_or(|h| qw.len() < 2 || self.bags[i].contains_key(h))
+            })
             .map(|i| (i, self.score(i, &qw)))
             .filter(|(_, s)| qw.is_empty() || *s > 0.0)
             .collect();

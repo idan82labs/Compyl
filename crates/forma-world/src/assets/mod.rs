@@ -20,6 +20,7 @@ pub mod place;
 pub mod priors;
 pub mod record;
 pub mod rest;
+pub mod scale;
 pub mod scene;
 pub mod source;
 pub mod surface;

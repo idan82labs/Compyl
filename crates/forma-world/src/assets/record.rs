@@ -13,7 +13,7 @@ use crate::{Result, WorldError};
 
 pub const RECORD_SCHEMA: &str = "forma.asset/1";
 /// Bumped whenever a measurement changes; part of the content hash.
-pub const INGEST_VERSION: u32 = 9;
+pub const INGEST_VERSION: u32 = 11;
 
 /// How a value was obtained (`exact`, `estimated:<reason>`, `simulated:seed=…`, `source`).
 pub type How = String;
@@ -71,6 +71,9 @@ pub struct DimsRec {
     /// Largest difference between sorted measured and sorted published extents, mm.
     #[serde(skip_serializing_if = "Option::is_none", default)]
     pub source_dims_diff_mm: Option<f64>,
+    /// Connected parts (after welding), largest first, ≤ 8: AABB lo (x, y, z), hi (x, y, z).
+    #[serde(default)]
+    pub parts: Vec<[f64; 6]>,
 }
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
@@ -271,7 +274,11 @@ pub fn read(path: &Path) -> Result<AssetRecord> {
 pub fn write(path: &Path, rec: &AssetRecord) -> Result<()> {
     let mut s = serde_json::to_string_pretty(rec)?;
     s.push('\n');
-    std::fs::write(path, s)?;
+    // Write then rename: readers of a library being re-ingested see the old or the new
+    // sidecar, never half of one.
+    let tmp = path.with_extension("json.part");
+    std::fs::write(&tmp, s)?;
+    std::fs::rename(&tmp, path)?;
     Ok(())
 }
 

@@ -20,14 +20,23 @@ Checks (tolerances fixed in ``TOL`` before any result was seen):
   centre of mass proxy (projected) must lie inside the convex hull of its
   contact vertices (those within ``contact`` of a surface below), else it tips; the centre
   of mass proxy is the area-weighted surface centroid (a uniform shell).
-* **door clearance**: no object part below 2.0 m inside the ``door_depth`` × door width
-  zone in front of each door.
+* **door clearance**: no object part below the door's height (``door_h``, 2.0 m unless the
+  brief gives one) inside the ``door_depth`` × door width zone in front of each door — every
+  part, including those above the walkway height.
+* **enclosed**: an object whose sampled points all lie inside another object (a crate shut
+  in a cabinet) fails — nothing could have been put there.
+* **relations** from the brief (``relations``): ``on`` (lowest points rest on the target's
+  geometry), ``inside`` (rests on the target and its centre is over the target's
+  footprint), ``against_wall`` (footprint within ``max_gap`` of a wall), ``near`` (footprint
+  within ``max`` of the target's), ``facing`` (the object's front — local −Y, the glTF
+  +Z front as imported — within ``tol_deg`` of the direction to the nearest target).
 * **walkway and reachability**: the floor is rasterised at 5 cm; cells under any object
   part between 0.05 m and 1.8 m are occupied; free space is eroded by half the walkway
   width; cells reachable from the door zones form the walkway. A role marked reachable
   passes when some walkway cell lies within ``reach`` of its footprint.
 * **counts** per role and **scale**: each object's height (or largest extent) against the
-  size range the brief gives for its role.
+  size range the brief gives for its role (ranges from cited sources in the brief, not from
+  the engine's priors).
 
     python referee.py --blend room.blend --brief brief.json --out report.json
 """
@@ -49,12 +58,17 @@ TOL = {
     "door_depth": 0.9,  # m, clear zone in front of a door
     "reach": 0.6,       # m, forward arm reach of a standing adult (5th pct, ~0.65 m)
     "walk_max_h": 1.8,  # m, parts above this do not block walking
+    "door_h": 2.0,      # m, door clearance height unless the brief gives one
     "cell": 0.05,       # m, floor raster
 }
 
 
+MATS = {}
+
+
 def objects():
-    """World-space meshes per top-level object name: {name: (verts, tris)}."""
+    """World-space meshes per top-level object name: {name: (verts, tris)}; also records
+    each top-level object's world matrix in ``MATS`` (for its front direction)."""
     dg = bpy.context.evaluated_depsgraph_get()
     out = {}
     for inst in dg.object_instances:
@@ -62,6 +76,9 @@ def objects():
         if ob.type != "MESH":
             continue
         owner = inst.parent.original.name if inst.is_instance and inst.parent else ob.original.name
+        if owner not in MATS:
+            src = inst.parent.original if inst.is_instance and inst.parent else ob.original
+            MATS[owner] = src.matrix_world.copy()
         me = ob.to_mesh()
         mw = inst.matrix_world.copy()
         vs = [mw @ v.co for v in me.vertices]
@@ -150,7 +167,7 @@ def referee(brief):
     boxes = {n: bbox(v) for n, (v, _) in objs.items() if v}
     report = {"objects": len(things), "tolerances": TOL, "penetrations": [], "floating": [],
               "tipping": [], "door_blocked": [], "unreachable": [], "count_fail": [],
-              "scale_errors": []}
+              "scale_errors": [], "enclosed": [], "relation_fail": []}
     # Penetration.
     names = sorted(objs)
     for i, a in enumerate(names):
@@ -234,31 +251,32 @@ def referee(brief):
     zones = []
     for d in room.get("doors", []):
         off, wd, dep = d.get("offset", 0.0), d.get("width", 0.9), TOL["door_depth"]
+        zh = d.get("height", TOL["door_h"])
         if d["wall"] == "n":
-            zones.append((off - wd / 2, hd - dep, off + wd / 2, hd))
+            zones.append(((off - wd / 2, hd - dep, off + wd / 2, hd), zh))
         elif d["wall"] == "s":
-            zones.append((off - wd / 2, -hd, off + wd / 2, -hd + dep))
+            zones.append(((off - wd / 2, -hd, off + wd / 2, -hd + dep), zh))
         elif d["wall"] == "e":
-            zones.append((hw - dep, off - wd / 2, hw, off + wd / 2))
+            zones.append(((hw - dep, off - wd / 2, hw, off + wd / 2), zh))
         else:
-            zones.append((-hw, off - wd / 2, -hw + dep, off + wd / 2))
+            zones.append(((-hw, off - wd / 2, -hw + dep, off + wd / 2), zh))
     cell = TOL["cell"]
     nx, ny = int(room["w"] / cell), int(room["d"] / cell)
     occ = [[None] * ny for _ in range(nx)]
     for n, (vs, tris) in sorted(things.items()):
         for t in tris:
             p = [vs[i] for i in t]
-            if max(q.z for q in p) < 0.05 or min(q.z for q in p) > TOL["walk_max_h"]:
-                continue
             x0, x1 = min(q.x for q in p), max(q.x for q in p)
             y0, y1 = min(q.y for q in p), max(q.y for q in p)
+            for z, zh in zones:
+                if x1 > z[0] and x0 < z[2] and y1 > z[1] and y0 < z[3] and min(q.z for q in p) < zh:
+                    if n not in [b["name"] for b in report["door_blocked"]]:
+                        report["door_blocked"].append({"name": n})
+            if max(q.z for q in p) < 0.05 or min(q.z for q in p) > TOL["walk_max_h"]:
+                continue
             for i in range(max(0, int((x0 + hw) / cell)), min(nx, int((x1 + hw) / cell) + 1)):
                 for j in range(max(0, int((y0 + hd) / cell)), min(ny, int((y1 + hd) / cell) + 1)):
                     occ[i][j] = n
-            for z in zones:
-                if x1 > z[0] and x0 < z[2] and y1 > z[1] and y0 < z[3] and min(q.z for q in p) < 2.0:
-                    if n not in [b["name"] for b in report["door_blocked"]]:
-                        report["door_blocked"].append({"name": n})
     r_cells = int(math.ceil(brief.get("walkway_min", 0.6) / 2 / cell))
     free = [[occ[i][j] is None for j in range(ny)] for i in range(nx)]
     walk = [[False] * ny for _ in range(nx)]
@@ -275,7 +293,7 @@ def referee(brief):
             walk[i][j] = ok
     seen = [[False] * ny for _ in range(nx)]
     stack = []
-    for z in zones:
+    for z, _ in zones:
         for i in range(nx):
             for j in range(ny):
                 x, y = -hw + (i + 0.5) * cell, -hd + (j + 0.5) * cell
@@ -304,6 +322,20 @@ def referee(brief):
                          for b in range(max(0, j - reach_cells), min(ny, j + reach_cells + 1)))
                 if not ok:
                     report["unreachable"].append({"name": n})
+    # Enclosed: every sampled point of the object inside one other object.
+    for n, (vs, _) in sorted(things.items()):
+        pts = vs[:: max(1, len(vs) // 40)]
+        for m, t in trees.items():
+            if m == n or is_room(m):
+                continue
+            (lm, hm) = boxes[m]
+            if any(p[k] < lm[k] or p[k] > hm[k] for p in pts for k in range(3)):
+                continue
+            span = (hm - lm).length * 2 + 1
+            if all(inside(t, p, span) for p in pts):
+                report["enclosed"].append({"name": n, "in": m})
+                break
+    relations(brief, things, trees, boxes, roles, report)
     sizes = brief.get("sizes", {})
     for n, (vs, _) in sorted(things.items()):
         s = sizes.get(role_of(n))
@@ -318,8 +350,92 @@ def referee(brief):
     report["walkway_cells"] = sum(sum(r) for r in seen)
     report["valid"] = not any(report[k] for k in ("penetrations", "floating", "tipping",
                                                    "door_blocked", "unreachable", "count_fail",
-                                                   "scale_errors"))
+                                                   "scale_errors", "enclosed", "relation_fail"))
     return report
+
+
+def footprint(vs):
+    return hull2([(v.x, v.y) for v in vs[:: max(1, len(vs) // 3000)]])
+
+
+def poly_dist(a, b):
+    """Distance between two convex polygons (0 when they overlap)."""
+    if any(in_hull(p, b) for p in a) or any(in_hull(p, a) for p in b):
+        return 0.0
+
+    def seg(p, q, r):
+        dx, dy = r[0] - q[0], r[1] - q[1]
+        l2 = dx * dx + dy * dy or 1e-12
+        t = max(0.0, min(1.0, ((p[0] - q[0]) * dx + (p[1] - q[1]) * dy) / l2))
+        return math.hypot(p[0] - q[0] - t * dx, p[1] - q[1] - t * dy)
+    best = math.inf
+    for P, Q in ((a, b), (b, a)):
+        for p in P:
+            for i in range(len(Q)):
+                best = min(best, seg(p, Q[i], Q[(i + 1) % len(Q)]))
+    return best
+
+
+def relations(brief, things, trees, boxes, roles, report):
+    """Checks the brief's relations on every object of the role; each failure is listed."""
+    room = brief["room"]
+    hw, hd = room["w"] / 2, room["d"] / 2
+    for rel in brief.get("relations", []):
+        kind, role = rel["type"], rel["role"]
+        targets = roles.get(rel.get("target"), [])
+        for n in roles.get(role, []):
+            vs = things[n][0]
+            fp = footprint(vs)
+            ok, why = True, ""
+            if kind in ("on", "inside"):
+                zmin = min(v.z for v in vs)
+                low = [v for v in vs if v.z <= zmin + 0.003][::5] or vs[:1]
+                hit_t = None
+                for v in low:
+                    o = v + Vector((0, 0, 1e-4))
+                    best = (math.inf, None)
+                    for m, t in trees.items():
+                        if m == n:
+                            continue
+                        h = t.ray_cast(o, Vector((0, 0, -1)), 5.0)
+                        if h[0] is not None and h[3] < best[0]:
+                            best = (h[3], m)
+                    if best[1] in targets and best[0] <= 0.004:
+                        hit_t = best[1]
+                        break
+                ok = hit_t is not None
+                why = f"not resting on any {rel.get('target')}"
+                if ok and kind == "inside":
+                    c = sum(vs, Vector()) / len(vs)
+                    ok = in_hull((c.x, c.y), footprint(things[hit_t][0]))
+                    why = f"not over the footprint of {hit_t}"
+            elif kind == "against_wall":
+                gaps = [min(p[0] + hw, hw - p[0], p[1] + hd, hd - p[1]) for p in fp]
+                g = min(gaps) if gaps else math.inf
+                ok = g <= rel.get("max_gap", 0.05)
+                why = f"{g:.3f} m from the nearest wall"
+            elif kind == "near":
+                d = min((poly_dist(fp, footprint(things[t][0])) for t in targets), default=math.inf)
+                ok = d <= rel.get("max", 0.6)
+                why = f"{d:.2f} m from the nearest {rel.get('target')}"
+            elif kind == "facing":
+                m = MATS.get(n)
+                if m is None or not targets:
+                    ok, why = False, "no orientation or no target"
+                else:
+                    f = m.to_3x3() @ Vector((0, -1, 0))
+                    c = sum(vs, Vector()) / len(vs)
+                    best = math.inf
+                    for t in targets:
+                        tc = sum(things[t][0], Vector()) / len(things[t][0])
+                        dx, dy = tc.x - c.x, tc.y - c.y
+                        ang = abs(math.degrees(math.atan2(f.x * dy - f.y * dx, f.x * dx + f.y * dy)))
+                        best = min(best, ang)
+                    ok = best <= rel.get("tol_deg", 45)
+                    why = f"front {best:.0f} deg from the nearest {rel.get('target')}"
+            if not ok:
+                report["relation_fail"].append({"name": n, "relation": kind,
+                                                "target": rel.get("target"), "why": why})
 
 
 def main(argv=None):
