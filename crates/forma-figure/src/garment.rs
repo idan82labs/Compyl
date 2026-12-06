@@ -997,8 +997,11 @@ pub fn dress(f: &Figure, kinds: &[Kind]) -> Result<Vec<Worn>> {
             }
             // The rounding reopens shallow dents (navel, cleavage, gluteal cleft): fill them, at
             // most 5 mm each pass, so the tents stay round.
-            for _ in 0..4 {
+            for _ in 0..10 {
                 let def = section_deficits(f, &c, &ids, &pos, None);
+                if def.iter().all(|&d| d < 5e-4) {
+                    break;
+                }
                 for i in 0..ids.len() {
                     let b = ids[i] as usize;
                     if let Some(a) = attach[i].as_mut() {

@@ -224,8 +224,8 @@ limbs; the sleeve root, within 13 cm of the shoulder, is a concave seam by natur
 a Taubin pass stands in for bending (removes relief finer than a few centimetres without
 shrinking the ease); then the garment's own sections are wrapped onto their own hulls, the tents
 rounded, and shallow dents filled; underwear bridges the gluteal cleft. Gate: the deepest
-point of a garment inside its own section hull ≤ 3 mm (`garment::hollow_depth`): 11 of 12
-outfits ≤ 0.4 mm, the slim woman's t-shirt 7.1 mm — **one miss**. Still visible
+point of a garment inside its own section hull ≤ 3 mm (`garment::hollow_depth`): all 12
+outfits ≤ 0.5 mm — met; poke-through 0 cases over 3 mm. Still visible
 (`sheet_garments_bridging.jpg`): soft tents over the nipples, shoes that read as toe socks,
 trouser legs slightly full at the knee.
 

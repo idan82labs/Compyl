@@ -320,7 +320,9 @@ pub fn solve(
             fresh_in = 4;
             // Forward differences, the columns evaluated in parallel (each is an independent,
             // deterministic mesh evaluation: same result on any number of threads).
-            let threads = std::thread::available_parallelism().map_or(1, |x| x.get()).min(N);
+            let threads = std::thread::available_parallelism()
+                .map_or(1, |x| x.get())
+                .min(N);
             let cols: Vec<(usize, f64, [f64; NT])> = std::thread::scope(|sc| {
                 let hs: Vec<_> = (0..threads)
                     .map(|k| {
@@ -343,7 +345,9 @@ pub fn solve(
                         })
                     })
                     .collect();
-                hs.into_iter().flat_map(|h| h.join().expect("jacobian thread")).collect()
+                hs.into_iter()
+                    .flat_map(|h| h.join().expect("jacobian thread"))
+                    .collect()
             });
             for (i, step, rp) in cols {
                 evals += 1;
