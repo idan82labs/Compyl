@@ -385,6 +385,30 @@ pub fn nearest(u: &str) -> Vec<String> {
     v.into_iter().take(3).map(|x| x.2.to_string()).collect()
 }
 
+/// A unit repair that passes the confidence test: exactly one unit symbol at the smallest
+/// edit distance (counting a swap of two letters as one edit), at most 1. `90mc` is as near
+/// to `m` as to `cm`, so it is listed, not fixed.
+pub fn confident(u: &str) -> Option<&'static str> {
+    let mut best: Vec<&'static str> = Vec::new();
+    let mut bd = usize::MAX;
+    for a in ATOMS {
+        let d = super::errors::osa(u, a.0);
+        if d < bd {
+            bd = d;
+            best = vec![a.0];
+        } else if d == bd && !best.contains(&a.0) {
+            best.push(a.0);
+        }
+    }
+    (bd == 1 && best.len() == 1).then(|| best[0])
+}
+
+/// `a length`, `an angle`.
+pub fn article(w: &str) -> String {
+    let an = w.starts_with(['a', 'e', 'i', 'o', 'u']);
+    format!("{} {w}", if an { "an" } else { "a" })
+}
+
 /// Every unit symbol (for suggestions).
 pub fn symbols() -> impl Iterator<Item = &'static str> {
     ATOMS.iter().map(|a| a.0)

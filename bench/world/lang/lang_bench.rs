@@ -1028,6 +1028,25 @@ fn main() -> std::io::Result<()> {
             demo();
             Ok(())
         }
+        // `repl [N] [SEED]`: one patch per stdin line on a fresh apartments world (each line
+        // on its own fresh world when it starts with `!`), reply printed.
+        Some("repl") => {
+            let n: usize = args.get(2).and_then(|x| x.parse().ok()).unwrap_or(150);
+            let seed: u64 = args.get(3).and_then(|x| x.parse().ok()).unwrap_or(4);
+            let mut s = session("apartments", n, seed);
+            for l in std::io::stdin().lines().map_while(Result::ok) {
+                let (fresh, t) = match l.strip_prefix('!') {
+                    Some(t) => (true, t.to_string()),
+                    None => (false, l.clone()),
+                };
+                if fresh {
+                    s = session("apartments", n, seed);
+                }
+                let r = s.call("world", &t.replace("\\n", "\n"));
+                println!(">> {t}\n{}", r.text);
+            }
+            Ok(())
+        }
         _ => {
             eprintln!("usage: lang_bench edits|latency|t32|corpus [--out DIR]");
             Ok(())

@@ -77,6 +77,11 @@ pub struct LangSession {
     replaced: BTreeMap<String, String>,
     /// Wall time of the last patch by phase, ms: lower+apply, refresh+findings, reply.
     pub phase_ms: [f64; 3],
+    /// Notes raised while reading values (a plain angle that looks like radians).
+    pending: std::cell::RefCell<Vec<(u32, String)>>,
+    /// Nodes the current patch reads without changing (the support of a `put`): the
+    /// revision guard covers them too.
+    reads: std::cell::RefCell<Vec<NodeId>>,
 }
 
 type LR<T> = Result<T, LangError>;
@@ -134,6 +139,8 @@ impl LangSession {
             inject_fail: None,
             deferred: BTreeSet::new(),
             replaced: BTreeMap::new(),
+            pending: Default::default(),
+            reads: Default::default(),
             phase_ms: [0.0; 3],
         }
     }
@@ -229,6 +236,7 @@ impl LangSession {
         let (t, _, _) = parse::strip_patch_args(text);
         let w: Vec<&str> = t.split_whitespace().collect();
         match w.first() {
+            Some(&"move") if w.get(2).is_some_and(|r| parse::is_relation(r)) => false,
             Some(v) if parse::LEGACY.contains(v) => true,
             Some(&"make") => w.get(2) == Some(&"like"),
             _ => false,
@@ -359,6 +367,16 @@ impl LangSession {
         budget: usize,
     ) -> Result<Vec<String>, Vec<String>> {
         let t0 = Instant::now();
+        if let Some(r0) = guard {
+            if r0 > self.rev() {
+                return Err(vec![format!(
+                    "ERR STALE L1 patch: @r{r0} is a future revision (now r{}); nothing applied; resend with @r{}",
+                    self.rev(),
+                    self.rev()
+                )]);
+            }
+        }
+        self.reads.borrow_mut().clear();
         let c0 = self.gs.d.counters;
         let _ = self.gs.d.take_stale();
         let mut undos: Vec<LUndo> = Vec::new();
@@ -476,8 +494,10 @@ impl LangSession {
         }
         // Revision guard: refuse if a node the patch touches changed after r0.
         if let Some(r0) = guard {
+            let reads: Vec<NodeId> = self.reads.borrow().clone();
             let moved: Vec<NodeId> = touched
                 .iter()
+                .chain(reads.iter())
                 .copied()
                 .filter(|t| t.ix() < n_nodes0)
                 .filter(|t| self.gs.mem.mtime.get(t.ix()).copied().unwrap_or(0) > r0)
@@ -744,20 +764,17 @@ impl LangSession {
             let mut near: Vec<NodeId> = world;
             near.sort_by_key(|&i| (self.gs.g.depth(i), self.gs.g.order_key(i)));
             let n = near.len();
-            return Err(err("AMBIGUOUS", head, format!("{n} nodes match '{path}'; name one"))
-                .near(near.iter().take(4).map(|&i| self.gs.g.path(i)).collect()));
+            return Err(err(
+                "AMBIGUOUS",
+                head,
+                format!("{n} nodes match '{path}'; name one"),
+            )
+            .near(near.iter().take(4).map(|&i| self.gs.g.path(i)).collect()));
         }
         let lib_ok = self.is_lib_path(path);
         let near: Vec<String> = suggest_path(&self.gs.g, path)
             .into_iter()
-            .filter(|p| {
-                lib_ok
-                    || self
-                        .gs
-                        .g
-                        .resolve(p)
-                        .map_or(true, |i| !self.is_lib(i))
-            })
+            .filter(|p| lib_ok || self.gs.g.resolve(p).map_or(true, |i| !self.is_lib(i)))
             .collect();
         let mut e = err("UNKNOWN_NAME", head, format!("no node '{path}'"))
             .near(near.iter().map(|n| self.short_path(n)).collect());
@@ -767,6 +784,32 @@ impl LangSession {
             }
         }
         Err(e)
+    }
+
+    /// Materials already used in the world (foreign worlds bring their own names).
+    fn world_materials(&self) -> std::collections::BTreeSet<String> {
+        let g = &self.gs.g;
+        (0..g.nodes.len())
+            .filter_map(|i| {
+                let n = &g.nodes[i];
+                n.alive.then(|| n.params.material.clone()).flatten()
+            })
+            .collect()
+    }
+
+    /// A material word is known when it is a material already used in the world, or one of
+    /// its tokens is a material name or alias exactly (`brushed_steel`, not `ssteel`).
+    fn known_material(&self, w: &str) -> bool {
+        let toks = crate::world::materials::tokens(w);
+        let lw = toks.join("_");
+        MATERIAL_WORDS.contains(&lw.as_str())
+            || toks.iter().any(|t| {
+                MATERIAL_WORDS.contains(&t.as_str())
+                    || t.len() > 3
+                        && t.ends_with('s')
+                        && MATERIAL_WORDS.contains(&&t[..t.len() - 1])
+            })
+            || self.world_materials().contains(w)
     }
 
     /// Whether a written path starts in a library container.
@@ -1152,6 +1195,11 @@ impl LangSession {
                 })
             }
         };
+        let pend: Vec<(u32, String)> = self.pending.borrow_mut().drain(..).collect();
+        let r = r.map(|mut l| {
+            l.notes.extend(pend);
+            l
+        });
         r.map_err(|mut e| {
             e.line = st.line;
             if e.construct.is_empty() {
@@ -1168,6 +1216,42 @@ impl LangSession {
         let end = (a.span.col as usize - 1 + a.span.len as usize).max(at);
         match &a.val {
             Value::Num(x) if want == Dim::NONE => Ok(*x),
+            // One documented unit for plain angles: degrees. A small fractional number looks
+            // like radians: the statement is refused and asks (`yaw=1.57`); the radian reading
+            // is offered only when the value is a multiple of π/4 to 3 decimals.
+            Value::Num(x) if want == Dim::ANGLE => {
+                if x.fract() != 0.0 && x.abs() <= std::f64::consts::TAU {
+                    let q = x / std::f64::consts::FRAC_PI_4;
+                    let mut e = err(
+                        "UNIT",
+                        head,
+                        format!(
+                            "plain {k} is degrees, but {v} looks like radians; write {v}rad, or whole degrees with deg",
+                            k = a.key,
+                            v = units::num(*x)
+                        ),
+                    );
+                    if (q - q.round()).abs() * std::f64::consts::FRAC_PI_4 < 0.005
+                        && q.round() != 0.0
+                    {
+                        e = e.repair(end, end, "rad");
+                    }
+                    return Err(e);
+                }
+                Ok(x.to_radians())
+            }
+            // `hour` is the hour of the day: a plain number is hours, 0–24.
+            Value::Num(x) if a.key == "hour" => {
+                if (0.0..=24.0).contains(x) {
+                    Ok(x * 3600.0)
+                } else {
+                    Err(err(
+                        "RANGE",
+                        head,
+                        format!("hour={} is not an hour of the day (0–24)", units::num(*x)),
+                    ))
+                }
+            }
             Value::Num(x) => {
                 let u = units::guess_unit(*x, want, Some(typical)).unwrap_or("m");
                 Err(err(
@@ -1190,15 +1274,16 @@ impl LangSession {
                         "DIM",
                         head,
                         format!(
-                            "{} takes a {}, not a {} ({unit})",
+                            "{} takes {}, not {} ({unit})",
                             a.key,
-                            want.word(),
-                            u.dim.word()
+                            units::article(&want.word()),
+                            units::article(&u.dim.word())
                         ),
                     );
-                    if let Some(g) = units::guess_unit(*n, want, Some(typical)) {
-                        e = e.repair(end - unit.chars().count(), end, g);
-                    }
+                    // A unit of another dimension says nothing about the intended one: the
+                    // reply gives examples and offers no fix.
+                    e.msg = format!("{} ({})", e.msg, want.examples().join(" "));
+                    let _ = typical;
                     return Err(e);
                 }
                 Ok(u.si(*n))
@@ -1340,6 +1425,11 @@ impl LangSession {
                     e = e.repair(at, at + a.key.chars().count(), n0.clone());
                 } else if keys::get(&a.key).is_some_and(|k| k.on == "rule") {
                     e.msg = format!("'{}' is a world rule: rule {}", a.key, a.print());
+                    // `set t mass=30kg gravity=1.62m/s2`: the rule becomes its own statement.
+                    let src = a.print();
+                    if assigns.len() > 1 {
+                        e = e.move_to_end(format!(" {src}"), format!("; rule {src}"));
+                    }
                 }
                 return Err(e);
             };
@@ -1442,13 +1532,16 @@ impl LangSession {
                 let w = a.val.word().ok_or_else(|| {
                     err("VALUE", head, "material takes a word, e.g. material=oak")
                 })?;
-                if w != "auto" && crate::world::materials::find_with_hints(w).is_none() {
-                    let names = crate::world::materials::names();
-                    let near = super::errors::nearest(w, names.iter().copied());
+                if w != "auto" && !self.known_material(w) {
+                    let mut vocab: Vec<String> =
+                        MATERIAL_WORDS.iter().map(|s| s.to_string()).collect();
+                    vocab.extend(self.world_materials());
+                    let near = super::errors::nearest(w, vocab.iter().map(String::as_str));
                     let at = a.span.col as usize - 1 + a.key.len() + 1;
-                    let mut e = err("VALUE", head, format!("no material '{w}'")).near(near.clone());
-                    if let Some(n0) = near.first() {
-                        e = e.repair(at, at + w.chars().count(), n0.clone());
+                    let mut e = err("UNKNOWN_MATERIAL", head, format!("no material '{w}'"))
+                        .near(near.clone());
+                    if let Some(fix) = confident_word(w, &vocab) {
+                        e = e.repair(at, at + w.chars().count(), fix);
                     }
                     return Err(e);
                 }
@@ -1842,6 +1935,7 @@ impl LangSession {
     ) -> LR<Lowered> {
         let xs = self.targets(target, "put")?;
         let y = self.resolve(other, other_span, "put")?;
+        self.reads.borrow_mut().push(y);
         let mut gap = 0.0;
         for a in args {
             match a.key.as_str() {
@@ -1937,7 +2031,8 @@ impl LangSession {
                             "VALUE",
                             "put",
                             format!("{ylabel} is a thing; put … on {ylabel}"),
-                        ));
+                        )
+                        .subst(format!(" in {other}"), format!(" on {other}")));
                     }
                     let name = self.gs.g.node(x).name.clone();
                     place::free_spot(&self.gs.g, &mut self.gs.d, Some(x), &name, y, xlo, xhi)
@@ -3547,37 +3642,191 @@ pub fn suggest_path(g: &Graph, path: &str) -> Vec<String> {
     v.into_iter().map(|x| x.0).take(3).collect()
 }
 
-/// The confidence test for a name repair: exactly one candidate is nearest (by edit distance
-/// on the last segment, at most 2, and strictly nearer than the next), it is in the scope
-/// the agent wrote (same prefix), and it is not a different member of a numbered family or
-/// one of several suffixed variants (`chair_9` → `chair_1`, `lamp` → `lamp_l`): those are
-/// other objects, so the error lists them instead.
+/// The confidence test for a name repair: exactly one candidate is nearest, it differs from
+/// the written path in one segment only (the scope the agent wrote is otherwise kept), by at
+/// most 2 edits, strictly nearer than every other candidate, and that segment is not a
+/// different member of a numbered family or the stem of suffixed variants (`chair_9` →
+/// `chair_1`, `apt_1` → `apt_2`, `lamp` → `lamp_l`): those are other objects, so the error
+/// lists them instead.
 pub fn confident_fix(written: &str, near: &[String]) -> Option<String> {
-    let (wdir, wname) = split_path(written);
-    let scored: Vec<(usize, &String)> = near
-        .iter()
-        .filter(|c| split_path(c).0 == wdir || wdir.is_empty())
-        .map(|c| (super::errors::osa(wname, split_path(c).1), c))
-        .collect();
+    let ws: Vec<&str> = written.trim_matches('/').split('/').collect();
+    let mut scored: Vec<(usize, &String, usize)> = Vec::new();
+    for c in near {
+        let cs: Vec<&str> = c.trim_matches('/').split('/').collect();
+        // A one-segment name is compared with the candidate's last segment.
+        let cs = if ws.len() == 1 { vec![*cs.last()?] } else { cs };
+        if cs.len() != ws.len() {
+            continue;
+        }
+        let diff: Vec<usize> = (0..ws.len()).filter(|&i| ws[i] != cs[i]).collect();
+        if diff.len() != 1 {
+            continue;
+        }
+        let k = diff[0];
+        scored.push((super::errors::osa(ws[k], cs[k]), c, k));
+    }
     let best = scored.iter().map(|x| x.0).min()?;
-    let tops: Vec<&String> = scored.iter().filter(|x| x.0 == best).map(|x| x.1).collect();
-    if best == 0 || best > 2 || tops.len() != 1 {
+    let tops: Vec<&(usize, &String, usize)> = scored.iter().filter(|x| x.0 == best).collect();
+    if best > 2 || tops.len() != 1 {
         return None;
     }
-    let cname = split_path(tops[0]).1;
+    let (_, c, k) = *tops[0];
+    let cs: Vec<&str> = c.trim_matches('/').split('/').collect();
+    let (wname, cname) = (ws[k], if ws.len() == 1 { *cs.last()? } else { cs[k] });
     let digits = |s: &str| -> String { s.chars().filter(char::is_ascii_digit).collect() };
-    let (ws, cs) = (stem(wname), stem(cname));
-    // A numbered family: same stem, different number → another object.
-    if !digits(wname).is_empty() && ws.eq_ignore_ascii_case(cs) && digits(wname) != digits(cname) {
+    // Numbers must agree: a different number names another object.
+    if digits(wname) != digits(cname) {
         return None;
     }
     // The written name is the stem of a suffixed variant (`lamp` → `lamp_l`).
-    if cname.to_ascii_lowercase().starts_with(&format!("{}_", wname.to_ascii_lowercase())) {
+    if cname
+        .to_ascii_lowercase()
+        .starts_with(&format!("{}_", wname.to_ascii_lowercase()))
+    {
         return None;
     }
-    // Digits must agree when both have them.
-    if !digits(wname).is_empty() && !digits(cname).is_empty() && digits(wname) != digits(cname) {
-        return None;
+    Some(c.clone())
+}
+
+/// The material vocabulary: every canonical name and alias of the physical-material table.
+const MATERIAL_WORDS: &[&str] = &[
+    "stainless_steel",
+    "stainless",
+    "inox",
+    "steel",
+    "iron",
+    "metal",
+    "chrome",
+    "chromed",
+    "aluminium",
+    "aluminum",
+    "alu",
+    "alloy",
+    "brass",
+    "bronze",
+    "copper",
+    "gold",
+    "lead",
+    "oak",
+    "pine",
+    "fir",
+    "spruce",
+    "walnut",
+    "maple",
+    "beech",
+    "cherry",
+    "mahogany",
+    "teak",
+    "birch",
+    "plywood",
+    "mdf",
+    "chipboard",
+    "particleboard",
+    "wood",
+    "wooden",
+    "timber",
+    "lumber",
+    "bamboo",
+    "glass",
+    "crystal",
+    "window",
+    "pane",
+    "ceramic",
+    "porcelain",
+    "china",
+    "pottery",
+    "stoneware",
+    "earthenware",
+    "tile",
+    "terracotta",
+    "concrete",
+    "cement",
+    "asphalt",
+    "tarmac",
+    "pavement",
+    "marble",
+    "granite",
+    "stone",
+    "rock",
+    "slate",
+    "basalt",
+    "cobble",
+    "pebble",
+    "brick",
+    "masonry",
+    "abs",
+    "lego",
+    "rubber",
+    "tyre",
+    "tire",
+    "silicone",
+    "latex",
+    "foam",
+    "sponge",
+    "styrofoam",
+    "polystyrene",
+    "cushion",
+    "pillow",
+    "mattress",
+    "plastic",
+    "polyethylene",
+    "polypropylene",
+    "pvc",
+    "nylon",
+    "acrylic",
+    "vinyl",
+    "pla",
+    "cardboard",
+    "carton",
+    "corrugated",
+    "paperboard",
+    "paper",
+    "book",
+    "notebook",
+    "magazine",
+    "newspaper",
+    "leather",
+    "suede",
+    "fabric",
+    "cloth",
+    "cotton",
+    "textile",
+    "wool",
+    "linen",
+    "denim",
+    "velvet",
+    "felt",
+    "carpet",
+    "rug",
+    "skin",
+    "flesh",
+    "human",
+    "ice",
+    "frozen",
+    "snow",
+    "water",
+    "liquid",
+    "sea",
+    "ocean",
+    "lake",
+];
+
+/// A word repair passes the confidence test when exactly one vocabulary word is nearest (edit
+/// distance at most 2 and strictly nearer than every other).
+pub fn confident_word(w: &str, vocab: &[String]) -> Option<String> {
+    let lw = w.to_ascii_lowercase();
+    let uniq: std::collections::BTreeSet<&String> = vocab.iter().collect();
+    let d: Vec<(usize, &String)> = {
+        let mut d: Vec<_> = uniq
+            .into_iter()
+            .map(|v| (super::errors::osa(&lw, v), v))
+            .collect();
+        d.sort();
+        d
+    };
+    match d.as_slice() {
+        [(a, v), (b, _), ..] if *a > 0 && *a <= 2 && a < b => Some((*v).clone()),
+        [(a, v)] if *a > 0 && *a <= 2 => Some((*v).clone()),
+        _ => None,
     }
-    Some(tops[0].clone())
 }

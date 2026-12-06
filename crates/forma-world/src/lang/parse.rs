@@ -16,6 +16,11 @@ pub const PASS: [&str; 11] = [
 /// Old graph-world forms with no lang equivalent yet; delegated unchanged.
 pub const LEGACY: [&str; 4] = ["move", "rename", "goal", "dry"];
 /// Words agents use for a head, and the head they mean.
+/// Words before a verb that carry no meaning: `please drop x`, `world set …`.
+const FILLERS: [&str; 9] = [
+    "please", "world", "now", "then", "also", "and", "ok", "so", "just",
+];
+
 pub const SYNONYMS: [(&str, &str); 22] = [
     ("place", "put"),
     ("position", "put"),
@@ -80,6 +85,11 @@ pub fn head_for(w: &str) -> Option<&'static str> {
     let n = nearest(w, all.iter().copied());
     n.first()
         .and_then(|x| all.iter().find(|h| **h == x.as_str()).copied())
+}
+
+/// Whether `w` is a relation word (or a spelling of one): `move x onto y` is a `put`.
+pub fn is_relation(w: &str) -> bool {
+    rel_for(w).is_some()
 }
 
 fn rel_for(w: &str) -> Option<&'static str> {
@@ -158,6 +168,19 @@ impl<'a> P<'a> {
             Tok::Num { n, unit } => {
                 self.i += 1;
                 match unit {
+                    // `90 kg`: a unit written apart from its number.
+                    None if self.word().is_some_and(|w| {
+                        units::parse(w).is_some()
+                            && !RELATIONS.contains(&w)
+                            && !matches!(w, "in" | "x" | "by" | "at" | "to")
+                    }) && !self.sym_at(1, "=")
+                        && !self.sym_at(1, "~") =>
+                    {
+                        let u = self.peek().expect("unit");
+                        return Err(self
+                            .err("UNIT", "a unit follows its number without a space")
+                            .repair(Self::b(l), Self::a(u), ""));
+                    }
                     None => Value::Num(*n),
                     Some(u) if units::parse(u).is_some() => Value::Qty {
                         n: *n,
@@ -168,7 +191,7 @@ impl<'a> P<'a> {
                         let mut e = self
                             .err("UNIT", format!("unknown unit '{u}'"))
                             .near(near.clone());
-                        if let Some(n0) = near.first() {
+                        if let Some(n0) = units::confident(u) {
                             let numtxt = &l.raw[..l.raw.len() - u.len()];
                             e = e.repair(Self::a(l), Self::b(l), format!("{numtxt}{n0}"));
                         }
@@ -316,7 +339,13 @@ impl<'a> P<'a> {
                 && !self.sym_at(1, "="));
             if value_next {
                 let a = Self::b(kl);
-                let b = self.pos();
+                // `height to 80cm`: the filler word is replaced by '='.
+                let b = match self.word() {
+                    Some("to" | "as" | "is" | "of" | "be") if self.at(1).is_some() => {
+                        Self::a(self.at(1).expect("value"))
+                    }
+                    _ => self.pos(),
+                };
                 return Err(self
                     .err("SEPARATOR", format!("'{key}' needs '=' before its value"))
                     .repair(a, b, "="));
@@ -626,8 +655,18 @@ impl<'a> P<'a> {
             });
         }
         self.head = h.clone();
-        // A verb in second place: `table set height=75cm`.
+        // A verb in second place: `table set height=75cm`; a filler word before the verb
+        // (`please drop x`, `world set …`) is removed.
         if let Some(Tok::Word(w2)) = self.at(1).map(|l| &l.tok) {
+            if CORE.contains(&w2.as_str()) && FILLERS.contains(&h.to_ascii_lowercase().as_str()) {
+                let second = self.at(1).expect("second");
+                return Err(self
+                    .err(
+                        "ORDER",
+                        format!("a statement starts with its verb ('{w2}')"),
+                    )
+                    .repair(Self::a(first), Self::a(second), ""));
+            }
             if CORE.contains(&w2.as_str()) {
                 let second = self.at(1).expect("second");
                 let fixed = format!(
@@ -644,6 +683,12 @@ impl<'a> P<'a> {
                     )
                     .repair(0, n, fixed));
             }
+        }
+        // `move vase onto table`: a relation, not `to`/`by`, makes it a `put`.
+        if h == "move" && self.word_at(2).is_some_and(is_relation) {
+            return Err(self
+                .err("UNKNOWN_HEAD", "move takes to/by; a relation is a put")
+                .repair(Self::a(first), Self::b(first), "put"));
         }
         // `place mug on(table)`, `delete x`, `mkae x : …`
         match head_for(&h) {
@@ -785,11 +830,19 @@ impl<'a> P<'a> {
                     let dist = self.sym("~");
                     self.i += 1;
                     let val = self.scalar()?;
+                    // The assignment's own span: `height=75cm` after the dot.
+                    let kcol = l.span.col + span.len + 1;
+                    let vend = Self::b(&self.t[self.i - 1]) as u32;
+                    let aspan = Span {
+                        line: l.span.line,
+                        col: kcol,
+                        len: vend.saturating_sub(kcol - 1),
+                    };
                     let mut assigns = vec![Assign {
                         key: k,
                         dist,
                         val,
-                        span,
+                        span: aspan,
                     }];
                     self.assigns(&mut assigns)?;
                     return Ok(Stmt::Set {
@@ -908,6 +961,14 @@ impl<'a> P<'a> {
             _ => return Err(self.err("PARSE", format!("expected a relation, found '{}'", rl.raw))),
         };
         self.i += 1;
+        // `on top of table`: the phrase is the relation `on`.
+        if rel == "on" && self.word() == Some("top") && self.word_at(1) == Some("of") {
+            let a = Self::a(rl);
+            let b = Self::b(self.at(1).expect("of"));
+            return Err(self
+                .err("PARSE", "'on top of' is written 'on'")
+                .repair(a, b, "on"));
+        }
         // `on(table)`: the old call form.
         if self.sym("(") {
             let open = self.peek().expect("(");
@@ -935,6 +996,36 @@ impl<'a> P<'a> {
             return Err(self.err("VALUE", "what should go? e.g. drop kitchen/chair_3"));
         }
         let target = self.target()?;
+        // `drop a b`: one statement per path.
+        if let (Target::Path { .. }, Some(_)) = (&target, self.word()) {
+            let mut rest = Vec::new();
+            while let Some(l) = self.peek() {
+                match &l.tok {
+                    Tok::Word(w) if !is_head(w) => rest.push(w.clone()),
+                    _ => break,
+                }
+                self.i += 1;
+            }
+            if self.done() && !rest.is_empty() {
+                let n = self.src.chars().count();
+                let first = self.text(0, n);
+                let first = first
+                    .split_whitespace()
+                    .take(2)
+                    .collect::<Vec<_>>()
+                    .join(" ");
+                let fixed = std::iter::once(first)
+                    .chain(rest.iter().map(|r| format!("drop {r}")))
+                    .collect::<Vec<_>>()
+                    .join("; ");
+                return Err(self
+                    .err(
+                        "SEPARATOR",
+                        "one path per drop; separate statements with ';'",
+                    )
+                    .repair(0, n, fixed));
+            }
+        }
         Ok(Stmt::Drop { target })
     }
 
@@ -1115,6 +1206,12 @@ pub fn with_fix(
     for _ in 0..4 {
         match cur.fixer.clone().map(|f| *f) {
             Some(super::errors::Fixer::At(r)) => t = r.apply(&t),
+            Some(super::errors::Fixer::Move(a, b)) => {
+                if !t.contains(&a) {
+                    return e;
+                }
+                t = format!("{}{b}", t.replacen(&a, "", 1).trim_end());
+            }
             Some(super::errors::Fixer::Subst(a, b)) => {
                 if !t.contains(&a) {
                     return e;

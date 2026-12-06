@@ -62,6 +62,8 @@ pub enum Fixer {
     At(Repair),
     /// No column is known: the first occurrence of `.0` becomes `.1`.
     Subst(String, String),
+    /// The first occurrence of `.0` is removed and `.1` is appended to the statement.
+    Move(String, String),
 }
 
 impl LangError {
@@ -79,6 +81,12 @@ impl LangError {
 
     pub fn subst(mut self, from: impl Into<String>, to: impl Into<String>) -> Self {
         self.fixer = Some(Box::new(Fixer::Subst(from.into(), to.into())));
+        self
+    }
+
+    /// Removes `from` and appends `tail` (a clause that belongs in its own statement).
+    pub fn move_to_end(mut self, from: impl Into<String>, tail: impl Into<String>) -> Self {
+        self.fixer = Some(Box::new(Fixer::Move(from.into(), tail.into())));
         self
     }
 
