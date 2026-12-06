@@ -30,3 +30,8 @@ workspace = true
 [[example]]
 name = "graph_scale"
 path = "../../bench/world/scale/graph_scale.rs"
+
+# CONTRACT CHANGE (lang): the lang benchmark runner lives with its data.
+[[example]]
+name = "lang_bench"
+path = "../../bench/world/lang/lang_bench.rs"

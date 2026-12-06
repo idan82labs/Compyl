@@ -654,7 +654,24 @@ impl LangSession {
     /// Nodes of a target.
     fn targets(&mut self, t: &Target, head: &str) -> LR<Vec<NodeId>> {
         match t {
-            Target::Path { path, span } => Ok(vec![self.resolve(path, *span, head)?]),
+            Target::Path { path, span } => match self.resolve(path, *span, head) {
+                Ok(i) => Ok(vec![i]),
+                // `chairs`: a plural naming no node means things of that stem.
+                Err(e) if path.ends_with('s') && !path.contains(['/', '.']) => {
+                    let sel = Sel {
+                        source: path.clone(),
+                        on: None,
+                        scope: None,
+                        conds: Vec::new(),
+                        span: *span,
+                    };
+                    match self.eval_sel(&sel, head) {
+                        Ok(v) if !v.is_empty() => Ok(v),
+                        _ => Err(e),
+                    }
+                }
+                Err(e) => Err(e),
+            },
             Target::Sel(s) => {
                 let v = self.eval_sel(s, head)?;
                 if v.is_empty() {
@@ -1682,6 +1699,14 @@ impl LangSession {
             };
             self.resolve(dir, sp, head)?
         };
+        if parent == self.gs.g.root && name == self.gs.g.title {
+            // Paths starting with the world's title name the world itself.
+            return Err(err(
+                "EXISTS",
+                head,
+                format!("'{name}' is the world's own name; choose another, e.g. {name}_1"),
+            ));
+        }
         if self.gs.g.child(parent, name).is_some() {
             let free = self.gs.g.free_name(parent, name);
             let at = path_span.col as usize - 1;
@@ -2201,8 +2226,9 @@ impl LangSession {
         let half = (sx - 1.0).max(0.0) / 2.0;
         let pieces: Vec<(&str, f64, bool, V3)> = vec![
             ("wall_n", sx, true, V3::new(o.x + sx / 2.0, o.y + sy - t / 2.0, o.z)),
-            ("wall_e", sy, false, V3::new(o.x + sx - t / 2.0, o.y + sy / 2.0, o.z)),
-            ("wall_w", sy, false, V3::new(o.x + t / 2.0, o.y + sy / 2.0, o.z)),
+            // Side walls run between the north and south walls (no shared corners).
+            ("wall_e", sy - 2.0 * t, false, V3::new(o.x + sx - t / 2.0, o.y + sy / 2.0, o.z)),
+            ("wall_w", sy - 2.0 * t, false, V3::new(o.x + t / 2.0, o.y + sy / 2.0, o.z)),
             ("wall_s_a", half, true, V3::new(o.x + half / 2.0, o.y + t / 2.0, o.z)),
             ("wall_s_b", half, true, V3::new(o.x + sx - half / 2.0, o.y + t / 2.0, o.z)),
         ];

@@ -1,0 +1,16 @@
+T32 programme: a district of 64 single-storey houses on an 8 x 8 grid (16 m apart east-west,
+14 m north-south). Every house has three rooms with brick walls, a south door and a floor slab:
+a living room 6 m x 5 m, a kitchen 4 m x 4 m (every third house) or 3 m x 4 m (the others),
+and a bedroom 5 m x 4 m north of the living room (1.5 m apart). The living room has a dining table with 4 chairs around it, a sofa
+against the north wall, and a 1.8 m shelf in the north-west corner holding 18 books of varied
+sizes. The kitchen has a counter along the north wall with 6 jars on it, 3 stools in front of it
+and a fridge in the north-west corner. The bedroom has a bed, a nightstand with a lamp on it, a wardrobe, and a 1.8 m shelf with
+18 books.
+Then ten global edits: every kitchen of at least 14 m2 gets an island; all chairs become pine;
+all tables become 76 cm tall; all jars become ceramic; every living room gets a 1.6 m x 1.2 m rug; all
+wardrobes become walnut; clear the counter of house 1; all beds become 1.8 m wide; all sofas
+become leather; the reach rule becomes 2.3 m.
+Rule check: per house 3 rooms, 5 walls + door + slab per room, 1 table, 4 chairs, 1 sofa,
+1 shelf, 18 books, 1 counter, 6 jars (0 in house 1 after edit 7), 3 stools, 1 fridge,
+1 bed, 1 nightstand, 1 lamp, 1 wardrobe, a bedroom shelf with 18 books, 1 rug in the living room, an island exactly in the kitchens
+of at least 14 m2.
