@@ -1,0 +1,80 @@
+    Finished `release` profile [optimized] target(s) in 1.02s
+     Running tests/lang_verify_atomic.rs (target/release/deps/lang_verify_atomic-f06699b661ee45f9)
+
+running 3 tests
+test atomic_property_random_patches ... STATE DIFF ["tallies"] (apartments n=150 seed=4, pre=["set apt_2/bedroom/lamp_l pos=(0,2,0)m", "set apt_1/living/book_5 material=steel"], inject=Some(1)) after refused: rule reach=198cm; set apt_1/bedroom/nightstand_r yaw=255deg
+   ERR REFUSED L1 set: injected failure (test)
+FOLLOW-UP DIFFERS after refused: rule reach=198cm; set apt_1/bedroom/nightstand_r yaw=255deg
+   follow: make apt_3/living/new_50 : lamp; set apt_1/kitchen/jar_5 name=renamed_51
+   failed-session: r3 apt_1/kitchen/jar_5 name jar_5->renamed_51 · +new_50 · 36 nodes 0.18ms | defaults new_50: as lamp 15x15x40cm, dynamic, on floor | holds: 1 FAIL 3 WARN | 
+   fresh-session:  r3 apt_1/kitchen/jar_5 name jar_5->renamed_51 · +new_50 · 36 nodes 0.16ms | defaults new_50: as lamp 15x15x40cm, dynamic, on floor | holds: 1 FAIL 2 WARN | 
+atomic property: 300 trials, 300 refused patches, 1 with a state difference, 1 follow-ups that differ from a fresh session, 0 panics
+
+thread 'atomic_property_random_patches' (5878) panicked at crates/forma-world/tests/lang_verify_atomic.rs:224:5:
+assertion `left == right` failed
+  left: (1, 1, 0)
+ right: (0, 0, 0)
+stack backtrace:
+   0: __rustc::rust_begin_unwind
+   1: core::panicking::panic_fmt
+   2: core::panicking::assert_failed_inner
+   3: core::panicking::assert_failed::<(i32, i32, i32), (i32, i32, i32)>
+   4: <lang_verify_atomic::atomic_property_random_patches::{closure#0} as core::ops::function::FnOnce<()>>::call_once
+note: Some details are omitted, run with `RUST_BACKTRACE=full` for a verbose backtrace.
+FAILED
+test extreme_statements_do_not_panic ... ok  | set apt_1/living/table pos=(1e308,0,0)m
+    r1 apt_1/living/table pos (2.5,2.5,0)m->(inf,0,0)m · 22 nodes 0.09ms | +FAIL FLOATING apt_1/living/table: 0.25 m above the ground -> world move apt_1/living/table by (0,0,-0.25) | +WARN OUTSIDE apt_1/living/table: inf m outside apt_1/living ~ -> world put apt_1/living/table in apt_1/living
+ok  | set apt_1/living/table height=1e308m
+    r1 apt_1/living/table height 75cm->infm · 22 nodes 0.07ms | apt_1 mass 38547->infkg (+inf%) | apt_1 size 12x5x2.75m->12x5xinfm
+ERR | set apt_1/living/table height=-1m
+    ERR VALUE L1 set: height must be positive | nothing applied
+ERR | set apt_1/living/table height=0m
+    ERR VALUE L1 set: height must be positive | nothing applied
+ok  | set apt_1/living/table mass=-5kg
+    r1 apt_1/living/table mass 504->-5kg · 22 nodes 0.07ms | holds: no findings
+ok  | set apt_1/living/table yaw=1e300deg
+    r1 apt_1/living/table yaw 0deg->1e300deg · 26 nodes 0.08ms | +FAIL OVERLAP apt_1/living/chair_1: 0.09 m into apt_1/living/table -> world move apt_1/living/chair_1 by (-0.099,0,0) | +FAIL OVERLAP apt_1/living/chair_2: 0.26 m into apt_1/living/table -> world move apt_1/living/chair_2 by (0,-0.274,0)
+ERR | make apt_1/living/b : books count=4294967295
+    ERR VALUE L1 make: count is a whole number ≥ 1, e.g. count=40 | nothing applied
+ERR | make apt_1/living/b : books count=0
+    ERR VALUE L1 make: count is a whole number ≥ 1, e.g. count=40 | nothing applied
+ERR | pattern apt_1/living/chair_1 around apt_1/living/table count=0
+    ERR VALUE L1 pattern: count is a whole number ≥ 1 | nothing applied
+ERR | make apt_1/living/x : box 0cm x 0cm x 0cm
+    ERR DIM L1 make: a size is a length, not 0cm | nothing applied
+ERR | make apt_1/living/x : box 1e300m x 1m x 1m
+    ERR NO_ROOM L1 make: x does not fit in building_1/floor_1/apt_1/living; say where: at=(x,y,z) | nothing applied
+ok  | rule gravity=(0,0,0)m/s2
+    r1 rule gravity=(0,0,0)m/s2 · 0 nodes 0.46ms | holds: no findings
+ok  | rule reach=-1m
+    r1 rule reach=-1m · 0 nodes 0.58ms | holds: 0 FAIL 78 WARN
+ok  | fasten apt_1/living/table to apt_1/living/table with 4 x M4
+    r1 +fasten_table_table (4 x M4) · 35 nodes 0.28ms | holds: no findings
+ERR | fasten apt_1/living/table to apt_1/living/sofa with 0 x M4
+    ERR VALUE L1 fasten: a count must follow 'with', e.g. fasten lid to box with 4 x M4 on corners | nothing applied
+ERR | put apt_1/living/table on apt_1/living/table
+    ERR VALUE L1 put: apt_1/living/table cannot be put on itself | nothing applied
+ERR | put apt_1/living table on apt_1/living/table
+    ERR PARSE L1 put: no relation 'table'; relations: on in against beside near facing centred under | nothing applied
+ok  | set apt_1/living/table width=1e-300m
+    r1 apt_1/living/table width 140cm->0m · 22 nodes 0.07ms | +FAIL FLOATING apt_1/living/table: 0.25 m above the ground -> world move apt_1/living/table by (0,0,-0.25) | apt_1/living/table rests on nothing (was floor_1/slab)
+ok  | drop apt_1
+    r1 -apt_1 (+52 below) · 33 nodes 0.21ms | building_1 mass 259641->221094kg (-15%) | floor_1 mass 259641->221094kg (-15%)
+ERR | set apt_1/living/table name=
+    ERR VALUE L1 set: 'name' needs a value, e.g. name=chair_9 | nothing applied
+ok  | set apt_1/living/table name=apt_1/kitchen/fridge
+    r1 apt_1/living/table name table->apt_1/kitchen/fridge · 22 nodes 0.07ms | holds: no findings
+ERR | set apt_1/living/table name=sofa
+    ERR REFUSED L1 set: building_1/floor_1/apt_1/living already has a child 'sofa' | nothing applied
+ok
+test replay_property_random_patches ... replay mismatches: 0 []
+ok
+
+failures:
+
+failures:
+    atomic_property_random_patches
+
+test result: FAILED. 2 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.30s
+
+error: test failed, to rerun pass `-p forma-world --test lang_verify_atomic`
