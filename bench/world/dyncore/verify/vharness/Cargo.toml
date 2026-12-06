@@ -1,0 +1,14 @@
+[package]
+name = "vharness"
+version = "0.1.0"
+edition = "2021"
+publish = false
+
+# standalone: not a member of the repository workspace
+[workspace]
+
+[dependencies]
+forma-dyn = { path = "../../../../../crates/forma-dyn" }
+
+[profile.release]
+debug = false

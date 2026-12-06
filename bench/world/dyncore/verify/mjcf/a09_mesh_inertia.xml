@@ -1,0 +1,9 @@
+<mujoco model="a09">
+  <asset><mesh name="w" file="../../models/meshes/wedge.obj"/></asset>
+  <worldbody>
+    <body name="b">
+      <joint type="hinge" axis="0 1 0"/>
+      <geom type="mesh" mesh="w"/>
+    </body>
+  </worldbody>
+</mujoco>

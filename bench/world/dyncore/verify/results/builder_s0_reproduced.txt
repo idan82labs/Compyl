@@ -1,0 +1,404 @@
+### humanoid
+sizes nq nv nu na nbody njnt neq ntendon         0.000e0  gate    0.0e0  PASS  [28, 27, 21, 0, 17, 22, 0, 2]
+total mass (rel)                                 0.000e0  gate  1.0e-12  PASS  40.844021 kg
+per-body mass (rel to max)                       0.000e0  gate  1.0e-12  PASS  
+per-body inertia tensor (rel per body)         8.073e-15  gate  1.0e-12  PASS  
+per-body COM in body frame (m)                   0.000e0  gate  1.0e-12  PASS  
+body frame positions (m)                         0.000e0  gate  1.0e-12  PASS  
+body frame orientations (quat)                   0.000e0  gate  1.0e-12  PASS  
+subtree mass (rel)                             1.740e-16  gate  1.0e-12  PASS  
+joint axes, body frame                           0.000e0  gate  1.0e-12  PASS  
+joint anchors, body frame (m)                    0.000e0  gate  1.0e-12  PASS  
+joint types                                      0.000e0  gate    0.0e0  PASS  
+joint ranges                                     0.000e0  gate  1.0e-12  PASS  
+joint limited flags                              0.000e0  gate    0.0e0  PASS  
+joint stiffness                                  0.000e0  gate  1.0e-12  PASS  
+qpos0                                            0.000e0  gate  1.0e-12  PASS  
+qpos_spring                                      0.000e0  gate  1.0e-12  PASS  
+dof tree (parent ids)                            0.000e0  gate    0.0e0  PASS  
+dof armature                                     0.000e0  gate  1.0e-12  PASS  
+dof damping                                      0.000e0  gate  1.0e-12  PASS  
+dof frictionloss (recorded)                      0.000e0  gate  1.0e-12  PASS  
+actuator gear                                    0.000e0  gate  1.0e-12  PASS  
+actuator gainprm[0..3] (rel)                     0.000e0  gate  1.0e-12  PASS  
+actuator biasprm[0..3] (rel, incl. dampratio)     0.000e0  gate  1.0e-12  PASS  
+actuator dynprm[0..3]                            0.000e0  gate  1.0e-12  PASS  
+actuator ctrlrange                               0.000e0  gate  1.0e-12  PASS  
+actuator forcerange                              0.000e0  gate  1.0e-12  PASS  
+actuator ctrllimited                             0.000e0  gate  1.0e-12  PASS  
+actuator forcelimited                            0.000e0  gate  1.0e-12  PASS  
+actuator actrange                                0.000e0  gate  1.0e-12  PASS  
+tendon spring length                             0.000e0  gate  1.0e-12  PASS  
+qpos0 body positions, world (m)                  0.000e0  gate  1.0e-12  PASS  
+qpos0 body COM, world (m)                        0.000e0  gate  1.0e-12  PASS  
+qpos0 subtree COM, world (m)                   1.110e-16  gate  1.0e-12  PASS  
+qpos0 joint axes, world                          0.000e0  gate  1.0e-12  PASS  
+### g1
+sizes nq nv nu na nbody njnt neq ntendon         0.000e0  gate    0.0e0  PASS  [36, 35, 29, 0, 31, 30, 0, 0]
+total mass (rel)                                 0.000e0  gate  1.0e-12  PASS  33.341142 kg
+per-body mass (rel to max)                       0.000e0  gate  1.0e-12  PASS  
+per-body inertia tensor (rel per body)         6.505e-16  gate  1.0e-12  PASS  
+per-body COM in body frame (m)                   0.000e0  gate  1.0e-12  PASS  
+body frame positions (m)                         0.000e0  gate  1.0e-12  PASS  
+body frame orientations (quat)                 1.110e-16  gate  1.0e-12  PASS  
+subtree mass (rel)                               0.000e0  gate  1.0e-12  PASS  
+joint axes, body frame                           0.000e0  gate  1.0e-12  PASS  
+joint anchors, body frame (m)                    0.000e0  gate  1.0e-12  PASS  
+joint types                                      0.000e0  gate    0.0e0  PASS  
+joint ranges                                     0.000e0  gate  1.0e-12  PASS  
+joint limited flags                              0.000e0  gate    0.0e0  PASS  
+joint stiffness                                  0.000e0  gate  1.0e-12  PASS  
+qpos0                                            0.000e0  gate  1.0e-12  PASS  
+qpos_spring                                      0.000e0  gate  1.0e-12  PASS  
+dof tree (parent ids)                            0.000e0  gate    0.0e0  PASS  
+dof armature                                     0.000e0  gate  1.0e-12  PASS  
+dof damping                                      0.000e0  gate  1.0e-12  PASS  
+dof frictionloss (recorded)                      0.000e0  gate  1.0e-12  PASS  
+actuator gear                                    0.000e0  gate  1.0e-12  PASS  
+actuator gainprm[0..3] (rel)                     0.000e0  gate  1.0e-12  PASS  
+actuator biasprm[0..3] (rel, incl. dampratio)   6.040e-17  gate  1.0e-12  PASS  
+actuator dynprm[0..3]                            0.000e0  gate  1.0e-12  PASS  
+actuator ctrlrange                               0.000e0  gate  1.0e-12  PASS  
+actuator forcerange                              0.000e0  gate  1.0e-12  PASS  
+actuator ctrllimited                             0.000e0  gate  1.0e-12  PASS  
+actuator forcelimited                            0.000e0  gate  1.0e-12  PASS  
+actuator actrange                                0.000e0  gate  1.0e-12  PASS  
+qpos0 body positions, world (m)                2.220e-16  gate  1.0e-12  PASS  
+qpos0 body COM, world (m)                      2.290e-16  gate  1.0e-12  PASS  
+qpos0 subtree COM, world (m)                   2.290e-16  gate  1.0e-12  PASS  
+qpos0 joint axes, world                          0.000e0  gate  1.0e-12  PASS  
+### go2
+sizes nq nv nu na nbody njnt neq ntendon         0.000e0  gate    0.0e0  PASS  [19, 18, 12, 0, 14, 13, 0, 0]
+total mass (rel)                                 0.000e0  gate  1.0e-12  PASS  15.206408 kg
+per-body mass (rel to max)                       0.000e0  gate  1.0e-12  PASS  
+per-body inertia tensor (rel per body)         6.485e-16  gate  1.0e-12  PASS  
+per-body COM in body frame (m)                   0.000e0  gate  1.0e-12  PASS  
+body frame positions (m)                         0.000e0  gate  1.0e-12  PASS  
+body frame orientations (quat)                   0.000e0  gate  1.0e-12  PASS  
+subtree mass (rel)                               0.000e0  gate  1.0e-12  PASS  
+joint axes, body frame                           0.000e0  gate  1.0e-12  PASS  
+joint anchors, body frame (m)                    0.000e0  gate  1.0e-12  PASS  
+joint types                                      0.000e0  gate    0.0e0  PASS  
+joint ranges                                     0.000e0  gate  1.0e-12  PASS  
+joint limited flags                              0.000e0  gate    0.0e0  PASS  
+joint stiffness                                  0.000e0  gate  1.0e-12  PASS  
+qpos0                                            0.000e0  gate  1.0e-12  PASS  
+qpos_spring                                      0.000e0  gate  1.0e-12  PASS  
+dof tree (parent ids)                            0.000e0  gate    0.0e0  PASS  
+dof armature                                     0.000e0  gate  1.0e-12  PASS  
+dof damping                                      0.000e0  gate  1.0e-12  PASS  
+dof frictionloss (recorded)                      0.000e0  gate  1.0e-12  PASS  
+actuator gear                                    0.000e0  gate  1.0e-12  PASS  
+actuator gainprm[0..3] (rel)                     0.000e0  gate  1.0e-12  PASS  
+actuator biasprm[0..3] (rel, incl. dampratio)     0.000e0  gate  1.0e-12  PASS  
+actuator dynprm[0..3]                            0.000e0  gate  1.0e-12  PASS  
+actuator ctrlrange                               0.000e0  gate  1.0e-12  PASS  
+actuator forcerange                              0.000e0  gate  1.0e-12  PASS  
+actuator ctrllimited                             0.000e0  gate  1.0e-12  PASS  
+actuator forcelimited                            0.000e0  gate  1.0e-12  PASS  
+actuator actrange                                0.000e0  gate  1.0e-12  PASS  
+qpos0 body positions, world (m)                  0.000e0  gate  1.0e-12  PASS  
+qpos0 body COM, world (m)                        0.000e0  gate  1.0e-12  PASS  
+qpos0 subtree COM, world (m)                     0.000e0  gate  1.0e-12  PASS  
+qpos0 joint axes, world                          0.000e0  gate  1.0e-12  PASS  
+### panda
+sizes nq nv nu na nbody njnt neq ntendon         0.000e0  gate    0.0e0  PASS  [9, 9, 8, 0, 12, 9, 1, 1]
+total mass (rel)                                 0.000e0  gate  1.0e-12  PASS  17.451901 kg
+per-body mass (rel to max)                       0.000e0  gate  1.0e-12  PASS  
+per-body inertia tensor (rel per body)         1.111e-14  gate  1.0e-12  PASS  
+per-body COM in body frame (m)                   0.000e0  gate  1.0e-12  PASS  
+body frame positions (m)                         0.000e0  gate  1.0e-12  PASS  
+body frame orientations (quat)                 1.110e-16  gate  1.0e-12  PASS  
+subtree mass (rel)                               0.000e0  gate  1.0e-12  PASS  
+joint axes, body frame                           0.000e0  gate  1.0e-12  PASS  
+joint anchors, body frame (m)                    0.000e0  gate  1.0e-12  PASS  
+joint types                                      0.000e0  gate    0.0e0  PASS  
+joint ranges                                     0.000e0  gate  1.0e-12  PASS  
+joint limited flags                              0.000e0  gate    0.0e0  PASS  
+joint stiffness                                  0.000e0  gate  1.0e-12  PASS  
+qpos0                                            0.000e0  gate  1.0e-12  PASS  
+qpos_spring                                      0.000e0  gate  1.0e-12  PASS  
+dof tree (parent ids)                            0.000e0  gate    0.0e0  PASS  
+dof armature                                     0.000e0  gate  1.0e-12  PASS  
+dof damping                                      0.000e0  gate  1.0e-12  PASS  
+dof frictionloss (recorded)                      0.000e0  gate  1.0e-12  PASS  
+actuator gear                                    0.000e0  gate  1.0e-12  PASS  
+actuator gainprm[0..3] (rel)                     0.000e0  gate  1.0e-12  PASS  
+actuator biasprm[0..3] (rel, incl. dampratio)     0.000e0  gate  1.0e-12  PASS  
+actuator dynprm[0..3]                            0.000e0  gate  1.0e-12  PASS  
+actuator ctrlrange                               0.000e0  gate  1.0e-12  PASS  
+actuator forcerange                              0.000e0  gate  1.0e-12  PASS  
+actuator ctrllimited                             0.000e0  gate  1.0e-12  PASS  
+actuator forcelimited                            0.000e0  gate  1.0e-12  PASS  
+actuator actrange                                0.000e0  gate  1.0e-12  PASS  
+tendon spring length                             0.000e0  gate  1.0e-12  PASS  
+equality data (anchors, polycoef)                0.000e0  gate  1.0e-12  PASS  
+qpos0 body positions, world (m)                1.110e-16  gate  1.0e-12  PASS  
+qpos0 body COM, world (m)                      1.110e-16  gate  1.0e-12  PASS  
+qpos0 subtree COM, world (m)                   1.110e-16  gate  1.0e-12  PASS  
+qpos0 joint axes, world                        2.220e-16  gate  1.0e-12  PASS  
+### anymal
+sizes nq nv nu na nbody njnt neq ntendon         0.000e0  gate    0.0e0  PASS  [19, 18, 12, 0, 14, 13, 0, 0]
+total mass (rel)                                 0.000e0  gate  1.0e-12  PASS  44.965180 kg
+per-body mass (rel to max)                       0.000e0  gate  1.0e-12  PASS  
+per-body inertia tensor (rel per body)         4.641e-16  gate  1.0e-12  PASS  
+per-body COM in body frame (m)                   0.000e0  gate  1.0e-12  PASS  
+body frame positions (m)                         0.000e0  gate  1.0e-12  PASS  
+body frame orientations (quat)                 1.110e-16  gate  1.0e-12  PASS  
+subtree mass (rel)                             3.160e-16  gate  1.0e-12  PASS  
+joint axes, body frame                           0.000e0  gate  1.0e-12  PASS  
+joint anchors, body frame (m)                    0.000e0  gate  1.0e-12  PASS  
+joint types                                      0.000e0  gate    0.0e0  PASS  
+joint ranges                                     0.000e0  gate  1.0e-12  PASS  
+joint limited flags                              0.000e0  gate    0.0e0  PASS  
+joint stiffness                                  0.000e0  gate  1.0e-12  PASS  
+qpos0                                            0.000e0  gate  1.0e-12  PASS  
+qpos_spring                                      0.000e0  gate  1.0e-12  PASS  
+dof tree (parent ids)                            0.000e0  gate    0.0e0  PASS  
+dof armature                                     0.000e0  gate  1.0e-12  PASS  
+dof damping                                      0.000e0  gate  1.0e-12  PASS  
+dof frictionloss (recorded)                      0.000e0  gate  1.0e-12  PASS  
+actuator gear                                    0.000e0  gate  1.0e-12  PASS  
+actuator gainprm[0..3] (rel)                     0.000e0  gate  1.0e-12  PASS  
+actuator biasprm[0..3] (rel, incl. dampratio)     0.000e0  gate  1.0e-12  PASS  
+actuator dynprm[0..3]                            0.000e0  gate  1.0e-12  PASS  
+actuator ctrlrange                               0.000e0  gate  1.0e-12  PASS  
+actuator forcerange                              0.000e0  gate  1.0e-12  PASS  
+actuator ctrllimited                             0.000e0  gate  1.0e-12  PASS  
+actuator forcelimited                            0.000e0  gate  1.0e-12  PASS  
+actuator actrange                                0.000e0  gate  1.0e-12  PASS  
+qpos0 body positions, world (m)                5.551e-17  gate  1.0e-12  PASS  
+qpos0 body COM, world (m)                      1.110e-16  gate  1.0e-12  PASS  
+qpos0 subtree COM, world (m)                   2.220e-16  gate  1.0e-12  PASS  
+qpos0 joint axes, world                        4.441e-16  gate  1.0e-12  PASS  
+### cassie
+sizes nq nv nu na nbody njnt neq ntendon         0.000e0  gate    0.0e0  PASS  [35, 32, 10, 0, 26, 23, 4, 0]
+total mass (rel)                                 0.000e0  gate  1.0e-12  PASS  33.312000 kg
+per-body mass (rel to max)                       0.000e0  gate  1.0e-12  PASS  
+per-body inertia tensor (rel per body)         9.663e-15  gate  1.0e-12  PASS  
+per-body COM in body frame (m)                   0.000e0  gate  1.0e-12  PASS  
+body frame positions (m)                         0.000e0  gate  1.0e-12  PASS  
+body frame orientations (quat)                 1.110e-16  gate  1.0e-12  PASS  
+subtree mass (rel)                               0.000e0  gate  1.0e-12  PASS  
+joint axes, body frame                           0.000e0  gate  1.0e-12  PASS  
+joint anchors, body frame (m)                    0.000e0  gate  1.0e-12  PASS  
+joint types                                      0.000e0  gate    0.0e0  PASS  
+joint ranges                                   4.441e-16  gate  1.0e-12  PASS  
+joint limited flags                              0.000e0  gate    0.0e0  PASS  
+joint stiffness                                  0.000e0  gate  1.0e-12  PASS  
+qpos0                                            0.000e0  gate  1.0e-12  PASS  
+qpos_spring                                      0.000e0  gate  1.0e-12  PASS  
+dof tree (parent ids)                            0.000e0  gate    0.0e0  PASS  
+dof armature                                     0.000e0  gate  1.0e-12  PASS  
+dof damping                                      0.000e0  gate  1.0e-12  PASS  
+dof frictionloss (recorded)                      0.000e0  gate  1.0e-12  PASS  
+actuator gear                                    0.000e0  gate  1.0e-12  PASS  
+actuator gainprm[0..3] (rel)                     0.000e0  gate  1.0e-12  PASS  
+actuator biasprm[0..3] (rel, incl. dampratio)     0.000e0  gate  1.0e-12  PASS  
+actuator dynprm[0..3]                            0.000e0  gate  1.0e-12  PASS  
+actuator ctrlrange                               0.000e0  gate  1.0e-12  PASS  
+actuator forcerange                              0.000e0  gate  1.0e-12  PASS  
+actuator ctrllimited                             0.000e0  gate  1.0e-12  PASS  
+actuator forcelimited                            0.000e0  gate  1.0e-12  PASS  
+actuator actrange                                0.000e0  gate  1.0e-12  PASS  
+equality data (anchors, polycoef)              1.388e-16  gate  1.0e-12  PASS  
+qpos0 body positions, world (m)                2.776e-16  gate  1.0e-12  PASS  
+qpos0 body COM, world (m)                      2.776e-16  gate  1.0e-12  PASS  
+qpos0 subtree COM, world (m)                   2.776e-16  gate  1.0e-12  PASS  
+qpos0 joint axes, world                        4.441e-16  gate  1.0e-12  PASS  
+### h1
+sizes nq nv nu na nbody njnt neq ntendon         0.000e0  gate    0.0e0  PASS  [26, 25, 19, 0, 21, 20, 0, 0]
+total mass (rel)                                 0.000e0  gate  1.0e-12  PASS  51.437000 kg
+per-body mass (rel to max)                       0.000e0  gate  1.0e-12  PASS  
+per-body inertia tensor (rel per body)         6.388e-16  gate  1.0e-12  PASS  
+per-body COM in body frame (m)                   0.000e0  gate  1.0e-12  PASS  
+body frame positions (m)                         0.000e0  gate  1.0e-12  PASS  
+body frame orientations (quat)                 1.110e-16  gate  1.0e-12  PASS  
+subtree mass (rel)                             1.381e-16  gate  1.0e-12  PASS  
+joint axes, body frame                           0.000e0  gate  1.0e-12  PASS  
+joint anchors, body frame (m)                    0.000e0  gate  1.0e-12  PASS  
+joint types                                      0.000e0  gate    0.0e0  PASS  
+joint ranges                                     0.000e0  gate  1.0e-12  PASS  
+joint limited flags                              0.000e0  gate    0.0e0  PASS  
+joint stiffness                                  0.000e0  gate  1.0e-12  PASS  
+qpos0                                            0.000e0  gate  1.0e-12  PASS  
+qpos_spring                                      0.000e0  gate  1.0e-12  PASS  
+dof tree (parent ids)                            0.000e0  gate    0.0e0  PASS  
+dof armature                                     0.000e0  gate  1.0e-12  PASS  
+dof damping                                      0.000e0  gate  1.0e-12  PASS  
+dof frictionloss (recorded)                      0.000e0  gate  1.0e-12  PASS  
+actuator gear                                    0.000e0  gate  1.0e-12  PASS  
+actuator gainprm[0..3] (rel)                     0.000e0  gate  1.0e-12  PASS  
+actuator biasprm[0..3] (rel, incl. dampratio)     0.000e0  gate  1.0e-12  PASS  
+actuator dynprm[0..3]                            0.000e0  gate  1.0e-12  PASS  
+actuator ctrlrange                               0.000e0  gate  1.0e-12  PASS  
+actuator forcerange                              0.000e0  gate  1.0e-12  PASS  
+actuator ctrllimited                             0.000e0  gate  1.0e-12  PASS  
+actuator forcelimited                            0.000e0  gate  1.0e-12  PASS  
+actuator actrange                                0.000e0  gate  1.0e-12  PASS  
+qpos0 body positions, world (m)                2.220e-16  gate  1.0e-12  PASS  
+qpos0 body COM, world (m)                      2.220e-16  gate  1.0e-12  PASS  
+qpos0 subtree COM, world (m)                   2.220e-16  gate  1.0e-12  PASS  
+qpos0 joint axes, world                        5.551e-17  gate  1.0e-12  PASS  
+### spot
+sizes nq nv nu na nbody njnt neq ntendon         0.000e0  gate    0.0e0  PASS  [19, 18, 12, 0, 14, 13, 0, 0]
+total mass (rel)                                 0.000e0  gate  1.0e-12  PASS  50.340000 kg
+per-body mass (rel to max)                       0.000e0  gate  1.0e-12  PASS  
+per-body inertia tensor (rel per body)           0.000e0  gate  1.0e-12  PASS  
+per-body COM in body frame (m)                   0.000e0  gate  1.0e-12  PASS  
+body frame positions (m)                         0.000e0  gate  1.0e-12  PASS  
+body frame orientations (quat)                   0.000e0  gate  1.0e-12  PASS  
+subtree mass (rel)                             4.234e-16  gate  1.0e-12  PASS  
+joint axes, body frame                           0.000e0  gate  1.0e-12  PASS  
+joint anchors, body frame (m)                    0.000e0  gate  1.0e-12  PASS  
+joint types                                      0.000e0  gate    0.0e0  PASS  
+joint ranges                                     0.000e0  gate  1.0e-12  PASS  
+joint limited flags                              0.000e0  gate    0.0e0  PASS  
+joint stiffness                                  0.000e0  gate  1.0e-12  PASS  
+qpos0                                            0.000e0  gate  1.0e-12  PASS  
+qpos_spring                                      0.000e0  gate  1.0e-12  PASS  
+dof tree (parent ids)                            0.000e0  gate    0.0e0  PASS  
+dof armature                                     0.000e0  gate  1.0e-12  PASS  
+dof damping                                      0.000e0  gate  1.0e-12  PASS  
+dof frictionloss (recorded)                      0.000e0  gate  1.0e-12  PASS  
+actuator gear                                    0.000e0  gate  1.0e-12  PASS  
+actuator gainprm[0..3] (rel)                     0.000e0  gate  1.0e-12  PASS  
+actuator biasprm[0..3] (rel, incl. dampratio)     0.000e0  gate  1.0e-12  PASS  
+actuator dynprm[0..3]                            0.000e0  gate  1.0e-12  PASS  
+actuator ctrlrange                               0.000e0  gate  1.0e-12  PASS  
+actuator forcerange                              0.000e0  gate  1.0e-12  PASS  
+actuator ctrllimited                             0.000e0  gate  1.0e-12  PASS  
+actuator forcelimited                            0.000e0  gate  1.0e-12  PASS  
+actuator actrange                                0.000e0  gate  1.0e-12  PASS  
+qpos0 body positions, world (m)                  0.000e0  gate  1.0e-12  PASS  
+qpos0 body COM, world (m)                        0.000e0  gate  1.0e-12  PASS  
+qpos0 subtree COM, world (m)                   2.220e-16  gate  1.0e-12  PASS  
+qpos0 joint axes, world                          0.000e0  gate  1.0e-12  PASS  
+### iiwa14
+sizes nq nv nu na nbody njnt neq ntendon         0.000e0  gate    0.0e0  PASS  [7, 7, 7, 0, 9, 7, 0, 0]
+total mass (rel)                                 0.000e0  gate  1.0e-12  PASS  30.610000 kg
+per-body mass (rel to max)                       0.000e0  gate  1.0e-12  PASS  
+per-body inertia tensor (rel per body)           0.000e0  gate  1.0e-12  PASS  
+per-body COM in body frame (m)                   0.000e0  gate  1.0e-12  PASS  
+body frame positions (m)                         0.000e0  gate  1.0e-12  PASS  
+body frame orientations (quat)                   0.000e0  gate  1.0e-12  PASS  
+subtree mass (rel)                               0.000e0  gate  1.0e-12  PASS  
+joint axes, body frame                           0.000e0  gate  1.0e-12  PASS  
+joint anchors, body frame (m)                    0.000e0  gate  1.0e-12  PASS  
+joint types                                      0.000e0  gate    0.0e0  PASS  
+joint ranges                                     0.000e0  gate  1.0e-12  PASS  
+joint limited flags                              0.000e0  gate    0.0e0  PASS  
+joint stiffness                                  0.000e0  gate  1.0e-12  PASS  
+qpos0                                            0.000e0  gate  1.0e-12  PASS  
+qpos_spring                                      0.000e0  gate  1.0e-12  PASS  
+dof tree (parent ids)                            0.000e0  gate    0.0e0  PASS  
+dof armature                                     0.000e0  gate  1.0e-12  PASS  
+dof damping                                      0.000e0  gate  1.0e-12  PASS  
+dof frictionloss (recorded)                      0.000e0  gate  1.0e-12  PASS  
+actuator gear                                    0.000e0  gate  1.0e-12  PASS  
+actuator gainprm[0..3] (rel)                     0.000e0  gate  1.0e-12  PASS  
+actuator biasprm[0..3] (rel, incl. dampratio)     0.000e0  gate  1.0e-12  PASS  
+actuator dynprm[0..3]                            0.000e0  gate  1.0e-12  PASS  
+actuator ctrlrange                               0.000e0  gate  1.0e-12  PASS  
+actuator forcerange                              0.000e0  gate  1.0e-12  PASS  
+actuator ctrllimited                             0.000e0  gate  1.0e-12  PASS  
+actuator forcelimited                            0.000e0  gate  1.0e-12  PASS  
+actuator actrange                                0.000e0  gate  1.0e-12  PASS  
+qpos0 body positions, world (m)                  0.000e0  gate  1.0e-12  PASS  
+qpos0 body COM, world (m)                        0.000e0  gate  1.0e-12  PASS  
+qpos0 subtree COM, world (m)                     0.000e0  gate  1.0e-12  PASS  
+qpos0 joint axes, world                          0.000e0  gate  1.0e-12  PASS  
+### ur5e
+sizes nq nv nu na nbody njnt neq ntendon         0.000e0  gate    0.0e0  PASS  [6, 6, 6, 0, 8, 6, 0, 0]
+total mass (rel)                                 0.000e0  gate  1.0e-12  PASS  20.994900 kg
+per-body mass (rel to max)                       0.000e0  gate  1.0e-12  PASS  
+per-body inertia tensor (rel per body)           0.000e0  gate  1.0e-12  PASS  
+per-body COM in body frame (m)                   0.000e0  gate  1.0e-12  PASS  
+body frame positions (m)                         0.000e0  gate  1.0e-12  PASS  
+body frame orientations (quat)                   0.000e0  gate  1.0e-12  PASS  
+subtree mass (rel)                               0.000e0  gate  1.0e-12  PASS  
+joint axes, body frame                           0.000e0  gate  1.0e-12  PASS  
+joint anchors, body frame (m)                    0.000e0  gate  1.0e-12  PASS  
+joint types                                      0.000e0  gate    0.0e0  PASS  
+joint ranges                                     0.000e0  gate  1.0e-12  PASS  
+joint limited flags                              0.000e0  gate    0.0e0  PASS  
+joint stiffness                                  0.000e0  gate  1.0e-12  PASS  
+qpos0                                            0.000e0  gate  1.0e-12  PASS  
+qpos_spring                                      0.000e0  gate  1.0e-12  PASS  
+dof tree (parent ids)                            0.000e0  gate    0.0e0  PASS  
+dof armature                                     0.000e0  gate  1.0e-12  PASS  
+dof damping                                      0.000e0  gate  1.0e-12  PASS  
+dof frictionloss (recorded)                      0.000e0  gate  1.0e-12  PASS  
+actuator gear                                    0.000e0  gate  1.0e-12  PASS  
+actuator gainprm[0..3] (rel)                     0.000e0  gate  1.0e-12  PASS  
+actuator biasprm[0..3] (rel, incl. dampratio)     0.000e0  gate  1.0e-12  PASS  
+actuator dynprm[0..3]                            0.000e0  gate  1.0e-12  PASS  
+actuator ctrlrange                               0.000e0  gate  1.0e-12  PASS  
+actuator forcerange                              0.000e0  gate  1.0e-12  PASS  
+actuator ctrllimited                             0.000e0  gate  1.0e-12  PASS  
+actuator forcelimited                            0.000e0  gate  1.0e-12  PASS  
+actuator actrange                                0.000e0  gate  1.0e-12  PASS  
+qpos0 body positions, world (m)                  0.000e0  gate  1.0e-12  PASS  
+qpos0 body COM, world (m)                        0.000e0  gate  1.0e-12  PASS  
+qpos0 subtree COM, world (m)                     0.000e0  gate  1.0e-12  PASS  
+qpos0 joint axes, world                          0.000e0  gate  1.0e-12  PASS  
+### shadow
+sizes nq nv nu na nbody njnt neq ntendon         0.000e0  gate    0.0e0  PASS  [24, 24, 20, 0, 26, 24, 0, 4]
+total mass (rel)                                 0.000e0  gate  1.0e-12  PASS  3.794000 kg
+per-body mass (rel to max)                       0.000e0  gate  1.0e-12  PASS  
+per-body inertia tensor (rel per body)           0.000e0  gate  1.0e-12  PASS  
+per-body COM in body frame (m)                   0.000e0  gate  1.0e-12  PASS  
+body frame positions (m)                         0.000e0  gate  1.0e-12  PASS  
+body frame orientations (quat)                   0.000e0  gate  1.0e-12  PASS  
+subtree mass (rel)                             5.853e-16  gate  1.0e-12  PASS  
+joint axes, body frame                         1.110e-16  gate  1.0e-12  PASS  
+joint anchors, body frame (m)                    0.000e0  gate  1.0e-12  PASS  
+joint types                                      0.000e0  gate    0.0e0  PASS  
+joint ranges                                     0.000e0  gate  1.0e-12  PASS  
+joint limited flags                              0.000e0  gate    0.0e0  PASS  
+joint stiffness                                  0.000e0  gate  1.0e-12  PASS  
+qpos0                                            0.000e0  gate  1.0e-12  PASS  
+qpos_spring                                      0.000e0  gate  1.0e-12  PASS  
+dof tree (parent ids)                            0.000e0  gate    0.0e0  PASS  
+dof armature                                     0.000e0  gate  1.0e-12  PASS  
+dof damping                                      0.000e0  gate  1.0e-12  PASS  
+dof frictionloss (recorded)                      0.000e0  gate  1.0e-12  PASS  
+actuator gear                                    0.000e0  gate  1.0e-12  PASS  
+actuator gainprm[0..3] (rel)                     0.000e0  gate  1.0e-12  PASS  
+actuator biasprm[0..3] (rel, incl. dampratio)     0.000e0  gate  1.0e-12  PASS  
+actuator dynprm[0..3]                            0.000e0  gate  1.0e-12  PASS  
+actuator ctrlrange                               0.000e0  gate  1.0e-12  PASS  
+actuator forcerange                              0.000e0  gate  1.0e-12  PASS  
+actuator ctrllimited                             0.000e0  gate  1.0e-12  PASS  
+actuator forcelimited                            0.000e0  gate  1.0e-12  PASS  
+actuator actrange                                0.000e0  gate  1.0e-12  PASS  
+tendon spring length                             0.000e0  gate  1.0e-12  PASS  
+qpos0 body positions, world (m)                  0.000e0  gate  1.0e-12  PASS  
+qpos0 body COM, world (m)                        0.000e0  gate  1.0e-12  PASS  
+qpos0 subtree COM, world (m)                   8.327e-17  gate  1.0e-12  PASS  
+qpos0 joint axes, world                        1.110e-16  gate  1.0e-12  PASS  
+### test_arm
+sizes nq nv nu na nbody njnt neq ntendon         0.000e0  gate    0.0e0  PASS  [4, 4, 0, 0, 5, 4, 0, 0]
+total mass (rel)                                 0.000e0  gate  1.0e-12  PASS  4.250000 kg
+per-body mass (rel to max)                       0.000e0  gate  1.0e-12  PASS  
+per-body inertia tensor (rel per body)         4.438e-15  gate  1.0e-12  PASS  
+per-body COM in body frame (m)                   0.000e0  gate  1.0e-12  PASS  
+body frame positions (m)                         0.000e0  gate  1.0e-12  PASS  
+body frame orientations (quat)                 1.110e-16  gate  1.0e-12  PASS  
+subtree mass (rel)                               0.000e0  gate  1.0e-12  PASS  
+joint axes, body frame                           0.000e0  gate  1.0e-12  PASS  
+joint anchors, body frame (m)                    0.000e0  gate  1.0e-12  PASS  
+joint types                                      0.000e0  gate    0.0e0  PASS  
+joint ranges                                     0.000e0  gate  1.0e-12  PASS  
+joint limited flags                              0.000e0  gate    0.0e0  PASS  
+joint stiffness                                  0.000e0  gate  1.0e-12  PASS  
+qpos0                                            0.000e0  gate  1.0e-12  PASS  
+qpos_spring                                      0.000e0  gate  1.0e-12  PASS  
+dof tree (parent ids)                            0.000e0  gate    0.0e0  PASS  
+dof armature                                     0.000e0  gate  1.0e-12  PASS  
+dof damping                                      0.000e0  gate  1.0e-12  PASS  
+dof frictionloss (recorded)                      0.000e0  gate  1.0e-12  PASS  
+qpos0 body positions, world (m)                1.110e-16  gate  1.0e-12  PASS  
+qpos0 body COM, world (m)                      1.110e-16  gate  1.0e-12  PASS  
+qpos0 subtree COM, world (m)                   8.327e-17  gate  1.0e-12  PASS  
+qpos0 joint axes, world                        4.441e-16  gate  1.0e-12  PASS  

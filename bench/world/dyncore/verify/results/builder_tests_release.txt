@@ -1,0 +1,87 @@
+
+running 7 tests
+limits: max overshoot 0.000e0 rad, rest offset 0.000e0, holding torque Some(2.582725479643366) (statics 2.582725479643)
+test joint_limits_stop_and_hold ... ok
+determinism: state hash 0xce0d7e584b4017ed
+test determinism_hash ... ok
+t26 four-bar: static |q̈| with dV/dφ1 torque 6.395e-14 rad/s²; 10⁵ steps driven: loop residual 1.001e-12 m, closed-form joint error 6.894e-12 rad, crank turned 921.7 rev
+test t26_four_bar_under_load ... ok
+t27 coupled accelerations vs closed form: gear 1.243e-16, rack 1.217e-16, belt 4.695e-16, screw 1.421e-16
+t26 slider-crank: static |q̈| 1.990e-13; 10⁵ steps driven against a viscous load: loop residual 1.001e-12 m, slider vs closed form 1.201e-12 m
+test t26_slider_crank_under_load ... ok
+t28 cam: reduced-dynamics q̈ rel err 5.588e-16; 20 s run lift error 1.834e-13 m; min follower force 4.760 N (stays in contact for a gravity-closed follower)
+test t28_cam_with_follower ... ok
+t29 Hooke β = 0.5: output angle vs tan θ2 = cos β tan θ1: 4.832e-13 rad; ω2/ω1 vs cos β/(1 − sin²β sin²θ1): 4.776e-14; residual 1.002e-12; input turned 15.8 rev
+test t29_hooke_joint ... ok
+t27 gear pair, 100 rev under load: max phase |θa − kθb| 6.366e-12 rad
+test t27_gear_rack_belt_screw ... ok
+
+test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.07s
+
+
+running 4 tests
+test contact_options_carried ... ok
+test fails_loudly ... ok
+test urdf_collisions ... ok
+test mjcf_contract ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+
+running 2 tests
+test xml::tests::parses_nested_elements_and_comments ... ok
+test xml::tests::rejects_mismatched_tags ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+
+running 11 tests
+t01 free fall: z rel err 7.757e-15, v rel err 1.391e-14 (z = -490.991 m)
+test t01_free_fall_symplectic_euler_bias ... ok
+t02 projectile: range rel err 2.507e-14, apex rel err 1.195e-14, landing height 7.899e-15
+test t02_projectile_range_and_apex ... ok
+t03 pendulum θ0 = 2 rad, T = 2.396814178470 s: RK4 rel err 4.853e-13, Euler rel err 2.104e-7
+test t03_large_angle_pendulum_period ... ok
+t05 astronaut, torque-free 3 s, h = 1 ms: variational |Δp|/|p| 2.997e-14, |ΔL|/|L| 5.932e-14
+t04 7-link chain hanging, swinging, 10⁴ steps of 0.5 ms: RK4 max |ΔE|/E 2.051e-11; semi-implicit Euler max |ΔE|/E 1.246e-3 (bounded, reported)
+t05 astronaut, internal torques 3 s, h = 1 ms: variational |Δp|/|p| 1.010e-13, |ΔL|/|L| 3.371e-13
+t04 chain released horizontal (whip), 5 s: RK4 |ΔE|/E 1.012e-5 at h = 0.5 ms, 6.989e-7 at 0.25 ms (ratio 14.5, 4th order = 16)
+test t04_chain_energy ... ok
+t05 (info) internal torques 3 s: RK4 h = 1 ms 2.057e-8, 5.412e-8; h = 0.1 ms 1.878e-11, 6.519e-11; Euler h = 1 ms 2.185e-2, 5.342e-2
+test t05_free_floating_momentum ... ok
+t06 symmetric top, body-frame precession Ω = 2: max rel err over 5 s 1.171e-12
+test t06_torque_free_symmetric_top ... ok
+t05b RK4 global error at h = 4, 2, 1 ms: 2.235e-7, 1.450e-8, 9.244e-10; observed order 3.946, 3.972
+test t05b_rk4_convergence_order ... ok
+t08 heavy top θ = 0.4, ω3 = 60: exact steady Ω = 1.752924352, measured 1.752924330, rel err 1.231e-8, nutation 3.45e-10 rad (fast-top approx mgl/I3ω3 = 1.635000)
+test t08_heavy_top_steady_precession ... ok
+t09 damped oscillator, 10 s RK4: trajectory max rel err 4.804e-11, period rel err 5.860e-10 (linear peak interpolation)
+test t09_damped_oscillator ... ok
+t30 ABA∘RNEA: ‖Δq̈‖∞/‖q̈‖∞ 2.912e-13; RNEA∘ABA: ‖Δτ‖∞/‖τ‖∞ 9.029e-16 (200 states)
+test t30_inverse_dynamics_round_trip ... ok
+t07 Dzhanibekov, 100 s RK4: |ΔL|/L 2.508e-14, |ΔE|/E 3.484e-14, flip half-period 16.597498504 s rel err 1.136e-12 (6 flips)
+test t07_intermediate_axis_flip ... ok
+
+test result: ok. 11 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.47s
+
+
+running 2 tests
+test rejects_unsupported_input ... ok
+test test_arm_structure ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+
+running 4 tests
+∂T/∂q vs central differences (ε = 1e-5), nv 15: max rel 1.847e-10 (scale 1.021e0)
+test kinetic_derivative_matches_finite_differences ... ok
+variational, internal torques + spring + dampers, 3 s at 1 ms: |Δp|/|p| 1.875e-14, |ΔL|/|L| 9.065e-14, ≤ 6 iterations per step
+test momentum_exact_under_internal_forces ... ok
+variational global error at h = 4, 2, 1 ms: 1.036e-3, 2.570e-4, 6.396e-5; observed order 2.011, 2.007
+test second_order_convergence ... ok
+four-bar variational None, 20 s at 1 ms: max |ΔE|/|E0| 1.864e-6 (E0 -2.4232), loop residual 5.00e-16, ≤ 7 iterations
+four-bar variational Full, 20 s at 1 ms: max |ΔE|/|E0| 1.864e-6 (E0 -2.4232), loop residual 4.44e-16, ≤ 7 iterations
+test constrained_four_bar_energy_bounded ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.37s
+

@@ -1,0 +1,516 @@
+### anymal.s2_Euler
+free-running qpos |Δ| at 1 s / gate             1.608e-1  gate    1.0e0  PASS  |Δq| 1.61e-11; gate max(1e-10, 3 × MuJoCo 1-ulp 2.32e-11) = 1.00e-10
+free-running qvel |Δ|/max|v| at 1 s / gate      4.086e-2  gate    1.0e0  PASS  |Δv|/max|v| 4.09e-12; gate max(1e-10, 3 × MuJoCo 1-ulp 5.99e-12) = 1.00e-10
+free-running qpos |Δ| at 1 s / calibrated       6.068e-2  gate    1.0e0  PASS  |Δq| 1.61e-11; 3 × MuJoCo self-divergence 8.83e-11 from δq 8.9e-16, δv 1.9e-13
+free-running qvel |Δ|/max|v| at 1 s / calib.    6.094e-2  gate    1.0e0  PASS  |Δv|/max|v| 4.09e-12; 3 × MuJoCo self-divergence 2.23e-11
+teacher-forced one-step Δv: err / max(1e-12, 8κε)    2.725e-3  gate    1.0e0  PASS  worst state 371: err 1.86e-14, κ₂(M) 3.85e3, bound 6.84e-12; 0 of 500 states over; max κ 6.02e3
+  teacher-forced one-step max |Δq| 8.882e-16, max |Δv| 1.936e-13 (abs; TFDELTA 8.881784197001252e-16 1.936228954946273e-13)
+MuJoCo vs itself, 1-ulp qvel0: max |Δq|        3.353e-11          (info)  divergence floor of this trajectory
+MuJoCo vs itself, 1-ulp qvel0: max |Δv|/max|v|   2.476e-11          (info)  
+  old gate: trajectory qpos max |Δ| (abs)      2.341e-11          (info)  slice 1 gate 1e-10, superseded; 500 steps, 1.000 s, max|q| 8.05
+  old gate: trajectory qvel max |Δ| / max|qvel|   1.723e-11          (info)  slice 1 gate 1e-10, superseded; abs 1.82e-9, max|v| 105.43
+### anymal.s2_RK4
+free-running qpos |Δ| at 1 s / gate             2.791e-2  gate    1.0e0  PASS  |Δq| 2.79e-12; gate max(1e-10, 3 × MuJoCo 1-ulp 1.58e-13) = 1.00e-10
+free-running qvel |Δ|/max|v| at 1 s / gate      3.792e-3  gate    1.0e0  PASS  |Δv|/max|v| 3.79e-13; gate max(1e-10, 3 × MuJoCo 1-ulp 2.09e-14) = 1.00e-10
+free-running qpos |Δ| at 1 s / calibrated       2.935e-1  gate    1.0e0  PASS  |Δq| 2.79e-12; 3 × MuJoCo self-divergence 3.17e-12 from δq 8.9e-16, δv 1.8e-13
+free-running qvel |Δ|/max|v| at 1 s / calib.    3.083e-1  gate    1.0e0  PASS  |Δv|/max|v| 3.79e-13; 3 × MuJoCo self-divergence 4.10e-13
+teacher-forced one-step Δv: err / max(1e-12, 8κε)    2.245e-3  gate    1.0e0  PASS  worst state 286: err 1.52e-14, κ₂(M) 3.81e3, bound 6.76e-12; 0 of 500 states over; max κ 6.35e3
+  teacher-forced one-step max |Δq| 8.882e-16, max |Δv| 1.847e-13 (abs; TFDELTA 8.881784197001252e-16 1.8474111129762605e-13)
+MuJoCo vs itself, 1-ulp qvel0: max |Δq|        1.579e-13          (info)  divergence floor of this trajectory
+MuJoCo vs itself, 1-ulp qvel0: max |Δv|/max|v|   5.986e-14          (info)  
+  old gate: trajectory qpos max |Δ| (abs)      2.955e-12          (info)  slice 1 gate 1e-10, superseded; 500 steps, 1.000 s, max|q| 7.58
+  old gate: trajectory qvel max |Δ| / max|qvel|   1.220e-12          (info)  slice 1 gate 1e-10, superseded; abs 2.20e-10, max|v| 180.18
+### anymal.s2_implicitfast
+free-running qpos |Δ| at 1 s / gate             1.608e-1  gate    1.0e0  PASS  |Δq| 1.61e-11; gate max(1e-10, 3 × MuJoCo 1-ulp 2.32e-11) = 1.00e-10
+free-running qvel |Δ|/max|v| at 1 s / gate      4.086e-2  gate    1.0e0  PASS  |Δv|/max|v| 4.09e-12; gate max(1e-10, 3 × MuJoCo 1-ulp 5.99e-12) = 1.00e-10
+free-running qpos |Δ| at 1 s / calibrated       6.068e-2  gate    1.0e0  PASS  |Δq| 1.61e-11; 3 × MuJoCo self-divergence 8.83e-11 from δq 8.9e-16, δv 1.9e-13
+free-running qvel |Δ|/max|v| at 1 s / calib.    6.094e-2  gate    1.0e0  PASS  |Δv|/max|v| 4.09e-12; 3 × MuJoCo self-divergence 2.23e-11
+teacher-forced one-step Δv: err / max(1e-12, 8κε)    2.725e-3  gate    1.0e0  PASS  worst state 371: err 1.86e-14, κ₂(M) 3.85e3, bound 6.84e-12; 0 of 500 states over; max κ 6.02e3
+  teacher-forced one-step max |Δq| 8.882e-16, max |Δv| 1.936e-13 (abs; TFDELTA 8.881784197001252e-16 1.936228954946273e-13)
+MuJoCo vs itself, 1-ulp qvel0: max |Δq|        3.353e-11          (info)  divergence floor of this trajectory
+MuJoCo vs itself, 1-ulp qvel0: max |Δv|/max|v|   2.476e-11          (info)  
+  old gate: trajectory qpos max |Δ| (abs)      2.341e-11          (info)  slice 1 gate 1e-10, superseded; 500 steps, 1.000 s, max|q| 8.05
+  old gate: trajectory qvel max |Δ| / max|qvel|   1.723e-11          (info)  slice 1 gate 1e-10, superseded; abs 1.82e-9, max|v| 105.43
+### anymal.s2_native
+free-running qpos |Δ| at 1 s / gate             1.608e-1  gate    1.0e0  PASS  |Δq| 1.61e-11; gate max(1e-10, 3 × MuJoCo 1-ulp 2.32e-11) = 1.00e-10
+free-running qvel |Δ|/max|v| at 1 s / gate      4.086e-2  gate    1.0e0  PASS  |Δv|/max|v| 4.09e-12; gate max(1e-10, 3 × MuJoCo 1-ulp 5.99e-12) = 1.00e-10
+free-running qpos |Δ| at 1 s / calibrated       6.068e-2  gate    1.0e0  PASS  |Δq| 1.61e-11; 3 × MuJoCo self-divergence 8.83e-11 from δq 8.9e-16, δv 1.9e-13
+free-running qvel |Δ|/max|v| at 1 s / calib.    6.094e-2  gate    1.0e0  PASS  |Δv|/max|v| 4.09e-12; 3 × MuJoCo self-divergence 2.23e-11
+teacher-forced one-step Δv: err / max(1e-12, 8κε)    2.725e-3  gate    1.0e0  PASS  worst state 371: err 1.86e-14, κ₂(M) 3.85e3, bound 6.84e-12; 0 of 500 states over; max κ 6.02e3
+  teacher-forced one-step max |Δq| 8.882e-16, max |Δv| 1.936e-13 (abs; TFDELTA 8.881784197001252e-16 1.936228954946273e-13)
+MuJoCo vs itself, 1-ulp qvel0: max |Δq|        3.353e-11          (info)  divergence floor of this trajectory
+MuJoCo vs itself, 1-ulp qvel0: max |Δv|/max|v|   2.476e-11          (info)  
+  old gate: trajectory qpos max |Δ| (abs)      2.341e-11          (info)  slice 1 gate 1e-10, superseded; 500 steps, 1.000 s, max|q| 8.05
+  old gate: trajectory qvel max |Δ| / max|qvel|   1.723e-11          (info)  slice 1 gate 1e-10, superseded; abs 1.82e-9, max|v| 105.43
+### cassie.s2_Euler
+free-running qpos |Δ| at 1 s / gate             4.273e-1  gate    1.0e0  PASS  |Δq| 4.37e-8; gate max(1e-10, 3 × MuJoCo 1-ulp 3.41e-8) = 1.02e-7
+free-running qvel |Δ|/max|v| at 1 s / gate      4.339e-1  gate    1.0e0  PASS  |Δv|/max|v| 1.69e-8; gate max(1e-10, 3 × MuJoCo 1-ulp 1.30e-8) = 3.90e-8
+free-running qpos |Δ| at 1 s / calibrated       5.044e-4  gate    1.0e0  PASS  |Δq| 4.37e-8; 3 × MuJoCo self-divergence 2.89e-5 from δq 7.1e-15, δv 6.3e-12
+free-running qvel |Δ|/max|v| at 1 s / calib.    4.847e-4  gate    1.0e0  PASS  |Δv|/max|v| 1.69e-8; 3 × MuJoCo self-divergence 1.16e-5
+teacher-forced one-step Δv: err / max(1e-12, 8κε)    1.467e-4  gate    1.0e0  PASS  worst state 1674: err 2.33e-12, κ₂(M) 8.95e6, bound 1.59e-8; 0 of 2000 states over; max κ 9.13e6
+  teacher-forced one-step max |Δq| 7.105e-15, max |Δv| 6.286e-12 (abs; TFDELTA 7.105427357601002e-15 6.286193787730099e-12)
+MuJoCo vs itself, 1-ulp qvel0: max |Δq|         3.411e-8          (info)  divergence floor of this trajectory
+MuJoCo vs itself, 1-ulp qvel0: max |Δv|/max|v|    1.492e-8          (info)  
+  old gate: trajectory qpos max |Δ| (abs)       4.372e-8          (info)  slice 1 gate 1e-10, superseded; 2000 steps, 1.000 s, max|q| 57.94
+  old gate: trajectory qvel max |Δ| / max|qvel|    1.912e-8          (info)  slice 1 gate 1e-10, superseded; abs 3.30e-6, max|v| 172.56
+### cassie.s2_RK4
+free-running qpos |Δ| at 1 s / gate              1.127e1  gate    1.0e0  FAIL  |Δq| 2.63e-8; gate max(1e-10, 3 × MuJoCo 1-ulp 7.78e-10) = 2.33e-9
+free-running qvel |Δ|/max|v| at 1 s / gate       1.026e1  gate    1.0e0  FAIL  |Δv|/max|v| 7.32e-9; gate max(1e-10, 3 × MuJoCo 1-ulp 2.38e-10) = 7.13e-10
+free-running qpos |Δ| at 1 s / calibrated       5.431e-3  gate    1.0e0  PASS  |Δq| 2.63e-8; 3 × MuJoCo self-divergence 1.61e-6 from δq 7.1e-15, δv 2.5e-12
+free-running qvel |Δ|/max|v| at 1 s / calib.    5.424e-3  gate    1.0e0  PASS  |Δv|/max|v| 7.32e-9; 3 × MuJoCo self-divergence 4.50e-7
+teacher-forced one-step Δv: err / max(1e-12, 8κε)    6.099e-5  gate    1.0e0  PASS  worst state 751: err 9.66e-13, κ₂(M) 8.91e6, bound 1.58e-8; 0 of 2000 states over; max κ 9.13e6
+  teacher-forced one-step max |Δq| 7.105e-15, max |Δv| 2.498e-12 (abs; TFDELTA 7.105427357601002e-15 2.497779760801677e-12)
+MuJoCo vs itself, 1-ulp qvel0: max |Δq|        7.779e-10          (info)  divergence floor of this trajectory
+MuJoCo vs itself, 1-ulp qvel0: max |Δv|/max|v|   2.376e-10          (info)  
+  old gate: trajectory qpos max |Δ| (abs)       2.630e-8          (info)  slice 1 gate 1e-10, superseded; 2000 steps, 1.000 s, max|q| 76.62
+  old gate: trajectory qvel max |Δ| / max|qvel|    7.646e-9          (info)  slice 1 gate 1e-10, superseded; abs 1.22e-6, max|v| 159.82
+### cassie.s2_implicitfast
+free-running qpos |Δ| at 1 s / gate             4.273e-1  gate    1.0e0  PASS  |Δq| 4.37e-8; gate max(1e-10, 3 × MuJoCo 1-ulp 3.41e-8) = 1.02e-7
+free-running qvel |Δ|/max|v| at 1 s / gate      4.339e-1  gate    1.0e0  PASS  |Δv|/max|v| 1.69e-8; gate max(1e-10, 3 × MuJoCo 1-ulp 1.30e-8) = 3.90e-8
+free-running qpos |Δ| at 1 s / calibrated       5.044e-4  gate    1.0e0  PASS  |Δq| 4.37e-8; 3 × MuJoCo self-divergence 2.89e-5 from δq 7.1e-15, δv 6.3e-12
+free-running qvel |Δ|/max|v| at 1 s / calib.    4.847e-4  gate    1.0e0  PASS  |Δv|/max|v| 1.69e-8; 3 × MuJoCo self-divergence 1.16e-5
+teacher-forced one-step Δv: err / max(1e-12, 8κε)    1.467e-4  gate    1.0e0  PASS  worst state 1674: err 2.33e-12, κ₂(M) 8.95e6, bound 1.59e-8; 0 of 2000 states over; max κ 9.13e6
+  teacher-forced one-step max |Δq| 7.105e-15, max |Δv| 6.286e-12 (abs; TFDELTA 7.105427357601002e-15 6.286193787730099e-12)
+MuJoCo vs itself, 1-ulp qvel0: max |Δq|         3.411e-8          (info)  divergence floor of this trajectory
+MuJoCo vs itself, 1-ulp qvel0: max |Δv|/max|v|    1.492e-8          (info)  
+  old gate: trajectory qpos max |Δ| (abs)       4.372e-8          (info)  slice 1 gate 1e-10, superseded; 2000 steps, 1.000 s, max|q| 57.94
+  old gate: trajectory qvel max |Δ| / max|qvel|    1.912e-8          (info)  slice 1 gate 1e-10, superseded; abs 3.30e-6, max|v| 172.56
+### cassie.s2_native
+free-running qpos |Δ| at 1 s / gate             4.273e-1  gate    1.0e0  PASS  |Δq| 4.37e-8; gate max(1e-10, 3 × MuJoCo 1-ulp 3.41e-8) = 1.02e-7
+free-running qvel |Δ|/max|v| at 1 s / gate      4.339e-1  gate    1.0e0  PASS  |Δv|/max|v| 1.69e-8; gate max(1e-10, 3 × MuJoCo 1-ulp 1.30e-8) = 3.90e-8
+free-running qpos |Δ| at 1 s / calibrated       5.044e-4  gate    1.0e0  PASS  |Δq| 4.37e-8; 3 × MuJoCo self-divergence 2.89e-5 from δq 7.1e-15, δv 6.3e-12
+free-running qvel |Δ|/max|v| at 1 s / calib.    4.847e-4  gate    1.0e0  PASS  |Δv|/max|v| 1.69e-8; 3 × MuJoCo self-divergence 1.16e-5
+teacher-forced one-step Δv: err / max(1e-12, 8κε)    1.467e-4  gate    1.0e0  PASS  worst state 1674: err 2.33e-12, κ₂(M) 8.95e6, bound 1.59e-8; 0 of 2000 states over; max κ 9.13e6
+  teacher-forced one-step max |Δq| 7.105e-15, max |Δv| 6.286e-12 (abs; TFDELTA 7.105427357601002e-15 6.286193787730099e-12)
+MuJoCo vs itself, 1-ulp qvel0: max |Δq|         3.411e-8          (info)  divergence floor of this trajectory
+MuJoCo vs itself, 1-ulp qvel0: max |Δv|/max|v|    1.492e-8          (info)  
+  old gate: trajectory qpos max |Δ| (abs)       4.372e-8          (info)  slice 1 gate 1e-10, superseded; 2000 steps, 1.000 s, max|q| 57.94
+  old gate: trajectory qvel max |Δ| / max|qvel|    1.912e-8          (info)  slice 1 gate 1e-10, superseded; abs 3.30e-6, max|v| 172.56
+### g1.s2_Euler
+trajectory: NO REFERENCE                               -                  MuJoCo raised warnings on this run (warnings Some([0.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0])): neither pass nor fail
+MuJoCo vs itself, 1-ulp qvel0: max |Δq|          4.754e1          (info)  divergence floor of this trajectory
+MuJoCo vs itself, 1-ulp qvel0: max |Δv|/max|v|    2.668e-1          (info)  
+  MuJoCo raised warnings on this run (counts by type): [0.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0]
+  old gate: trajectory qpos max |Δ| (abs)        3.452e9          (info)  slice 1 gate 1e-10, superseded; 500 steps, 1.000 s, max|q| 162.86
+  old gate: trajectory qvel max |Δ| / max|qvel|     1.951e7          (info)  slice 1 gate 1e-10, superseded; abs 1.73e12, max|v| 88441.52
+### g1.s2_RK4
+free-running qpos |Δ| at 1 s / gate             6.645e-1  gate    1.0e0  PASS  |Δq| 6.65e-8; gate max(1e-10, 3 × MuJoCo 1-ulp 3.33e-8) = 1.00e-7
+free-running qvel |Δ|/max|v| at 1 s / gate      6.611e-1  gate    1.0e0  PASS  |Δv|/max|v| 2.24e-8; gate max(1e-10, 3 × MuJoCo 1-ulp 1.13e-8) = 3.39e-8
+free-running qpos |Δ| at 1 s / calibrated       2.363e-1  gate    1.0e0  PASS  |Δq| 6.65e-8; 3 × MuJoCo self-divergence 9.38e-8 from δq 8.9e-16, δv 3.0e-13
+free-running qvel |Δ|/max|v| at 1 s / calib.    2.348e-1  gate    1.0e0  PASS  |Δv|/max|v| 2.24e-8; 3 × MuJoCo self-divergence 3.18e-8
+teacher-forced one-step Δv: err / max(1e-12, 8κε)    3.177e-3  gate    1.0e0  PASS  worst state 117: err 1.96e-14, κ₂(M) 3.48e3, bound 6.18e-12; 0 of 500 states over; max κ 3.54e3
+  teacher-forced one-step max |Δq| 8.882e-16, max |Δv| 2.984e-13 (abs; TFDELTA 8.881784197001252e-16 2.984279490192421e-13)
+MuJoCo vs itself, 1-ulp qvel0: max |Δq|         3.379e-8          (info)  divergence floor of this trajectory
+MuJoCo vs itself, 1-ulp qvel0: max |Δv|/max|v|    1.134e-8          (info)  
+  old gate: trajectory qpos max |Δ| (abs)       6.697e-8          (info)  slice 1 gate 1e-10, superseded; 500 steps, 1.000 s, max|q| 10.95
+  old gate: trajectory qvel max |Δ| / max|qvel|    2.249e-8          (info)  slice 1 gate 1e-10, superseded; abs 3.16e-6, max|v| 140.33
+### g1.s2_implicitfast
+free-running qpos |Δ| at 1 s / gate             2.444e-1  gate    1.0e0  PASS  |Δq| 1.55e-2; gate max(1e-10, 3 × MuJoCo 1-ulp 2.11e-2) = 6.32e-2
+free-running qvel |Δ|/max|v| at 1 s / gate      2.451e-1  gate    1.0e0  PASS  |Δv|/max|v| 3.96e-3; gate max(1e-10, 3 × MuJoCo 1-ulp 5.39e-3) = 1.62e-2
+free-running qpos |Δ| at 1 s / calibrated       2.575e-2  gate    1.0e0  PASS  |Δq| 1.55e-2; 3 × MuJoCo self-divergence 2.00e-1 from δq 1.8e-15, δv 4.0e-13
+free-running qvel |Δ|/max|v| at 1 s / calib.    2.653e-2  gate    1.0e0  PASS  |Δv|/max|v| 3.96e-3; 3 × MuJoCo self-divergence 4.98e-2
+teacher-forced one-step Δv: err / max(1e-12, 8κε)    4.713e-3  gate    1.0e0  PASS  worst state 304: err 2.88e-14, κ₂(M) 3.44e3, bound 6.11e-12; 0 of 500 states over; max κ 3.47e3
+  teacher-forced one-step max |Δq| 1.776e-15, max |Δv| 3.979e-13 (abs; TFDELTA 1.7763568394002505e-15 3.979039320256561e-13)
+MuJoCo vs itself, 1-ulp qvel0: max |Δq|         2.108e-2          (info)  divergence floor of this trajectory
+MuJoCo vs itself, 1-ulp qvel0: max |Δv|/max|v|    5.390e-3          (info)  
+  old gate: trajectory qpos max |Δ| (abs)       1.546e-2          (info)  slice 1 gate 1e-10, superseded; 500 steps, 1.000 s, max|q| 15.76
+  old gate: trajectory qvel max |Δ| / max|qvel|    2.196e-2          (info)  slice 1 gate 1e-10, superseded; abs 3.79e0, max|v| 172.43
+### g1.s2_native
+free-running qpos |Δ| at 1 s / gate             2.444e-1  gate    1.0e0  PASS  |Δq| 1.55e-2; gate max(1e-10, 3 × MuJoCo 1-ulp 2.11e-2) = 6.32e-2
+free-running qvel |Δ|/max|v| at 1 s / gate      2.451e-1  gate    1.0e0  PASS  |Δv|/max|v| 3.96e-3; gate max(1e-10, 3 × MuJoCo 1-ulp 5.39e-3) = 1.62e-2
+free-running qpos |Δ| at 1 s / calibrated       2.575e-2  gate    1.0e0  PASS  |Δq| 1.55e-2; 3 × MuJoCo self-divergence 2.00e-1 from δq 1.8e-15, δv 4.0e-13
+free-running qvel |Δ|/max|v| at 1 s / calib.    2.653e-2  gate    1.0e0  PASS  |Δv|/max|v| 3.96e-3; 3 × MuJoCo self-divergence 4.98e-2
+teacher-forced one-step Δv: err / max(1e-12, 8κε)    4.713e-3  gate    1.0e0  PASS  worst state 304: err 2.88e-14, κ₂(M) 3.44e3, bound 6.11e-12; 0 of 500 states over; max κ 3.47e3
+  teacher-forced one-step max |Δq| 1.776e-15, max |Δv| 3.979e-13 (abs; TFDELTA 1.7763568394002505e-15 3.979039320256561e-13)
+MuJoCo vs itself, 1-ulp qvel0: max |Δq|         2.108e-2          (info)  divergence floor of this trajectory
+MuJoCo vs itself, 1-ulp qvel0: max |Δv|/max|v|    5.390e-3          (info)  
+  old gate: trajectory qpos max |Δ| (abs)       1.546e-2          (info)  slice 1 gate 1e-10, superseded; 500 steps, 1.000 s, max|q| 15.76
+  old gate: trajectory qvel max |Δ| / max|qvel|    2.196e-2          (info)  slice 1 gate 1e-10, superseded; abs 3.79e0, max|v| 172.43
+### go2.s2_Euler
+free-running qpos |Δ| at 1 s / gate             2.220e-5  gate    1.0e0  PASS  |Δq| 2.22e-15; gate max(1e-10, 3 × MuJoCo 1-ulp 1.11e-15) = 1.00e-10
+free-running qvel |Δ|/max|v| at 1 s / gate      1.079e-5  gate    1.0e0  PASS  |Δv|/max|v| 1.08e-15; gate max(1e-10, 3 × MuJoCo 1-ulp 1.54e-16) = 1.00e-10
+free-running qpos |Δ| at 1 s / calibrated       1.430e-1  gate    1.0e0  PASS  |Δq| 2.22e-15; 3 × MuJoCo self-divergence 5.18e-15 from δq 1.2e-15, δv 5.3e-15
+free-running qvel |Δ|/max|v| at 1 s / calib.    5.788e-1  gate    1.0e0  PASS  |Δv|/max|v| 1.08e-15; 3 × MuJoCo self-divergence 6.22e-16
+teacher-forced one-step Δv: err / max(1e-12, 8κε)    1.154e-2  gate    1.0e0  PASS  worst state 24: err 2.37e-14, κ₂(M) 1.16e3, bound 2.05e-12; 0 of 500 states over; max κ 1.35e3
+  teacher-forced one-step max |Δq| 1.221e-15, max |Δv| 5.329e-15 (abs; TFDELTA 1.2212453270876722e-15 5.329070518200751e-15)
+MuJoCo vs itself, 1-ulp qvel0: max |Δq|        1.221e-15          (info)  divergence floor of this trajectory
+MuJoCo vs itself, 1-ulp qvel0: max |Δv|/max|v|   6.552e-16          (info)  
+  old gate: trajectory qpos max |Δ| (abs)      2.554e-15          (info)  slice 1 gate 1e-10, superseded; 500 steps, 1.000 s, max|q| 6.29
+  old gate: trajectory qvel max |Δ| / max|qvel|   1.542e-15          (info)  slice 1 gate 1e-10, superseded; abs 3.55e-14, max|v| 23.04
+### go2.s2_RK4
+free-running qpos |Δ| at 1 s / gate             4.885e-5  gate    1.0e0  PASS  |Δq| 4.88e-15; gate max(1e-10, 3 × MuJoCo 1-ulp 1.17e-15) = 1.00e-10
+free-running qvel |Δ|/max|v| at 1 s / gate      1.086e-5  gate    1.0e0  PASS  |Δv|/max|v| 1.09e-15; gate max(1e-10, 3 × MuJoCo 1-ulp 2.31e-16) = 1.00e-10
+free-running qpos |Δ| at 1 s / calibrated       3.749e-1  gate    1.0e0  PASS  |Δq| 4.88e-15; 3 × MuJoCo self-divergence 4.34e-15 from δq 8.9e-16, δv 5.3e-15
+free-running qvel |Δ|/max|v| at 1 s / calib.    7.459e-1  gate    1.0e0  PASS  |Δv|/max|v| 1.09e-15; 3 × MuJoCo self-divergence 4.85e-16
+teacher-forced one-step Δv: err / max(1e-12, 8κε)    2.103e-2  gate    1.0e0  PASS  worst state 198: err 4.99e-14, κ₂(M) 1.34e3, bound 2.37e-12; 0 of 500 states over; max κ 1.35e3
+  teacher-forced one-step max |Δq| 8.882e-16, max |Δv| 5.329e-15 (abs; TFDELTA 8.881784197001252e-16 5.329070518200751e-15)
+MuJoCo vs itself, 1-ulp qvel0: max |Δq|        1.332e-15          (info)  divergence floor of this trajectory
+MuJoCo vs itself, 1-ulp qvel0: max |Δv|/max|v|   1.269e-15          (info)  
+  old gate: trajectory qpos max |Δ| (abs)      4.885e-15          (info)  slice 1 gate 1e-10, superseded; 500 steps, 1.000 s, max|q| 6.29
+  old gate: trajectory qvel max |Δ| / max|qvel|   1.730e-15          (info)  slice 1 gate 1e-10, superseded; abs 4.00e-14, max|v| 23.10
+### go2.s2_implicitfast
+free-running qpos |Δ| at 1 s / gate             2.220e-5  gate    1.0e0  PASS  |Δq| 2.22e-15; gate max(1e-10, 3 × MuJoCo 1-ulp 1.11e-15) = 1.00e-10
+free-running qvel |Δ|/max|v| at 1 s / gate      1.079e-5  gate    1.0e0  PASS  |Δv|/max|v| 1.08e-15; gate max(1e-10, 3 × MuJoCo 1-ulp 1.54e-16) = 1.00e-10
+free-running qpos |Δ| at 1 s / calibrated       1.430e-1  gate    1.0e0  PASS  |Δq| 2.22e-15; 3 × MuJoCo self-divergence 5.18e-15 from δq 1.2e-15, δv 5.3e-15
+free-running qvel |Δ|/max|v| at 1 s / calib.    5.788e-1  gate    1.0e0  PASS  |Δv|/max|v| 1.08e-15; 3 × MuJoCo self-divergence 6.22e-16
+teacher-forced one-step Δv: err / max(1e-12, 8κε)    1.154e-2  gate    1.0e0  PASS  worst state 24: err 2.37e-14, κ₂(M) 1.16e3, bound 2.05e-12; 0 of 500 states over; max κ 1.35e3
+  teacher-forced one-step max |Δq| 1.221e-15, max |Δv| 5.329e-15 (abs; TFDELTA 1.2212453270876722e-15 5.329070518200751e-15)
+MuJoCo vs itself, 1-ulp qvel0: max |Δq|        1.221e-15          (info)  divergence floor of this trajectory
+MuJoCo vs itself, 1-ulp qvel0: max |Δv|/max|v|   6.552e-16          (info)  
+  old gate: trajectory qpos max |Δ| (abs)      2.554e-15          (info)  slice 1 gate 1e-10, superseded; 500 steps, 1.000 s, max|q| 6.29
+  old gate: trajectory qvel max |Δ| / max|qvel|   1.542e-15          (info)  slice 1 gate 1e-10, superseded; abs 3.55e-14, max|v| 23.04
+### go2.s2_native
+free-running qpos |Δ| at 1 s / gate             2.220e-5  gate    1.0e0  PASS  |Δq| 2.22e-15; gate max(1e-10, 3 × MuJoCo 1-ulp 1.11e-15) = 1.00e-10
+free-running qvel |Δ|/max|v| at 1 s / gate      1.079e-5  gate    1.0e0  PASS  |Δv|/max|v| 1.08e-15; gate max(1e-10, 3 × MuJoCo 1-ulp 1.54e-16) = 1.00e-10
+free-running qpos |Δ| at 1 s / calibrated       1.430e-1  gate    1.0e0  PASS  |Δq| 2.22e-15; 3 × MuJoCo self-divergence 5.18e-15 from δq 1.2e-15, δv 5.3e-15
+free-running qvel |Δ|/max|v| at 1 s / calib.    5.788e-1  gate    1.0e0  PASS  |Δv|/max|v| 1.08e-15; 3 × MuJoCo self-divergence 6.22e-16
+teacher-forced one-step Δv: err / max(1e-12, 8κε)    1.154e-2  gate    1.0e0  PASS  worst state 24: err 2.37e-14, κ₂(M) 1.16e3, bound 2.05e-12; 0 of 500 states over; max κ 1.35e3
+  teacher-forced one-step max |Δq| 1.221e-15, max |Δv| 5.329e-15 (abs; TFDELTA 1.2212453270876722e-15 5.329070518200751e-15)
+MuJoCo vs itself, 1-ulp qvel0: max |Δq|        1.221e-15          (info)  divergence floor of this trajectory
+MuJoCo vs itself, 1-ulp qvel0: max |Δv|/max|v|   6.552e-16          (info)  
+  old gate: trajectory qpos max |Δ| (abs)      2.554e-15          (info)  slice 1 gate 1e-10, superseded; 500 steps, 1.000 s, max|q| 6.29
+  old gate: trajectory qvel max |Δ| / max|qvel|   1.542e-15          (info)  slice 1 gate 1e-10, superseded; abs 3.55e-14, max|v| 23.04
+### h1.s2_Euler
+free-running qpos |Δ| at 1 s / gate             4.589e-1  gate    1.0e0  PASS  |Δq| 1.83e-9; gate max(1e-10, 3 × MuJoCo 1-ulp 1.33e-9) = 3.98e-9
+free-running qvel |Δ|/max|v| at 1 s / gate      4.759e-1  gate    1.0e0  PASS  |Δv|/max|v| 2.21e-10; gate max(1e-10, 3 × MuJoCo 1-ulp 1.54e-10) = 4.63e-10
+free-running qpos |Δ| at 1 s / calibrated       1.590e-1  gate    1.0e0  PASS  |Δq| 1.83e-9; 3 × MuJoCo self-divergence 3.83e-9 from δq 7.1e-15, δv 4.3e-14
+free-running qvel |Δ|/max|v| at 1 s / calib.    1.456e-1  gate    1.0e0  PASS  |Δv|/max|v| 2.21e-10; 3 × MuJoCo self-divergence 5.05e-10
+teacher-forced one-step Δv: err / max(1e-12, 8κε)    1.080e-2  gate    1.0e0  PASS  worst state 75: err 1.08e-14, κ₂(M) 5.07e2, bound 1.00e-12; 0 of 500 states over; max κ 5.18e2
+  teacher-forced one-step max |Δq| 7.105e-15, max |Δv| 4.263e-14 (abs; TFDELTA 7.105427357601002e-15 4.263256414560601e-14)
+MuJoCo vs itself, 1-ulp qvel0: max |Δq|         1.327e-9          (info)  divergence floor of this trajectory
+MuJoCo vs itself, 1-ulp qvel0: max |Δv|/max|v|   1.852e-10          (info)  
+  old gate: trajectory qpos max |Δ| (abs)       1.826e-9          (info)  slice 1 gate 1e-10, superseded; 500 steps, 1.000 s, max|q| 63.28
+  old gate: trajectory qvel max |Δ| / max|qvel|   2.607e-10          (info)  slice 1 gate 1e-10, superseded; abs 4.63e-8, max|v| 177.77
+### h1.s2_RK4
+free-running qpos |Δ| at 1 s / gate             5.856e-1  gate    1.0e0  PASS  |Δq| 4.38e-8; gate max(1e-10, 3 × MuJoCo 1-ulp 2.49e-8) = 7.48e-8
+free-running qvel |Δ|/max|v| at 1 s / gate      5.235e-1  gate    1.0e0  PASS  |Δv|/max|v| 9.34e-9; gate max(1e-10, 3 × MuJoCo 1-ulp 5.95e-9) = 1.78e-8
+free-running qpos |Δ| at 1 s / calibrated       7.203e-2  gate    1.0e0  PASS  |Δq| 4.38e-8; 3 × MuJoCo self-divergence 2.03e-7 from δq 7.1e-15, δv 2.8e-14
+free-running qvel |Δ|/max|v| at 1 s / calib.    7.060e-2  gate    1.0e0  PASS  |Δv|/max|v| 9.34e-9; 3 × MuJoCo self-divergence 4.41e-8
+teacher-forced one-step Δv: err / max(1e-12, 8κε)    5.969e-3  gate    1.0e0  PASS  worst state 363: err 5.97e-15, κ₂(M) 5.08e2, bound 1.00e-12; 0 of 500 states over; max κ 5.17e2
+  teacher-forced one-step max |Δq| 7.105e-15, max |Δv| 2.842e-14 (abs; TFDELTA 7.105427357601002e-15 2.842170943040401e-14)
+MuJoCo vs itself, 1-ulp qvel0: max |Δq|         2.493e-8          (info)  divergence floor of this trajectory
+MuJoCo vs itself, 1-ulp qvel0: max |Δv|/max|v|    5.948e-9          (info)  
+  old gate: trajectory qpos max |Δ| (abs)       4.380e-8          (info)  slice 1 gate 1e-10, superseded; 500 steps, 1.000 s, max|q| 64.67
+  old gate: trajectory qvel max |Δ| / max|qvel|    9.340e-9          (info)  slice 1 gate 1e-10, superseded; abs 1.81e-6, max|v| 193.98
+### h1.s2_implicitfast
+free-running qpos |Δ| at 1 s / gate             4.589e-1  gate    1.0e0  PASS  |Δq| 1.83e-9; gate max(1e-10, 3 × MuJoCo 1-ulp 1.33e-9) = 3.98e-9
+free-running qvel |Δ|/max|v| at 1 s / gate      4.759e-1  gate    1.0e0  PASS  |Δv|/max|v| 2.21e-10; gate max(1e-10, 3 × MuJoCo 1-ulp 1.54e-10) = 4.63e-10
+free-running qpos |Δ| at 1 s / calibrated       1.590e-1  gate    1.0e0  PASS  |Δq| 1.83e-9; 3 × MuJoCo self-divergence 3.83e-9 from δq 7.1e-15, δv 4.3e-14
+free-running qvel |Δ|/max|v| at 1 s / calib.    1.456e-1  gate    1.0e0  PASS  |Δv|/max|v| 2.21e-10; 3 × MuJoCo self-divergence 5.05e-10
+teacher-forced one-step Δv: err / max(1e-12, 8κε)    1.080e-2  gate    1.0e0  PASS  worst state 75: err 1.08e-14, κ₂(M) 5.07e2, bound 1.00e-12; 0 of 500 states over; max κ 5.18e2
+  teacher-forced one-step max |Δq| 7.105e-15, max |Δv| 4.263e-14 (abs; TFDELTA 7.105427357601002e-15 4.263256414560601e-14)
+MuJoCo vs itself, 1-ulp qvel0: max |Δq|         1.327e-9          (info)  divergence floor of this trajectory
+MuJoCo vs itself, 1-ulp qvel0: max |Δv|/max|v|   1.852e-10          (info)  
+  old gate: trajectory qpos max |Δ| (abs)       1.826e-9          (info)  slice 1 gate 1e-10, superseded; 500 steps, 1.000 s, max|q| 63.28
+  old gate: trajectory qvel max |Δ| / max|qvel|   2.607e-10          (info)  slice 1 gate 1e-10, superseded; abs 4.63e-8, max|v| 177.77
+### h1.s2_native
+free-running qpos |Δ| at 1 s / gate             4.589e-1  gate    1.0e0  PASS  |Δq| 1.83e-9; gate max(1e-10, 3 × MuJoCo 1-ulp 1.33e-9) = 3.98e-9
+free-running qvel |Δ|/max|v| at 1 s / gate      4.759e-1  gate    1.0e0  PASS  |Δv|/max|v| 2.21e-10; gate max(1e-10, 3 × MuJoCo 1-ulp 1.54e-10) = 4.63e-10
+free-running qpos |Δ| at 1 s / calibrated       1.590e-1  gate    1.0e0  PASS  |Δq| 1.83e-9; 3 × MuJoCo self-divergence 3.83e-9 from δq 7.1e-15, δv 4.3e-14
+free-running qvel |Δ|/max|v| at 1 s / calib.    1.456e-1  gate    1.0e0  PASS  |Δv|/max|v| 2.21e-10; 3 × MuJoCo self-divergence 5.05e-10
+teacher-forced one-step Δv: err / max(1e-12, 8κε)    1.080e-2  gate    1.0e0  PASS  worst state 75: err 1.08e-14, κ₂(M) 5.07e2, bound 1.00e-12; 0 of 500 states over; max κ 5.18e2
+  teacher-forced one-step max |Δq| 7.105e-15, max |Δv| 4.263e-14 (abs; TFDELTA 7.105427357601002e-15 4.263256414560601e-14)
+MuJoCo vs itself, 1-ulp qvel0: max |Δq|         1.327e-9          (info)  divergence floor of this trajectory
+MuJoCo vs itself, 1-ulp qvel0: max |Δv|/max|v|   1.852e-10          (info)  
+  old gate: trajectory qpos max |Δ| (abs)       1.826e-9          (info)  slice 1 gate 1e-10, superseded; 500 steps, 1.000 s, max|q| 63.28
+  old gate: trajectory qvel max |Δ| / max|qvel|   2.607e-10          (info)  slice 1 gate 1e-10, superseded; abs 4.63e-8, max|v| 177.77
+### humanoid.s2_Euler
+free-running qpos |Δ| at 1 s / gate             1.378e-2  gate    1.0e0  PASS  |Δq| 1.38e-12; gate max(1e-10, 3 × MuJoCo 1-ulp 1.11e-12) = 1.00e-10
+free-running qvel |Δ|/max|v| at 1 s / gate      1.581e-3  gate    1.0e0  PASS  |Δv|/max|v| 1.58e-13; gate max(1e-10, 3 × MuJoCo 1-ulp 6.97e-14) = 1.00e-10
+free-running qpos |Δ| at 1 s / calibrated       2.561e-1  gate    1.0e0  PASS  |Δq| 1.38e-12; 3 × MuJoCo self-divergence 1.79e-12 from δq 3.6e-15, δv 1.9e-13
+free-running qvel |Δ|/max|v| at 1 s / calib.    2.451e-1  gate    1.0e0  PASS  |Δv|/max|v| 1.58e-13; 3 × MuJoCo self-divergence 2.15e-13
+teacher-forced one-step Δv: err / max(1e-12, 8κε)    2.462e-3  gate    1.0e0  PASS  worst state 92: err 1.70e-14, κ₂(M) 3.89e3, bound 6.92e-12; 0 of 200 states over; max κ 4.30e3
+  teacher-forced one-step max |Δq| 3.553e-15, max |Δv| 1.918e-13 (abs; TFDELTA 3.552713678800501e-15 1.9184653865522705e-13)
+MuJoCo vs itself, 1-ulp qvel0: max |Δq|        1.138e-12          (info)  divergence floor of this trajectory
+MuJoCo vs itself, 1-ulp qvel0: max |Δv|/max|v|   2.203e-13          (info)  
+  old gate: trajectory qpos max |Δ| (abs)      1.469e-12          (info)  slice 1 gate 1e-10, superseded; 200 steps, 1.000 s, max|q| 19.71
+  old gate: trajectory qvel max |Δ| / max|qvel|   3.512e-13          (info)  slice 1 gate 1e-10, superseded; abs 4.03e-11, max|v| 114.77
+### humanoid.s2_RK4
+free-running qpos |Δ| at 1 s / gate             1.056e-2  gate    1.0e0  PASS  |Δq| 1.06e-12; gate max(1e-10, 3 × MuJoCo 1-ulp 3.51e-13) = 1.00e-10
+free-running qvel |Δ|/max|v| at 1 s / gate      1.694e-3  gate    1.0e0  PASS  |Δv|/max|v| 1.69e-13; gate max(1e-10, 3 × MuJoCo 1-ulp 6.30e-14) = 1.00e-10
+free-running qpos |Δ| at 1 s / calibrated       1.873e-1  gate    1.0e0  PASS  |Δq| 1.06e-12; 3 × MuJoCo self-divergence 1.88e-12 from δq 8.9e-16, δv 9.1e-14
+free-running qvel |Δ|/max|v| at 1 s / calib.    1.934e-1  gate    1.0e0  PASS  |Δv|/max|v| 1.69e-13; 3 × MuJoCo self-divergence 2.92e-13
+teacher-forced one-step Δv: err / max(1e-12, 8κε)    1.508e-3  gate    1.0e0  PASS  worst state 95: err 1.04e-14, κ₂(M) 3.87e3, bound 6.87e-12; 0 of 200 states over; max κ 4.10e3
+  teacher-forced one-step max |Δq| 8.882e-16, max |Δv| 9.059e-14 (abs; TFDELTA 8.881784197001252e-16 9.059419880941277e-14)
+MuJoCo vs itself, 1-ulp qvel0: max |Δq|        3.513e-13          (info)  divergence floor of this trajectory
+MuJoCo vs itself, 1-ulp qvel0: max |Δv|/max|v|   8.518e-14          (info)  
+  old gate: trajectory qpos max |Δ| (abs)      1.056e-12          (info)  slice 1 gate 1e-10, superseded; 200 steps, 1.000 s, max|q| 19.89
+  old gate: trajectory qvel max |Δ| / max|qvel|   2.382e-13          (info)  slice 1 gate 1e-10, superseded; abs 2.80e-11, max|v| 117.70
+### humanoid.s2_implicitfast
+free-running qpos |Δ| at 1 s / gate             1.378e-2  gate    1.0e0  PASS  |Δq| 1.38e-12; gate max(1e-10, 3 × MuJoCo 1-ulp 1.11e-12) = 1.00e-10
+free-running qvel |Δ|/max|v| at 1 s / gate      1.581e-3  gate    1.0e0  PASS  |Δv|/max|v| 1.58e-13; gate max(1e-10, 3 × MuJoCo 1-ulp 6.97e-14) = 1.00e-10
+free-running qpos |Δ| at 1 s / calibrated       2.561e-1  gate    1.0e0  PASS  |Δq| 1.38e-12; 3 × MuJoCo self-divergence 1.79e-12 from δq 3.6e-15, δv 1.9e-13
+free-running qvel |Δ|/max|v| at 1 s / calib.    2.451e-1  gate    1.0e0  PASS  |Δv|/max|v| 1.58e-13; 3 × MuJoCo self-divergence 2.15e-13
+teacher-forced one-step Δv: err / max(1e-12, 8κε)    2.462e-3  gate    1.0e0  PASS  worst state 92: err 1.70e-14, κ₂(M) 3.89e3, bound 6.92e-12; 0 of 200 states over; max κ 4.30e3
+  teacher-forced one-step max |Δq| 3.553e-15, max |Δv| 1.918e-13 (abs; TFDELTA 3.552713678800501e-15 1.9184653865522705e-13)
+MuJoCo vs itself, 1-ulp qvel0: max |Δq|        1.138e-12          (info)  divergence floor of this trajectory
+MuJoCo vs itself, 1-ulp qvel0: max |Δv|/max|v|   2.203e-13          (info)  
+  old gate: trajectory qpos max |Δ| (abs)      1.469e-12          (info)  slice 1 gate 1e-10, superseded; 200 steps, 1.000 s, max|q| 19.71
+  old gate: trajectory qvel max |Δ| / max|qvel|   3.512e-13          (info)  slice 1 gate 1e-10, superseded; abs 4.03e-11, max|v| 114.77
+### humanoid.s2_native
+free-running qpos |Δ| at 1 s / gate             1.378e-2  gate    1.0e0  PASS  |Δq| 1.38e-12; gate max(1e-10, 3 × MuJoCo 1-ulp 1.11e-12) = 1.00e-10
+free-running qvel |Δ|/max|v| at 1 s / gate      1.581e-3  gate    1.0e0  PASS  |Δv|/max|v| 1.58e-13; gate max(1e-10, 3 × MuJoCo 1-ulp 6.97e-14) = 1.00e-10
+free-running qpos |Δ| at 1 s / calibrated       2.561e-1  gate    1.0e0  PASS  |Δq| 1.38e-12; 3 × MuJoCo self-divergence 1.79e-12 from δq 3.6e-15, δv 1.9e-13
+free-running qvel |Δ|/max|v| at 1 s / calib.    2.451e-1  gate    1.0e0  PASS  |Δv|/max|v| 1.58e-13; 3 × MuJoCo self-divergence 2.15e-13
+teacher-forced one-step Δv: err / max(1e-12, 8κε)    2.462e-3  gate    1.0e0  PASS  worst state 92: err 1.70e-14, κ₂(M) 3.89e3, bound 6.92e-12; 0 of 200 states over; max κ 4.30e3
+  teacher-forced one-step max |Δq| 3.553e-15, max |Δv| 1.918e-13 (abs; TFDELTA 3.552713678800501e-15 1.9184653865522705e-13)
+MuJoCo vs itself, 1-ulp qvel0: max |Δq|        1.138e-12          (info)  divergence floor of this trajectory
+MuJoCo vs itself, 1-ulp qvel0: max |Δv|/max|v|   2.203e-13          (info)  
+  old gate: trajectory qpos max |Δ| (abs)      1.469e-12          (info)  slice 1 gate 1e-10, superseded; 200 steps, 1.000 s, max|q| 19.71
+  old gate: trajectory qvel max |Δ| / max|qvel|   3.512e-13          (info)  slice 1 gate 1e-10, superseded; abs 4.03e-11, max|v| 114.77
+### iiwa14.s2_Euler
+trajectory: NO REFERENCE                               -                  MuJoCo raised warnings on this run (warnings Some([0.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0])): neither pass nor fail
+MuJoCo vs itself, 1-ulp qvel0: max |Δq|          0.000e0          (info)  divergence floor of this trajectory
+MuJoCo vs itself, 1-ulp qvel0: max |Δv|/max|v|     0.000e0          (info)  
+  MuJoCo raised warnings on this run (counts by type): [0.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0]
+  old gate: trajectory qpos max |Δ| (abs)       3.181e11          (info)  slice 1 gate 1e-10, superseded; 500 steps, 1.000 s, max|q| 12539.70
+  old gate: trajectory qvel max |Δ| / max|qvel|     2.531e7          (info)  slice 1 gate 1e-10, superseded; abs 1.59e14, max|v| 6283692.93
+### iiwa14.s2_RK4
+trajectory: NO REFERENCE                               -                  MuJoCo raised warnings on this run (warnings Some([0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0])): neither pass nor fail
+MuJoCo vs itself, 1-ulp qvel0: max |Δq|          0.000e0          (info)  divergence floor of this trajectory
+MuJoCo vs itself, 1-ulp qvel0: max |Δv|/max|v|     0.000e0          (info)  
+  MuJoCo raised warnings on this run (counts by type): [0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0]
+  old gate: trajectory qpos max |Δ| (abs)       2.324e-7          (info)  slice 1 gate 1e-10, superseded; 500 steps, 1.000 s, max|q| 1342566.56
+  old gate: trajectory qvel max |Δ| / max|qvel|   7.736e-13          (info)  slice 1 gate 1e-10, superseded; abs 1.62e2, max|v| 209380090704612.09
+### iiwa14.s2_implicitfast
+free-running qpos |Δ| at 1 s / gate             2.220e-6  gate    1.0e0  PASS  |Δq| 2.22e-16; gate max(1e-10, 3 × MuJoCo 1-ulp 2.22e-16) = 1.00e-10
+free-running qvel |Δ|/max|v| at 1 s / gate      2.397e-6  gate    1.0e0  PASS  |Δv|/max|v| 2.40e-16; gate max(1e-10, 3 × MuJoCo 1-ulp 1.60e-16) = 1.00e-10
+free-running qpos |Δ| at 1 s / calibrated       3.333e-1  gate    1.0e0  PASS  |Δq| 2.22e-16; 3 × MuJoCo self-divergence 2.22e-16 from δq 4.4e-16, δv 3.2e-14
+free-running qvel |Δ|/max|v| at 1 s / calib.    5.000e-1  gate    1.0e0  PASS  |Δv|/max|v| 2.40e-16; 3 × MuJoCo self-divergence 1.60e-16
+teacher-forced one-step Δv: err / max(1e-12, 8κε)    1.177e-3  gate    1.0e0  PASS  worst state 494: err 1.24e-14, κ₂(M) 5.94e3, bound 1.06e-11; 0 of 500 states over; max κ 6.51e3
+  teacher-forced one-step max |Δq| 4.441e-16, max |Δv| 3.197e-14 (abs; TFDELTA 4.440892098500626e-16 3.197442310920451e-14)
+MuJoCo vs itself, 1-ulp qvel0: max |Δq|        7.772e-16          (info)  divergence floor of this trajectory
+MuJoCo vs itself, 1-ulp qvel0: max |Δv|/max|v|   1.758e-15          (info)  
+  old gate: trajectory qpos max |Δ| (abs)      5.551e-16          (info)  slice 1 gate 1e-10, superseded; 500 steps, 1.000 s, max|q| 2.05
+  old gate: trajectory qvel max |Δ| / max|qvel|   1.278e-15          (info)  slice 1 gate 1e-10, superseded; abs 5.68e-14, max|v| 44.47
+### iiwa14.s2_native
+free-running qpos |Δ| at 1 s / gate             2.220e-6  gate    1.0e0  PASS  |Δq| 2.22e-16; gate max(1e-10, 3 × MuJoCo 1-ulp 2.22e-16) = 1.00e-10
+free-running qvel |Δ|/max|v| at 1 s / gate      2.397e-6  gate    1.0e0  PASS  |Δv|/max|v| 2.40e-16; gate max(1e-10, 3 × MuJoCo 1-ulp 1.60e-16) = 1.00e-10
+free-running qpos |Δ| at 1 s / calibrated       3.333e-1  gate    1.0e0  PASS  |Δq| 2.22e-16; 3 × MuJoCo self-divergence 2.22e-16 from δq 4.4e-16, δv 3.2e-14
+free-running qvel |Δ|/max|v| at 1 s / calib.    5.000e-1  gate    1.0e0  PASS  |Δv|/max|v| 2.40e-16; 3 × MuJoCo self-divergence 1.60e-16
+teacher-forced one-step Δv: err / max(1e-12, 8κε)    1.177e-3  gate    1.0e0  PASS  worst state 494: err 1.24e-14, κ₂(M) 5.94e3, bound 1.06e-11; 0 of 500 states over; max κ 6.51e3
+  teacher-forced one-step max |Δq| 4.441e-16, max |Δv| 3.197e-14 (abs; TFDELTA 4.440892098500626e-16 3.197442310920451e-14)
+MuJoCo vs itself, 1-ulp qvel0: max |Δq|        7.772e-16          (info)  divergence floor of this trajectory
+MuJoCo vs itself, 1-ulp qvel0: max |Δv|/max|v|   1.758e-15          (info)  
+  old gate: trajectory qpos max |Δ| (abs)      5.551e-16          (info)  slice 1 gate 1e-10, superseded; 500 steps, 1.000 s, max|q| 2.05
+  old gate: trajectory qvel max |Δ| / max|qvel|   1.278e-15          (info)  slice 1 gate 1e-10, superseded; abs 5.68e-14, max|v| 44.47
+### panda.s2_Euler
+free-running qpos |Δ| at 1 s / gate             4.692e-1  gate    1.0e0  PASS  |Δq| 1.29e-2; gate max(1e-10, 3 × MuJoCo 1-ulp 9.19e-3) = 2.76e-2
+free-running qvel |Δ|/max|v| at 1 s / gate       3.532e0  gate    1.0e0  FAIL  |Δv|/max|v| 2.54e-2; gate max(1e-10, 3 × MuJoCo 1-ulp 2.39e-3) = 7.18e-3
+free-running qpos |Δ| at 1 s / calibrated       2.451e-1  gate    1.0e0  PASS  |Δq| 1.29e-2; 3 × MuJoCo self-divergence 1.76e-2 from δq 2.2e-16, δv 1.1e-14
+free-running qvel |Δ|/max|v| at 1 s / calib.    7.003e-1  gate    1.0e0  PASS  |Δv|/max|v| 2.54e-2; 3 × MuJoCo self-divergence 1.21e-2
+teacher-forced one-step Δv: err / max(1e-12, 8κε)    1.036e-2  gate    1.0e0  PASS  worst state 294: err 1.04e-14, κ₂(M) 2.91e1, bound 1.00e-12; 0 of 500 states over; max κ 4.36e1
+  teacher-forced one-step max |Δq| 2.220e-16, max |Δv| 1.066e-14 (abs; TFDELTA 2.220446049250313e-16 1.0658141036401503e-14)
+MuJoCo vs itself, 1-ulp qvel0: max |Δq|         1.957e-2          (info)  divergence floor of this trajectory
+MuJoCo vs itself, 1-ulp qvel0: max |Δv|/max|v|    4.377e-2          (info)  
+  old gate: trajectory qpos max |Δ| (abs)       3.046e-2          (info)  slice 1 gate 1e-10, superseded; 500 steps, 1.000 s, max|q| 3.47
+  old gate: trajectory qvel max |Δ| / max|qvel|    4.304e-2          (info)  slice 1 gate 1e-10, superseded; abs 1.27e0, max|v| 29.54
+### panda.s2_RK4
+free-running qpos |Δ| at 1 s / gate             1.169e-2  gate    1.0e0  PASS  |Δq| 4.61e-7; gate max(1e-10, 3 × MuJoCo 1-ulp 1.31e-5) = 3.94e-5
+free-running qvel |Δ|/max|v| at 1 s / gate      1.169e-2  gate    1.0e0  PASS  |Δv|/max|v| 1.59e-7; gate max(1e-10, 3 × MuJoCo 1-ulp 4.53e-6) = 1.36e-5
+free-running qpos |Δ| at 1 s / calibrated       9.753e-3  gate    1.0e0  PASS  |Δq| 4.61e-7; 3 × MuJoCo self-divergence 1.57e-5 from δq 2.2e-16, δv 1.1e-14
+free-running qvel |Δ|/max|v| at 1 s / calib.    9.753e-3  gate    1.0e0  PASS  |Δv|/max|v| 1.59e-7; 3 × MuJoCo self-divergence 5.43e-6
+teacher-forced one-step Δv: err / max(1e-12, 8κε)    2.834e-2  gate    1.0e0  PASS  worst state 172: err 2.83e-14, κ₂(M) 4.15e1, bound 1.00e-12; 0 of 500 states over; max κ 4.37e1
+  teacher-forced one-step max |Δq| 2.220e-16, max |Δv| 1.066e-14 (abs; TFDELTA 2.220446049250313e-16 1.0658141036401503e-14)
+MuJoCo vs itself, 1-ulp qvel0: max |Δq|         2.610e-5          (info)  divergence floor of this trajectory
+MuJoCo vs itself, 1-ulp qvel0: max |Δv|/max|v|    1.624e-5          (info)  
+  old gate: trajectory qpos max |Δ| (abs)       9.149e-7          (info)  slice 1 gate 1e-10, superseded; 500 steps, 1.000 s, max|q| 3.47
+  old gate: trajectory qvel max |Δ| / max|qvel|    5.695e-7          (info)  slice 1 gate 1e-10, superseded; abs 1.66e-5, max|v| 29.21
+### panda.s2_implicitfast
+free-running qpos |Δ| at 1 s / gate             6.661e-5  gate    1.0e0  PASS  |Δq| 6.66e-15; gate max(1e-10, 3 × MuJoCo 1-ulp 2.22e-15) = 1.00e-10
+free-running qvel |Δ|/max|v| at 1 s / gate      6.673e-6  gate    1.0e0  PASS  |Δv|/max|v| 6.67e-16; gate max(1e-10, 3 × MuJoCo 1-ulp 2.37e-16) = 1.00e-10
+free-running qpos |Δ| at 1 s / calibrated       7.361e-1  gate    1.0e0  PASS  |Δq| 6.66e-15; 3 × MuJoCo self-divergence 3.02e-15 from δq 4.4e-16, δv 9.8e-15
+free-running qvel |Δ|/max|v| at 1 s / calib.    6.383e-1  gate    1.0e0  PASS  |Δv|/max|v| 6.67e-16; 3 × MuJoCo self-divergence 3.48e-16
+teacher-forced one-step Δv: err / max(1e-12, 8κε)    1.041e-2  gate    1.0e0  PASS  worst state 413: err 1.04e-14, κ₂(M) 4.15e1, bound 1.00e-12; 0 of 500 states over; max κ 4.37e1
+  teacher-forced one-step max |Δq| 4.441e-16, max |Δv| 9.770e-15 (abs; TFDELTA 4.440892098500626e-16 9.769962616701378e-15)
+MuJoCo vs itself, 1-ulp qvel0: max |Δq|        2.220e-15          (info)  divergence floor of this trajectory
+MuJoCo vs itself, 1-ulp qvel0: max |Δv|/max|v|   8.304e-16          (info)  
+  old gate: trajectory qpos max |Δ| (abs)      6.661e-15          (info)  slice 1 gate 1e-10, superseded; 500 steps, 1.000 s, max|q| 3.47
+  old gate: trajectory qvel max |Δ| / max|qvel|   1.290e-15          (info)  slice 1 gate 1e-10, superseded; abs 3.86e-14, max|v| 29.95
+### panda.s2_native
+free-running qpos |Δ| at 1 s / gate             6.661e-5  gate    1.0e0  PASS  |Δq| 6.66e-15; gate max(1e-10, 3 × MuJoCo 1-ulp 2.22e-15) = 1.00e-10
+free-running qvel |Δ|/max|v| at 1 s / gate      6.673e-6  gate    1.0e0  PASS  |Δv|/max|v| 6.67e-16; gate max(1e-10, 3 × MuJoCo 1-ulp 2.37e-16) = 1.00e-10
+free-running qpos |Δ| at 1 s / calibrated       7.361e-1  gate    1.0e0  PASS  |Δq| 6.66e-15; 3 × MuJoCo self-divergence 3.02e-15 from δq 4.4e-16, δv 9.8e-15
+free-running qvel |Δ|/max|v| at 1 s / calib.    6.383e-1  gate    1.0e0  PASS  |Δv|/max|v| 6.67e-16; 3 × MuJoCo self-divergence 3.48e-16
+teacher-forced one-step Δv: err / max(1e-12, 8κε)    1.041e-2  gate    1.0e0  PASS  worst state 413: err 1.04e-14, κ₂(M) 4.15e1, bound 1.00e-12; 0 of 500 states over; max κ 4.37e1
+  teacher-forced one-step max |Δq| 4.441e-16, max |Δv| 9.770e-15 (abs; TFDELTA 4.440892098500626e-16 9.769962616701378e-15)
+MuJoCo vs itself, 1-ulp qvel0: max |Δq|        2.220e-15          (info)  divergence floor of this trajectory
+MuJoCo vs itself, 1-ulp qvel0: max |Δv|/max|v|   8.304e-16          (info)  
+  old gate: trajectory qpos max |Δ| (abs)      6.661e-15          (info)  slice 1 gate 1e-10, superseded; 500 steps, 1.000 s, max|q| 3.47
+  old gate: trajectory qvel max |Δ| / max|qvel|   1.290e-15          (info)  slice 1 gate 1e-10, superseded; abs 3.86e-14, max|v| 29.95
+### shadow.s2_Euler
+free-running qpos |Δ| at 1 s / gate             4.441e-6  gate    1.0e0  PASS  |Δq| 4.44e-16; gate max(1e-10, 3 × MuJoCo 1-ulp 2.22e-16) = 1.00e-10
+free-running qvel |Δ|/max|v| at 1 s / gate      1.779e-6  gate    1.0e0  PASS  |Δv|/max|v| 1.78e-16; gate max(1e-10, 3 × MuJoCo 1-ulp 1.78e-16) = 1.00e-10
+free-running qpos |Δ| at 1 s / calibrated       3.333e-1  gate    1.0e0  PASS  |Δq| 4.44e-16; 3 × MuJoCo self-divergence 4.44e-16 from δq 2.2e-16, δv 1.5e-14
+free-running qvel |Δ|/max|v| at 1 s / calib.    3.333e-1  gate    1.0e0  PASS  |Δv|/max|v| 1.78e-16; 3 × MuJoCo self-divergence 1.78e-16
+teacher-forced one-step Δv: err / max(1e-12, 8κε)    9.559e-3  gate    1.0e0  PASS  worst state 444: err 9.56e-15, κ₂(M) 5.30e1, bound 1.00e-12; 0 of 500 states over; max κ 5.98e1
+  teacher-forced one-step max |Δq| 2.220e-16, max |Δv| 1.510e-14 (abs; TFDELTA 2.220446049250313e-16 1.509903313490213e-14)
+MuJoCo vs itself, 1-ulp qvel0: max |Δq|        4.441e-16          (info)  divergence floor of this trajectory
+MuJoCo vs itself, 1-ulp qvel0: max |Δv|/max|v|   1.023e-15          (info)  
+  old gate: trajectory qpos max |Δ| (abs)      5.551e-16          (info)  slice 1 gate 1e-10, superseded; 500 steps, 1.000 s, max|q| 1.58
+  old gate: trajectory qvel max |Δ| / max|qvel|   9.784e-16          (info)  slice 1 gate 1e-10, superseded; abs 1.95e-14, max|v| 19.97
+### shadow.s2_RK4
+free-running qpos |Δ| at 1 s / gate             2.220e-6  gate    1.0e0  PASS  |Δq| 2.22e-16; gate max(1e-10, 3 × MuJoCo 1-ulp 2.22e-16) = 1.00e-10
+free-running qvel |Δ|/max|v| at 1 s / gate      1.767e-6  gate    1.0e0  PASS  |Δv|/max|v| 1.77e-16; gate max(1e-10, 3 × MuJoCo 1-ulp 1.33e-16) = 1.00e-10
+free-running qpos |Δ| at 1 s / calibrated       1.667e-1  gate    1.0e0  PASS  |Δq| 2.22e-16; 3 × MuJoCo self-divergence 4.44e-16 from δq 2.2e-16, δv 7.8e-15
+free-running qvel |Δ|/max|v| at 1 s / calib.    3.333e-1  gate    1.0e0  PASS  |Δv|/max|v| 1.77e-16; 3 × MuJoCo self-divergence 1.77e-16
+teacher-forced one-step Δv: err / max(1e-12, 8κε)    1.031e-2  gate    1.0e0  PASS  worst state 447: err 1.03e-14, κ₂(M) 5.26e1, bound 1.00e-12; 0 of 500 states over; max κ 5.98e1
+  teacher-forced one-step max |Δq| 2.220e-16, max |Δv| 7.772e-15 (abs; TFDELTA 2.220446049250313e-16 7.771561172376096e-15)
+MuJoCo vs itself, 1-ulp qvel0: max |Δq|        3.331e-16          (info)  divergence floor of this trajectory
+MuJoCo vs itself, 1-ulp qvel0: max |Δv|/max|v|   7.068e-16          (info)  
+  old gate: trajectory qpos max |Δ| (abs)      5.551e-16          (info)  slice 1 gate 1e-10, superseded; 500 steps, 1.000 s, max|q| 1.58
+  old gate: trajectory qvel max |Δ| / max|qvel|   5.301e-16          (info)  slice 1 gate 1e-10, superseded; abs 1.07e-14, max|v| 20.11
+### shadow.s2_implicitfast
+free-running qpos |Δ| at 1 s / gate             4.441e-6  gate    1.0e0  PASS  |Δq| 4.44e-16; gate max(1e-10, 3 × MuJoCo 1-ulp 2.22e-16) = 1.00e-10
+free-running qvel |Δ|/max|v| at 1 s / gate      1.779e-6  gate    1.0e0  PASS  |Δv|/max|v| 1.78e-16; gate max(1e-10, 3 × MuJoCo 1-ulp 1.78e-16) = 1.00e-10
+free-running qpos |Δ| at 1 s / calibrated       3.333e-1  gate    1.0e0  PASS  |Δq| 4.44e-16; 3 × MuJoCo self-divergence 4.44e-16 from δq 2.2e-16, δv 1.5e-14
+free-running qvel |Δ|/max|v| at 1 s / calib.    3.333e-1  gate    1.0e0  PASS  |Δv|/max|v| 1.78e-16; 3 × MuJoCo self-divergence 1.78e-16
+teacher-forced one-step Δv: err / max(1e-12, 8κε)    9.559e-3  gate    1.0e0  PASS  worst state 444: err 9.56e-15, κ₂(M) 5.30e1, bound 1.00e-12; 0 of 500 states over; max κ 5.98e1
+  teacher-forced one-step max |Δq| 2.220e-16, max |Δv| 1.510e-14 (abs; TFDELTA 2.220446049250313e-16 1.509903313490213e-14)
+MuJoCo vs itself, 1-ulp qvel0: max |Δq|        4.441e-16          (info)  divergence floor of this trajectory
+MuJoCo vs itself, 1-ulp qvel0: max |Δv|/max|v|   1.023e-15          (info)  
+  old gate: trajectory qpos max |Δ| (abs)      5.551e-16          (info)  slice 1 gate 1e-10, superseded; 500 steps, 1.000 s, max|q| 1.58
+  old gate: trajectory qvel max |Δ| / max|qvel|   9.784e-16          (info)  slice 1 gate 1e-10, superseded; abs 1.95e-14, max|v| 19.97
+### shadow.s2_native
+free-running qpos |Δ| at 1 s / gate             4.441e-6  gate    1.0e0  PASS  |Δq| 4.44e-16; gate max(1e-10, 3 × MuJoCo 1-ulp 2.22e-16) = 1.00e-10
+free-running qvel |Δ|/max|v| at 1 s / gate      1.779e-6  gate    1.0e0  PASS  |Δv|/max|v| 1.78e-16; gate max(1e-10, 3 × MuJoCo 1-ulp 1.78e-16) = 1.00e-10
+free-running qpos |Δ| at 1 s / calibrated       3.333e-1  gate    1.0e0  PASS  |Δq| 4.44e-16; 3 × MuJoCo self-divergence 4.44e-16 from δq 2.2e-16, δv 1.5e-14
+free-running qvel |Δ|/max|v| at 1 s / calib.    3.333e-1  gate    1.0e0  PASS  |Δv|/max|v| 1.78e-16; 3 × MuJoCo self-divergence 1.78e-16
+teacher-forced one-step Δv: err / max(1e-12, 8κε)    9.559e-3  gate    1.0e0  PASS  worst state 444: err 9.56e-15, κ₂(M) 5.30e1, bound 1.00e-12; 0 of 500 states over; max κ 5.98e1
+  teacher-forced one-step max |Δq| 2.220e-16, max |Δv| 1.510e-14 (abs; TFDELTA 2.220446049250313e-16 1.509903313490213e-14)
+MuJoCo vs itself, 1-ulp qvel0: max |Δq|        4.441e-16          (info)  divergence floor of this trajectory
+MuJoCo vs itself, 1-ulp qvel0: max |Δv|/max|v|   1.023e-15          (info)  
+  old gate: trajectory qpos max |Δ| (abs)      5.551e-16          (info)  slice 1 gate 1e-10, superseded; 500 steps, 1.000 s, max|q| 1.58
+  old gate: trajectory qvel max |Δ| / max|qvel|   9.784e-16          (info)  slice 1 gate 1e-10, superseded; abs 1.95e-14, max|v| 19.97
+### spot.s2_Euler
+free-running qpos |Δ| at 1 s / gate             3.287e-1  gate    1.0e0  PASS  |Δq| 2.82e0; gate max(1e-10, 3 × MuJoCo 1-ulp 2.86e0) = 8.57e0
+free-running qvel |Δ|/max|v| at 1 s / gate      3.306e-1  gate    1.0e0  PASS  |Δv|/max|v| 6.02e-1; gate max(1e-10, 3 × MuJoCo 1-ulp 6.07e-1) = 1.82e0
+free-running qpos |Δ| at 1 s / calibrated       4.187e-1  gate    1.0e0  PASS  |Δq| 2.82e0; 3 × MuJoCo self-divergence 2.24e0 from δq 2.7e-15, δv 1.3e-12
+free-running qvel |Δ|/max|v| at 1 s / calib.    2.992e-1  gate    1.0e0  PASS  |Δv|/max|v| 6.02e-1; 3 × MuJoCo self-divergence 6.71e-1
+teacher-forced one-step Δv: err / max(1e-12, 8κε)    6.139e-4  gate    1.0e0  PASS  worst state 31: err 4.02e-15, κ₂(M) 3.68e3, bound 6.55e-12; 0 of 500 states over; max κ 7.21e3
+  teacher-forced one-step max |Δq| 2.665e-15, max |Δv| 1.336e-12 (abs; TFDELTA 2.6645352591003757e-15 1.3358203432289883e-12)
+MuJoCo vs itself, 1-ulp qvel0: max |Δq|          3.028e0          (info)  divergence floor of this trajectory
+MuJoCo vs itself, 1-ulp qvel0: max |Δv|/max|v|     1.175e0          (info)  
+  old gate: trajectory qpos max |Δ| (abs)        2.986e0          (info)  slice 1 gate 1e-10, superseded; 500 steps, 1.000 s, max|q| 4.40
+  old gate: trajectory qvel max |Δ| / max|qvel|    7.950e-1          (info)  slice 1 gate 1e-10, superseded; abs 1.61e2, max|v| 201.93
+### spot.s2_RK4
+free-running qpos |Δ| at 1 s / gate              4.291e0  gate    1.0e0  FAIL  |Δq| 9.07e-7; gate max(1e-10, 3 × MuJoCo 1-ulp 7.04e-8) = 2.11e-7
+free-running qvel |Δ|/max|v| at 1 s / gate       3.997e0  gate    1.0e0  FAIL  |Δv|/max|v| 1.42e-7; gate max(1e-10, 3 × MuJoCo 1-ulp 1.18e-8) = 3.55e-8
+free-running qpos |Δ| at 1 s / calibrated       1.660e-3  gate    1.0e0  PASS  |Δq| 9.07e-7; 3 × MuJoCo self-divergence 1.82e-4 from δq 2.3e-15, δv 2.8e-12
+free-running qvel |Δ|/max|v| at 1 s / calib.    1.714e-3  gate    1.0e0  PASS  |Δv|/max|v| 1.42e-7; 3 × MuJoCo self-divergence 2.76e-5
+teacher-forced one-step Δv: err / max(1e-12, 8κε)    5.059e-2  gate    1.0e0  PASS  worst state 344: err 7.00e-13, κ₂(M) 7.79e3, bound 1.38e-11; 0 of 500 states over; max κ 9.71e3
+  teacher-forced one-step max |Δq| 2.276e-15, max |Δv| 2.792e-12 (abs; TFDELTA 2.275957200481571e-15 2.7924329515371937e-12)
+MuJoCo vs itself, 1-ulp qvel0: max |Δq|         7.043e-8          (info)  divergence floor of this trajectory
+MuJoCo vs itself, 1-ulp qvel0: max |Δv|/max|v|    2.904e-8          (info)  
+  old gate: trajectory qpos max |Δ| (abs)       9.066e-7          (info)  slice 1 gate 1e-10, superseded; 500 steps, 1.000 s, max|q| 9.77
+  old gate: trajectory qvel max |Δ| / max|qvel|    4.007e-7          (info)  slice 1 gate 1e-10, superseded; abs 5.86e-5, max|v| 146.34
+### spot.s2_implicitfast
+free-running qpos |Δ| at 1 s / gate             2.937e-4  gate    1.0e0  PASS  |Δq| 2.94e-14; gate max(1e-10, 3 × MuJoCo 1-ulp 3.86e-14) = 1.00e-10
+free-running qvel |Δ|/max|v| at 1 s / gate      1.006e-4  gate    1.0e0  PASS  |Δv|/max|v| 1.01e-14; gate max(1e-10, 3 × MuJoCo 1-ulp 8.08e-15) = 1.00e-10
+free-running qpos |Δ| at 1 s / calibrated       9.207e-3  gate    1.0e0  PASS  |Δq| 2.94e-14; 3 × MuJoCo self-divergence 1.06e-12 from δq 2.8e-15, δv 1.4e-12
+free-running qvel |Δ|/max|v| at 1 s / calib.    2.969e-1  gate    1.0e0  PASS  |Δv|/max|v| 1.01e-14; 3 × MuJoCo self-divergence 1.13e-14
+teacher-forced one-step Δv: err / max(1e-12, 8κε)    8.455e-4  gate    1.0e0  PASS  worst state 24: err 6.98e-15, κ₂(M) 4.65e3, bound 8.26e-12; 0 of 500 states over; max κ 8.35e3
+  teacher-forced one-step max |Δq| 2.776e-15, max |Δv| 1.364e-12 (abs; TFDELTA 2.7755575615628914e-15 1.3642420526593924e-12)
+MuJoCo vs itself, 1-ulp qvel0: max |Δq|        1.174e-13          (info)  divergence floor of this trajectory
+MuJoCo vs itself, 1-ulp qvel0: max |Δv|/max|v|   3.033e-14          (info)  
+  old gate: trajectory qpos max |Δ| (abs)      1.072e-13          (info)  slice 1 gate 1e-10, superseded; 500 steps, 1.000 s, max|q| 4.11
+  old gate: trajectory qvel max |Δ| / max|qvel|   2.523e-14          (info)  slice 1 gate 1e-10, superseded; abs 5.06e-12, max|v| 200.55
+### spot.s2_native
+free-running qpos |Δ| at 1 s / gate             2.937e-4  gate    1.0e0  PASS  |Δq| 2.94e-14; gate max(1e-10, 3 × MuJoCo 1-ulp 3.86e-14) = 1.00e-10
+free-running qvel |Δ|/max|v| at 1 s / gate      1.006e-4  gate    1.0e0  PASS  |Δv|/max|v| 1.01e-14; gate max(1e-10, 3 × MuJoCo 1-ulp 8.08e-15) = 1.00e-10
+free-running qpos |Δ| at 1 s / calibrated       9.207e-3  gate    1.0e0  PASS  |Δq| 2.94e-14; 3 × MuJoCo self-divergence 1.06e-12 from δq 2.8e-15, δv 1.4e-12
+free-running qvel |Δ|/max|v| at 1 s / calib.    2.969e-1  gate    1.0e0  PASS  |Δv|/max|v| 1.01e-14; 3 × MuJoCo self-divergence 1.13e-14
+teacher-forced one-step Δv: err / max(1e-12, 8κε)    8.455e-4  gate    1.0e0  PASS  worst state 24: err 6.98e-15, κ₂(M) 4.65e3, bound 8.26e-12; 0 of 500 states over; max κ 8.35e3
+  teacher-forced one-step max |Δq| 2.776e-15, max |Δv| 1.364e-12 (abs; TFDELTA 2.7755575615628914e-15 1.3642420526593924e-12)
+MuJoCo vs itself, 1-ulp qvel0: max |Δq|        1.174e-13          (info)  divergence floor of this trajectory
+MuJoCo vs itself, 1-ulp qvel0: max |Δv|/max|v|   3.033e-14          (info)  
+  old gate: trajectory qpos max |Δ| (abs)      1.072e-13          (info)  slice 1 gate 1e-10, superseded; 500 steps, 1.000 s, max|q| 4.11
+  old gate: trajectory qvel max |Δ| / max|qvel|   2.523e-14          (info)  slice 1 gate 1e-10, superseded; abs 5.06e-12, max|v| 200.55
+### test_arm.s2_Euler
+free-running qpos |Δ| at 1 s / gate             6.661e-6  gate    1.0e0  PASS  |Δq| 6.66e-16; gate max(1e-10, 3 × MuJoCo 1-ulp 6.66e-16) = 1.00e-10
+free-running qvel |Δ|/max|v| at 1 s / gate      2.390e-6  gate    1.0e0  PASS  |Δv|/max|v| 2.39e-16; gate max(1e-10, 3 × MuJoCo 1-ulp 8.30e-16) = 1.00e-10
+free-running qpos |Δ| at 1 s / calibrated       5.882e-2  gate    1.0e0  PASS  |Δq| 6.66e-16; 3 × MuJoCo self-divergence 3.77e-15 from δq 2.2e-16, δv 5.6e-15
+free-running qvel |Δ|/max|v| at 1 s / calib.    6.965e-2  gate    1.0e0  PASS  |Δv|/max|v| 2.39e-16; 3 × MuJoCo self-divergence 1.14e-15
+teacher-forced one-step Δv: err / max(1e-12, 8κε)    1.984e-1  gate    1.0e0  PASS  worst state 342: err 6.99e-13, κ₂(M) 1.98e3, bound 3.52e-12; 0 of 500 states over; max κ 5.01e3
+  teacher-forced one-step max |Δq| 2.220e-16, max |Δv| 5.648e-15 (abs; TFDELTA 2.220446049250313e-16 5.648259637780484e-15)
+MuJoCo vs itself, 1-ulp qvel0: max |Δq|        6.661e-16          (info)  divergence floor of this trajectory
+MuJoCo vs itself, 1-ulp qvel0: max |Δv|/max|v|   1.900e-15          (info)  
+  old gate: trajectory qpos max |Δ| (abs)      6.661e-16          (info)  slice 1 gate 1e-10, superseded; 500 steps, 1.000 s, max|q| 2.05
+  old gate: trajectory qvel max |Δ| / max|qvel|   2.117e-15          (info)  slice 1 gate 1e-10, superseded; abs 1.20e-14, max|v| 5.69
+### test_arm.s2_RK4
+free-running qpos |Δ| at 1 s / gate             1.554e-5  gate    1.0e0  PASS  |Δq| 1.55e-15; gate max(1e-10, 3 × MuJoCo 1-ulp 6.66e-16) = 1.00e-10
+free-running qvel |Δ|/max|v| at 1 s / gate      4.676e-6  gate    1.0e0  PASS  |Δv|/max|v| 4.68e-16; gate max(1e-10, 3 × MuJoCo 1-ulp 5.21e-16) = 1.00e-10
+free-running qpos |Δ| at 1 s / calibrated       2.456e-1  gate    1.0e0  PASS  |Δq| 1.55e-15; 3 × MuJoCo self-divergence 2.11e-15 from δq 5.6e-17, δv 3.0e-15
+free-running qvel |Δ|/max|v| at 1 s / calib.    2.286e-1  gate    1.0e0  PASS  |Δv|/max|v| 4.68e-16; 3 × MuJoCo self-divergence 6.82e-16
+teacher-forced one-step Δv: err / max(1e-12, 8κε)    1.303e-1  gate    1.0e0  PASS  worst state 335: err 4.40e-13, κ₂(M) 1.90e3, bound 3.38e-12; 0 of 500 states over; max κ 5.00e3
+  teacher-forced one-step max |Δq| 5.551e-17, max |Δv| 3.011e-15 (abs; TFDELTA 5.551115123125783e-17 3.011479954295737e-15)
+MuJoCo vs itself, 1-ulp qvel0: max |Δq|        6.661e-16          (info)  divergence floor of this trajectory
+MuJoCo vs itself, 1-ulp qvel0: max |Δv|/max|v|   1.286e-15          (info)  
+  old gate: trajectory qpos max |Δ| (abs)      1.554e-15          (info)  slice 1 gate 1e-10, superseded; 500 steps, 1.000 s, max|q| 2.05
+  old gate: trajectory qvel max |Δ| / max|qvel|   1.091e-15          (info)  slice 1 gate 1e-10, superseded; abs 6.22e-15, max|v| 5.70
+### test_arm.s2_implicitfast
+free-running qpos |Δ| at 1 s / gate             6.661e-6  gate    1.0e0  PASS  |Δq| 6.66e-16; gate max(1e-10, 3 × MuJoCo 1-ulp 6.66e-16) = 1.00e-10
+free-running qvel |Δ|/max|v| at 1 s / gate      2.390e-6  gate    1.0e0  PASS  |Δv|/max|v| 2.39e-16; gate max(1e-10, 3 × MuJoCo 1-ulp 8.30e-16) = 1.00e-10
+free-running qpos |Δ| at 1 s / calibrated       5.882e-2  gate    1.0e0  PASS  |Δq| 6.66e-16; 3 × MuJoCo self-divergence 3.77e-15 from δq 2.2e-16, δv 5.6e-15
+free-running qvel |Δ|/max|v| at 1 s / calib.    6.965e-2  gate    1.0e0  PASS  |Δv|/max|v| 2.39e-16; 3 × MuJoCo self-divergence 1.14e-15
+teacher-forced one-step Δv: err / max(1e-12, 8κε)    1.984e-1  gate    1.0e0  PASS  worst state 342: err 6.99e-13, κ₂(M) 1.98e3, bound 3.52e-12; 0 of 500 states over; max κ 5.01e3
+  teacher-forced one-step max |Δq| 2.220e-16, max |Δv| 5.648e-15 (abs; TFDELTA 2.220446049250313e-16 5.648259637780484e-15)
+MuJoCo vs itself, 1-ulp qvel0: max |Δq|        6.661e-16          (info)  divergence floor of this trajectory
+MuJoCo vs itself, 1-ulp qvel0: max |Δv|/max|v|   1.900e-15          (info)  
+  old gate: trajectory qpos max |Δ| (abs)      6.661e-16          (info)  slice 1 gate 1e-10, superseded; 500 steps, 1.000 s, max|q| 2.05
+  old gate: trajectory qvel max |Δ| / max|qvel|   2.117e-15          (info)  slice 1 gate 1e-10, superseded; abs 1.20e-14, max|v| 5.69
+### test_arm.s2_native
+free-running qpos |Δ| at 1 s / gate             6.661e-6  gate    1.0e0  PASS  |Δq| 6.66e-16; gate max(1e-10, 3 × MuJoCo 1-ulp 6.66e-16) = 1.00e-10
+free-running qvel |Δ|/max|v| at 1 s / gate      2.390e-6  gate    1.0e0  PASS  |Δv|/max|v| 2.39e-16; gate max(1e-10, 3 × MuJoCo 1-ulp 8.30e-16) = 1.00e-10
+free-running qpos |Δ| at 1 s / calibrated       5.882e-2  gate    1.0e0  PASS  |Δq| 6.66e-16; 3 × MuJoCo self-divergence 3.77e-15 from δq 2.2e-16, δv 5.6e-15
+free-running qvel |Δ|/max|v| at 1 s / calib.    6.965e-2  gate    1.0e0  PASS  |Δv|/max|v| 2.39e-16; 3 × MuJoCo self-divergence 1.14e-15
+teacher-forced one-step Δv: err / max(1e-12, 8κε)    1.984e-1  gate    1.0e0  PASS  worst state 342: err 6.99e-13, κ₂(M) 1.98e3, bound 3.52e-12; 0 of 500 states over; max κ 5.01e3
+  teacher-forced one-step max |Δq| 2.220e-16, max |Δv| 5.648e-15 (abs; TFDELTA 2.220446049250313e-16 5.648259637780484e-15)
+MuJoCo vs itself, 1-ulp qvel0: max |Δq|        6.661e-16          (info)  divergence floor of this trajectory
+MuJoCo vs itself, 1-ulp qvel0: max |Δv|/max|v|   1.900e-15          (info)  
+  old gate: trajectory qpos max |Δ| (abs)      6.661e-16          (info)  slice 1 gate 1e-10, superseded; 500 steps, 1.000 s, max|q| 2.05
+  old gate: trajectory qvel max |Δ| / max|qvel|   2.117e-15          (info)  slice 1 gate 1e-10, superseded; abs 1.20e-14, max|v| 5.69
+### ur5e.s2_Euler
+free-running qpos |Δ| at 1 s / gate             3.394e-2  gate    1.0e0  PASS  |Δq| 9.57e-4; gate max(1e-10, 3 × MuJoCo 1-ulp 9.40e-3) = 2.82e-2
+free-running qvel |Δ|/max|v| at 1 s / gate      1.118e-1  gate    1.0e0  PASS  |Δv|/max|v| 1.28e-2; gate max(1e-10, 3 × MuJoCo 1-ulp 3.81e-2) = 1.14e-1
+free-running qpos |Δ| at 1 s / calibrated       9.560e-3  gate    1.0e0  PASS  |Δq| 9.57e-4; 3 × MuJoCo self-divergence 3.34e-2 from δq 2.2e-16, δv 3.6e-15
+free-running qvel |Δ|/max|v| at 1 s / calib.    2.968e-1  gate    1.0e0  PASS  |Δv|/max|v| 1.28e-2; 3 × MuJoCo self-divergence 1.44e-2
+teacher-forced one-step Δv: err / max(1e-12, 8κε)    6.394e-3  gate    1.0e0  PASS  worst state 96: err 6.39e-15, κ₂(M) 3.65e1, bound 1.00e-12; 0 of 500 states over; max κ 4.07e1
+  teacher-forced one-step max |Δq| 2.220e-16, max |Δv| 3.553e-15 (abs; TFDELTA 2.220446049250313e-16 3.552713678800501e-15)
+MuJoCo vs itself, 1-ulp qvel0: max |Δq|         1.351e-2          (info)  divergence floor of this trajectory
+MuJoCo vs itself, 1-ulp qvel0: max |Δv|/max|v|    4.879e-2          (info)  
+  old gate: trajectory qpos max |Δ| (abs)       8.877e-3          (info)  slice 1 gate 1e-10, superseded; 500 steps, 1.000 s, max|q| 3.52
+  old gate: trajectory qvel max |Δ| / max|qvel|    5.084e-2          (info)  slice 1 gate 1e-10, superseded; abs 1.50e0, max|v| 29.46
+### ur5e.s2_RK4
+free-running qpos |Δ| at 1 s / gate             3.164e-4  gate    1.0e0  PASS  |Δq| 3.16e-14; gate max(1e-10, 3 × MuJoCo 1-ulp 0.00e0) = 1.00e-10
+free-running qvel |Δ|/max|v| at 1 s / gate      5.196e-5  gate    1.0e0  PASS  |Δv|/max|v| 5.20e-15; gate max(1e-10, 3 × MuJoCo 1-ulp 0.00e0) = 1.00e-10
+free-running qpos |Δ| at 1 s / calibrated       3.824e-2  gate    1.0e0  PASS  |Δq| 3.16e-14; 3 × MuJoCo self-divergence 2.76e-13 from δq 1.1e-16, δv 3.6e-15
+free-running qvel |Δ|/max|v| at 1 s / calib.    3.817e-2  gate    1.0e0  PASS  |Δv|/max|v| 5.20e-15; 3 × MuJoCo self-divergence 4.54e-14
+teacher-forced one-step Δv: err / max(1e-12, 8κε)    9.659e-3  gate    1.0e0  PASS  worst state 216: err 9.66e-15, κ₂(M) 3.62e1, bound 1.00e-12; 0 of 500 states over; max κ 4.07e1
+  teacher-forced one-step max |Δq| 1.110e-16, max |Δv| 3.553e-15 (abs; TFDELTA 1.1102230246251565e-16 3.552713678800501e-15)
+MuJoCo vs itself, 1-ulp qvel0: max |Δq|        3.469e-18          (info)  divergence floor of this trajectory
+MuJoCo vs itself, 1-ulp qvel0: max |Δv|/max|v|   6.077e-17          (info)  
+  old gate: trajectory qpos max |Δ| (abs)      4.279e-14          (info)  slice 1 gate 1e-10, superseded; 500 steps, 1.000 s, max|q| 3.50
+  old gate: trajectory qvel max |Δ| / max|qvel|   4.473e-14          (info)  slice 1 gate 1e-10, superseded; abs 1.31e-12, max|v| 29.23
+### ur5e.s2_implicitfast
+free-running qpos |Δ| at 1 s / gate             3.109e-5  gate    1.0e0  PASS  |Δq| 3.11e-15; gate max(1e-10, 3 × MuJoCo 1-ulp 0.00e0) = 1.00e-10
+free-running qvel |Δ|/max|v| at 1 s / gate      4.840e-6  gate    1.0e0  PASS  |Δv|/max|v| 4.84e-16; gate max(1e-10, 3 × MuJoCo 1-ulp 0.00e0) = 1.00e-10
+free-running qpos |Δ| at 1 s / calibrated       2.276e-1  gate    1.0e0  PASS  |Δq| 3.11e-15; 3 × MuJoCo self-divergence 4.55e-15 from δq 1.1e-16, δv 3.6e-15
+free-running qvel |Δ|/max|v| at 1 s / calib.    2.424e-1  gate    1.0e0  PASS  |Δv|/max|v| 4.84e-16; 3 × MuJoCo self-divergence 6.65e-16
+teacher-forced one-step Δv: err / max(1e-12, 8κε)    8.894e-3  gate    1.0e0  PASS  worst state 219: err 8.89e-15, κ₂(M) 3.54e1, bound 1.00e-12; 0 of 500 states over; max κ 4.07e1
+  teacher-forced one-step max |Δq| 1.110e-16, max |Δv| 3.553e-15 (abs; TFDELTA 1.1102230246251565e-16 3.552713678800501e-15)
+MuJoCo vs itself, 1-ulp qvel0: max |Δq|        4.337e-19          (info)  divergence floor of this trajectory
+MuJoCo vs itself, 1-ulp qvel0: max |Δv|/max|v|   1.512e-17          (info)  
+  old gate: trajectory qpos max |Δ| (abs)      3.997e-15          (info)  slice 1 gate 1e-10, superseded; 500 steps, 1.000 s, max|q| 3.51
+  old gate: trajectory qvel max |Δ| / max|qvel|   1.210e-15          (info)  slice 1 gate 1e-10, superseded; abs 3.55e-14, max|v| 29.36
+### ur5e.s2_native
+free-running qpos |Δ| at 1 s / gate             3.109e-5  gate    1.0e0  PASS  |Δq| 3.11e-15; gate max(1e-10, 3 × MuJoCo 1-ulp 0.00e0) = 1.00e-10
+free-running qvel |Δ|/max|v| at 1 s / gate      4.840e-6  gate    1.0e0  PASS  |Δv|/max|v| 4.84e-16; gate max(1e-10, 3 × MuJoCo 1-ulp 0.00e0) = 1.00e-10
+free-running qpos |Δ| at 1 s / calibrated       2.276e-1  gate    1.0e0  PASS  |Δq| 3.11e-15; 3 × MuJoCo self-divergence 4.55e-15 from δq 1.1e-16, δv 3.6e-15
+free-running qvel |Δ|/max|v| at 1 s / calib.    2.424e-1  gate    1.0e0  PASS  |Δv|/max|v| 4.84e-16; 3 × MuJoCo self-divergence 6.65e-16
+teacher-forced one-step Δv: err / max(1e-12, 8κε)    8.894e-3  gate    1.0e0  PASS  worst state 219: err 8.89e-15, κ₂(M) 3.54e1, bound 1.00e-12; 0 of 500 states over; max κ 4.07e1
+  teacher-forced one-step max |Δq| 1.110e-16, max |Δv| 3.553e-15 (abs; TFDELTA 1.1102230246251565e-16 3.552713678800501e-15)
+MuJoCo vs itself, 1-ulp qvel0: max |Δq|        4.337e-19          (info)  divergence floor of this trajectory
+MuJoCo vs itself, 1-ulp qvel0: max |Δv|/max|v|   1.512e-17          (info)  
+  old gate: trajectory qpos max |Δ| (abs)      3.997e-15          (info)  slice 1 gate 1e-10, superseded; 500 steps, 1.000 s, max|q| 3.51
+  old gate: trajectory qvel max |Δ| / max|qvel|   1.210e-15          (info)  slice 1 gate 1e-10, superseded; abs 3.55e-14, max|v| 29.36

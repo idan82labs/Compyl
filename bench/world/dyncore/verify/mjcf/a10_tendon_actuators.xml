@@ -1,0 +1,24 @@
+<mujoco model="a10">
+  <worldbody>
+    <body name="a">
+      <joint name="ja" type="hinge" axis="0 1 0" range="-1 1"/>
+      <geom type="capsule" fromto="0 0 0 0.3 0 0" size="0.02"/>
+      <body name="b" pos="0.3 0 0">
+        <joint name="jb" type="hinge" axis="0 1 0"/>
+        <geom type="capsule" fromto="0 0 0 0.3 0 0" size="0.02"/>
+      </body>
+    </body>
+  </worldbody>
+  <tendon>
+    <fixed name="t" stiffness="3" damping="0.4" springlength="0.1">
+      <joint joint="ja" coef="1"/>
+      <joint joint="jb" coef="-0.5"/>
+    </fixed>
+  </tendon>
+  <actuator>
+    <general tendon="t" dyntype="filterexact" dynprm="0.05" gainprm="2" biastype="affine" biasprm="0.1 -1 -0.2"/>
+    <intvelocity joint="jb" kp="10" actrange="-0.5 0.5"/>
+    <position joint="ja" kp="20" kv="1" inheritrange="0.8"/>
+    <damper joint="jb" kv="0.3" ctrlrange="0 2"/>
+  </actuator>
+</mujoco>

@@ -8,9 +8,9 @@
 //! `<visual>` is dropped, as MuJoCo's importer drops it) and
 //! `<joint>` of type `revolute` (hinge with range), `continuous` (unlimited hinge),
 //! `prismatic` (slide with range), `fixed` and `floating` (free joint), with `<origin>`,
-//! `<axis>` (default `1 0 0`), `<limit lower upper>` (`effort` and `velocity` are recorded,
-//! not used), `<dynamics damping friction>` (friction becomes `frictionloss`, recorded and
-//! not simulated in this slice); `<calibration>` and `<safety_controller>` are skipped;
+//! `<axis>` (default `1 0 0`), `<limit lower upper effort>` (`effort` becomes the joint's
+//! actuator force range, as in MuJoCo's importer; `velocity` is ignored, as there),
+//! `<dynamics damping friction>` (friction becomes `frictionloss`); `<calibration>` and `<safety_controller>` are skipped;
 //! robot-level `<material>`, `<transmission>` and `<gazebo>` are skipped.
 //!
 //! **Conventions (as MuJoCo's importer):** the root link is fixed to the world; links joined
@@ -94,6 +94,9 @@ struct Joint {
     origin: Pose,
     axis: V3,
     range: Option<[f64; 2]>,
+    /// `|effort|` of `<limit>`, which MuJoCo's importer turns into the joint's
+    /// `actuatorfrcrange = [−effort, effort]` (non-continuous joints, effort > 0).
+    effort: f64,
     damping: f64,
     friction: f64,
 }
@@ -301,6 +304,7 @@ fn read_joint(e: &Element, ids: &BTreeMap<String, usize>) -> Result<Joint> {
         origin: origin(e)?,
         axis: [1.0, 0.0, 0.0],
         range: None,
+        effort: 0.0,
         damping: 0.0,
         friction: 0.0,
     };
@@ -309,8 +313,16 @@ fn read_joint(e: &Element, ids: &BTreeMap<String, usize>) -> Result<Joint> {
             "origin" | "parent" | "child" | "calibration" | "safety_controller" => {}
             "axis" => j.axis = nums(c, "xyz", [1.0, 0.0, 0.0])?,
             "limit" => {
-                if matches!(j.jtype.as_str(), "revolute" | "prismatic") {
-                    j.range = Some([num(c, "lower", Some(0.0))?, num(c, "upper", Some(0.0))?]);
+                // MuJoCo's importer: a continuous joint is unlimited; otherwise the range is
+                // used only when both bounds are given and lower < upper (equal bounds: the
+                // limit is ignored), and |effort| > 0 becomes the actuator force range
+                if j.jtype != "continuous" {
+                    let (has_lo, has_hi) = (c.attr("lower").is_some(), c.attr("upper").is_some());
+                    let (lo, hi) = (num(c, "lower", Some(0.0))?, num(c, "upper", Some(0.0))?);
+                    if has_lo && has_hi && lo < hi {
+                        j.range = Some([lo, hi]);
+                    }
+                    j.effort = num(c, "effort", Some(0.0))?.abs();
                 }
             }
             "dynamics" => {
@@ -452,6 +464,10 @@ impl Tree<'_> {
                 );
                 if let Some([lo, hi]) = j.range {
                     let _ = write!(s, r#" limited="true" range="{lo:?} {hi:?}""#);
+                }
+                if j.effort > 0.0 {
+                    let e = j.effort;
+                    let _ = write!(s, r#" actuatorfrcrange="{:?} {e:?}""#, -e);
                 }
                 if j.damping != 0.0 {
                     let _ = write!(s, r#" damping="{:?}""#, j.damping);
