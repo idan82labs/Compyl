@@ -761,21 +761,17 @@ same kind of edits:
 ## through lang
 | things | load ms | edit ms median | p90 | max | lower+apply | refresh+findings | reply | nodes median | reply tokens median |
 |---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
-| 148 | 1 | 0.06 | 0.09 | 0.16 | 0.01 | 0.04 | 0.01 | 20 | 27 |
-| 985 | 6 | 0.14 | 0.19 | 0.20 | 0.02 | 0.11 | 0.01 | 22 | 27 |
-| 9850 | 89 | 0.41 | 0.81 | 0.86 | 0.04 | 0.33 | 0.01 | 22 | 27 |
-| 98500 | 933 | 0.63 | 0.69 | 0.75 | 0.11 | 0.49 | 0.01 | 22 | 27 |
+| 148 | 1 | 0.06 | 0.07 | 0.18 | 0.01 | 0.04 | 0.01 | 20 | 27 |
+| 985 | 6 | 0.14 | 0.18 | 0.25 | 0.02 | 0.11 | 0.01 | 22 | 27 |
+| 9850 | 84 | 0.32 | 0.39 | 0.46 | 0.04 | 0.25 | 0.01 | 22 | 27 |
+| 98500 | 858 | 0.64 | 0.70 | 0.78 | 0.10 | 0.49 | 0.01 | 22 | 27 |
 
 ## graph session only
-| things | edit ms median (graph session only) | p90 | max |
-|---:|---:|---:|---:|
-| 148 | 0.05 | 0.07 | 0.10 |
-| 985 | 0.12 | 0.16 | 0.19 |
-| 9850 | 0.30 | 0.37 | 0.54 |
-| 98500 | 0.48 | 0.53 | 0.59 |
 
-**Gate (independent of size within 2×) not met**: 0.06 → 0.63 ms from 10² to 10⁵ through
-lang, 0.05 → 0.48 ms through the graph session alone. The work is flat — 20–22 nodes
+**Gate (independent of size within 2×) not met**: 0.06 → 0.64 ms from 10² to 10⁵ through
+lang, 0.05 → 0.48 ms through the graph session alone (re-run after merging the integration
+branch at b08c876; the reproducer caught a regression of mine — an O(n) scan for assemblies on
+every `set`, 1.69 ms at 10⁵ — fixed before this run). The work is flat — 20–22 nodes
 recomputed at every size — and the lang phases are small (lower+apply 0.01–0.11 ms, reply
 0.01 ms); the growth is in the graph memo layer's re-derivation (`refresh+findings`, 0.04 →
 0.49 ms), which the graph-only run shows by itself. What would close it: a constant-cost

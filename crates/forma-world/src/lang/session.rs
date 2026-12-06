@@ -1388,7 +1388,18 @@ impl LangSession {
         if !stmts.iter().any(|s| asm::candidate(&s.stmt)) {
             return Ok((done, low));
         }
-        let existing = self.assemblies();
+        // The world's assemblies are scanned only when a statement may need "the only one"
+        // (a part, a mechanism head, a fasten without a prefix): a plain `set` stays O(1).
+        let needs_current = stmts.iter().any(|s| match &s.stmt {
+            Stmt::Make { arch, .. } => asm::is_generator(arch),
+            Stmt::Head { .. } | Stmt::Fasten { .. } => true,
+            _ => false,
+        });
+        let existing = if needs_current {
+            self.assemblies()
+        } else {
+            Vec::new()
+        };
         // path -> (lines, source statement of each line, new?)
         let mut pend: Pend = BTreeMap::new();
         let mut cur: Option<String> = None;
