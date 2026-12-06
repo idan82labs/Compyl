@@ -5,7 +5,6 @@ mod assets_common;
 use assets_common::*;
 use forma_world::assets::catalog::{self, Catalog, Entry, BUDGET};
 use forma_world::rng::Rng;
-use forma_world::surface::approx_tokens;
 
 #[test]
 fn search_ranks_by_words_and_filters_hard() {
@@ -34,6 +33,7 @@ fn synthetic(n: usize, seed: u64) -> Vec<Entry> {
     ];
     (0..n)
         .map(|i| Entry {
+            alias: String::new(),
             id: format!(
                 "src_{i:05}_{}",
                 "long_identifier_part".repeat(r.next_u64() as usize % 3)
@@ -86,7 +86,10 @@ fn no_reply_over_budget() {
         let q = pieces[r.next_u64() as usize % pieces.len()];
         let parsed = catalog::parse(q).expect("parse");
         let (lines, _) = catalog::reply(&cat, &parsed, q);
-        let tokens: usize = lines.iter().map(|l| approx_tokens(l) + 1).sum();
+        let tokens: usize = lines
+            .iter()
+            .map(|l| catalog::tokens(&format!(" {l}")) + 1)
+            .sum();
         assert!(tokens <= BUDGET, "{tokens} tokens for {q}: {lines:?}");
         assert!(lines.len() <= 6);
     }

@@ -1,0 +1,15 @@
+{
+  "schema": "forma.session/1",
+  "source": null,
+  "revision": 0,
+  "seed": 0,
+  "gravity": null,
+  "fps": null,
+  "bodies": {},
+  "chars": {},
+  "placements": [],
+  "calls": 60,
+  "pushes": [],
+  "push_seq": 0,
+  "checkpoints": {}
+}

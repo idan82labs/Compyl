@@ -17,8 +17,9 @@ Checks (tolerances fixed in ``TOL`` before any result was seen):
   and +Z, majority of three). Pairs deeper than ``pen`` fail.
 * **support**: the object's lowest vertices (within 3 mm of its minimum height) are
   ray-cast downwards; the gap to the first surface below must be ≤ ``float``. Then the
-  centre of the object's vertices (projected) must lie inside the convex hull of its
-  contact vertices (those within ``contact`` of a surface below), else it tips.
+  centre of mass proxy (projected) must lie inside the convex hull of its
+  contact vertices (those within ``contact`` of a surface below), else it tips; the centre
+  of mass proxy is the area-weighted surface centroid (a uniform shell).
 * **door clearance**: no object part below 2.0 m inside the ``door_depth`` × door width
   zone in front of each door.
 * **walkway and reachability**: the floor is rasterised at 5 cm; cells under any object
@@ -216,7 +217,16 @@ def referee(brief):
                 if hit[0] is not None:
                     contacts.append((v.x, v.y))
                     break
-        c = sum(vs, Vector()) / len(vs)
+        # Centre of mass proxy: area-weighted centroid of the surface (robust to uneven
+        # vertex density in scans; uniform shell assumption, independent of the engine).
+        tris = things[n][1]
+        acc, area = Vector(), 0.0
+        for t in tris:
+            a, b, c3 = vs[t[0]], vs[t[1]], vs[t[2]]
+            w = (b - a).cross(c3 - a).length * 0.5
+            acc += (a + b + c3) / 3.0 * w
+            area += w
+        c = acc / area if area > 0 else sum(vs, Vector()) / len(vs)
         if not in_hull((c.x, c.y), hull2(contacts), margin=0.005):
             report["tipping"].append({"name": n, "contacts": len(contacts)})
     # Door zones and walkway raster.

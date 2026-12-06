@@ -463,13 +463,15 @@ pub fn surfaces(g: &Geometry, category: &str, containers: &[ContainerRec]) -> Ve
         if rms > 0.01 {
             continue;
         }
-        let mut pts = Vec::with_capacity(members.len() * 4);
-        for &k in members {
-            let (i, j) = (nodes[k].0 as f64, nodes[k].1 as f64);
-            for (a, b) in [(0.0, 0.0), (1.0, 0.0), (1.0, 1.0), (0.0, 1.0)] {
-                pts.push(P2::new(lo.x + (i + a) * c, lo.y + (j + b) * c));
-            }
-        }
+        // Outline through the cell centres: up to half a cell inside the true edge, so an
+        // item placed within it never reaches into a wall or panel bounding the surface.
+        let pts: Vec<P2> = members
+            .iter()
+            .map(|&k| {
+                let (i, j) = (nodes[k].0 as f64, nodes[k].1 as f64);
+                P2::new(lo.x + (i + 0.5) * c, lo.y + (j + 0.5) * c)
+            })
+            .collect();
         let hull = poly2::convex_hull(&pts);
         let (long, short, axis) = min_rect(&hull);
         if short < 0.03 {

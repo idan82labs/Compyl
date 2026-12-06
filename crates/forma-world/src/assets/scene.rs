@@ -148,8 +148,8 @@ pub struct AssetGeom {
 
 impl AssetGeom {
     /// Signed penetration depth of a local point inside this asset's solid: distance to the
-    /// surface when the point is behind the closest surface (outward normals) and inside
-    /// the voxel solid; 0 otherwise.
+    /// surface when the point is inside the voxel solid's interior, or in its surface band,
+    /// behind the closest face and with winding number > ½; 0 otherwise.
     pub fn depth(&self, p: V3) -> f64 {
         let g = &self.grid;
         let q = (p - g.lo) / g.h;
@@ -188,11 +188,31 @@ impl AssetGeom {
             }
         };
         let n = self.normals.get(tri).copied().unwrap_or(V3::ZERO);
-        if (p - proj.point).dot(n) < 0.0 {
+        // Behind the nearest face: confirm with the generalized winding number, which is
+        // robust to duplicated or oppositely wound faces (double-sided shelf tops) that make
+        // the nearest-face normal ambiguous.
+        if (p - proj.point).dot(n) < 0.0 && self.winding(p) > 0.5 {
             d
         } else {
             0.0
         }
+    }
+
+    /// Generalized winding number of the mesh at `p` (Jacobson et al. 2013): the sum of the
+    /// signed solid angles of all triangles over 4π (≈ 1 inside a closed solid, ≈ 0 outside).
+    pub fn winding(&self, p: V3) -> f64 {
+        let v = &self.mesh.verts;
+        let mut w = 0.0;
+        for t in &self.mesh.tris {
+            let a = v[t[0] as usize] - p;
+            let b = v[t[1] as usize] - p;
+            let c = v[t[2] as usize] - p;
+            let (la, lb, lc) = (a.length(), b.length(), c.length());
+            let num = a.dot(b.cross(c));
+            let den = la * lb * lc + a.dot(b) * lc + b.dot(c) * la + c.dot(a) * lb;
+            w += 2.0 * libm::atan2(num, den);
+        }
+        w / (4.0 * std::f64::consts::PI)
     }
 }
 

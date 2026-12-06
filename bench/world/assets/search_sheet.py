@@ -2,8 +2,8 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 """Test T37 search: 60 fixed queries through the agent surface (``forma-world ask``); the
 top-5 results go to a sheet for the lead to label (relevant / not relevant). The engine's
-author does not grade its own search. Also measures reply size in the budget unit
-(characters / 4) and, when ``tiktoken`` is installed, in o200k tokens.
+author does not grade its own search. Also measures reply size in the engine's budget
+unit (its conservative estimate) and, when ``tiktoken`` is installed, in o200k tokens.
 
     python search_sheet.py --bin target/release/forma-world --out DIR
 """
@@ -12,7 +12,28 @@ import argparse
 import csv
 import json
 import os
+import re
 import subprocess
+
+
+def est(s):
+    """Same conservative estimate as catalog::tokens in the engine."""
+    t, i = 0, 0
+    while i < len(s):
+        c = s[i]
+        j = i + 1
+        if c.isascii() and c.isalpha():
+            while j < len(s) and s[j].isascii() and s[j].isalpha():
+                j += 1
+            t += -(-(j - i) // 5)
+        elif c.isdigit():
+            while j < len(s) and s[j].isdigit():
+                j += 1
+            t += -(-(j - i) // 3)
+        elif not (c.isspace() and j < len(s) and s[j].isascii() and s[j].isalpha()):
+            t += 1
+        i = j
+    return t
 
 QUERIES = [
     '"office chair" where height<1.2m and mass<20kg', "armchair", "dining chair", "bar stool",
@@ -49,7 +70,7 @@ def main():
         lines = p.stdout.rstrip("\n").splitlines()
         body = lines[1:]  # drop the tool header
         text = "\n".join(body)
-        budget_units = sum((len(l) + 3) // 4 + 1 for l in [l.strip() for l in body])
+        budget_units = sum(est(" " + l.strip()) + 1 for l in body)
         o200k = len(enc.encode(text)) if enc else None
         sizes.append({"query": q, "budget_units": budget_units, "o200k": o200k,
                       "lines": len(body)})
@@ -72,6 +93,8 @@ def main():
         "mean_o200k": round(sum(s["o200k"] for s in sizes) / len(sizes), 1) if enc else None,
         "over_120_budget_units": sum(s["budget_units"] > 120 for s in sizes),
         "over_120_o200k": sum((s["o200k"] or 0) > 120 for s in sizes) if enc else None,
+        "o200k_above_estimate": sum((s["o200k"] or 0) > s["budget_units"] for s in sizes)
+        if enc else None,
         "sizes": sizes,
     }
     json.dump(summary, open(os.path.join(a.out, "search_summary.json"), "w"), indent=1)

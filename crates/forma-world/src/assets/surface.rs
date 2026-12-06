@@ -152,7 +152,34 @@ pub fn catalog() -> crate::Result<super::catalog::Catalog> {
 }
 
 /// `ask assets …`. `None` when the text is not an asset query.
-pub fn ask(_s: &mut Session, text: &str) -> Option<(Out, bool)> {
+pub fn ask(s: &mut Session, text: &str) -> Option<(Out, bool)> {
+    let t = text.trim();
+    // Several searches in one call: `assets a; assets b` (each answer keeps its own budget).
+    let parts: Vec<&str> = t
+        .split(';')
+        .map(str::trim)
+        .filter(|x| !x.is_empty())
+        .collect();
+    if parts.len() > 1 && parts.iter().all(|p| p.starts_with("assets")) {
+        let mut merged: Option<Out> = None;
+        for p in parts {
+            let (o, _) = ask_one(s, p)?;
+            match merged.as_mut() {
+                None => merged = Some(o),
+                Some(m) => {
+                    m.answers.extend(o.answers);
+                    if o.error.is_some() && m.error.is_none() {
+                        m.error = o.error;
+                    }
+                }
+            }
+        }
+        return merged.map(|o| (o, false));
+    }
+    ask_one(s, t)
+}
+
+fn ask_one(_s: &mut Session, text: &str) -> Option<(Out, bool)> {
     let t = text.trim();
     let rest = t.strip_prefix("assets")?;
     if !(rest.is_empty() || rest.starts_with([' ', '('])) {
@@ -270,8 +297,8 @@ pub fn resolve_asset(word: &str) -> std::result::Result<(String, Option<String>)
             .ok_or_else(|| format!("no asset matches \"{q}\" (ask assets categories)"))?;
         return Ok((cat.entries[*i].id.clone(), Some(q.to_string())));
     }
-    if cat.get(word).is_some() {
-        return Ok((word.to_string(), None));
+    if let Some(e) = cat.get(word) {
+        return Ok((e.id.clone(), None));
     }
     let near: Vec<&str> = cat
         .entries
@@ -368,6 +395,12 @@ fn placed_line(p: &super::place::Placed) -> String {
         mm(p.penetration),
         mm(p.support_gap)
     );
+    if p.rest != "default" {
+        s.push_str(&format!(
+            " WARN resting on {} (as authored it tips)",
+            p.rest
+        ));
+    }
     for n in &p.notes {
         if n.starts_with("DRIFT") {
             s.push_str(&format!(" WARN {n}"));

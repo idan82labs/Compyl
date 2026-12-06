@@ -13,8 +13,10 @@
 //! (words longer than 3 letters). Filters are hard. Ties: scale verdict `ok` first, then
 //! id ascending. Assets with zero score are dropped when the query has words.
 //!
-//! **Reply budget.** At most 5 lines plus a header, ≤ [`BUDGET`] tokens (characters / 4,
-//! the crate's budget unit); fields are dropped in a fixed order until it fits.
+//! **Reply budget.** At most 5 lines plus a header, ≤ [`BUDGET`] tokens by the conservative
+//! estimate [`tokens`] (checked against o200k); fields are dropped in a fixed order (surface
+//! and capacity, then triangles and poses, then mass), then lines, until it fits. Lines name
+//! assets by a readable alias (`chair_17`), not the source id (statements take either).
 
 use std::collections::{BTreeMap, HashMap};
 use std::path::Path;
@@ -30,6 +32,10 @@ pub const BUDGET: usize = 120;
 #[derive(Clone, Debug, serde::Serialize, serde::Deserialize)]
 pub struct Entry {
     pub id: String,
+    /// Short readable name, `<category>_<k>` (k by id order within the category); set by
+    /// [`Catalog::new`]. Statements accept it in place of the id.
+    #[serde(default)]
+    pub alias: String,
     pub name: String,
     pub category: String,
     pub source: String,
@@ -53,6 +59,7 @@ impl Entry {
     pub fn from_record(r: &AssetRecord) -> Self {
         Entry {
             id: r.id.clone(),
+            alias: String::new(),
             name: r.name.clone(),
             category: r.category.clone(),
             source: r.source.clone(),
@@ -135,6 +142,12 @@ fn bag(e: &Entry) -> HashMap<String, f64> {
 impl Catalog {
     pub fn new(mut entries: Vec<Entry>) -> Self {
         entries.sort_by(|a, b| a.id.cmp(&b.id));
+        let mut per: HashMap<String, usize> = HashMap::new();
+        for e in &mut entries {
+            let k = per.entry(e.category.clone()).or_insert(0);
+            *k += 1;
+            e.alias = format!("{}_{}", e.category, k);
+        }
         let bags: Vec<_> = entries.iter().map(bag).collect();
         let lens: Vec<f64> = bags.iter().map(|b| b.values().sum()).collect();
         let mut df: HashMap<String, usize> = HashMap::new();
@@ -214,11 +227,13 @@ impl Catalog {
         hits
     }
 
+    /// By id or alias.
     pub fn get(&self, id: &str) -> Option<&Entry> {
         self.entries
             .binary_search_by(|e| e.id.as_str().cmp(id))
             .ok()
             .map(|i| &self.entries[i])
+            .or_else(|| self.entries.iter().find(|e| e.alias == id))
     }
 }
 
@@ -418,48 +433,84 @@ pub fn parse(q: &str) -> std::result::Result<Query, String> {
     Ok(out)
 }
 
-fn fmt_m(x: f64) -> String {
-    let s = format!("{x:.2}");
-    s.trim_start_matches('0').to_string().replace("-.", "-0.")
+/// Conservative token estimate for replies (the o200k tokenizer splits letters, digit runs
+/// and punctuation separately): each run of letters counts ⌈len/5⌉, each digit run ⌈len/3⌉,
+/// every other character 1, except a space before a letter (it joins the word). Checked against o200k on the 60-query sheet
+/// (`bench/world/assets/search_sheet.py`): never below the real count there.
+pub fn tokens(s: &str) -> usize {
+    let b = s.as_bytes();
+    let (mut t, mut i) = (0, 0);
+    while i < b.len() {
+        let c = b[i];
+        if c.is_ascii_alphabetic() {
+            let j = (i..b.len())
+                .find(|&k| !b[k].is_ascii_alphabetic())
+                .unwrap_or(b.len());
+            t += (j - i).div_ceil(5);
+            i = j;
+        } else if c.is_ascii_digit() {
+            let j = (i..b.len())
+                .find(|&k| !b[k].is_ascii_digit())
+                .unwrap_or(b.len());
+            t += (j - i).div_ceil(3);
+            i = j;
+        } else {
+            // A space merges with a following word, not with digits or punctuation.
+            let next_alpha = b.get(i + 1).is_some_and(|n| n.is_ascii_alphabetic());
+            if !c.is_ascii_whitespace() || !next_alpha {
+                t += 1;
+            }
+            i += 1;
+        }
+    }
+    t
 }
 
-/// One result line at a detail level (0 = full … 3 = id and size only).
+fn cm(x: f64) -> String {
+    format!("{:.0}", (x * 100.0).max(1.0))
+}
+
+fn mass_txt(m: f64) -> String {
+    if m >= 10.0 {
+        format!("{m:.0}")
+    } else if m >= 1.0 {
+        format!("{m:.1}")
+    } else {
+        format!("{m:.2}")
+    }
+}
+
+/// One result line at a detail level (0 = full … 3 = name and size only):
+/// `chair_17 cm54x52x88 kg6.9 tris5k poses5 seat45` — alias, upright box (cm), mass
+/// (estimated), thousands of triangles, stable resting poses, a support surface and its
+/// height (cm), and `holds…L` for containers. Unit words come first because the o200k
+/// tokenizer joins a space with a following word but not with a number.
 pub fn line(e: &Entry, level: usize) -> String {
+    let name = if e.alias.is_empty() { &e.id } else { &e.alias };
     let mut s = format!(
-        "{} {} {}x{}x{}m",
-        e.id,
-        e.category,
-        fmt_m(e.obb[0]),
-        fmt_m(e.obb[1]),
-        fmt_m(e.obb[2])
+        "{name} cm{}x{}x{}",
+        cm(e.obb[0]),
+        cm(e.obb[1]),
+        cm(e.obb[2])
     );
     if level <= 2 {
-        let m = if e.mass >= 10.0 {
-            format!("{:.0}", e.mass)
-        } else {
-            format!("{:.1}", e.mass)
-        };
-        s.push_str(&format!(" {m}kg~"));
+        s.push_str(&format!(" kg{}", mass_txt(e.mass)));
     }
     if level <= 1 {
-        let t = if e.tris >= 1000 {
-            format!("{}k", e.tris / 1000)
-        } else {
-            e.tris.to_string()
-        };
-        s.push_str(&format!(" {t}tri {}pose", e.poses));
+        s.push_str(&format!(" tris{}k poses{}", e.tris.div_ceil(1000), e.poses));
     }
     if level == 0 {
-        let surf: Vec<String> = e
+        if let Some(x) = e
             .surfaces
             .iter()
-            .filter(|x| x.0 == "seat" || x.0 == "top" || x.0.starts_with("shelf"))
-            .take(2)
-            .map(|x| format!("{}@{}", x.0, fmt_m(x.1)))
-            .collect();
-        if !surf.is_empty() {
-            s.push(' ');
-            s.push_str(&surf.join(","));
+            .find(|x| x.0 == "seat" || x.0 == "top" || x.0.starts_with("shelf"))
+        {
+            let n = if x.0.starts_with("shelf") {
+                "shelf"
+            } else {
+                x.0.as_str()
+            };
+            s.push_str(&format!(" {n}{}", cm(x.1)));
         }
         if e.capacity_l > 0.0 {
             s.push_str(&format!(" holds{:.1}L", e.capacity_l));
@@ -468,7 +519,7 @@ pub fn line(e: &Entry, level: usize) -> String {
     s
 }
 
-/// Text reply for a query: header + ≤ 5 lines, ≤ [`BUDGET`] tokens.
+/// Text reply for a query: header + ≤ 5 lines, ≤ [`BUDGET`] tokens by [`tokens`].
 pub fn reply(cat: &Catalog, q: &Query, raw: &str) -> (Vec<String>, Vec<String>) {
     let hits = cat.search(q);
     let shown: Vec<&Entry> = hits
@@ -476,36 +527,32 @@ pub fn reply(cat: &Catalog, q: &Query, raw: &str) -> (Vec<String>, Vec<String>) 
         .take(q.limit)
         .map(|(i, _)| &cat.entries[*i])
         .collect();
-    let mut qtxt: String = raw.chars().take(48).collect();
-    if raw.chars().count() > 48 {
+    let mut qtxt: String = raw.chars().take(32).collect();
+    if raw.chars().count() > 32 {
         qtxt.push('…');
     }
-    let header = format!("assets {qtxt}: {} match", hits.len());
+    let header = format!("{} match {qtxt}", hits.len());
     let ids = shown.iter().map(|e| e.id.clone()).collect();
+    // Each line is rendered after one space of indentation and ends with a newline.
+    let cost = |ls: &[String]| {
+        ls.iter()
+            .map(|l| tokens(&format!(" {l}")) + 1)
+            .sum::<usize>()
+    };
     for level in 0..=3 {
         let mut lines = vec![header.clone()];
-        lines.extend(shown.iter().map(|e| format!(" {}", line(e, level))));
-        let total: usize = lines
-            .iter()
-            .map(|l| crate::surface::approx_tokens(l) + 1)
-            .sum();
-        if total <= BUDGET {
+        lines.extend(shown.iter().map(|e| line(e, level)));
+        if cost(&lines) <= BUDGET {
             return (lines, ids);
         }
     }
-    // Last resort: fewer lines.
     let mut lines = vec![header];
     for e in shown {
-        let l = format!(" {}", line(e, 3));
-        let total: usize = lines
-            .iter()
-            .chain(std::iter::once(&l))
-            .map(|x| crate::surface::approx_tokens(x) + 1)
-            .sum();
-        if total > BUDGET {
+        lines.push(line(e, 3));
+        if cost(&lines) > BUDGET {
+            lines.pop();
             break;
         }
-        lines.push(l);
     }
     (lines, ids)
 }

@@ -18,10 +18,11 @@
 //!    and keeps out of door swing zones.
 //! 4. **Settle**: the new item (convex hull: it contains the mesh, so the mesh cannot sink
 //!    into the support) is dropped from 2 mm onto exact-triangle statics and simulated to
-//!    rest (`accurate` profile, ≤ 2 s).
+//!    rest ([`super::rest::settle_profile`], ≤ 4 s).
 //! 5. **Verify**: penetration with every other item and the room (vertex depth into the
-//!    other solid, both ways), support (lowest point within [`SUPPORT_TOL`] of a support
-//!    and centre of mass over it), and drift (settled vs resolved pose).
+//!    other solid, both ways), support ([`rests_on`]: lowest point within [`SUPPORT_TOL`] of
+//!    the support, centre of mass over the support and over the item's own contact polygon),
+//!    and drift (settled vs resolved pose).
 
 use crate::math::{Pose, Quat, V3};
 use crate::oracle::affordance::min_rect;
@@ -41,6 +42,9 @@ pub const SUPPORT_TOL: f64 = 2e-3;
 pub const DRIFT_TOL: f64 = 5e-3;
 /// Depth of the keep-clear zone in front of a door, metres.
 pub const DOOR_ZONE: f64 = 0.9;
+/// Footprints keep this far inside a support outline, metres (settling moves items by up to
+/// a few millimetres).
+pub const EDGE_MARGIN: f64 = 3e-3;
 
 /// A relation as parsed from a statement.
 #[derive(Clone, Debug, Default, PartialEq)]
@@ -62,6 +66,8 @@ pub struct Spec {
 pub struct Placed {
     pub name: String,
     pub asset: String,
+    /// Rest pose used (`default` unless the as-authored pose tips).
+    pub rest: String,
     pub pose: Pose,
     pub drift: f64,
     pub tilt_deg: f64,
@@ -93,6 +99,16 @@ fn refuse(code: &str, message: String, need: f64, have: f64) -> Refusal {
         message,
         need,
         have,
+    }
+}
+
+/// Edge margin for a support: none on the room floor (its edges are the exact wall planes
+/// and `against` keeps its own clearance), [`EDGE_MARGIN`] on measured surfaces.
+fn edge_margin(s: &Support) -> f64 {
+    if s.owner == "floor" {
+        0.0
+    } else {
+        EDGE_MARGIN
     }
 }
 
@@ -500,7 +516,7 @@ fn resolve(
     let fits_at = |fp: &[P2]| -> (f64, f64, f64) {
         let (fl, fs, _) = min_rect(fp);
         let (sl, ss, _) = min_rect(&support.poly);
-        (fl, fs, (sl - fl).min(ss - fs))
+        (fl, fs, (sl - fl).min(ss - fs) - 2.0 * edge_margin(&support))
     };
     let mut fp = fp0.clone();
     if yaw_free {
@@ -554,7 +570,7 @@ fn resolve(
     let zb = support.z - z0;
     let free = |p: P2| -> bool {
         let poly = shift(&fp, p);
-        if inside_poly(&poly, &support.poly, 0.0) < -1e-9 {
+        if inside_poly(&poly, &support.poly, edge_margin(&support)) < -1e-9 {
             return false;
         }
         !occ.iter().any(|(o, a, b, _)| {
@@ -709,7 +725,7 @@ pub fn settle(scene: &Scene, lib: &mut Library, names: &[&str]) -> Result<Vec<Po
         .collect::<Result<_>>()?;
     let dt = eng.profile().dt;
     let (mut t, mut quiet) = (0.0, 0.0);
-    while t < 2.0 {
+    while t < 4.0 {
         eng.step(&[]);
         t += dt;
         let moving = idx
@@ -776,15 +792,28 @@ pub fn verify(
         let go = lib.geom(&o.asset)?;
         pen = pen.max(penetration(&g, &p, &go, &o.pose()));
     }
-    let low = g
-        .hull
-        .iter()
-        .map(|v| p.transform_point(*v).z)
-        .fold(f64::MAX, f64::min);
+    let (gap, ok) = rests_on(&g, &p, support);
+    Ok((pen, gap, ok))
+}
+
+/// Whether a placed item rests on `support`: its lowest point within [`SUPPORT_TOL`] of the
+/// support, and its centre of mass over both the support outline and its own contact
+/// polygon (hull points within [`SUPPORT_TOL`] of its lowest point), 5 mm margin. Returns
+/// the gap and the verdict. An item left tilted on one edge fails the second test.
+pub fn rests_on(g: &super::scene::AssetGeom, p: &Pose, support: &Support) -> (f64, bool) {
+    let pts: Vec<V3> = g.hull.iter().map(|v| p.transform_point(*v)).collect();
+    let low = pts.iter().map(|q| q.z).fold(f64::MAX, f64::min);
     let gap = low - support.z;
     let com = p.transform_point(v3(g.rec.com));
-    let over = poly2::signed_distance(P2::new(com.x, com.y), &support.poly).0 >= -0.005;
-    Ok((pen, gap, gap.abs() <= SUPPORT_TOL && over))
+    let c2 = P2::new(com.x, com.y);
+    let over = poly2::signed_distance(c2, &support.poly).0 >= -0.005;
+    let contact: Vec<P2> = pts
+        .iter()
+        .filter(|q| q.z <= low + SUPPORT_TOL)
+        .map(|q| P2::new(q.x, q.y))
+        .collect();
+    let on_contacts = poly2::signed_distance(c2, &poly2::convex_hull(&contact)).0 >= -0.005;
+    (gap, gap.abs() <= SUPPORT_TOL && over && on_contacts)
 }
 
 /// Places one asset (or a row of them) and settles; the scene is changed only on success.
@@ -917,6 +946,7 @@ fn settle_and_check(
         out.push(Placed {
             name: nm.clone(),
             asset: trial.item(nm).map(|i| i.asset.clone()).unwrap_or_default(),
+            rest: r.rest.clone(),
             pose: *p,
             drift,
             tilt_deg: tilt,
@@ -1051,7 +1081,7 @@ pub fn scatter(
             }
             let c = P2::new(rng.range(lo.x, hi.x), rng.range(lo.y, hi.y));
             let poly = shift(&fp, c);
-            if inside_poly(&poly, &support.poly, 0.0) < 0.0 {
+            if inside_poly(&poly, &support.poly, edge_margin(&support)) < 0.0 {
                 continue;
             }
             let zb = support.z - z0;
@@ -1137,17 +1167,7 @@ pub fn check_scene(scene: &Scene, lib: &mut Library) -> Result<Vec<Check>> {
             }
         }
         let (gap, supported) = match support_of(scene, lib, &it.support, it.inside) {
-            Ok(sup) => {
-                let low = g
-                    .hull
-                    .iter()
-                    .map(|v| p.transform_point(*v).z)
-                    .fold(f64::MAX, f64::min);
-                let com = p.transform_point(v3(g.rec.com));
-                let over = poly2::signed_distance(P2::new(com.x, com.y), &sup.poly).0 >= -0.005;
-                let gap = low - sup.z;
-                (gap, gap.abs() <= SUPPORT_TOL && over)
-            }
+            Ok(sup) => rests_on(&g, &p, &sup),
             Err(_) => (f64::NAN, false),
         };
         let wall_gap_err = match (&it.against_wall, &scene.room) {

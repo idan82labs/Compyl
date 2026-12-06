@@ -1,0 +1,373 @@
+{
+ "queries": 60,
+ "empty_results": 1,
+ "max_budget_units": 120,
+ "mean_budget_units": 102.9,
+ "max_o200k": 118,
+ "mean_o200k": 97.8,
+ "over_120_budget_units": 0,
+ "over_120_o200k": 0,
+ "o200k_above_estimate": 0,
+ "sizes": [
+  {
+   "query": "\"office chair\" where height<1.2m and mass<20kg",
+   "budget_units": 114,
+   "o200k": 109,
+   "lines": 6
+  },
+  {
+   "query": "armchair",
+   "budget_units": 99,
+   "o200k": 98,
+   "lines": 6
+  },
+  {
+   "query": "dining chair",
+   "budget_units": 102,
+   "o200k": 100,
+   "lines": 6
+  },
+  {
+   "query": "bar stool",
+   "budget_units": 107,
+   "o200k": 106,
+   "lines": 6
+  },
+  {
+   "query": "sofa where length>2m",
+   "budget_units": 106,
+   "o200k": 104,
+   "lines": 6
+  },
+  {
+   "query": "small sofa where length<1.8m",
+   "budget_units": 111,
+   "o200k": 109,
+   "lines": 6
+  },
+  {
+   "query": "ottoman",
+   "budget_units": 110,
+   "o200k": 109,
+   "lines": 6
+  },
+  {
+   "query": "bench",
+   "budget_units": 100,
+   "o200k": 99,
+   "lines": 6
+  },
+  {
+   "query": "bed",
+   "budget_units": 100,
+   "o200k": 99,
+   "lines": 6
+  },
+  {
+   "query": "dining table where height>0.7m",
+   "budget_units": 115,
+   "o200k": 102,
+   "lines": 6
+  },
+  {
+   "query": "coffee table",
+   "budget_units": 120,
+   "o200k": 108,
+   "lines": 6
+  },
+  {
+   "query": "side table where height<0.6m",
+   "budget_units": 113,
+   "o200k": 104,
+   "lines": 6
+  },
+  {
+   "query": "desk where length>1.4m",
+   "budget_units": 92,
+   "o200k": 88,
+   "lines": 5
+  },
+  {
+   "query": "bookcase where height>1.5m",
+   "budget_units": 114,
+   "o200k": 107,
+   "lines": 6
+  },
+  {
+   "query": "shelf where has=shelf",
+   "budget_units": 109,
+   "o200k": 103,
+   "lines": 6
+  },
+  {
+   "query": "cabinet with drawers",
+   "budget_units": 109,
+   "o200k": 101,
+   "lines": 6
+  },
+  {
+   "query": "kitchen cart",
+   "budget_units": 114,
+   "o200k": 111,
+   "lines": 6
+  },
+  {
+   "query": "floor lamp where height>1.2m",
+   "budget_units": 114,
+   "o200k": 106,
+   "lines": 6
+  },
+  {
+   "query": "desk lamp",
+   "budget_units": 109,
+   "o200k": 108,
+   "lines": 6
+  },
+  {
+   "query": "ceiling light",
+   "budget_units": 117,
+   "o200k": 105,
+   "lines": 6
+  },
+  {
+   "query": "wall sconce",
+   "budget_units": 118,
+   "o200k": 114,
+   "lines": 6
+  },
+  {
+   "query": "candle",
+   "budget_units": 111,
+   "o200k": 104,
+   "lines": 6
+  },
+  {
+   "query": "lantern",
+   "budget_units": 118,
+   "o200k": 111,
+   "lines": 6
+  },
+  {
+   "query": "cooking pot",
+   "budget_units": 107,
+   "o200k": 101,
+   "lines": 6
+  },
+  {
+   "query": "frying pan",
+   "budget_units": 107,
+   "o200k": 100,
+   "lines": 6
+  },
+  {
+   "query": "mug",
+   "budget_units": 105,
+   "o200k": 104,
+   "lines": 6
+  },
+  {
+   "query": "bowl where capacity>0.5l",
+   "budget_units": 113,
+   "o200k": 111,
+   "lines": 6
+  },
+  {
+   "query": "plate",
+   "budget_units": 105,
+   "o200k": 104,
+   "lines": 6
+  },
+  {
+   "query": "teapot",
+   "budget_units": 6,
+   "o200k": 5,
+   "lines": 1
+  },
+  {
+   "query": "wine bottle",
+   "budget_units": 114,
+   "o200k": 107,
+   "lines": 6
+  },
+  {
+   "query": "fruit",
+   "budget_units": 105,
+   "o200k": 99,
+   "lines": 6
+  },
+  {
+   "query": "apple",
+   "budget_units": 25,
+   "o200k": 23,
+   "lines": 2
+  },
+  {
+   "query": "bread",
+   "budget_units": 93,
+   "o200k": 88,
+   "lines": 5
+  },
+  {
+   "query": "cereal box",
+   "budget_units": 117,
+   "o200k": 105,
+   "lines": 6
+  },
+  {
+   "query": "kettle",
+   "budget_units": 115,
+   "o200k": 108,
+   "lines": 6
+  },
+  {
+   "query": "radio",
+   "budget_units": 116,
+   "o200k": 105,
+   "lines": 6
+  },
+  {
+   "query": "television",
+   "budget_units": 52,
+   "o200k": 46,
+   "lines": 3
+  },
+  {
+   "query": "camera",
+   "budget_units": 117,
+   "o200k": 105,
+   "lines": 6
+  },
+  {
+   "query": "clock",
+   "budget_units": 87,
+   "o200k": 86,
+   "lines": 5
+  },
+  {
+   "query": "hammer",
+   "budget_units": 111,
+   "o200k": 104,
+   "lines": 6
+  },
+  {
+   "query": "screwdriver",
+   "budget_units": 112,
+   "o200k": 104,
+   "lines": 6
+  },
+  {
+   "query": "wrench",
+   "budget_units": 113,
+   "o200k": 106,
+   "lines": 6
+  },
+  {
+   "query": "drill",
+   "budget_units": 68,
+   "o200k": 64,
+   "lines": 4
+  },
+  {
+   "query": "toolbox",
+   "budget_units": 113,
+   "o200k": 106,
+   "lines": 6
+  },
+  {
+   "query": "ladder",
+   "budget_units": 70,
+   "o200k": 65,
+   "lines": 4
+  },
+  {
+   "query": "watering can",
+   "budget_units": 115,
+   "o200k": 103,
+   "lines": 6
+  },
+  {
+   "query": "flower pot",
+   "budget_units": 103,
+   "o200k": 96,
+   "lines": 6
+  },
+  {
+   "query": "potted plant",
+   "budget_units": 119,
+   "o200k": 118,
+   "lines": 6
+  },
+  {
+   "query": "vase where height>0.3m",
+   "budget_units": 108,
+   "o200k": 106,
+   "lines": 6
+  },
+  {
+   "query": "basket",
+   "budget_units": 106,
+   "o200k": 99,
+   "lines": 6
+  },
+  {
+   "query": "wooden crate",
+   "budget_units": 111,
+   "o200k": 109,
+   "lines": 6
+  },
+  {
+   "query": "barrel",
+   "budget_units": 114,
+   "o200k": 107,
+   "lines": 6
+  },
+  {
+   "query": "trash can",
+   "budget_units": 109,
+   "o200k": 107,
+   "lines": 6
+  },
+  {
+   "query": "book",
+   "budget_units": 65,
+   "o200k": 63,
+   "lines": 4
+  },
+  {
+   "query": "notebook",
+   "budget_units": 114,
+   "o200k": 107,
+   "lines": 6
+  },
+  {
+   "query": "toy where size<0.2m",
+   "budget_units": 114,
+   "o200k": 113,
+   "lines": 6
+  },
+  {
+   "query": "board game",
+   "budget_units": 107,
+   "o200k": 106,
+   "lines": 6
+  },
+  {
+   "query": "ball",
+   "budget_units": 111,
+   "o200k": 105,
+   "lines": 6
+  },
+  {
+   "query": "shoe",
+   "budget_units": 100,
+   "o200k": 99,
+   "lines": 6
+  },
+  {
+   "query": "rug",
+   "budget_units": 83,
+   "o200k": 82,
+   "lines": 5
+  }
+ ]
+}
