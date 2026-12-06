@@ -853,8 +853,7 @@ fn render_scene(
             .to_string());
     }
     if let Some(f) = focus {
-        // Camera in front of the item (its front is local -Y), framing its bounding box with
-        // a 35 mm lens, slightly above its centre.
+        // Camera in front of the item (its front is local -Y), 35 mm lens.
         let it = scene
             .item(f)
             .ok_or_else(|| format!("focus: no item '{f}'"))?;
@@ -862,10 +861,12 @@ fn render_scene(
         let p = it.pose();
         let d = rec.dims.aabb;
         let size = d[0].max(d[1]).max(d[2]);
-        let c = p.transform_point(crate::math::V3::new(0.0, 0.0, d[2] * 0.5));
+        // Look down at about 35° on the item's upper part, so what stands on it is framed.
+        let c = p.transform_point(crate::math::V3::new(0.0, 0.0, d[2] * 0.8));
         let front = p.rotation * crate::math::V3::new(0.0, -1.0, 0.0);
-        let dist = size * 1.5 + 0.3;
-        let loc = c + front * dist + crate::math::V3::new(0.0, 0.0, size * 0.25);
+        let dist = size * 1.6 + 0.3;
+        let (s35, c35) = 35f64.to_radians().sin_cos();
+        let loc = c + front * (dist * c35) + crate::math::V3::new(0.0, 0.0, dist * s35);
         rargs["camera"] =
             json!({"loc": [loc.x, loc.y, loc.z], "target": [c.x, c.y, c.z], "lens": 35.0});
         rargs["cutaway"] = json!(false);

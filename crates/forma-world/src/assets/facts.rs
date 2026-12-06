@@ -497,6 +497,20 @@ pub fn surfaces(g: &Geometry, category: &str, containers: &[ContainerRec]) -> Ve
         if headroom.is_some_and(|h| h < 0.03) {
             continue;
         }
+        // Enclosed compartments (shelves behind doors): the air just above the patch is
+        // sealed inside the solid, so nothing can be put there from outside.
+        if let Some(h) = headroom {
+            let gp = &g.grid;
+            let probe = V3::new(cen.x, cen.y, zmed + (0.5 * h).min(2.0 * gp.h));
+            let q = (probe - gp.lo) / gp.h;
+            if q.x >= 0.0 && q.y >= 0.0 && q.z >= 0.0 {
+                let (x, y, z) = (q.x as usize, q.y as usize, q.z as usize);
+                if x < gp.n[0] && y < gp.n[1] && z < gp.n[2] && gp.cell[gp.idx(x, y, z)] == INTERIOR
+                {
+                    continue;
+                }
+            }
+        }
         let step = hull.len().div_ceil(16).max(1);
         let mut yaw = libm::atan2(axis.y, axis.x).to_degrees();
         if yaw < 0.0 {

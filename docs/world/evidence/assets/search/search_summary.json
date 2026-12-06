@@ -2,8 +2,8 @@
  "queries": 60,
  "empty_results": 1,
  "max_budget_units": 120,
- "mean_budget_units": 102.9,
- "max_o200k": 118,
+ "mean_budget_units": 102.8,
+ "max_o200k": 116,
  "mean_o200k": 97.8,
  "over_120_budget_units": 0,
  "over_120_o200k": 0,
@@ -131,8 +131,8 @@
   },
   {
    "query": "wall sconce",
-   "budget_units": 118,
-   "o200k": 114,
+   "budget_units": 116,
+   "o200k": 112,
    "lines": 6
   },
   {
@@ -293,8 +293,8 @@
   },
   {
    "query": "potted plant",
-   "budget_units": 119,
-   "o200k": 118,
+   "budget_units": 117,
+   "o200k": 116,
    "lines": 6
   },
   {

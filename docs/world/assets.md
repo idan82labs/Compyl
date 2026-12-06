@@ -114,8 +114,8 @@ a forced re-ingest is byte-identical (test `reingest_is_idempotent_and_determini
 | Volume | closed, non-overlapping mesh → polyhedral integrals; otherwise a voxel solid (edge `L/128`, closing radius 2 voxels, surface voxels at half weight); open shells without a basin → the collision proxy's convex parts (capped by the hull) | exact; voxel ± h³·(½·surface + closing-filled voxels); convex parts: the range down to the shell-only volume |
 | Mass | `ρ · min(V, A/2 · t)`, ρ and wall t per category or a name hint (cardboard, cushion…) | always `estimated:DENSITY_PRIOR`; measured against ABO product weights (§9) |
 | COM, inertia | same integrals / voxels at uniform density, scaled to the mass | follows the volume method |
-| Resting poses | hull facets with COM margin > 1 mm, each confirmed by a Rapier settle (convex hull on a static floor, 1° perturbed start, `settle_profile`) to ≤ 2° tilt; plus 12 seeded drops clustered by facet (curved resting regions merged within 20°: `rolls`) | `simulated`; Blender rigid-body agreement 3 cases out of 30 differ (§9) |
-| Support surfaces | vertical ray stacks on a grid (`c = extent/96`, 2–20 mm): every up-facing hit (≤ 15°) with ≥ 3 mm clearance above, merged by 4-neighbour continuity within 6 mm; kept when ≥ 4×4 cm, ≥ 2 % of the footprint, RMS ≤ 1 cm, short side ≥ 3 cm, headroom ≥ 3 cm | heights to the grid cell / ray precision (synthetic shelf: 0.02 m found at 0.020; table top 0.75 ± 1 mm) |
+| Resting poses | hull facets with COM margin > 1 mm, each confirmed by a Rapier settle (convex hull on a static floor, 1° perturbed start, `settle_profile`) to ≤ 2° tilt; plus 12 seeded drops clustered by facet (curved resting regions merged within 20°: `rolls`) | `simulated`; agrees with Blender's rigid-body solver on 26 of 30 (§9.2) |
+| Support surfaces | vertical ray stacks on a grid (`c = extent/96`, 2–20 mm): every up-facing hit (≤ 15°) with ≥ 3 mm clearance above, merged by 4-neighbour continuity within 6 mm; kept when ≥ 4×4 cm, ≥ 2 % of the footprint, RMS ≤ 1 cm, short side ≥ 3 cm, headroom ≥ 3 cm, and not sealed inside the solid (shelves behind doors); outline through cell centres | heights to the grid cell / ray precision (synthetic shelf: 0.02 m found at 0.020; table top 0.75 ± 1 mm) |
 | Containers | liquid fill on the voxel grid: priority flood from the sides and bottom; an air voxel holds liquid when its spill level is above it | under-estimate ≤ opening area × h (stated per container) |
 | Grasp | `whole` when an OBB side ≤ 8.5 cm (Garrett 1971 grip breadth) for portable items; `loop` = tunnels of the voxel solid (β1 = components − Euler characteristic) | location of loops not resolved |
 | Collision proxy | hull when it inflates ≤ 15 %, else VHACD (resolution 64, ≤ 32 parts) | out error (proxy beyond mesh) and in error (mesh beyond proxy) measured |
@@ -123,35 +123,50 @@ a forced re-ingest is byte-identical (test `reingest_is_idempotent_and_determini
 
 **Settling physics, measured.** The engine's `accurate` profile (contacts 60/120 Hz) made a
 0.49 kg lamp on a level base creep 7.2° in 3 s without ever sleeping; with the solver's
-default contact stiffness (30/60 Hz) it stays within 0.02°. Asset settles therefore use
-`rest::settle_profile` (dt 1/240 s, 4 substeps, 30/60 Hz). A VHACD proxy rocked objects that
-rest flat; on a plane the contact is a hull facet, so the hull is used for settling.
+default contact stiffness (30/60 Hz) it stays within 0.02° from an exact start. Asset
+settles therefore use `rest::settle_profile` (dt 1/240 s, 4 substeps, 30/60 Hz). A VHACD
+proxy rocked objects that rest flat; on a plane the contact is a hull facet, so the hull is
+used for settling. Confirmations start 1° off (seeded axis) so unstable equilibria fall. A
+residual creep remains for some light objects (§9.2, §9.4) — the main open problem of this
+slice.
+
+**Penetration depth** (placement gate and `room check`): a vertex of one item is inside
+another when it lies in that item's voxel-solid interior, or in its surface band behind the
+nearest face *and* at generalized winding number > ½ (double-sided shelf faces otherwise
+read as 6.9 mm penetrations); depth = distance to that surface; both ways. Vertex-sampled:
+an edge crossing a face between vertices is not seen (the referee samples intersecting
+triangles too).
 
 ## 6. Search
 
-`ask assets "office chair" where height<1.2m and mass<20kg` → ≤ 5 lines, ≤ 120 budget
-tokens (characters / 4, the crate's unit; o200k counts in §9).
+`ask assets "office chair" where height<1.2m and mass<20kg` → ≤ 5 lines, ≤ 120 tokens.
+Several searches go in one call: `ask assets mug; assets "floor lamp" where height>1.2m`
+(each keeps its own budget; the reply's 40-line cap applies to the call).
 
 Ranking, exactly: Okapi BM25 (k1 = 1.2, b = 0.75) over one weighted bag of words per asset
 — category and its synonyms × 3, name × 2, tags × 1 — lower-cased, split on non-letters, one
 trailing `s` dropped from words longer than three letters. Filters are hard (`height width
 length depth size mass volume capacity tris seat top` with `< <= > >= =` and units; `category=`,
 `source=`, `has=seat|top|shelf|container|grasp`, `scale=`). Ties: scale `ok` first, then id.
-Zero-score assets are dropped when the query has words. When a reply would exceed the budget,
-fields are dropped in a fixed order (surfaces, then triangles and poses, then mass), then lines.
-Property test: 500 seeded queries over 400 synthetic entries with long ids never exceed it.
+Zero-score assets are dropped when the query has words. The budget is counted with `catalog::tokens`, a conservative estimate (letter runs ⌈len/5⌉,
+digit runs ⌈len/3⌉, other characters 1, a space before a letter free), never below the o200k
+count on the 60-query sheet. When a reply would exceed it, fields are dropped in a fixed
+order (surface and capacity, then triangles and poses, then mass), then lines. Property
+test: 500 seeded queries over 400 synthetic entries with long ids never exceed it.
 
-One line reads: `ph_sofa_02 sofa 1.81x.82x.71m 34kg~ 2ktri 4pose top@.70,seat@.40` —
-id, category, upright box, mass (`~` = estimated), triangles, stable poses, surfaces.
+One line reads: `chair_24 cm68x57x101 kg11 tris6k poses5 seat50` — alias (`<category>_<k>`,
+accepted by every statement in place of the source id), upright box in cm, mass (always
+estimated), thousands of triangles, stable resting poses, a support surface and its height
+in cm, and `holds…L` for containers.
 
 ## 7. Placement by relation (reference card)
 
 ```text
 world room 4x5m h=2.7m door=s[:offset[:width]]
-world add <id | "words"> as <name> [on floor|<item>|<item>.<surface>] [inside <item>]
+world add <alias | id | "words"> as <name> [on floor|<item>|<item>.<surface>] [inside <item>]
           [against wall_n|wall_e|wall_s|wall_w|<item> [gap=1cm]] [facing <item|wall>]
           [near <item> [max=0.5m]] [centred] [row=N spacing=0.1m] [pose=p1] [seed=N]
-world scatter <N> <id | "words"> on|inside <target> [as <prefix>] [seed=N]
+world scatter <N> <alias | id | "words"> on|inside <target> [as <prefix>] [seed=N]
 world drop <name> ; world room show ; world room check
 world render <file.png> [hdri=<id>] [samples=N] [width=W] [focus=<item>] ; world save <file.blend>
 ```
@@ -190,7 +205,122 @@ renderer that reads glTF directly can use `main` + `frame` exactly as `assets.bu
 
 ## 9. Results (T37)
 
-Filled from `docs/world/evidence/assets/` — see the summary JSON files there.
+All raw outputs are in `docs/world/evidence/assets/`. Machine: 4 CPU cores, no GPU (Cycles
+ran on the CPU). Token counts name their tokenizer: o200k via `tiktoken`.
+
+### 9.1 Fetch and ingest (`ingest/ingest_summary.json`, `ingest/ingest_table.csv`)
+
+| | |
+|---|---|
+| Pinned | 615 models in 62 categories (Poly Haven 417, GSO 95, ABO 103), 32 HDRIs, 66 PBR sets |
+| Bytes | 2.78 GB (models 2.45 GB, materials 278 MB, HDRIs 52 MB), all 1k textures |
+| Ingested | **615 / 615, 0 crashes, 0 errors** (ingest v7, 4 threads, 221 s) |
+| Time per asset | median 0.97 s, p95 3.2 s, max 48 s (a 6 M-triangle sapling) |
+| Scale verdicts | 534 ok, 58 borderline, 20 wrong_scale, 3 out_of_prior — never changed |
+| Published dimensions | 468 of 520 within 1 mm; 16 differ by > 5 % (`SOURCE_DIMS_DISAGREE`), e.g. `ph_steel_frame_shelves_01`: the published glTF is 21.4 m tall, the publisher states 2.14 m (×0.1) |
+| Volume | 178 exact (closed, non-overlapping), 263 voxel solid, 174 convex-part proxy (open shells) |
+| Default pose | stable (≤ 2°) for 439; ≤ 10° (rocks onto a resting facet) for 517 |
+| Facts | support surfaces on 421, containers on 99, grasp regions on 227 |
+| Mass vs ABO product weights (n = 91, not used by ingest) | median ratio 1.27; 46 % within ×1.5, 71 % within ×2 (listing weights may include packaging) |
+
+Most `wrong_scale` flags are sets published as one asset (a tea set 0.92 m wide, a bunch of
+bananas, a candleholder pair) — correct as "not one object of this size", and the reason
+the verdict is reported rather than fixed.
+
+### 9.2 Independent spot check in Blender (`spotcheck/`)
+
+30 assets (every 20th id: all three sources), Blender's own importer and bounding box, and
+Blender's rigid-body solver (Bullet, convex hull, its own centre of mass, 72 frames).
+
+| Gate | Result |
+|---|---|
+| Dimensions within 1 mm | **30 / 30**; largest difference 0.005 mm (f32 storage in the files), frame origin within 0.003 mm |
+| Resting pose agreement (both stable or both not, 2° tolerance) | **26 / 30** |
+
+The four disagreements are light, flat-based objects (two ABO vases/appliances, a lamp, a
+propane torch) that the engine leaves rocking 3–6° where Bullet rests at 0°. Diagnosis,
+measured: the solver's contact creep (§5) — with the engine's stiff `accurate` contacts a
+level 0.49 kg lamp crept 7.2°; the softer settle profile fixed it unperturbed but not with
+the 1° perturbation that unstable equilibria require (without the perturbation a light bulb
+balanced on its tip; with it, it falls, as in Blender). Not closed here; what would close it:
+a resting-contact treatment in the physics core (the `dyn` track) or sleeping on confirmed
+quasi-static equilibrium.
+
+### 9.3 Search (`search/search_sheet.csv`, `search/search_summary.json`)
+
+60 fixed queries; top 5 of each written to the sheet with an empty "relevant" column for the
+lead. Not graded by the builder.
+
+| | |
+|---|---|
+| Replies over 120 tokens (o200k) | **0 / 60**; max 116, mean 98 |
+| Engine estimate below the real o200k count | 0 / 60 |
+| Queries with no result | 1 (`clock where size<0.3m`: the clocks in the library are larger) |
+| Property test (500 random queries, 400 synthetic entries, long ids) | no reply over budget |
+
+The first version fit 120 in the crate's characters/4 unit but measured 182 o200k tokens on
+average (max 235): ids like `abo_b074kkxlk1` and spaces before numbers are expensive. It now
+names assets by alias (`shelving_3`), writes units before numbers (`kg30 tris3k poses6`), and
+budgets with a calibrated conservative estimate.
+
+### 9.4 Placement (`placement/summary.json`)
+
+35 seeded scenes (`place_bench.py --seed 1`), 633 statements through the agent surface,
+**501 placed items** re-verified at the end by `world room check`. Library: ingest v6 (v7 only drops shelves inside closed compartments from the offered surfaces).
+
+| Gate | Result |
+|---|---|
+| Interpenetration > 1 mm after settling | **0 / 501** (max 0.59 mm) |
+| Unsupported (lowest point > 2 mm off its support, or centre of mass off its contact polygon) | **0 / 501** (max gap 1.8 mm) |
+| Drift from the resolved pose ≤ 5 mm | **not met: 112 / 501 exceed it**; median 0.76 mm, p90 15 mm, p95 26 mm, max 116 mm |
+| Back-to-wall gap error ≤ 5 mm (`against`, 216 items) | **not met: 34 / 216 exceed it**, max 111 mm |
+| Constructed impossible cases refused with the pre-stated code | **9 / 10**; the tenth ("sofa on a mug", expected `DOES_NOT_FIT`) was refused as `NO_SURFACE` — correct, different code |
+
+By relation (n, max penetration mm, unsupported, max drift mm): against 149 / 0.23 / 0 / 116;
+centred 31 / 0.59 / 0 / 82; facing+near 29 / 0 / 0 / 34; row 67 / 0.09 / 0 / 17; on a named
+shelf 70 / 0.23 / 0 / 29; on a top 69 / 0.08 / 0 / 68; inside a container 13 / 0 / 0 / 34;
+scatter 73 / 0.59 / 0 / 32. Median statement 1.4 s (settle and verification included).
+
+193 of 633 statements were refused: 90 `UNKNOWN_TARGET` are cascades (a piece refused, then
+the statements that name it), 34 `UNSUPPORTED` and 10 `PENETRATES` are settles the
+verification rejected, 29 `DOES_NOT_FIT`, 20 `NO_FREE_SPOT`, 8 `NO_HEADROOM`, 2 `NO_SURFACE`.
+Nothing that violated a hard gate was ever kept.
+
+Why drift fails: the largest drifts are light, stable furniture (side tables, stools, chairs:
+default pose stable within 0.3°) that slide several centimetres while settling on a flat
+floor — the same slow contact creep as in §9.2, not a geometric cause. Final poses remain
+valid (rows above), but they are not where the relation put them. What would close it: a
+resting-contact fix in the physics core, or a vertical-only settle for items whose resting
+pose was already confirmed at ingest.
+
+### 9.5 Referee and room trial (`referee/`, `room_trial/`)
+
+Referee controls: **8 / 8 correct** — the positive control passes; floating 50 mm, chair
+30 mm into a desk (measured 30.0 mm), crate in the door zone, walkway blocked by a row of
+cabinets, a 0.8 m "mug", a missing chair and a post leaning on one edge are each detected
+as planted. Building the controls caught two referee faults first (edge-through-face
+penetrations missed; a mis-built control) and the dry run a third (vertex-mean centre of
+mass flagged flat boards as tipping; now area-weighted).
+
+Dry run of the engine arm by the builder (biased: I know the system and the aliases; a fresh
+agent will need more calls). Times include one Cycles render per room (~90 s at 64 spp,
+1200 px) and ran while the placement bench used a core.
+
+| Brief | Tool calls (ask / world) | Refused calls | Tokens in / out (o200k) | Wall time | Referee |
+|---|---|---|---|---|---|
+| Office 4 × 5 m | 11 (2 / 9) | 8 | 2,155 / 4,827 | 207 s | **valid**, 18 objects |
+| Kitchen-diner 3.5 × 4.5 m | 6 (2 / 4) | 3 | 1,078 / 3,426 | 168 s | 16 objects; **1 flag**: a chair's bounding box touches the door zone (the engine keeps its hull out; the referee tests triangle bounding boxes) |
+| Workshop 3 × 3 m | 5 (2 / 3) | 2 | 662 / 2,554 | 146 s | **valid**, 16 objects |
+
+Refusals were real: a full cabinet top, a bowl holding one fruit only, vases that the solver
+leaves rocking on a shelf, a crate that did not settle flat, and — during the office run —
+engine faults found and fixed (double-sided shelf faces read as penetration; an item left
+tilted on one edge passing the support check). A failed patch applies nothing, so each retry
+resends the whole room; one call per room is the floor.
+
+Pictures: `room_trial/{office,kitchen_diner,workshop}.jpg` (Cycles, HDRI, the assets' own
+PBR maps), `asset_sheet_24.jpg` (measured box and mass under each asset, drawn from the
+sidecar), `dressing_seeds_1_2_3.jpg` (`scatter 10 "tableware" on table seed=1|2|3`, settled).
 
 ## 10. Limits
 
@@ -211,6 +341,12 @@ Filled from `docs/world/evidence/assets/` — see the summary JSON files there.
 - **Search** is lexical (no synonyms beyond the category table, no embeddings); no individual
   books exist in the no-account sources used.
 - **Front** of assets is never verified; `against` assumes the source's front.
+- **Aliases** (`chair_24`) are numbered within the current library; adding assets can
+  renumber them. Scenes store the resolved source id, so placed items never change.
+- **Settling creep**: light objects can creep or slide while settling (§9.2, §9.4); the
+  placement gates on penetration and support hold, the drift gate does not.
+- **Search relevance** is not graded here (sheet for the lead); dry runs showed misses such
+  as a circuit board returned for "computer monitor laptop" while `ph_classic_laptop` exists.
 
 ## 11. Next slice
 

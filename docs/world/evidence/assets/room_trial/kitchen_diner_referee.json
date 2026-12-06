@@ -1,0 +1,38 @@
+{
+ "objects": 16,
+ "tolerances": {
+  "pen": 0.001,
+  "float": 0.003,
+  "contact": 0.004,
+  "door_depth": 0.9,
+  "reach": 0.6,
+  "walk_max_h": 1.8,
+  "cell": 0.05
+ },
+ "penetrations": [],
+ "floating": [],
+ "tipping": [],
+ "door_blocked": [
+  {
+   "name": "chair_4"
+  }
+ ],
+ "unreachable": [],
+ "count_fail": [],
+ "scale_errors": [],
+ "counts": {
+  "appliance": 1,
+  "bin": 1,
+  "bowl": 1,
+  "cabinet": 1,
+  "chair": 4,
+  "fruit": 1,
+  "kitchenware": 3,
+  "mug": 2,
+  "plant": 1,
+  "table": 1
+ },
+ "walkway_cells": 3378,
+ "valid": false,
+ "blend": "kitchen.blend"
+}

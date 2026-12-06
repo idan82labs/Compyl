@@ -352,8 +352,25 @@ fn inside_poly(inner: &[P2], outer: &[P2], margin: f64) -> f64 {
         - margin
 }
 
+/// Clearance kept between neighbouring footprints, metres: items set exactly edge to edge
+/// catch each other's feet while settling (measured: a rug against a chair's glide ended
+/// tilted 1.1°).
+pub const CLEARANCE: f64 = 5e-3;
+
+/// Whether footprint `a`, grown by [`CLEARANCE`], overlaps `b`.
 fn overlap(a: &[P2], b: &[P2]) -> bool {
-    poly2::area(&poly2::clip(a, b)).abs() > 1e-6
+    let grown: Vec<P2> = a
+        .iter()
+        .flat_map(|p| {
+            [
+                *p + P2::new(CLEARANCE, 0.0),
+                *p - P2::new(CLEARANCE, 0.0),
+                *p + P2::new(0.0, CLEARANCE),
+                *p - P2::new(0.0, CLEARANCE),
+            ]
+        })
+        .collect();
+    poly2::area(&poly2::clip(&poly2::convex_hull(&grown), b)).abs() > 1e-6
 }
 
 /// Occupied regions: (footprint polygon, z range, owner).

@@ -1,0 +1,72 @@
+{
+ "models": 615,
+ "categories": 62,
+ "by_source": {
+  "abo": 103,
+  "gso": 95,
+  "polyhaven": 417
+ },
+ "scale_verdicts": {
+  "ok": 534,
+  "borderline": 58,
+  "out_of_prior": 3,
+  "wrong_scale": 20
+ },
+ "watertight": 229,
+ "volume_how": {
+  "estimated:VOXEL_SOLID": 263,
+  "estimated:CONVEX_PARTS": 174,
+  "exact": 178
+ },
+ "default_stable": 439,
+ "default_tilt_le_10deg": 517,
+ "with_surfaces": 421,
+ "with_containers": 99,
+ "with_grasp": 227,
+ "ms_per_asset": {
+  "n_measured": 615,
+  "median": 966.9,
+  "p95": 3245.9,
+  "max": 47678.1
+ },
+ "mass_vs_listing": {
+  "n": 91,
+  "median_ratio": 1.266,
+  "within_x1_5": 0.462,
+  "within_x2": 0.714
+ },
+ "source_dims": {
+  "n": 520,
+  "within_1mm": 468,
+  "max_mm": 19264.51,
+  "over_5pct": [
+   "ph_celandine_01",
+   "ph_cheesebox_01",
+   "ph_fir_sapling_medium",
+   "ph_flower_gazania",
+   "ph_food_pears_asian_01",
+   "ph_metal_detector",
+   "ph_metal_toolbox",
+   "ph_modular_pipes_plastic_01",
+   "ph_outdoor_table_chair_set_01",
+   "ph_pine_sapling_medium",
+   "ph_shrub_02",
+   "ph_shrub_04",
+   "ph_steel_frame_shelves_01",
+   "ph_throw_pillows_01",
+   "ph_vintage_radio_transceiver",
+   "ph_wicker_basket_02"
+  ]
+ },
+ "bytes": {
+  "hdri": 51503166,
+  "material": 278310386,
+  "model": 2451967400
+ },
+ "bytes_total": 2781780952,
+ "pinned": {
+  "hdri": 32,
+  "material": 66,
+  "model": 615
+ }
+}

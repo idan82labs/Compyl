@@ -1,0 +1,44 @@
+{
+ "office": {
+  "tool_calls": 11,
+  "ask_calls": 2,
+  "world_calls": 9,
+  "calls_refused": 8,
+  "input_tokens_o200k": 2155,
+  "output_tokens_o200k": 4827,
+  "wall_s": 206.6,
+  "referee_valid": true,
+  "referee_flags": {},
+  "objects": 18
+ },
+ "kitchen_diner": {
+  "tool_calls": 6,
+  "ask_calls": 2,
+  "world_calls": 4,
+  "calls_refused": 3,
+  "input_tokens_o200k": 1078,
+  "output_tokens_o200k": 3426,
+  "wall_s": 168.1,
+  "referee_valid": false,
+  "referee_flags": {
+   "door_blocked": [
+    {
+     "name": "chair_4"
+    }
+   ]
+  },
+  "objects": 16
+ },
+ "workshop": {
+  "tool_calls": 5,
+  "ask_calls": 2,
+  "world_calls": 3,
+  "calls_refused": 2,
+  "input_tokens_o200k": 662,
+  "output_tokens_o200k": 2554,
+  "wall_s": 145.5,
+  "referee_valid": true,
+  "referee_flags": {},
+  "objects": 16
+ }
+}

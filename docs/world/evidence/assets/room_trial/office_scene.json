@@ -1,0 +1,373 @@
+{
+  "schema": "forma.asset_scene/1",
+  "room": {
+    "w": 4.0,
+    "d": 5.0,
+    "h": 2.7,
+    "doors": [
+      {
+        "wall": "s",
+        "offset": 0.0,
+        "width": 0.9,
+        "height": 2.05
+      }
+    ]
+  },
+  "items": [
+    {
+      "name": "rug",
+      "asset": "abo_b06xdd4ytd",
+      "pose": [
+        1e-6,
+        -2e-6,
+        0.0009179,
+        -0.0003156,
+        0.0002932,
+        9.8e-6,
+        0.9999999
+      ],
+      "rest": "default",
+      "how": "add rug_1 as rug on floor centred",
+      "support": "floor",
+      "inside": false,
+      "against_wall": null,
+      "drift": 2e-6
+    },
+    {
+      "name": "desk_1",
+      "asset": "abo_b075z7hqhy",
+      "pose": [
+        0.0000481,
+        2.1546914,
+        1.6e-6,
+        1.5e-6,
+        4e-7,
+        1.4e-6,
+        1.0
+      ],
+      "rest": "default",
+      "how": "add desk_4 as desk_1 on floor against wall_n",
+      "support": "floor",
+      "inside": false,
+      "against_wall": [
+        "wall_n",
+        0.0
+      ],
+      "drift": 0.000103
+    },
+    {
+      "name": "desk_2",
+      "asset": "abo_b074l4976t",
+      "pose": [
+        1.5980529,
+        -0.0000727,
+        2.8e-6,
+        4.3e-6,
+        -4.3e-6,
+        -0.7071061,
+        0.7071074
+      ],
+      "rest": "default",
+      "how": "add desk_1 as desk_2 on floor against wall_e",
+      "support": "floor",
+      "inside": false,
+      "against_wall": [
+        "wall_e",
+        0.0
+      ],
+      "drift": 0.000074
+    },
+    {
+      "name": "chair_1",
+      "asset": "ph_schoolchair_01",
+      "pose": [
+        -0.016192,
+        1.4589017,
+        -0.0014186,
+        1.2e-6,
+        -0.0023201,
+        -0.9999973,
+        -0.0000632
+      ],
+      "rest": "default",
+      "how": "add chair_24 as chair_1 on floor facing desk_1 near desk_1",
+      "support": "floor",
+      "inside": false,
+      "against_wall": null,
+      "drift": 0.00025
+    },
+    {
+      "name": "chair_2",
+      "asset": "ph_schoolchair_01",
+      "pose": [
+        1.5989104,
+        1.0959204,
+        -0.0014187,
+        0.0016411,
+        0.0016405,
+        0.7065222,
+        0.7076871
+      ],
+      "rest": "default",
+      "how": "add chair_24 as chair_2 on floor facing desk_2 near desk_2",
+      "support": "floor",
+      "inside": false,
+      "against_wall": null,
+      "drift": 0.000172
+    },
+    {
+      "name": "bookcase",
+      "asset": "abo_b075z6ys1z",
+      "pose": [
+        -1.8199813,
+        -0.0001934,
+        1.8e-6,
+        -2.7e-6,
+        -3.2e-6,
+        0.7071246,
+        0.707089
+      ],
+      "rest": "default",
+      "how": "add shelving_2 as bookcase on floor against wall_w",
+      "support": "floor",
+      "inside": false,
+      "against_wall": [
+        "wall_w",
+        0.0
+      ],
+      "drift": 0.000349
+    },
+    {
+      "name": "shelfitem_1",
+      "asset": "ph_brass_vase_03",
+      "pose": [
+        -1.7840077,
+        0.2411759,
+        0.5325368,
+        0.0233816,
+        -0.0059697,
+        0.9995793,
+        -0.0160881
+      ],
+      "rest": "default",
+      "how": "scatter 3 vase_8 on bookcase.shelf_2 as shelfitem seed=1",
+      "support": "bookcase.shelf_2",
+      "inside": false,
+      "against_wall": null,
+      "drift": 0.001357
+    },
+    {
+      "name": "shelfitem_2",
+      "asset": "ph_brass_vase_03",
+      "pose": [
+        -1.8114922,
+        -0.0322096,
+        0.5309128,
+        0.0000337,
+        -0.0001529,
+        0.6556217,
+        0.7550895
+      ],
+      "rest": "default",
+      "how": "scatter 3 vase_8 on bookcase.shelf_2 as shelfitem seed=1",
+      "support": "bookcase.shelf_2",
+      "inside": false,
+      "against_wall": null,
+      "drift": 0.000481
+    },
+    {
+      "name": "shelfitem_3",
+      "asset": "ph_brass_vase_03",
+      "pose": [
+        -1.8519093,
+        0.1521179,
+        0.5310901,
+        0.0018407,
+        -0.0020783,
+        0.7359805,
+        -0.6769971
+      ],
+      "rest": "default",
+      "how": "scatter 3 vase_8 on bookcase.shelf_2 as shelfitem seed=1",
+      "support": "bookcase.shelf_2",
+      "inside": false,
+      "against_wall": null,
+      "drift": 0.001387
+    },
+    {
+      "name": "shelfitem_4",
+      "asset": "abo_b075hr7ky9",
+      "pose": [
+        -1.9204105,
+        0.3000116,
+        0.973697,
+        0.0087131,
+        0.0064101,
+        -0.7735709,
+        0.6336174
+      ],
+      "rest": "default",
+      "how": "scatter 3 vase_2 on bookcase.shelf_3 as shelfitem seed=2",
+      "support": "bookcase.shelf_3",
+      "inside": false,
+      "against_wall": null,
+      "drift": 0.000278
+    },
+    {
+      "name": "shelfitem_5",
+      "asset": "abo_b075hr7ky9",
+      "pose": [
+        -1.815725,
+        0.2040107,
+        0.9748927,
+        0.0031413,
+        0.0324318,
+        0.6692762,
+        0.742299
+      ],
+      "rest": "default",
+      "how": "scatter 3 vase_2 on bookcase.shelf_3 as shelfitem seed=2",
+      "support": "bookcase.shelf_3",
+      "inside": false,
+      "against_wall": null,
+      "drift": 0.00059
+    },
+    {
+      "name": "shelfitem_6",
+      "asset": "abo_b075hr7ky9",
+      "pose": [
+        -1.7254105,
+        0.0045113,
+        0.9752259,
+        0.0002174,
+        0.0384212,
+        -0.7020378,
+        0.7111024
+      ],
+      "rest": "default",
+      "how": "scatter 3 vase_2 on bookcase.shelf_3 as shelfitem seed=2",
+      "support": "bookcase.shelf_3",
+      "inside": false,
+      "against_wall": null,
+      "drift": 0.000779
+    },
+    {
+      "name": "electronics_1",
+      "asset": "ph_circuit_board",
+      "pose": [
+        0.00843,
+        2.1530541,
+        0.760448,
+        -4e-7,
+        0.000156,
+        -1.0,
+        -0.0000709
+      ],
+      "rest": "default",
+      "how": "add electronics_14 as electronics_1 on desk_1",
+      "support": "desk_1",
+      "inside": false,
+      "against_wall": null,
+      "drift": 0.000269
+    },
+    {
+      "name": "electronics_2",
+      "asset": "ph_circuit_board",
+      "pose": [
+        1.4902539,
+        -0.0739342,
+        0.7516025,
+        -0.0001429,
+        0.0000831,
+        0.8254392,
+        0.564491
+      ],
+      "rest": "default",
+      "how": "add electronics_14 as electronics_2 on desk_2",
+      "support": "desk_2",
+      "inside": false,
+      "against_wall": null,
+      "drift": 0.000275
+    },
+    {
+      "name": "mug_1",
+      "asset": "gso_cole_hardware_mug_classic_blue",
+      "pose": [
+        -0.0156871,
+        2.4188649,
+        0.7596616,
+        0.0074258,
+        0.00123,
+        -0.9999581,
+        0.0052115
+      ],
+      "rest": "default",
+      "how": "add tableware_11 as mug_1 on desk_1",
+      "support": "desk_1",
+      "inside": false,
+      "against_wall": null,
+      "drift": 0.000786
+    },
+    {
+      "name": "mug_2",
+      "asset": "gso_cole_hardware_mug_classic_blue",
+      "pose": [
+        1.3175976,
+        0.1706153,
+        0.7508606,
+        -0.0068701,
+        0.0032774,
+        0.823987,
+        0.5665576
+      ],
+      "rest": "default",
+      "how": "add tableware_11 as mug_2 on desk_2",
+      "support": "desk_2",
+      "inside": false,
+      "against_wall": null,
+      "drift": 0.00117
+    },
+    {
+      "name": "lamp",
+      "asset": "abo_b073751dmk",
+      "pose": [
+        0.5198225,
+        1.6797847,
+        5e-7,
+        -1e-6,
+        -1.1e-6,
+        -4.6e-6,
+        1.0
+      ],
+      "rest": "default",
+      "how": "add lamp_7 as lamp on floor near desk_1",
+      "support": "floor",
+      "inside": false,
+      "against_wall": null,
+      "drift": 0.000279
+    },
+    {
+      "name": "plant",
+      "asset": "ph_potted_plant_02",
+      "pose": [
+        1.6671516,
+        -1.1630141,
+        0.0021609,
+        0.0003185,
+        -0.0068657,
+        -0.7114111,
+        0.7027425
+      ],
+      "rest": "default",
+      "how": "add potted_plant_6 as plant on floor against wall_e near desk_2",
+      "support": "floor",
+      "inside": false,
+      "against_wall": [
+        "wall_e",
+        0.0
+      ],
+      "drift": 0.004363
+    }
+  ],
+  "rev": 15
+}

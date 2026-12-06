@@ -22,7 +22,7 @@ from forma_bridge import assets as A  # noqa: E402
 SHEET_CATS = ["chair", "sofa", "stool", "dining_table", "desk", "shelving", "cabinet", "lamp",
               "tableware", "cookware", "produce", "baked_food", "electronics", "clock",
               "hand_tool", "power_tool", "planter", "potted_plant", "vase", "basket", "box",
-              "toy", "shoe", "can_bottle"]
+              "toy", "shoe", "can_bottle", "bench", "ottoman", "appliance"]
 
 
 def pick(lib):
@@ -37,7 +37,7 @@ def pick(lib):
         if cands:
             # Middle of the id-sorted list: deterministic, not cherry-picked by look.
             out.append(cands[len(cands) // 2])
-    return out
+    return out[:24]
 
 
 def render_one(rec, cache, hdri, path, size, samples):

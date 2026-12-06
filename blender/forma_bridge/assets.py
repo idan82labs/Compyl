@@ -68,7 +68,28 @@ def _import(path, up):
             bpy.ops.wm.obj_import(filepath=path)
     else:
         raise BridgeError("BAD_ARGS", f"unsupported asset file {ext}")
+    _relink_images(os.path.dirname(os.path.dirname(path)) if ext == ".obj" else
+                   os.path.dirname(path))
     return [o for o in bpy.data.objects if o not in before]
+
+
+def _relink_images(root):
+    """Points images whose file is missing at a file of the same name under ``root`` (scan
+    packages keep textures in a sibling folder the OBJ's material file does not name)."""
+    missing = [im for im in bpy.data.images
+               if im.source == "FILE" and im.filepath
+               and not os.path.exists(bpy.path.abspath(im.filepath))]
+    if not missing:
+        return
+    found = {}
+    for d, _, files in os.walk(root):
+        for f in files:
+            found.setdefault(f, os.path.join(d, f))
+    for im in missing:
+        name = os.path.basename(bpy.path.abspath(im.filepath))
+        if name in found:
+            im.filepath = found[name]
+            im.reload()
 
 
 def _mesh_bbox(objs, offset):
