@@ -195,6 +195,29 @@ fn main() {
             hair_styles(&prep, &out);
             return;
         }
+        Some("list") => {
+            // list <file> <tag>: each statement front and side.
+            let file = std::env::args().nth(3).expect("statement file");
+            let tag = std::env::args().nth(4).unwrap_or_else(|| "list".into());
+            for (i, stmt) in fs::read_to_string(&file)
+                .expect("read")
+                .lines()
+                .filter(|l| !l.trim().is_empty())
+                .enumerate()
+            {
+                for view in ["front", "side"] {
+                    match person_panel(&prep, stmt, Posed::APose, view, 1, &out.join(format!("{tag}_{i:02}_{view}.png"))) {
+                        Ok(line) => println!("{tag} {i} {view}: {line}"),
+                        Err(e) => println!("{tag} {i} {view}: {stmt}: {e}"),
+                    }
+                }
+            }
+            return;
+        }
+        Some("twelve") => {
+            twelve(&prep, &out);
+            return;
+        }
         _ => {}
     }
 
@@ -894,4 +917,171 @@ fn range(prep: &Prep, out: &Path) {
         &out.join("range.png"),
         64,
     );
+}
+
+/// Poses for the comparison panels.
+#[derive(Clone, Copy, PartialEq)]
+enum Posed {
+    APose,
+    Walk,
+    Seated,
+    Smile,
+}
+
+/// Rotation of the left bone of a standard motion and its mirror on the right bone.
+fn both(f: &Figure, m: Motion, left: f64, right: f64, p: &mut SkinPose) {
+    let l = quality::pose_for(f, m, left);
+    let r = quality::pose_for(f, m, right);
+    for (i, b) in f.skeleton.bones.iter().enumerate() {
+        if l.delta[i].angle() > 1e-9 {
+            p.delta[i] = l.delta[i];
+        }
+        if r.delta[i].angle() > 1e-9 {
+            if let Some(j) = f.skeleton.index(&b.name.replace(".L", ".R")) {
+                let q = r.delta[i];
+                // Mirror across the sagittal plane: an axial vector (x, y, z) → (x, −y, −z).
+                p.delta[j] = FQuat { w: q.w, x: q.x, y: -q.y, z: -q.z };
+            }
+        }
+    }
+}
+
+fn pose_of(f: &Figure, k: Posed) -> SkinPose {
+    let mut p = SkinPose::rest(f.skeleton.bones.len());
+    match k {
+        Posed::APose => {}
+        Posed::Smile => {
+            p = forma_figure::face::expression_pose(f, &[(forma_figure::face::Expression::Smile, 1.0)], (0.0, 0.0));
+        }
+        Posed::Walk => {
+            // Mid-stride: left leg forward, right leg behind with the knee bending; arms
+            // hanging and swinging opposite.
+            both(f, Motion::HipFlexion, 22.0, -12.0, &mut p);
+            both(f, Motion::KneeFlexion, 6.0, 28.0, &mut p);
+            both(f, Motion::ShoulderAbduction, 8.0, 8.0, &mut p);
+            both(f, Motion::ElbowFlexion, 15.0, 25.0, &mut p);
+        }
+        Posed::Seated => {
+            both(f, Motion::HipFlexion, 88.0, 88.0, &mut p);
+            both(f, Motion::KneeFlexion, 88.0, 88.0, &mut p);
+            both(f, Motion::ShoulderAbduction, 8.0, 8.0, &mut p);
+            both(f, Motion::ElbowFlexion, 40.0, 40.0, &mut p);
+        }
+    }
+    p
+}
+
+/// One person (garments, hair, eyes, mouth) in a pose and a view; returns a one-line summary.
+fn person_panel(prep: &Prep, stmt: &str, k: Posed, view: &str, scale: u32, out: &Path) -> Result<String, String> {
+    use forma_figure::bvh::Bvh;
+    use forma_figure::garment;
+    use forma_figure::hair;
+    use forma_figure::person::Person;
+    let p = Person::make(prep, &FigureSpec::parse(stmt).map_err(|e| e.to_string())?).map_err(|e| e.to_string())?;
+    let f = &p.figure;
+    let pose = pose_of(f, k);
+    let m = skin::matrices(&f.skeleton, &pose);
+    let d = quality::Deformer::new(f);
+    let hip = f.skeleton.bone("upperleg01.L").map_or(FV3::ZERO, |b| b.head);
+    let mut sp = if k == Posed::APose || k == Posed::Smile {
+        skin::dqs(&f.positions, &f.weights, &m)
+    } else {
+        d.deform(&pose, Method::Contact, hip)
+    };
+    // Feet on the floor (seated: on the floor in front of a seat).
+    let lift = sp.iter().map(|q| q.z).fold(f64::INFINITY, f64::min);
+    for q in &mut sp {
+        q.z -= lift;
+    }
+    let shift = FV3::new(0.0, 0.0, -lift);
+    let dfm_tris = f.tris();
+    let nb = forma_figure::contact::neighbours(sp.len(), &dfm_tris);
+    let sn = garment::smooth_normals(&sp, &dfm_tris, &nb);
+    let body = Bvh::new(&sp, &dfm_tris);
+    let mv = |v: &[FV3]| v.iter().map(|q| *q + shift).collect::<Vec<_>>();
+    let unlift = |v: &[FV3]| v.iter().map(|q| *q - shift).collect::<Vec<_>>();
+    let sp_world = unlift(&sp);
+    let gs: Vec<_> = p
+        .worn
+        .iter()
+        .map(|w| (mv(&garment::pose(w, &m, &sp_world, &sn, &Bvh::new(&sp_world, &dfm_tris))), w.mesh.tris(), w.drape.fabric.srgb, w.drape.fabric.roughness))
+        .collect();
+    let _ = body;
+    let (hp, ht) = hair::ribbons(&p.hair, 2.5);
+    let head = f.skeleton.index("head").unwrap_or(0);
+    let hp: Vec<FV3> = hp.iter().map(|q| m[head].apply(*q) + shift).collect();
+    let parts: Vec<_> = [&p.eyes, &p.mouth]
+        .iter()
+        .map(|part| (mv(&skin::dqs(&part.mesh.pos, &part.mesh.weights, &m)), (*part).clone()))
+        .collect();
+    let ex = Extras { skin_looks: p.skin_looks(), region: p.regions.clone(), parts };
+    let mut meshes = Vec::new();
+    let mut mats = vec![
+        mat("skin", forma_figure::clothes::SKIN_SRGB, 0.45),
+        mat("floor", [0.55, 0.55, 0.55], 0.8),
+    ];
+    dressed_meshes(f, &sp, &gs, &(hp, ht), p.hair_spec.srgb(), &p.hidden, &ex, 1, &mut meshes, &mut mats);
+    meshes.push(floor(99, 3.0, 0.0));
+    let h = f.anthro.stature;
+    if k == Posed::Seated {
+        // A plain seat under the thighs, its top just below the posed buttocks.
+        let seat_top = sp
+            .iter()
+            .zip(&f.positions)
+            .filter(|(_, r)| r.z > 0.4 * h && r.z < 0.55 * h)
+            .map(|(q, _)| q.z)
+            .fold(f64::INFINITY, f64::min);
+        let (sx, sy, sz) = (0.24, 0.22, (seat_top - 0.005).max(0.1) / 2.0);
+        let c = FV3::new(0.0, 0.08, sz);
+        let corners: Vec<FV3> = (0..8)
+            .map(|i| FV3::new(c.x + if i & 1 == 1 { sx } else { -sx }, c.y + if i & 2 == 2 { sy } else { -sy }, c.z + if i & 4 == 4 { sz } else { -sz }))
+            .collect();
+        let q = [[0, 2, 3, 1], [4, 5, 7, 6], [0, 1, 5, 4], [2, 6, 7, 3], [0, 4, 6, 2], [1, 3, 7, 5]];
+        let t: Vec<[u32; 3]> = q.iter().flat_map(|q| [[q[0], q[1], q[2]], [q[0], q[2], q[3]]]).collect();
+        let mi = mats.len() as u32;
+        mats.push(mat("seat", [0.36, 0.25, 0.16], 0.6));
+        meshes.push(mesh("seat", 98, &corners, &t, mi));
+    }
+    let top = sp.iter().map(|q| q.z).fold(f64::NEG_INFINITY, f64::max);
+    let (eye, tgt, w, hh, lens) = match (k, view) {
+        (Posed::Smile, _) => (V3::new(0.0, -0.62, top - 0.11), V3::new(0.0, 0.0, top - 0.12), 520, 520, 60.0),
+        (_, "side") => (V3::new(5.5, -0.4, 0.5 * top + 0.05), V3::new(0.0, 0.0, 0.5 * top), 300, 600, 50.0),
+        (_, "threequarter") => (V3::new(3.6, -4.2, 0.55 * top), V3::new(0.0, 0.0, 0.5 * top), 300, 600, 50.0),
+        _ => (V3::new(0.0, -5.5, 0.5 * top + 0.05), V3::new(0.0, 0.0, 0.5 * top), 300, 600, 50.0),
+    };
+    render_with(meshes, mats, cam(eye, tgt, w * scale, hh * scale, lens), out, 48);
+    Ok(format!("{stmt}: {:.2} m {:.1} kg", h, f.anthro.mass))
+}
+
+/// The same twelve people for the comparison: four skin tones × three builds, both sexes, two
+/// ages; A-pose front and side, walking mid-stride, seated, and a smiling head close-up, at 2×.
+fn twelve(prep: &Prep, out: &Path) {
+    let tones = ["light", "olive", "brown", "very_dark"];
+    let builds = [("slim", "jeans, t-shirt, sneakers"), ("average", "shirt, trousers, shoes"), ("heavy", "long-sleeve shirt, skirt, shoes")];
+    let mut k = 0;
+    let mut list = String::new();
+    for (ti, tone) in tones.iter().enumerate() {
+        for (bi, (build, wear)) in builds.iter().enumerate() {
+            let sex = if (ti + bi) % 2 == 0 { "female" } else { "male" };
+            let age = if (ti * 3 + bi) % 4 < 2 { 28 } else { 61 };
+            let wear = if sex == "male" && wear.contains("skirt") { "long-sleeve shirt, trousers, shoes" } else { wear };
+            let stmt = format!("{sex} age={age} build={build} skin={tone} wearing=\"{wear}\" seed={}", 700 + k);
+            list.push_str(&stmt);
+            list.push('\n');
+            for (pk, view, name) in [
+                (Posed::APose, "front", "front"),
+                (Posed::APose, "side", "side"),
+                (Posed::Walk, "threequarter", "walk"),
+                (Posed::Seated, "threequarter", "seated"),
+                (Posed::Smile, "front", "smile"),
+            ] {
+                match person_panel(prep, &stmt, pk, view, 2, &out.join(format!("twelve_{k:02}_{name}.png"))) {
+                    Ok(l) => println!("twelve {k} {name}: {l}"),
+                    Err(e) => println!("twelve {k} {name}: {stmt}: {e}"),
+                }
+            }
+            k += 1;
+        }
+    }
+    fs::write(out.join("twelve.txt"), list).expect("list");
 }

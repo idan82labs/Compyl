@@ -225,6 +225,9 @@ pub struct FaceReport {
     /// The sampled variety weights (for the record).
     pub varied: Vec<(String, f64)>,
     pub solved_by_survey: bool,
+    /// The Jacobian of the five measures on the five solved levers (mm per unit), kept so a
+    /// later solve on a changed body can start warm.
+    pub jac: [[f64; 5]; 5],
 }
 
 /// Target dimensions for a sex, stature and seed.
@@ -271,6 +274,7 @@ pub fn report_of(prep: &Prep, all: &[V3], t: &crate::spec::Targets, seed: u64) -
             .cloned()
             .collect(),
         solved_by_survey: t.age >= 18.0,
+        jac: [[0.0; 5]; 5],
     }
 }
 
@@ -285,8 +289,22 @@ pub fn weights(
     stature: f64,
     seed: u64,
 ) -> (Vec<(String, f64)>, FaceReport) {
+    weights_warm(prep, all, male, age, stature, seed, None)
+}
+
+/// [`weights`], starting from an earlier solve of the same face (its levers and Jacobian) on
+/// a body that has changed since: no new Jacobian, a few Gauss–Newton steps.
+pub fn weights_warm(
+    prep: &Prep,
+    all: &[V3],
+    male: bool,
+    age: f64,
+    stature: f64,
+    seed: u64,
+    warm: Option<&FaceReport>,
+) -> (Vec<(String, f64)>, FaceReport) {
     let mut p = all.to_vec();
-    let r = apply(prep, &mut p, male, age, stature, seed);
+    let r = apply_warm(prep, &mut p, male, age, stature, seed, warm);
     let mut w = r.varied.clone();
     for (k, list) in SOLVED.iter().enumerate() {
         weights_of(list, r.solved[k], &mut w);
@@ -302,6 +320,19 @@ pub fn apply(
     age: f64,
     stature: f64,
     seed: u64,
+) -> FaceReport {
+    apply_warm(prep, all, male, age, stature, seed, None)
+}
+
+/// [`apply`] with an optional warm start (see [`weights_warm`]).
+pub fn apply_warm(
+    prep: &Prep,
+    all: &mut [V3],
+    male: bool,
+    age: f64,
+    stature: f64,
+    seed: u64,
+    warm: Option<&FaceReport>,
 ) -> FaceReport {
     let mut rng = Rng::stream(seed, 29);
     let mut varied = Vec::new();
@@ -333,6 +364,7 @@ pub fn apply(
             solved: [0.0; 5],
             varied,
             solved_by_survey: false,
+            jac: [[0.0; 5]; 5],
         };
     }
     let solved_w = |x: &[f64; 5]| {
@@ -348,7 +380,8 @@ pub fn apply(
         measure(prep, &p)
     };
     let base = all.to_vec();
-    let mut x = [0.0f64; 5];
+    let warm = warm.filter(|w| w.solved_by_survey);
+    let mut x = warm.map_or([0.0f64; 5], |w| w.solved);
     let mut got = eval(&x, &base);
     // The targets act linearly; the measures are nearly linear in them: one forward-
     // difference Jacobian at the start, then damped Gauss–Newton steps (each one evaluation),
@@ -359,13 +392,15 @@ pub fn apply(
             .sum::<f64>()
             + x.iter().map(|v| 0.01 * v * v).sum::<f64>()
     };
-    let mut jac = [[0.0f64; 5]; 5];
-    for k in 0..5 {
-        let mut xk = x;
-        xk[k] += 0.1;
-        let gk = eval(&xk, &base);
-        for i in 0..5 {
-            jac[i][k] = (gk[i] - got[i]) / 0.001 / 0.1;
+    let mut jac = warm.map_or([[0.0f64; 5]; 5], |w| w.jac);
+    if warm.is_none() {
+        for k in 0..5 {
+            let mut xk = x;
+            xk[k] += 0.1;
+            let gk = eval(&xk, &base);
+            for i in 0..5 {
+                jac[i][k] = (gk[i] - got[i]) / 0.001 / 0.1;
+            }
         }
     }
     let mut a = [[0.0f64; 5]; 5];
@@ -412,6 +447,7 @@ pub fn apply(
         solved: x,
         varied,
         solved_by_survey: true,
+        jac,
     }
 }
 

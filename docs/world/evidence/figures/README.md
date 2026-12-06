@@ -5,10 +5,10 @@ All produced on this machine (4 CPUs, no GPU) from the commands named in each fi
 
 | file | what | command |
 |---|---|---|
-| `t35.md`, `anthropometry.csv` | 200 survey figures: requested vs realised, population spread vs ANSUR II, rig defects, build time, segment masses vs de Leva, deformation at standard poses, walk planning | `cargo run --release -p forma-world --example figure_t35 -- <dir> 200` |
+| `t35.md`, `anthropometry.csv` | 200 survey figures: requested vs realised, population spread vs ANSUR II, rig defects, build time, segment masses vs de Leva, deformation at standard poses | `cargo run --release -p forma-world --example figure_t35 -- <dir> 200` |
 | `deformation.csv` | every pose × method × figure | same |
 | `density.md`, `densities.png` | Catmull–Clark levels 0–3, timing, memory, posed validity | `--example density`, `--example pictures` |
-| `walk.md`, `walk.png` | flat walk and stairs vs reference rigs; planner collapse | `cargo test -p forma-world --release --features figure-assets --test figure_walk -- --nocapture`; `cargo run --release -p forma-world --example figure_walk_repro` |
+| `walk.md` | no walking claim: the failing walk test and the planner-collapse repro | `cargo test -p forma-world --release --features figure-assets --test figure_walk -- --nocapture`; `cargo run --release -p forma-world --example figure_walk_repro` |
 | `blender.md` | bridge round trip; independent checker with positive and negative controls | `bench/world/figures/bridge_roundtrip.py`, `check_blend.py`, `make_controls.py` |
 | `clothes.md` | tights and eyes, culling, poke-through per pose | `--example clothes` |
 | `tokens.md` | tokens to create and to query a figure (o200k_base, cl100k_base) | `forma-world world/ask` + tiktoken |

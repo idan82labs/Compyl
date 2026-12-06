@@ -1,4 +1,7 @@
 //! Density: Catmull–Clark levels 0–3 of one figure, timing, memory, posed validity.
+//! Memory is reported twice: the bytes of the level's arrays (positions, quads, UVs, weights)
+//! and the process's peak resident set so far (`VmHWM`, Linux), which includes the posed
+//! copy, normals, triangles, the assets and the allocator.
 use std::time::Instant;
 
 use forma_figure::figure::Prep;
@@ -6,6 +9,18 @@ use forma_figure::quality::{self, Motion};
 use forma_figure::skin;
 use forma_figure::subdiv::{subdivide, Dense};
 use forma_figure::FigureSpec;
+
+/// Peak resident set of this process, MB (Linux `VmHWM`; NaN elsewhere).
+fn peak_rss_mb() -> f64 {
+    std::fs::read_to_string("/proc/self/status")
+        .ok()
+        .and_then(|s| {
+            s.lines()
+                .find(|l| l.starts_with("VmHWM:"))
+                .and_then(|l| l.split_whitespace().nth(1)?.parse::<f64>().ok())
+        })
+        .map_or(f64::NAN, |kb| kb / 1e3)
+}
 
 fn main() {
     let prep = Prep::load_default().expect("assets");
@@ -38,12 +53,13 @@ fn main() {
             .map(|v| (d.weights.of(v).map(|x| x.1).sum::<f64>() - 1.0).abs())
             .fold(0.0, f64::max);
         println!(
-            "| {level} | {} | {} | {:.0} | {:.1} | {:.1} | {} | {} | {wmax} | {wsum:.1e} | {:.4} |",
+            "| {level} | {} | {} | {:.0} | {:.1} | {:.1} | {:.0} | {} | {} | {wmax} | {wsum:.1e} | {:.4} |",
             d.pos.len(),
             d.triangles(),
             dt,
             dp,
             d.bytes() as f64 / 1e6,
+            peak_rss_mb(),
             ok_b,
             ok_n,
             forma_figure::measure::volume(&d.pos, &tris) * 1e3

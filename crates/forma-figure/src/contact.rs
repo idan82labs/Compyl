@@ -272,3 +272,108 @@ pub fn resolve(
         max_shift,
     }
 }
+
+/// Signed fan volume of triangles `ids` seen from `o` (Σ a·(b×c)/6, vertices relative to `o`).
+fn fan_volume(pos: &[V3], tris: &[[u32; 3]], ids: &[usize], o: V3) -> f64 {
+    ids.iter()
+        .map(|&t| {
+            let [a, b, c] = tris[t].map(|k| pos[k as usize] - o);
+            a.dot(b.cross(c)) / 6.0
+        })
+        .sum()
+}
+
+/// Local volume at a bent joint: the skin within `radius` of the joint (rest distance) moves
+/// along its posed normals until the fan volume between the skin and the joint centre equals
+/// its rest value **both within `radius` and within `radius / 2`** — soft tissue is displaced
+/// at a bend, not created or destroyed, and conserving it at one scale alone just moves the
+/// loss inward. Two displacement fields — a disc bump inside radius/2 and an annulus bump
+/// between radius/2 and radius (none where `frozen`: the contact surface) — solved jointly by
+/// three Newton steps on the analytic 2×2 derivative; each offset is capped at 4 cm. Returns
+/// the two offsets.
+pub fn restore_local_volume(
+    rest: &[V3],
+    pos: &mut [V3],
+    tris: &[[u32; 3]],
+    centre_rest: V3,
+    centre_posed: V3,
+    radius: f64,
+    frozen: &[bool],
+) -> [f64; 2] {
+    let radii = [0.5 * radius, radius];
+    let region = |r: f64| -> Vec<usize> {
+        (0..tris.len())
+            .filter(|&t| {
+                let c = tris[t].iter().fold(V3::ZERO, |s, &k| s + rest[k as usize]) / 3.0;
+                (c - centre_rest).length() < r
+            })
+            .collect()
+    };
+    let near = [region(radii[0]), region(radii[1])];
+    if near[0].is_empty() || near[1].is_empty() {
+        return [0.0; 2];
+    }
+    let v0 = [
+        fan_volume(rest, tris, &near[0], centre_rest),
+        fan_volume(rest, tris, &near[1], centre_rest),
+    ];
+    let normals = skin::normals(pos, tris);
+    let mut w = [vec![0.0f64; pos.len()], vec![0.0f64; pos.len()]];
+    // A disc field inside radius/2 and an annulus field between radius/2 and radius (each a
+    // smooth bump vanishing at its edges), so the two volumes are nearly independent.
+    for &t in &near[1] {
+        for &k in &tris[t] {
+            let k = k as usize;
+            if frozen[k] {
+                continue;
+            }
+            let d = (rest[k] - centre_rest).length() / radius;
+            if d < 0.5 {
+                w[0][k] = (1.0 - (2.0 * d).powi(2)).powi(2);
+            } else if d < 1.0 {
+                w[1][k] = (std::f64::consts::PI * (2.0 * d - 1.0)).sin().powi(2);
+            }
+        }
+    }
+    let base: Vec<V3> = pos.to_vec();
+    let place = |pos: &mut [V3], s: [f64; 2]| {
+        for (k, p) in pos.iter_mut().enumerate() {
+            let a = w[0][k] * s[0] + w[1][k] * s[1];
+            if a != 0.0 {
+                *p = base[k] + normals[k] * a;
+            }
+        }
+    };
+    let mut s = [0.0f64; 2];
+    for _ in 0..3 {
+        place(pos, s);
+        // J[i][j] = d V_i / d s_j = Σ_{v} w_j(v) n_v · ∂V_i/∂p_v; ∂/∂a of a·(b×c)/6 = (b×c)/6.
+        let mut jac = [[0.0f64; 2]; 2];
+        let mut res = [0.0f64; 2];
+        for i in 0..2 {
+            res[i] = fan_volume(pos, tris, &near[i], centre_posed) - v0[i];
+            for &t in &near[i] {
+                let [a, b, c] = tris[t].map(|k| pos[k as usize] - centre_posed);
+                let g = [b.cross(c), c.cross(a), a.cross(b)];
+                for (m, &k) in tris[t].iter().enumerate() {
+                    let k = k as usize;
+                    let gn = normals[k].dot(g[m]) / 6.0;
+                    jac[i][0] += w[0][k] * gn;
+                    jac[i][1] += w[1][k] * gn;
+                }
+            }
+        }
+        let det = jac[0][0] * jac[1][1] - jac[0][1] * jac[1][0];
+        if det.abs() < 1e-18 {
+            break;
+        }
+        let d0 = (jac[1][1] * res[0] - jac[0][1] * res[1]) / det;
+        let d1 = (jac[0][0] * res[1] - jac[1][0] * res[0]) / det;
+        s = [
+            (s[0] - d0).clamp(-0.04, 0.04),
+            (s[1] - d1).clamp(-0.04, 0.04),
+        ];
+    }
+    place(pos, s);
+    s
+}

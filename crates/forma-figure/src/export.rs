@@ -63,6 +63,9 @@ fn v3(p: V3) -> Value {
 
 /// Material slots with their physically based parameters (base colour in display sRGB).
 pub fn materials_json(f: &Figure) -> Value {
+    if !f.skin_looks.is_empty() {
+        return Value::Array(f.skin_looks.iter().map(look_json).collect());
+    }
     let mut out = Vec::new();
     for m in &f.materials {
         let v = match m.as_str() {
@@ -139,6 +142,46 @@ pub fn exchange(f: &Figure, name: &str) -> Value {
         "materials": materials_json(f),
         "bones": bones,
         "weights": Value::Object(groups),
+        "parts": f.eyes.as_ref().map(|e| vec![part_json(f, "eyes", e)]).unwrap_or_default(),
+        "hair": brows_json(f),
+    })
+}
+
+/// One skinned part (eyes, mouth) in the exchange's `parts` form.
+fn part_json(f: &Figure, name: &str, p: &crate::features::Part) -> Value {
+    json!({
+        "name": name,
+        "vertices": p.mesh.pos.iter().map(|q| v3(*q)).collect::<Vec<_>>(),
+        "faces": p.mesh.quads,
+        "face_material": p.face_material,
+        "materials": p.looks.iter().map(look_json).collect::<Vec<_>>(),
+        "weights": weights_json(&f.skeleton.bones, &p.mesh.weights, p.mesh.pos.len()),
+    })
+}
+
+/// Brows and lashes (the figure's own, no scalp hair or beard) in the exchange's `hair` form;
+/// `null` if they cannot be grown.
+fn brows_json(f: &Figure) -> Value {
+    let Ok(mut h) = crate::hair::HairSpec::of(f) else {
+        return Value::Null;
+    };
+    h.style = crate::hair::Style::Bald;
+    h.beard = crate::hair::Beard::None;
+    let Ok(hair) = crate::hair::generate(f, &h) else {
+        return Value::Null;
+    };
+    json!({
+        "style": "brows",
+        "beard": "none",
+        "melanin": h.melanin,
+        "redness": h.redness,
+        "base_color": h.srgb(),
+        "root_radius": hair.root_radius,
+        "tip_radius": hair.tip_radius,
+        "bone": "head",
+        "groups": ["scalp", "beard", "brows", "lashes"],
+        "strand_group": hair.group,
+        "strands": hair.strands.iter().map(|s| s.iter().map(|q| v3(*q)).collect::<Vec<_>>()).collect::<Vec<_>>(),
     })
 }
 

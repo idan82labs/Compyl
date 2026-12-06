@@ -93,7 +93,7 @@ impl<'a> Deformer<'a> {
                 let moving: Vec<bool> = (0..self.f.positions.len())
                     .map(|v| self.f.weights.of(v).next().is_some_and(|(b, _)| mv[b]))
                     .collect();
-                contact::resolve(
+                let mut out = contact::resolve(
                     &self.f.positions,
                     &p,
                     &self.tris,
@@ -104,7 +104,58 @@ impl<'a> Deformer<'a> {
                     centre,
                     &self.options,
                 )
-                .pos
+                .pos;
+                if self.options.preserve_volume {
+                    // Local volume at every bent joint (R = 0.6 × the longer of the bone and
+                    // its parent); the contact surface stays where the contact pass put it.
+                    let frozen: Vec<bool> = out
+                        .iter()
+                        .zip(&p)
+                        .map(|(a, b)| (*a - *b).length() > 5e-4)
+                        .collect();
+                    for (i, b) in sk.bones.iter().enumerate() {
+                        if pose.delta.get(i).is_none_or(|q| q.angle() < 1e-3) {
+                            continue;
+                        }
+                        // Segment lengths (joint to the next joint: the asset splits limbs
+                        // into two bones), this bone's segment and the one it hangs from.
+                        let seg_len = |j: usize| -> f64 {
+                            let seg = sk.bones[j].segment;
+                            let mut k = j;
+                            while let Some(c) = sk
+                                .bones
+                                .iter()
+                                .position(|c| c.parent == Some(k) && c.segment == seg)
+                            {
+                                k = c;
+                            }
+                            (sk.bones[k].tail - sk.bones[j].head).length()
+                        };
+                        let first_of = |j: usize| -> usize {
+                            let mut k = j;
+                            while let Some(p) = sk.bones[k].parent {
+                                if sk.bones[p].segment != sk.bones[j].segment {
+                                    break;
+                                }
+                                k = p;
+                            }
+                            k
+                        };
+                        let up = b.parent.map_or(0.0, |pp| seg_len(first_of(pp)));
+                        let r = 0.6 * seg_len(i).max(up).max(0.2);
+                        let c1 = mats[i].apply(b.head);
+                        contact::restore_local_volume(
+                            &self.f.positions,
+                            &mut out,
+                            &self.tris,
+                            b.head,
+                            c1,
+                            r,
+                            &frozen,
+                        );
+                    }
+                }
+                out
             }
         }
     }

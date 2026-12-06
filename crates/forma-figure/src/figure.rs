@@ -235,6 +235,11 @@ pub struct Figure {
     pub quad_uv: Vec<[u32; 4]>,
     /// Material slot per quad (index into `materials`).
     pub quad_material: Vec<u8>,
+    /// Skin material per region (`dermis::Region::ALL` order) that `quad_material` indexes;
+    /// empty for the single legacy `skin` material.
+    pub skin_looks: Vec<crate::features::Look>,
+    /// Eyes (eyeballs, corneas, irises), built by default with every figure.
+    pub eyes: Option<crate::features::Part>,
     pub materials: Vec<String>,
     /// All base-mesh vertices (helpers and joint cubes too), same placement as `positions`.
     pub base_positions: Vec<V3>,
@@ -295,12 +300,49 @@ impl Figure {
     }
 }
 
-/// Finger and toe joint centres at least this deep under the skin (asset toes can be thinner).
-pub const DIGIT_DEPTH: f64 = 0.0015;
+/// Separate the toes: the asset's toes are one lump with shallow grooves. Skin shared by two
+/// adjacent toes (their summed weights both ≥ 0.2, together ≥ 0.6) is the cleft between them;
+/// it is pulled down toward the sole by up to 5 mm × the balance of the two weights (1 where
+/// they are equal), never below 1 mm above the sole.
+fn toe_clefts(prep: &Prep, pos: &mut [V3], sk: &Skeleton) {
+    let toe_of: Vec<Option<(usize, usize)>> = sk
+        .bones
+        .iter()
+        .map(|b| {
+            let side = usize::from(b.name.ends_with(".R"));
+            let base = b.name.strip_prefix("toe")?;
+            let k = base.chars().next()?.to_digit(10)? as usize;
+            (1..=5).contains(&k).then_some((side, k - 1))
+        })
+        .collect();
+    let n = prep.body.len().min(pos.len());
+    for (v, p) in pos.iter_mut().enumerate().take(n) {
+        let mut sum = [[0.0f64; 5]; 2];
+        for (b, w) in prep.weights.of(v) {
+            if let Some((side, k)) = toe_of[b] {
+                sum[side][k] += w;
+            }
+        }
+        for s in &sum {
+            for k in 0..4 {
+                let (a, b) = (s[k], s[k + 1]);
+                if a >= 0.2 && b >= 0.2 && a + b >= 0.6 {
+                    let balance = 1.0 - (a - b).abs() / (a + b);
+                    p.z = (p.z - 0.005 * balance).max(p.z.min(0.001));
+                }
+            }
+        }
+    }
+}
 
-/// Move finger and toe joint centres that lie shallower than [`DIGIT_DEPTH`] inward, away
-/// from the nearest skin point, so every joint is inside the body by construction. Only the
-/// hand and foot skin of the same side is searched.
+/// Finger and toe joint centres at least this deep under the skin: the one stated digit
+/// threshold, the same one the rig check gates on ([`rig::MIN_DEPTH_DIGIT`]).
+pub const DIGIT_DEPTH: f64 = rig::MIN_DEPTH_DIGIT;
+
+/// Move finger and toe joint centres that lie shallower than [`DIGIT_DEPTH`] (or outside)
+/// inward along the nearest skin triangle's normal until they are at least that deep (signed
+/// depth, up to four steps), so every joint is inside the body by construction. Only the hand
+/// and foot skin of the same side is searched.
 fn deepen_digits(prep: &Prep, pos: &[V3], sk: &mut Skeleton) {
     for i in 0..sk.bones.len() {
         let name = sk.bones[i].name.clone();
@@ -322,17 +364,29 @@ fn deepen_digits(prep: &Prep, pos: &[V3], sk: &mut Skeleton) {
             .filter(|t| t.iter().all(|v| set.binary_search(v).is_ok()))
             .collect();
         let head = sk.bones[i].head;
-        let mut best = (f64::INFINITY, V3::ZERO);
-        for t in tris {
-            let (a, b, c) = (pos[t[0] as usize], pos[t[1] as usize], pos[t[2] as usize]);
-            let d = crate::quality::point_tri_dist(head, a, b, c);
-            if d < best.0 {
-                // Outward normal of the nearest triangle.
-                best = (d, (b - a).cross(c - a).normalize_or(V3::Z));
+        let mut moved = head;
+        for _ in 0..4 {
+            // Nearest triangle: distance, outward normal, and the side `moved` is on.
+            let mut best = (f64::INFINITY, V3::ZERO, 0.0);
+            for t in &tris {
+                let (a, b, c) = (pos[t[0] as usize], pos[t[1] as usize], pos[t[2] as usize]);
+                let d = crate::quality::point_tri_dist(moved, a, b, c);
+                if d < best.0 {
+                    let n = (b - a).cross(c - a).normalize_or(V3::Z);
+                    best = (d, n, (moved - a).dot(n));
+                }
             }
+            if !best.0.is_finite() {
+                break;
+            }
+            let depth = if best.2 > 0.0 { -best.0 } else { best.0 };
+            if depth >= DIGIT_DEPTH {
+                break;
+            }
+            // A small margin past the threshold so the next nearest triangle does not undo it.
+            moved -= best.1 * (DIGIT_DEPTH - depth + 1e-5);
         }
-        if best.0 < DIGIT_DEPTH && best.0.is_finite() {
-            let moved = head - best.1 * (DIGIT_DEPTH - best.0);
+        if (moved - head).length() > 0.0 {
             let delta = moved - head;
             sk.bones[i].head = moved;
             sk.bones[i].rest.trans = moved;
@@ -466,7 +520,7 @@ pub fn build(prep: &Prep, spec: &FigureSpec) -> Result<Figure> {
     // Face: sampled variety and five dimensions solved to the survey on the starting body
     // (stature already close); its weights then morph with the body, so every mass solve
     // includes the head.
-    let (face_w, _) = crate::face::weights(
+    let (face_w, face0) = crate::face::weights(
         prep,
         &solve::morph_all(prep, &th0, &targets),
         targets.sex == crate::spec::Sex::Male,
@@ -485,7 +539,7 @@ pub fn build(prep: &Prep, spec: &FigureSpec) -> Result<Figure> {
     lap("solve");
     // Re-solve the face on the solved body (its head has changed with the body); the fine
     // mass check below corrects the small change in the head's volume.
-    let (face_w, _) = crate::face::weights(
+    let (face_w, _) = crate::face::weights_warm(
         prep,
         &solve::morph_all(
             prep,
@@ -499,10 +553,30 @@ pub fn build(prep: &Prep, spec: &FigureSpec) -> Result<Figure> {
         targets.age,
         targets.stature,
         spec.seed,
+        Some(&face0),
     );
     targets.face = face_w;
     let mut body1 = solve::evaluate(prep, &rep.params, &targets).0;
     lap("face again");
+    // The re-solved face changed the head's volume: correct the mass now with the coarse
+    // model and the mesh volume (one secant step on the weight lever, mesh evaluations only),
+    // so the single fine voxel pass below usually finds the mass within 0.5 % and no second
+    // voxel pass is needed.
+    {
+        let m0 = mm.mass(measure::volume(&body1, &prep.tris));
+        if (m0 - targets.mass).abs() / targets.mass > 2.5e-3 {
+            let mut th = rep.params;
+            th[1] += 0.02;
+            let (_, c2) = solve::evaluate(prep, &th, &targets);
+            let slope = (mm.mass(c2.volume) - m0) / 0.02;
+            if slope.abs() > 1e-6 {
+                rep.params[1] =
+                    (rep.params[1] - (m0 - targets.mass) / slope).clamp(solve::LO[1], solve::HI[1]);
+                body1 = solve::evaluate(prep, &rep.params, &targets).0;
+            }
+        }
+    }
+    lap("mass before fine voxels");
 
     // The last fine report always belongs to the final solved body.
     let mut tries = 0;
@@ -550,8 +624,9 @@ pub fn build(prep: &Prep, spec: &FigureSpec) -> Result<Figure> {
     let all: Vec<V3> = all.iter().map(|p| *p + shift).collect();
     let mut ext_pos = prep.body_positions(&all);
     prep.leg_contact(&mut ext_pos);
-    let positions: Vec<V3> = ext_pos[..prep.body.len()].to_vec();
     let mut skeleton = rig::build_skeleton(&prep.assets, &all);
+    toe_clefts(prep, &mut ext_pos, &skeleton);
+    let positions: Vec<V3> = ext_pos[..prep.body.len()].to_vec();
     deepen_digits(prep, &positions, &mut skeleton);
     debug_assert!(skeleton
         .bones
@@ -707,7 +782,7 @@ pub fn build(prep: &Prep, spec: &FigureSpec) -> Result<Figure> {
         )));
     }
     let n = positions.len();
-    let figure = Figure {
+    let mut figure = Figure {
         spec: spec.clone(),
         targets,
         macro_vars: mac,
@@ -717,6 +792,8 @@ pub fn build(prep: &Prep, spec: &FigureSpec) -> Result<Figure> {
         uvs: prep.assets.base.uvs.clone(),
         quad_uv: prep.quad_uv.clone(),
         quad_material: vec![0; prep.quads.len()],
+        skin_looks: Vec::new(),
+        eyes: None,
         materials: vec!["skin".into()],
         base_positions: all,
         face,
@@ -732,6 +809,28 @@ pub fn build(prep: &Prep, spec: &FigureSpec) -> Result<Figure> {
         solve: rep,
         build_ms: t0.elapsed().as_secs_f64() * 1e3,
     };
+    // Eyes and skin regions by default (lips, nails, palms, soles … each its own material):
+    // nobody is built eyeless or as one plastic colour.
+    let skin = crate::dermis::SkinSpec::of(&figure);
+    let (_, iris) = crate::features::iris(spec.eyes.as_deref(), skin.melanin, spec.seed)
+        .ok_or_else(|| FigError::Spec("eyes colour unknown".into()))?;
+    let eyes = crate::features::eyes(prep, &figure, iris)?;
+    let wet = crate::features::wet_line(&figure, &eyes, 0.0025);
+    let regions = crate::dermis::regions(&figure, &wet, &vec![false; figure.quads.len()]);
+    figure.quad_material = regions
+        .iter()
+        .map(|r| {
+            crate::dermis::Region::ALL
+                .iter()
+                .position(|x| x == r)
+                .unwrap_or(0) as u8
+        })
+        .collect();
+    figure.skin_looks = skin.looks();
+    figure.materials = figure.skin_looks.iter().map(|l| l.name.clone()).collect();
+    figure.eyes = Some(eyes);
+    lap("eyes and skin regions");
+    figure.build_ms = t0.elapsed().as_secs_f64() * 1e3;
     debug_assert_eq!(figure.weights.vertices(), n);
     let _ = Xform::IDENTITY;
     Ok(figure)

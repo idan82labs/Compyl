@@ -387,8 +387,12 @@ pub fn solve(
                 f = fnew;
                 lambda = (lambda * 0.3).max(1e-7);
                 improved = true;
+                // Converged: every gated target within one unit (1 mm stature, 0.2 kg,
+                // 2 mm breadths and lengths — well inside the 1 % / 3 % gates) and the last
+                // step gained under 2 % of the cost; or everything within a quarter unit.
+                let hard = r[..NHARD].iter().all(|x| x.abs() < 1.0);
                 let within = r.iter().all(|x| x.abs() < 0.25);
-                if within {
+                if within || (hard && gain < 2e-2 * (1.0 + f)) {
                     lambda = -1.0;
                 } else if gain < 2e-3 * (1.0 + f) {
                     // A small gain stops the solve only on a fresh Jacobian; on a Broyden

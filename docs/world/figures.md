@@ -41,13 +41,34 @@ identical bytes), `#![forbid(unsafe_code)]`.
 shoulders= hips= legs= arms= feet= wearing= hair= skin= eyes= limb= vary= seed=`; any number may
 be a distribution. `wearing "…"` and `hair …` also read without `=`.
 
-**Adults** (18–90 y): unstated dimensions follow ANSUR II regressions on stature and mass
-(`vary=1` adds the survey residual). Levenberg–Marquardt with Broyden updates over 11 bounded
-levers; residuals in mm/kg; mass from the fine voxel model; every residual reported. Outside
-the typical build (BMI < 18.5 or ≥ 30) the survey's chest, waist and buttock girths are added
-as soft targets (§7).
-Extrapolated levers (weight to 1.15, others to ±1.3) are flagged `EXTRAPOLATED` — kept, as
-decided.
+**Adults** (18–90 y): unstated dimensions follow ANSUR II regressions on stature and mass,
+fitted on the **training half** of the survey (even subject ids; `bench/world/figures/fit_survey.py`);
+`vary=1` adds the survey residual with its **correlation** (Cholesky of the five dimensions'
+residual covariance). Levenberg–Marquardt with Broyden updates over **14 bounded levers** —
+height, weight, muscle, shoulders, hips, legs, arms, feet, and fat by region: waist (and
+neck), belly depth, chest, thigh (fat and depth), calf, buttocks (volume and pelvis depth).
+Seven gated targets (stature, mass, biacromial, hip breadth, crotch height, acromion–radiale,
+foot length; residuals in mm/kg) and **five soft girths for every adult** (chest, waist,
+buttock, thigh, calf: the survey's median for this sex, stature and mass, 3 cm per unit).
+The start solves height and legs together from stature and crotch height and the weight
+lever from the mass (a thin or heavy person otherwise ends in a far valley where weight and
+regional fat cancel). Mass is Σ segment voxel volume × Dempster density **shifted for the
+person's body fat** (Deurenberg 1991 from BMI, age and sex; Siri two-compartment density) minus
+lung gas: cadaver densities stand for one body composition, and a 41 % fat body is 4.5 %
+lighter per litre than the reference. Leg skin that crosses the mid-sagittal plane (heavy
+thighs and knees of the asset pass through each other) is flattened onto it: the legs touch,
+not overlap. Extrapolated levers (weight to 1.15, regional fat to ±2) are flagged
+`EXTRAPOLATED` — kept, as decided.
+
+**Plausibility referee and refusal.** Every adult is judged on five circumferences against
+the survey's own log-log regression for this sex, stature and mass, with a BMI-dependent SD
+(fitted on the training half; 0.2–0.6 % of real survey people lie beyond 3 SD on any one, and
+the log-log form keeps the survey's BMI extremes within 2.8 SD where a linear fit put them
+4.7 SD out). A figure more than 3 SD out on any one is **refused**, with the finding:
+`ERR IMPLAUSIBLE thigh circumference 41.7 cm is -4.1 SD from the survey (46.3 ± 1.1 cm) for a
+male of 1.70 m and 44 kg; levers past the asset's range: thigh fat,calf fat -> state a mass
+nearer the survey's range for this stature`. Neck is measured but not judged (its section is
+not yet reliable).
 
 **Children** (1–17 y): stature and weight from the CDC 2000 growth charts (LMS, Cole 1990;
 length under 2 y), median or a correlated z-score pair with `vary` (r = 0.6 [estimated]);
@@ -193,13 +214,12 @@ Evidence: `evidence/figures/range.md`, picture `sheet_range.png`.
 - **Children 1–17 y**: stature and weight from the CDC 2000 growth charts (§2); the asset's
   baby, child and young targets give the proportions. All 20 sampled ages/sexes match the CDC
   medians (worst solved residual 0.42 %), 0 rig defects.
-- **Very thin and very heavy adults — a better fat lever**: mass alone leaves the shape to
-  the asset's extrapolated weight targets, which put fat in the wrong places at the extremes
-  (chest/waist/buttock +2.2 to +4.9 survey SD). The solve now has a separate chest lever and,
-  for BMI < 18.5 or ≥ 30, the survey's chest, navel-waist and buttock girths (ANSUR II
-  regressions on stature and mass) as soft targets. Silhouette check, 9 figures BMI 16–49: 8
-  within 2 SD; the miss is the average woman's chest (+2.3 SD, the asset's own bust in the
-  typical range, where girths are not solved).
+- **Very thin and very heavy adults**: regional fat levers (waist, belly, chest, thigh, calf,
+  buttocks) with the survey's girths as soft targets for every adult, body-fat-dependent
+  density, and the plausibility referee (§2). Held-out real people: our girths against each
+  person's own (`evidence/figures/plausibility.md`). Extremes grid (both sexes, 1.41–2.00 m,
+  BMI 15–50): bodies more than 3 SD out are refused with the finding instead of being emitted;
+  the rest are within 3 SD.
 - **Elderly posture** (`posture.rs`): thoracic kyphosis 26° + 0.33°/y after 30 (Fon et al. 1980
   [estimated fit]) as a stance pose (exported as `stance`): at 70–88 y height −15 to −34 mm,
   head forward 78–121 mm, gaze within 4° of level.
@@ -237,8 +257,16 @@ path); `world make` builds the whole person (garments, hair, skin, eyes, mouth) 
 in one line (53 tokens): `MADE ann person female 30y 1.632m 67.7kg … wears underwear t-shirt
 jeans sneakers; hair short_curly; 567ms -> ask ann`.
 
+**Every figure has eyes by default** (eyeballs, corneas, iris coloured by name or sampled
+from the skin), and its skin is split into the twelve regions (lips, nails, palms, soles,
+lid margins … each its own material); the body exchange `forma-figure/1` carries the eyes as a
+part, the region materials, and the figure's own brows and lashes as `hair` — nobody is
+exported eyeless or as one plastic colour. The asset's toes are one lump with shallow grooves:
+the skin shared by two adjacent toes is pulled down toward the sole by up to 5 mm, so the toes
+read as separate.
+
 Exchange `forma-figure/2` (`export.rs`, CLI `forma-figure person <dir> <name> <map_size>
-"<statement>"`): format `/1` (body, skeleton, weights) plus region materials, the baked maps,
+"<statement>"`): format `/1` (body, skeleton, weights, eyes, brows) plus region materials, the baked maps,
 hidden-skin faces, `parts` (eyes, mouth, garments with `drape`), `hair` (strands, groups,
 melanin, redness, radii, the head bone), `poses` (each expression and two gazes as bone
 rotations in Blender's pose-bone frame, with skinned check vertices), and the face report.
