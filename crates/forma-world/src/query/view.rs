@@ -18,7 +18,11 @@ use crate::math::V3;
 pub fn camera(g: &Graph, id: NodeId, width: u32) -> Result<FilmCamera, String> {
     let n = g.node(id);
     if n.kind != Kind::Camera {
-        return Err(format!("{} is a {}, not a camera", g.path(id), n.kind.word()));
+        return Err(format!(
+            "{} is a {}, not a camera",
+            g.path(id),
+            n.kind.word()
+        ));
     }
     let t = &n.params.text;
     let lens = t
@@ -109,11 +113,16 @@ impl IdBuf {
                 if self.ids[(y * w + x) as usize] != k {
                     continue;
                 }
-                let edge = [(x - 1, y), (x + 1, y), (x, y - 1), (x, y + 1)]
-                    .iter()
-                    .any(|&(a, b)| {
-                        a < 0 || b < 0 || a >= w || b >= h || self.ids[(b * w + a) as usize] != k
-                    });
+                let edge =
+                    [(x - 1, y), (x + 1, y), (x, y - 1), (x, y + 1)]
+                        .iter()
+                        .any(|&(a, b)| {
+                            a < 0
+                                || b < 0
+                                || a >= w
+                                || b >= h
+                                || self.ids[(b * w + a) as usize] != k
+                        });
                 if edge {
                     n += 1;
                 }
@@ -251,10 +260,30 @@ fn tri(buf: &mut IdBuf, k: u32, v: [(f64, f64, f64); 3], w: i64, h: i64, persp: 
     if area.abs() < 1e-14 {
         return;
     }
-    let minx = v.iter().map(|p| p.0).fold(f64::INFINITY, f64::min).floor().max(0.0) as i64;
-    let maxx = (v.iter().map(|p| p.0).fold(f64::NEG_INFINITY, f64::max).ceil() as i64).min(w - 1);
-    let miny = v.iter().map(|p| p.1).fold(f64::INFINITY, f64::min).floor().max(0.0) as i64;
-    let maxy = (v.iter().map(|p| p.1).fold(f64::NEG_INFINITY, f64::max).ceil() as i64).min(h - 1);
+    let minx = v
+        .iter()
+        .map(|p| p.0)
+        .fold(f64::INFINITY, f64::min)
+        .floor()
+        .max(0.0) as i64;
+    let maxx = (v
+        .iter()
+        .map(|p| p.0)
+        .fold(f64::NEG_INFINITY, f64::max)
+        .ceil() as i64)
+        .min(w - 1);
+    let miny = v
+        .iter()
+        .map(|p| p.1)
+        .fold(f64::INFINITY, f64::min)
+        .floor()
+        .max(0.0) as i64;
+    let maxy = (v
+        .iter()
+        .map(|p| p.1)
+        .fold(f64::NEG_INFINITY, f64::max)
+        .ceil() as i64)
+        .min(h - 1);
     for y in miny..=maxy {
         for x in minx..=maxx {
             let (px, py) = (x as f64 + 0.5, y as f64 + 0.5);

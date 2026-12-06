@@ -114,7 +114,8 @@ impl Cx<'_> {
         if t.is_empty() {
             return err("BAD_ARG", "a path or selector is missing");
         }
-        let selector = t.contains(' ') || select::is_selector_start(t) && !t.contains('/')
+        let selector = t.contains(' ')
+            || select::is_selector_start(t) && !t.contains('/')
             || t.starts_with("@q");
         if selector && !(t.contains('/') && !t.contains(' ')) {
             let sel = select::parse(t).map_err(|e| QErr("BAD_SELECTOR", e))?;
@@ -131,7 +132,19 @@ impl Cx<'_> {
             return Ok(v);
         }
         if t.contains('*') || t.contains('?') || t.contains("//") {
-            let v = self.g.glob(t);
+            // `//x` (any depth from the root): the graph's glob strips one leading '/', so
+            // ask for root-level matches and `*//x` (deeper) separately.
+            let v = match t.strip_prefix("//") {
+                Some(rest) => {
+                    let mut v = self.g.glob(rest);
+                    v.retain(|&i| self.g.node(i).parent == Some(self.g.root));
+                    v.extend(self.g.glob(&format!("*{t}")));
+                    v.sort_by_key(|&i| self.g.order_key(i));
+                    v.dedup();
+                    v
+                }
+                None => self.g.glob(t),
+            };
             if v.is_empty() {
                 return err("EMPTY", format!("nothing matches '{t}'"));
             }
@@ -152,7 +165,10 @@ impl Cx<'_> {
         v.sort();
         v.dedup();
         if v.is_empty() {
-            return err("NO_GEOMETRY", format!("'{text}' has no things with geometry"));
+            return err(
+                "NO_GEOMETRY",
+                format!("'{text}' has no things with geometry"),
+            );
         }
         Ok(v)
     }
@@ -230,9 +246,12 @@ impl Words {
     pub fn num(&self, k: &str) -> QR<Option<f64>> {
         match self.opt(k) {
             None => Ok(None),
-            Some(v) => fmt::num_unit(v)
-                .map(Some)
-                .ok_or_else(|| QErr("BAD_ARG", format!("{k}={v}: a number with a unit, e.g. {k}=0.9m"))),
+            Some(v) => fmt::num_unit(v).map(Some).ok_or_else(|| {
+                QErr(
+                    "BAD_ARG",
+                    format!("{k}={v}: a number with a unit, e.g. {k}=0.9m"),
+                )
+            }),
         }
     }
     /// The words between `from` (exclusive) and the first of `stops`.
@@ -290,7 +309,11 @@ pub fn answer(cx: &mut Cx, text: &str) -> QR<Vec<String>> {
             )
         }
     };
-    Ok(fit(lines, budget, &format!("ask {} budget={}", text.trim(), budget * 2)))
+    Ok(fit(
+        lines,
+        budget,
+        &format!("ask {} budget={}", text.trim(), budget * 2),
+    ))
 }
 
 fn rest(ws: &Words, from: usize, stops: &[&str]) -> QR<(String, usize)> {
@@ -458,7 +481,11 @@ fn q_clearance(cx: &mut Cx, ws: &Words, distance: bool) -> QR<Vec<String>> {
                 m.label(),
                 tv(t)
             )),
-            None => v.push(format!("no contact over {}..{}", tv(m.range().0), tv(m.range().1))),
+            None => v.push(format!(
+                "no contact over {}..{}",
+                tv(m.range().0),
+                tv(m.range().1)
+            )),
         }
         return Ok(v);
     }
@@ -514,7 +541,11 @@ fn q_clearance(cx: &mut Cx, ws: &Words, distance: bool) -> QR<Vec<String>> {
         v.push(format!(
             "touching (excluded): {}{}",
             t.join(", "),
-            if n > 4 { format!(" +{}", n - 4) } else { String::new() }
+            if n > 4 {
+                format!(" +{}", n - 4)
+            } else {
+                String::new()
+            }
         ));
     }
     Ok(v)
@@ -525,7 +556,8 @@ fn q_align(cx: &mut Cx, ws: &Words) -> QR<Vec<String>> {
     let (b_txt, _) = rest(ws, k + 1, &[])?;
     let a = cx.one(&a_txt)?;
     let fa = if b_txt == "up" || b_txt == "vertical" {
-        let f = frame(cx.g, a).ok_or_else(|| QErr("NO_GEOMETRY", format!("{a_txt} has no geometry")))?;
+        let f = frame(cx.g, a)
+            .ok_or_else(|| QErr("NO_GEOMETRY", format!("{a_txt} has no geometry")))?;
         let (ax, _) = measure::principal_axis(&f);
         let up = cx.d.rules.from_up(V3::Z);
         let t = ax.dot(up).abs().min(1.0).acos();
@@ -539,7 +571,8 @@ fn q_align(cx: &mut Cx, ws: &Words) -> QR<Vec<String>> {
         frame(cx.g, a).ok_or_else(|| QErr("NO_GEOMETRY", format!("{a_txt} has no geometry")))?
     };
     let b = cx.one(&b_txt)?;
-    let fb = frame(cx.g, b).ok_or_else(|| QErr("NO_GEOMETRY", format!("{b_txt} has no geometry")))?;
+    let fb =
+        frame(cx.g, b).ok_or_else(|| QErr("NO_GEOMETRY", format!("{b_txt} has no geometry")))?;
     let al = align(&fa, &fb);
     Ok(vec![
         format!(
@@ -603,12 +636,19 @@ fn q_mass(cx: &mut Cx, ws: &Words, verb: &str) -> QR<Vec<String>> {
             "volume {who}: {} m3 {}{}",
             trim(m.volume, 6),
             if m.prov.is_exact() { "exact" } else { "est" },
-            if a.len() > 1 { " (sum; overlaps counted twice)" } else { "" }
+            if a.len() > 1 {
+                " (sum; overlaps counted twice)"
+            } else {
+                ""
+            }
         )],
         "inertia" => {
             let i = m.inertia;
             vec![
-                format!("inertia {who} about com {} (kg m2, world axes) {p}:", pt(m.com)),
+                format!(
+                    "inertia {who} about com {} (kg m2, world axes) {p}:",
+                    pt(m.com)
+                ),
                 format!(
                     "Ixx {} Iyy {} Izz {} Ixy {} Iyz {} Izx {}",
                     sig(i.x_axis.x),
@@ -664,9 +704,18 @@ fn q_touching(cx: &mut Cx, ws: &Words) -> QR<Vec<String>> {
     let mut geo = cx.geo();
     let t = relate::touching(&mut geo, a, tol);
     if t.is_empty() {
-        return Ok(vec![format!("{} touches nothing (tol {})", cx.name(a), len(tol))]);
+        return Ok(vec![format!(
+            "{} touches nothing (tol {})",
+            cx.name(a),
+            len(tol)
+        )]);
     }
-    let mut v = vec![format!("{} touches {} (tol {}):", cx.name(a), t.len(), len(tol))];
+    let mut v = vec![format!(
+        "{} touches {} (tol {}):",
+        cx.name(a),
+        t.len(),
+        len(tol)
+    )];
     for (o, d) in t {
         v.push(format!(
             "{} {} {}",
@@ -687,18 +736,23 @@ fn q_on(cx: &mut Cx, ws: &Words) -> QR<Vec<String>> {
         return Ok(vec![format!("nothing rests on {}", cx.name(a))]);
     }
     let names: Vec<String> = t.iter().map(|&i| cx.name(i)).collect();
-    Ok(vec![format!("on {}: {} ({})", cx.name(a), names.join(", "), t.len())])
+    Ok(vec![format!(
+        "on {}: {} ({})",
+        cx.name(a),
+        names.join(", "),
+        t.len()
+    )])
 }
 
 fn q_supported(cx: &mut Cx, ws: &Words) -> QR<Vec<String>> {
     let (a_txt, _) = rest(ws, 1, &["under"])?;
     let a = cx.one(&a_txt)?;
     let extra = match ws.w.iter().position(|x| x == "under") {
-        Some(k) => ws
-            .w
-            .get(k + 1)
-            .and_then(|s| fmt::num_unit(s))
-            .ok_or_else(|| QErr("BAD_ARG", "under <load>, e.g. under 40kg".into()))?,
+        Some(k) => {
+            ws.w.get(k + 1)
+                .and_then(|s| fmt::num_unit(s))
+                .ok_or_else(|| QErr("BAD_ARG", "under <load>, e.g. under 40kg".into()))?
+        }
         None => 0.0,
     };
     let mut geo = cx.geo();
@@ -710,7 +764,11 @@ fn q_supported(cx: &mut Cx, ws: &Words) -> QR<Vec<String>> {
         cx.name(a),
         kg(total),
         prov.tag(),
-        if extra > 0.0 { format!(" (incl. {} on top)", kg(extra)) } else { String::new() },
+        if extra > 0.0 {
+            format!(" (incl. {} on top)", kg(extra))
+        } else {
+            String::new()
+        },
         if stable { "stable" } else { "NOT stable" },
         match margin {
             Some(m) if m.is_finite() => format!(", support margin {}", len(m)),
@@ -748,7 +806,11 @@ fn q_inside(cx: &mut Cx, ws: &Words, contents: bool) -> QR<Vec<String>> {
         return Ok(vec![format!(
             "inside {}: {}",
             cx.name(a),
-            if names.is_empty() { "nothing".into() } else { names.join(", ") }
+            if names.is_empty() {
+                "nothing".into()
+            } else {
+                names.join(", ")
+            }
         )]);
     }
     let (rooms, holders) = relate::containers_of(&mut geo, a);
@@ -759,7 +821,11 @@ fn q_inside(cx: &mut Cx, ws: &Words, contents: bool) -> QR<Vec<String>> {
         if rooms.is_empty() {
             "no walled place".to_string()
         } else {
-            rooms.iter().map(|&r| cx.name(r)).collect::<Vec<_>>().join(" < ")
+            rooms
+                .iter()
+                .map(|&r| cx.name(r))
+                .collect::<Vec<_>>()
+                .join(" < ")
         }
     ));
     for (h, f) in holders.iter().take(4) {
@@ -791,8 +857,13 @@ fn q_between(cx: &mut Cx, ws: &Words) -> QR<Vec<String>> {
 
 fn q_in_way(cx: &mut Cx, ws: &Words) -> QR<Vec<String>> {
     // in way of <door> | in way of corridor from A [via B ...] to C width=..
-    if ws.w.get(1).map(String::as_str) != Some("way") || ws.w.get(2).map(String::as_str) != Some("of") {
-        return err("BAD_ARG", "in way of <door> | in way of corridor from A to B width=0.9m");
+    if ws.w.get(1).map(String::as_str) != Some("way")
+        || ws.w.get(2).map(String::as_str) != Some("of")
+    {
+        return err(
+            "BAD_ARG",
+            "in way of <door> | in way of corridor from A to B width=0.9m",
+        );
     }
     if ws.w.get(3).map(String::as_str) == Some("corridor") {
         let mut pts = Vec::new();
@@ -801,7 +872,10 @@ fn q_in_way(cx: &mut Cx, ws: &Words) -> QR<Vec<String>> {
         while k < ws.w.len() {
             let kw = ws.w[k].as_str();
             if !matches!(kw, "from" | "via" | "to") {
-                return err("BAD_ARG", format!("corridor: expected from/via/to, got '{kw}'"));
+                return err(
+                    "BAD_ARG",
+                    format!("corridor: expected from/via/to, got '{kw}'"),
+                );
             }
             let (p, k2) = rest(ws, k + 1, &["from", "via", "to"])?;
             let id = cx.one(&p)?;
@@ -854,7 +928,10 @@ fn q_in_way(cx: &mut Cx, ws: &Words) -> QR<Vec<String>> {
     let step = (2.0f64).to_radians();
     let mut geo = cx.geo();
     let Some((sw, chord)) = relate::door_swing(&mut geo, door, open, step) else {
-        return err("MISSING", format!("{d_txt}: no leaf geometry with a horizontal axis"));
+        return err(
+            "MISSING",
+            format!("{d_txt}: no leaf geometry with a horizontal axis"),
+        );
     };
     let clear = sw.iter().filter(|s| s.blocks.is_empty()).count();
     let mut v = vec![format!(
@@ -876,7 +953,14 @@ fn q_in_way(cx: &mut Cx, ws: &Words) -> QR<Vec<String>> {
                 .blocks
                 .iter()
                 .take(3)
-                .map(|b| format!("{} {} -> move by {}", cx.name(b.id), len(b.depth), fmt::by(b.out)))
+                .map(|b| {
+                    format!(
+                        "{} {} -> move by {}",
+                        cx.name(b.id),
+                        len(b.depth),
+                        fmt::by(b.out)
+                    )
+                })
                 .collect();
             v.push(format!("{tag}: {}", b.join("; ")));
         }
@@ -907,7 +991,10 @@ fn q_reach(cx: &mut Cx, ws: &Words) -> QR<Vec<String>> {
         k = k2;
     }
     let Some((lo, hi)) = region else {
-        return err("MISSING", "a standing region is missing: reach X by <actor> | from <region>");
+        return err(
+            "MISSING",
+            "a standing region is missing: reach X by <actor> | from <region>",
+        );
     };
     let arm = ws.num("arm")?.unwrap_or(0.7);
     let shoulder = ws.num("shoulder")?.unwrap_or(1.45);
@@ -931,7 +1018,11 @@ fn q_reach(cx: &mut Cx, ws: &Words) -> QR<Vec<String>> {
 }
 
 fn q_uses(cx: &mut Cx, ws: &Words, depends: bool) -> QR<Vec<String>> {
-    let k = if ws.w.get(1).map(String::as_str) == Some("on") { 2 } else { 1 };
+    let k = if ws.w.get(1).map(String::as_str) == Some("on") {
+        2
+    } else {
+        1
+    };
     let (a_txt, _) = rest(ws, k, &[])?;
     let a = cx.one(&a_txt)?;
     let mut geo = cx.geo();
@@ -1031,7 +1122,10 @@ fn q_compare(cx: &mut Cx, ws: &Words) -> QR<Vec<String>> {
             }
             Some(rev) => {
                 let f = cx.at_rev.ok_or_else(|| {
-                    QErr("MISSING", "this session cannot rebuild earlier revisions".into())
+                    QErr(
+                        "MISSING",
+                        "this session cannot rebuild earlier revisions".into(),
+                    )
                 })?;
                 let old = f(rev).ok_or_else(|| QErr("BAD_ARG", format!("no revision r{rev}")))?;
                 let id = old

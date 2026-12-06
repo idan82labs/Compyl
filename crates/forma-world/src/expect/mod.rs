@@ -128,6 +128,9 @@ struct URef {
     gen: u32,
 }
 
+/// A grid cell of the region index (up-frame x, y).
+type Cell = (i64, i64);
+
 const CELL: f64 = 1.0;
 const BIG: i64 = 4096;
 
@@ -137,7 +140,7 @@ pub struct Expectations {
     pub list: Vec<Exp>,
     pub counters: ExpectCounters,
     by_node: HashMap<NodeId, Vec<URef>>,
-    by_cell: HashMap<(i64, i64), Vec<(URef, V3, V3)>>,
+    by_cell: HashMap<Cell, Vec<(URef, V3, V3)>>,
     big: Vec<(URef, V3, V3)>,
     /// Containers → units (structure-dependent units) and expectations (re-expansion).
     by_cont_unit: HashMap<NodeId, Vec<URef>>,
@@ -153,7 +156,12 @@ fn cells(lo: V3, hi: V3) -> Option<(i64, i64, i64, i64)> {
 }
 
 fn meets(a: (V3, V3), b: (V3, V3)) -> bool {
-    a.0.x <= b.1.x && b.0.x <= a.1.x && a.0.y <= b.1.y && b.0.y <= a.1.y && a.0.z <= b.1.z && b.0.z <= a.1.z
+    a.0.x <= b.1.x
+        && b.0.x <= a.1.x
+        && a.0.y <= b.1.y
+        && b.0.y <= a.1.y
+        && a.0.z <= b.1.z
+        && b.0.z <= a.1.z
 }
 
 /// Aggregate of units: failing first, then unknown, then the smallest relative margin.
@@ -267,7 +275,10 @@ impl Expectations {
             v.retain(ok);
             !v.is_empty()
         });
-        let eok = |x: &(u32, u32)| list.get(x.0 as usize).is_some_and(|e| e.alive && e.gen == x.1);
+        let eok = |x: &(u32, u32)| {
+            list.get(x.0 as usize)
+                .is_some_and(|e| e.alive && e.gen == x.1)
+        };
         self.by_cont_exp.retain(|_, v| {
             v.retain(eok);
             !v.is_empty()
@@ -398,7 +409,12 @@ impl Expectations {
     }
 
     /// The units a change can affect, and the expectations to re-expand.
-    fn affected(&self, g: &Graph, ch: &Change, now: &dyn Fn(NodeId) -> Option<(V3, V3)>) -> (BTreeSet<URef>, BTreeSet<u32>) {
+    fn affected(
+        &self,
+        g: &Graph,
+        ch: &Change,
+        now: &dyn Fn(NodeId) -> Option<(V3, V3)>,
+    ) -> (BTreeSet<URef>, BTreeSet<u32>) {
         let mut units: BTreeSet<URef> = BTreeSet::new();
         let mut exps: BTreeSet<u32> = BTreeSet::new();
         for &n in &ch.nodes {
@@ -495,20 +511,26 @@ impl Expectations {
         }
         let mut fresh: HashSet<(u32, u32)> = HashSet::new();
         for &e in &exps {
-            old.entry(e).or_insert_with(|| self.list[e as usize].outcome.clone());
+            old.entry(e)
+                .or_insert_with(|| self.list[e as usize].outcome.clone());
             for u in self.expand(cx, e, false) {
                 fresh.insert((e, u));
             }
             touched.insert(e);
         }
         for (e, spec) in want {
-            let Some(u) = self.list[e as usize].units.iter().position(|x| x.spec == spec) else {
+            let Some(u) = self.list[e as usize]
+                .units
+                .iter()
+                .position(|x| x.spec == spec)
+            else {
                 continue;
             };
             if fresh.contains(&(e, u as u32)) {
                 continue;
             }
-            old.entry(e).or_insert_with(|| self.list[e as usize].outcome.clone());
+            old.entry(e)
+                .or_insert_with(|| self.list[e as usize].outcome.clone());
             self.eval_unit(cx, e, u as u32);
             fresh.insert((e, u as u32));
             touched.insert(e);
@@ -564,7 +586,11 @@ impl Expectations {
             None => "unknown".to_string(),
         };
         let mut s = format!("e{} {}: {state}", ex.id, display(cx.g, &ex.text));
-        if o.holds.is_some() && o.value.is_finite() && !o.unit.is_empty() && !(o.unit == "n" && o.holds == Some(true) && o.margin == 0.0 && o.limit == 0.0) {
+        if o.holds.is_some()
+            && o.value.is_finite()
+            && !o.unit.is_empty()
+            && !(o.unit == "n" && o.holds == Some(true) && o.margin == 0.0 && o.limit == 0.0)
+        {
             s += &format!(
                 " {}{}, margin {}",
                 o.value_txt(),
@@ -639,12 +665,14 @@ impl ExpectReport for Expectations {
         self.report(cx, &ch)
     }
     fn holding(&self) -> usize {
-        self.live().filter(|e| e.outcome.holds == Some(true)).count()
+        self.live()
+            .filter(|e| e.outcome.holds == Some(true))
+            .count()
     }
 }
 
-/// A claim for display: every path that resolves is printed as its shortest unique suffix
-/// (globs keep their pattern after a shortened prefix).
+/// A claim for display: every exact path is printed as its shortest unique suffix (which
+/// still resolves); globs stay whole.
 pub fn display(g: &Graph, text: &str) -> String {
     text.split(' ')
         .map(|w| {
@@ -654,12 +682,7 @@ pub fn display(g: &Graph, text: &str) -> String {
             if let Ok(id) = g.resolve(w) {
                 return crate::graph::project::short(g, id);
             }
-            // `a/b/c/book_*`: shorten the resolvable prefix.
-            if let Some((pre, last)) = w.rsplit_once('/') {
-                if let Ok(id) = g.resolve(pre) {
-                    return format!("{}/{last}", crate::graph::project::short(g, id));
-                }
-            }
+            // Globs stay whole: a glob resolves from the root only.
             w.to_string()
         })
         .collect::<Vec<_>>()
@@ -672,14 +695,24 @@ fn scope_of(g: &Graph, c: &Claim) -> Option<Vec<NodeId>> {
     let subj: Vec<&String> = match c {
         Clear { s, of, .. } => std::iter::once(s).chain(of.iter()).collect(),
         Gap { a, b, .. } => std::iter::once(a).chain(b.iter()).collect(),
-        Travel { a, .. } | Mass { a, .. } | Size { a, .. } | Stable { a, .. } | Fits { a, .. } | Unchanged { a } => vec![a],
-        Ratio { a, b, .. } | Coaxial { a, b, .. } | Aligned { a, b, .. } | Same { a, b } | Inside { a, b } => vec![a, b],
+        Travel { a, .. }
+        | Mass { a, .. }
+        | Size { a, .. }
+        | Stable { a, .. }
+        | Fits { a, .. }
+        | Unchanged { a } => vec![a],
+        Ratio { a, b, .. }
+        | Coaxial { a, b, .. }
+        | Aligned { a, b, .. }
+        | Same { a, b }
+        | Inside { a, b } => vec![a, b],
         On { b, a } => vec![b, a],
         Reach { who, x, .. } => vec![who, x],
         Sees { cam, x, .. } => vec![cam, x],
         Count { c, .. } => vec![c],
         Symmetric { a, .. } => vec![a],
-        Spaced { s, .. } => vec![s],
+        Spaced { s, .. } | DoorClear { s } | Top { s, .. } => vec![s],
+        Uniform { c, .. } => vec![c],
     };
     let mut v = Vec::new();
     for s in subj {

@@ -111,7 +111,10 @@ impl ExpectSession {
     }
 
     /// Runs `f` with a query context and the expectation store.
-    pub fn with<R>(&mut self, f: impl FnOnce(&mut Cx, &mut Expectations, &mut Vec<Candidate>) -> R) -> R {
+    pub fn with<R>(
+        &mut self,
+        f: impl FnOnce(&mut Cx, &mut Expectations, &mut Vec<Candidate>) -> R,
+    ) -> R {
         let hs: Vec<Vec<NodeId>> = self.gs.handles.iter().map(|h| h.ids.clone()).collect();
         let hf = move |h: u32| h.checked_sub(1).and_then(|k| hs.get(k as usize).cloned());
         let base = &self.base;
@@ -161,9 +164,16 @@ impl ExpectSession {
             ok = false;
             out.push(err_line("EMPTY", "say what to ask, e.g. `ask brief`"));
         }
-        let head = header.unwrap_or_else(|| format!("{} r{}", tool.to_ascii_uppercase(), self.gs.rev()));
-        let budget = first_budget.unwrap_or(if tool == "ask" { 500 } else { 300 }).clamp(24, 4000);
-        let more = if tool == "world" { "ask changed budget=1000" } else { "ask expects budget=1000" };
+        let head =
+            header.unwrap_or_else(|| format!("{} r{}", tool.to_ascii_uppercase(), self.gs.rev()));
+        let budget = first_budget
+            .unwrap_or(if tool == "ask" { 500 } else { 300 })
+            .clamp(24, 4000);
+        let more = if tool == "world" {
+            "ask changed budget=1000"
+        } else {
+            "ask expects budget=1000"
+        };
         let body = fit(out, budget.saturating_sub(estimate(&head) + 1), more);
         let mut text = head;
         text.push('\n');
@@ -263,7 +273,11 @@ impl ExpectSession {
         if self.gs.rev() > before {
             let lines = self.after_patch(nodes0);
             if !lines.is_empty() {
-                let hold = self.ex.live().filter(|e| e.outcome.holds == Some(true)).count();
+                let hold = self
+                    .ex
+                    .live()
+                    .filter(|e| e.outcome.holds == Some(true))
+                    .count();
                 let n_ok = lines.iter().filter(|x| x.text.starts_with("ok ")).count();
                 // Truth changes in full while they fit in 60 % of the budget; the rest by id
                 // in one line, so no truth change is ever dropped by the budget.
@@ -398,7 +412,13 @@ impl ExpectSession {
                     Err(e) => return (vec![err_line("BAD_ARG", e)], false),
                 };
                 if self.candidates.is_empty() {
-                    return (vec![err_line("NOTHING", "no candidates; ask propose or state a goal first")], false);
+                    return (
+                        vec![err_line(
+                            "NOTHING",
+                            "no candidates; ask propose or state a goal first",
+                        )],
+                        false,
+                    );
                 }
                 let mut lines = Vec::new();
                 let mut ok = true;
@@ -414,7 +434,8 @@ impl ExpectSession {
                 let mut lines = Vec::new();
                 let mut ok = true;
                 for t in &w[1..] {
-                    let id: Option<u32> = t.trim_start_matches('e').trim_end_matches(',').parse().ok();
+                    let id: Option<u32> =
+                        t.trim_start_matches('e').trim_end_matches(',').parse().ok();
                     match id {
                         Some(i) if self.ex.drop_id(i) => {
                             self.log.push(LogEntry {
@@ -426,7 +447,10 @@ impl ExpectSession {
                         }
                         _ => {
                             ok = false;
-                            lines.push(err_line("UNKNOWN_NAME", format!("no expectation '{t}' (ask expects)")));
+                            lines.push(err_line(
+                                "UNKNOWN_NAME",
+                                format!("no expectation '{t}' (ask expects)"),
+                            ));
                         }
                     }
                 }
@@ -464,7 +488,9 @@ impl ExpectSession {
         let about = f.strip_prefix("about ").map(str::trim).map(str::to_string);
         let about_ids: Option<BTreeSet<NodeId>> = about.as_ref().and_then(|p| {
             self.gs.g.resolve(p).ok().map(|id| {
-                std::iter::once(id).chain(self.gs.g.descendants(id)).collect()
+                std::iter::once(id)
+                    .chain(self.gs.g.descendants(id))
+                    .collect()
             })
         });
         let mut idx: Vec<usize> = (0..self.ex.list.len())
@@ -478,7 +504,10 @@ impl ExpectSession {
                 }
             })
             .filter(|&e| match &about_ids {
-                Some(ids) => self.ex.list[e].units.iter().any(|u| u.deps.nodes.iter().any(|n| ids.contains(n))),
+                Some(ids) => self.ex.list[e]
+                    .units
+                    .iter()
+                    .any(|u| u.deps.nodes.iter().any(|n| ids.contains(n))),
                 None => true,
             })
             .collect();
@@ -489,16 +518,24 @@ impl ExpectSession {
                 None => 1,
                 Some(true) => 2,
             };
-            r(oa).cmp(&r(ob)).then(oa.rel().total_cmp(&ob.rel())).then(a.cmp(&b))
+            r(oa)
+                .cmp(&r(ob))
+                .then(oa.rel().total_cmp(&ob.rel()))
+                .then(a.cmp(&b))
         });
         let n = self.ex.len_live();
-        let fails = self.ex.live().filter(|e| e.outcome.holds == Some(false)).count();
+        let fails = self
+            .ex
+            .live()
+            .filter(|e| e.outcome.holds == Some(false))
+            .count();
         let unk = self.ex.live().filter(|e| e.outcome.holds.is_none()).count();
         let mut v = vec![format!(
             "{n} expects: {} hold, {fails} FAIL, {unk} unknown; smallest margins first",
             n - fails - unk
         )];
-        let lines: Vec<String> = self.with(|cx, ex, _| idx.iter().map(|&e| ex.line(cx, e)).collect());
+        let lines: Vec<String> =
+            self.with(|cx, ex, _| idx.iter().map(|&e| ex.line(cx, e)).collect());
         v.extend(lines);
         fit(v, budget, "ask expects budget=1000")
     }
@@ -523,11 +560,18 @@ impl ExpectSession {
         if cands.is_empty() {
             v.push(format!(
                 "no measurable claim found{}",
-                if missed.is_empty() { String::new() } else { format!(" in: {}", missed.join("; ")) }
+                if missed.is_empty() {
+                    String::new()
+                } else {
+                    format!(" in: {}", missed.join("; "))
+                }
             ));
         } else {
             let tag = goal.map_or("candidates".to_string(), |g| format!("goal {g} as claims"));
-            v.push(format!("{tag} (accept: world expect accept 1-{}):", cands.len()));
+            v.push(format!(
+                "{tag} (accept: world expect accept 1-{}):",
+                cands.len()
+            ));
             for (k, c) in cands.iter().enumerate() {
                 v.push(format!("{} expect {}  ({})", k + 1, c.claim, c.why));
             }
@@ -569,7 +613,11 @@ impl ExpectSession {
             let l = format!("goal {} {g}", k + 1);
             let c = estimate(&l) + 1;
             if used + c > gb {
-                gl.push(format!("...goals {}-{} -> ask goals", k + 1, self.gs.goals.len()));
+                gl.push(format!(
+                    "...goals {}-{} -> ask goals",
+                    k + 1,
+                    self.gs.goals.len()
+                ));
                 break;
             }
             used += c;
@@ -582,10 +630,19 @@ impl ExpectSession {
         // Expectations: failing, unknown, then smallest margins.
         let n = self.ex.len_live();
         if n > 0 {
-            let fails = self.ex.live().filter(|e| e.outcome.holds == Some(false)).count();
+            let fails = self
+                .ex
+                .live()
+                .filter(|e| e.outcome.holds == Some(false))
+                .count();
             let unk = self.ex.live().filter(|e| e.outcome.holds.is_none()).count();
-            v.push(format!("expects {n}: {} hold, {fails} FAIL, {unk} unknown; at risk first:", n - fails - unk));
-            let mut idx: Vec<usize> = (0..self.ex.list.len()).filter(|&e| self.ex.list[e].alive).collect();
+            v.push(format!(
+                "expects {n}: {} hold, {fails} FAIL, {unk} unknown; at risk first:",
+                n - fails - unk
+            ));
+            let mut idx: Vec<usize> = (0..self.ex.list.len())
+                .filter(|&e| self.ex.list[e].alive)
+                .collect();
             idx.sort_by(|&x, &y| {
                 let (ox, oy) = (&self.ex.list[x].outcome, &self.ex.list[y].outcome);
                 let r = |o: &super::eval::Outcome| match o.holds {
@@ -593,11 +650,15 @@ impl ExpectSession {
                     None => 1,
                     Some(true) => 2,
                 };
-                r(ox).cmp(&r(oy)).then(ox.rel().total_cmp(&oy.rel())).then(x.cmp(&y))
+                r(ox)
+                    .cmp(&r(oy))
+                    .then(ox.rel().total_cmp(&oy.rel()))
+                    .then(x.cmp(&y))
             });
             let cap = budget * 3 / 5;
             let mut used: usize = v.iter().map(|l| estimate(l) + 1).sum();
-            let lines: Vec<String> = self.with(|cx, ex, _| idx.iter().take(12).map(|&e| ex.line(cx, e)).collect());
+            let lines: Vec<String> =
+                self.with(|cx, ex, _| idx.iter().take(12).map(|&e| ex.line(cx, e)).collect());
             let mut shown = 0;
             for l in lines {
                 let c = estimate(&l) + 1;
@@ -713,12 +774,17 @@ pub fn parse_picks(s: &str, n: usize) -> Result<Vec<usize>, String> {
         match part.split_once('-') {
             Some((a, b)) => {
                 let (a, b): (usize, usize) = (
-                    a.parse().map_err(|_| format!("'{part}' is not a range like 1-6"))?,
-                    b.parse().map_err(|_| format!("'{part}' is not a range like 1-6"))?,
+                    a.parse()
+                        .map_err(|_| format!("'{part}' is not a range like 1-6"))?,
+                    b.parse()
+                        .map_err(|_| format!("'{part}' is not a range like 1-6"))?,
                 );
                 v.extend(a..=b);
             }
-            None => v.push(part.parse().map_err(|_| format!("'{part}' is not a number"))?),
+            None => v.push(
+                part.parse()
+                    .map_err(|_| format!("'{part}' is not a number"))?,
+            ),
         }
     }
     if let Some(bad) = v.iter().find(|&&k| k == 0 || k > n) {
@@ -733,6 +799,8 @@ pub fn parse_picks(s: &str, n: usize) -> Result<Vec<usize>, String> {
 fn split_reply(text: &str) -> (String, Vec<String>) {
     let mut it = text.lines();
     let h = it.next().unwrap_or_default().to_string();
-    let l = it.map(|x| x.strip_prefix(' ').unwrap_or(x).to_string()).collect();
+    let l = it
+        .map(|x| x.strip_prefix(' ').unwrap_or(x).to_string())
+        .collect();
     (h, l)
 }

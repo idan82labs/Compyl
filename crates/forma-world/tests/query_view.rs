@@ -34,7 +34,12 @@ fn ray_aabb(o: V3, d: V3, lo: V3, hi: V3) -> bool {
 }
 
 /// Per-pixel nearest hit at the camera's resolution × k.
-fn ref_ids(cam: &FilmCamera, things: &[(NodeId, Vec<Tri>, (V3, V3))], only: Option<NodeId>, k: u32) -> (Vec<Option<NodeId>>, usize) {
+fn ref_ids(
+    cam: &FilmCamera,
+    things: &[(NodeId, Vec<Tri>, (V3, V3))],
+    only: Option<NodeId>,
+    k: u32,
+) -> (Vec<Option<NodeId>>, usize) {
     let mut c = cam.clone();
     c.resolution = [cam.resolution[0] * k, cam.resolution[1] * k];
     let (w, h) = (c.resolution[0], c.resolution[1]);
@@ -68,19 +73,34 @@ fn shares_and_visibility_match_ray_cast_reference() {
     let (mut vis_graded, mut vis_within) = (0usize, 0usize);
     for case in 0..200 {
         let mut s = Scene::new();
-        s.based("floor", V3::new(8.0, 8.0, 0.1), V3::new(0.0, 0.0, -0.1), false);
+        s.based(
+            "floor",
+            V3::new(8.0, 8.0, 0.1),
+            V3::new(0.0, 0.0, -0.1),
+            false,
+        );
         let n = 5 + case % 6;
         for k in 0..n {
             let dims = V3::new(r.range(0.2, 1.0), r.range(0.2, 1.0), r.range(0.2, 1.2));
             let at = V3::new(r.range(-2.0, 2.0), r.range(-2.0, 2.0), dims.z * 0.5);
             if k % 4 == 3 {
                 let (m, v, c) = prism(7, dims.x * 0.5, dims.z);
-                s.mesh(&format!("p{k}"), m, (v, c), Pose::from_parts(at, Quat::IDENTITY));
+                s.mesh(
+                    &format!("p{k}"),
+                    m,
+                    (v, c),
+                    Pose::from_parts(at, Quat::IDENTITY),
+                );
             } else {
-                s.boxed(&format!("b{k}"), dims, Pose::from_parts(at, Quat::from_rotation_z(r.range(0.0, 3.1))), false);
+                s.boxed(
+                    &format!("b{k}"),
+                    dims,
+                    Pose::from_parts(at, Quat::from_rotation_z(r.range(0.0, 3.1))),
+                    false,
+                );
             }
         }
-        let ang = r.range(0.0, 6.28);
+        let ang = r.range(0.0, std::f64::consts::TAU);
         let dist = r.range(4.0, 9.0);
         let eye = V3::new(dist * ang.cos(), dist * ang.sin(), r.range(0.8, 4.0));
         let target = V3::new(r.range(-0.5, 0.5), r.range(-0.5, 0.5), 0.4);
@@ -89,7 +109,11 @@ fn shares_and_visibility_match_ray_cast_reference() {
         let cam_id = s.camera("cam", base.world_from_camera, lens, (1920, 1080));
         let mut d = Derived::new(&s.g, Scene::rules());
         let mut cache = ShapeCache::new();
-        let mut x = Geo { g: &s.g, d: &mut d, cache: &mut cache };
+        let mut x = Geo {
+            g: &s.g,
+            d: &mut d,
+            cache: &mut cache,
+        };
         let cam = view::camera(&s.g, cam_id, 160).expect("camera");
         let seen = view::sees(&mut x, &cam);
         let things: Vec<(NodeId, Vec<Tri>, (V3, V3))> = forma_world::query::all_things(&s.g)
@@ -118,7 +142,11 @@ fn shares_and_visibility_match_ray_cast_reference() {
             worst = worst.max(e / bound);
         }
         // Visibility of the largest thing.
-        if let Some(&(subject, _)) = seen.shares.iter().find(|(i, _)| s.g.node(*i).name != "floor") {
+        if let Some(&(subject, _)) = seen
+            .shares
+            .iter()
+            .find(|(i, _)| s.g.node(*i).name != "floor")
+        {
             let vis = view::visibility(&mut x, &cam, subject);
             let (alone, _) = ref_ids(&cam, &things, Some(subject), 2);
             let a_px = alone.iter().filter(|v| v.is_some()).count() as f64;
@@ -144,6 +172,14 @@ fn shares_and_visibility_match_ray_cast_reference() {
         frac * 100.0,
         vfrac * 100.0
     );
-    assert!(frac >= 0.95, "only {:.1}% of shares within their stated error", frac * 100.0);
-    assert!(vfrac >= 0.95, "only {:.1}% of visibilities within their stated error", vfrac * 100.0);
+    assert!(
+        frac >= 0.95,
+        "only {:.1}% of shares within their stated error",
+        frac * 100.0
+    );
+    assert!(
+        vfrac >= 0.95,
+        "only {:.1}% of visibilities within their stated error",
+        vfrac * 100.0
+    );
 }

@@ -75,10 +75,7 @@ pub fn patches(x: &mut Geo, id: NodeId) -> Vec<Patch> {
             Patch {
                 on: s,
                 lo: [p.lo[0].min(p.hi[0]), p.lo[1].min(p.hi[1])],
-                hi: [
-                    p.lo[0].max(p.hi[0]) + 1e-4,
-                    p.lo[1].max(p.hi[1]) + 1e-4,
-                ],
+                hi: [p.lo[0].max(p.hi[0]) + 1e-4, p.lo[1].max(p.hi[1]) + 1e-4],
             }
         } else {
             p
@@ -230,10 +227,9 @@ pub fn load_path(x: &mut Geo, id: NodeId, extra: f64) -> (Vec<LoadStep>, Prov, b
     for depth in 0..12 {
         let mut next: BTreeMap<NodeId, (f64, f64, f64)> = BTreeMap::new();
         for (n, kg, q) in frontier {
-            let ground = x
-                .d
-                .bounds(n)
-                .is_some_and(|(lo, _)| lo.z <= x.d.rules.ground + x.d.rules.contact_tol);
+            let ground =
+                x.d.bounds(n)
+                    .is_some_and(|(lo, _)| lo.z <= x.d.rules.ground + x.d.rules.contact_tol);
             steps.push(LoadStep {
                 node: n,
                 kg,
@@ -283,10 +279,9 @@ pub fn load_path(x: &mut Geo, id: NodeId, extra: f64) -> (Vec<LoadStep>, Prov, b
 pub fn stability_margin(x: &mut Geo, id: NodeId, extra: f64) -> Option<f64> {
     let ps = patches(x, id);
     if ps.is_empty() {
-        let on_ground = x
-            .d
-            .bounds(id)
-            .is_some_and(|(lo, _)| lo.z <= x.d.rules.ground + x.d.rules.contact_tol);
+        let on_ground =
+            x.d.bounds(id)
+                .is_some_and(|(lo, _)| lo.z <= x.d.rules.ground + x.d.rules.contact_tol);
         if !on_ground {
             return Some(f64::NEG_INFINITY);
         }
@@ -496,7 +491,11 @@ pub fn door_swing(x: &mut Geo, door: NodeId, open: f64, step: f64) -> Option<(Ve
             // Rotation sign that moves the free end towards the chosen side.
             let free = -f.axes[kw] * hs;
             let want = f.axes[kt] * if side_plus { 1.0 } else { -1.0 };
-            let sgn = if up.cross(free).dot(want) >= 0.0 { 1.0 } else { -1.0 };
+            let sgn = if up.cross(free).dot(want) >= 0.0 {
+                1.0
+            } else {
+                -1.0
+            };
             let mut hits: BTreeMap<NodeId, Block> = BTreeMap::new();
             for k in 1..=n {
                 let ang = sgn * open * k as f64 / n as f64;

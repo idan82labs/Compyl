@@ -139,7 +139,9 @@ impl Solid {
         match &self.form {
             Form::Box { half } => {
                 let l = self.pose.inverse_transform_point(p);
-                l.x.abs() <= half.x + 1e-9 && l.y.abs() <= half.y + 1e-9 && l.z.abs() <= half.z + 1e-9
+                l.x.abs() <= half.x + 1e-9
+                    && l.y.abs() <= half.y + 1e-9
+                    && l.z.abs() <= half.z + 1e-9
             }
             Form::Mesh { mesh, closed } => *closed && mesh.contains_point(&self.pose, p),
         }
@@ -336,6 +338,9 @@ pub fn world_bounds(d: &Derived, id: NodeId) -> Option<(V3, V3)> {
 /// Things whose registered bounds come within `r` of a world box (broad phase).
 pub fn near_box(d: &Derived, lo: V3, hi: V3, r: f64) -> Vec<NodeId> {
     let (a, b) = (d.rules.to_up(lo), d.rules.to_up(hi));
-    let (ulo, uhi) = (a.min(b) - V3::splat(r + 1e-9), a.max(b) + V3::splat(r + 1e-9));
+    let (ulo, uhi) = (
+        a.min(b) - V3::splat(r + 1e-9),
+        a.max(b) + V3::splat(r + 1e-9),
+    );
     d.in_box(ulo, uhi)
 }

@@ -10,7 +10,7 @@ use super::fmt::Prov;
 use super::shape::{aabb_gap, near_box, sep, solid, world_bounds, Form, Sep, ShapeCache, Solid};
 use crate::graph::derive::{is_thing, Derived};
 use crate::graph::store::{Graph, NodeId};
-use crate::math::{M3, Pose, V3};
+use crate::math::{Pose, M3, V3};
 use crate::rng::Rng;
 
 /// The geometric context of a query.
@@ -264,9 +264,7 @@ pub fn thickness(x: &mut Geo, id: NodeId, n: usize) -> Result<Thick, String> {
     match &s.form {
         Form::Box { half } => {
             let h = [half.x, half.y, half.z];
-            let k = (0..3)
-                .min_by(|&i, &j| h[i].total_cmp(&h[j]))
-                .unwrap_or(0);
+            let k = (0..3).min_by(|&i, &j| h[i].total_cmp(&h[j])).unwrap_or(0);
             let mut e = V3::ZERO;
             e[k] = 1.0;
             let dir = s.pose.rotation * e;
@@ -375,9 +373,8 @@ pub fn mesh_unit_props(tris: &[[V3; 3]]) -> (f64, V3, M3) {
         c += (a + b + d) * (v / 4.0);
         // ∫ x_i x_j over the tetrahedron (0,a,b,d) = v/20 (Σ_k p_ki p_kj + (Σp_i)(Σp_j)).
         let s = a + b + d;
-        let f = |i: usize, j: usize| {
-            v / 20.0 * (a[i] * a[j] + b[i] * b[j] + d[i] * d[j] + s[i] * s[j])
-        };
+        let f =
+            |i: usize, j: usize| v / 20.0 * (a[i] * a[j] + b[i] * b[j] + d[i] * d[j] + s[i] * s[j]);
         xx += f(0, 0);
         yy += f(1, 1);
         zz += f(2, 2);
@@ -452,7 +449,11 @@ pub fn mass_props(x: &mut Geo, ids: &[NodeId]) -> MassProps {
                     .collect();
                 let (v, c, i1) = mesh_unit_props(&lt);
                 let rho = if v.abs() > 1e-18 { m / v } else { 0.0 };
-                (v.abs(), s.pose.transform_point(c), rotate(i1 * rho, s.pose.rotation))
+                (
+                    v.abs(),
+                    s.pose.transform_point(c),
+                    rotate(i1 * rho, s.pose.rotation),
+                )
             }
         };
         items.push((m, com, iw, vol));

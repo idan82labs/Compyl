@@ -63,7 +63,11 @@ impl Outcome {
 
 pub fn fmt_val(v: f64, unit: &str) -> String {
     if !v.is_finite() {
-        return if v > 0.0 { "none near".into() } else { "-".into() };
+        return if v > 0.0 {
+            "none near".into()
+        } else {
+            "-".into()
+        };
     }
     match unit {
         "m" => len(v),
@@ -145,7 +149,8 @@ pub fn scope(g: &Graph, text: &str) -> Option<Vec<NodeId>> {
 }
 
 fn up_box(cx: &Cx, id: NodeId, pad: f64) -> Option<(V3, V3)> {
-    cx.d.bounds(id).map(|(lo, hi)| (lo - V3::splat(pad), hi + V3::splat(pad)))
+    cx.d.bounds(id)
+        .map(|(lo, hi)| (lo - V3::splat(pad), hi + V3::splat(pad)))
 }
 
 /// Expands a claim into units (members are things, containers or other nodes as the claim
@@ -153,13 +158,26 @@ fn up_box(cx: &Cx, id: NodeId, pad: f64) -> Option<(V3, V3)> {
 pub fn expand(cx: &mut Cx, c: &Claim) -> Result<Vec<UnitSpec>, String> {
     let things = |cx: &mut Cx, t: &str| cx.things(t).map_err(|e| e.1);
     let nodes = |cx: &mut Cx, t: &str| cx.nodes(t).map_err(|e| e.1);
-    let per = |v: Vec<NodeId>| v.into_iter().map(|m| UnitSpec { members: vec![m] }).collect();
+    let per = |v: Vec<NodeId>| {
+        v.into_iter()
+            .map(|m| UnitSpec { members: vec![m] })
+            .collect()
+    };
     let one = |v: Vec<NodeId>| vec![UnitSpec { members: v }];
     Ok(match c {
         Claim::Clear { s, over: None, .. } => per(things(cx, s)?),
         Claim::Clear { s, .. } => one(things(cx, s)?),
-        Claim::Gap { a, .. } | Claim::Travel { a, .. } | Claim::Ratio { a, .. } | Claim::Mass { a, .. } | Claim::Size { a, .. } => one(things(cx, a)?),
-        Claim::Stable { a, .. } | Claim::Fits { a, .. } | Claim::Coaxial { a, .. } | Claim::Aligned { a, .. } | Claim::Same { a, .. } | Claim::Inside { a, .. } => per(things(cx, a)?),
+        Claim::Gap { a, .. }
+        | Claim::Travel { a, .. }
+        | Claim::Ratio { a, .. }
+        | Claim::Mass { a, .. }
+        | Claim::Size { a, .. } => one(things(cx, a)?),
+        Claim::Stable { a, .. }
+        | Claim::Fits { a, .. }
+        | Claim::Coaxial { a, .. }
+        | Claim::Aligned { a, .. }
+        | Claim::Same { a, .. }
+        | Claim::Inside { a, .. } => per(things(cx, a)?),
         Claim::On { b, .. } => per(things(cx, b)?),
         Claim::Reach { x, .. } => per(things(cx, x)?),
         Claim::Sees { x, .. } => one(things(cx, x)?),
@@ -167,6 +185,9 @@ pub fn expand(cx: &mut Cx, c: &Claim) -> Result<Vec<UnitSpec>, String> {
         Claim::Symmetric { a, .. } => per(nodes(cx, a)?),
         Claim::Unchanged { a } => one(nodes(cx, a)?),
         Claim::Spaced { s, .. } => one(things(cx, s)?),
+        Claim::DoorClear { s } => per(things(cx, s)?),
+        Claim::Top { s, .. } => per(things(cx, s)?),
+        Claim::Uniform { c: cn, .. } => per(nodes(cx, cn)?),
     })
 }
 
@@ -317,10 +338,21 @@ fn name(cx: &Cx, id: NodeId) -> String {
     cx.name(id)
 }
 
-fn eval_inner(cx: &mut Cx, c: &Claim, u: &UnitSpec, fz: &Frozen, deps: &mut Deps) -> Result<Outcome, String> {
+fn eval_inner(
+    cx: &mut Cx,
+    c: &Claim,
+    u: &UnitSpec,
+    fz: &Frozen,
+    deps: &mut Deps,
+) -> Result<Outcome, String> {
     let m0 = *u.members.first().ok_or("no members")?;
     match c {
-        Claim::Clear { of, tol, over: None, .. } => {
+        Claim::Clear {
+            of,
+            tol,
+            over: None,
+            ..
+        } => {
             let pad = tol + 0.01;
             let filter: Option<HashSet<NodeId>> = match of {
                 Some(t) => Some(cx.things(t).map_err(|e| e.1)?.into_iter().collect()),
@@ -364,7 +396,12 @@ fn eval_inner(cx: &mut Cx, c: &Claim, u: &UnitSpec, fz: &Frozen, deps: &mut Deps
             }
             Ok(o)
         }
-        Claim::Clear { of, tol, over: Some(mv), .. } => {
+        Claim::Clear {
+            of,
+            tol,
+            over: Some(mv),
+            ..
+        } => {
             let b: Vec<NodeId> = match of {
                 Some(t) => cx.things(t).map_err(|e| e.1)?,
                 None => {
@@ -384,9 +421,9 @@ fn eval_inner(cx: &mut Cx, c: &Claim, u: &UnitSpec, fz: &Frozen, deps: &mut Deps
             };
             deps.nodes.extend(b.iter().copied());
             let motions = cx.motions;
-            let m = motions
-                .get(mv)
-                .ok_or_else(|| format!("needs motion '{mv}' (motions come from mates and drives)"))?;
+            let m = motions.get(mv).ok_or_else(|| {
+                format!("needs motion '{mv}' (motions come from mates and drives)")
+            })?;
             let mut geo = cx.geo();
             let s = motion::sweep(&mut geo, m, &u.members, &b, 64).ok_or("nothing to sweep")?;
             let mut o = margin_out(Op::Ge, s.lower, -tol, "m", 0.01);
@@ -422,7 +459,8 @@ fn eval_inner(cx: &mut Cx, c: &Claim, u: &UnitSpec, fz: &Frozen, deps: &mut Deps
                 None => None,
             };
             let mut geo = cx.geo();
-            let cl = clearance(&mut geo, a, bs.as_deref(), &HashSet::new()).ok_or("nothing to measure against")?;
+            let cl = clearance(&mut geo, a, bs.as_deref(), &HashSet::new())
+                .ok_or("nothing to measure against")?;
             let value = cl.sep.dist;
             if bs.is_none() {
                 for &m in a {
@@ -448,14 +486,18 @@ fn eval_inner(cx: &mut Cx, c: &Claim, u: &UnitSpec, fz: &Frozen, deps: &mut Deps
             }
             Ok(o)
         }
-        Claim::Travel { op, limit, over, .. } => {
+        Claim::Travel {
+            op, limit, over, ..
+        } => {
             let (tr, err) = travel(cx, &u.members, over, deps)?;
             let mut o = margin_out(*op, tr, *limit, "m", limit.abs().max(1e-3));
             o.prov = Prov::Sampled { err, unit: "m" };
             o.subject = Some(m0);
             Ok(o)
         }
-        Claim::Ratio { b, p, q, tol, over, .. } => {
+        Claim::Ratio {
+            b, p, q, tol, over, ..
+        } => {
             let bs = cx.things(b).map_err(|e| e.1)?;
             deps.nodes.extend(bs.iter().copied());
             let (ta, _) = travel(cx, &u.members, over, deps)?;
@@ -467,7 +509,10 @@ fn eval_inner(cx: &mut Cx, c: &Claim, u: &UnitSpec, fz: &Frozen, deps: &mut Deps
             let r = ta / tb;
             let mut o = margin_out(Op::Eq(tol * want.abs()), r, want, "x", want.abs());
             o.subject = Some(m0);
-            o.prov = Prov::Sampled { err: 1e-3 * want.abs(), unit: "x" };
+            o.prov = Prov::Sampled {
+                err: 1e-3 * want.abs(),
+                unit: "x",
+            };
             Ok(o)
         }
         Claim::Stable { load, .. } => {
@@ -501,9 +546,17 @@ fn eval_inner(cx: &mut Cx, c: &Claim, u: &UnitSpec, fz: &Frozen, deps: &mut Deps
                             hi = mid;
                         }
                     }
-                    o.repair = Some(format!("load <= {} on {} or widen its support", kg(lo), name(cx, m0)));
+                    o.repair = Some(format!(
+                        "load <= {} on {} or widen its support",
+                        kg(lo),
+                        name(cx, m0)
+                    ));
                 } else {
-                    o.repair = Some(format!("move {} by {} (over its support)", name(cx, m0), by(over_support(cx, m0))));
+                    o.repair = Some(format!(
+                        "move {} by {} (over its support)",
+                        name(cx, m0),
+                        by(over_support(cx, m0))
+                    ));
                 }
                 o.why = format!("load point {} outside its support", len(-mg));
             }
@@ -527,9 +580,17 @@ fn eval_inner(cx: &mut Cx, c: &Claim, u: &UnitSpec, fz: &Frozen, deps: &mut Deps
                     .filter_map(|&x| cx.d.bounds(x).map(|(_, h)| lo.z - h.z))
                     .fold(f64::INFINITY, |m, g| if g.abs() < m.abs() { g } else { m });
                 o.margin = -gap.abs().min(10.0) - 1e-3;
-                o.value = if gap.is_finite() { gap.abs() } else { f64::INFINITY };
+                o.value = if gap.is_finite() {
+                    gap.abs()
+                } else {
+                    f64::INFINITY
+                };
                 o.why = if gap.is_finite() {
-                    format!("{} {} its support", len(gap.abs()), if gap > 0.0 { "above" } else { "below" })
+                    format!(
+                        "{} {} its support",
+                        len(gap.abs()),
+                        if gap > 0.0 { "above" } else { "below" }
+                    )
                 } else {
                     "not on it".into()
                 };
@@ -545,12 +606,16 @@ fn eval_inner(cx: &mut Cx, c: &Claim, u: &UnitSpec, fz: &Frozen, deps: &mut Deps
             }
             Ok(o)
         }
-        Claim::Reach { who, arm, shoulder, .. } => {
+        Claim::Reach {
+            who, arm, shoulder, ..
+        } => {
             let w = cx.one(who).map_err(|e| e.1)?;
             deps.nodes.push(w);
-            let (lo, hi) = relate::actor_region(cx.g, cx.d, w).ok_or_else(|| format!("{who} has no position"))?;
+            let (lo, hi) = relate::actor_region(cx.g, cx.d, w)
+                .ok_or_else(|| format!("{who} has no position"))?;
             let mut geo = cx.geo();
-            let (mg, pt_t, pt_s) = relate::reach(&mut geo, m0, lo, hi, *shoulder, *arm).ok_or("no geometry")?;
+            let (mg, pt_t, pt_s) =
+                relate::reach(&mut geo, m0, lo, hi, *shoulder, *arm).ok_or("no geometry")?;
             let mut o = margin_out(Op::Ge, *arm - mg, 0.0, "m", 0.1);
             o.value = *arm - mg; // distance
             o.limit = *arm;
@@ -572,7 +637,10 @@ fn eval_inner(cx: &mut Cx, c: &Claim, u: &UnitSpec, fz: &Frozen, deps: &mut Deps
             let eye = cx.d.rules.to_up(fc.world_from_camera.translation);
             let (ulo, uhi) = (cx.d.rules.to_up(lo), cx.d.rules.to_up(hi));
             let (ulo, uhi) = (ulo.min(uhi), ulo.max(uhi));
-            deps.boxes.push((ulo.min(eye) - V3::splat(0.05), uhi.max(eye) + V3::splat(0.05)));
+            deps.boxes.push((
+                ulo.min(eye) - V3::splat(0.05),
+                uhi.max(eye) + V3::splat(0.05),
+            ));
             let subject = group_or_single(cx, &u.members);
             let mut geo = cx.geo();
             let vis = match subject {
@@ -580,36 +648,49 @@ fn eval_inner(cx: &mut Cx, c: &Claim, u: &UnitSpec, fz: &Frozen, deps: &mut Deps
                 None => return Err("sees: name one thing or one group".into()),
             };
             let mut o = margin_out(*op, vis.share, *frac, "%", frac.max(0.01));
-            o.prov = Prov::Sampled { err: vis.err, unit: "%" };
+            o.prov = Prov::Sampled {
+                err: vis.err,
+                unit: "%",
+            };
             o.subject = Some(m0);
             if o.holds == Some(false) {
-                let lens = cx
-                    .g
-                    .node(cid)
-                    .params
-                    .text
-                    .get("lens_mm")
-                    .and_then(|v| v.parse::<f64>().ok())
-                    .unwrap_or(50.0);
-                o.repair = Some(if vis.in_frame >= 0.999 && vis.visible > 0.9 && matches!(op, Op::Ge | Op::Gt) {
-                    // Share grows with the square of the focal length while in frame.
-                    let mut l = lens * (frac / vis.share.max(1e-6)).sqrt() * 1.02;
-                    let mut fc2 = fc.clone();
-                    for _ in 0..6 {
-                        fc2.lens_mm = l;
-                        let mut geo = cx.geo();
-                        let v2 = view::visibility(&mut geo, &fc2, subject.unwrap_or(m0));
-                        if v2.share >= *frac {
-                            break;
+                let lens =
+                    cx.g.node(cid)
+                        .params
+                        .text
+                        .get("lens_mm")
+                        .and_then(|v| v.parse::<f64>().ok())
+                        .unwrap_or(50.0);
+                o.repair = Some(
+                    if vis.in_frame >= 0.999 && vis.visible > 0.9 && matches!(op, Op::Ge | Op::Gt) {
+                        // Share grows with the square of the focal length while in frame.
+                        let mut l = lens * (frac / vis.share.max(1e-6)).sqrt() * 1.02;
+                        let mut fc2 = fc.clone();
+                        for _ in 0..6 {
+                            fc2.lens_mm = l;
+                            let mut geo = cx.geo();
+                            let v2 = view::visibility(&mut geo, &fc2, subject.unwrap_or(m0));
+                            if v2.share >= *frac {
+                                break;
+                            }
+                            l *= 1.05;
                         }
-                        l *= 1.05;
-                    }
-                    format!("set {} lens_mm={}", name(cx, cid), trim(l, 1))
-                } else if let Some((h, f)) = vis.hidden_by.first() {
-                    format!("move {} out of view (hides {} of it)", name(cx, *h), pct(*f))
-                } else {
-                    format!("aim {} at {} (in frame {})", name(cx, cid), name(cx, m0), pct(vis.in_frame))
-                });
+                        format!("set {} lens_mm={}", name(cx, cid), trim(l, 1))
+                    } else if let Some((h, f)) = vis.hidden_by.first() {
+                        format!(
+                            "move {} out of view (hides {} of it)",
+                            name(cx, *h),
+                            pct(*f)
+                        )
+                    } else {
+                        format!(
+                            "aim {} at {} (in frame {})",
+                            name(cx, cid),
+                            name(cx, m0),
+                            pct(vis.in_frame)
+                        )
+                    },
+                );
             }
             Ok(o)
         }
@@ -630,8 +711,18 @@ fn eval_inner(cx: &mut Cx, c: &Claim, u: &UnitSpec, fz: &Frozen, deps: &mut Deps
             if mg < 0.0 {
                 let k = (ws / a[0]).min(wl / a[1]) * 0.995;
                 let s0 = cx.g.node(m0).params.scale;
-                o.repair = Some(format!("set {} scale={} (or a wider opening)", name(cx, m0), trim(s0 * k, 4)));
-                o.why = format!("smallest section {}x{} vs opening {}x{}", len(a[0]), len(a[1]), len(ws), len(wl));
+                o.repair = Some(format!(
+                    "set {} scale={} (or a wider opening)",
+                    name(cx, m0),
+                    trim(s0 * k, 4)
+                ));
+                o.why = format!(
+                    "smallest section {}x{} vs opening {}x{}",
+                    len(a[0]),
+                    len(a[1]),
+                    len(ws),
+                    len(wl)
+                );
             }
             Ok(o)
         }
@@ -642,7 +733,11 @@ fn eval_inner(cx: &mut Cx, c: &Claim, u: &UnitSpec, fz: &Frozen, deps: &mut Deps
             o.prov = mp.prov;
             o.subject = Some(m0);
             if o.holds == Some(false) {
-                let masses: Vec<(NodeId, f64)> = u.members.iter().map(|&x| (x, cx.d.local(cx.g, x).mass)).collect();
+                let masses: Vec<(NodeId, f64)> = u
+                    .members
+                    .iter()
+                    .map(|&x| (x, cx.d.local(cx.g, x).mass))
+                    .collect();
                 let heavy = masses
                     .iter()
                     .max_by(|x, y| x.1.total_cmp(&y.1))
@@ -667,7 +762,9 @@ fn eval_inner(cx: &mut Cx, c: &Claim, u: &UnitSpec, fz: &Frozen, deps: &mut Deps
                 SizeKey::Depth => (d.y, v.x),
                 SizeKey::All => {
                     // The tightest axis decides.
-                    let ms = (0..3).map(|k| (op.margin(d[k], v[k]), k)).min_by(|a, b| a.0.total_cmp(&b.0));
+                    let ms = (0..3)
+                        .map(|k| (op.margin(d[k], v[k]), k))
+                        .min_by(|a, b| a.0.total_cmp(&b.0));
                     let k = ms.map_or(0, |x| x.1);
                     (d[k], v[k])
                 }
@@ -681,7 +778,11 @@ fn eval_inner(cx: &mut Cx, c: &Claim, u: &UnitSpec, fz: &Frozen, deps: &mut Deps
                     Op::Ge | Op::Gt => lim * 1.001,
                     Op::Eq(_) => lim,
                 };
-                o.repair = Some(format!("set {} scale={}", name(cx, m0), trim(s0 * target / val, 4)));
+                o.repair = Some(format!(
+                    "set {} scale={}",
+                    name(cx, m0),
+                    trim(s0 * target / val, 4)
+                ));
             }
             Ok(o)
         }
@@ -713,14 +814,26 @@ fn eval_inner(cx: &mut Cx, c: &Claim, u: &UnitSpec, fz: &Frozen, deps: &mut Deps
                         short_path(cx.g, p),
                         l,
                         pt(f.pos),
-                        if *n - k > 1 { format!(" (+{} more)", n - k - 1) } else { String::new() }
+                        if *n - k > 1 {
+                            format!(" (+{} more)", n - k - 1)
+                        } else {
+                            String::new()
+                        }
                     ),
                     (_, Some(l)) => format!("add {} {} to {} (like {l})", n - k, st, name(cx, m0)),
                     _ => format!("add {} {} to {}", n - k, st, name(cx, m0)),
                 });
             } else if k > *n {
                 let last = *ms.last().ok_or("members")?;
-                o.repair = Some(format!("drop {}{}", name(cx, last), if k - n > 1 { format!(" (+{} more)", k - n - 1) } else { String::new() }));
+                o.repair = Some(format!(
+                    "drop {}{}",
+                    name(cx, last),
+                    if k - n > 1 {
+                        format!(" (+{} more)", k - n - 1)
+                    } else {
+                        String::new()
+                    }
+                ));
             }
             Ok(o)
         }
@@ -763,7 +876,11 @@ fn eval_inner(cx: &mut Cx, c: &Claim, u: &UnitSpec, fz: &Frozen, deps: &mut Deps
                 o.repair = Some(if coax && al.par_dev <= 0.5f64.to_radians() {
                     format!("move {} by {}", name(cx, bid), by(-al.coax_fix))
                 } else {
-                    format!("turn {} by {} to parallel (no turn statement yet)", name(cx, bid), deg(al.par_dev))
+                    format!(
+                        "turn {} by {} to parallel (no turn statement yet)",
+                        name(cx, bid),
+                        deg(al.par_dev)
+                    )
                 });
             }
             Ok(o)
@@ -783,15 +900,26 @@ fn eval_inner(cx: &mut Cx, c: &Claim, u: &UnitSpec, fz: &Frozen, deps: &mut Deps
                 o.why = diff.join("; ");
                 let mut fixes = Vec::new();
                 if fa.material != fb.material {
-                    fixes.push(format!("set {} material={}", name(cx, m0), fb.material.clone().unwrap_or_else(|| "auto".into())));
+                    fixes.push(format!(
+                        "set {} material={}",
+                        name(cx, m0),
+                        fb.material.clone().unwrap_or_else(|| "auto".into())
+                    ));
                 }
                 if let (Some(da), Some(db)) = (fa.dims, fb.dims) {
                     let k = db.x / da.x.max(1e-12);
                     if (da * k - db).abs().max_element() < 1e-6 && (k - 1.0).abs() > 1e-9 {
-                        fixes.push(format!("set {} scale={}", name(cx, m0), trim(cx.g.node(m0).params.scale * k, 5)));
+                        fixes.push(format!(
+                            "set {} scale={}",
+                            name(cx, m0),
+                            trim(cx.g.node(m0).params.scale * k, 5)
+                        ));
                     }
                 }
-                if (fa.mass - fb.mass).abs() > 1e-9 && fa.material == fb.material && fa.dims == fb.dims {
+                if (fa.mass - fb.mass).abs() > 1e-9
+                    && fa.material == fb.material
+                    && fa.dims == fb.dims
+                {
                     fixes.push(format!("set {} mass={}kg", name(cx, m0), trim(fb.mass, 4)));
                 }
                 o.repair = (!fixes.is_empty()).then(|| fixes.join(" ; "));
@@ -803,7 +931,9 @@ fn eval_inner(cx: &mut Cx, c: &Claim, u: &UnitSpec, fz: &Frozen, deps: &mut Deps
             deps.nodes.push(bid);
             let mut geo = cx.geo();
             let si = geo.solid(m0).ok_or("no geometry")?;
-            let so = geo.solid(bid).ok_or_else(|| format!("{b} has no geometry"))?;
+            let so = geo
+                .solid(bid)
+                .ok_or_else(|| format!("{b} has no geometry"))?;
             let f = relate::inside_frac(&si, &so).ok_or_else(|| format!("{b} is not closed"))?;
             // Protrusion: the largest move of a point outside back to the surface.
             let mut worst = V3::ZERO;
@@ -818,12 +948,24 @@ fn eval_inner(cx: &mut Cx, c: &Claim, u: &UnitSpec, fz: &Frozen, deps: &mut Deps
                 }
             }
             let mut o = margin_out(Op::Ge, f, 1.0, "%", 1.0);
-            o.margin = if f >= 1.0 { 0.0 } else { -worst.length().max(1e-6) };
+            o.margin = if f >= 1.0 {
+                0.0
+            } else {
+                -worst.length().max(1e-6)
+            };
             o.unit = "%";
             o.subject = Some(m0);
             if f < 1.0 {
-                o.why = format!("{} of it outside by up to {}", pct(1.0 - f), len(worst.length()));
-                o.repair = Some(format!("move {} by {}", name(cx, m0), by(worst * 1.0 + worst.normalize_or(V3::ZERO) * 1e-3)));
+                o.why = format!(
+                    "{} of it outside by up to {}",
+                    pct(1.0 - f),
+                    len(worst.length())
+                );
+                o.repair = Some(format!(
+                    "move {} by {}",
+                    name(cx, m0),
+                    by(worst * 1.0 + worst.normalize_or(V3::ZERO) * 1e-3)
+                ));
             }
             Ok(o)
         }
@@ -844,11 +986,20 @@ fn eval_inner(cx: &mut Cx, c: &Claim, u: &UnitSpec, fz: &Frozen, deps: &mut Deps
                             first_fix = Some(if (pp.pose.translation - f.pos).length() > 1e-9 {
                                 format!("set {} pos={}", name(cx, x), pt(f.pos))
                             } else if pp.material != f.material {
-                                format!("set {} material={}", name(cx, x), f.material.clone().unwrap_or_else(|| "auto".into()))
+                                format!(
+                                    "set {} material={}",
+                                    name(cx, x),
+                                    f.material.clone().unwrap_or_else(|| "auto".into())
+                                )
                             } else if (pp.scale - f.scale).abs() > 1e-12 {
                                 format!("set {} scale={}", name(cx, x), trim(f.scale, 6))
                             } else if pp.mass != f.mass {
-                                format!("set {} mass={}", name(cx, x), f.mass.map_or("auto".into(), |m| format!("{}kg", trim(m, 6))))
+                                format!(
+                                    "set {} mass={}",
+                                    name(cx, x),
+                                    f.mass
+                                        .map_or("auto".into(), |m| format!("{}kg", trim(m, 6)))
+                                )
                             } else {
                                 format!("revert {} (tx)", name(cx, x))
                             });
@@ -873,8 +1024,181 @@ fn eval_inner(cx: &mut Cx, c: &Claim, u: &UnitSpec, fz: &Frozen, deps: &mut Deps
             o.margin = -(n as f64);
             o.subject = Some(m0);
             if n > 0 {
-                o.why = format!("{n} node(s) changed: {}", changed.iter().take(3).map(|p| short_path(cx.g, p.trim_start_matches(['+', '-']))).collect::<Vec<_>>().join(", "));
+                o.why = format!(
+                    "{n} node(s) changed: {}",
+                    changed
+                        .iter()
+                        .take(3)
+                        .map(|p| short_path(cx.g, p.trim_start_matches(['+', '-'])))
+                        .collect::<Vec<_>>()
+                        .join(", ")
+                );
                 o.repair = first_fix;
+            }
+            Ok(o)
+        }
+        Claim::DoorClear { .. } => {
+            let tol = cx.d.rules.contact_tol.max(0.01);
+            let depth_zone = cx.d.rules.door_clear;
+            let f = frame(cx.g, m0).ok_or("no geometry")?;
+            let up = cx.d.rules.from_up(V3::Z);
+            let mut horiz: Vec<(usize, f64)> = (0..3)
+                .filter(|&k| f.axes[k].dot(up).abs() < 0.5)
+                .map(|k| (k, f.half[k]))
+                .collect();
+            horiz.sort_by(|a, b| b.1.total_cmp(&a.1));
+            if horiz.len() < 2 {
+                return Err("not a door leaf (no horizontal width)".into());
+            }
+            let (kw, kt) = (horiz[0].0, horiz[1].0);
+            let kz = 3 - kw - kt;
+            // Zone: the leaf's width, door_clear deep on each side, from 2 cm above its foot.
+            let mut half = V3::ZERO;
+            half[kw] = f.half[kw];
+            half[kt] = f.half[kt] + depth_zone;
+            half[kz] = f.half[kz] - 0.01;
+            let zone = crate::query::shape::Solid {
+                id: NodeId(u32::MAX),
+                pose: crate::query::measure::frame_pose(&crate::query::measure::Frame3 {
+                    c: f.c + f.axes[kz] * 0.01 * f.axes[kz].dot(up).signum(),
+                    axes: f.axes,
+                    half,
+                }),
+                form: crate::query::shape::Form::Box { half },
+            };
+            let (zlo, zhi) = zone.aabb();
+            let (ulo, uhi) = (cx.d.rules.to_up(zlo), cx.d.rules.to_up(zhi));
+            deps.boxes.push((ulo.min(uhi), ulo.max(uhi)));
+            let mut geo = cx.geo();
+            let rest: HashSet<NodeId> = relate::touching(&mut geo, m0, tol)
+                .into_iter()
+                .map(|t| t.0)
+                .collect();
+            let mut worst: Option<(f64, NodeId, V3)> = None;
+            for o in near_box(geo.d, zlo, zhi, 0.0) {
+                if o == m0 || rest.contains(&o) {
+                    continue;
+                }
+                let Some(so) = geo.solid(o) else { continue };
+                let sp = sep(&zone, &so);
+                if sp.dist < -1e-4 && worst.is_none_or(|w| -sp.dist > w.0) {
+                    worst = Some((-sp.dist, o, sp.normal * (-sp.dist + 0.005)));
+                }
+            }
+            let depth = worst.map_or(0.0, |w| w.0);
+            let mut o = margin_out(Op::Le, depth, 0.0, "m", 0.05);
+            o.subject = Some(m0);
+            if let Some((d, b, v)) = worst {
+                o.why = format!("{} {} into the clear zone", name(cx, b), len(d));
+                o.repair = Some(format!("move {} by {}", name(cx, b), by(v)));
+            }
+            Ok(o)
+        }
+        Claim::Top { op, limit, .. } => {
+            let (lo, hi) = cx.d.bounds(m0).ok_or("no geometry")?;
+            // The floor beneath: the highest floor-like thing under the footprint.
+            let col = cx.d.in_box(
+                V3::new(lo.x, lo.y, cx.d.rules.ground - 1.0),
+                V3::new(hi.x, hi.y, lo.z + 1e-6),
+            );
+            let mut floor = cx.d.rules.ground;
+            for f in col {
+                if f == m0 {
+                    continue;
+                }
+                if let Some((flo, fhi)) = cx.d.bounds(f) {
+                    let floorlike = (fhi.x - flo.x) * (fhi.y - flo.y) > 4.0 && fhi.z - flo.z < 0.5;
+                    if floorlike && fhi.z <= lo.z + 1e-6 && fhi.z > floor {
+                        floor = fhi.z;
+                    }
+                }
+            }
+            deps.boxes.push((
+                V3::new(lo.x, lo.y, cx.d.rules.ground - 1.0),
+                hi + V3::splat(1e-3),
+            ));
+            let v = hi.z - floor;
+            let mut o = margin_out(*op, v, *limit, "m", limit.abs().max(0.1));
+            o.subject = Some(m0);
+            if o.holds == Some(false) {
+                let dz = *limit - v
+                    + if matches!(op, Op::Le | Op::Lt) {
+                        -0.005
+                    } else {
+                        0.005
+                    };
+                let below = thing_below(cx, m0);
+                let mv = cx.d.rules.from_up(V3::new(0.0, 0.0, dz));
+                o.repair = Some(match below {
+                    Some(b)
+                        if dz < 0.0
+                            && cx
+                                .d
+                                .bounds(b)
+                                .is_some_and(|(_, bh)| bh.z - floor + (hi.z - lo.z) <= *limit) =>
+                    {
+                        format!("put {} on {}", name(cx, m0), name(cx, b))
+                    }
+                    _ => format!("move {} by {}", name(cx, m0), by(mv)),
+                });
+            }
+            Ok(o)
+        }
+        Claim::Uniform { .. } => {
+            deps.containers.push(m0);
+            let ks: Vec<NodeId> =
+                cx.g.node(m0)
+                    .children
+                    .iter()
+                    .copied()
+                    .filter(|&x| crate::graph::derive::is_thing(cx.g, x))
+                    .collect();
+            deps.nodes.extend(ks.iter().copied());
+            let mut by_stem: BTreeMap<String, Vec<NodeId>> = BTreeMap::new();
+            for &k in &ks {
+                by_stem
+                    .entry(stem(&cx.g.node(k).name).to_string())
+                    .or_default()
+                    .push(k);
+            }
+            let mut odd: Vec<(NodeId, String)> = Vec::new();
+            for v in by_stem.values().filter(|v| v.len() >= 2) {
+                let mut cnt: BTreeMap<String, usize> = BTreeMap::new();
+                for &k in v {
+                    *cnt.entry(cx.g.node(k).params.material.clone().unwrap_or_default())
+                        .or_insert(0) += 1;
+                }
+                let maj = cnt
+                    .iter()
+                    .max_by(|a, b| a.1.cmp(b.1).then(b.0.cmp(a.0)))
+                    .map(|x| x.0.clone())
+                    .unwrap_or_default();
+                for &k in v {
+                    if cx.g.node(k).params.material.clone().unwrap_or_default() != maj {
+                        odd.push((k, maj.clone()));
+                    }
+                }
+            }
+            let n = odd.len();
+            let mut o = margin_out(Op::Eq(0.0), n as f64, 0.0, "n", 1.0);
+            o.holds = Some(n == 0);
+            o.margin = -(n as f64);
+            o.subject = odd.first().map(|x| x.0).or(Some(m0));
+            if let Some((k, m)) = odd.first() {
+                o.why = format!(
+                    "{} is {}, its kind is {m}",
+                    name(cx, *k),
+                    cx.g.node(*k)
+                        .params
+                        .material
+                        .clone()
+                        .unwrap_or_else(|| "-".into())
+                );
+                o.repair = Some(format!(
+                    "set {} material={}",
+                    name(cx, *k),
+                    if m.is_empty() { "auto" } else { m }
+                ));
             }
             Ok(o)
         }
@@ -887,10 +1211,15 @@ fn eval_inner(cx: &mut Cx, c: &Claim, u: &UnitSpec, fz: &Frozen, deps: &mut Deps
                 .iter()
                 .filter_map(|&t| world_bounds(cx.d, t).map(|(a, b)| (t, (a + b) * 0.5)))
                 .collect();
-            let (lo, hi) = cs.iter().fold((V3::splat(f64::INFINITY), V3::splat(f64::NEG_INFINITY)), |(l, h), c| (l.min(c.1), h.max(c.1)));
+            let (lo, hi) = cs.iter().fold(
+                (V3::splat(f64::INFINITY), V3::splat(f64::NEG_INFINITY)),
+                |(l, h), c| (l.min(c.1), h.max(c.1)),
+            );
             let span = hi - lo;
-            let k = (0..3).max_by(|&a, &b| span[a].total_cmp(&span[b])).unwrap_or(0);
-            let mut sorted = cs.clone();
+            let k = (0..3)
+                .max_by(|&a, &b| span[a].total_cmp(&span[b]))
+                .unwrap_or(0);
+            let mut sorted = cs;
             sorted.sort_by(|a, b| a.1[k].total_cmp(&b.1[k]));
             let mut worst = (0.0f64, None);
             for w in sorted.windows(2) {
@@ -935,7 +1264,10 @@ fn group_or_single(cx: &Cx, ms: &[NodeId]) -> Option<NodeId> {
 fn thing_below(cx: &mut Cx, id: NodeId) -> Option<NodeId> {
     let (lo, hi) = cx.d.bounds(id)?;
     let mut best: Option<(f64, NodeId)> = None;
-    let cand = cx.d.in_box(V3::new(lo.x, lo.y, lo.z - 50.0), V3::new(hi.x, hi.y, lo.z + 1e-6));
+    let cand = cx.d.in_box(
+        V3::new(lo.x, lo.y, lo.z - 50.0),
+        V3::new(hi.x, hi.y, lo.z + 1e-6),
+    );
     for o in cand {
         if o == id {
             continue;
@@ -965,7 +1297,8 @@ fn over_support(cx: &mut Cx, id: NodeId) -> V3 {
     if sa <= 0.0 {
         return V3::ZERO;
     }
-    cx.d.rules.from_up(V3::new(sx / sa - c.x, sy / sa - c.y, 0.0))
+    cx.d.rules
+        .from_up(V3::new(sx / sa - c.x, sy / sa - c.y, 0.0))
 }
 
 /// Travel of a set's centre over a motion: the largest distance from its start position,
@@ -998,7 +1331,10 @@ fn travel(cx: &mut Cx, ms: &[NodeId], over: &str, deps: &mut Deps) -> Result<(f6
         let t = t0 + (t1 - t0) * k as f64 / n as f64;
         best = best.max((centre(cx, t) - start).length());
     }
-    let v: f64 = ms.iter().map(|&i| m.speed_bound(cx.g, cx.d, i)).fold(0.0, f64::max);
+    let v: f64 = ms
+        .iter()
+        .map(|&i| m.speed_bound(cx.g, cx.d, i))
+        .fold(0.0, f64::max);
     let _ = Pose::IDENTITY;
     Ok((best, v * (t1 - t0).abs() / n as f64 / 2.0))
 }

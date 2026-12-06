@@ -18,13 +18,16 @@
 //! expect <A> coaxial <B> [within <len>]  ·  expect <A> aligned <B> [within <angle>]
 //! expect <A> same as <B>  ·  expect <A> inside <B>  ·  expect <A> unchanged
 //! expect <sel> spaced <len> [within <len>]                     equal spacing (pattern)
+//! expect <doors> doorway clear                                 nothing in a door's clear zone
+//! expect <sel> top <op> <len>                                  top above the floor beneath (reach)
+//! expect [every] <C> uniform material                          one material per kind in a group
 //! ```
 //!
 //! `<op>` is one of `<= >= < > =` (`=` takes `within`, default 1 % or 0.1 mm). Subjects are
 //! paths, globs or selectors; a selector subject applies the claim to every member.
 
-use crate::query::fmt::{deg, len_stmt, num_unit, trim, vec3};
 use crate::math::V3;
+use crate::query::fmt::{deg, len_stmt, num_unit, trim, vec3};
 
 /// Comparison operator with its tolerance for `=`.
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -174,6 +177,21 @@ pub enum Claim {
         pitch: f64,
         tol: f64,
     },
+    /// Nothing stands in a door's clear zone (the world's door clearance on both sides).
+    DoorClear {
+        s: String,
+    },
+    /// Top of each member above the floor beneath it.
+    Top {
+        s: String,
+        op: Op,
+        limit: f64,
+    },
+    /// Things of one kind (stem) in a container share a material.
+    Uniform {
+        c: String,
+        every: bool,
+    },
 }
 
 fn op_of(w: &str) -> Option<Op> {
@@ -288,7 +306,7 @@ fn eq_tol(op: Op, limit: f64, within: Option<f64>) -> Op {
     }
 }
 
-const FORMS: &str = "clear, gap, travel, ratio (A : B = 1 : 2), stable, on, supports, can reach, sees, fits through, mass, size/height/width/depth, has N <kind>, symmetric, coaxial, aligned, same as, inside, unchanged, spaced";
+const FORMS: &str = "clear, gap, travel, ratio (A : B = 1 : 2), stable, on, supports, can reach, sees, fits through, mass, size/height/width/depth, has N <kind>, symmetric, coaxial, aligned, same as, inside, unchanged, spaced, doorway clear, top <= <len>, uniform material";
 
 /// Parses a claim (the text after `expect`).
 pub fn parse(text: &str) -> Result<Claim, String> {
@@ -302,18 +320,30 @@ pub fn parse(text: &str) -> Result<Claim, String> {
     match w[0].as_str() {
         "gap" | "clearance" => {
             // gap A to B op L
-            let t = find(&w, "to").ok_or("gap <A> to <B> <op> <len>, e.g. gap door to frame >= 2mm")?;
+            let t =
+                find(&w, "to").ok_or("gap <A> to <B> <op> <len>, e.g. gap door to frame >= 2mm")?;
             let k = w
                 .iter()
                 .position(|x| op_of(x).is_some())
                 .ok_or("gap <A> to <B> <op> <len>: the comparison is missing (<=, >=, =)")?;
-            let limit = num(w.get(k + 1).ok_or("a length is missing after the comparison")?, "length")?;
+            let limit = num(
+                w.get(k + 1)
+                    .ok_or("a length is missing after the comparison")?,
+                "length",
+            )?;
             let op = eq_tol(op_of(&w[k]).ok_or("op")?, limit, within);
             return Ok(Claim::Gap {
                 a: w[1..t].join(" "),
                 b: Some(w[t + 1..k].join(" ")),
                 op,
                 limit,
+            });
+        }
+        "every" if find(&w, "uniform").is_some() => {
+            let u = find(&w, "uniform").ok_or("uniform")?;
+            return Ok(Claim::Uniform {
+                c: w[1..u].join(" "),
+                every: true,
             });
         }
         "every" => {
@@ -351,9 +381,32 @@ pub fn parse(text: &str) -> Result<Claim, String> {
     }
     // Find the verb word (first keyword after the subject).
     let verbs = [
-        "clear", "gap", "clearance", "travel", "stable", "on", "supports", "can", "sees", "fits", "mass",
-        "size", "height", "width", "depth", "has", "symmetric", "coaxial", "aligned", "same",
-        "inside", "unchanged", "spaced",
+        "clear",
+        "gap",
+        "clearance",
+        "travel",
+        "stable",
+        "on",
+        "supports",
+        "can",
+        "sees",
+        "fits",
+        "mass",
+        "size",
+        "height",
+        "width",
+        "depth",
+        "has",
+        "symmetric",
+        "coaxial",
+        "aligned",
+        "same",
+        "inside",
+        "unchanged",
+        "spaced",
+        "doorway",
+        "top",
+        "uniform",
     ];
     let k = w
         .iter()
@@ -427,7 +480,7 @@ pub fn parse(text: &str) -> Result<Claim, String> {
             a: subj,
         }),
         "can" => {
-            let mut r = rest.clone();
+            let mut r = rest;
             let arm = take_kv(&mut r, "arm")?.unwrap_or(0.7);
             let shoulder = take_kv(&mut r, "shoulder")?.unwrap_or(1.45);
             if r.first().map(String::as_str) != Some("reach") {
@@ -445,7 +498,10 @@ pub fn parse(text: &str) -> Result<Claim, String> {
                 .iter()
                 .position(|x| op_of(x).is_some())
                 .ok_or("sees <thing> >= <N>% [of frame]")?;
-            let frac = num(rest.get(o + 1).ok_or("sees: the share is missing")?, "share")?;
+            let frac = num(
+                rest.get(o + 1).ok_or("sees: the share is missing")?,
+                "share",
+            )?;
             let op = op_of(&rest[o]).ok_or("op")?;
             Ok(Claim::Sees {
                 cam: subj,
@@ -485,7 +541,11 @@ pub fn parse(text: &str) -> Result<Claim, String> {
             } else {
                 V3::splat(num(&v, "length")?)
             };
-            let lim = if key == SizeKey::All { vv.max_element() } else { vv.x };
+            let lim = if key == SizeKey::All {
+                vv.max_element()
+            } else {
+                vv.x
+            };
             Ok(Claim::Size {
                 a: subj,
                 key,
@@ -507,7 +567,10 @@ pub fn parse(text: &str) -> Result<Claim, String> {
             })
         }
         "symmetric" => {
-            let axis = match (rest.first().map(String::as_str), rest.get(1).map(String::as_str)) {
+            let axis = match (
+                rest.first().map(String::as_str),
+                rest.get(1).map(String::as_str),
+            ) {
                 (Some("about"), Some("x")) => Some(0),
                 (Some("about"), Some("y")) => Some(1),
                 (Some("about"), Some("z")) => Some(2),
@@ -549,6 +612,30 @@ pub fn parse(text: &str) -> Result<Claim, String> {
             pitch: num(rest.first().ok_or("spaced <pitch>")?, "length")?,
             tol: within.unwrap_or(1e-3),
         }),
+        "doorway" => {
+            if rest.first().map(String::as_str) != Some("clear") {
+                return Err("<doors> doorway clear".into());
+            }
+            Ok(Claim::DoorClear { s: subj })
+        }
+        "top" => {
+            let (o, v) = cmp(&rest, "top")?;
+            let limit = num(&v, "length")?;
+            Ok(Claim::Top {
+                s: subj,
+                op: eq_tol(o, limit, within),
+                limit,
+            })
+        }
+        "uniform" => {
+            if rest.first().map(String::as_str) != Some("material") {
+                return Err("<group> uniform material".into());
+            }
+            Ok(Claim::Uniform {
+                c: subj,
+                every: false,
+            })
+        }
         other => Err(format!("unknown claim word '{other}'; forms: {FORMS}")),
     }
 }
@@ -603,14 +690,37 @@ pub fn print(c: &Claim) -> String {
             }
             t
         }
-        Claim::Gap { a, b: Some(b), op, limit } => format!("gap {a} to {b} {}", opv(*op, len_stmt(*limit))),
-        Claim::Gap { a, b: None, op, limit } => format!("{a} gap {}", opv(*op, len_stmt(*limit))),
-        Claim::Travel { a, op, limit, over } => format!("{a} travel {} over {over}", opv(*op, len_stmt(*limit))),
-        Claim::Ratio { a, b, p, q, tol, over } => format!(
+        Claim::Gap {
+            a,
+            b: Some(b),
+            op,
+            limit,
+        } => format!("gap {a} to {b} {}", opv(*op, len_stmt(*limit))),
+        Claim::Gap {
+            a,
+            b: None,
+            op,
+            limit,
+        } => format!("{a} gap {}", opv(*op, len_stmt(*limit))),
+        Claim::Travel { a, op, limit, over } => {
+            format!("{a} travel {} over {over}", opv(*op, len_stmt(*limit)))
+        }
+        Claim::Ratio {
+            a,
+            b,
+            p,
+            q,
+            tol,
+            over,
+        } => format!(
             "{a} : {b} = {} : {}{} over {over}",
             trim(*p, 6),
             trim(*q, 6),
-            if (*tol - 0.01).abs() > 1e-12 { format!(" within {}", trim(*tol, 6)) } else { String::new() }
+            if (*tol - 0.01).abs() > 1e-12 {
+                format!(" within {}", trim(*tol, 6))
+            } else {
+                String::new()
+            }
         ),
         Claim::Stable { a, load } => {
             if *load > 0.0 {
@@ -620,7 +730,12 @@ pub fn print(c: &Claim) -> String {
             }
         }
         Claim::On { b, a } => format!("{b} on {a}"),
-        Claim::Reach { who, x, arm, shoulder } => {
+        Claim::Reach {
+            who,
+            x,
+            arm,
+            shoulder,
+        } => {
             let mut t = format!("{who} can reach {x}");
             if (*arm - 0.7).abs() > 1e-12 {
                 t += &format!(" arm={}", len_stmt(*arm));
@@ -633,7 +748,11 @@ pub fn print(c: &Claim) -> String {
         Claim::Sees { cam, x, op, frac } => format!(
             "{cam} sees {x} {}",
             match op {
-                Op::Eq(t) => format!("= {}% within {}%", trim(frac * 100.0, 3), trim(t * 100.0, 3)),
+                Op::Eq(t) => format!(
+                    "= {}% within {}%",
+                    trim(frac * 100.0, 3),
+                    trim(t * 100.0, 3)
+                ),
                 o => format!("{} {}%", o.word(), trim(frac * 100.0, 3)),
             }
         ),
@@ -646,16 +765,19 @@ pub fn print(c: &Claim) -> String {
             }
         ),
         Claim::Size { a, key, op, v } => match key {
-            SizeKey::All => format!(
-                "{a} size {} ({},{},{})",
-                op.word(),
-                len_stmt(v.x),
-                len_stmt(v.y),
-                len_stmt(v.z)
-            ) + &match op {
-                Op::Eq(t) => format!(" within {}", len_stmt(*t)),
-                _ => String::new(),
-            },
+            SizeKey::All => {
+                let mut t = format!(
+                    "{a} size {} ({},{},{})",
+                    op.word(),
+                    len_stmt(v.x),
+                    len_stmt(v.y),
+                    len_stmt(v.z)
+                );
+                if let Op::Eq(tol) = op {
+                    t.push_str(&format!(" within {}", len_stmt(*tol)));
+                }
+                t
+            }
             k => format!(
                 "{a} {} {}",
                 match k {
@@ -701,6 +823,15 @@ pub fn print(c: &Claim) -> String {
         Claim::Same { a, b } => format!("{a} same as {b}"),
         Claim::Inside { a, b } => format!("{a} inside {b}"),
         Claim::Unchanged { a } => format!("{a} unchanged"),
+        Claim::DoorClear { s } => format!("{s} doorway clear"),
+        Claim::Top { s, op, limit } => format!("{s} top {}", opv(*op, len_stmt(*limit))),
+        Claim::Uniform { c, every } => {
+            if *every {
+                format!("every {c} uniform material")
+            } else {
+                format!("{c} uniform material")
+            }
+        }
         Claim::Spaced { s, pitch, tol } => {
             let mut t = format!("{s} spaced {}", len_stmt(*pitch));
             if (*tol - 1e-3).abs() > 1e-12 {
@@ -741,6 +872,10 @@ mod tests {
             "cam : crank = 1 : 2 over crank",
             "piston_1 travel = 86mm over crank",
             "frame size <= (1m,0.6m,2m)",
+            "//door doorway clear",
+            "things where stem=lamp top <= 2.1m",
+            "every groups uniform material",
+            "kitchen uniform material",
         ];
         for c in cases {
             let a = parse(c).unwrap_or_else(|e| panic!("{c}: {e}"));

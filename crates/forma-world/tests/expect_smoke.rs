@@ -34,7 +34,13 @@ fn smoke() {
         let r = s.call("world", &t);
         println!("> {t}\n{}  [{:?}]", r.text, s.last);
     }
-    for q in ["brief", "expects", &format!("clearance {a}/living/chair_2"), &format!("supported {a}/living/vase"), &format!("compare {a}/living@r0 with {a}/living")] {
+    for q in [
+        "brief",
+        "expects",
+        &format!("clearance {a}/living/chair_2"),
+        &format!("supported {a}/living/vase"),
+        &format!("compare {a}/living@r0 with {a}/living"),
+    ] {
         let r = s.call("ask", q);
         println!("> ask {q}\n{}", r.text);
     }

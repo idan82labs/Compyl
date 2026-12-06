@@ -3,7 +3,7 @@
 //! the graph's raw parameters (geometry bounds or mesh, pose, scale), and every measure is
 //! recomputed by dense sampling with its own point–triangle distance, ray–triangle test and
 //! ray-parity inside test.
-#![allow(dead_code)]
+#![allow(dead_code, reason = "each test binary uses a different subset")]
 
 use std::sync::Arc;
 
@@ -45,14 +45,24 @@ impl Scene {
     }
     /// A box thing whose local box spans `0..dims` in z (base at its origin).
     pub fn based(&mut self, name: &str, dims: V3, at: V3, dynamic: bool) -> NodeId {
-        let ge = Geom::boxed(V3::new(-dims.x / 2.0, -dims.y / 2.0, 0.0), V3::new(dims.x / 2.0, dims.y / 2.0, dims.z));
+        let ge = Geom::boxed(
+            V3::new(-dims.x / 2.0, -dims.y / 2.0, 0.0),
+            V3::new(dims.x / 2.0, dims.y / 2.0, dims.z),
+        );
         self.add(name, ge, Pose::from_translation(at), dynamic, Some("wood"))
     }
     pub fn mesh(&mut self, name: &str, m: TriMeshData, vol: (f64, V3), pose: Pose) -> NodeId {
         let ge = Geom::from_mesh(Arc::new(m), Some((vol.0, vol.1, true)));
         self.add(name, ge, pose, false, Some("steel"))
     }
-    pub fn add(&mut self, name: &str, ge: Geom, pose: Pose, dynamic: bool, mat: Option<&str>) -> NodeId {
+    pub fn add(
+        &mut self,
+        name: &str,
+        ge: Geom,
+        pose: Pose,
+        dynamic: bool,
+        mat: Option<&str>,
+    ) -> NodeId {
         let root = self.g.root;
         self.g
             .add(
@@ -63,7 +73,11 @@ impl Scene {
                     pose,
                     geom: Some(Arc::new(ge)),
                     material: mat.map(str::to_string),
-                    role: Some(if dynamic { BodyKind::Dynamic } else { BodyKind::Static }),
+                    role: Some(if dynamic {
+                        BodyKind::Dynamic
+                    } else {
+                        BodyKind::Static
+                    }),
                     ..Default::default()
                 },
             )
@@ -102,7 +116,14 @@ pub fn box_mesh_tris(lo: V3, hi: V3, inward: bool) -> (Vec<V3>, Vec<[u32; 3]>) {
             )
         })
         .collect();
-    let quads = [[0, 2, 3, 1], [4, 5, 7, 6], [0, 1, 5, 4], [2, 6, 7, 3], [0, 4, 6, 2], [1, 3, 7, 5]];
+    let quads = [
+        [0, 2, 3, 1],
+        [4, 5, 7, 6],
+        [0, 1, 5, 4],
+        [2, 6, 7, 3],
+        [0, 4, 6, 2],
+        [1, 3, 7, 5],
+    ];
     let mut t = Vec::new();
     for q in quads {
         let (a, b, c, d) = (q[0] as u32, q[1] as u32, q[2] as u32, q[3] as u32);
@@ -314,7 +335,10 @@ pub fn surface_samples(ts: &[Tri], h: f64) -> (Vec<V3>, f64) {
     let mut v = Vec::new();
     let mut cover: f64 = 0.0;
     for t in ts {
-        let l = (t[1] - t[0]).length().max((t[2] - t[0]).length()).max((t[2] - t[1]).length());
+        let l = (t[1] - t[0])
+            .length()
+            .max((t[2] - t[0]).length())
+            .max((t[2] - t[1]).length());
         let n = ((l / h).ceil() as usize).max(1);
         for i in 0..=n {
             for j in 0..=(n - i) {
@@ -340,7 +364,8 @@ pub fn ref_distance(a: &[Tri], b: &[Tri], h: f64) -> (f64, f64, bool) {
     for p in &sb {
         d = d.min(dist_to_tris(*p, a));
     }
-    let overlap = sa.iter().step_by(7).any(|p| inside(*p, b)) || sb.iter().step_by(7).any(|p| inside(*p, a));
+    let overlap =
+        sa.iter().step_by(7).any(|p| inside(*p, b)) || sb.iter().step_by(7).any(|p| inside(*p, a));
     (d, ca.max(cb), overlap)
 }
 
@@ -363,10 +388,11 @@ pub fn ref_mtd(a: &[V3], b: &[V3], dirs: usize) -> f64 {
 }
 
 fn proj(p: &[V3], n: V3) -> (f64, f64) {
-    p.iter().fold((f64::INFINITY, f64::NEG_INFINITY), |(lo, hi), q| {
-        let d = q.dot(n);
-        (lo.min(d), hi.max(d))
-    })
+    p.iter()
+        .fold((f64::INFINITY, f64::NEG_INFINITY), |(lo, hi), q| {
+            let d = q.dot(n);
+            (lo.min(d), hi.max(d))
+        })
 }
 
 /// Voxel integration of a solid (cell centres, own inside test): volume, centroid, inertia
@@ -385,7 +411,11 @@ pub fn ref_mass(ts: &[Tri], rho: f64, n: usize) -> (f64, V3, [[f64; 3]; 3], f64)
     for i in 0..nx {
         for j in 0..ny {
             // One ray per column along z: parity intervals give inside cells exactly.
-            let o = V3::new(lo.x + (i as f64 + 0.5) * h, lo.y + (j as f64 + 0.5) * h, lo.z - 1.0);
+            let o = V3::new(
+                lo.x + (i as f64 + 0.5) * h,
+                lo.y + (j as f64 + 0.5) * h,
+                lo.z - 1.0,
+            );
             let dir = V3::Z;
             let mut hits: Vec<f64> = ts.iter().filter_map(|t| ray_tri(o, dir, t)).collect();
             hits.sort_by(f64::total_cmp);
@@ -445,7 +475,11 @@ pub fn seg_seg(p1: V3, q1: V3, p2: V3, q2: V3) -> f64 {
         } else {
             let b = d1.dot(d2);
             let denom = a * e - b * b;
-            let mut s0 = if denom > 1e-30 { ((b * f - c * e) / denom).clamp(0.0, 1.0) } else { 0.0 };
+            let mut s0 = if denom > 1e-30 {
+                ((b * f - c * e) / denom).clamp(0.0, 1.0)
+            } else {
+                0.0
+            };
             let mut t0 = (b * s0 + f) / e;
             if t0 < 0.0 {
                 t0 = 0.0;

@@ -113,7 +113,10 @@ pub fn num_unit(s: &str) -> Option<f64> {
         let mut k = split;
         if let Some(i) = s.find(|c: char| c.is_ascii_alphabetic() || c == '%') {
             let is_exp = s[i..].starts_with('e')
-                && s[i + 1..].chars().next().is_some_and(|c| c.is_ascii_digit() || c == '-');
+                && s[i + 1..]
+                    .chars()
+                    .next()
+                    .is_some_and(|c| c.is_ascii_digit() || c == '-');
             if !is_exp {
                 k = i;
             }
@@ -143,10 +146,7 @@ pub fn num_unit(s: &str) -> Option<f64> {
 /// Parses `(x,y,z)` with optional units.
 pub fn vec3(s: &str) -> Option<V3> {
     let t = s.trim().strip_prefix('(')?.strip_suffix(')')?;
-    let v: Vec<f64> = t
-        .split(',')
-        .map(num_unit)
-        .collect::<Option<Vec<f64>>>()?;
+    let v: Vec<f64> = t.split(',').map(num_unit).collect::<Option<Vec<f64>>>()?;
     (v.len() == 3).then(|| V3::new(v[0], v[1], v[2]))
 }
 

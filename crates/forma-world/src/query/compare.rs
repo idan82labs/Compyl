@@ -43,7 +43,7 @@ pub fn facts(g: &Graph, d: &mut Derived, id: NodeId) -> Facts {
         material: n.params.material.clone(),
         tris: a.tris,
         things: a.things,
-        stems: a.stems.clone(),
+        stems: a.stems,
         geom: ge.map(|x| x.hash),
         children: n
             .children
@@ -59,7 +59,11 @@ pub fn facts(g: &Graph, d: &mut Derived, id: NodeId) -> Facts {
                 .take(5000)
                 .map(|x| {
                     let p = g.path(x);
-                    let rel = p.strip_prefix(&base).unwrap_or(&p).trim_start_matches('/').to_string();
+                    let rel = p
+                        .strip_prefix(&base)
+                        .unwrap_or(&p)
+                        .trim_start_matches('/')
+                        .to_string();
                     (rel, (g.node(x).own_hash, g.node(x).params.pose.translation))
                 })
                 .collect()
@@ -92,7 +96,9 @@ pub fn diff(a: &Facts, b: &Facts, same_place: bool) -> Vec<String> {
         v.push(format!("kind {} -> {}", a.kind, b.kind));
     }
     match (a.dims, b.dims) {
-        (Some(x), Some(y)) if (x - y).abs().max_element() > 1e-6 => v.push(format!("size {}", dv(x, y))),
+        (Some(x), Some(y)) if (x - y).abs().max_element() > 1e-6 => {
+            v.push(format!("size {}", dv(x, y)))
+        }
         (Some(_), None) | (None, Some(_)) => v.push("one has no geometry".into()),
         _ => {}
     }
@@ -108,7 +114,12 @@ pub fn diff(a: &Facts, b: &Facts, same_place: bool) -> Vec<String> {
     }
     if same_place && (a.pos - b.pos).length() > 1e-6 {
         let d = b.pos - a.pos;
-        v.push(format!("moved by ({},{},{}) m", trim(d.x, 4), trim(d.y, 4), trim(d.z, 4)));
+        v.push(format!(
+            "moved by ({},{},{}) m",
+            trim(d.x, 4),
+            trim(d.y, 4),
+            trim(d.z, 4)
+        ));
     }
     if (a.mass - b.mass).abs() > 1e-9 * a.mass.max(1.0) {
         v.push(format!("mass {} -> {}", kg(a.mass), kg(b.mass)));
@@ -149,7 +160,12 @@ pub fn diff(a: &Facts, b: &Facts, same_place: bool) -> Vec<String> {
                 if h != h2 {
                     let d = *pos2 - *pos;
                     ch.push(if d.length() > 1e-9 {
-                        format!("{p} moved ({},{},{})", trim(d.x, 4), trim(d.y, 4), trim(d.z, 4))
+                        format!(
+                            "{p} moved ({},{},{})",
+                            trim(d.x, 4),
+                            trim(d.y, 4),
+                            trim(d.z, 4)
+                        )
                     } else {
                         format!("{p} params")
                     });
@@ -163,18 +179,36 @@ pub fn diff(a: &Facts, b: &Facts, same_place: bool) -> Vec<String> {
         }
     }
     if same_place {
-        let only_a: Vec<&String> = a.children.iter().filter(|c| !b.children.contains(c)).collect();
-        let only_b: Vec<&String> = b.children.iter().filter(|c| !a.children.contains(c)).collect();
+        let only_a: Vec<&String> = a
+            .children
+            .iter()
+            .filter(|c| !b.children.contains(c))
+            .collect();
+        let only_b: Vec<&String> = b
+            .children
+            .iter()
+            .filter(|c| !a.children.contains(c))
+            .collect();
         if !only_a.is_empty() {
             v.push(format!(
                 "gone: {}",
-                only_a.iter().take(6).map(|s| s.as_str()).collect::<Vec<_>>().join(", ")
+                only_a
+                    .iter()
+                    .take(6)
+                    .map(|s| s.as_str())
+                    .collect::<Vec<_>>()
+                    .join(", ")
             ));
         }
         if !only_b.is_empty() {
             v.push(format!(
                 "new: {}",
-                only_b.iter().take(6).map(|s| s.as_str()).collect::<Vec<_>>().join(", ")
+                only_b
+                    .iter()
+                    .take(6)
+                    .map(|s| s.as_str())
+                    .collect::<Vec<_>>()
+                    .join(", ")
             ));
         }
     } else if a.dims.is_none() {

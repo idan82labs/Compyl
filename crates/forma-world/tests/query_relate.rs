@@ -22,13 +22,16 @@ fn solve3(m: [[f64; 3]; 3], b: [f64; 3]) -> [f64; 3] {
         a[i][3] = b[i];
     }
     for c in 0..3 {
-        let p = (c..3).max_by(|&i, &j| a[i][c].abs().total_cmp(&a[j][c].abs())).expect("rows");
+        let p = (c..3)
+            .max_by(|&i, &j| a[i][c].abs().total_cmp(&a[j][c].abs()))
+            .expect("rows");
         a.swap(c, p);
-        for r in 0..3 {
-            if r != c && a[c][c].abs() > 1e-300 {
-                let f = a[r][c] / a[c][c];
+        let pivot = a[c];
+        for (r, row) in a.iter_mut().enumerate() {
+            if r != c && pivot[c].abs() > 1e-300 {
+                let f = row[c] / pivot[c];
                 for k in c..4 {
-                    a[r][k] -= f * a[c][k];
+                    row[k] -= f * pivot[k];
                 }
             }
         }
@@ -48,7 +51,12 @@ fn ref_shares(patches: &[([f64; 2], [f64; 2])], q: [f64; 2], k: usize) -> Vec<f6
             let (dx, dy) = ((hi[0] - lo[0]) / k as f64, (hi[1] - lo[1]) / k as f64);
             for a in 0..k {
                 for b in 0..k {
-                    pts.push((i, lo[0] + (a as f64 + 0.5) * dx - q[0], lo[1] + (b as f64 + 0.5) * dy - q[1], dx * dy));
+                    pts.push((
+                        i,
+                        lo[0] + (a as f64 + 0.5) * dx - q[0],
+                        lo[1] + (b as f64 + 0.5) * dy - q[1],
+                        dx * dy,
+                    ));
                 }
             }
         }
@@ -66,7 +74,9 @@ fn ref_shares(patches: &[([f64; 2], [f64; 2])], q: [f64; 2], k: usize) -> Vec<f6
         for &(i, x, y, w) in &pts {
             f[i] += w * (c[0] + c[1] * x + c[2] * y);
         }
-        let neg: Vec<usize> = (0..patches.len()).filter(|&i| active[i] && f[i] < -1e-9).collect();
+        let neg: Vec<usize> = (0..patches.len())
+            .filter(|&i| active[i] && f[i] < -1e-9)
+            .collect();
         if neg.is_empty() {
             return f;
         }
@@ -85,7 +95,14 @@ fn ref_hull_margin(patches: &[([f64; 2], [f64; 2])], q: [f64; 2]) -> f64 {
         let n = [a.cos(), a.sin()];
         let s = patches
             .iter()
-            .flat_map(|(lo, hi)| [[lo[0], lo[1]], [hi[0], lo[1]], [hi[0], hi[1]], [lo[0], hi[1]]])
+            .flat_map(|(lo, hi)| {
+                [
+                    [lo[0], lo[1]],
+                    [hi[0], lo[1]],
+                    [hi[0], hi[1]],
+                    [lo[0], hi[1]],
+                ]
+            })
             .map(|p| n[0] * p[0] + n[1] * p[1])
             .fold(f64::NEG_INFINITY, f64::max);
         m = m.min(s - (n[0] * q[0] + n[1] * q[1]));
@@ -99,7 +116,12 @@ fn load_shares_match_elastic_foundation_reference() {
     let (mut n_stable, mut n_tip, mut n_band, mut max_e) = (0, 0, 0, 0.0f64);
     for case in 0..240 {
         let mut s = Scene::new();
-        s.based("floor", V3::new(10.0, 10.0, 0.2), V3::new(0.0, 0.0, -0.2), false);
+        s.based(
+            "floor",
+            V3::new(10.0, 10.0, 0.2),
+            V3::new(0.0, 0.0, -0.2),
+            false,
+        );
         let h = 0.8;
         let np = 1 + case % 5;
         let plank = V3::new(r.range(1.0, 2.5), r.range(0.3, 0.8), 0.05);
@@ -117,7 +139,11 @@ fn load_shares_match_elastic_foundation_reference() {
         let p = s.based("plank", plank, pc, true);
         let mut d = Derived::new(&s.g, Scene::rules());
         let mut cache = ShapeCache::new();
-        let mut x = Geo { g: &s.g, d: &mut d, cache: &mut cache };
+        let mut x = Geo {
+            g: &s.g,
+            d: &mut d,
+            cache: &mut cache,
+        };
         let (steps, _prov, stable) = relate::load_path(&mut x, p, 0.0);
         // Reference patches from raw geometry.
         let (plo, phi) = (pc - plank * 0.5, pc + plank * 0.5);
@@ -133,29 +159,50 @@ fn load_shares_match_elastic_foundation_reference() {
             }
         }
         let q = [pc.x, pc.y];
-        let margin = if patches.is_empty() { -1.0 } else { ref_hull_margin(&patches, q) };
+        let margin = if patches.is_empty() {
+            -1.0
+        } else {
+            ref_hull_margin(&patches, q)
+        };
         if margin.abs() < 0.01 {
             n_band += 1;
             continue;
         }
         if margin < 0.0 {
             n_tip += 1;
-            assert!(!stable, "case {case}: load outside supports by {margin} but reported stable");
+            assert!(
+                !stable,
+                "case {case}: load outside supports by {margin} but reported stable"
+            );
             continue;
         }
         n_stable += 1;
-        assert!(stable, "case {case}: stable by {margin} but reported unstable");
+        assert!(
+            stable,
+            "case {case}: stable by {margin} but reported unstable"
+        );
         let f = ref_shares(&patches, q, 40);
         let w = steps[0].kg;
         for (k, id) in owners.iter().enumerate() {
-            let got = steps.iter().find(|st| st.depth == 1 && st.node == *id).map_or(0.0, |st| st.kg) / w;
+            let got = steps
+                .iter()
+                .find(|st| st.depth == 1 && st.node == *id)
+                .map_or(0.0, |st| st.kg)
+                / w;
             let e = (got - f[k]).abs();
             max_e = max_e.max(e);
-            assert!(e < 2e-3, "case {case}: pillar {k} share {got} vs reference {}", f[k]);
+            assert!(
+                e < 2e-3,
+                "case {case}: pillar {k} share {got} vs reference {}",
+                f[k]
+            );
         }
         // Load reaches the ground through the floor, all of it.
         let to_ground: f64 = steps.iter().filter(|st| st.ground).map(|st| st.kg).sum();
-        assert!((to_ground - w).abs() < 1e-6 * w, "case {case}: {to_ground} of {w} kg reach the ground");
+        assert!(
+            (to_ground - w).abs() < 1e-6 * w,
+            "case {case}: {to_ground} of {w} kg reach the ground"
+        );
     }
     println!("REF load shares: 240 planks on 1-5 pillars: {n_stable} stable (shares vs 40x40 elastic-foundation integration max |err| {max_e:.1e}), {n_tip} tipping detected, {n_band} within 1 cm of the support edge not graded");
 }
@@ -165,7 +212,10 @@ fn in_hull_aabb(p: V3, a: (V3, V3), b: (V3, V3)) -> bool {
     let (mut t0, mut t1) = (0.0f64, 1.0f64);
     for k in 0..3 {
         // lo(t) = a.lo + t (b.lo − a.lo) <= p  and  hi(t) = a.hi + t (b.hi − a.hi) >= p
-        for (base, slope, ge) in [(a.0[k], b.0[k] - a.0[k], false), (a.1[k], b.1[k] - a.1[k], true)] {
+        for (base, slope, ge) in [
+            (a.0[k], b.0[k] - a.0[k], false),
+            (a.1[k], b.1[k] - a.1[k], true),
+        ] {
             // ge=false: base + slope t <= p ; ge=true: base + slope t >= p
             let rhs = p[k] - base;
             let (s, r) = if ge { (-slope, -rhs) } else { (slope, rhs) };
@@ -207,14 +257,22 @@ fn between_matches_hull_reference() {
             (0..n * n * n).any(|k| {
                 let (i, j, l) = (k % n, (k / n) % n, k / (n * n));
                 let f = |t: usize| t as f64 / (n - 1) as f64 * 2.0 - 1.0;
-                in_hull_aabb(pcn + V3::new(half.x * f(i), half.y * f(j), half.z * f(l)), ab, bb)
+                in_hull_aabb(
+                    pcn + V3::new(half.x * f(i), half.y * f(j), half.z * f(l)),
+                    ab,
+                    bb,
+                )
             })
         };
         let shrunk = any_in((dc * 0.5 - V3::splat(0.01)).max(V3::ZERO));
         let grown = any_in(dc * 0.5 + V3::splat(0.01));
         let mut d = Derived::new(&s.g, Scene::rules());
         let mut cache = ShapeCache::new();
-        let mut x = Geo { g: &s.g, d: &mut d, cache: &mut cache };
+        let mut x = Geo {
+            g: &s.g,
+            d: &mut d,
+            cache: &mut cache,
+        };
         let got = relate::between(&mut x, &[a], &[b], 0.005);
         let found = got.iter().any(|g| g.0 == c);
         if shrunk {
@@ -236,18 +294,36 @@ fn corridor_and_door_match_sat_reference() {
     let (mut yes, mut no, mut band) = (0, 0, 0);
     for case in 0..220 {
         let mut s = Scene::new();
-        s.based("floor", V3::new(20.0, 20.0, 0.2), V3::new(0.0, 0.0, -0.2), false);
+        s.based(
+            "floor",
+            V3::new(20.0, 20.0, 0.2),
+            V3::new(0.0, 0.0, -0.2),
+            false,
+        );
         let a = s.based("a", V3::new(0.4, 0.4, 0.8), V3::new(-3.0, 0.0, 0.0), false);
         let ang = r.range(-0.6, 0.6);
         let end = V3::new(3.0 * ang.cos() * 1.0 + 0.0, 3.0 * ang.sin(), 0.0);
         let b = s.based("b", V3::new(0.4, 0.4, 0.8), end, false);
         let dc = V3::new(r.range(0.1, 0.6), r.range(0.1, 0.6), r.range(0.1, 1.0));
-        let cpos = V3::new(r.range(-2.0, 2.0), r.range(-1.5, 1.5), dc.z * 0.5 + r.range(0.0, 0.3));
-        let c = s.boxed("c", dc, Pose::from_parts(cpos, Quat::from_rotation_z(r.range(0.0, 3.0))), false);
+        let cpos = V3::new(
+            r.range(-2.0, 2.0),
+            r.range(-1.5, 1.5),
+            dc.z * 0.5 + r.range(0.0, 0.3),
+        );
+        let c = s.boxed(
+            "c",
+            dc,
+            Pose::from_parts(cpos, Quat::from_rotation_z(r.range(0.0, 3.0))),
+            false,
+        );
         let width = r.range(0.6, 1.2);
         let mut d = Derived::new(&s.g, Scene::rules());
         let mut cache = ShapeCache::new();
-        let mut x = Geo { g: &s.g, d: &mut d, cache: &mut cache };
+        let mut x = Geo {
+            g: &s.g,
+            d: &mut d,
+            cache: &mut cache,
+        };
         let pts = [V3::new(-3.0, 0.0, 0.0), end];
         let ex: HashSet<_> = [a, b].into_iter().collect();
         let got = relate::corridor(&mut x, &pts, width, 2.0, &ex);
@@ -280,10 +356,30 @@ fn corridor_and_door_match_sat_reference() {
     let (mut dy, mut dn, mut db) = (0, 0, 0);
     for case in 0..200 {
         let mut s = Scene::new();
-        s.based("floor", V3::new(20.0, 20.0, 0.2), V3::new(0.0, 0.0, -0.2), false);
-        let door = s.based("door", V3::new(0.9, 0.05, 2.0), V3::new(0.0, 0.0, 0.0), false);
-        s.based("wall_a", V3::new(2.0, 0.1, 2.5), V3::new(-1.45, 0.0, 0.0), false);
-        s.based("wall_b", V3::new(2.0, 0.1, 2.5), V3::new(1.45, 0.0, 0.0), false);
+        s.based(
+            "floor",
+            V3::new(20.0, 20.0, 0.2),
+            V3::new(0.0, 0.0, -0.2),
+            false,
+        );
+        let door = s.based(
+            "door",
+            V3::new(0.9, 0.05, 2.0),
+            V3::new(0.0, 0.0, 0.0),
+            false,
+        );
+        s.based(
+            "wall_a",
+            V3::new(2.0, 0.1, 2.5),
+            V3::new(-1.45, 0.0, 0.0),
+            false,
+        );
+        s.based(
+            "wall_b",
+            V3::new(2.0, 0.1, 2.5),
+            V3::new(1.45, 0.0, 0.0),
+            false,
+        );
         let dc = V3::new(r.range(0.1, 0.5), r.range(0.1, 0.5), r.range(0.3, 1.0));
         let cpos = V3::new(r.range(-1.2, 1.2), r.range(-1.2, 1.2), 0.0);
         if cpos.y.abs() < dc.y * 0.5 + 0.06 {
@@ -292,9 +388,14 @@ fn corridor_and_door_match_sat_reference() {
         let c = s.based("c", dc, cpos, false);
         let mut d = Derived::new(&s.g, Scene::rules());
         let mut cache = ShapeCache::new();
-        let mut x = Geo { g: &s.g, d: &mut d, cache: &mut cache };
+        let mut x = Geo {
+            g: &s.g,
+            d: &mut d,
+            cache: &mut cache,
+        };
         let step = 2f64.to_radians();
-        let (sw, chord) = relate::door_swing(&mut x, door, std::f64::consts::FRAC_PI_2, step).expect("leaf");
+        let (sw, chord) =
+            relate::door_swing(&mut x, door, std::f64::consts::FRAC_PI_2, step).expect("leaf");
         let leaf = tris_of(&s.g, door);
         let ct = tris_of(&s.g, c);
         for sg in &sw {
@@ -302,7 +403,9 @@ fn corridor_and_door_match_sat_reference() {
             let side = if sg.side_plus { 1.0 } else { -1.0 };
             let mut best = f64::NEG_INFINITY;
             // Far from the hinge circle: clear without sweeping (horizontal box distance).
-            let cl = (cpos.x - dc.x / 2.0 - hinge.x).max(hinge.x - cpos.x - dc.x / 2.0).max(0.0);
+            let cl = (cpos.x - dc.x / 2.0 - hinge.x)
+                .max(hinge.x - cpos.x - dc.x / 2.0)
+                .max(0.0);
             let cw = (cpos.y.abs() - dc.y / 2.0).max(0.0);
             let far = (cl * cl + cw * cw).sqrt() - 0.9 - 0.04;
             if far > 0.01 {
@@ -312,7 +415,11 @@ fn corridor_and_door_match_sat_reference() {
                 let a0 = std::f64::consts::FRAC_PI_2 * k as f64 / 360.0;
                 // Rotation that moves the free end towards `side`.
                 let free = V3::new(-hinge.x.signum(), 0.0, 0.0);
-                let sg_ = if V3::Z.cross(free).y * side >= 0.0 { 1.0 } else { -1.0 };
+                let sg_ = if V3::Z.cross(free).y * side >= 0.0 {
+                    1.0
+                } else {
+                    -1.0
+                };
                 let rot = Quat::from_rotation_z(sg_ * a0);
                 let lt: Vec<Tri> = leaf
                     .iter()
@@ -323,10 +430,17 @@ fn corridor_and_door_match_sat_reference() {
             let found = sg.blocks.iter().any(|b| b.id == c);
             if best > chord + 0.002 {
                 dy += 1;
-                assert!(found, "case {case}: door swing hits c by {best} m, not reported");
+                assert!(
+                    found,
+                    "case {case}: door swing hits c by {best} m, not reported"
+                );
             } else if best < -0.002 {
                 dn += 1;
-                assert!(!found, "case {case}: door swing clears c by {} m, reported", -best);
+                assert!(
+                    !found,
+                    "case {case}: door swing clears c by {} m, reported",
+                    -best
+                );
             } else {
                 db += 1;
             }
@@ -341,15 +455,29 @@ fn reach_matches_sampled_reference() {
     let mut max_e: f64 = 0.0;
     for case in 0..220 {
         let mut s = Scene::new();
-        s.based("floor", V3::new(20.0, 20.0, 0.2), V3::new(0.0, 0.0, -0.2), false);
-        let region = s.based("mat", V3::new(r.range(0.2, 1.0), r.range(0.2, 1.0), 0.01), V3::ZERO, false);
+        s.based(
+            "floor",
+            V3::new(20.0, 20.0, 0.2),
+            V3::new(0.0, 0.0, -0.2),
+            false,
+        );
+        let region = s.based(
+            "mat",
+            V3::new(r.range(0.2, 1.0), r.range(0.2, 1.0), 0.01),
+            V3::ZERO,
+            false,
+        );
         let dt = V3::new(r.range(0.05, 0.4), r.range(0.05, 0.4), r.range(0.05, 0.4));
         let pt = V3::new(r.range(-1.5, 1.5), r.range(-1.5, 1.5), r.range(0.0, 2.5));
         let t = s.boxed("t", dt, Pose::from_parts(pt, rand_rot(&mut r)), false);
         let mut d = Derived::new(&s.g, Scene::rules());
         let (lo, hi) = forma_world::query::shape::world_bounds(&d, region).expect("mat");
         let mut cache = ShapeCache::new();
-        let mut x = Geo { g: &s.g, d: &mut d, cache: &mut cache };
+        let mut x = Geo {
+            g: &s.g,
+            d: &mut d,
+            cache: &mut cache,
+        };
         let (m, _, _) = relate::reach(&mut x, t, lo, hi, 1.45, 0.7).expect("reach");
         // Reference: shoulder grid over the region at floor + 1.45 m, exact distance to the
         // target's triangles; the grid spacing bounds the error.
@@ -370,7 +498,10 @@ fn reach_matches_sampled_reference() {
         let spacing = ((hi.x - lo.x).powi(2) + (hi.y - lo.y).powi(2)).sqrt() / n as f64;
         let qd = 0.7 - m;
         let e = best - qd.max(0.0);
-        assert!(e >= -1e-7 && e <= spacing + 1e-7, "case {case}: query {qd} vs grid {best} (spacing {spacing})");
+        assert!(
+            e >= -1e-7 && e <= spacing + 1e-7,
+            "case {case}: query {qd} vs grid {best} (spacing {spacing})"
+        );
         max_e = max_e.max(e / spacing.max(1e-12));
     }
     println!("REF reach: 220 targets vs exact distance from a 31x31 shoulder grid: query within the grid bound (max {max_e:.2} of the spacing)");
@@ -397,10 +528,23 @@ fn inside_matches_ray_reference() {
         // Reference: the 8 corners against the outer box (cavity counts as inside).
         let h = size * 0.5;
         let corners: Vec<V3> = (0..8)
-            .map(|k| pt + V3::new(if k & 1 == 0 { -dt.x } else { dt.x }, if k & 2 == 0 { -dt.y } else { dt.y }, if k & 4 == 0 { -dt.z } else { dt.z }) * 0.5)
+            .map(|k| {
+                pt + V3::new(
+                    if k & 1 == 0 { -dt.x } else { dt.x },
+                    if k & 2 == 0 { -dt.y } else { dt.y },
+                    if k & 4 == 0 { -dt.z } else { dt.z },
+                ) * 0.5
+            })
             .collect();
-        let k = corners.iter().filter(|p| p.x.abs() <= h.x && p.y.abs() <= h.y && p.z.abs() <= h.z).count();
-        assert!((f - k as f64 / 8.0).abs() < 1e-12, "case {case}: {f} vs {}", k as f64 / 8.0);
+        let k = corners
+            .iter()
+            .filter(|p| p.x.abs() <= h.x && p.y.abs() <= h.y && p.z.abs() <= h.z)
+            .count();
+        assert!(
+            (f - k as f64 / 8.0).abs() < 1e-12,
+            "case {case}: {f} vs {}",
+            k as f64 / 8.0
+        );
         match k {
             8 => full += 1,
             0 => out += 1,

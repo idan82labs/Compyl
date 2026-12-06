@@ -163,8 +163,14 @@ pub fn sweep(x: &mut Geo, m: &dyn Motion, a: &[NodeId], b: &[NodeId], n: usize) 
     }
     let (t0, t1) = m.range();
     let n = n.max(2);
-    let va: f64 = a.iter().map(|&i| m.speed_bound(x.g, x.d, i)).fold(0.0, f64::max);
-    let vb: f64 = b.iter().map(|&i| m.speed_bound(x.g, x.d, i)).fold(0.0, f64::max);
+    let va: f64 = a
+        .iter()
+        .map(|&i| m.speed_bound(x.g, x.d, i))
+        .fold(0.0, f64::max);
+    let vb: f64 = b
+        .iter()
+        .map(|&i| m.speed_bound(x.g, x.d, i))
+        .fold(0.0, f64::max);
     let g = x.g;
     let at = |t: f64| -> (Sep, NodeId, NodeId) {
         let pa: Vec<Solid> = sa
@@ -223,10 +229,7 @@ pub fn sweep(x: &mut Geo, m: &dyn Motion, a: &[NodeId], b: &[NodeId], n: usize) 
         .min_by(|p, q| p.1 .1 .0.dist.total_cmp(&q.1 .1 .0.dist))?;
     let mut best = (vals[kbest].0, vals[kbest].1);
     // Golden-section refinement in the bracket around the best sample.
-    let (mut lo, mut hi) = (
-        (best.0 - dt).max(t0.min(t1)),
-        (best.0 + dt).min(t0.max(t1)),
-    );
+    let (mut lo, mut hi) = ((best.0 - dt).max(t0.min(t1)), (best.0 + dt).min(t0.max(t1)));
     let gr = 0.618_033_988_749_895;
     for _ in 0..24 {
         let c = hi - gr * (hi - lo);
