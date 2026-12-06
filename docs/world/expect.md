@@ -19,8 +19,8 @@ available offline.
 | 5 T31 | reference agent: every one of 11 independent checks intact after 40 edits over 5 sessions; resume = 1 call, ≤ 477 tokens | §7, `tests/expect_t31.rs` |
 | 6 T30 | no-image reference: 30/30 questions, 20/20 fixes, 0 collateral; ≈ 154 tokens per question vs ≈ 8,214 for one six-view look (estimate) | §7, `tests/expect_t30.rs` |
 | scale | repeat local queries 0.006–0.009 ms from 10² to 10⁵ things; re-check 0.004–0.011 ms per edit, 2 units | §8, `expect_bench scale` |
-| set questions (phase 2) | foreign dev split, 12 worlds: 52/54 planted defects of the 16 kinds they cover, 0 false claims, 0 decoys flagged, 0 claims on the 4 clean worlds; 4 calls, 272–2,012 reply tokens per 10³ world. Own worlds: 51/52, 0 false. Tuned on this split (§11) | §11, `expect_bench foreign`/`own`, `tests/query_sets.rs` |
-| inference on foreign worlds | proposals made on the defective world that hold in the author's clean world: 0.975 foreign vs 0.998 own; 0 proposals contradicted by a decoy; stated confidence under-confident (§11) | §11, `expect_bench propose-eval` |
+| set questions (phase 2) | foreign dev split, 12 worlds: 52/54 planted defects of the 16 kinds they cover, 52/52 claims true, 0 on decoys, 0 on the 4 clean worlds; 4 calls, 637–1,666 reply tokens per defective 10³ world. Own worlds 52/52 at every size 10²–10⁵, tokens flat (502–626), 0.2–0.4 s at 10⁵. Tuned on this split (§11) | §11, `expect_bench foreign`/`own`, `tests/query_sets.rs` |
+| inference on foreign worlds | proposals made on the defective world that hold in the author's clean world: 0.994 foreign vs 0.999 own; 0 contradicted by a decoy; confidence fitted per family on one set, checked on another (§11) | §11, `expect_bench propose-eval` |
 
 ## 0. Research note (Step 0)
 
@@ -437,8 +437,9 @@ machine; single runs, medians of 20.
 - Real sessions (`.blend`/script worlds through `surface/ask.rs`) are not routed to these
   queries yet; graph worlds are.
 - The T30/T31 references are scripted; no LLM agent was run here.
-- Set questions (§11) were tuned on the foreign development split; `propose` confidence is not
-  calibrated; physical defect kinds on imported worlds depend on the graph track's detectors.
+- Set questions (§11) were tuned on the foreign development split; their confidence is fitted
+  on few lines (under-confident above 0.5); physical defect kinds on imported worlds depend on
+  the graph track's detectors; geometric openings are not found for every room.
 
 ## 10. Interfaces
 
@@ -490,36 +491,60 @@ one-line addition over `measure::thickness`).
 Built after the first real-agent comparison (our tools 10/13 at 155k tokens and 62 calls;
 raw JSON + Python 12/13 at 125k and 12 calls): the baselines won by asking one question of the
 whole set. Code: `src/query/sets.rs`, `src/query/import.rs`; test `tests/query_sets.rs`;
-runner `bench/world/expect/foreign/run.sh` + `expect_bench foreign|own|propose-eval`.
+runner `bench/world/expect/foreign/run.sh` + `expect_bench foreign|own|propose-eval`; raw
+output `bench/world/expect/results.txt`.
 
 | statement | answers |
 |---|---|
-| `ask outliers [<sel>] [by a,b] [budget=N]` | peer outliers in one reply, highest confidence first: `size`, `units` (×30 off its peers, or < 1 cm alone), `mass` (×10 off peers), `density` (outside 5–30,000 kg/m³ of its bounding solid), `material` (unique where ≥ 75 % agree), `tilt` (vs peers, or vs the world's typical tilt for singletons: upside down / on its side), `facing` (vs peers, towards the widest thing of its arrangement), `reach` (bottom above the floor beyond the room's `reach_m` rule or the world's), `spacing` (a ~2-pitch gap no column-sized thing fills), `room` (outside its room's floor), `roomtype`, `mirror` (`_l`/`_r` pairs off their common plane or yaw), `duplicate`; `height` on request |
-| `ask attachments [<sel>]` | `fixed_to` / `hangs_from` / `mounted_on` / `connects` targets: exact gaps; a thing touching none of its targets is listed |
-| `ask loads [<sel>]` | transitive load (through the load-path shares) on every thing with `capacity_kg` or `max_top_load_kg`, over-limit first, with the largest single contributor |
-| `ask entry [<sel>]` | could each movable unit pass a door of its room (two smallest dimensions vs leaf width × height) |
+| `ask outliers [<sel>] [by a,b] [budget=N]` | odd ones among peers, one budgeted reply, a calibrated `conf` per line: `size`, `units` (×30 off peers, or < 1 cm alone), `mass` (×10 off peers), `density` (outside 5–30,000 kg/m³), `material`, `tilt` (upside down / on its side; singletons against the world's typical tilt), `facing`, `reach` (honours a room's `reach_m` rule), `spacing` (a ~2-pitch gap no column-sized thing fills), `room`, `roomtype`, `swap`, `mirror`, `duplicate`; `height` on request |
+| `ask loads [<sel>]` | load passed down through supports onto every thing with `capacity_kg` or `max_top_load_kg`, over-limit first, with the largest contributor |
+| `ask attachments [<sel>]` | `fixed_to` / `hangs_from` / `mounted_on` / `connects` gaps; a thing touching none of its targets is listed |
+| `ask entry [<sel>]` | does each movable unit fit a way into its room (§11.2) |
 | `ask agg F ATTR of <sel> [by kind\|parent] [top K]`, `ask top K <sel> by ATTR [asc]` | count/sum/mean/min/max/median and sorting over mass, volume, density, height, top, size, tilt, x, y, z |
+| `ask help` | the question card (≈ 300 tokens); `ask brief` carries a one-line pointer to it |
+| `ask A; B; C budget=N` | one budget shared by the questions that state none, each answer labelled |
 
 Units are things and *objects* (groups whose children are all things, e.g. a chair of four
-parts; their orientation is the parts' common rotation). Peers: name with digit runs → `#` and
-`_l/_r` dropped, joined with the parent's kind (`binder_#@level_#`). Robust median/MAD; each
-line carries `[group n=…] conf c`; a `note` on the unit or a container above it is quoted and
-halves the confidence. Nothing names a theme, a room type or an author's object names; `door`
-(the word in a name) is the one name rule, for `entry`.
+parts; orientation = the parts' common rotation). Peers: name with digit runs → `#` and `_l/_r`
+dropped, joined with the parent's kind (`binder_#@level_#`). Robust median/MAD. A `note` on the
+unit or a container above it is quoted and halves the confidence.
 
-**Importer.** `query::import::from_export` loads any `forma.graph-export/1` file (containers,
-parts, uses, poses, scales, roles, masses, props as node texts, `cylinder` as a 24-sided
-prism, rules). Round trip on a generated world: every thing's world bounds equal the bounds
-computed from the JSON with plain arithmetic to < 1e-9 m (`tests/query_sets.rs`).
+### 11.1 One cause, coinciding defects
 
-### Detection on the foreign development split (scripted reference)
+- **One cause for many lines.** Three or more siblings flagged for the same absolute attribute
+  (density, mass, units, tilt, reach) are one finding about their set. If a rated thing under
+  the same container (or the container above) is over its limit, the overload is the cause that
+  explains the most evidence and one `load` line names it with its members. Otherwise one `set`
+  line for the container. (Foreign: 13 shelf boxes at 34,677 kg/m³ were 13 wrong-kind claims;
+  now one overloaded-shelf claim.)
+- **Explained, not repeated.** A broken mirror pair whose member is itself turned, out of its
+  room or raised out of reach is not reported again. A member with a size or unit error only
+  drops the height comparison, so a second defect on the same pair still shows. Facing is judged
+  only for a unit at its usual distance from its partner: a chair pushed 1.7 m away is
+  displaced, not turned. Lines about different attributes of one thing are all kept.
+- **Ambiguity said, not guessed.** A swap of two kinds between two room types with only two
+  rooms of each type fits two readings equally ("these two were swapped" or "the other two
+  were"); both are listed at 0.25 each and neither is claimed.
 
-Reference: `ask outliers`, `ask attachments`, `ask loads`, `ask entry`; every reply line with
-confidence ≥ 0.6 becomes a claim `<kind> <path>` by its attribute (no world-specific mapping);
-the author's scorer (`score_heldout.py`) grades them. 12 worlds (office, workshop; 10², 10³;
-seeds 21, 22, clean 29).
+### 11.2 Ways into a room without names
 
-| kind (16 covered) | found | | kind (16 covered) | found |
+`entry` uses openings found from geometry: wall slabs (static, ≥ 1.5 m tall, < 0.35 m thick)
+near the room's floor, grouped by the line they stand on; a gap ≥ 0.4 m between collinear walls
+is an opening; a lower, thinner slab in the gap is a leaf and sets the width; a slab above sets
+the height. Things whose name begins with `door` are added as leaves. Check with every door in
+the 12 foreign worlds renamed `panel_N`: the oversized parts washer is still found (0.9 × 1.1 m
+against a 0.8 × 2.1 m leaf in a wall gap) and the clean worlds give no entry claim. Not every
+room gets an opening this way (e.g. 165 of 1,013 units in `office_1000_c29` are in rooms where
+none was found); those units are counted, not judged.
+
+### 11.3 Detection on the foreign development split (scripted reference)
+
+Reference: `ask outliers`, `ask attachments`, `ask loads`, `ask entry`. Every reply line with
+`conf ≥ 0.5` becomes a claim `<kind> <path>`, chosen by its attribute alone. The split author's
+scorer (`score_heldout.py`) grades them. 12 worlds: office, workshop; 10², 10³; seeds 21, 22 and
+the clean seed 29.
+
+| kind | found | | kind | found |
 |---|---:|---|---|---:|
 | upside_down | 6/6 | | pattern_gap | 4/4 |
 | on_side | 5/5 | | set_mismatch | 4/4 |
@@ -528,62 +553,78 @@ seeds 21, 22, clean 29).
 | left_room | 4/4 | | overloaded_shelf | 3/3 |
 | mass_implausible | 4/4 | | heavy_on_fragile | 3/3 |
 | facing_away | 2/2 | | dangling_connector | 1/1 |
-| too_big_for_door | 1/1 | | wrong_room_type | 0/1 |
+| too_big_for_door | 1/1 | | wrong_room_type | 0/1 (ambiguous, §11.1) |
 
-Claims: 66 = 52 true + 14 kind mismatches (13: the boxes an overloaded shelf was built from have
-34,677 kg/m³, above any material, and are claimed as implausible mass; 1: a chair pushed into an
-overlap is also turned away), **0 false, 0 on decoys, 0 on the four clean worlds**. Cost: 4
-calls; reply tokens per 10³ world 695–2,012 (defective) and 272–948 (clean); open + ask ≈ 5 +
-10–18 ms. Misses: one mirror pair with a single pair in its room (no plane to compare with), the
-fridge swapped between room types (3 fridges, 2 types: not a majority). Not covered: overlap,
-embedded, floating, topple, door_blocked, egress_narrow (0/23) — the graph track's detectors.
-On these imported worlds the graph's `find failing` reports 308 FAIL on `office_1000_s21`
-(parts of an assembly judged one by one: a desk leg "topples"); that is for the graph track.
+Claims: **52, all true; 0 on decoys; 0 on the four clean worlds.** Reply tokens per 10³
+world: 637–1,666 (defective), 273 and 949 (clean). The miss: in a room jittered by 1.5 cm, a
+6 cm move of one chair whose mirror partner is also shrunk (another defect) stays inside the
+band the other pairs set. Not covered: overlap, embedded, floating, topple, door_blocked,
+egress_narrow (0/23). These are the graph track's detectors.
 
 **Honest note — tuned on this split.** The first run gave precision 0.01–0.40 (55 false
 `facing` claims on monitors, walls "too big for the door", a hose touching only one of its two
-targets in the author's clean world). The rules were then changed on these worlds: facing needs
-a partner (the widest thing of the arrangement, never a room), peers that agree (MAD < 20°) and
-a kind authored at more than one yaw; `entry` only for movable units; a connector is loose when
-it touches none of its targets; a gap is filled by a column-sized thing; mass ×10 (was ×3); an
-over-limit load whose largest share (> 50 %) comes from a thing already claimed as implausible
-mass is not claimed again. These are general rules, but the numbers above are after them: the
-held-out test is the number that counts.
+targets in the author's clean world). The rules changed after looking at these worlds: facing
+needs a partner arrangement, peers that agree, a kind authored at more than one yaw and the
+usual distance; `entry` only for movable units; a connector is loose when it touches none of its
+targets; a gap is filled by a column-sized thing; mass ×10; cause grouping; mirror tolerance
+from the other pairs. They are general rules (no theme, room type or object name; `door` in a
+name is one way into a room among the geometric ones), but every number in this section comes
+after them. The hidden set is the number of record.
 
-**Own worlds, same reference** (`expect_bench own 1000`: warehouse, apartments, factory × 2
-seeds; an independent JSON planter: upside down, on side, ×0.001 scale, ×1000 mass, ×0.6 size,
-material, a removed row member, a copy, raised 2.2 m): **51/52 found, 51/51 claims true, 0
-claims on the 6 clean worlds**; ≈ 550–610 reply tokens. The miss is a box raised 2.2 m in a
-warehouse whose own reach rule allows it.
+### 11.4 Own worlds, and scale
 
-**Against the baselines** (lead's run on a 10³ world, 13 defects): best baseline 12/13 at 125k
-tokens and 12 calls. The scripted reference uses 4 calls and ≤ 2.1k reply tokens, but it is a
-script, not an agent, it covers 16 of 22 kinds, and its rules were tuned on this split. Whether
-an agent with these questions beats the baselines needs the real-agent rerun.
+Same reference (`expect_bench own N`: warehouse, apartments, factory × 2 seeds). An
+independent JSON planter adds 8–9 defects per world: upside down, on side, ×0.001 scale,
+×1000 mass, ×0.6 size, glass among paper, a removed row member, a copy, and an item raised so
+its bottom sits 0.1 m above the world's own reach rule. Release build:
 
-### Inference on foreign worlds (`expect_bench propose-eval`)
+| things | found | claims true | claims on clean | reply tokens | open (ms) | four questions (ms) |
+|---:|---:|---:|---:|---:|---:|---:|
+| 10² | 52/52 | 52/52 | 0 | 502–539 | ≤ 1 | ≤ 1 |
+| 10³ | 52/52 | 52/52 | 0 | 543–613 | 3–5 | 2 |
+| 10⁴ | 52/52 | 52/52 | 0 | 565–626 | 26–78 | 18–25 |
+| 10⁵ | 52/52 | 52/52 | 0 | 565–626 | 279–833 | 219–389 |
 
-Each candidate of `ask propose n=400` on the **defective** world is stated as an expectation
-in a session on the author's **clean** world: holding there means it captured intent, failing
-means it learned a defect as intent. Candidates now carry `conf` (a prior per family — support,
-coaxial, containment 0.7; pattern, symmetry 0.6; others 0.5 — sharpened by the evidence count
-n as `1 − (1 − prior)/√n`, fixed before this measurement).
+Recall does not fall with size and reply tokens stay flat: the reply carries the outliers, not
+the world. At 10⁵, `ask outliers` takes ≈ 0.36 s of that. It was 17 s before two quadratic
+steps in `facing` were removed. Earlier misses here came from the planter, not the queries: an
+item raised 2.2 m in a warehouse whose reach rule is 5 m, and a jar raised into the flat above.
+The planter now uses the world's reach rule. Foreign worlds at 10⁴ are on the lead's side.
 
-| set | proposals checked | held in clean | on decoys | on decoys failing |
-|---|---:|---:|---:|---:|
-| own (6 worlds, 10³, planted) | 2,239 | 0.998 | — | — |
-| foreign (12 worlds) | 3,033 | 0.975 | 95 | 0 |
+### 11.5 Confidence, fitted and checked
 
-| stated conf | own n / held | foreign n / held |
+Both confidences are fitted rates, (right + 1)/(n + 2), from a **fit set**: own 10³ worlds plus
+the foreign seed-21 worlds. They are checked on a **held-out set**: foreign seed 22 plus the
+clean seed 29.
+
+Outlier lines (`sets::calibrated`), all lines down to conf 0 (`CONF_MIN=0`):
+
+| stated | fit set: n / right | held-out: n / stated mean / right |
 |---|---|---|
-| < 0.6 | 228 / 1.00 | 312 / 0.99 |
-| 0.6–0.7 | 0 / — | 212 / 1.00 |
-| 0.7–0.8 | 866 / 1.00 | 1,879 / 0.97 |
-| 0.8–0.9 | 1,145 / 1.00 | 585 / 0.97 |
-| ≥ 0.9 | 0 / — | 45 / 1.00 |
+| < 0.5 | 5 / 0.40 | 2 / 0.33 / 0.00 |
+| 0.5–0.7 | 2 / 1.00 | 2 / 0.58 / 1.00 |
+| 0.7–0.9 | 26 / 1.00 | 12 / 0.82 / 1.00 |
+| ≥ 0.9 | 52 / 1.00 | 10 / 0.93 / 1.00 |
 
-By family on foreign worlds: symmetry 140/185 (0.76) is the weak one (mirror pairs moved by a
-defect, one-sided layouts); counts 686/708; supports 1268/1274; patterns, coaxial 100 %. The
-stated confidence is **not calibrated**: it is too low everywhere and does not rank (every bin
-holds ≥ 0.97). A calibration fitted on own worlds would say ≈ 0.99 for every family and miss
-the foreign symmetry rate; per-family rates from a held-out set are the honest replacement.
+Lines are still under-confident above 0.5: with a few dozen lines per attribute, the Laplace
+fit cannot reach the observed 1.00. Room type (0/3 right overall) is the one attribute below
+0.5 and is never claimed.
+
+Proposals (`propose::confidence`): every candidate of `ask propose n=400` made on the
+**defective** world is stated in a session on the author's **clean** world. Holding there means
+it captured intent. Candidates are now offered only if they hold where they were made; the
+symmetry family's own acceptance test had been looser than the claim it wrote.
+
+| family | fit n / held | held-out n / held | stated |
+|---|---|---|---|
+| pattern | 626 / 1.000 | 148 / 1.000 | 0.998 |
+| symmetry | 386 / 1.000 | 94 / 1.000 | 0.997 |
+| support | 945 / 0.996 | 873 / 0.998 | 0.995 |
+| coaxial | 153 / 1.000 | 223 / 1.000 | 0.994 |
+| count | 797 / 0.992 | 465 / 0.987 | 0.991 |
+| clearance | 331 / 0.988 | 209 / 1.000 | 0.985 |
+
+Overall: foreign 3,018 proposals checked, 0.994 hold (symmetry 140/140, was 140/185); own
+2,232, 0.999. 99 proposals touch decoys and none is false. The failing ones learned a defect as
+intent: a count that includes a duplicate, a support of a moved item. The evidence count (row
+length, pairs) did not change the rate, so it is no longer used.
