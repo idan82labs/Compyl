@@ -425,22 +425,10 @@ fn joints(prep: &Prep, all: &[V3], sk: &Skeleton) -> Joints {
 
 /// Initial parameters: height from a two-point secant on stature, the rest at the prior.
 fn start(prep: &Prep, t: &Targets) -> [f64; solve::N] {
-    let mut th = [
-        0.5,
-        0.5,
-        t.build.muscle(),
-        0.0,
-        0.0,
-        0.0,
-        0.0,
-        0.0,
-        0.0,
-        0.0,
-        0.0,
-        0.0,
-        0.0,
-        0.0,
-    ];
+    let mut th = [0.0; solve::N];
+    th[0] = 0.5;
+    th[1] = 0.5;
+    th[2] = t.build.muscle();
     let mut lo = th;
     lo[0] = 0.0;
     let mut hi = th;

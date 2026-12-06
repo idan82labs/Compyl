@@ -61,10 +61,36 @@ fn sitting_height(f: &Figure) -> f64 {
     top - seat
 }
 
+/// Acromial height as the survey takes it: floor to the skin top at the acromion's x (half
+/// the biacromial breadth), in the coronal slab through the shoulder joint (mean of sides).
+fn acromial_height(f: &Figure) -> f64 {
+    let sole = f
+        .positions
+        .iter()
+        .map(|q| q.z)
+        .fold(f64::INFINITY, f64::min);
+    let x = f.anthro.biacromial / 2.0;
+    let mut s = 0.0;
+    for (side, sign) in [("L", 1.0), ("R", -1.0)] {
+        let gh = f
+            .skeleton
+            .bone(&format!("upperarm01.{side}"))
+            .map_or(f.positions[0], |b| b.head);
+        s += f
+            .positions
+            .iter()
+            .filter(|q| (q.y - gh.y).abs() < 0.015 && (q.x * sign - x).abs() < 0.003)
+            .map(|q| q.z)
+            .fold(f64::NEG_INFINITY, f64::max)
+            - sole;
+    }
+    s / 2.0
+}
+
 fn line(id: u64, f: &Figure) -> String {
     let a = &f.anthro;
     format!(
-        "{id},{},{:.4},{:.2},{:.4},{:.4},{:.4},{:.4},{:.4}",
+        "{id},{},{:.4},{:.2},{:.4},{:.4},{:.4},{:.4},{:.4},{:.4}",
         if f.is_male() { "male" } else { "female" },
         a.stature,
         a.mass,
@@ -72,7 +98,8 @@ fn line(id: u64, f: &Figure) -> String {
         a.bideltoid,
         a.hip_breadth,
         a.crotch_height,
-        sitting_height(f)
+        sitting_height(f),
+        acromial_height(f)
     )
 }
 
@@ -111,7 +138,7 @@ fn main() {
     fs::create_dir_all(&out).expect("out");
     let n: u64 = a.get(2).and_then(|x| x.parse().ok()).unwrap_or(200);
     let prep = Prep::load_default().expect("assets");
-    let head = "row,sex,stature,mass,biacromial,bideltoid,hip,crotch,sitting\n";
+    let head = "row,sex,stature,mass,biacromial,bideltoid,hip,crotch,sitting,acromial\n";
     let rows: Vec<(u64, String)> = fs::read_to_string(&a[0])
         .expect("stmts")
         .lines()

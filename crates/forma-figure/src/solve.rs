@@ -9,7 +9,7 @@ use crate::spec::Targets;
 
 /// Unknowns: macro height, weight, muscle; measure modifiers shoulder distance, hip girth,
 /// leg length (upper and lower leg together), upper-arm length.
-pub const N: usize = 14;
+pub const N: usize = 15;
 pub const NAMES: [&str; N] = [
     "height",
     "weight",
@@ -25,24 +25,25 @@ pub const NAMES: [&str; N] = [
     "thigh fat",
     "calf fat",
     "buttocks",
+    "neck",
 ];
-/// Bounds: the asset's range, except weight (to 1.15), the skeletal levers (shoulder and arms
+/// Bounds: the asset's range, except weight (−0.15 to 1.15), the skeletal levers (shoulder to −2.5,
 /// , arms and legs to ±2, feet to ±1.6 — real survey rows need them) and hips, girth, belly, chest
 /// (to ±1.3), which may extrapolate linearly (flagged `EXTRAPOLATED` in the report).
 pub const LO: [f64; N] = [
-    0.0, -0.15, 0.0, -2.0, -1.3, -2.0, -2.0, -1.0, 0.0, -1.6, -1.3, -2.0, -2.0, -2.0,
+    0.0, -0.15, 0.0, -2.5, -1.3, -2.0, -2.0, -1.0, 0.0, -1.6, -1.3, -2.0, -2.0, -2.0, -1.3,
 ];
 pub const HI: [f64; N] = [
-    1.0, 1.15, 1.0, 2.0, 1.3, 2.0, 2.0, 1.3, 1.3, 1.6, 1.3, 1.3, 2.0, 2.0,
+    1.0, 1.15, 1.0, 2.0, 1.3, 2.0, 2.0, 1.3, 1.3, 1.6, 1.3, 1.3, 2.0, 2.0, 1.3,
 ];
 /// The asset's own range, for the extrapolation flag.
 const ASSET_LO: [f64; N] = [
-    0.0, 0.0, 0.0, -1.0, -1.0, -1.0, -1.0, -1.0, 0.0, -1.0, -1.0, -1.0, -1.0, -1.0,
+    0.0, 0.0, 0.0, -1.0, -1.0, -1.0, -1.0, -1.0, 0.0, -1.0, -1.0, -1.0, -1.0, -1.0, -1.0,
 ];
 const ASSET_HI: [f64; N] = [1.0; N];
 
 /// Targets driven, with the tolerance one residual unit stands for.
-pub const NT: usize = 12;
+pub const NT: usize = 13;
 /// The first `NHARD` targets are gated; the rest (girths) are soft.
 pub const NHARD: usize = 7;
 pub const TARGETS: [(&str, f64); NT] = [
@@ -60,6 +61,9 @@ pub const TARGETS: [(&str, f64); NT] = [
     ("buttock girth", 0.027),
     ("thigh girth", 0.023),
     ("calf girth", 0.016),
+    // Soft: the acromial height (skin top at the acromion), 5 mm per unit — the survey
+    // predicts it within 1.2–1.4 cm from stature, mass, crotch height and biacromial breadth.
+    ("acromial height", 0.005),
 ];
 
 #[derive(Clone, Debug)]
@@ -132,6 +136,9 @@ pub fn to_model(theta: &[f64; N], t: &Targets) -> (Macro, [f64; NMOD]) {
     }
     set(&mut m, "buttocks-volume", theta[13]);
     set(&mut m, "hip-scale-depth", theta[13]);
+    // Neck height: with stature held, a longer neck lowers the shoulders under the head
+    // (the acromial-height target).
+    set(&mut m, "neck-height", theta[14]);
     set(&mut m, "bust-circ", theta[10]);
     set(&mut m, "underbust-circ", theta[10]);
     // Belly: abdominal depth (the torso's depth; the asset's `stomach-pregnant` target is a
@@ -174,6 +181,7 @@ fn residuals(c: &Core, mm: &MassModel, t: &Targets) -> [f64; NT] {
         c.buttock_girth,
         c.thigh_girth,
         c.calf_girth,
+        c.acromial_height,
     ];
     let want = [
         t.stature,
@@ -188,6 +196,7 @@ fn residuals(c: &Core, mm: &MassModel, t: &Targets) -> [f64; NT] {
         t.girths[2],
         t.girths[3],
         t.girths[4],
+        t.acromial_height,
     ];
     let mut r = [0.0; NT];
     for k in 0..NT {
@@ -259,6 +268,7 @@ fn prior(t: &Targets) -> ([f64; N], [f64; N]) {
         0.0,
         0.0,
         0.0,
+        0.0,
     ];
     // Weight 1/σ: muscle is held near the build (σ = 0.15); the measure modifiers are mildly
     // held at zero (σ = 0.6, regional fat σ = 1); height and weight are free (σ = 10).
@@ -279,6 +289,8 @@ fn prior(t: &Targets) -> ([f64; N], [f64; N]) {
         1.0,
         1.0,
         1.0,
+        // Neck height (σ = 0.6, like the other measure levers).
+        1.0 / 0.6,
     ];
     (c, w)
 }
@@ -292,7 +304,8 @@ pub fn solve(
 ) -> (SolveReport, Vec<crate::math::V3>, Core) {
     let (pc, pw) = prior(t);
     // Fat is laid down smoothly along the leg: the thigh and calf fat levers are held
-    // together (σ = 0.75 on their difference), or a full thigh ends in a ledge at the knee.
+    // together (σ = 0.75 on their difference, thigh fat bounded at 1.3), or a full thigh
+    // ends in a ledge at the knee.
     let (kt, kc) = (11usize, 12usize);
     let kl = 1.0 / (0.75f64 * 0.75);
     let cost = |r: &[f64; NT], th: &[f64; N]| -> f64 {
@@ -459,6 +472,7 @@ pub fn solve(
         c.buttock_girth,
         c.thigh_girth,
         c.calf_girth,
+        c.acromial_height,
     ];
     let want = [
         t.stature,
@@ -473,6 +487,7 @@ pub fn solve(
         t.girths[2],
         t.girths[3],
         t.girths[4],
+        t.acromial_height,
     ];
     // Free targets (children: the adult survey's dimensions) are not reported as misses;
     // the girths are soft targets (where the fat sits), reported apart from the gated ones.

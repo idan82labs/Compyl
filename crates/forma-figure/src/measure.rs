@@ -309,6 +309,10 @@ pub struct Core {
     pub volume: f64,
     pub crotch_height: f64,
     pub biacromial: f64,
+    /// Floor to the top of the skin at the acromion's x (half the biacromial breadth) in the
+    /// coronal slab through the shoulder joints (|Δy| < 1.5 cm, |Δx| < 3 mm), mean of both
+    /// sides — the survey's acromial height read on the mesh.
+    pub acromial_height: f64,
     pub hip_breadth: f64,
     /// Mean of both sides.
     pub acromion_radiale: f64,
@@ -351,11 +355,34 @@ pub fn core(b: &BodyView) -> Core {
     let ac = |k: usize| b.lm.skin_acromion(b.pos, k, stature);
     let ra = |k: usize| b.pos[b.lm.radiale[k] as usize];
     let biacromial = (ac(0) - ac(1)).length();
+    let acromial_height = {
+        let half = 0.5 * biacromial;
+        let mut sum = 0.0;
+        let mut n = 0;
+        for (k, sign) in [(0usize, 1.0f64), (1, -1.0)] {
+            let gh = b.lm.gh_centre(b.pos, k);
+            let top = b.pos[..b.lm.nb]
+                .iter()
+                .filter(|q| (q.y - gh.y).abs() < 0.015 && (q.x * sign - half).abs() < 0.003)
+                .map(|q| q.z)
+                .fold(f64::NEG_INFINITY, f64::max);
+            if top.is_finite() {
+                sum += top - lo;
+                n += 1;
+            }
+        }
+        if n > 0 {
+            sum / n as f64
+        } else {
+            0.0
+        }
+    };
     let acromion_radiale = 0.5 * ((ac(0) - ra(0)).length() + (ac(1) - ra(1)).length());
     // Hip breadth, as the referee of record measures it (`verify/measure_indep.py`): the widest
     // x-extent of the body section that encloses the midline (pelvis and buttocks; a section
     // through the legs alone does not), from crotch height to crotch + 20 cm, arms excluded.
-    // Buttock girth: the widest such section's convex perimeter.
+    // Buttock girth as the survey takes it: the convex perimeter of the section at the level
+    // of the buttocks' maximum posterior protrusion (the figure faces −Y, so the largest y).
     let hip_z = b.lm.hip_joint_z(b.pos);
     let (z0, z1) = (crotch, crotch + 0.20);
     let band: Vec<[u32; 3]> =
@@ -370,6 +397,7 @@ pub fn core(b: &BodyView) -> Core {
             .collect();
     let mut hip = 0.0f64;
     let mut buttock = 0.0f64;
+    let mut back = f64::NEG_INFINITY;
     let steps = 40;
     for s in 0..=steps {
         let z = z0 + (z1 - z0) * s as f64 / steps as f64;
@@ -377,8 +405,12 @@ pub fn core(b: &BodyView) -> Core {
         if !pts.iter().any(|p| p.0.abs() < 0.01) {
             continue;
         }
-        if s % 4 == 0 {
-            buttock = buttock.max(hull_perimeter(&pts));
+        if s % 2 == 0 {
+            let y = pts.iter().map(|p| p.1).fold(f64::NEG_INFINITY, f64::max);
+            if y > back {
+                back = y;
+                buttock = hull_perimeter(&pts);
+            }
         }
         if let (Some(mn), Some(mx)) = (
             pts.iter().map(|p| p.0).min_by(f64::total_cmp),
@@ -469,6 +501,7 @@ pub fn core(b: &BodyView) -> Core {
         volume: volume(b.pos, b.tris),
         crotch_height: crotch - lo,
         biacromial,
+        acromial_height,
         hip_breadth: hip,
         acromion_radiale,
         sole_z: lo,

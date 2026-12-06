@@ -27,7 +27,7 @@ GIRTHS = ["chestcircumference", "waistcircumference", "buttockcircumference"]
 # Plausibility referee: the girths above plus thigh, calf and neck.
 PLAUS = GIRTHS + ["thighcircumference", "calfcircumference", "neckcircumference"]
 FACE = ["headbreadth", "headlength", "bizygomaticbreadth", "interpupillarybreadth", "mentonsellionlength"]
-OTHER = ["bideltoidbreadth", "thighcircumference", "calfcircumference", "neckcircumference", "radialestylionlength", "handlength", "sittingheight"]
+OTHER = ["bideltoidbreadth", "thighcircumference", "calfcircumference", "neckcircumference", "radialestylionlength", "handlength", "sittingheight", "acromialheight"]
 
 
 def load(path):
@@ -75,6 +75,11 @@ def fit(rows, label, out):
         c, r = ols(B, np.array([x[col] for x in rows]))
         out.append(f"    ({c[0]:.6f}, {c[1]:.6f}, {c[2]:.6f}, {r.std(ddof=3):.4f}),")
     out.append("],")
+    # Acromial height on stature, mass, crotch height and biacromial breadth (soft target).
+    X = np.c_[np.ones_like(s), s, m, np.array([x["crotchheight"] for x in rows]),
+              np.array([x["biacromialbreadth"] for x in rows])]
+    c, r = ols(X, np.array([x["acromialheight"] for x in rows]))
+    out.append(f"acromial: ({c[0]:.6f}, {c[1]:.6f}, {c[2]:.6f}, {c[3]:.6f}, {c[4]:.6f}, {r.std(ddof=5):.4f}),")
     # Plausibility referee: log-log (ln g = a + b ln S + c ln M), which holds at the survey's
     # BMI extremes where a linear fit does not; residual SD (log units) linear in BMI.
     out.append("plaus: [")

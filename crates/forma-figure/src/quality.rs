@@ -105,75 +105,161 @@ impl<'a> Deformer<'a> {
                     &self.options,
                 )
                 .pos;
+                // The contact surface: skin the contact pass moved away from the blend.
+                let frozen: Vec<bool> = out
+                    .iter()
+                    .zip(&p)
+                    .map(|(a, b)| (*a - *b).length() > 5e-4)
+                    .collect();
+                // Folds repaired, local volume restored, contact settled, folds repaired again:
+                // the repair keeps orientation, the volume step keeps the tissue.
+                self.repair_inversions(&mut out, &mats);
                 if self.options.preserve_volume {
-                    // Local volume at every bent joint (R = 0.6 × the longer of the bone and
-                    // its parent); the contact surface stays where the contact pass put it.
-                    let frozen: Vec<bool> = out
-                        .iter()
-                        .zip(&p)
-                        .map(|(a, b)| (*a - *b).length() > 5e-4)
-                        .collect();
-                    for (i, b) in sk.bones.iter().enumerate() {
-                        if pose.delta.get(i).is_none_or(|q| q.angle() < 1e-3) {
-                            continue;
+                    for round in 0..1 {
+                        self.restore_volumes(&mut out, &frozen, pose, &mats);
+                        if round == 0 {
+                            out = contact::resolve(
+                                &self.f.positions,
+                                &out,
+                                &self.tris,
+                                &self.nb,
+                                &self.crease,
+                                &self.label,
+                                &moving,
+                                centre,
+                                &contact::ContactOptions {
+                                    preserve_volume: false,
+                                    ..self.options
+                                },
+                            )
+                            .pos;
                         }
-                        // Segment lengths (joint to the next joint: the asset splits limbs
-                        // into two bones), this bone's segment and the one it hangs from.
-                        let seg_len = |j: usize| -> f64 {
-                            let seg = sk.bones[j].segment;
-                            let mut k = j;
-                            while let Some(c) = sk
-                                .bones
-                                .iter()
-                                .position(|c| c.parent == Some(k) && c.segment == seg)
-                            {
-                                k = c;
-                            }
-                            (sk.bones[k].tail - sk.bones[j].head).length()
-                        };
-                        let first_of = |j: usize| -> usize {
-                            let mut k = j;
-                            while let Some(p) = sk.bones[k].parent {
-                                if sk.bones[p].segment != sk.bones[j].segment {
-                                    break;
-                                }
-                                k = p;
-                            }
-                            k
-                        };
-                        let up = b.parent.map_or(0.0, |pp| seg_len(first_of(pp)));
-                        let r = 0.6 * seg_len(i).max(up).max(0.2);
-                        let c1 = mats[i].apply(b.head);
-                        contact::restore_local_volume(
-                            &self.f.positions,
-                            &mut out,
-                            &self.tris,
-                            b.head,
-                            c1,
-                            r,
-                            &frozen,
-                        );
+                        self.repair_inversions(&mut out, &mats);
                     }
-                    // The volume step can push skin back into the contact: settle once more.
-                    out = contact::resolve(
-                        &self.f.positions,
-                        &out,
-                        &self.tris,
-                        &self.nb,
-                        &self.crease,
-                        &self.label,
-                        &moving,
-                        centre,
-                        &contact::ContactOptions {
-                            preserve_volume: false,
-                            ..self.options
-                        },
-                    )
-                    .pos;
                 }
                 out
             }
         }
+    }
+
+    /// Local volume at every bent joint (R = 0.6 × the longer adjacent segment): skin moved
+    /// along its normals by `contact::restore_local_volume`; the contact surface (skin the
+    /// contact pass moved away from the blend `p`) stays.
+    fn restore_volumes(
+        &self,
+        out: &mut [V3],
+        frozen: &[bool],
+        pose: &Pose,
+        mats: &[crate::math::Xform],
+    ) {
+        let sk = &self.f.skeleton;
+        for (i, b) in sk.bones.iter().enumerate() {
+            if pose.delta.get(i).is_none_or(|q| q.angle() < 1e-3) {
+                continue;
+            }
+            // Segment lengths (joint to the next joint: the asset splits limbs
+            // into two bones), this bone's segment and the one it hangs from.
+            let seg_len = |j: usize| -> f64 {
+                let seg = sk.bones[j].segment;
+                let mut k = j;
+                while let Some(c) = sk
+                    .bones
+                    .iter()
+                    .position(|c| c.parent == Some(k) && c.segment == seg)
+                {
+                    k = c;
+                }
+                (sk.bones[k].tail - sk.bones[j].head).length()
+            };
+            let first_of = |j: usize| -> usize {
+                let mut k = j;
+                while let Some(p) = sk.bones[k].parent {
+                    if sk.bones[p].segment != sk.bones[j].segment {
+                        break;
+                    }
+                    k = p;
+                }
+                k
+            };
+            let up = b.parent.map_or(0.0, |pp| seg_len(first_of(pp)));
+            let r = 0.6 * seg_len(i).max(up).max(0.2);
+            let c1 = mats[i].apply(b.head);
+            contact::restore_local_volume(
+                &self.f.positions,
+                out,
+                &self.tris,
+                b.head,
+                c1,
+                r,
+                frozen,
+            );
+        }
+    }
+
+    /// Inverted skin, repaired by local shape matching: every corner triangle of a quad whose
+    /// posed normal has turned more than 90° from its rest normal under the rigid rotation of
+    /// the dominant bone (of its first vertex by weight order and by largest weight) is pulled
+    /// toward its rest shape rotated by that bone and placed at its current centroid —
+    /// orientation and size come back, the centroid (and so the local volume) stays. Half
+    /// steps, at most 100 passes; returns how many triangles remain inverted.
+    pub fn repair_inversions(&self, pos: &mut [V3], mats: &[crate::math::Xform]) -> usize {
+        let rest = &self.f.positions;
+        let w = &self.f.weights;
+        let first: Vec<usize> = (0..rest.len())
+            .map(|v| w.of(v).next().map_or(0, |x| x.0))
+            .collect();
+        let most: Vec<usize> = (0..rest.len())
+            .map(|v| {
+                w.of(v)
+                    .max_by(|a, b| a.1.total_cmp(&b.1))
+                    .map_or(0, |x| x.0)
+            })
+            .collect();
+        let corners = |q: &[u32; 4]| -> [[usize; 3]; 6] {
+            let q = q.map(|k| k as usize);
+            [
+                [q[0], q[1], q[2]],
+                [q[0], q[2], q[3]],
+                [q[0], q[1], q[3]],
+                [q[1], q[2], q[3]],
+                [q[1], q[2], q[0]],
+                [q[2], q[3], q[0]],
+            ]
+        };
+        let bad = |pos: &[V3], t: &[usize; 3]| -> Option<usize> {
+            let n0 = (rest[t[1]] - rest[t[0]]).cross(rest[t[2]] - rest[t[0]]);
+            let n1 = (pos[t[1]] - pos[t[0]]).cross(pos[t[2]] - pos[t[0]]);
+            [first[t[0]], most[t[0]]]
+                .into_iter()
+                .find(|&b| mats[b].apply_vec(n0).dot(n1) < 0.0)
+        };
+        let mut left = 0;
+        for _ in 0..100 {
+            let mut sum = vec![V3::ZERO; pos.len()];
+            let mut cnt = vec![0u32; pos.len()];
+            left = 0;
+            for q in &self.f.quads {
+                for t in corners(q) {
+                    let Some(b) = bad(pos, &t) else { continue };
+                    left += 1;
+                    let cr = (rest[t[0]] + rest[t[1]] + rest[t[2]]) / 3.0;
+                    let cp = (pos[t[0]] + pos[t[1]] + pos[t[2]]) / 3.0;
+                    for &v in &t {
+                        sum[v] += cp + mats[b].apply_vec(rest[v] - cr);
+                        cnt[v] += 1;
+                    }
+                }
+            }
+            if left == 0 {
+                break;
+            }
+            for v in 0..pos.len() {
+                if cnt[v] > 0 {
+                    pos[v] = pos[v] * 0.5 + sum[v] / f64::from(cnt[v]) * 0.5;
+                }
+            }
+        }
+        left
     }
 
     /// Inverted triangles: a triangle whose posed normal has turned more than 90° from its

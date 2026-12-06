@@ -58,7 +58,8 @@ def main():
              "| dimension | sex | n | median rel. error | p05 | p95 | max abs |", "|---|---|---|---|---|---|---|"]
     rows = list(csv.DictReader(open(os.path.join(sd, "rows.csv"))))
     for ours_c, col, name in (("bideltoid", "bideltoidbreadth", "bideltoid breadth (arms down)"),
-                              ("sitting", "sittingheight", "sitting height (hips 90°)")):
+                              ("sitting", "sittingheight", "sitting height (hips 90°; ruled a measure artefact: seat tissue not compressed)"),
+                              ("acromial", "acromialheight", "acromial height (skin top at the acromion's x)")):
         for sex in ("female", "male"):
             e = np.array([(float(r[ours_c]) - held[int(r["row"])][col]) / held[int(r["row"])][col]
                           for r in rows if r["sex"] == sex])

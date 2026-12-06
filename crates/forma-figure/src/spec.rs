@@ -101,6 +101,9 @@ pub struct FigureSpec {
     pub stature: Option<Dist>,
     pub mass: Option<Dist>,
     pub build: Build,
+    /// Whether `build=` was stated; if not and the mass is, the build follows the BMI
+    /// (slim below 18.5, heavy from 30): it sets how much of the mass is muscle.
+    pub build_stated: bool,
     /// Biacromial breadth.
     pub shoulders: Option<Dist>,
     /// Hip breadth (standing).
@@ -135,6 +138,7 @@ impl Default for FigureSpec {
             stature: None,
             mass: None,
             build: Build::Average,
+            build_stated: false,
             shoulders: None,
             hips: None,
             legs: None,
@@ -172,10 +176,12 @@ pub struct Targets {
     /// Chest, waist (at the navel) and buttock girths, metres (survey regression on
     /// stature and mass; solved softly so fat sits where the population carries it).
     pub girths: [f64; 5],
+    /// Acromial height (floor to the skin over the acromion), metres; 0 = not solved.
+    pub acromial_height: f64,
     /// Targets not solved (children: the adult survey's dimensions), in the solver's order:
     /// stature, mass, shoulders, hips, legs, arms, feet, chest, waist, buttock, thigh, calf
     /// girths.
-    pub free: [bool; 12],
+    pub free: [bool; 13],
 }
 
 /// ANSUR II summary (2012 survey, public 2017), fitted on the TRAINING half only (even
@@ -201,6 +207,9 @@ pub struct Survey {
     /// Their residual SD (log units) as a function of BMI, `s0 + s1·BMI`: the survey's
     /// spread changes with BMI (fitted on the training half, `bench/world/figures/fit_survey.py`).
     pub plaus_sd: [(f64, f64); 6],
+    /// Acromial height: intercept, stature, mass (per kg), crotch height and biacromial
+    /// breadth slopes, residual SD (m) — training half.
+    pub acromial: (f64, f64, f64, f64, f64, f64),
 }
 
 impl Survey {
@@ -262,6 +271,7 @@ pub const SURVEY_MALE: Survey = Survey {
         (0.031964, 0.0003073),
         (0.005070, 0.0011309),
     ],
+    acromial: (-0.012420, 0.764600, 0.000630, 0.189150, -0.248500, 0.0138),
 };
 
 pub const SURVEY_FEMALE: Survey = Survey {
@@ -302,6 +312,7 @@ pub const SURVEY_FEMALE: Survey = Survey {
         (0.026367, 0.0007030),
         (0.005131, 0.0011978),
     ],
+    acromial: (-0.000250, 0.778930, 0.000500, 0.169490, -0.272360, 0.0122),
 };
 
 /// Garments worn when the statement says nothing (people are clothed by default).
@@ -375,7 +386,7 @@ impl FigureSpec {
             self.arms.is_some(),
             self.feet.is_some(),
         ];
-        let mut free = [true; 12];
+        let mut free = [true; 13];
         for k in 0..7 {
             free[k] = !stated[k] && k >= 2;
         }
@@ -393,6 +404,7 @@ impl FigureSpec {
             stated,
             face: Vec::new(),
             girths: [0.0; 5],
+            acromial_height: 0.0,
             free,
         };
         if !(0.6..=2.1).contains(&t.stature) {
@@ -464,10 +476,101 @@ impl FigureSpec {
         let legs = dim(2, &self.legs);
         let arms = dim(3, &self.arms);
         let feet = dim(4, &self.feet);
+        // Stated lengths and breadths are judged jointly against the survey, conditional on
+        // stature and mass: the Mahalanobis distance of their residuals under the survey's
+        // residual covariance. Refused beyond the survey's own envelope: a χ² tail of 1e-4
+        // with as many degrees of freedom as dimensions stated (one dimension: 3.9 SD). None of
+        // ANSUR II's 6,068 people is beyond it; at the 3-SD tail (0.27 %) 0.4–0.7 % of them
+        // would be refused, the survey's lightest man among them.
+        {
+            const NAMES: [&str; 5] = ["shoulders", "hips", "legs", "arms", "feet"];
+            let vals = [shoulders, hips, legs, arms, feet];
+            let stated: Vec<usize> = [
+                self.shoulders.is_some(),
+                self.hips.is_some(),
+                self.legs.is_some(),
+                self.arms.is_some(),
+                self.feet.is_some(),
+            ]
+            .iter()
+            .enumerate()
+            .filter(|x| *x.1)
+            .map(|x| x.0)
+            .collect();
+            if !stated.is_empty() {
+                let l = &sv.dims_chol;
+                let cov = |i: usize, j: usize| (0..5).map(|k| l[i][k] * l[j][k]).sum::<f64>();
+                let r: Vec<f64> = stated
+                    .iter()
+                    .map(|&k| {
+                        let (a, b, c, _) = sv.dims[k];
+                        vals[k] - (a + b * stature + c * mass)
+                    })
+                    .collect();
+                let n = stated.len();
+                let mut m: Vec<Vec<f64>> = (0..n)
+                    .map(|i| {
+                        let mut row: Vec<f64> = (0..n).map(|j| cov(stated[i], stated[j])).collect();
+                        row.push(r[i]);
+                        row
+                    })
+                    .collect();
+                // Gaussian elimination on [Σ_S | r] (Σ_S is small and positive definite).
+                for c in 0..n {
+                    let pivot_row = m[c].clone();
+                    for row in m.iter_mut().skip(c + 1) {
+                        let f = row[c] / pivot_row[c];
+                        for (x, p) in row.iter_mut().zip(&pivot_row).skip(c) {
+                            *x -= f * p;
+                        }
+                    }
+                }
+                let mut x = vec![0.0; n];
+                for i in (0..n).rev() {
+                    let s: f64 = (i + 1..n).map(|k| m[i][k] * x[k]).sum();
+                    x[i] = (m[i][n] - s) / m[i][i];
+                }
+                let md2: f64 = r.iter().zip(&x).map(|(a, b)| a * b).sum();
+                // χ² quantiles at p = 1e-4 for 1…5 degrees of freedom.
+                const CHI: [f64; 5] = [15.14, 18.42, 21.11, 23.51, 25.74];
+                if md2 > CHI[n - 1] {
+                    let (k, z) = stated
+                        .iter()
+                        .zip(&r)
+                        .map(|(&k, ri)| (k, ri / cov(k, k).sqrt()))
+                        .max_by(|a, b| a.1.abs().total_cmp(&b.1.abs()))
+                        .expect("stated");
+                    let (a, b, c, _) = sv.dims[k];
+                    return Err(FigError::Spec(format!(
+                        "ERR IMPLAUSIBLE stated {} {:.3} m is {z:+.1} SD from the survey ({:.3} ± {:.3} m) for a {} of {stature:.2} m and {mass:.0} kg; the {} stated dimension(s) together are {:.1} SD out, beyond every real person in the survey -> check the statement",
+                        NAMES[k],
+                        vals[k],
+                        a + b * stature + c * mass,
+                        cov(k, k).sqrt(),
+                        self.sex.word(),
+                        n,
+                        md2.sqrt()
+                    )));
+                }
+            }
+        }
+        // An unstated build follows the stated mass: a BMI 17 person is not of average muscle.
+        let build = if !self.build_stated && self.mass.is_some() {
+            let bmi = mass / (stature * stature);
+            if bmi < 18.5 {
+                Build::Slim
+            } else if bmi >= 30.0 {
+                Build::Heavy
+            } else {
+                Build::Average
+            }
+        } else {
+            self.build
+        };
         let t = Targets {
             sex: self.sex,
             age,
-            build: self.build,
+            build,
             stature,
             mass,
             shoulders,
@@ -488,12 +591,18 @@ impl FigureSpec {
             // Conditional mean on the (possibly sampled) stature and mass: an independent
             // girth draw would contradict the mass.
             girths: std::array::from_fn(|k| sv.plaus_median(k, stature, mass)),
+            // The survey's acromial height for this stature, mass, crotch height and biacromial
+            // breadth (residual SD 1.2–1.4 cm).
+            acromial_height: {
+                let (a, b, c, d, e, _) = sv.acromial;
+                a + b * stature + c * mass + d * legs + e * shoulders
+            },
             // Girths (chest, waist, buttock, thigh, calf) are soft targets for every adult:
             // on held-out real people the asset's own blend put the chest +6 % and buttock
             // and thigh −5…−7 % off the person's own girths.
             free: {
                 let soft = true;
-                let mut f = [!soft; 12];
+                let mut f = [!soft; 13];
                 f[..7].fill(false);
                 f
             },
@@ -579,7 +688,10 @@ impl FigureSpec {
                 "age" => s.age = parse_dist(v, Unit::Years)?,
                 "height" | "stature" => s.stature = Some(parse_dist(v, Unit::Length)?),
                 "mass" | "weight" => s.mass = Some(parse_dist(v, Unit::Mass)?),
-                "build" => s.build = parse_build(v)?,
+                "build" => {
+                    s.build = parse_build(v)?;
+                    s.build_stated = true;
+                }
                 "shoulders" => s.shoulders = Some(parse_dist(v, Unit::Length)?),
                 "hips" => s.hips = Some(parse_dist(v, Unit::Length)?),
                 "legs" | "inseam" => s.legs = Some(parse_dist(v, Unit::Length)?),
