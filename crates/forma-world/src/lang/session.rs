@@ -205,6 +205,10 @@ impl LangSession {
         match tool {
             "world" => {
                 let t = text.trim_start();
+                // `ask …` sent to the world tool is a question, not a patch.
+                if let Some(q) = t.strip_prefix("ask ") {
+                    return self.call("ask", q);
+                }
                 match t.strip_prefix('?') {
                     Some(rest) => self.patch(rest, true),
                     None => self.patch(text, false),
@@ -219,6 +223,14 @@ impl LangSession {
                         return self.ask_defaults(rest.trim());
                     }
                 }
+                if t == "resume" || t.starts_with("resume ") {
+                    self.gs.mem.calls += 1;
+                    let b = t[6..]
+                        .trim()
+                        .strip_prefix("budget=")
+                        .and_then(|x| x.parse().ok());
+                    return self.ask_resume(b.unwrap_or(500));
+                }
                 self.gs.call("ask", text)
             }
             other => self.gs.call(other, text),
@@ -229,6 +241,128 @@ impl LangSession {
         let text: String = lines.iter().map(|l| format!("{l}\n")).collect();
         let tokens = estimate(&text);
         GReply { text, ok, tokens }
+    }
+
+    /// `ask resume`: what an agent that lost its context needs to continue, within `budget`
+    /// tokens (default 500): the revision to guard with, the goals stated, what the world
+    /// holds (things by kind in each top container), the open findings, and the last patches
+    /// as written (newest last), cut to fit oldest first.
+    fn ask_resume(&mut self, budget: usize) -> GReply {
+        let g = &self.gs.g;
+        let root = self.gs.d.agg(g, g.root).clone();
+        let mut codes: Vec<(String, u64)> = root
+            .codes
+            .iter()
+            .map(|(c, n)| (c.to_string(), *n))
+            .collect();
+        codes.sort_by_key(|x| std::cmp::Reverse(x.1));
+        let codes_txt = if codes.is_empty() {
+            String::new()
+        } else {
+            format!(
+                " ({})",
+                codes
+                    .iter()
+                    .take(3)
+                    .map(|(c, n)| format!("{c} {n}"))
+                    .collect::<Vec<_>>()
+                    .join(", ")
+            )
+        };
+        let title = match g.node(g.root).name.as_str() {
+            "" => "world",
+            t => t,
+        };
+        let mut head = vec![format!(
+            "RESUME r{} {title}: {} things, {} FAIL {} WARN{codes_txt}; guard with @r{}",
+            self.rev(),
+            root.things,
+            root.fails,
+            root.warns,
+            self.rev()
+        )];
+        if self.gs.goals.is_empty() {
+            head.push("goals: none stated".into());
+        } else {
+            head.push(format!("goals: {}", self.gs.goals.join(" | ")));
+        }
+        // Things by kind under each top container, most recently changed first.
+        let mut tops: Vec<NodeId> = g.node(g.root).children.clone();
+        let sm = |i: NodeId| self.gs.mem.sub_mtime.get(i.ix()).copied().unwrap_or(0);
+        tops.sort_by_key(|&t| std::cmp::Reverse(sm(t)));
+        let mut kinds_lines = Vec::new();
+        for t in tops {
+            if !g.node(t).alive || g.node(t).library {
+                continue;
+            }
+            let mut m: BTreeMap<String, usize> = BTreeMap::new();
+            for k in g.descendants(t).into_iter().chain(std::iter::once(t)) {
+                if g.node(k).alive && is_thing(g, k) {
+                    *m.entry(stem(&g.node(k).name).to_string()).or_default() += 1;
+                }
+            }
+            let n: usize = m.values().sum();
+            if n == 0 {
+                continue;
+            }
+            let mut v: Vec<(String, usize)> = m.into_iter().collect();
+            v.sort_by_key(|x| std::cmp::Reverse(x.1));
+            let top: Vec<String> = v.iter().take(4).map(|(k, c)| format!("{k} {c}")).collect();
+            kinds_lines.push(format!(
+                "{}: {n} things ({}{})",
+                g.node(t).name,
+                top.join(", "),
+                if v.len() > 4 {
+                    format!(", +{} kinds", v.len() - 4)
+                } else {
+                    String::new()
+                }
+            ));
+        }
+        let groups = kinds_lines.len();
+        if groups > 6 {
+            let n = groups - 5;
+            kinds_lines.truncate(5);
+            kinds_lines.push(format!("+{n} more top containers (ask outline)"));
+        }
+        head.extend(kinds_lines);
+        let journal: Vec<String> = self
+            .journal
+            .iter()
+            .map(|e| format!("r{}: {}", e.rev, e.text.replace('\n', "; ")))
+            .collect();
+        // The newest patches that fit; each cut to one short line.
+        let used: usize = head.iter().map(|l| estimate(l) + 1).sum::<usize>() + 12;
+        let mut tail: Vec<String> = Vec::new();
+        let mut cost = used;
+        for l in journal.iter().rev() {
+            let l = if l.chars().count() > 160 {
+                format!("{}…", l.chars().take(160).collect::<String>())
+            } else {
+                l.clone()
+            };
+            let c = estimate(&l) + 1;
+            if cost + c > budget {
+                break;
+            }
+            cost += c;
+            tail.push(l);
+        }
+        tail.reverse();
+        let omitted = journal.len() - tail.len();
+        let mut lines = head;
+        lines.push(format!(
+            "last {} of {} patches{}:",
+            tail.len(),
+            journal.len(),
+            if omitted > 0 {
+                " (older: ask changed)"
+            } else {
+                ""
+            }
+        ));
+        lines.extend(tail);
+        self.reply(lines, true)
     }
 
     fn ask_defaults(&mut self, path: &str) -> GReply {

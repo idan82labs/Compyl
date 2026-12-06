@@ -1,0 +1,9 @@
+{
+  "continued_with_patches": 32,
+  "last_house_read": 32,
+  "resume_est_tokens": 489,
+  "resume_reply": "RESUME r33 world: 12410 things, 853 FAIL 0 WARN (UNSUPPORTED 800, OVERLAP 53); guard with @r33\ngoals: build the T32 district: 64 houses, one patch per house\ndistrict: 2560 things (book 1152, jar 192, chair 128, door 96, +16 kinds)\nbuilding_1: 1970 things (book 200, jar 200, chair 160, door 120, +21 kinds)\nbuilding_2: 1970 things (book 200, jar 200, chair 160, door 120, +21 kinds)\nbuilding_3: 1970 things (book 200, jar 200, chair 160, door 120, +21 kinds)\nbuilding_4: 1970 things (book 200, jar 200, chair 160, door 120, +21 kinds)\nbuilding_5: 1970 things (book 200, jar 200, chair 160, door 120, +21 kinds)\nlast 3 of 33 patches (older: ask changed):\nr31: make district/house_30 : group; make district/house_30/living : room 6m x 5m at=(380m,42m,0m); make district/house_30/kitchen : room 3m x 4m at=(386.5m,42m…\nr32: make district/house_31 : group; make district/house_31/living : room 6m x 5m at=(396m,42m,0m); make district/house_31/kitchen : room 4m x 4m at=(402.5m,42m…\nr33: make district/house_32 : group; make district/house_32/living : room 6m x 5m at=(412m,42m,0m); make district/house_32/kitchen : room 3m x 4m at=(418.5m,42m…\n",
+  "same_hash_as_uninterrupted": true,
+  "things_at_interruption": 12410,
+  "things_final": 14970
+}

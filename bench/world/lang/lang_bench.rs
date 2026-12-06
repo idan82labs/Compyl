@@ -709,6 +709,42 @@ fn edits_foreign(dir: &Path, out: &Path, per_class: usize) -> std::io::Result<()
 }
 
 /// One-node edit latency (parse + apply + diff) by world size.
+fn latency_graph(max: usize) {
+    use forma_world::graph::session::GraphSession;
+    println!("| things | edit ms median (graph session only) | p90 | max |");
+    println!("|---:|---:|---:|---:|");
+    for n in [100usize, 1000, 10_000, 100_000] {
+        if n > max {
+            break;
+        }
+        let w = gen::generate("apartments", n, 31, false).expect("gen");
+        let mut gs = GraphSession::new(w.graph, w.rules);
+        let tables = things(&gs.g, &["table", "sofa", "bookcase"]);
+        let mut r = Rng::new(5);
+        let mut ms = Vec::new();
+        for k in 0..60 {
+            let t = pick(&mut r, &tables);
+            let p = short(&gs.g, t);
+            let stmt = match k % 2 {
+                0 => format!("set {p} material={}", ["oak", "pine", "walnut"][k % 3]),
+                _ => format!("set {p} mass={}", 10 + k),
+            };
+            let t1 = Instant::now();
+            let rep = gs.call("world", &stmt);
+            ms.push(t1.elapsed().as_secs_f64() * 1000.0);
+            assert!(rep.ok, "{stmt}\n{}", rep.text);
+        }
+        ms.sort_by(f64::total_cmp);
+        let things_n = gs.d.agg(&gs.g, gs.g.root).things;
+        println!(
+            "| {things_n} | {:.2} | {:.2} | {:.2} |",
+            ms[ms.len() / 2],
+            ms[ms.len() * 9 / 10],
+            ms[ms.len() - 1]
+        );
+    }
+}
+
 fn latency(max: usize) {
     println!("| things | load ms | edit ms median | p90 | max | lower+apply | refresh+findings | reply | nodes median | reply tokens median |");
     println!("|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|");
@@ -774,21 +810,14 @@ fn latency(max: usize) {
 }
 
 /// T32: a 5,000-object district from a written programme, then 10 global edits.
-fn t32(out: &Path) -> std::io::Result<()> {
-    std::fs::create_dir_all(out)?;
-    let programme = include_str!("t32_programme.txt");
-    let g = forma_world::graph::Graph::new("world");
-    let rules = forma_world::graph::derive::Rules::from_gravity(forma_world::math::V3::new(
-        0.0, 0.0, -9.81,
-    ));
-    let mut s = LangSession::new(g, rules);
-    // The scripted reference: one patch per house (rooms, furniture, books), statements
-    // generated from the programme's numbers.
+/// The T32 programme's scripted reference: one patch per house (rooms, furniture, books),
+/// statements generated from the programme's numbers; the district's west edge at `x0`.
+fn t32_patches(x0: f64) -> Vec<String> {
     let mut patches: Vec<String> = Vec::new();
     patches.push("make district : place; rule seed=7".into());
     let (cols, rows) = (8usize, 8usize);
     for i in 0..cols * rows {
-        let (cx, cy) = ((i % cols) as f64 * 16.0, (i / cols) as f64 * 14.0);
+        let (cx, cy) = (x0 + (i % cols) as f64 * 16.0, (i / cols) as f64 * 14.0);
         let h = format!("district/house_{}", i + 1);
         let big = i % 3 == 0;
         let kw = if big { 4.0 } else { 3.0 };
@@ -883,6 +912,89 @@ fn t32(out: &Path) -> std::io::Result<()> {
         p.push(format!("pattern {h}/kitchen/stool_1 grid 3 x 1 step=60cm"));
         patches.push(p.join("\n"));
     }
+    patches
+}
+
+/// Cold start: a 10^4-thing world (apartments, 9,850 things) with the T32 district half
+/// built beside it. A scripted agent that lost its context knows only the programme; it sends
+/// `ask resume`, reads the reply (budget 500), finds where the build stopped from the patches
+/// listed there, and continues. The result must equal the uninterrupted build.
+fn coldstart(out: &Path) -> std::io::Result<()> {
+    std::fs::create_dir_all(out)?;
+    let patches = t32_patches(300.0);
+    let goal = "goal build the T32 district: 64 houses, one patch per house";
+    let fail = |p: &str, t: &str| std::io::Error::other(format!("{p}\n{t}"));
+    let run = |upto: usize| -> std::io::Result<LangSession> {
+        let mut s = session("apartments", 10_000, 23);
+        let _ = s.call("world", goal);
+        for p in &patches[..upto] {
+            let r = s.call("world", p);
+            if !r.ok {
+                return Err(fail(p, &r.text));
+            }
+        }
+        Ok(s)
+    };
+    // The reference: uninterrupted.
+    let full = run(patches.len())?;
+    let want = full.gs.g.content_hash();
+    // Interrupted after house 32 (patch 0 makes the district, 1..=64 one house each).
+    let mut s = run(33)?;
+    let things_half = s.gs.d.agg(&s.gs.g, s.gs.g.root).things;
+    let r = s.call("ask", "resume");
+    // The agent: the highest house number in the listed patches is the last one built.
+    let last = r
+        .text
+        .lines()
+        .filter_map(|l| l.split("district/house_").nth(1))
+        .filter_map(|t| {
+            t.chars()
+                .take_while(char::is_ascii_digit)
+                .collect::<String>()
+                .parse::<usize>()
+                .ok()
+        })
+        .max()
+        .unwrap_or(0);
+    for p in &patches[last + 1..] {
+        let r2 = s.call("world", p);
+        if !r2.ok {
+            return Err(fail(p, &r2.text));
+        }
+    }
+    let same = s.gs.g.content_hash() == want;
+    let summary = json!({
+        "things_at_interruption": things_half,
+        "things_final": s.gs.d.agg(&s.gs.g, s.gs.g.root).things,
+        "resume_reply": r.text,
+        "resume_est_tokens": r.tokens,
+        "last_house_read": last,
+        "continued_with_patches": patches.len() - (last + 1),
+        "same_hash_as_uninterrupted": same,
+    });
+    std::fs::write(
+        out.join("coldstart.json"),
+        serde_json::to_vec_pretty(&summary)?,
+    )?;
+    println!("{}", serde_json::to_string_pretty(&summary)?);
+    if same {
+        Ok(())
+    } else {
+        Err(std::io::Error::other(
+            "the resumed build differs from the uninterrupted one",
+        ))
+    }
+}
+
+fn t32(out: &Path) -> std::io::Result<()> {
+    std::fs::create_dir_all(out)?;
+    let programme = include_str!("t32_programme.txt");
+    let g = forma_world::graph::Graph::new("world");
+    let rules = forma_world::graph::derive::Rules::from_gravity(forma_world::math::V3::new(
+        0.0, 0.0, -9.81,
+    ));
+    let mut s = LangSession::new(g, rules);
+    let patches = t32_patches(0.0);
     let edits = [
         "make each/island : island for each rooms where stem=kitchen and area>=14m2",
         "set chairs material=pine",
@@ -920,7 +1032,7 @@ fn t32(out: &Path) -> std::io::Result<()> {
     for (k, e) in edits.iter().enumerate() {
         let before = export_json(&mut s.gs);
         let t1 = Instant::now();
-        let r = s.call("world", e);
+        let (r, sent) = send(&mut s, e);
         let ms = t1.elapsed().as_secs_f64() * 1000.0;
         let after = export_json(&mut s.gs);
         std::fs::write(
@@ -931,8 +1043,8 @@ fn t32(out: &Path) -> std::io::Result<()> {
             out.join(format!("edit_{k}_after.json")),
             serde_json::to_vec(&after)?,
         )?;
-        ed.push(json!({"edit": e, "ok": r.ok, "reply": r.text, "est_in": estimate(e), "est_out": r.tokens, "ms": ms}));
-        log.push(json!({"input": e, "reply": r.text}));
+        ed.push(json!({"edit": e, "ok": r.ok, "reply": sent.1, "calls": sent.2, "est_in": estimate(&sent.0), "est_out": estimate(&sent.1), "ms": ms}));
+        log.push(json!({"input": sent.0, "reply": sent.1}));
     }
     let fin = s.gs.d.agg(&s.gs.g, s.gs.g.root).clone();
     let mut codes = BTreeMap::new();
@@ -1024,7 +1136,18 @@ fn main() -> std::io::Result<()> {
             );
             Ok(())
         }
+        // The same one-node edits through the graph session alone (no lang): what the graph
+        // memo layer costs by itself (`latency_repro.sh` runs both).
+        Some("latency-graph") => {
+            latency_graph(
+                arg(&args, "--max")
+                    .and_then(|x| x.parse().ok())
+                    .unwrap_or(100_000),
+            );
+            Ok(())
+        }
         Some("t32") => t32(&out),
+        Some("coldstart") => coldstart(&out),
         Some("corpus") => corpus(&out),
         Some("demo") => {
             demo();

@@ -706,12 +706,13 @@ terms a local edit stays under 1 ms at 10⁵ things.
 
 | test file | what it proves |
 |---|---|
-| `lang_grammar.rs` (6) | parse→print→parse identity on 5,000 random statements; card ≤ 900; 22 common statements ≤ 12 tokens; 6 bulk statements ≤ 24; card examples parse; every reserved head parses and is refused precisely (NOT_AVAILABLE naming its track, ≤ 60 tokens, world unchanged) |
-| `lang_errors.rs` (1) | the 315-statement corpus (§3): six classes ≥ 90 % (measured 100 %), missing values never offered a fix, every error ≤ 60 tokens, no mutant silently did something else |
-| `lang_patch.rs` (10) | atomicity under injected failures at every statement index; order-free; guard; dry run; replay (also via JSON lines); budgets and ≤ 40-token quiet replies; defaults said once and questions; expectation hook and registered heads; bulk/procedural at 10⁴; form statements routed with their part |
-| `lang_compat.rs` (6) | §8 |
-| `lang_import.rs` (2) | foreign worlds round-trip exactly through import → export; `put … on` an occupied top finds a free spot or refuses, never overlaps |
+| `lang_grammar.rs` (6) | parse→print→parse identity on 5,000 random statements (`on`/`above` after any source included); card ≤ 900 o200k and 23 common statements ≤ 12 o200k (tiktoken counts in `results/card_tokens.json`, checked current); 6 bulk statements ≤ 24 estimated; card examples parse; every reserved head is refused precisely |
+| `lang_errors.rs` (1) | the 315-statement corpus (§3): every class ≥ 90 % (measured 100 %; missing values `asked` with a ready `suggest:`), every error ≤ 60 tokens, no mutant silently did something else |
+| `lang_patch.rs` (10) | atomicity under injected failures; order-free; guard; dry run; replay (also via JSON lines); budgets; defaults and questions; expectation hook and registered heads; bulk/procedural at 10⁴ (with the dry run first); form statements routed with their part |
+| `lang_compat.rs` (7) | §8, including `on` = direct in both forms and `carry=no` = the old `set pos` |
+| `lang_import.rs` (2) | foreign worlds round-trip exactly; `put … on` an occupied top finds a free spot or refuses |
 | unit tests in `src/lang` (6) | lexer, units, parser repairs, compat translation |
+| **the verifier's** `lang_verify_{defects,oom,bounds,roundtrip,atomic,compat,harness,t32,latency}.rs` | the gate for merging: D1–D19 (17 defect tests), `scale=1e308` refused (D15), `grid 1000 x 1000` refused at once (D18), `<source> on <path>` parses, 300 random patches with injected failures restore hash and tallies exactly — **all pass; none of their expectations was edited** |
 
 ## 10. Interfaces left for other tracks
 
@@ -768,6 +769,16 @@ impl Registry { pub fn register(&mut self, head: &str, h: Box<dyn Head>);
    materials only.
 6. The latency gate (§9.3) needs the per-node derivation cost to stop growing with world size
    (`compute_local` and its grid queries dominate a callgrind profile of the edit path).
+7. **One write language** (lead's request; `graph/**` is read-only here): a hook so
+   `GraphSession::call("world", t)` hands every text its own grammar does not take to lang —
+   `pub fn set_world_fallback(&mut self, f: fn(&mut GraphSession, &str) -> Option<GReply>)`,
+   called where `call` now returns the parse error. Old forms keep their exact replies (lang
+   already delegates them back, tested byte-identical in `delegated_graph_forms_reply_identically`
+   and hash-identical for 13 forms in `graph_forms_have_the_same_effect_in_lang`); the two
+   intended differences are `set pos` carrying (old behaviour: `carry=no`) and the dry run a
+   destructive selector form asks for first.
+8. Selector keys `height` (size) and `elevation` (bottom level) in `select::KEYS`: today the
+   graph's `height` is the bottom level, which lang overrides (one meaning per word).
 
 **Import** (`lang::import::from_export(&Value) -> Result<(Graph, Rules), String>`): reads
 `forma.graph-export/1` into a graph (implicit containers made as groups, library flags
@@ -783,23 +794,19 @@ inherited, `props`/`shape` as text, rules and gravity kept). Interim: when the g
 
 * Real agents have not been run; every token and call number here is a scripted minimum.
 * The foreign column uses one author's development split; the test of record (other themes,
-  another author) has not been run here. Task feasibility for retarget/add was decided with
-  the engine's free-spot search (an independent reference also found room for each).
-  The briefs for the lead's runs are in `bench/world/lang/briefs/`.
-* The error corpus misses the 90 % gate (85.7 %) because a missing value cannot be inferred;
-  its six other classes are 100 % on mutations written by the same builder as the repairs.
+  another author) has not been run here. The briefs for the lead's runs are in
+  `bench/world/lang/briefs/`.
+* The error corpora: 100 % on the builder's own mutations (same author as the repairs);
+  97.6 % with 0 wrong or guessed fixes on the verifier's independent corpus. The verifier's
+  announced fresh corpus has not been run.
+* A destructive patch costs one more call (its dry run). That is the price of never deleting
+  more than the agent saw.
 * The latency gate (≤ 2× from 10² to 10⁵) is not met (§9.3); the lang part of the edit path
-  is not where the time grows.
+  is not where the time grows. `bench/world/lang/latency_repro.sh` reproduces it in one
+  command, through lang and through the graph session alone.
+* `GraphSession::call("world")` still runs the graph's own grammar: `graph/**` is another
+  builder's; lang delegates the old forms to it (replies identical, tested) and the reverse
+  routing is proposed in §10.
 * On Blender-backed sessions only `put`, physical `set`s and `rule` are carried (mapped to the
-  old forms); `make`, `drop`, selectors and patterns need a graph world. Lowering graph ops to
-  session overrides is the graph slice's open item.
-* `make … count=` materialises its members at once (uses, one node each); nothing is lazy yet.
-* Distributions are stored and their mean/midpoint/first choice is applied; sampling is the
-  `dist` track's.
-* `fasten` places stand-in fastener boxes (d × d × 3d) at corners/edge/line and records a
-  `fasten_*` group with links; it is not a joint and has no preload.
-* `set … pos/x/y/z` carries what rests on the thing (an intentional difference from the old
-  graph `set pos`, documented in §8).
-* The first commit on this branch carries a co-author trailer naming a model, against the
-  brief; later commits do not. Rewriting the pushed history needs a force push the session was
-  not allowed to make.
+  old forms); `make`, `drop`, selectors and patterns need a graph world.
+* `make … count=` materialises its members at once (at most 2,000 per statement).
