@@ -347,6 +347,34 @@ Pictures: `room_trial/{office,kitchen_diner,workshop}.jpg` (Cycles, HDRI, the as
 PBR maps), `asset_sheet_24.jpg` (measured box and mass under each asset, drawn from the
 sidecar), `dressing_seeds_1_2_3.jpg` (`scatter 10 "tableware" on table seed=1|2|3`, settled).
 
+### 9.6 Knowledge for world checks (`assets/priors.json`, `priors/holdout.json`)
+
+`bench/world/assets/priors_build.py` writes `crates/forma-world/src/assets/priors.json`
+(embedded; `assets::priors::knowledge()`, `category_prior`, `asset_prior`, `dims_outside`).
+Per category (62): length / width / height 90 % ranges (log-normal prediction interval
+`exp(m ± t₀.₉₅,ₙ₋₁ · s · √(1 + 1/n))` over the measured library, with n), mass and bulk density
+from published listing weights where n ≥ 3 (ABO, 91 assets with a weight), the share of the
+category that rests as authored (up), the distribution of measured fronts, the support
+relation and room types (stated as a convention: the category's definition), and a test load
+where a standard was checked (EN 527-2 desks and EN 12521 tables: 1000 N vertical static,
+both from CATAS summaries; BIFMA X5.1 back 667 N functional — BIFMA states there is no
+load-rating method; shelf loads left empty: not confirmed). The older load notes in
+`priors.rs` (e.g. "BIFMA X5.1 2225 N seat") were written from memory and were **not**
+confirmed by this check. Per asset (615): measured dims, mass with a range (listing weight,
+or the estimate divided by the 95th/5th percentile of estimate ÷ listing over n = 91),
+measured front, whether the as-authored pose rests.
+
+Held-out gate (split by `sha256(id)[0] mod 2`; ranges from one half, tested on the other):
+
+| Train half | Dims coverage (gate 85–95 %) | Mass (listings) | Bulk density |
+|---|---|---|---|
+| 0 → 1 | **88.4 %** (721 / 816) | 66.7 % (12 / 18) | 88.9 % (16 / 18) |
+| 1 → 0 | **90.8 %** (722 / 795) | 100 % (25 / 25) | 96.0 % (24 / 25) |
+
+Dims meet the gate both ways. Mass and density from listings rest on n = 18–25 test values
+and 3–8 per category: not a reliable calibration either way. Values from categories with
+fewer than 3 training assets have no range and are not counted (141 and 93 values).
+
 ## 10. Limits
 
 - **What scans cannot give.** No articulation (doors and drawers are solid), no interior
