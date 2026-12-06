@@ -33,7 +33,12 @@ fn esplit(a: &[String]) {
         .map(|x| x.trim().parse().expect("number"))
         .collect();
     let cone = if a[2] == "pyr" { Cone::Pyramidal } else { Cone::Elliptic };
-    let p = ContactProfile { cone, ..ContactProfile::forma() };
+    let base = if a.get(3).is_some_and(|x| x == "mujoco") {
+        ContactProfile::mujoco_defaults()
+    } else {
+        ContactProfile::forma()
+    };
+    let p = ContactProfile { cone, ..base };
     let m = mjcf::load_str_with(&xml, &p).expect("model");
     let mut mfree = m.clone();
     mfree.opt.disable.contact = true;
@@ -44,6 +49,8 @@ fn esplit(a: &[String]) {
     let e0 = total_energy(&m, &d);
     let (mut corr, mut prev) = (0.0, e0);
     let (mut sum_gain, mut sum_contact, mut n) = (0.0, 0.0, 0);
+    let (mut max_contact, mut max_work, mut worst_mod) = (f64::NEG_INFINITY, f64::NEG_INFINITY, 0.0f64);
+    let (mut eref, mut up) = (e0, f64::NEG_INFINITY);
     for s in 0..(2.0 / h) as usize {
         let v0 = d.qvel.clone();
         let eb = total_energy(&m, &d);
@@ -78,10 +85,20 @@ fn esplit(a: &[String]) {
             corr += half_dv_m_dv(&m, &d, &lin) - half_dv_m_dv(&m, &d, &ang);
         }
         let em = ea + corr;
+        let forced = (0..d.contacts.len())
+            .any(|i| forma_dyn::solver::contact_force(&m, &d, i).iter().any(|f| *f != 0.0));
+        if forced {
+            up = up.max((em - eref) / e0.abs());
+        } else {
+            eref = em;
+        }
         if em - prev > 1e-9 * e0.abs() {
             n += 1;
             sum_gain += ef - eb;
             sum_contact += ea - ef;
+            max_contact = max_contact.max(ea - ef);
+            max_work = max_work.max(w);
+            worst_mod = worst_mod.max((em - prev) / e0.abs());
             println!(
                 "step {s}: E_mod rise {:.3e}·|E0|; contact-free step {:+.3e} J; contact step − free step {:+.3e} J; contact work h·fᵀJv⁺ {:+.3e} J; {} contacts",
                 (em - prev) / e0.abs(),
@@ -93,11 +110,12 @@ fn esplit(a: &[String]) {
         }
         prev = em;
     }
-    println!("E0 {e0:.4} J; {n} steps with an E_mod rise: Σ contact-free-step change {sum_gain:+.4e} J, Σ contact difference {sum_contact:+.4e} J");
+    println!("E0 {e0:.4} J; verifier metric max (E_mod − E_mod(touchdown))/|E0| = {up:.3e}; {n} steps with an E_mod rise (largest {worst_mod:.2e}·|E0|): Σ contact-free-step change {sum_gain:+.4e} J, Σ contact difference {sum_contact:+.4e} J, largest single contact difference {max_contact:+.3e} J, largest contact work h·fᵀJv⁺ {max_work:+.3e} J");
 }
 
 mod cover;
 mod dethash;
+mod rest;
 mod stime;
 mod stress;
 
@@ -108,6 +126,7 @@ fn main() {
         Some("stime") => stime::stime(&a[2..]),
         Some("dethash") => dethash::dethash(),
         Some("cover") => cover::cover(&a[2..]),
+        Some("rest") => rest::rest(),
         Some("stress") => stress::stress(&a[2..]),
         Some("boxes-xml") => println!("{}", stress::boxes_xml()),
         _ => eprintln!("usage: charness esplit <xml> <qvel> <ell|pyr>"),

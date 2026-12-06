@@ -1,0 +1,4 @@
+Elliptic box on plane: height error -6.2432e-7 m (top body z − 0.05), max |q̇| over 1–10 s 7.41e-14, largest dist of a contact carrying force +0.000e0 m
+Elliptic box on box: height error -3.7584e-6 m (top body z − 0.15), max |q̇| over 1–10 s 9.00e-12, largest dist of a contact carrying force +0.000e0 m
+Pyramidal box on plane: height error -6.2432e-7 m (top body z − 0.05), max |q̇| over 1–10 s 7.41e-14, largest dist of a contact carrying force +0.000e0 m
+Pyramidal box on box: height error -3.7584e-6 m (top body z − 0.15), max |q̇| over 1–10 s 1.82e-11, largest dist of a contact carrying force +0.000e0 m

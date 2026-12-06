@@ -187,14 +187,16 @@ pub struct ContactProfile {
     pub solref: [f64; 2],
     /// Default geom `solimp`.
     pub solimp: [f64; 5],
-    /// Default geom `margin`.
+    /// Default geom `margin` (per geom; a contact pair's margin is the sum of its geoms').
     pub margin: f64,
 }
 
 impl ContactProfile {
     /// The engine default: elliptic cones, `impratio` 100, velocity-level contact rows, a
     /// penetration spring of time constant 5 ms, impedance 0.99 → 0.999 over 1 mm (each step
-    /// a row removes 99 % of its velocity error, not MuJoCo's 90 %), a 1 cm speculative band.
+    /// a row removes 99 % of its velocity error, not MuJoCo's 90 %), a 1 cm default margin per
+    /// geom. A pair's margin is the sum of its geoms' (MuJoCo 4.1), so the speculative band of
+    /// two default geoms (planes included) is 2 cm; against a geom with margin 0 it is 1 cm.
     pub const fn forma() -> Self {
         ContactProfile {
             cone: Cone::Elliptic,

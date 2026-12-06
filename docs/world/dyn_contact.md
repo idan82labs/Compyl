@@ -57,6 +57,30 @@ gain on bodies in contact.**
   from the same state)`.
 - I did not tune the pyramid to avoid the scene.
 
+**Split for scene 13, all four profile/cone combinations** (`charness esplit
+scenes/tumble13.xml scenes/tumble13.qvel {pyr|ell} {forma|mujoco}`; per-step output in
+`bench/world/dyncore/contact/results/esplit_tumble13_*.txt`). For every step where the
+verifier's `E_mod` rises, two parts are summed over those steps:
+- the contact-free step from the same state;
+- the contact step minus that free step.
+
+| Profile, cone | Verifier's metric | Steps with an `E_mod` rise | Σ contact-free-step change | Σ contact difference | Largest single contact difference | Largest contact work h·fᵀJv⁺ |
+|---|---|---|---|---|---|---|
+| Forma, **elliptic (default)** | **−4.9e-6 (passes)** | 171 | +7.84e-2 J | −2.11e-2 J | +1.83e-4 J | +1.98e-5 J |
+| Forma, pyramidal (named approximation) | **+3.0e-4 (fails)** | 213 | +8.27e-2 J | −9.42e-3 J | +1.71e-4 J | +1.49e-5 J |
+| MuJoCo-matching, pyramidal | −5.4e-2 | 449 | −1.31e-2 J | +6.72e-1 J | +1.89e-2 J | +1.97e-2 J |
+| MuJoCo-matching, elliptic | −5.3e-2 | 400 | −1.57e-3 J | +6.96e-1 J | +1.95e-2 J | +2.01e-2 J |
+
+- **The elliptic default passes this scene; only the named pyramid approximation fails it.**
+- In both Forma rows, the energy that rises over these steps comes from the contact-free step
+  (the integrator's explicit gyroscopic term on the spinning capsules). The contact removes
+  energy over the same steps.
+- Single steps with a positive contact difference (up to 1.8e-4 J) do occur under both cones.
+  They are steps in which a penetration spring returns energy it stored earlier, which the
+  verifier's metric allows; the touchdown-referenced metric stays ≤ 0 for the elliptic cone.
+- Under MuJoCo's profile the contact difference is positive: MuJoCo's soft model is not passive.
+  The verifier already reports that profile only.
+
 **Determinism hash.** `verify_contact_determinism_threads` records the release bytes for each
 profile.
 - The Forma-pyramidal hash changes from `6e210fef57b4aad7` to `29dd32fa37393f5f`, because the
@@ -118,6 +142,23 @@ do.
 Proposed fix for the verifier: compare `out.len()` with `ncon`, or our non-excluded count with
 MuJoCo's non-excluded count, which is 4. Evidence: MuJoCo dump in
 `bench/world/dyncore/contact/data/c06_initial_mujoco.txt`.
+
+**Resting check of the wider band** (lead's request). Forma profile, 10 s at h = 2 ms, from
+exact touching (`charness rest`; before = `296a845` with the max-margin rule and the old
+box–box, `results/rest_before_296a845.txt`; after = now, `results/rest_after.txt`):
+
+| Scene, cone | Height error before / after | Max \|q̇\| over 1–10 s before / after | Force at positive dist |
+|---|---|---|---|
+| box on plane, elliptic | −6.2432e-7 / −6.2432e-7 m | 7.4e-14 / 7.4e-14 | none / none |
+| box on box, elliptic | −3.7584e-6 / −3.7584e-6 m | 9.0e-12 / 2.3e-12 | none / none |
+| box on plane, pyramidal | −6.2432e-7 / −6.2432e-7 m | 7.4e-14 / 7.4e-14 | none / none |
+| box on box, pyramidal | −3.7584e-6 / −3.7584e-6 m | 1.8e-11 / 2.3e-12 | none / none |
+
+The wider band (2 cm) changes neither the resting heights nor creates jitter, and no contact in
+the band carries force while the bodies rest.
+
+**Edit outside this track's files (approved by the lead):** `src/model.rs`, comments only. The
+profile's doc now states the per-geom margin and the summed 2 cm band of two default geoms.
 
 **Stacking under the Forma profile.** The staggered stack's drift is 6.80e-8 m (before:
 6.41e-8), and max |q̇| is 3.4e-9 (before: 3.2e-9); the gate is 1e-3 m / 1e-4. The change comes from the new
@@ -351,8 +392,9 @@ explicit integrator and the soft limit rows also move E.
 ## 7. Determinism
 
 `charness dethash` runs the verifier's determinism workload (its scene and hash) for all four
-profiles, in a debug and a release build: debug = release, and 4 threads give identical bytes
-(`results/dethash.txt`).
+profiles, in a debug and a release build, each on the calling thread and as 1, 2, 4 and 8
+concurrent runs on separate threads. For every profile: **debug = release, and every thread
+count gives identical bytes** (`results/dethash.txt`).
 
 | Profile | Recorded in `verify_contact_determinism_threads` | Now (debug = release) | Changed by |
 |---|---|---|---|
@@ -363,3 +405,18 @@ profiles, in a debug and a release build: debug = release, and 4 threads give id
 
 Every change is intended. The verifier's test asserts the recorded values, so it fails until
 they are re-recorded.
+
+## For the verifier
+
+1. `verify_contact_determinism_threads`: the recorded hashes belong to the old contact model.
+   The new values are in §7; debug = release and 1/2/4/8 threads agree. To be re-recorded.
+2. `verify_contact_energy_tumbling_bodies`, scene 13, Forma *pyramidal* only (+3.0e-4; the
+   elliptic default passes at −4.9e-6). The split in §1 books the rise to the integrator's
+   contact-free step. Proposed metric: book `E(step) − E(contact-free step from the same state)`
+   to contact.
+3. `verify_box_box_contact_sets_match_mujoco`, initial pose: MuJoCo's `ncon` (12, of which 8
+   have `exclude = 1`) is compared with our *non-excluded* count (4). Our list is the same 12
+   with the same 8 excluded (`results`/`data/c06_initial_mujoco.txt`). Proposed: compare
+   `out.len()` with `ncon`, or non-excluded with non-excluded (4 = 4).
+4. Margins and gaps now follow MuJoCo 4.1 (summed per pair, detection at margin + gap,
+   `includemargin = margin`); the Forma band of two default geoms is 2 cm. Resting check in §2.

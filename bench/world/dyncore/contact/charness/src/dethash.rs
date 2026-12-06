@@ -42,7 +42,10 @@ pub fn dethash() {
     for (label, p) in profiles {
         let m = std::sync::Arc::new(mjcf::load_str_with(DET_SCENE, &p).expect("scene"));
         let h0 = hash_run(&m, 2000);
-        let hs: Vec<u64> = (0..4)
+        let mut same = true;
+        let mut counts = Vec::new();
+        for nt in [1usize, 2, 4, 8] {
+        let hs: Vec<u64> = (0..nt)
             .map(|_| {
                 let m = std::sync::Arc::clone(&m);
                 std::thread::spawn(move || hash_run(&m, 2000))
@@ -51,11 +54,13 @@ pub fn dethash() {
             .into_iter()
             .map(|j| j.join().expect("thread"))
             .collect();
-        let same = hs.iter().all(|h| *h == h0);
+        same &= hs.iter().all(|h| *h == h0);
+        counts.push(nt);
+        }
         println!(
-            "{} {label}: {h0:016x}; 4 threads {}",
+            "{} {label}: {h0:016x}; concurrent runs on {counts:?} threads {}",
             if cfg!(debug_assertions) { "debug" } else { "release" },
-            if same { "identical" } else { "DIFFER" }
+            if same { "all identical" } else { "DIFFER" }
         );
     }
 }
