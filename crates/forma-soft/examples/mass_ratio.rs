@@ -4,7 +4,7 @@
 //! the per-term change over the worst frame, the final speeds and wall time.
 //!   cargo run --release -p forma-soft --example mass_ratio -- 100 60
 use forma_soft::material::Fabric;
-use forma_soft::newton::NewtonOptions;
+use forma_soft::newton::{MembraneHessian, NewtonOptions};
 use forma_soft::scenes;
 use forma_soft::world::Solver;
 use std::time::Instant;
@@ -30,6 +30,11 @@ fn main() {
     }
     s.world.params.solver = Solver::Newton(NewtonOptions {
         tol: 1e-5,
+        hessian: match std::env::var("HESSIAN").as_deref() {
+            Ok("gn") => MembraneHessian::GaussNewton,
+            Ok("kinetic") => MembraneHessian::Kinetic,
+            _ => MembraneHessian::Exact,
+        },
         ..Default::default()
     });
     s.world.params.substeps = 4;
