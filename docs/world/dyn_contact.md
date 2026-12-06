@@ -145,3 +145,121 @@ Contact-free stepping stays at 0 (`verify_step_allocations`).
 **Rounding.** The Anderson normal equations are now summed sequentially; the previous code used
 four partial sums. This changes the Forma profiles' bytes at the last bit and therefore their
 determinism hashes; see §5.
+
+## 4. Speed of the contact step
+
+### Workload and conditions
+- The builder's `s5timing` workload, run by `charness stime`: the same 200 consecutive
+  humanoid states and MuJoCo's own contacts, replayed. MuJoCo's default solver settings, the
+  model's cone (and the other cone by override), sensors off.
+- Against `mj_step − mj_collision` from `mjc_timing stiming` (MuJoCo 4.1.0 C API).
+- Best of 9 runs; 3 rounds interleaved with MuJoCo and with the committed baseline (`f797620`,
+  built in a separate worktree).
+- 4 vCPU, nothing else running, load 0.95–0.98. Raw output:
+  `bench/world/dyncore/contact/results/timing_humanoid_r3.txt`.
+
+### Profile before (callgrind, instructions per solve)
+
+| Part | MuJoCo-matching profile | Forma profile, pyramidal |
+|---|---|---|
+| Dense Hessian build + Cholesky | 88k (Cholesky 35k) | ~49 % of the step (`add_block` 25 %, including 4 % re-sorting column patterns every iteration; Cholesky 16 %) |
+| Line search | 30k (3.75 evaluations/step) | 25 % (62 evaluations/step, 7.4 per Newton iteration) |
+| Assembly (point Jacobians, dense rows, patterns) | 60k | — |
+| Evaluations | 33k | — |
+| Newton iterations per step | 1.53 (MuJoCo 1.54) | 8.35 |
+| Fixed-point solves per step | — | 3.9 |
+
+The Forma profile is dominated by the friction fixed point (3.9 convex solves per step). Every
+re-solve started a new Hessian from scratch, and the line search crossed many kinks.
+
+### Changes, with sources
+1. **Factorisation cache across iterations and across the friction fixed point's re-solves.**
+   - Each row has a curvature zone: none, `d·JᵀJ`, or a pyramid-pair component.
+   - If no zone changed since the last factor, the factor is reused. J and D are the same
+     across re-solves, and the pyramid's curvature does not depend on the bound F.
+   - If a few rows changed (≤ max(nv/4, 2), ≤ 2·nv updates per factor), the factor gets
+     rank-one updates or downdates: `v = √d·Jᵢ`. This is the classic LINPACK `dchud`/`dchdd`
+     recurrence, which MuJoCo also uses in `mju_cholUpdate`.
+   - Otherwise H is rebuilt. Rows whose block depends on the residual or on F (the elliptic
+     cone, a sliding friction disk) always force a rebuild.
+   - A downdate that would lose positive definiteness (relative pivot < 1e-8) also falls back to
+     a rebuild.
+2. **Exact line search for piecewise-quadratic rows.** These are equality, friction loss,
+   limits, frictionless/pyramidal/normal contact rows, Forma's single friction rows and the
+   pyramid pairs. Along the line, the slope `φ'(α)` is continuous, piecewise linear and
+   non-decreasing: each row contributes a clamp, a one-sided ramp or a line. Its root is found
+   exactly by sweeping the rows' breakpoints in order; the next breakpoint is selected by a
+   scan, since the root usually lies within the first few. Elliptic cones and friction disks
+   keep MuJoCo's bracketed Newton/secant search.
+3. **Per-contact union patterns are built once in `assemble`.** `add_block` no longer sorts and
+   deduplicates them on every Newton iteration.
+4. **Tried and reverted, no gain at nv = 27:**
+   - a tree-order sparse `H` in `M`'s layout (no fill for single-chain contacts; 123 of 200
+     states qualify). The scattered writes cost more than the factorisation saved;
+   - a right-looking Cholesky: 66M against 43M instructions, from per-row axpy overhead.
+
+### Timing (µs per step)
+
+| | MuJoCo 4.1.0 | Before (`f797620`) | Now | Now / MuJoCo |
+|---|---|---|---|---|
+| MuJoCo-matching profile, pyramidal (the model's cone) | 12.8–13.7 | 17.6–18.1 | 18.0–18.6 | **1.36–1.43** (target ≤ 1.0: **not met**) |
+| MuJoCo-matching profile, elliptic | 12.8–13.4 | — | 17.9–18.9 | 1.36–1.43 |
+| Forma profile, pyramidal | (same MuJoCo step) | 64.9–69.0 | **39.7–40.3** | **3.0–3.1** (target ≤ 1.5: **not met**) |
+| Forma profile, elliptic (the engine default) | (same) | — | 61.9–63.0 | 4.8 (not met) |
+
+Counts per state now:
+- MuJoCo-matching profile: 1.54 Newton iterations, 1.54 line-search evaluations, 1.03
+  factorisations, 1.4 rank-one updates.
+- Forma pyramidal: 8.3 iterations, 8.3 evaluations, 1.0 factorisation, 3.1 reuses, 10.4
+  rank-one updates.
+
+### Exactness kept
+- MuJoCo parity, accuracy mode (verifier's `ctraj`):
+  - c01–c05 and the humanoid, both cones: q̈ ≤ 2.8e-12 relative, free run ≤ 5.6e-14 m;
+  - c06: q̈ 1.4e-10, free run 7.1e-14 m;
+  - 0 contact-count mismatches.
+- Forma resting penetration 2.497e-6 m.
+- Energy scenes as in §1.
+- Coulomb incline \|Δa\| ≤ 6.7e-10.
+- All 14 of the builder's contact tests pass.
+
+### Why the targets are not met, and what would close them
+- **MuJoCo-matching profile.** The iteration count is already MuJoCo's, and the cache leaves
+  about one factorisation per step. The remaining gap is constant factors of the
+  dense-row representation:
+  - assembly: about 18 % of the step's instructions (dense nv-wide point Jacobians and rows,
+    pattern scans);
+  - Hessian accumulation: about 23 %.
+
+  What would close it: contact rows kept in compressed per-contact form (frame-space blocks
+  `Fᵀ C F`, which makes a pyramidal contact's 4 rows a 3×3 block), and vectorised dense
+  kernels (MuJoCo's `mju_sqrMatTD`). I estimate 15–25 %; that is not measured.
+- **Forma profile.** The friction fixed point costs 3.9 convex solves per step, and every
+  solve is a full Newton solve.
+  - Pyramidal: the per-solve cost is now near the MuJoCo-matching profile's (about 10 µs).
+    The count of solves and iterations is what remains.
+  - Elliptic: the disk's Hessian depends on F and on the residual, so the factor is rebuilt on
+    every iteration (10 per step). Its line search is not piecewise quadratic (48 evaluations
+    per step).
+  - What would close it: one semismooth Newton on the coupled problem (normal forces and
+    friction bounds together). The current fixed point re-solves the whole program for each
+    bound update. Also, an exact line search for the disk: breakpoints at `|w(α)| = F`, plus a
+    safeguarded Newton inside each segment.
+  - Not attempted here: the energy argument of the profile (friction passive per convex
+    solve) would have to be re-established for the coupled solve.
+
+## 5. Determinism
+
+`charness dethash` runs the verifier's determinism workload (its scene and hash) for all four
+profiles, in a debug and a release build: debug = release, and 4 threads give identical bytes
+(`results/dethash.txt`).
+
+| Profile | Recorded in `verify_contact_determinism_threads` | Now (debug = release) | Changed by |
+|---|---|---|---|
+| Forma elliptic | 54debfe7f4560165 | 2b318c0af9d49c2f | box–box manifold and summed margins (§2); sequential Anderson sums (§3) |
+| Forma pyramidal | 6e210fef57b4aad7 | c46bbbced1454cea | the inscribed pyramid (§1); §2; §3; the Hessian cache and exact line search (§4) |
+| MuJoCo elliptic | 6118ae2231f9a80f | 2d5eb25f54751586 | §2 (box–box contacts in the scene) |
+| MuJoCo pyramidal | 169eaf687dadae5e | 1791d95c99fe434d | §2; §4 |
+
+Every change is intended. The verifier's test asserts the recorded values, so it fails until
+they are re-recorded.

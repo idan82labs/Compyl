@@ -96,10 +96,15 @@ fn esplit(a: &[String]) {
     println!("E0 {e0:.4} J; {n} steps with an E_mod rise: Σ contact-free-step change {sum_gain:+.4e} J, Σ contact difference {sum_contact:+.4e} J");
 }
 
+mod dethash;
+mod stime;
+
 fn main() {
     let a: Vec<String> = std::env::args().collect();
     match a.get(1).map(String::as_str) {
         Some("esplit") => esplit(&a[2..]),
+        Some("stime") => stime::stime(&a[2..]),
+        Some("dethash") => dethash::dethash(),
         _ => eprintln!("usage: charness esplit <xml> <qvel> <ell|pyr>"),
     }
 }
