@@ -466,6 +466,19 @@ pub fn machine(w: u32, h: u32, seed: u64) -> Dense {
 /// ≈ 10⁴ triangles) lying in each bin → 10⁵ bolts and ≈ 1.1·10⁹ instanced triangles; 1,000
 /// crates ride a conveyor down the aisle (the moving parts).
 pub fn warehouse(w: u32, h: u32, seed: u64) -> Dense {
+    warehouse_spaced(w, h, seed, 10.8)
+}
+
+/// The warehouse as first stated (fixture `warehouse_overlap`): racks every 5.4 m along the
+/// aisle, but each is 10 m long, so racks k and k+2 (the same side) overlap by 4.6 m and their
+/// shelf boxes coincide exactly there — top faces (z = 0.13 + 0.5 s), bottom faces, front and
+/// back faces (x = ±2.0, ±2.8) — and each rack's end posts stand inside its neighbour's shelves.
+/// Kept so the overlap finding can be reproduced; T36 uses [`warehouse`] (10.8 m, no overlap).
+pub fn warehouse_overlap(w: u32, h: u32, seed: u64) -> Dense {
+    warehouse_spaced(w, h, seed, 5.4)
+}
+
+fn warehouse_spaced(w: u32, h: u32, seed: u64, spacing: f32) -> Dense {
     let mut r = Rng(seed);
     let mut b = B {
         s: base_scene(w, h, v3(1.2, -30.0, 3.2), v3(-0.5, 0.0, 1.6), 24.0),
@@ -530,9 +543,9 @@ pub fn warehouse(w: u32, h: u32, seed: u64) -> Dense {
         // Racks run along y (rack-local x), 0.8 m deep (rack-local y → world −x), lining an
         // aisle x ∈ (−2, 2): left racks span x ∈ [−2.8, −2], right ones [2, 2.8].
         let ox = if rk % 2 == 0 { -2.0 } else { 2.8 };
-        // 10 m racks one rack length + 0.8 m apart: the first statement used 5.4 m, which overlapped
-        // neighbouring racks by 4.6 m (coincident shelf faces, which Cycles shadows black).
-        let oy = -27.0 + (rk / 2) as f32 * 10.8;
+        // 10 m racks `spacing` apart along the aisle (10.8 in T36: 0.8 m gaps; the fixture's
+        // 5.4 overlaps neighbouring racks by 4.6 m, see `warehouse_overlap`).
+        let oy = -27.0 + (rk / 2) as f32 * spacing;
         let rack_t = Affine::translate(v3(ox, oy, 0.0)).compose(&rot_z(PI / 2.0));
         b.inst(rack_m, rack_t);
         for s in 0..5 {
@@ -765,6 +778,7 @@ pub fn by_name(name: &str, w: u32, h: u32, seed: u64) -> Option<Dense> {
     Some(match name {
         "machine" => machine(w, h, seed),
         "warehouse" => warehouse(w, h, seed),
+        "warehouse_overlap" => warehouse_overlap(w, h, seed),
         "street" => street(w, h, seed),
         _ => return None,
     })

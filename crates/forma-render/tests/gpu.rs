@@ -15,6 +15,17 @@ use forma_render::{scenes, Backend, RenderError, RenderOutput, Renderer, Rendere
 use forma_world::film::{FrameMesh, FrameScene, Projection};
 use std::sync::Arc;
 
+/// Skip only when no adapter (or no adapter with the feature) exists. A kernel that fails to
+/// compile, validate or build its pipeline on an adapter that exists is a failure.
+fn skip(name: &str, e: &dyn std::fmt::Display) {
+    let msg = e.to_string();
+    assert!(
+        !(msg.contains("shader") || msg.contains("Validation") || msg.contains("pipeline")),
+        "{name}: the kernel failed on an available adapter: {msg}"
+    );
+    println!("SKIP {name}: no usable GPU adapter ({msg})");
+}
+
 fn cfg() -> RendererConfig {
     RendererConfig {
         auto_allows_software_adapter: true,
@@ -34,7 +45,7 @@ fn gpu(name: &str) -> Option<Renderer> {
             Some(r)
         }
         Err(e) => {
-            println!("SKIP {name}: no GPU adapter ({e})");
+            skip(name, &e);
             None
         }
     }
@@ -130,7 +141,7 @@ fn ctx(name: &str) -> Option<GpuContext> {
     match GpuContext::create(&cfg(), false, true) {
         Ok(c) => Some(c),
         Err(e) => {
-            println!("SKIP {name}: {e}");
+            skip(name, &e);
             None
         }
     }
@@ -222,7 +233,7 @@ fn t_g3_ray_query_matches_software() {
     let rq = match Renderer::with_config(Backend::GpuRayQuery, &cfg()) {
         Ok(r) => r,
         Err(e) => {
-            println!("SKIP T-G3: {e}");
+            skip("T-G3", &e);
             return;
         }
     };
@@ -326,7 +337,7 @@ fn t_g6_binding_limits_split_or_fall_back() {
         let r = match Renderer::with_config(Backend::Gpu, &c) {
             Ok(r) => r,
             Err(e) => {
-                println!("SKIP T-G6: {e}");
+                skip("T-G6", &e);
                 return;
             }
         };
