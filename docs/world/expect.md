@@ -680,3 +680,60 @@ Overall: foreign 3,018 proposals checked, 0.994 hold (symmetry 140/140, was 140/
 2,232, 0.999. 99 proposals touch decoys and none is false. The failing ones learned a defect as
 intent: a count that includes a duplicate, a support of a moved item. The evidence count (row
 length, pairs) did not change the rate, so it is no longer used.
+
+### 11.6 Set questions from geometry (the verifier's worlds, no keys)
+
+What the four set questions read. Geometry and the graph's tree come first. Keys are hints
+only, and every one is listed here:
+
+| finding | from geometry and structure | hint read when present |
+|---|---|---|
+| room | a group with a floor-like child (static, > 2 m², < 0.5 m thick) or three wall-like children (static, < 0.35 m thick, ≥ 1.8 m tall); footprint and frame (yaw mod 90°) from its floors, else its walls | `room_type` |
+| room type | the room's name stem (digits, case and side suffix dropped) | `room_type` |
+| structure | static, thin in its own frame with a long side ≥ 1.5 m, or thin and above 1.5 m, or a column ≥ 2 m tall under 1 m² | `category: structure` |
+| object / cluster | a group of ≥ 2 things with no 2 × 2 m slab, centres within 3.5 m; an object also has ≥ 2 part kinds | none |
+| peers | the name stem `kind@parent kind`, any naming (`Chair.004`, `chair_4`, `Chair.L`) | none |
+| mirror pairs | side suffixes in names (`_l/_r`, `.L/.R`, `left/right`); the plane from the pairs and the unpaired things between them; the frame from the members' common heading, else the room | none |
+| ways in | door-named things plus geometric openings in a room's walls; every orientation tried | none |
+| loads | support chains from contact | any key containing `capacity` or `load` with a kg value; a rated limit cannot come from geometry |
+| attachments | gaps from geometry | declared `fixed_to` / `hangs_from` / `mounted_on` / `connects` |
+| reach | height above the room's floor | the world's `reach_m` rule (default 2 m) |
+| notes | none | `note` halves a line's confidence |
+
+The graph track's rooms/assemblies API was not available on any branch reachable from this
+one, so rooms and assemblies are derived here. Replies page instead of clamping (`ask more pN`).
+
+Readings that are reported but **not claimed** (confidence 0.4, stated in the line): something
+lighter than its peers by less than 100× ("may be empty"); every unit of a kind in a room tilted
+alike ("looks deliberate", e.g. chairs put up on desks); a peerless unit held by a fixed part of
+its own assembly ("looks designed", a cylinder in a cradle); a size outlier that cannot pass its
+room's door (the claim is made once, by `ask entry`).
+
+Result: the verifier's generator (`bench/world/expect/verify/sets`), 24 worlds per style
+(10² to 10⁴ things, 4 themes, clean twins included), scored by the verifier's
+`score_places.py` at conf ≥ 0.6:
+
+| style | recall | precision | claims on clean worlds | on decoys |
+|---|---|---|---|---|
+| bare (no keys) | 323/381 (0.85) | 331/331 (1.000) | 0 | 0 |
+| annotated | 323/381 (0.85) | 331/331 (1.000) | 0 | 0 |
+
+By kind: wrong size 0.97, mass 0.81, upside down 0.97, on side 1.00, facing away **0.53**, out
+of reach 0.91, row gap **0.56**, left room 1.00, wrong room type **0.48**, duplicate 1.00,
+overloaded 1.00, too big for door 1.00, mirror 0.88. Below 0.8, said plainly:
+- facing away: chairs standing directly in a room (no larger partner, not in a row) and
+  armchairs are not judged;
+- row gaps: missing members in rows that are not straight lines of one kind under one parent;
+- wrong room type: only rare kinds (≥ 10 members, ≥ 90 % in one type) reach the fitted 0.93;
+  weaker evidence stays at 0.33 and is not claimed.
+
+The same build on the foreign development split did not change (52/52 claims true, 33 defects
+repaired, 0 new problems). On own worlds with room plants: 56/56 at 10³ and 10⁴, 54/56 at 10²
+(two room types with too few peers).
+
+Confidence of the two new bins (`sets::calibrated`): `roomtype+` 0.93 and `entry` (a single
+solid unit short of every way in by ≥ 1 cm) 0.92. Both were fitted on this engine's own worlds
+with room plants (seeds 1–6 at 10² and 10³: 12/12 and 11/11 lines right) and checked on held-out
+seeds 7–10 (8/8, 6/6) and on the foreign split (weak room-type lines 0/3, entry 1/1). They were
+not fitted on the verifier's worlds. Weak bins (assemblies, borderline shortfalls, bare wall gaps)
+keep unfitted constants below 0.5.

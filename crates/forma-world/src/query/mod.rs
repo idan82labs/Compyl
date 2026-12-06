@@ -55,7 +55,7 @@ pub const CARD_LINE: &str = "first: ask outliers; loads; entry; attachments budg
 pub const CARD: &str = "\
 first: ask outliers; loads; entry; attachments budget=2000 -- one call checks the whole world: odd ones among peers, overloads, misfits for doors, loose attachments; each line ends `-> world FIX` where the fix is determinate (apply them all in one `world` call), then `conf`
 set: ask outliers [SEL] [by size,units,mass,density,material,tilt,facing,reach,spacing,room,roomtype,mirror,duplicate,height] -- odd ones among peers, with conf
-set: ask loads [SEL] (load on capacity_kg/max_top_load_kg) | ask attachments [SEL] (fixed_to/hangs_from/connects gaps) | ask entry [SEL] (fits a way into its room)
+set: ask loads [SEL] (load on any declared capacity or load limit) | ask attachments [SEL] (declared attachments that touch nothing) | ask entry [SEL] (fits a way into its room)
 set: ask agg count|sum|mean|min|max|median ATTR of SEL [by kind|parent] [top K] | ask top K SEL by ATTR [asc]; ATTR: mass volume density height top size tilt x y z
 one: distance A to B | clearance A | angle|aligned A to B (or to up) | thickness A | mass|com|inertia|volume|size A | touching|on|supported|inside|contents A
 one: between A and B | in way of DOOR | in way of corridor from A to B width=0.9m | reach A by B | uses|depends A | sees CAM | visible|hides A in CAM | compare A with B
