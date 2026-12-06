@@ -324,11 +324,14 @@ fn filtering_rules() {
     );
     assert!(!has("gnone", "floor", false), "contype/conaffinity zero");
     assert!(!has("gb", "ga", false), "bitmask 2 vs 1");
-    // filterparent off: parent-child pairs appear, world exception unchanged
+    // filterparent off (the model's own flag; options cannot override it): parent-child
+    // pairs appear, world exception unchanged
+    let mut m2 = m.clone();
+    m2.opt.disable.filterparent = true;
     let c2 = Collider::new(
-        &m,
+        &m2,
         CollideOptions {
-            filterparent: false,
+            filterparent: true,
             ..CollideOptions::default()
         },
     )
@@ -338,6 +341,21 @@ fn filtering_rules() {
     assert!(cand2
         .iter()
         .any(|p| (p.geom1, p.geom2) == (x, y) || (p.geom1, p.geom2) == (y, x)));
+    // contact (or constraint) disabled in the model: no candidates, no contacts
+    for which in 0..2 {
+        let mut m3 = m.clone();
+        if which == 0 {
+            m3.opt.disable.contact = true;
+        } else {
+            m3.opt.disable.constraint = true;
+        }
+        let mut c3 = Collider::new(&m3, CollideOptions::default()).expect("collider");
+        let d3 = forma_dyn::Data::new(&m3);
+        let mut out = Vec::new();
+        c3.update(&d3);
+        c3.collide(&mut out).expect("collide");
+        assert!(out.is_empty() && c3.candidate_pairs().expect("pairs").is_empty());
+    }
 }
 
 // ---------------------------------------------------------------------- degenerate cases

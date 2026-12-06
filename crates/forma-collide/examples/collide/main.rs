@@ -114,18 +114,30 @@ pub fn maxd(a: &[f64], b: &[f64]) -> f64 {
 pub const DSBL_FILTERPARENT: u32 = 1024;
 pub const DSBL_MULTICCD: u32 = 524288;
 
-pub fn opts_from_flags(flags: f64) -> CollideOptions {
-    let f = flags as u32;
+/// Options for comparisons with MuJoCo. The collision flags (`filterparent`, `multiccd`,
+/// `contact`, `constraint`, `solmix`, `fricmix`) come from the model itself; `flags` (MuJoCo's
+/// `opt.disableflags` for the same model) is only checked against them ([`model_flags_match`]).
+/// MuJoCo's box–box face preference is switched on so the transcribed colliders can be compared
+/// bit for bit (the default reports the exact depth).
+pub fn opts_from_flags(_flags: f64) -> CollideOptions {
     let mut convex = forma_collide::convex::ConvexOptions::default();
     if let Ok(t) = std::env::var("COLLIDE_TOL") {
         convex.tol = t.parse().expect("COLLIDE_TOL");
     }
     CollideOptions {
         convex,
-        filterparent: f & DSBL_FILTERPARENT == 0,
-        multiccd: f & DSBL_MULTICCD == 0,
         ..CollideOptions::default()
     }
+}
+
+/// Whether the loaded model carries the collision flags MuJoCo compiled for it.
+pub fn model_flags_match(m: &Model, flags: f64) -> bool {
+    let f = flags as u32;
+    let d = &m.opt.disable;
+    (f & 1 != 0) == d.constraint
+        && (f & 16 != 0) == d.contact
+        && (f & DSBL_FILTERPARENT != 0) == d.filterparent
+        && (f & DSBL_MULTICCD != 0) == d.multiccd
 }
 
 // ----------------------------------------------------------------------------------- probe
@@ -134,6 +146,10 @@ fn probe(xml: &str, oracle: &str) -> usize {
     let f = read_dyno(oracle);
     let m = load(xml);
     let opts = opts_from_flags(f["disableflags"][0]);
+    if !model_flags_match(&m, f["disableflags"][0]) {
+        println!("probe {xml}: FAIL the model's collision flags differ from MuJoCo's ({})", f["disableflags"][0]);
+        return 1;
+    }
     let c = match Collider::new(&m, opts) {
         Ok(c) => c,
         Err(e) => {

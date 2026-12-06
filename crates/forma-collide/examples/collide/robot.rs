@@ -11,7 +11,9 @@ use forma_collide::mesh::ConvexHull;
 use forma_collide::{Contact, Shape};
 use forma_dyn::{smooth, Data};
 
-use crate::{load, m3, maxd, opts_from_flags, read_dyno, transcribed, v3, Fields, Gates};
+use crate::{
+    load, m3, maxd, model_flags_match, opts_from_flags, read_dyno, transcribed, v3, Fields, Gates,
+};
 
 /// Hulls from MuJoCo's processed (float32, re-centred) mesh vertices, so both engines collide
 /// the same polytopes; returns also MuJoCo's per-mesh frame offset.
@@ -153,6 +155,7 @@ pub fn run(xml: &str, contacts: &str, meshes: &str) -> usize {
     let mf = read_dyno(meshes);
     let m = load(xml);
     let opts = opts_from_flags(cf["disableflags"][0]);
+    let flags_ok = model_flags_match(&m, cf["disableflags"][0]);
     let hulls = reference_hulls(&mf, m.meshes.len());
     let mut col = Collider::with_hulls(&m, &hulls, opts).expect("collider");
     let (confs, ncons) = configs(&cf);
@@ -162,6 +165,12 @@ pub fn run(xml: &str, contacts: &str, meshes: &str) -> usize {
         .unwrap_or(xml)
         .to_string();
     let mut g = Gates { fails: 0 };
+    g.check(
+        &format!("{name} model collision flags differ from MuJoCo's"),
+        f64::from(u8::from(!flags_ok)),
+        0.0,
+        "(filterparent, multiccd, contact, constraint read from the model)",
+    );
     let mut out: Vec<Contact> = Vec::new();
     let mut base = 0usize;
     let (mut set_miss, mut cnt_miss, mut par_err) = (0usize, 0usize, 0.0f64);

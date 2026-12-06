@@ -109,6 +109,8 @@ pub struct Collider {
     pub geoms: Vec<CGeom>,
     pub pairs: Vec<CPair>,
     pub opts: CollideOptions,
+    /// MuJoCo's `contact` or `constraint` disable flag: no collision at all.
+    disabled: bool,
     nbody: usize,
     body_geoms: Vec<(usize, usize)>,
     weld: Vec<usize>,
@@ -265,10 +267,28 @@ impl Collider {
             .collect();
         excludes.sort_unstable();
         let ng = geoms.len();
+        // the model's own flags (MuJoCo's `opt.disableflags`, `opt.solmix`, `opt.fricmix`)
+        let d = &model.opt.disable;
+        let opts = CollideOptions {
+            filterparent: !d.filterparent,
+            multiccd: !d.multiccd,
+            solmix: if model.opt.solmix == forma_dyn::model::SOLMIX_SERIES {
+                SolMix::Series
+            } else {
+                SolMix::Average
+            },
+            fricmix: match model.opt.fricmix {
+                forma_dyn::model::FRICMIX_GEOMETRIC => FricMix::Geometric,
+                forma_dyn::model::FRICMIX_MIN => FricMix::Min,
+                _ => FricMix::Max,
+            },
+            ..opts
+        };
         let mut c = Collider {
             geoms,
             pairs,
             opts,
+            disabled: d.contact || d.constraint,
             nbody,
             body_geoms: model.body_geoms.clone(),
             weld,
@@ -619,6 +639,12 @@ impl Collider {
 
     /// Broadphase + filters: fills `self.cand` with `(signature, packed geoms, pair index)`.
     fn gather(&mut self) -> Result<(), CollideError> {
+        if self.disabled {
+            // MuJoCo's mj_collision returns before the broadphase
+            self.cand.clear();
+            self.stats = PassStats::default();
+            return Ok(());
+        }
         // proxy bounds
         let np = self.proxies.len();
         self.proxy_lo.resize(np, [0.0; 3]);
