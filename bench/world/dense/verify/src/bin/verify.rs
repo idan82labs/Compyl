@@ -20,6 +20,7 @@ mod dense_common;
 mod t36;
 
 mod extra;
+mod adv;
 
 use std::sync::Arc;
 use std::time::Instant;
@@ -704,6 +705,93 @@ fn gpu_determinism(_args: &[String]) {
     }
 }
 
+/// T-G1-style CPU↔GPU agreement on the Cornell box across seeds, sizes and bounce counts
+/// (software adapter), with the T-G1 tolerance (PSNR ≥ 80 dB, ≤ 0.1 % px > 1e-3 relative).
+fn cpu_gpu(args: &[String]) {
+    let spp: u32 = args.first().and_then(|s| s.parse().ok()).unwrap_or(256);
+    let mut cfg = forma_render::RendererConfig::from_env();
+    cfg.auto_allows_software_adapter = true;
+    let g = match Renderer::with_config(Backend::Gpu, &cfg) {
+        Ok(r) => r,
+        Err(e) => {
+            println!("cpu-gpu: no GPU backend ({e})");
+            return;
+        }
+    };
+    let c = cpu();
+    for &(w, h) in &[(320u32, 180u32), (256, 256), (480, 270)] {
+        let scene = scenes::cornell(w, h);
+        let pc = c.prepare(&scene).expect("p");
+        let pg = g.prepare(&scene).expect("p");
+        for &bounces in &[0u32, 1, 16] {
+            for seed in 1..=3u32 {
+                if bounces != 16 && seed > 1 {
+                    continue;
+                }
+                let s = settings(spp, bounces, seed);
+                let a = c.render(&pc, &s).expect("cpu");
+                let b = g.render(&pg, &s).expect("gpu");
+                let p = psnr(&a.color, &b.color);
+                let frac = dense_common::beyond(&a, &b, 1e-3) as f64 / a.color.len() as f64;
+                println!(
+                    "cpu-gpu cornell {w}x{h} {spp} spp {bounces} bounces seed {seed}: PSNR {p:.1} dB, {:.3}% px > 1e-3 ({}), backend {}",
+                    100.0 * frac,
+                    if p >= 80.0 && frac <= 0.001 { "T-G1 pass" } else { "T-G1 FAIL" },
+                    b.diagnostics.backend
+                );
+            }
+        }
+    }
+}
+
+/// The flat oracle computed in f64: world positions (and normals) from the same f32 instance
+/// matrices, evaluated in f64 and rounded once — an equally valid (more accurate) flattening.
+fn flatten64(sc: &InstancedScene) -> FrameScene {
+    let mut f = sc.flatten();
+    let vis: Vec<&Instance> = sc.instances.iter().filter(|i| i.visible).collect();
+    for (fm, inst) in f.meshes.iter_mut().zip(vis) {
+        let m = &sc.meshes[inst.mesh as usize];
+        fm.positions = Arc::new(
+            m.positions
+                .iter()
+                .map(|p| {
+                    let w = world_point(&inst.transform, *p);
+                    [w[0] as f32, w[1] as f32, w[2] as f32]
+                })
+                .collect(),
+        );
+    }
+    f
+}
+
+/// Is "f32 instance-space rounding" the whole story for transformed instances?
+fn oracle64(_args: &[String]) {
+    let (w, h, spp) = (240, 160, 64);
+    let r = cpu();
+    for (name, sc) in [
+        ("bolts", dense_common::bolts(w, h, 150, 11)),
+        ("skewed", dense_common::skewed(w, h, 12)),
+        ("scales", dense_common::scales(w, h)),
+    ] {
+        let f32o = instances::prepare_frame(&sc.flatten(), AccelMode::Flat).expect("p");
+        let f64o = instances::prepare_frame(&flatten64(&sc), AccelMode::Flat).expect("p");
+        let two = instances::prepare(&sc).expect("p");
+        for b in [0u32, 8] {
+            let s = settings(spp, b, 5);
+            let a = r.render(&f32o, &s).expect("r");
+            let c = r.render(&f64o, &s).expect("r");
+            let t = r.render(&two, &s).expect("r");
+            let pct = |x: &RenderOutput, y: &RenderOutput| 100.0 * dense_common::beyond(x, y, 1e-3) as f64 / x.color.len() as f64;
+            println!(
+                "oracle64 {name} {b} bounces: f32-oracle vs f64-oracle {:.1} dB ({:.3}% px); two-level vs f32-oracle {:.1} dB ({:.3}% px); two-level vs f64-oracle {:.1} dB ({:.3}% px)",
+                psnr(&a.color, &c.color), pct(&a, &c),
+                psnr(&t.color, &a.color), pct(&t, &a),
+                psnr(&t.color, &c.color), pct(&t, &c)
+            );
+        }
+    }
+}
+
 fn outdir() -> String {
     std::env::var("VERIFY_OUT").unwrap_or_else(|_| ".".into())
 }
@@ -1134,6 +1222,8 @@ fn main() {
         "ties" => ties(rest),
         "mask" => mask_cmd(rest),
         "gpu-determinism" => gpu_determinism(rest),
+        "cpu-gpu" => cpu_gpu(rest),
+        "oracle64" => oracle64(rest),
         "nobolts" => nobolts(rest),
         "million" => million(rest),
         "speed" => speed(rest),
@@ -1142,6 +1232,8 @@ fn main() {
         "determinism" => determinism(rest),
         "offset-compare" => offset_compare(rest),
         "converge" => extra::converge(rest),
+        "adv" => adv::adv(rest),
+        "adv-coincident" => adv::adv_coincident(rest),
         "furnace" => extra::furnace(rest),
         "leaks" => extra::leaks(rest),
         "lod-hausdorff" => extra::lod_hausdorff(rest),

@@ -26,6 +26,10 @@ name = "offset"
 path = "src/bin/offset.rs"
 
 [[bin]]
+name = "adv_flat"
+path = "src/bin/adv_flat.rs"
+
+[[bin]]
 name = "verify"
 path = "src/bin/verify.rs"
 required-features = ["head"]
