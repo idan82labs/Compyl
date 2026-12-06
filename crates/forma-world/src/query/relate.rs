@@ -78,8 +78,17 @@ pub fn true_supports(x: &mut Geo, id: NodeId) -> Vec<NodeId> {
     let Some(a) = x.solid(id) else {
         return sup;
     };
+    // A loose thing (dynamic, not declared attached) is held only by what is under it: lowered
+    // 5 mm it must overlap the supporter by more than 1 mm (side contact holds nothing up).
+    let loose = x.g.node(id).params.role == Some(crate::types::BodyKind::Dynamic)
+        && !super::sets::attached(x.g, id);
+    let mut low = a.clone();
+    low.pose.translation -= x.d.rules.from_up(V3::Z) * 0.005;
     sup.into_iter()
-        .filter(|&s| x.solid(s).is_none_or(|b| sep(&a, &b).dist <= tol))
+        .filter(|&s| {
+            x.solid(s)
+                .is_none_or(|b| sep(&a, &b).dist <= tol && (!loose || sep(&low, &b).dist < -0.001))
+        })
         .collect()
 }
 
