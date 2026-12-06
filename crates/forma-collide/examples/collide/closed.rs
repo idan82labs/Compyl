@@ -445,6 +445,11 @@ pub fn run(n: usize, seed: u64) -> usize {
             // defined (centres coincide) — never happens in practice at these sizes
             if xn.iter().all(|x| x.is_finite()) {
                 let e = (0..3).fold(0.0f64, |m, k| m.max((on[k] - xn[k]).abs()));
+                if e > 1e-12 && std::env::var("COLLIDE_DUMP").is_ok() {
+                    println!(
+                        "{{\"pair\": \"{name}\", \"p1\": {p1:?}, \"m1\": {m1:?}, \"r1\": [{r1:?}], \"l1\": [{l1:?}], \"h1\": {h1:?}, \"p2\": {p2:?}, \"m2\": {m2:?}, \"h2\": {h2:?}, \"ours\": {on:?}, \"closed_f64\": {xn:?}}}"
+                    );
+                }
                 if e > en {
                     // the normal's conditioning is set by the distance between the cores
                     // (segment/box), not the inflated surfaces

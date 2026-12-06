@@ -610,6 +610,64 @@ fn pairs(path: &str) -> usize {
     g.fails
 }
 
+/// Numbers of a flat JSON key (`"key": [a, b, ...]`), enough for the bench case files.
+pub fn json_array(text: &str, key: &str) -> Vec<f64> {
+    let k = format!("\"{key}\"");
+    let i = text.find(&k).unwrap_or_else(|| panic!("key {key}"));
+    let a = text[i..].find('[').expect("[") + i + 1;
+    let b = text[a..].find(']').expect("]") + a;
+    text[a..b]
+        .split(',')
+        .map(|x| x.trim().parse::<f64>().expect("number"))
+        .collect()
+}
+
+/// Our answer on the worst reference case (`bench/world/collide/worst_case.py` has the referee).
+fn worstcase() -> usize {
+    let path = concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../../bench/world/collide/cases/ellipsoid_worst.json"
+    );
+    let t = std::fs::read_to_string(path).expect("case file");
+    let (s1, s2) = (json_array(&t, "size1"), json_array(&t, "size2"));
+    let (p1, p2) = (json_array(&t, "xpos1"), json_array(&t, "xpos2"));
+    let (m1, m2) = (json_array(&t, "xmat1"), json_array(&t, "xmat2"));
+    let e1 = Shape::Ellipsoid {
+        radii: [s1[0], s1[1], s1[2]],
+    };
+    let e2 = Shape::Ellipsoid {
+        radii: [s2[0], s2[1], s2[2]],
+    };
+    let r = forma_collide::convex::query(
+        &forma_collide::convex::Placed {
+            shape: &e1,
+            pos: v3(&p1, 0),
+            mat: m3(&m1, 0),
+        },
+        &forma_collide::convex::Placed {
+            shape: &e2,
+            pos: v3(&p2, 0),
+            mat: m3(&m2, 0),
+        },
+        &Default::default(),
+    );
+    let lb = separation(
+        &e1,
+        &v3(&p1, 0),
+        &m3(&m1, 0),
+        &e2,
+        &v3(&p2, 0),
+        &m3(&m2, 0),
+        &r.normal,
+    );
+    println!(
+        "ours signed distance {:.17e} (certified interval [{:.17e}, {:.17e}])",
+        r.dist, lb, r.dist
+    );
+    println!("ours normal {:?}", r.normal);
+    0
+}
+
 /// Contact parameter mixing against MuJoCo on random parameters and options.
 fn mixing(path: &str) -> usize {
     use forma_collide::params::{mix, FricMix, GeomParams, SolMix};
@@ -814,6 +872,7 @@ fn main() {
         }
         "meshcheck" => meshcheck(&args[2], &args[3]),
         "mixing" => mixing(&args[2]),
+        "worstcase" => worstcase(),
         "closed" => closed::run(args[2].parse().expect("N"), args[3].parse().expect("SEED")),
         "robot" => robot::run(&args[2], &args[3], &args[4]),
         "timing" => robot::timing(&args[2], &args[3], &args[4]),
