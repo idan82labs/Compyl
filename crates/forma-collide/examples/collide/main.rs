@@ -1043,6 +1043,9 @@ fn wrench_gate(path: &str) -> usize {
                         for c in &ao.con {
                             eprintln!("  auto {:?} {:.3e}", c.pos, c.dist);
                         }
+                        for c in &po.con {
+                            eprintln!("  patch {:?} {:.3e}", c.pos, c.dist);
+                        }
                         eprintln!("  shapes {s1:?} {p1:?} {mm1:?} | {p2:?} {mm2:?}");
                     }
                 }

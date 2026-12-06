@@ -1021,6 +1021,7 @@ pub fn narrow_shapes(
                         | Shape::Box { .. }
                         | Shape::Convex(_)
                 ) | (Shape::Box { .. }, Shape::Box { .. } | Shape::Convex(_))
+                    | (Shape::Convex(_), Shape::Convex(_))
             );
             if !closed {
                 n

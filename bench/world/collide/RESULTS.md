@@ -572,6 +572,13 @@ mesh–box 22.1 / 39.6, mesh–plane 20.0 / 44.5** (max 29.0 / 79.0, 30.5 / 53.5
 true CoP outside our support polygon 0 / 0 / 0 (MuJoCo 79 / 80 / 92). The verifier's static
 equilibrium check (`claim5.py equil`, μ = 1), bodies that truly rest but whose contact set
 cannot hold them, ours / MuJoCo: **box–box 1 / 20, mesh–box 0 / 14, mesh–plane 0 / 21**, 0 false
-holds; unchanged where there is no closed form: mesh–mesh 21 / 16 (worse), cylinder–box 7 / 7,
-capsule–box 31 / 31. Cost: one line–shape overlap per manifold (a ray per shape; O(faces) on a
+holds; unchanged where there is no closed form: cylinder–box 7 / 7, capsule–box 31 / 31.
+
+Mesh–mesh closed form (next commits; intersection polytope by clipping, local to the overlap
+of the two meshes' bounds, at most 4,000 candidate-triangle products, else the reference
+manifold): wrench gate 0 / 298 shallow and 0 / 305 deep poses beyond the gate (worst
+point-load coverage 0.027); CoP error p95 **22.8 / 37.5 mm** (max 31.1 / 49.3), true CoP outside
+our polygon 0 (MuJoCo 86); static equilibrium false tips **0 / 16**. Narrow phase 2.7–2.8× the
+reference manifold (5.1 / 1.8 µs deep, 10.4 / 3.9 µs shallow). Auto passes: G1 289 µs, Spot
+54 µs (reference manifolds ≈ 98 / 16 µs). Cost: one line–shape overlap per manifold (a ray per shape; O(faces) on a
 mesh): G1 / Spot / Panda auto passes 234 / 54 / 22 µs (loaded, ≈ 3).

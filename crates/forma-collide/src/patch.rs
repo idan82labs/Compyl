@@ -31,8 +31,8 @@ pub enum ManifoldMode {
     /// Points spanning the contact patch of penetrating pairs (see the module docs).
     Patch,
     /// Closed-form patch manifolds ([`crate::exact`]) for boxes, capsules, cylinders and
-    /// convex meshes on planes and for box–box and box–mesh pairs; the reference manifold for
-    /// every other pair (default).
+    /// convex meshes on planes and for box–box, box–mesh and mesh–mesh pairs; the reference
+    /// manifold for every other pair (default).
     #[default]
     Auto,
 }

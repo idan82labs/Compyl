@@ -1668,3 +1668,43 @@ fn no_allocation_per_pass_with_mesh_patches() {
     assert!(ncon > 3 * 24 * 8, "{ncon} contacts");
     assert_eq!(n, 0, "{n} allocations in 72 passes");
 }
+
+#[test]
+fn auto_mesh_on_mesh_spans_the_footprint() {
+    let cube = |h: [f64; 3]| -> Shape {
+        let v: Vec<V3> = (0..8)
+            .map(|i| {
+                [
+                    if i & 1 != 0 { h[0] } else { -h[0] },
+                    if i & 2 != 0 { h[1] } else { -h[1] },
+                    if i & 4 != 0 { h[2] } else { -h[2] },
+                ]
+            })
+            .collect();
+        Shape::Convex(Arc::new(ConvexHull::new(&v).expect("hull")))
+    };
+    let (yaw, d) = (0.4, 1e-3);
+    let lower = cube([0.5, 0.5, 0.1]);
+    let upper_h = [0.2, 0.1, 0.05];
+    let upper = cube(upper_h);
+    let pos = [0.05, -0.03, 0.1 + upper_h[2] - d];
+    let m = rot([0.0, 0.0, 1.0], yaw);
+    let con = auto_pair(&lower, [0.0; 3], IDENTITY, &upper, pos, m);
+    let fp = footprint([0.2, 0.1], yaw, [0.05, -0.03]);
+    let mut hit = [false; 4];
+    for c in &con {
+        let q = [c.pos[0], c.pos[1]];
+        assert!(
+            near_any(q, &fp, 1e-9),
+            "{:?} off the footprint corners",
+            c.pos
+        );
+        for (k, p) in fp.iter().enumerate() {
+            hit[k] |= (p[0] - q[0]).abs() <= 1e-9 && (p[1] - q[1]).abs() <= 1e-9;
+        }
+    }
+    assert!(
+        hit.iter().all(|&h| h),
+        "every corner of the footprint is a contact: {con:?}"
+    );
+}
