@@ -127,6 +127,16 @@ struct HitPoint { p: vec3f, e: vec3f }
 // Möller–Trumbore test on a triangle record, the arithmetic of src/accel/trace.rs `tri_hit`:
 // (t, u, v), or t = BIG on a miss. The ray-query kernels decide every hardware candidate with
 // it, so every backend accepts and rejects hits (self-hits above all) by the same rounding.
+// 2·γ6 as the CPU computes it in f32 (src/accel/trace.rs `T_ERR_K`), by its bits.
+const T_ERR_K: f32 = 7.152560215e-07; // f32 bits 0x35400005
+// Error bound of the computed t (src/accel/trace.rs `t_err`): same operations, same order.
+fn t_err(tr: Tri, s: vec3f, inv: f32) -> f32 {
+    let a = abs(s);
+    let e1 = abs(tr.e1);
+    let e2 = abs(tr.e2);
+    let c = vec3f(a.y * e1.z + a.z * e1.y, a.z * e1.x + a.x * e1.z, a.x * e1.y + a.y * e1.x);
+    return T_ERR_K * (e2.x * c.x + e2.y * c.y + e2.z * c.z) * abs(inv);
+}
 fn recip(x: f32) -> f32 {
     let r = 1.0 / x;
     return fma(r, fma(-x, r, 1.0), r);
@@ -146,19 +156,8 @@ fn mt_hit(tr: Tri, o: vec3f, d: vec3f) -> vec3f {
     let v = dot(d, q) * inv;
     if (v < 0.0 || u + v > 1.0) { return miss; }
     let t = dot(tr.e2, q) * inv;
-    if (t > T_MIN) { return vec3f(t, u, v); }
+    if (t > t_err(tr, s, inv)) { return vec3f(t, u, v); }
     return miss;
-}
-// Plane distance below which the Möller–Trumbore test can re-hit the spawning triangle
-// (src/accel/trace.rs `mt_bound`).
-fn mt_bound(tr: Tri) -> f32 {
-    let a1 = abs(tr.e1);
-    let a2 = abs(tr.e2);
-    let s = a1 + a2;
-    let sx = vec3f(s.y * a1.z + s.z * a1.y, s.z * a1.x + s.x * a1.z, s.x * a1.y + s.y * a1.x);
-    let area2 = length(cross(tr.e1, tr.e2));
-    if (area2 <= 0.0) { return 0.0; }
-    return gamma(6.0) * dot(a2, sx) / area2;
 }
 // Ray point projected onto the record's plane and its plane-distance bound, without the
 // intersection-test term (src/accel/trace.rs `plane_point`).
@@ -170,11 +169,8 @@ fn plane_point(tr: Tri, o: vec3f, d: vec3f, t: f32) -> HitPoint {
     let w = pt - tr.v0;
     let corr = n * (dot(w, n) / nn);
     let p = pt - corr;
-    let a1 = abs(tr.e1);
-    let a2 = abs(tr.e2);
-    let big_n = vec3f(a1.y * a2.z + a1.z * a2.y, a1.z * a2.x + a1.x * a2.z, a1.x * a2.y + a1.y * a2.x);
-    let tilt = gamma(2.0) * length(w) * length(big_n) / sqrt(nn);
-    return HitPoint(p, vec3f(tilt) + abs(corr) * gamma(9.0) + abs(p) * gamma(1.0));
+    // The normal's tilt is covered by t_err (see src/accel/trace.rs `plane_point`).
+    return HitPoint(p, abs(corr) * gamma(9.0) + abs(p) * gamma(1.0));
 }
 // 8·|ng|·err: see src/accel/trace.rs `offset_by` for the factor.
 fn offset_by(p: vec3f, ng: vec3f, err: vec3f) -> vec3f {

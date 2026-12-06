@@ -89,3 +89,24 @@ fn two_level_software_kernel_translates_everywhere() {
 fn two_level_ray_query_kernel_translates() {
     check("two-level ray query", true);
 }
+
+/// The WGSL `T_ERR_K` literal is the CPU's `f32` constant bit for bit (the triangle tests must
+/// accept and reject alike on every backend).
+#[test]
+fn t_err_constant_matches_cpu() {
+    let src = forma_render::accel::kernels::source(false);
+    let line = src
+        .lines()
+        .find(|l| l.starts_with("const T_ERR_K"))
+        .expect("T_ERR_K in WGSL");
+    let lit = line
+        .split('=')
+        .nth(1)
+        .unwrap()
+        .split(';')
+        .next()
+        .unwrap()
+        .trim();
+    let v: f32 = lit.parse().expect("literal");
+    assert_eq!(v.to_bits(), forma_render::accel::trace::T_ERR_K.to_bits());
+}

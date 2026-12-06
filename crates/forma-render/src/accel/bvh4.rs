@@ -298,7 +298,16 @@ pub fn tri_hit4(p: &TriPack, o: &[f32x4; 3], d: &[f32x4; 3]) -> ([f32; 4], [f32;
     // The scalar test rejects `v < 0 || u + v > 1`; NaN passes it there and fails `t > T_MIN`.
     let bad_v = v.simd_lt(f32x4::splat(0.0)) | (u + v).simd_gt(f32x4::splat(1.0));
     let t = (e2x * qx + e2y * qy + e2z * qz) * inv;
-    let ok_t = t.simd_gt(f32x4::splat(super::trace::T_MIN));
+    // t_err (trace.rs), same operations and order: K·(|e2|·(|s| ⊗ |e1|))·|inv|.
+    let (ax, ay, az) = (sx.abs(), sy.abs(), sz.abs());
+    let (b1x, b1y, b1z) = (e1x.abs(), e1y.abs(), e1z.abs());
+    let cx = ay * b1z + az * b1y;
+    let cy = az * b1x + ax * b1z;
+    let cz = ax * b1y + ay * b1x;
+    let terr = f32x4::splat(super::trace::T_ERR_K)
+        * (e2x.abs() * cx + e2y.abs() * cy + e2z.abs() * cz)
+        * inv.abs();
+    let ok_t = t.simd_gt(terr);
     let hit = (ok_det & ok_u & ok_t).to_bitmask() & !bad_v.to_bitmask();
     let (ta, ua, va) = (t.to_array(), u.to_array(), v.to_array());
     let mut out = [f32::MAX; 4];

@@ -115,10 +115,7 @@ fn absm(a: vec4f, b: vec4f, c: vec4f, v: vec3f) -> vec3f {
 fn hit_point(h: Hit, tr: Tri, o: vec3f, d: vec3f) -> HitPoint {
     var hp = plane_point(tr, o, d, h.t);
     let r = insts[h.inst];
-    if ((r.flags & INST_IDENTITY) != 0u) {
-        hp.e = hp.e + vec3f(mt_bound(tr));
-        return hp;
-    }
+    if ((r.flags & INST_IDENTITY) != 0u) { return hp; }
     let bo = imeta[0] + 4u * r.blas;
     let lt = tri_at(imeta[bo + 2u], imeta[bo + 1u] + h.tri);
     let xl = abs(lt.v0) + abs(lt.e1 * h.u) + abs(lt.e2 * h.v);
@@ -130,8 +127,6 @@ fn hit_point(h: Hit, tr: Tri, o: vec3f, d: vec3f) -> HitPoint {
     let fwd = (absm(f0, f1, f2, xl) + abs(vec3f(f0.w, f1.w, f2.w))) * g;
     let loc = absm(r.r0, r.r1, r.r2, abs(hp.p - vec3f(r.r0.w, r.r1.w, r.r2.w))) * gamma(4.0);
     let back = absm(f0, f1, f2, loc) * 2.0;
-    // The test runs in instance space: its error carried to world by |L| (as on the CPU).
-    let mt = absm(f0, f1, f2, vec3f(mt_bound(lt)));
-    hp.e = hp.e + fwd + back + mt;
+    hp.e = hp.e + fwd + back;
     return hp;
 }

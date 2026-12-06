@@ -495,24 +495,16 @@ impl TwoLevel {
     }
 
     /// Error bound of a two-level hit point `p` ([`super::trace::plane_point`] on the world
-    /// record `tr`, bound `e`). Identity instances: the record is the tested triangle, so add
-    /// its [`super::trace::mt_bound`]. Transformed instances: the test ran in instance space on
-    /// the local record, so add its `mt_bound` carried to world by `|L|` (enough for the plane
-    /// distance: a world offset `δ` along the world normal is `δ/|L⁻ᵀn_l| ≥ δ/|Lᵀn_w|` locally)
-    /// and [`TwoLevel::instance_error`] (the rebuilt world record against the local plane, and
-    /// the inverse transform of the spawned origin).
+    /// record `tr`, bound `e`): transformed instances add [`TwoLevel::instance_error`] (the
+    /// rebuilt world record against the local plane, and the inverse transform of the spawned
+    /// origin). Re-hits of the instance's own triangle are rejected by the test's `t_err`.
     pub fn world_hit_point(&self, h: &Hit, p: V3, e: V3, tr: &TriRec) -> (V3, V3) {
+        let _ = tr;
         let r = &self.insts[h.inst as usize];
         if r.flags & INST_IDENTITY != 0 {
-            let m = super::trace::mt_bound(tr);
-            return (p, e + crate::math::v3(m, m, m));
+            return (p, e);
         }
-        let lt = &self.blas[r.blas as usize].tris[h.tri as usize];
-        let m = super::trace::mt_bound(lt);
-        let f = &self.fwd[r.id as usize].m;
-        let row = |i: usize| (f[i][0].abs() + f[i][1].abs() + f[i][2].abs()) * m;
-        let mt = crate::math::v3(row(0), row(1), row(2));
-        (p, e + mt + self.instance_error(h, p))
+        (p, e + self.instance_error(h, p))
     }
 
     /// World-space record of triangle slot `slot` of the BLAS of instance record `r`.

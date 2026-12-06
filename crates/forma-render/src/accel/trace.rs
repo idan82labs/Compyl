@@ -69,9 +69,8 @@ fn abs3(v: V3) -> V3 {
 /// distance from the plane carries the error of `t` and of `|o|`, so the point is moved onto
 /// the plane: `w = p_t − v0`, `n = e1 × e2`, `k = (w·n)/(n·n)`, `p = p_t − n·k`. What is left
 /// of the plane distance:
-/// * the computed normal's tilt: each component of `e1 × e2` rounds twice, so the projection
-///   plane leans by at most `γ2·|N|/|n|` with `N = |e1| ⊗ |e2|` (`⊗` as in [`mt_bound`]),
-///   giving `γ2·|w|·|N|/|n|` at distance `|w|` from `v0`;
+/// * the computed normal's tilt (`γ2·|w|·|N|/|n|`, `N = |e1| ⊗ |e2|`) is left to [`t_err`],
+///   which rejects re-hits within a larger bound at the same distance from `v0`;
 /// * the correction `n·k` itself, wrong by `γ9` of its size (`w` one rounding, the two dot
 ///   products three each, the division and the product one each); it is the measured plane
 ///   distance of `p_t`, so this term is second order (`γ9·γ2·|p_t|`, 1e-11 m at 1 km);
@@ -90,28 +89,18 @@ pub fn plane_point(tr: &TriRec, o: V3, d: V3, t: f32) -> (V3, V3) {
     let w = pt - tr.v0;
     let corr = n * (w.dot(n) / nn);
     let p = pt - corr;
-    let a1 = abs3(tr.e1);
-    let a2 = abs3(tr.e2);
-    let big_n = crate::math::v3(
-        a1.y * a2.z + a1.z * a2.y,
-        a1.z * a2.x + a1.x * a2.z,
-        a1.x * a2.y + a1.y * a2.x,
-    );
-    let tilt = gamma(2) * w.len() * big_n.len() / nn.sqrt();
-    let err = crate::math::v3(tilt, tilt, tilt) + abs3(corr) * gamma(9) + abs3(p) * gamma(1);
+    // The computed normal's tilt (γ2·|w|·|N|/|n|) is not added: it grows with the triangle's
+    // size and 1/sin of its smallest angle, and a re-hit within it is rejected by `t_err`
+    // (whose bound is at least as large, γ6 against γ2 at the same |s| ≈ |w|).
+    let err = abs3(corr) * gamma(9) + abs3(p) * gamma(1);
     (p, err)
 }
 
-/// Distance from a triangle's plane below which [`tri_hit`] can get the sign of `t` wrong for
-/// a ray starting on the triangle, so the spawning triangle is hit again. `t·det` is
-/// `N = e2·(s × e1)` with `s = o − v0`; the subtraction rounds once (relative `u` per
-/// component), each cross-product component rounds twice, the dot product three times, so
-/// `|N̂ − N| ≤ γ6·Σ|e2|·(|s| ⊗ |e1|)` (`(a ⊗ b)_x = a_y·b_z + a_z·b_y`; PBR 3rd ed. §3.9.1
-/// rules for sums of products, an FMA only tightens it), and the true value is
-/// `|e1 × e2|·dist(o, plane)`. For a ray spawned on the triangle `|s_c| ≤ |e1_c| + |e2_c|`.
-/// The bound depends on the triangle's shape only (not on its position, the camera or the ray).
-/// `shaders/pt_common.wgsl` (`mt_bound`) is identical.
-#[inline(always)]
+/// The whole-triangle bound of the former spawn offset: the distance from a triangle's plane
+/// below which [`tri_hit`] could get the sign of `t` wrong for a ray starting anywhere on the
+/// triangle (`γ6·Σ|e2|·(|s| ⊗ |e1|)/|e1 × e2|` with `|s| ≤ |e1| + |e2|`). No longer used by the
+/// renderer — it grows with the triangle's size and 1/sin of its smallest angle; re-hits are
+/// rejected per ray by [`t_err`] instead. Kept for the verification tools.
 pub fn mt_bound(tr: &TriRec) -> f32 {
     let a1 = abs3(tr.e1);
     let a2 = abs3(tr.e2);
@@ -131,7 +120,7 @@ pub fn mt_bound(tr: &TriRec) -> f32 {
 /// Spawn a secondary-ray origin from hit point `p` with per-component error bound `err`:
 /// offset along the geometric normal `ng` (facing the side the new ray leaves from) by
 /// `8·|ng|·err`, then round every moved component away from `p` (PBR §3.9.5,
-/// `OffsetRayOrigin`). `err` includes [`mt_bound`], the intersection test's own error. The
+/// `OffsetRayOrigin`). Re-hits of the surface the ray leaves are rejected by the test itself ([`t_err`]). The
 /// factor: 2 absorbs the second-order terms (rounding of `d` itself, `s` growing by the
 /// offset), and 4 covers the GPU's arithmetic, which the same bound must hold for —
 /// Vulkan/WGSL allow 2.5 ulp for division and fused multiply-adds, so its γ terms are taken at
@@ -186,11 +175,34 @@ pub fn tri_hit(tr: &TriRec, o: V3, d: V3) -> (f32, f32, f32) {
         return (f32::MAX, 0.0, 0.0);
     }
     let t = tr.e2.dot(q) * inv;
-    if t > T_MIN {
+    if t > t_err(tr, s, inv) {
         (t, u, v)
     } else {
         (f32::MAX, 0.0, 0.0)
     }
+}
+
+/// `2·γ6`: see [`t_err`].
+pub const T_ERR_K: f32 = 2.0 * 6.0 * UNIT_ROUNDOFF / (1.0 - 6.0 * UNIT_ROUNDOFF);
+
+/// Conservative bound on the error of `t` computed by [`tri_hit`] for this ray (PBR 3rd ed.
+/// §3.9.6: a hit is accepted only beyond its own error). `t·det = e2·(s × e1)` with
+/// `s = o − v0`: the subtraction rounds once per component, each cross-product component twice,
+/// the dot product three times, so the numerator is off by at most `γ6·Σ|e2|·(|s| ⊗ |e1|)`
+/// (`(a ⊗ b)_x = a_y·b_z + a_z·b_y`); divided by `|det|` and doubled for the second-order terms.
+/// Local to the ray's start (`|s|`), so a re-hit of the triangle a ray left — or of a coplanar
+/// neighbour — lies within it and is rejected, while hits on other surfaces a millimetre away
+/// stay (their own `|s|` is small). The same operations in the same order as `tri_hit4` and the
+/// WGSL `mt_hit`, so every backend accepts and rejects alike.
+#[inline(always)]
+pub fn t_err(tr: &TriRec, s: V3, inv: f32) -> f32 {
+    let (a, e1, e2) = (abs3(s), abs3(tr.e1), abs3(tr.e2));
+    let c = crate::math::v3(
+        a.y * e1.z + a.z * e1.y,
+        a.z * e1.x + a.x * e1.z,
+        a.x * e1.y + a.y * e1.x,
+    );
+    T_ERR_K * (e2.x * c.x + e2.y * c.y + e2.z * c.z) * inv.abs()
 }
 
 /// Packed geometry: nodes plus triangles (flat), or a two-level scene.
@@ -218,10 +230,7 @@ impl Geo<'_> {
     pub fn hit_point(&self, h: &Hit, tr: &TriRec, o: V3, d: V3) -> (V3, V3) {
         let (p, e) = plane_point(tr, o, d, h.t);
         match self.two {
-            None => {
-                let m = mt_bound(tr);
-                (p, e + crate::math::v3(m, m, m))
-            }
+            None => (p, e),
             Some(t) => t.world_hit_point(h, p, e, tr),
         }
     }

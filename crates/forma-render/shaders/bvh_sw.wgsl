@@ -63,7 +63,5 @@ fn trace_any(o: vec3f, d: vec3f, tmax: f32) -> bool { return traverse(o, d, tmax
 fn hit_tri(h: Hit) -> Tri { return tris[h.tri]; }
 fn light_tri(i: u32) -> Tri { return tris[i]; }
 fn hit_point(h: Hit, tr: Tri, o: vec3f, d: vec3f) -> HitPoint {
-    var hp = plane_point(tr, o, d, h.t);
-    hp.e = hp.e + vec3f(mt_bound(tr));
-    return hp;
+    return plane_point(tr, o, d, h.t);
 }
