@@ -37,4 +37,5 @@ def main(path, out):
     open(out, "w").write("\n".join(lines) + "\n")
 
 
-main(sys.argv[1], sys.argv[2])
+if __name__ == "__main__":
+    main(sys.argv[1], sys.argv[2])
