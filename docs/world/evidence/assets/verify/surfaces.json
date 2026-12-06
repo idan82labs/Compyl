@@ -1,0 +1,1534 @@
+[
+ {
+  "id": "ph_steel_frame_shelves_03",
+  "category": "shelving",
+  "name": "Steel Frame Shelves 03",
+  "footprint_m2": 1.696,
+  "surfaces": [
+   {
+    "engine": "top",
+    "h": 2.3017,
+    "area": 1.5632,
+    "own_area": 1.5896,
+    "own_h": 2.3017,
+    "verdict": "ok"
+   },
+   {
+    "engine": "shelf_4",
+    "h": 1.7529,
+    "area": 0.7808,
+    "own_area": 0.7929,
+    "own_h": 1.7529,
+    "verdict": "ok"
+   },
+   {
+    "engine": "shelf_3",
+    "h": 1.3175,
+    "area": 0.6912,
+    "own_area": 0.6759,
+    "own_h": 1.3175,
+    "verdict": "ok"
+   },
+   {
+    "engine": "shelf_2",
+    "h": 1.0873,
+    "area": 0.7808,
+    "own_area": 0.7929,
+    "own_h": 1.0873,
+    "verdict": "ok"
+   },
+   {
+    "engine": "shelf_1",
+    "h": 0.6578,
+    "area": 1.4848,
+    "own_area": 0.8179,
+    "own_h": 0.6578,
+    "verdict": "ok"
+   },
+   {
+    "own_h": 0.5449,
+    "own_area": 0.4974,
+    "verdict": "missing"
+   },
+   {
+    "own_h": 0.3113,
+    "own_area": 0.4974,
+    "verdict": "missing"
+   },
+   {
+    "own_h": 0.4288,
+    "own_area": 0.4974,
+    "verdict": "missing"
+   }
+  ],
+  "n_engine": 5,
+  "capacity_l": [],
+  "name_capacity_l": null,
+  "grasp": [],
+  "own_obb_min_cm": 72.1
+ },
+ {
+  "id": "ph_shelf_01",
+  "category": "shelving",
+  "name": "Shelf 01",
+  "footprint_m2": 0.258,
+  "surfaces": [
+   {
+    "engine": "top",
+    "h": 2.0803,
+    "area": 0.26221,
+    "own_area": 0.2579,
+    "own_h": 2.0803,
+    "verdict": "ok"
+   },
+   {
+    "engine": "shelf_7",
+    "h": 1.7866,
+    "area": 0.17022,
+    "own_area": 0.1677,
+    "own_h": 1.7866,
+    "verdict": "ok"
+   },
+   {
+    "engine": "shelf_6",
+    "h": 1.5052,
+    "area": 0.17022,
+    "own_area": 0.1677,
+    "own_h": 1.5052,
+    "verdict": "ok"
+   },
+   {
+    "engine": "shelf_5",
+    "h": 1.2237,
+    "area": 0.17022,
+    "own_area": 0.1677,
+    "own_h": 1.2237,
+    "verdict": "ok"
+   },
+   {
+    "engine": "shelf_4",
+    "h": 0.9423,
+    "area": 0.17022,
+    "own_area": 0.1677,
+    "own_h": 0.9423,
+    "verdict": "ok"
+   },
+   {
+    "engine": "shelf_3",
+    "h": 0.6608,
+    "area": 0.17022,
+    "own_area": 0.1677,
+    "own_h": 0.6608,
+    "verdict": "ok"
+   },
+   {
+    "engine": "shelf_2",
+    "h": 0.3794,
+    "area": 0.17022,
+    "own_area": 0.1677,
+    "own_h": 0.3794,
+    "verdict": "ok"
+   },
+   {
+    "engine": "shelf_1",
+    "h": 0.1397,
+    "area": 0.17918,
+    "own_area": 0.1782,
+    "own_h": 0.1397,
+    "verdict": "ok"
+   }
+  ],
+  "n_engine": 8,
+  "capacity_l": [],
+  "name_capacity_l": null,
+  "grasp": [],
+  "own_obb_min_cm": 25.7
+ },
+ {
+  "id": "abo_b075zbw1rr",
+  "category": "shelving",
+  "name": "Amazon Brand \u2013 Stone & Beam Larson Industrial Wood",
+  "footprint_m2": 0.289,
+  "surfaces": [
+   {
+    "engine": "top",
+    "h": 0.9467,
+    "area": 0.28892,
+    "own_area": 0.2886,
+    "own_h": 0.9467,
+    "verdict": "ok"
+   },
+   {
+    "engine": "shelf_2",
+    "h": 0.5247,
+    "area": 0.28114,
+    "own_area": 0.2767,
+    "own_h": 0.5249,
+    "verdict": "ok"
+   },
+   {
+    "engine": "shelf_1",
+    "h": 0.1093,
+    "area": 0.28114,
+    "own_area": 0.2766,
+    "own_h": 0.1093,
+    "verdict": "ok"
+   }
+  ],
+  "n_engine": 3,
+  "capacity_l": [],
+  "name_capacity_l": null,
+  "grasp": [],
+  "own_obb_min_cm": 35.2
+ },
+ {
+  "id": "ph_worn_metal_rack",
+  "category": "shelving",
+  "name": "Worn Metal Rack",
+  "footprint_m2": 0.549,
+  "surfaces": [
+   {
+    "engine": "top",
+    "h": 1.9,
+    "area": 0.53847,
+    "own_area": 0.5281,
+    "own_h": 1.9,
+    "verdict": "ok"
+   },
+   {
+    "engine": "shelf_3",
+    "h": 1.4101,
+    "area": 0.53847,
+    "own_area": 0.5281,
+    "own_h": 1.4101,
+    "verdict": "ok"
+   },
+   {
+    "engine": "shelf_2",
+    "h": 0.9202,
+    "area": 0.53847,
+    "own_area": 0.5281,
+    "own_h": 0.9202,
+    "verdict": "ok"
+   },
+   {
+    "engine": "shelf_1",
+    "h": 0.4303,
+    "area": 0.53847,
+    "own_area": 0.5281,
+    "own_h": 0.4303,
+    "verdict": "ok"
+   }
+  ],
+  "n_engine": 4,
+  "capacity_l": [],
+  "name_capacity_l": null,
+  "grasp": [],
+  "own_obb_min_cm": 60.0
+ },
+ {
+  "id": "abo_b074kkxlk1",
+  "category": "shelving",
+  "name": "Amazon Brand \u2013 Stone & Beam Glenwood Bookcase, 72\"",
+  "footprint_m2": 0.213,
+  "surfaces": [
+   {
+    "engine": "top",
+    "h": 1.7315,
+    "area": 0.19958,
+    "own_area": 0.1875,
+    "own_h": 1.7315,
+    "verdict": "ok"
+   },
+   {
+    "engine": "shelf_3",
+    "h": 1.3569,
+    "area": 0.16909,
+    "own_area": 0.169,
+    "own_h": 1.3568,
+    "verdict": "ok"
+   },
+   {
+    "engine": "shelf_2",
+    "h": 0.9985,
+    "area": 0.16909,
+    "own_area": 0.169,
+    "own_h": 0.9985,
+    "verdict": "ok"
+   },
+   {
+    "engine": "shelf_1",
+    "h": 0.6166,
+    "area": 0.16077,
+    "own_area": 0.1593,
+    "own_h": 0.6166,
+    "verdict": "ok"
+   },
+   {
+    "own_h": 0.3946,
+    "own_area": 0.1439,
+    "verdict": "missing"
+   },
+   {
+    "own_h": 0.1282,
+    "own_area": 0.0199,
+    "verdict": "missing"
+   },
+   {
+    "own_h": 0.1499,
+    "own_area": 0.1439,
+    "verdict": "missing"
+   }
+  ],
+  "n_engine": 4,
+  "capacity_l": [],
+  "name_capacity_l": null,
+  "grasp": [],
+  "own_obb_min_cm": 39.5
+ },
+ {
+  "id": "ph_wooden_display_shelves_01",
+  "category": "shelving",
+  "name": "Wooden Display Shelves 01",
+  "footprint_m2": 0.4,
+  "surfaces": [
+   {
+    "engine": "top",
+    "h": 1.542,
+    "area": 0.35946,
+    "own_area": 0.3563,
+    "own_h": 1.542,
+    "verdict": "ok"
+   },
+   {
+    "engine": "shelf_7",
+    "h": 1.1646,
+    "area": 0.106,
+    "own_area": 0.1089,
+    "own_h": 1.1646,
+    "verdict": "ok"
+   },
+   {
+    "engine": "shelf_8",
+    "h": 1.1646,
+    "area": 0.10965,
+    "own_area": 0.1093,
+    "own_h": 1.1646,
+    "verdict": "ok"
+   },
+   {
+    "engine": "shelf_9",
+    "h": 1.1646,
+    "area": 0.106,
+    "own_area": 0.1089,
+    "own_h": 1.1646,
+    "verdict": "ok"
+   },
+   {
+    "engine": "shelf_4",
+    "h": 0.7897,
+    "area": 0.106,
+    "own_area": 0.1089,
+    "own_h": 0.7897,
+    "verdict": "ok"
+   },
+   {
+    "engine": "shelf_5",
+    "h": 0.7897,
+    "area": 0.10965,
+    "own_area": 0.1093,
+    "own_h": 0.7897,
+    "verdict": "ok"
+   },
+   {
+    "engine": "shelf_6",
+    "h": 0.7897,
+    "area": 0.106,
+    "own_area": 0.1089,
+    "own_h": 0.7897,
+    "verdict": "ok"
+   },
+   {
+    "engine": "shelf_1",
+    "h": 0.4135,
+    "area": 0.106,
+    "own_area": 0.1089,
+    "own_h": 0.4135,
+    "verdict": "ok"
+   },
+   {
+    "engine": "shelf_2",
+    "h": 0.4135,
+    "area": 0.10965,
+    "own_area": 0.1093,
+    "own_h": 0.4135,
+    "verdict": "ok"
+   },
+   {
+    "engine": "shelf_3",
+    "h": 0.4135,
+    "area": 0.106,
+    "own_area": 0.1089,
+    "own_h": 0.4135,
+    "verdict": "ok"
+   },
+   {
+    "own_h": 0.0508,
+    "own_area": 0.0911,
+    "verdict": "missing"
+   },
+   {
+    "own_h": 0.0508,
+    "own_area": 0.0911,
+    "verdict": "missing"
+   },
+   {
+    "own_h": 0.0508,
+    "own_area": 0.0911,
+    "verdict": "missing"
+   },
+   {
+    "own_h": 0.0371,
+    "own_area": 0.3563,
+    "verdict": "missing"
+   }
+  ],
+  "n_engine": 10,
+  "capacity_l": [],
+  "name_capacity_l": null,
+  "grasp": [],
+  "own_obb_min_cm": 37.2
+ },
+ {
+  "id": "abo_b075z6ys29",
+  "category": "desk",
+  "name": "Amazon Brand \u2013 Rivet Modern Wood and Metal Hairpin",
+  "footprint_m2": 0.678,
+  "surfaces": [
+   {
+    "engine": "surf_1",
+    "h": 0.8528,
+    "area": 0.02687,
+    "own_area": 0.0158,
+    "own_h": 0.8528,
+    "verdict": "ok"
+   },
+   {
+    "engine": "surf_2",
+    "h": 0.8349,
+    "area": 0.20556,
+    "own_area": 0.2058,
+    "own_h": 0.8346,
+    "verdict": "ok"
+   },
+   {
+    "engine": "top",
+    "h": 0.7583,
+    "area": 0.67448,
+    "own_area": 0.6733,
+    "own_h": 0.7583,
+    "verdict": "ok"
+   },
+   {
+    "own_h": 0.7109,
+    "own_area": 0.0661,
+    "verdict": "missing"
+   }
+  ],
+  "n_engine": 3,
+  "capacity_l": [],
+  "name_capacity_l": null,
+  "grasp": [],
+  "own_obb_min_cm": 56.5
+ },
+ {
+  "id": "ph_schooldesk_01",
+  "category": "desk",
+  "name": "School Desk 01",
+  "footprint_m2": 0.389,
+  "surfaces": [
+   {
+    "engine": "top",
+    "h": 0.8826,
+    "area": 0.37898,
+    "own_area": 0.3744,
+    "own_h": 0.8826,
+    "verdict": "ok"
+   },
+   {
+    "engine": "shelf_1",
+    "h": 0.7266,
+    "area": 0.25859,
+    "own_area": 0.2561,
+    "own_h": 0.7266,
+    "verdict": "ok"
+   }
+  ],
+  "n_engine": 2,
+  "capacity_l": [],
+  "name_capacity_l": null,
+  "grasp": [],
+  "own_obb_min_cm": 53.5
+ },
+ {
+  "id": "abo_b075z7hqk5",
+  "category": "desk",
+  "name": "Amazon Brand \u2013 Rivet Modern Cross Legged Home Offi",
+  "footprint_m2": 0.445,
+  "surfaces": [
+   {
+    "engine": "top",
+    "h": 0.7836,
+    "area": 0.4289,
+    "own_area": 0.2655,
+    "own_h": 0.7836,
+    "verdict": "ok"
+   },
+   {
+    "engine": "shelf_1",
+    "h": 0.647,
+    "area": 0.23466,
+    "own_area": 0.26,
+    "own_h": 0.647,
+    "verdict": "ok"
+   },
+   {
+    "own_h": 0.6716,
+    "own_area": 0.1046,
+    "verdict": "missing"
+   }
+  ],
+  "n_engine": 2,
+  "capacity_l": [],
+  "name_capacity_l": null,
+  "grasp": [],
+  "own_obb_min_cm": 41.7
+ },
+ {
+  "id": "abo_b075z7hqhy",
+  "category": "desk",
+  "name": "Amazon Brand \u2013 Stone & Beam Barrett Reclaimed Wood",
+  "footprint_m2": 1.242,
+  "surfaces": [
+   {
+    "engine": "top",
+    "h": 0.7604,
+    "area": 1.25361,
+    "own_area": 1.2416,
+    "own_h": 0.7604,
+    "verdict": "ok"
+   }
+  ],
+  "n_engine": 1,
+  "capacity_l": [],
+  "name_capacity_l": null,
+  "grasp": [],
+  "own_obb_min_cm": 68.8
+ },
+ {
+  "id": "ph_painted_wooden_table",
+  "category": "dining_table",
+  "name": "Painted Wooden Table",
+  "footprint_m2": 2.735,
+  "surfaces": [
+   {
+    "engine": "top",
+    "h": 0.9586,
+    "area": 2.7356,
+    "own_area": 2.7276,
+    "own_h": 0.9586,
+    "verdict": "ok"
+   }
+  ],
+  "n_engine": 1,
+  "capacity_l": [],
+  "name_capacity_l": null,
+  "grasp": [],
+  "own_obb_min_cm": 95.9
+ },
+ {
+  "id": "ph_wooden_picnic_table",
+  "category": "dining_table",
+  "name": "Wooden Picnic Table",
+  "footprint_m2": 6.773,
+  "surfaces": [
+   {
+    "engine": "surf_1",
+    "h": 0.7411,
+    "area": 0.464,
+    "own_area": 0.494,
+    "own_h": 0.741,
+    "verdict": "ok"
+   },
+   {
+    "engine": "surf_2",
+    "h": 0.7411,
+    "area": 0.5216,
+    "own_area": 0.526,
+    "own_h": 0.7412,
+    "verdict": "ok"
+   },
+   {
+    "engine": "surf_3",
+    "h": 0.741,
+    "area": 0.9332,
+    "own_area": 0.4935,
+    "own_h": 0.741,
+    "verdict": "ok"
+   },
+   {
+    "engine": "top",
+    "h": 0.7409,
+    "area": 1.4608,
+    "own_area": 0.527,
+    "own_h": 0.7408,
+    "verdict": "wrong_area"
+   },
+   {
+    "engine": "surf_4",
+    "h": 0.3474,
+    "area": 1.0264,
+    "own_area": 0.9861,
+    "own_h": 0.3474,
+    "verdict": "ok"
+   },
+   {
+    "engine": "surf_5",
+    "h": 0.3436,
+    "area": 1.0268,
+    "own_area": 0.9861,
+    "own_h": 0.3436,
+    "verdict": "ok"
+   }
+  ],
+  "n_engine": 6,
+  "capacity_l": [],
+  "name_capacity_l": null,
+  "grasp": [],
+  "own_obb_min_cm": 74.6
+ },
+ {
+  "id": "abo_b071fjr46l",
+  "category": "dining_table",
+  "name": "Amazon Brand \u2013 Stone & Beam Glenwood Industrial Me",
+  "footprint_m2": 0.416,
+  "surfaces": [
+   {
+    "engine": "top",
+    "h": 0.745,
+    "area": 0.38589,
+    "own_area": 0.365,
+    "own_h": 0.745,
+    "verdict": "ok"
+   },
+   {
+    "engine": "shelf_1",
+    "h": 0.4558,
+    "area": 0.34914,
+    "own_area": 0.3383,
+    "own_h": 0.4558,
+    "verdict": "ok"
+   },
+   {
+    "own_h": 0.1944,
+    "own_area": 0.3459,
+    "verdict": "missing"
+   }
+  ],
+  "n_engine": 2,
+  "capacity_l": [],
+  "name_capacity_l": null,
+  "grasp": [],
+  "own_obb_min_cm": 54.2
+ },
+ {
+  "id": "abo_b0728ksp2r",
+  "category": "dining_table",
+  "name": "Amazon Brand \u2013 Stone & Beam Parson Nightstand Tabl",
+  "footprint_m2": 0.297,
+  "surfaces": [
+   {
+    "engine": "top",
+    "h": 0.6251,
+    "area": 0.27823,
+    "own_area": 0.277,
+    "own_h": 0.6251,
+    "verdict": "ok"
+   },
+   {
+    "engine": "shelf_1",
+    "h": 0.1065,
+    "area": 0.25403,
+    "own_area": 0.2372,
+    "own_h": 0.1065,
+    "verdict": "ok"
+   },
+   {
+    "own_h": 0.4332,
+    "own_area": 0.1329,
+    "verdict": "missing"
+   }
+  ],
+  "n_engine": 2,
+  "capacity_l": [],
+  "name_capacity_l": null,
+  "grasp": [],
+  "own_obb_min_cm": 49.4
+ },
+ {
+  "id": "ph_side_table_01",
+  "category": "side_table",
+  "name": "Side Table 01",
+  "footprint_m2": 0.248,
+  "surfaces": [
+   {
+    "engine": "top",
+    "h": 0.5507,
+    "area": 0.2362,
+    "own_area": 0.2005,
+    "own_h": 0.5507,
+    "verdict": "ok"
+   },
+   {
+    "engine": "shelf_2",
+    "h": 0.3528,
+    "area": 0.22064,
+    "own_area": 0.2005,
+    "own_h": 0.3528,
+    "verdict": "ok"
+   },
+   {
+    "engine": "shelf_1",
+    "h": 0.0529,
+    "area": 0.22064,
+    "own_area": 0.2005,
+    "own_h": 0.0529,
+    "verdict": "ok"
+   }
+  ],
+  "n_engine": 3,
+  "capacity_l": [],
+  "name_capacity_l": null,
+  "grasp": [
+   "loop x6"
+  ],
+  "own_obb_min_cm": 45.0
+ },
+ {
+  "id": "ph_side_table_tall_01",
+  "category": "side_table",
+  "name": "Side Table Tall 01",
+  "footprint_m2": 0.147,
+  "surfaces": [
+   {
+    "engine": "top",
+    "h": 0.7612,
+    "area": 0.07705,
+    "own_area": 0.0771,
+    "own_h": 0.7612,
+    "verdict": "ok"
+   },
+   {
+    "engine": "shelf_1",
+    "h": 0.248,
+    "area": 0.035,
+    "own_area": 0.0348,
+    "own_h": 0.248,
+    "verdict": "ok"
+   }
+  ],
+  "n_engine": 2,
+  "capacity_l": [],
+  "name_capacity_l": null,
+  "grasp": [
+   "loop x3"
+  ],
+  "own_obb_min_cm": 32.7
+ },
+ {
+  "id": "ph_painted_wooden_nightstand",
+  "category": "side_table",
+  "name": "Painted Wooden Nightstand",
+  "footprint_m2": 0.257,
+  "surfaces": [
+   {
+    "engine": "top",
+    "h": 0.6155,
+    "area": 0.23254,
+    "own_area": 0.2354,
+    "own_h": 0.6155,
+    "verdict": "ok"
+   },
+   {
+    "own_h": 0.4701,
+    "own_area": 0.1146,
+    "verdict": "missing"
+   }
+  ],
+  "n_engine": 1,
+  "capacity_l": [],
+  "name_capacity_l": null,
+  "grasp": [],
+  "own_obb_min_cm": 50.5
+ },
+ {
+  "id": "ph_coffee_table_round_01",
+  "category": "coffee_table",
+  "name": "Coffee Table Round 01",
+  "footprint_m2": 1.693,
+  "surfaces": [
+   {
+    "engine": "top",
+    "h": 0.491,
+    "area": 0.96208,
+    "own_area": 0.9634,
+    "own_h": 0.491,
+    "verdict": "ok"
+   },
+   {
+    "engine": "shelf_1",
+    "h": 0.0909,
+    "area": 0.13524,
+    "own_area": 0.0553,
+    "own_h": 0.0935,
+    "verdict": "wrong_area"
+   }
+  ],
+  "n_engine": 2,
+  "capacity_l": [],
+  "name_capacity_l": null,
+  "grasp": [],
+  "own_obb_min_cm": 49.1
+ },
+ {
+  "id": "ph_gothic_coffee_table",
+  "category": "coffee_table",
+  "name": "Gothic Coffee Table",
+  "footprint_m2": 2.083,
+  "surfaces": [
+   {
+    "engine": "inside_2",
+    "h": 0.5588,
+    "area": 0.31907,
+    "own_area": 0.3812,
+    "own_h": 0.5588,
+    "verdict": "ok"
+   },
+   {
+    "engine": "inside",
+    "h": 0.5257,
+    "area": 0.08587,
+    "own_area": 1.5372,
+    "own_h": 0.5252,
+    "verdict": "wrong_area"
+   },
+   {
+    "engine": "inside_3",
+    "h": 0.5252,
+    "area": 1.5194,
+    "own_area": 1.5372,
+    "own_h": 0.5252,
+    "verdict": "ok"
+   }
+  ],
+  "n_engine": 3,
+  "capacity_l": [
+   48.3155
+  ],
+  "name_capacity_l": null,
+  "grasp": [],
+  "own_obb_min_cm": 55.9
+ },
+ {
+  "id": "ph_modern_coffee_table_01",
+  "category": "coffee_table",
+  "name": "Modern Coffee Table 01",
+  "footprint_m2": 0.721,
+  "surfaces": [
+   {
+    "engine": "surf_1",
+    "h": 0.39,
+    "area": 0.1257,
+    "own_area": 0.0717,
+    "own_h": 0.39,
+    "verdict": "ok"
+   },
+   {
+    "engine": "surf_2",
+    "h": 0.39,
+    "area": 0.1257,
+    "own_area": 0.0717,
+    "own_h": 0.39,
+    "verdict": "ok"
+   },
+   {
+    "engine": "top",
+    "h": 0.39,
+    "area": 0.44385,
+    "own_area": 0.4424,
+    "own_h": 0.39,
+    "verdict": "ok"
+   },
+   {
+    "engine": "shelf_1",
+    "h": 0.0323,
+    "area": 0.04843,
+    "own_area": 0.0492,
+    "own_h": 0.0323,
+    "verdict": "ok"
+   },
+   {
+    "engine": "shelf_2",
+    "h": 0.0323,
+    "area": 0.04843,
+    "own_area": 0.0492,
+    "own_h": 0.0323,
+    "verdict": "ok"
+   },
+   {
+    "own_h": 0.3454,
+    "own_area": 0.0653,
+    "verdict": "missing"
+   },
+   {
+    "own_h": 0.3454,
+    "own_area": 0.0653,
+    "verdict": "missing"
+   }
+  ],
+  "n_engine": 5,
+  "capacity_l": [],
+  "name_capacity_l": null,
+  "grasp": [],
+  "own_obb_min_cm": 39.0
+ },
+ {
+  "id": "ph_schoolchair_01",
+  "category": "chair",
+  "name": "School Chair 01",
+  "footprint_m2": 0.382,
+  "surfaces": [
+   {
+    "engine": "seat",
+    "h": 0.5048,
+    "area": 0.18885,
+    "own_area": 0.1894,
+    "own_h": 0.5058,
+    "verdict": "ok"
+   }
+  ],
+  "n_engine": 1,
+  "capacity_l": [],
+  "name_capacity_l": null,
+  "grasp": [],
+  "own_obb_min_cm": 56.6
+ },
+ {
+  "id": "abo_b0714qglsd",
+  "category": "chair",
+  "name": "Amazon Brand \u2013 Rivet Sloane Mid-Century Modern Arm",
+  "footprint_m2": 0.796,
+  "surfaces": [
+   {
+    "engine": "top",
+    "h": 0.9571,
+    "area": 0.08224,
+    "own_area": 0.0801,
+    "own_h": 0.9567,
+    "verdict": "ok"
+   },
+   {
+    "engine": "surf_1",
+    "h": 0.6603,
+    "area": 0.05557,
+    "own_area": 0.0603,
+    "own_h": 0.6593,
+    "verdict": "ok"
+   },
+   {
+    "engine": "surf_2",
+    "h": 0.6598,
+    "area": 0.06337,
+    "own_area": 0.0603,
+    "own_h": 0.6592,
+    "verdict": "ok"
+   },
+   {
+    "engine": "seat",
+    "h": 0.4689,
+    "area": 0.24104,
+    "own_area": 0.2384,
+    "own_h": 0.467,
+    "verdict": "ok"
+   },
+   {
+    "own_h": 0.508,
+    "own_area": 0.0586,
+    "verdict": "missing"
+   },
+   {
+    "own_h": 0.2712,
+    "own_area": 0.2022,
+    "verdict": "missing"
+   },
+   {
+    "own_h": 0.2811,
+    "own_area": 0.2022,
+    "verdict": "missing"
+   }
+  ],
+  "n_engine": 4,
+  "capacity_l": [],
+  "name_capacity_l": null,
+  "grasp": [],
+  "own_obb_min_cm": 84.5
+ },
+ {
+  "id": "ph_modern_arm_chair_01",
+  "category": "chair",
+  "name": "Modern Arm Chair 01",
+  "footprint_m2": 0.809,
+  "surfaces": [
+   {
+    "engine": "top",
+    "h": 1.0149,
+    "area": 0.03042,
+    "own_area": 0.03,
+    "own_h": 1.0132,
+    "verdict": "ok"
+   },
+   {
+    "own_h": 0.5432,
+    "own_area": 0.3027,
+    "verdict": "missing"
+   },
+   {
+    "own_h": 0.4044,
+    "own_area": 0.2453,
+    "verdict": "missing"
+   },
+   {
+    "own_h": 0.3811,
+    "own_area": 0.2382,
+    "verdict": "missing"
+   }
+  ],
+  "n_engine": 1,
+  "capacity_l": [],
+  "name_capacity_l": null,
+  "grasp": [],
+  "own_obb_min_cm": 82.0
+ },
+ {
+  "id": "ph_outdoor_table_chair_set_01",
+  "category": "chair",
+  "name": "Outdoor Table Chair Set 01",
+  "footprint_m2": 1.274,
+  "surfaces": [
+   {
+    "engine": "top",
+    "h": 0.7316,
+    "area": 0.44833,
+    "own_area": 0.0559,
+    "own_h": 0.7319,
+    "verdict": "wrong_area"
+   },
+   {
+    "engine": "seat",
+    "h": 0.3949,
+    "area": 0.06528,
+    "verdict": "spurious"
+   },
+   {
+    "engine": "surf_1",
+    "h": 0.3947,
+    "area": 0.06432,
+    "verdict": "spurious"
+   }
+  ],
+  "n_engine": 3,
+  "capacity_l": [],
+  "name_capacity_l": null,
+  "grasp": [],
+  "own_obb_min_cm": 72.3
+ },
+ {
+  "id": "abo_b07124wch8",
+  "category": "chair",
+  "name": "Amazon Brand \u2013 Stone & Beam Sascha Removable Cushi",
+  "footprint_m2": 1.021,
+  "surfaces": [
+   {
+    "engine": "surf_1",
+    "h": 1.0493,
+    "area": 0.03696,
+    "own_area": 0.037,
+    "own_h": 1.0493,
+    "verdict": "ok"
+   },
+   {
+    "engine": "top",
+    "h": 1.0285,
+    "area": 0.042,
+    "own_area": 0.0405,
+    "own_h": 1.0285,
+    "verdict": "ok"
+   },
+   {
+    "engine": "surf_2",
+    "h": 0.6273,
+    "area": 0.02124,
+    "own_area": 0.0214,
+    "own_h": 0.6287,
+    "verdict": "ok"
+   },
+   {
+    "engine": "surf_3",
+    "h": 0.6267,
+    "area": 0.021,
+    "own_area": 0.0214,
+    "own_h": 0.6287,
+    "verdict": "ok"
+   },
+   {
+    "own_h": 0.3371,
+    "own_area": 0.5635,
+    "verdict": "missing"
+   },
+   {
+    "own_h": 0.5393,
+    "own_area": 0.2312,
+    "verdict": "missing"
+   },
+   {
+    "own_h": 0.5318,
+    "own_area": 0.1367,
+    "verdict": "missing"
+   }
+  ],
+  "n_engine": 4,
+  "capacity_l": [],
+  "name_capacity_l": null,
+  "grasp": [],
+  "own_obb_min_cm": 98.2
+ },
+ {
+  "id": "ph_bar_chair_round_01",
+  "category": "stool",
+  "name": "Bar Chair Round 01",
+  "footprint_m2": 0.235,
+  "surfaces": [
+   {
+    "engine": "top",
+    "h": 0.6893,
+    "area": 0.15759,
+    "own_area": 0.1555,
+    "own_h": 0.6893,
+    "verdict": "ok"
+   }
+  ],
+  "n_engine": 1,
+  "capacity_l": [],
+  "name_capacity_l": null,
+  "grasp": [],
+  "own_obb_min_cm": 48.1
+ },
+ {
+  "id": "ph_metal_stool_02",
+  "category": "stool",
+  "name": "Metal Stool 02",
+  "footprint_m2": 0.212,
+  "surfaces": [
+   {
+    "engine": "seat",
+    "h": 0.454,
+    "area": 0.11623,
+    "own_area": 0.1166,
+    "own_h": 0.4539,
+    "verdict": "ok"
+   }
+  ],
+  "n_engine": 1,
+  "capacity_l": [],
+  "name_capacity_l": null,
+  "grasp": [],
+  "own_obb_min_cm": 43.0
+ },
+ {
+  "id": "ph_chinese_stool",
+  "category": "stool",
+  "name": "Chinese Stool",
+  "footprint_m2": 0.303,
+  "surfaces": [
+   {
+    "engine": "seat",
+    "h": 0.6306,
+    "area": 0.28679,
+    "own_area": 0.2891,
+    "own_h": 0.6306,
+    "verdict": "ok"
+   }
+  ],
+  "n_engine": 1,
+  "capacity_l": [],
+  "name_capacity_l": null,
+  "grasp": [],
+  "own_obb_min_cm": 50.6
+ },
+ {
+  "id": "ph_vintage_wooden_drawer_01",
+  "category": "cabinet",
+  "name": "Vintage Wooden Drawer 01",
+  "footprint_m2": 1.727,
+  "surfaces": [
+   {
+    "engine": "top",
+    "h": 1.083,
+    "area": 1.37888,
+    "own_area": 1.3771,
+    "own_h": 1.083,
+    "verdict": "ok"
+   },
+   {
+    "own_h": 0.1616,
+    "own_area": 0.3653,
+    "verdict": "missing"
+   },
+   {
+    "own_h": 0.1616,
+    "own_area": 0.3653,
+    "verdict": "missing"
+   },
+   {
+    "own_h": 0.1616,
+    "own_area": 0.3653,
+    "verdict": "missing"
+   },
+   {
+    "own_h": 0.5907,
+    "own_area": 0.3653,
+    "verdict": "missing"
+   },
+   {
+    "own_h": 0.591,
+    "own_area": 0.3653,
+    "verdict": "missing"
+   },
+   {
+    "own_h": 0.132,
+    "own_area": 1.4703,
+    "verdict": "missing"
+   },
+   {
+    "own_h": 0.5916,
+    "own_area": 0.3653,
+    "verdict": "missing"
+   }
+  ],
+  "n_engine": 1,
+  "capacity_l": [],
+  "name_capacity_l": null,
+  "grasp": [],
+  "own_obb_min_cm": 100.7
+ },
+ {
+  "id": "abo_b074kn35k2",
+  "category": "cabinet",
+  "name": "Amazon Brand \u2013 Stone & Beam Cabernet Slatted 2-Dra",
+  "footprint_m2": 0.249,
+  "surfaces": [
+   {
+    "engine": "top",
+    "h": 0.6948,
+    "area": 0.24204,
+    "own_area": 0.2404,
+    "own_h": 0.6948,
+    "verdict": "ok"
+   },
+   {
+    "own_h": 0.1665,
+    "own_area": 0.1405,
+    "verdict": "missing"
+   },
+   {
+    "own_h": 0.423,
+    "own_area": 0.1405,
+    "verdict": "missing"
+   }
+  ],
+  "n_engine": 1,
+  "capacity_l": [],
+  "name_capacity_l": null,
+  "grasp": [],
+  "own_obb_min_cm": 41.0
+ },
+ {
+  "id": "ph_woodentable_03",
+  "category": "cabinet",
+  "name": "Wooden Table 03",
+  "footprint_m2": 0.763,
+  "surfaces": [
+   {
+    "engine": "top",
+    "h": 0.8301,
+    "area": 0.67854,
+    "own_area": 0.6851,
+    "own_h": 0.8301,
+    "verdict": "ok"
+   },
+   {
+    "engine": "shelf_1",
+    "h": 0.078,
+    "area": 0.27241,
+    "own_area": 0.1665,
+    "own_h": 0.078,
+    "verdict": "ok"
+   },
+   {
+    "own_h": 0.578,
+    "own_area": 0.132,
+    "verdict": "missing"
+   },
+   {
+    "own_h": 0.578,
+    "own_area": 0.132,
+    "verdict": "missing"
+   },
+   {
+    "own_h": 0.3366,
+    "own_area": 0.2869,
+    "verdict": "missing"
+   },
+   {
+    "own_h": 0.2947,
+    "own_area": 0.1706,
+    "verdict": "missing"
+   },
+   {
+    "own_h": 0.0952,
+    "own_area": 0.2869,
+    "verdict": "missing"
+   }
+  ],
+  "n_engine": 2,
+  "capacity_l": [],
+  "name_capacity_l": null,
+  "grasp": [],
+  "own_obb_min_cm": 57.5
+ },
+ {
+  "id": "gso_cole_hardware_plant_saucer_glazed_9",
+  "category": "tableware",
+  "name": "Cole Hardware Plant Saucer Glazed 9",
+  "footprint_m2": 0.052,
+  "surfaces": [
+   {
+    "engine": "inside",
+    "h": 0.0108,
+    "area": 0.02453,
+    "own_area": 0.0246,
+    "own_h": 0.0109,
+    "verdict": "ok"
+   }
+  ],
+  "n_engine": 1,
+  "capacity_l": [
+   0.6867
+  ],
+  "name_capacity_l": null,
+  "grasp": [
+   "whole"
+  ],
+  "own_obb_min_cm": 3.4
+ },
+ {
+  "id": "gso_cole_hardware_plant_saucer_brown_125",
+  "category": "tableware",
+  "name": "Cole Hardware Plant Saucer Brown 125",
+  "footprint_m2": 0.096,
+  "surfaces": [
+   {
+    "engine": "top",
+    "h": 0.0426,
+    "area": 0.00593,
+    "own_area": 0.0059,
+    "own_h": 0.0427,
+    "verdict": "ok"
+   },
+   {
+    "engine": "inside",
+    "h": 0.0102,
+    "area": 0.05013,
+    "own_area": 0.0501,
+    "own_h": 0.0104,
+    "verdict": "ok"
+   }
+  ],
+  "n_engine": 2,
+  "capacity_l": [
+   1.6715
+  ],
+  "name_capacity_l": null,
+  "grasp": [
+   "whole"
+  ],
+  "own_obb_min_cm": 4.2
+ },
+ {
+  "id": "ph_jug_01",
+  "category": "tableware",
+  "name": "Jug 01",
+  "footprint_m2": 0.046,
+  "surfaces": [
+   {
+    "engine": "inside",
+    "h": 0.0058,
+    "area": 0.00724,
+    "own_area": 0.0073,
+    "own_h": 0.0058,
+    "verdict": "ok"
+   }
+  ],
+  "n_engine": 1,
+  "capacity_l": [
+   3.1005
+  ],
+  "name_capacity_l": null,
+  "grasp": [
+   "loop x1"
+  ],
+  "own_obb_min_cm": 16.8
+ },
+ {
+  "id": "ph_industrial_pastic_container",
+  "category": "box",
+  "name": "Industrial Plastic Container",
+  "footprint_m2": 0.289,
+  "surfaces": [
+   {
+    "engine": "inside",
+    "h": 0.4,
+    "area": 0.03514,
+    "own_area": 0.0271,
+    "own_h": 0.4,
+    "verdict": "ok"
+   },
+   {
+    "engine": "inside_2",
+    "h": 0.0483,
+    "area": 0.1672,
+    "own_area": 0.1649,
+    "own_h": 0.0483,
+    "verdict": "ok"
+   }
+  ],
+  "n_engine": 2,
+  "capacity_l": [
+   58.5779
+  ],
+  "name_capacity_l": null,
+  "grasp": [],
+  "own_obb_min_cm": 41.9
+ },
+ {
+  "id": "gso_ace_coffee_mug_kristen_16_oz_cup",
+  "category": "tableware",
+  "name": "ACE Coffee Mug Kristen 16 oz cup",
+  "footprint_m2": 0.011,
+  "surfaces": [
+   {
+    "engine": "inside",
+    "h": 0.0112,
+    "area": 0.0025,
+    "own_area": 0.0025,
+    "own_h": 0.0112,
+    "verdict": "ok"
+   }
+  ],
+  "n_engine": 1,
+  "capacity_l": [
+   0.4497
+  ],
+  "name_capacity_l": 0.473,
+  "grasp": [
+   "loop x1"
+  ],
+  "own_obb_min_cm": 9.0
+ },
+ {
+  "id": "gso_bradshaw_international_11642_7_qt_mp_plastic_bow",
+  "category": "tableware",
+  "name": "Bradshaw International 11642 7 Qt MP Plastic Bowl",
+  "footprint_m2": 0.081,
+  "surfaces": [
+   {
+    "engine": "inside",
+    "h": 0.0059,
+    "area": 0.01469,
+    "own_area": 0.0147,
+    "own_h": 0.0058,
+    "verdict": "ok"
+   }
+  ],
+  "n_engine": 1,
+  "capacity_l": [
+   5.938
+  ],
+  "name_capacity_l": 6.62,
+  "grasp": [],
+  "own_obb_min_cm": 15.2
+ },
+ {
+  "id": "gso_nordic_ware_original_bundt_pan",
+  "category": "cookware",
+  "name": "Nordic Ware Original Bundt Pan",
+  "footprint_m2": 0.07,
+  "surfaces": [],
+  "n_engine": 0,
+  "capacity_l": [
+   3.1351
+  ],
+  "name_capacity_l": 2.84,
+  "grasp": [],
+  "own_obb_min_cm": 9.8
+ },
+ {
+  "id": "gso_bia_porcelain_ramekin_with_glazed_rim_35_45_oz_c",
+  "category": "tableware",
+  "name": "BIA Porcelain Ramekin With Glazed Rim 35 45 oz cup",
+  "footprint_m2": 0.008,
+  "surfaces": [
+   {
+    "engine": "inside",
+    "h": 0.0077,
+    "area": 0.00255,
+    "own_area": 0.0027,
+    "own_h": 0.0076,
+    "verdict": "ok"
+   }
+  ],
+  "n_engine": 1,
+  "capacity_l": [
+   0.1419
+  ],
+  "name_capacity_l": 0.104,
+  "grasp": [
+   "whole"
+  ],
+  "own_obb_min_cm": 4.3
+ },
+ {
+  "id": "gso_hefty_waste_basket_decorative_bronze_85_liter",
+  "category": "basket",
+  "name": "Hefty Waste Basket Decorative Bronze 85 liter",
+  "footprint_m2": 0.055,
+  "surfaces": [],
+  "n_engine": 0,
+  "capacity_l": [
+   6.2033
+  ],
+  "name_capacity_l": 8.5,
+  "grasp": [],
+  "own_obb_min_cm": 20.4
+ }
+]

@@ -1,0 +1,1059 @@
+[
+{
+"scene": "scene_kitchen_diner",
+"name": "table",
+"asset": "ph_wooden_table_02",
+"how": "add dining_table_15 as table on floor centred",
+"pen_item_mm": 0.04,
+"pen_with": "mug_2",
+"pen_floor_mm": 0.0,
+"pen_wall_mm": 0.0,
+"support_gap_mm": -0.0,
+"rests_on": [
+"floor"
+],
+"supported": true,
+"tilt_deg": 0.0,
+"in_door_zone": false,
+"rel": {
+"centred_err_m": 0.0
+}
+},
+{
+"scene": "scene_kitchen_diner",
+"name": "chair_1",
+"asset": "ph_painted_wooden_chair_01",
+"how": "add chair_20 as chair_1 on floor facing table near table",
+"pen_item_mm": 0.0,
+"pen_with": null,
+"pen_floor_mm": 0.0,
+"pen_wall_mm": 0.0,
+"support_gap_mm": -0.0,
+"rests_on": [
+"floor"
+],
+"supported": true,
+"tilt_deg": 0.17,
+"in_door_zone": false,
+"rel": {
+"facing_deg": 97.7,
+"near_gap_m": 0.02,
+"near_max_m": 0.5
+}
+},
+{
+"scene": "scene_kitchen_diner",
+"name": "chair_2",
+"asset": "ph_painted_wooden_chair_01",
+"how": "add chair_20 as chair_2 on floor facing table near table",
+"pen_item_mm": 0.0,
+"pen_with": null,
+"pen_floor_mm": 0.0,
+"pen_wall_mm": 0.0,
+"support_gap_mm": -0.0,
+"rests_on": [
+"floor"
+],
+"supported": true,
+"tilt_deg": 0.17,
+"in_door_zone": false,
+"rel": {
+"facing_deg": 85.0,
+"near_gap_m": 0.021,
+"near_max_m": 0.5
+}
+},
+{
+"scene": "scene_kitchen_diner",
+"name": "chair_3",
+"asset": "ph_painted_wooden_chair_01",
+"how": "add chair_20 as chair_3 on floor facing table near table",
+"pen_item_mm": 0.0,
+"pen_with": null,
+"pen_floor_mm": 0.0,
+"pen_wall_mm": 0.0,
+"support_gap_mm": 0.0,
+"rests_on": [
+"floor"
+],
+"supported": true,
+"tilt_deg": 0.17,
+"in_door_zone": false,
+"rel": {
+"facing_deg": 54.1,
+"near_gap_m": 0.009,
+"near_max_m": 0.5
+}
+},
+{
+"scene": "scene_kitchen_diner",
+"name": "chair_4",
+"asset": "ph_painted_wooden_chair_01",
+"how": "add chair_20 as chair_4 on floor facing table near table",
+"pen_item_mm": 0.0,
+"pen_with": null,
+"pen_floor_mm": 0.0,
+"pen_wall_mm": 0.0,
+"support_gap_mm": -0.0,
+"rests_on": [
+"floor"
+],
+"supported": true,
+"tilt_deg": 0.17,
+"in_door_zone": false,
+"rel": {
+"facing_deg": 129.3,
+"near_gap_m": 0.024,
+"near_max_m": 0.5
+}
+},
+{
+"scene": "scene_kitchen_diner",
+"name": "cabinet",
+"asset": "abo_b074kljqkv",
+"how": "add cabinet_5 as cabinet on floor against wall_w",
+"pen_item_mm": 0.0,
+"pen_with": null,
+"pen_floor_mm": 0.0,
+"pen_wall_mm": 0.0,
+"support_gap_mm": -0.0,
+"rests_on": [
+"floor"
+],
+"supported": true,
+"tilt_deg": 0.0,
+"in_door_zone": false,
+"rel": {
+"against_gap_err_mm": 0.9,
+"against_front_deg": 0.0
+}
+},
+{
+"scene": "scene_kitchen_diner",
+"name": "kitchenware_1",
+"asset": "ph_carved_wooden_plate",
+"how": "add tableware_16 as kitchenware_1 on cabinet",
+"pen_item_mm": 0.0,
+"pen_with": null,
+"pen_floor_mm": 0.0,
+"pen_wall_mm": 0.0,
+"support_gap_mm": 0.04,
+"rests_on": [
+"cabinet"
+],
+"supported": true,
+"tilt_deg": 1.47,
+"in_door_zone": false,
+"rel": {
+"on_target": "cabinet",
+"on_ok": true
+}
+},
+{
+"scene": "scene_kitchen_diner",
+"name": "kitchenware_2",
+"asset": "gso_cole_hardware_saucer_electric",
+"how": "add tableware_14 as kitchenware_2 on cabinet",
+"pen_item_mm": 0.0,
+"pen_with": null,
+"pen_floor_mm": 0.0,
+"pen_wall_mm": 0.0,
+"support_gap_mm": 0.05,
+"rests_on": [
+"cabinet"
+],
+"supported": true,
+"tilt_deg": 0.86,
+"in_door_zone": false,
+"rel": {
+"on_target": "cabinet",
+"on_ok": true
+}
+},
+{
+"scene": "scene_kitchen_diner",
+"name": "kitchenware_3",
+"asset": "gso_ace_coffee_mug_kristen_16_oz_cup",
+"how": "add tableware_1 as kitchenware_3 on cabinet",
+"pen_item_mm": 0.0,
+"pen_with": null,
+"pen_floor_mm": 0.0,
+"pen_wall_mm": 0.0,
+"support_gap_mm": 0.04,
+"rests_on": [
+"cabinet"
+],
+"supported": true,
+"tilt_deg": 1.76,
+"in_door_zone": false,
+"rel": {
+"on_target": "cabinet",
+"on_ok": true
+}
+},
+{
+"scene": "scene_kitchen_diner",
+"name": "appliance",
+"asset": "ph_vintage_electric_kettle",
+"how": "add appliance_8 as appliance on table",
+"pen_item_mm": 0.04,
+"pen_with": "table",
+"pen_floor_mm": 0.0,
+"pen_wall_mm": 0.0,
+"support_gap_mm": -0.04,
+"rests_on": [
+"table"
+],
+"supported": true,
+"tilt_deg": 0.03,
+"in_door_zone": false,
+"rel": {
+"on_target": "table",
+"on_ok": true
+}
+},
+{
+"scene": "scene_kitchen_diner",
+"name": "bowl",
+"asset": "gso_bradshaw_international_11642_7_qt_mp_plastic_bow",
+"how": "add tableware_7 as bowl on table",
+"pen_item_mm": 0.04,
+"pen_with": "table",
+"pen_floor_mm": 0.0,
+"pen_wall_mm": 0.0,
+"support_gap_mm": -0.0,
+"rests_on": [
+"table"
+],
+"supported": true,
+"tilt_deg": 0.89,
+"in_door_zone": false,
+"rel": {
+"on_target": "table",
+"on_ok": true
+}
+},
+{
+"scene": "scene_kitchen_diner",
+"name": "fruit",
+"asset": "ph_food_lime_01",
+"how": "add produce_6 as fruit inside bowl",
+"pen_item_mm": 0.0,
+"pen_with": null,
+"pen_floor_mm": 0.0,
+"pen_wall_mm": 0.0,
+"support_gap_mm": 0.5,
+"rests_on": [
+"bowl"
+],
+"supported": true,
+"tilt_deg": 89.13,
+"in_door_zone": false,
+"rel": {
+"on_target": "bowl",
+"on_ok": true
+}
+},
+{
+"scene": "scene_kitchen_diner",
+"name": "mug_1",
+"asset": "gso_cole_hardware_mug_classic_blue",
+"how": "add tableware_11 as mug_1 on table",
+"pen_item_mm": 0.04,
+"pen_with": "table",
+"pen_floor_mm": 0.0,
+"pen_wall_mm": 0.0,
+"support_gap_mm": -0.04,
+"rests_on": [
+"table"
+],
+"supported": true,
+"tilt_deg": 1.18,
+"in_door_zone": false,
+"rel": {
+"on_target": "table",
+"on_ok": true
+}
+},
+{
+"scene": "scene_kitchen_diner",
+"name": "mug_2",
+"asset": "gso_cole_hardware_mug_classic_blue",
+"how": "add tableware_11 as mug_2 on table",
+"pen_item_mm": 0.04,
+"pen_with": "table",
+"pen_floor_mm": 0.0,
+"pen_wall_mm": 0.0,
+"support_gap_mm": -0.04,
+"rests_on": [
+"table"
+],
+"supported": true,
+"tilt_deg": 1.18,
+"in_door_zone": false,
+"rel": {
+"on_target": "table",
+"on_ok": true
+}
+},
+{
+"scene": "scene_kitchen_diner",
+"name": "bin",
+"asset": "ph_metal_trash_can",
+"how": "add \"trash can\" as bin on floor against wall_n",
+"pen_item_mm": 0.0,
+"pen_with": null,
+"pen_floor_mm": 0.0,
+"pen_wall_mm": 0.0,
+"support_gap_mm": 0.0,
+"rests_on": [
+"floor"
+],
+"supported": true,
+"tilt_deg": 0.01,
+"in_door_zone": false,
+"rel": {
+"against_gap_err_mm": 2.6,
+"against_front_deg": 0.0
+}
+},
+{
+"scene": "scene_kitchen_diner",
+"name": "plant",
+"asset": "ph_potted_plant_04",
+"how": "add potted_plant_7 as plant on floor against wall_s",
+"pen_item_mm": 0.0,
+"pen_with": null,
+"pen_floor_mm": 0.0,
+"pen_wall_mm": 0.0,
+"support_gap_mm": -0.0,
+"rests_on": [
+"floor"
+],
+"supported": true,
+"tilt_deg": 0.04,
+"in_door_zone": false,
+"rel": {
+"against_gap_err_mm": 0.2,
+"against_front_deg": 0.0
+}
+},
+{
+"scene": "scene_office",
+"name": "rug",
+"asset": "abo_b06xdd4ytd",
+"how": "add rug_1 as rug on floor centred",
+"pen_item_mm": 0.0,
+"pen_with": null,
+"pen_floor_mm": 0.0,
+"pen_wall_mm": 0.0,
+"support_gap_mm": 0.0,
+"rests_on": [
+"floor"
+],
+"supported": true,
+"tilt_deg": 0.05,
+"in_door_zone": false,
+"rel": {
+"centred_err_m": 0.0
+}
+},
+{
+"scene": "scene_office",
+"name": "desk_1",
+"asset": "abo_b075z7hqhy",
+"how": "add desk_4 as desk_1 on floor against wall_n",
+"pen_item_mm": 0.0,
+"pen_with": null,
+"pen_floor_mm": 0.0,
+"pen_wall_mm": 0.0,
+"support_gap_mm": 0.0,
+"rests_on": [
+"floor"
+],
+"supported": true,
+"tilt_deg": 0.0,
+"in_door_zone": false,
+"rel": {
+"against_gap_err_mm": 1.1,
+"against_front_deg": 0.0
+}
+},
+{
+"scene": "scene_office",
+"name": "desk_2",
+"asset": "abo_b074l4976t",
+"how": "add desk_1 as desk_2 on floor against wall_e",
+"pen_item_mm": 0.03,
+"pen_with": "electronics_2",
+"pen_floor_mm": 0.0,
+"pen_wall_mm": 0.0,
+"support_gap_mm": -0.0,
+"rests_on": [
+"floor"
+],
+"supported": true,
+"tilt_deg": 0.0,
+"in_door_zone": false,
+"rel": {
+"against_gap_err_mm": 1.0,
+"against_front_deg": 0.0
+}
+},
+{
+"scene": "scene_office",
+"name": "chair_1",
+"asset": "ph_schoolchair_01",
+"how": "add chair_24 as chair_1 on floor facing desk_1 near desk_1",
+"pen_item_mm": 0.0,
+"pen_with": null,
+"pen_floor_mm": 0.0,
+"pen_wall_mm": 0.0,
+"support_gap_mm": -0.0,
+"rests_on": [
+"floor"
+],
+"supported": true,
+"tilt_deg": 0.27,
+"in_door_zone": false,
+"rel": {
+"facing_deg": 1.3,
+"near_gap_m": 0.012,
+"near_max_m": 0.5
+}
+},
+{
+"scene": "scene_office",
+"name": "chair_2",
+"asset": "ph_schoolchair_01",
+"how": "add chair_24 as chair_2 on floor facing desk_2 near desk_2",
+"pen_item_mm": 0.0,
+"pen_with": null,
+"pen_floor_mm": 0.0,
+"pen_wall_mm": 0.0,
+"support_gap_mm": 0.0,
+"rests_on": [
+"floor"
+],
+"supported": true,
+"tilt_deg": 0.27,
+"in_door_zone": false,
+"rel": {
+"facing_deg": 90.0,
+"near_gap_m": 0.013,
+"near_max_m": 0.5
+}
+},
+{
+"scene": "scene_office",
+"name": "bookcase",
+"asset": "abo_b075z6ys1z",
+"how": "add shelving_2 as bookcase on floor against wall_w",
+"pen_item_mm": 0.01,
+"pen_with": "shelfitem_6",
+"pen_floor_mm": 0.0,
+"pen_wall_mm": 0.0,
+"support_gap_mm": 0.0,
+"rests_on": [
+"floor"
+],
+"supported": true,
+"tilt_deg": 0.0,
+"in_door_zone": false,
+"rel": {
+"against_gap_err_mm": 0.7,
+"against_front_deg": 0.0
+}
+},
+{
+"scene": "scene_office",
+"name": "shelfitem_1",
+"asset": "ph_brass_vase_03",
+"how": "scatter 3 vase_8 on bookcase.shelf_2 as shelfitem seed=1",
+"pen_item_mm": 0.0,
+"pen_with": null,
+"pen_floor_mm": 0.0,
+"pen_wall_mm": 0.0,
+"support_gap_mm": 0.05,
+"rests_on": [
+"bookcase"
+],
+"supported": true,
+"tilt_deg": 2.77,
+"in_door_zone": false,
+"rel": {
+"on_target": "bookcase",
+"on_ok": true
+}
+},
+{
+"scene": "scene_office",
+"name": "shelfitem_2",
+"asset": "ph_brass_vase_03",
+"how": "scatter 3 vase_8 on bookcase.shelf_2 as shelfitem seed=1",
+"pen_item_mm": 0.0,
+"pen_with": null,
+"pen_floor_mm": 0.0,
+"pen_wall_mm": 0.0,
+"support_gap_mm": 0.05,
+"rests_on": [
+"bookcase"
+],
+"supported": true,
+"tilt_deg": 0.02,
+"in_door_zone": false,
+"rel": {
+"on_target": "bookcase",
+"on_ok": true
+}
+},
+{
+"scene": "scene_office",
+"name": "shelfitem_3",
+"asset": "ph_brass_vase_03",
+"how": "scatter 3 vase_8 on bookcase.shelf_2 as shelfitem seed=1",
+"pen_item_mm": 0.0,
+"pen_with": null,
+"pen_floor_mm": 0.0,
+"pen_wall_mm": 0.0,
+"support_gap_mm": 0.05,
+"rests_on": [
+"bookcase"
+],
+"supported": true,
+"tilt_deg": 0.32,
+"in_door_zone": false,
+"rel": {
+"on_target": "bookcase",
+"on_ok": true
+}
+},
+{
+"scene": "scene_office",
+"name": "shelfitem_4",
+"asset": "abo_b075hr7ky9",
+"how": "scatter 3 vase_2 on bookcase.shelf_3 as shelfitem seed=2",
+"pen_item_mm": 0.01,
+"pen_with": "bookcase",
+"pen_floor_mm": 0.0,
+"pen_wall_mm": 0.0,
+"support_gap_mm": -0.01,
+"rests_on": [
+"bookcase"
+],
+"supported": true,
+"tilt_deg": 1.24,
+"in_door_zone": false,
+"rel": {
+"on_target": "bookcase",
+"on_ok": true
+}
+},
+{
+"scene": "scene_office",
+"name": "shelfitem_5",
+"asset": "abo_b075hr7ky9",
+"how": "scatter 3 vase_2 on bookcase.shelf_3 as shelfitem seed=2",
+"pen_item_mm": 0.01,
+"pen_with": "bookcase",
+"pen_floor_mm": 0.0,
+"pen_wall_mm": 0.0,
+"support_gap_mm": -0.01,
+"rests_on": [
+"bookcase"
+],
+"supported": true,
+"tilt_deg": 3.73,
+"in_door_zone": false,
+"rel": {
+"on_target": "bookcase",
+"on_ok": true
+}
+},
+{
+"scene": "scene_office",
+"name": "shelfitem_6",
+"asset": "abo_b075hr7ky9",
+"how": "scatter 3 vase_2 on bookcase.shelf_3 as shelfitem seed=2",
+"pen_item_mm": 0.01,
+"pen_with": "bookcase",
+"pen_floor_mm": 0.0,
+"pen_wall_mm": 0.0,
+"support_gap_mm": -0.01,
+"rests_on": [
+"bookcase"
+],
+"supported": true,
+"tilt_deg": 4.4,
+"in_door_zone": false,
+"rel": {
+"on_target": "bookcase",
+"on_ok": true
+}
+},
+{
+"scene": "scene_office",
+"name": "electronics_1",
+"asset": "ph_circuit_board",
+"how": "add electronics_14 as electronics_1 on desk_1",
+"pen_item_mm": 0.0,
+"pen_with": null,
+"pen_floor_mm": 0.0,
+"pen_wall_mm": 0.0,
+"support_gap_mm": 0.03,
+"rests_on": [
+"desk_1"
+],
+"supported": true,
+"tilt_deg": 0.02,
+"in_door_zone": false,
+"rel": {
+"on_target": "desk_1",
+"on_ok": true
+}
+},
+{
+"scene": "scene_office",
+"name": "electronics_2",
+"asset": "ph_circuit_board",
+"how": "add electronics_14 as electronics_2 on desk_2",
+"pen_item_mm": 0.03,
+"pen_with": "desk_2",
+"pen_floor_mm": 0.0,
+"pen_wall_mm": 0.0,
+"support_gap_mm": -0.03,
+"rests_on": [
+"desk_2"
+],
+"supported": true,
+"tilt_deg": 0.02,
+"in_door_zone": false,
+"rel": {
+"on_target": "desk_2",
+"on_ok": true
+}
+},
+{
+"scene": "scene_office",
+"name": "mug_1",
+"asset": "gso_cole_hardware_mug_classic_blue",
+"how": "add tableware_11 as mug_1 on desk_1",
+"pen_item_mm": 0.0,
+"pen_with": null,
+"pen_floor_mm": 0.0,
+"pen_wall_mm": 0.0,
+"support_gap_mm": 0.03,
+"rests_on": [
+"desk_1"
+],
+"supported": true,
+"tilt_deg": 0.86,
+"in_door_zone": false,
+"rel": {
+"on_target": "desk_1",
+"on_ok": true
+}
+},
+{
+"scene": "scene_office",
+"name": "mug_2",
+"asset": "gso_cole_hardware_mug_classic_blue",
+"how": "add tableware_11 as mug_2 on desk_2",
+"pen_item_mm": 0.03,
+"pen_with": "desk_2",
+"pen_floor_mm": 0.0,
+"pen_wall_mm": 0.0,
+"support_gap_mm": -0.03,
+"rests_on": [
+"desk_2"
+],
+"supported": true,
+"tilt_deg": 0.87,
+"in_door_zone": false,
+"rel": {
+"on_target": "desk_2",
+"on_ok": true
+}
+},
+{
+"scene": "scene_office",
+"name": "lamp",
+"asset": "abo_b073751dmk",
+"how": "add lamp_7 as lamp on floor near desk_1",
+"pen_item_mm": 0.0,
+"pen_with": null,
+"pen_floor_mm": 0.0,
+"pen_wall_mm": 0.0,
+"support_gap_mm": -0.0,
+"rests_on": [
+"floor"
+],
+"supported": true,
+"tilt_deg": 0.0,
+"in_door_zone": false,
+"rel": {
+"near_gap_m": 0.014,
+"near_max_m": 0.5
+}
+},
+{
+"scene": "scene_office",
+"name": "plant",
+"asset": "ph_potted_plant_02",
+"how": "add potted_plant_6 as plant on floor against wall_e near desk_2",
+"pen_item_mm": 0.0,
+"pen_with": null,
+"pen_floor_mm": 0.0,
+"pen_wall_mm": 0.0,
+"support_gap_mm": -0.0,
+"rests_on": [
+"floor"
+],
+"supported": true,
+"tilt_deg": 0.79,
+"in_door_zone": false,
+"rel": {
+"against_gap_err_mm": 10.0,
+"against_front_deg": 0.7,
+"near_gap_m": 0.008,
+"near_max_m": 0.5
+}
+},
+{
+"scene": "scene_workshop",
+"name": "workbench",
+"asset": "abo_b074l4976t",
+"how": "add desk_1 as workbench on floor against wall_n",
+"pen_item_mm": 0.03,
+"pen_with": "tool_2",
+"pen_floor_mm": 0.0,
+"pen_wall_mm": 0.0,
+"support_gap_mm": 0.0,
+"rests_on": [
+"floor"
+],
+"supported": true,
+"tilt_deg": 0.0,
+"in_door_zone": false,
+"rel": {
+"against_gap_err_mm": 1.1,
+"against_front_deg": 0.0
+}
+},
+{
+"scene": "scene_workshop",
+"name": "tool_1",
+"asset": "ph_cross_pein_hammer",
+"how": "add hand_tool_3 as tool_1 on workbench",
+"pen_item_mm": 0.03,
+"pen_with": "workbench",
+"pen_floor_mm": 0.0,
+"pen_wall_mm": 0.0,
+"support_gap_mm": -0.03,
+"rests_on": [
+"workbench"
+],
+"supported": true,
+"tilt_deg": 89.93,
+"in_door_zone": false,
+"rel": {
+"on_target": "workbench",
+"on_ok": true
+}
+},
+{
+"scene": "scene_workshop",
+"name": "tool_2",
+"asset": "ph_screwdriver",
+"how": "add hand_tool_15 as tool_2 on workbench",
+"pen_item_mm": 0.03,
+"pen_with": "workbench",
+"pen_floor_mm": 0.0,
+"pen_wall_mm": 0.0,
+"support_gap_mm": -0.03,
+"rests_on": [
+"workbench"
+],
+"supported": true,
+"tilt_deg": 90.05,
+"in_door_zone": false,
+"rel": {
+"on_target": "workbench",
+"on_ok": true
+}
+},
+{
+"scene": "scene_workshop",
+"name": "tool_3",
+"asset": "ph_pipe_wrench",
+"how": "add hand_tool_12 as tool_3 on workbench",
+"pen_item_mm": 0.03,
+"pen_with": "workbench",
+"pen_floor_mm": 0.0,
+"pen_wall_mm": 0.0,
+"support_gap_mm": -0.03,
+"rests_on": [
+"workbench"
+],
+"supported": true,
+"tilt_deg": 89.5,
+"in_door_zone": false,
+"rel": {
+"on_target": "workbench",
+"on_ok": true
+}
+},
+{
+"scene": "scene_workshop",
+"name": "powertool",
+"asset": "ph_drill_01",
+"how": "add power_tool_1 as powertool on workbench",
+"pen_item_mm": 0.03,
+"pen_with": "workbench",
+"pen_floor_mm": 0.0,
+"pen_wall_mm": 0.0,
+"support_gap_mm": -0.03,
+"rests_on": [
+"workbench"
+],
+"supported": true,
+"tilt_deg": 4.99,
+"in_door_zone": false,
+"rel": {
+"on_target": "workbench",
+"on_ok": true
+}
+},
+{
+"scene": "scene_workshop",
+"name": "shelving",
+"asset": "ph_worn_metal_rack",
+"how": "add shelving_13 as shelving on floor against wall_e",
+"pen_item_mm": 0.01,
+"pen_with": "shelfitem_4",
+"pen_floor_mm": 0.0,
+"pen_wall_mm": 0.0,
+"support_gap_mm": -0.0,
+"rests_on": [
+"floor"
+],
+"supported": true,
+"tilt_deg": 0.0,
+"in_door_zone": false,
+"rel": {
+"against_gap_err_mm": 1.2,
+"against_front_deg": 0.0
+}
+},
+{
+"scene": "scene_workshop",
+"name": "shelfitem_1",
+"asset": "ph_leather_cleaner_can",
+"how": "scatter 5 can_bottle_14 on shelving.shelf_2 as shelfitem seed=1",
+"pen_item_mm": 0.01,
+"pen_with": "shelving",
+"pen_floor_mm": 0.0,
+"pen_wall_mm": 0.0,
+"support_gap_mm": -0.01,
+"rests_on": [
+"shelving"
+],
+"supported": true,
+"tilt_deg": 0.33,
+"in_door_zone": false,
+"rel": {
+"on_target": "shelving",
+"on_ok": true
+}
+},
+{
+"scene": "scene_workshop",
+"name": "shelfitem_2",
+"asset": "ph_leather_cleaner_can",
+"how": "scatter 5 can_bottle_14 on shelving.shelf_2 as shelfitem seed=1",
+"pen_item_mm": 0.01,
+"pen_with": "shelving",
+"pen_floor_mm": 0.0,
+"pen_wall_mm": 0.0,
+"support_gap_mm": -0.01,
+"rests_on": [
+"shelving"
+],
+"supported": true,
+"tilt_deg": 0.33,
+"in_door_zone": false,
+"rel": {
+"on_target": "shelving",
+"on_ok": true
+}
+},
+{
+"scene": "scene_workshop",
+"name": "shelfitem_3",
+"asset": "ph_leather_cleaner_can",
+"how": "scatter 5 can_bottle_14 on shelving.shelf_2 as shelfitem seed=1",
+"pen_item_mm": 0.01,
+"pen_with": "shelving",
+"pen_floor_mm": 0.0,
+"pen_wall_mm": 0.0,
+"support_gap_mm": -0.01,
+"rests_on": [
+"shelving"
+],
+"supported": true,
+"tilt_deg": 1.28,
+"in_door_zone": false,
+"rel": {
+"on_target": "shelving",
+"on_ok": true
+}
+},
+{
+"scene": "scene_workshop",
+"name": "shelfitem_4",
+"asset": "ph_leather_cleaner_can",
+"how": "scatter 5 can_bottle_14 on shelving.shelf_2 as shelfitem seed=1",
+"pen_item_mm": 0.01,
+"pen_with": "shelving",
+"pen_floor_mm": 0.0,
+"pen_wall_mm": 0.0,
+"support_gap_mm": -0.01,
+"rests_on": [
+"shelving"
+],
+"supported": true,
+"tilt_deg": 0.81,
+"in_door_zone": false,
+"rel": {
+"on_target": "shelving",
+"on_ok": true
+}
+},
+{
+"scene": "scene_workshop",
+"name": "shelfitem_5",
+"asset": "ph_leather_cleaner_can",
+"how": "scatter 5 can_bottle_14 on shelving.shelf_2 as shelfitem seed=1",
+"pen_item_mm": 0.01,
+"pen_with": "shelving",
+"pen_floor_mm": 0.0,
+"pen_wall_mm": 0.0,
+"support_gap_mm": -0.01,
+"rests_on": [
+"shelving"
+],
+"supported": true,
+"tilt_deg": 0.04,
+"in_door_zone": false,
+"rel": {
+"on_target": "shelving",
+"on_ok": true
+}
+},
+{
+"scene": "scene_workshop",
+"name": "stool",
+"asset": "ph_wooden_stool_01",
+"how": "add stool_13 as stool on floor facing workbench near workbench",
+"pen_item_mm": 0.0,
+"pen_with": null,
+"pen_floor_mm": 0.0,
+"pen_wall_mm": 0.0,
+"support_gap_mm": -0.0,
+"rests_on": [
+"floor"
+],
+"supported": true,
+"tilt_deg": 0.03,
+"in_door_zone": false,
+"rel": {
+"facing_deg": 0.5,
+"near_gap_m": 0.019,
+"near_max_m": 0.5
+}
+},
+{
+"scene": "scene_workshop",
+"name": "toolbox",
+"asset": "ph_metal_toolbox",
+"how": "add workshop_2 as toolbox on floor against wall_w",
+"pen_item_mm": 0.0,
+"pen_with": null,
+"pen_floor_mm": 0.0,
+"pen_wall_mm": 0.0,
+"support_gap_mm": 0.0,
+"rests_on": [
+"floor"
+],
+"supported": true,
+"tilt_deg": 0.0,
+"in_door_zone": false,
+"rel": {
+"against_gap_err_mm": 0.9,
+"against_front_deg": 0.0
+}
+},
+{
+"scene": "scene_workshop",
+"name": "ladder",
+"asset": "ph_wooden_ladder",
+"how": "add ladder_2 as ladder on floor against wall_w",
+"pen_item_mm": 0.0,
+"pen_with": null,
+"pen_floor_mm": 0.0,
+"pen_wall_mm": 0.0,
+"support_gap_mm": 0.0,
+"rests_on": [
+"floor"
+],
+"supported": true,
+"tilt_deg": 0.0,
+"in_door_zone": false,
+"rel": {
+"against_gap_err_mm": 1.0,
+"against_front_deg": 0.0
+}
+},
+{
+"scene": "scene_workshop",
+"name": "crate_1",
+"asset": "ph_plastic_crate_01",
+"how": "add box_16 as crate_1 on floor near shelving",
+"pen_item_mm": 0.0,
+"pen_with": null,
+"pen_floor_mm": 0.0,
+"pen_wall_mm": 0.0,
+"support_gap_mm": -0.0,
+"rests_on": [
+"floor"
+],
+"supported": true,
+"tilt_deg": 0.29,
+"in_door_zone": false,
+"rel": {
+"near_gap_m": 0.032,
+"near_max_m": 0.5
+}
+},
+{
+"scene": "scene_workshop",
+"name": "crate_2",
+"asset": "ph_plastic_crate_01",
+"how": "add box_16 as crate_2 on floor near shelving",
+"pen_item_mm": 0.0,
+"pen_with": null,
+"pen_floor_mm": 0.0,
+"pen_wall_mm": 0.0,
+"support_gap_mm": -0.0,
+"rests_on": [
+"floor"
+],
+"supported": true,
+"tilt_deg": 0.27,
+"in_door_zone": false,
+"rel": {
+"near_gap_m": 0.031,
+"near_max_m": 0.5
+}
+}
+]

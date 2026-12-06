@@ -1,0 +1,112 @@
+{
+ "items": 50,
+ "pen_over_1mm": [],
+ "max_pen_mm": 0.04,
+ "unsupported": [],
+ "gap_over_3mm": 0,
+ "in_door_zone": [],
+ "tilt_over_5deg": 4,
+ "relations": {
+  "centred>5cm": {
+   "n": 2,
+   "violations": 0
+  },
+  "facing>30deg": {
+   "n": 7,
+   "violations": 5
+  },
+  "near>max": {
+   "n": 11,
+   "violations": 0
+  },
+  "against_gap>5mm": {
+   "n": 11,
+   "violations": 1
+  },
+  "against_front>30deg": {
+   "n": 11,
+   "violations": 0
+  },
+  "on/inside target not under it": {
+   "n": 27,
+   "violations": 0
+  }
+ },
+ "relation_violations": [
+  {
+   "check": "facing>30deg",
+   "scene": "scene_kitchen_diner",
+   "name": "chair_1",
+   "asset": "ph_painted_wooden_chair_01",
+   "rel": {
+    "facing_deg": 97.7,
+    "near_gap_m": 0.02,
+    "near_max_m": 0.5
+   }
+  },
+  {
+   "check": "facing>30deg",
+   "scene": "scene_kitchen_diner",
+   "name": "chair_2",
+   "asset": "ph_painted_wooden_chair_01",
+   "rel": {
+    "facing_deg": 85.0,
+    "near_gap_m": 0.021,
+    "near_max_m": 0.5
+   }
+  },
+  {
+   "check": "facing>30deg",
+   "scene": "scene_kitchen_diner",
+   "name": "chair_3",
+   "asset": "ph_painted_wooden_chair_01",
+   "rel": {
+    "facing_deg": 54.1,
+    "near_gap_m": 0.009,
+    "near_max_m": 0.5
+   }
+  },
+  {
+   "check": "facing>30deg",
+   "scene": "scene_kitchen_diner",
+   "name": "chair_4",
+   "asset": "ph_painted_wooden_chair_01",
+   "rel": {
+    "facing_deg": 129.3,
+    "near_gap_m": 0.024,
+    "near_max_m": 0.5
+   }
+  },
+  {
+   "check": "facing>30deg",
+   "scene": "scene_office",
+   "name": "chair_2",
+   "asset": "ph_schoolchair_01",
+   "rel": {
+    "facing_deg": 90.0,
+    "near_gap_m": 0.013,
+    "near_max_m": 0.5
+   }
+  },
+  {
+   "check": "against_gap>5mm",
+   "scene": "scene_office",
+   "name": "plant",
+   "asset": "ph_potted_plant_02",
+   "rel": {
+    "against_gap_err_mm": 10.0,
+    "against_front_deg": 0.7,
+    "near_gap_m": 0.008,
+    "near_max_m": 0.5
+   }
+  }
+ ],
+ "by_kind_n": {
+  "centred": 2,
+  "facing_near": 7,
+  "against": 11,
+  "on_top": 18,
+  "inside": 1,
+  "on_shelf": 11
+ }
+}

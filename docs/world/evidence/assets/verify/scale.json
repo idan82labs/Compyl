@@ -1,0 +1,3875 @@
+{
+ "n": 154,
+ "by_source": {
+  "abo": 103,
+  "polyhaven": 37,
+  "gso": 14
+ },
+ "truly_misscaled": 11,
+ "flagged_wrong_scale": 2,
+ "true_positive": 0,
+ "false_wrong_scale": [
+  "abo_b0714qgrsl",
+  "ph_rubber_boots"
+ ],
+ "missed": [
+  {
+   "id": "abo_b01lyeg73k",
+   "name": "Amazon Brand - Movian Kolva Chest of 6 Drawers, 40 x 160 x 7",
+   "ingested_m": [
+    4.67943,
+    2.25086,
+    1.86282
+   ],
+   "ref": {
+    "max": 1.6,
+    "height": null
+   },
+   "ratio_max": 2.925,
+   "ratio_height": null,
+   "verdict": "ok",
+   "cite": "ABO listing item_dimensions (seller-stated)"
+  },
+  {
+   "id": "abo_b07149t97d",
+   "name": "Amazon Brand \u2013 Stone & Beam Industrial Farmhouse Indoor Pend",
+   "ingested_m": [
+    0.34103,
+    0.34103,
+    0.84861
+   ],
+   "ref": {
+    "max": 1.6002,
+    "height": null
+   },
+   "ratio_max": 0.53,
+   "ratio_height": null,
+   "verdict": "ok",
+   "cite": "ABO listing item_dimensions (seller-stated)"
+  },
+  {
+   "id": "abo_b0719h3ktx",
+   "name": "Amazon Brand \u2013 Stone & Beam Hobbs Double Mesh Cage Pendant C",
+   "ingested_m": [
+    0.97285,
+    0.39549,
+    0.92415
+   ],
+   "ref": {
+    "max": 1.6731,
+    "height": null
+   },
+   "ratio_max": 0.581,
+   "ratio_height": null,
+   "verdict": "ok",
+   "cite": "ABO listing item_dimensions (seller-stated)"
+  },
+  {
+   "id": "abo_b0719h3lg2",
+   "name": "Amazon Brand \u2013 Stone & Beam Modern Industrial Round Ceiling ",
+   "ingested_m": [
+    0.17266,
+    0.17266,
+    0.7412
+   ],
+   "ref": {
+    "max": 1.4732,
+    "height": null
+   },
+   "ratio_max": 0.503,
+   "ratio_height": null,
+   "verdict": "ok",
+   "cite": "ABO listing item_dimensions (seller-stated)"
+  },
+  {
+   "id": "gso_2_of_jenga_classic_game",
+   "name": "2 of Jenga Classic Game",
+   "ingested_m": [
+    0.07889,
+    0.08444,
+    0.2921
+   ],
+   "ref": {
+    "max": 0.075,
+    "height": null
+   },
+   "ratio_max": 3.895,
+   "ratio_height": null,
+   "verdict": "ok",
+   "cite": "Jenga block 1.5 x 2.5 x 7.5 cm (Hasbro)"
+  },
+  {
+   "id": "ph_american_football",
+   "name": "American Football",
+   "ingested_m": [
+    0.45326,
+    0.25584,
+    0.25584
+   ],
+   "ref": {
+    "max": 0.28,
+    "height": null
+   },
+   "ratio_max": 1.619,
+   "ratio_height": null,
+   "verdict": "ok",
+   "cite": "NFL Rule 2 Sec. 1: long axis 11-11.25 in"
+  },
+  {
+   "id": "ph_classic_laptop",
+   "name": "Classic Laptop",
+   "ingested_m": [
+    0.65193,
+    0.48594,
+    0.54281
+   ],
+   "ref": {
+    "max": 0.3,
+    "height": null
+   },
+   "ratio_max": 2.173,
+   "ratio_height": null,
+   "verdict": "ok",
+   "cite": "early-1990s notebook, e.g. IBM ThinkPad 700: 297 x 210 mm footprint"
+  },
+  {
+   "id": "ph_concrete_road_barrier",
+   "name": "Concrete Road Barrier",
+   "ingested_m": [
+    1.54536,
+    0.63874,
+    0.83105
+   ],
+   "ref": {
+    "max": 3.0,
+    "height": 0.81
+   },
+   "ratio_max": 0.515,
+   "ratio_height": 1.026,
+   "verdict": "ok",
+   "cite": "F-shape/Jersey barrier: 32 in tall, 10-12.5 ft sections (AASHTO Roadside Design Guide)"
+  },
+  {
+   "id": "ph_croissant",
+   "name": "Croissant",
+   "ingested_m": [
+    0.2,
+    0.07551,
+    0.062
+   ],
+   "ref": {
+    "max": 0.13,
+    "height": null
+   },
+   "ratio_max": 1.538,
+   "ratio_height": null,
+   "verdict": "ok",
+   "cite": "bakery croissant ~ 12-15 cm"
+  },
+  {
+   "id": "ph_football",
+   "name": "Football",
+   "ingested_m": [
+    0.50888,
+    0.22216,
+    0.22188
+   ],
+   "ref": {
+    "max": 0.22,
+    "height": null
+   },
+   "ratio_max": 2.313,
+   "ratio_height": null,
+   "verdict": "ok",
+   "cite": "IFAB Laws of the Game, Law 2: circumference 68-70 cm"
+  },
+  {
+   "id": "ph_rubber_duck_toy",
+   "name": "Rubber Duck Toy",
+   "ingested_m": [
+    0.2135,
+    0.3,
+    0.28552
+   ],
+   "ref": {
+    "max": 0.09,
+    "height": null
+   },
+   "ratio_max": 3.333,
+   "ratio_height": null,
+   "verdict": "ok",
+   "cite": "classic bath duck ~ 8-10 cm"
+  }
+ ],
+ "within_10pct_max": 120,
+ "rows": [
+  {
+   "id": "abo_b00ifhpveu",
+   "source": "abo",
+   "category": "chair",
+   "name": "AmazonBasics Leather-Padded, Adjustable, Swivel Office Desk ",
+   "ingested_m": [
+    0.57577,
+    0.64141,
+    0.99793
+   ],
+   "ref": {
+    "max": 0.9957,
+    "height": null
+   },
+   "cite": "ABO listing item_dimensions (seller-stated)",
+   "ratio_max": 1.002,
+   "ratio_height": null,
+   "truly_misscaled": false,
+   "verdict": "ok",
+   "factor": null,
+   "findings": [
+    "VOLUME_PROXY"
+   ]
+  },
+  {
+   "id": "abo_b01d7pg5eo",
+   "source": "abo",
+   "category": "chair",
+   "name": "AmazonBasics High-Back, Leather Executive, Swivel, Adjustabl",
+   "ingested_m": [
+    0.82014,
+    0.83162,
+    1.26807
+   ],
+   "ref": {
+    "max": 1.1557,
+    "height": null
+   },
+   "cite": "ABO listing item_dimensions (seller-stated)",
+   "ratio_max": 1.097,
+   "ratio_height": null,
+   "truly_misscaled": false,
+   "verdict": "borderline",
+   "factor": null,
+   "findings": [
+    "VOLUME_PROXY"
+   ]
+  },
+  {
+   "id": "abo_b01lyeg73k",
+   "source": "abo",
+   "category": "cabinet",
+   "name": "Amazon Brand - Movian Kolva Chest of 6 Drawers, 40 x 160 x 7",
+   "ingested_m": [
+    4.67943,
+    2.25086,
+    1.86282
+   ],
+   "ref": {
+    "max": 1.6,
+    "height": null
+   },
+   "cite": "ABO listing item_dimensions (seller-stated)",
+   "ratio_max": 2.925,
+   "ratio_height": null,
+   "truly_misscaled": true,
+   "verdict": "ok",
+   "factor": null,
+   "findings": [
+    "VOLUME_PROXY"
+   ]
+  },
+  {
+   "id": "abo_b01m4oyboi",
+   "source": "abo",
+   "category": "dining_table",
+   "name": "Amazon Brand - Movian Adour Oval Coffee Table, 55 x 110 x 39",
+   "ingested_m": [
+    1.08318,
+    0.54159,
+    0.38997
+   ],
+   "ref": {
+    "max": 1.1,
+    "height": null
+   },
+   "cite": "ABO listing item_dimensions (seller-stated)",
+   "ratio_max": 0.985,
+   "ratio_height": null,
+   "truly_misscaled": false,
+   "verdict": "out_of_prior",
+   "factor": null,
+   "findings": [
+    "SCALE_SUSPECT",
+    "VOLUME_PROXY"
+   ]
+  },
+  {
+   "id": "abo_b01m5bdh0h",
+   "source": "abo",
+   "category": "dining_table",
+   "name": "Amazon Brand -\u00a0Movian Aggol Lift-Top Coffee Table, 50 x 100 ",
+   "ingested_m": [
+    0.99963,
+    0.71104,
+    0.56988
+   ],
+   "ref": {
+    "max": 1.0,
+    "height": null
+   },
+   "cite": "ABO listing item_dimensions (seller-stated)",
+   "ratio_max": 1.0,
+   "ratio_height": null,
+   "truly_misscaled": false,
+   "verdict": "borderline",
+   "factor": null,
+   "findings": [
+    "VOLUME_PROXY"
+   ]
+  },
+  {
+   "id": "abo_b01mdm0uws",
+   "source": "abo",
+   "category": "dining_table",
+   "name": "Amazon Brand -\u00a0Movian Aggol Lift-Top Coffee Table, 50 x 100 ",
+   "ingested_m": [
+    0.99963,
+    0.71104,
+    0.56988
+   ],
+   "ref": {
+    "max": 1.0,
+    "height": null
+   },
+   "cite": "ABO listing item_dimensions (seller-stated)",
+   "ratio_max": 1.0,
+   "ratio_height": null,
+   "truly_misscaled": false,
+   "verdict": "borderline",
+   "factor": null,
+   "findings": [
+    "VOLUME_PROXY"
+   ]
+  },
+  {
+   "id": "abo_b01mt1nylh",
+   "source": "abo",
+   "category": "dining_table",
+   "name": "Amazon Brand -\u00a0Movian Aggol Lift-Top Coffee Table with 1-She",
+   "ingested_m": [
+    0.99963,
+    0.7119,
+    0.57036
+   ],
+   "ref": {
+    "max": 1.0,
+    "height": null
+   },
+   "cite": "ABO listing item_dimensions (seller-stated)",
+   "ratio_max": 1.0,
+   "ratio_height": null,
+   "truly_misscaled": false,
+   "verdict": "borderline",
+   "factor": null,
+   "findings": [
+    "VOLUME_PROXY"
+   ]
+  },
+  {
+   "id": "abo_b06xdd4ytd",
+   "source": "abo",
+   "category": "rug",
+   "name": "Rivet Stonewashed Sunset Rug, 4' x 6', Blush",
+   "ingested_m": [
+    1.82878,
+    1.21883,
+    0.00507
+   ],
+   "ref": {
+    "max": 1.8288,
+    "height": null
+   },
+   "cite": "ABO listing item_dimensions (seller-stated)",
+   "ratio_max": 1.0,
+   "ratio_height": null,
+   "truly_misscaled": false,
+   "verdict": "ok",
+   "factor": null,
+   "findings": []
+  },
+  {
+   "id": "abo_b07121rm99",
+   "source": "abo",
+   "category": "cabinet",
+   "name": "Amazon Brand \u2013 Rivet Ventura Mid-Century Louvered Chest of D",
+   "ingested_m": [
+    1.07217,
+    0.50616,
+    1.51372
+   ],
+   "ref": {
+    "max": 1.3208,
+    "height": null
+   },
+   "cite": "ABO listing item_dimensions (seller-stated)",
+   "ratio_max": 1.146,
+   "ratio_height": null,
+   "truly_misscaled": false,
+   "verdict": "ok",
+   "factor": null,
+   "findings": [
+    "VOLUME_PROXY"
+   ]
+  },
+  {
+   "id": "abo_b07121zvvt",
+   "source": "abo",
+   "category": "rug",
+   "name": "Amazon Brand \u2013 Stone & Beam Modern Textured Pattern Farmhous",
+   "ingested_m": [
+    2.2804,
+    1.52138,
+    0.01497
+   ],
+   "ref": {
+    "max": 2.286,
+    "height": null
+   },
+   "cite": "ABO listing item_dimensions (seller-stated)",
+   "ratio_max": 0.998,
+   "ratio_height": null,
+   "truly_misscaled": false,
+   "verdict": "ok",
+   "factor": null,
+   "findings": []
+  },
+  {
+   "id": "abo_b07121zvx4",
+   "source": "abo",
+   "category": "rug",
+   "name": "Amazon Brand \u2013 Stone & Beam Contemporary Textured Jute Area ",
+   "ingested_m": [
+    2.1414,
+    1.56597,
+    0.01271
+   ],
+   "ref": {
+    "max": 2.1336,
+    "height": null
+   },
+   "cite": "ABO listing item_dimensions (seller-stated)",
+   "ratio_max": 1.004,
+   "ratio_height": null,
+   "truly_misscaled": false,
+   "verdict": "ok",
+   "factor": null,
+   "findings": [
+    "DEFAULT_POSE_UNSTABLE"
+   ]
+  },
+  {
+   "id": "abo_b07121zwnc",
+   "source": "abo",
+   "category": "rug",
+   "name": "Amazon Brand \u2013 Rivet Modern Wave Cosmopolitan Area Rug, 5 x ",
+   "ingested_m": [
+    2.14378,
+    1.54334,
+    0.01491
+   ],
+   "ref": {
+    "max": 2.1336,
+    "height": null
+   },
+   "cite": "ABO listing item_dimensions (seller-stated)",
+   "ratio_max": 1.005,
+   "ratio_height": null,
+   "truly_misscaled": false,
+   "verdict": "ok",
+   "factor": null,
+   "findings": []
+  },
+  {
+   "id": "abo_b07124wch8",
+   "source": "abo",
+   "category": "chair",
+   "name": "Amazon Brand \u2013 Stone & Beam Sascha Removable Cushion Wingbac",
+   "ingested_m": [
+    0.98167,
+    1.03985,
+    1.05612
+   ],
+   "ref": {
+    "max": 1.049,
+    "height": null
+   },
+   "cite": "ABO listing item_dimensions (seller-stated)",
+   "ratio_max": 1.007,
+   "ratio_height": null,
+   "truly_misscaled": false,
+   "verdict": "ok",
+   "factor": null,
+   "findings": [
+    "VOLUME_PROXY"
+   ]
+  },
+  {
+   "id": "abo_b07124wcsf",
+   "source": "abo",
+   "category": "chair",
+   "name": "Amazon Brand \u2013 Stone & Beam Cheyanne Modern Living Room Acce",
+   "ingested_m": [
+    0.75555,
+    0.87912,
+    0.91573
+   ],
+   "ref": {
+    "max": 0.9195,
+    "height": null
+   },
+   "cite": "ABO listing item_dimensions (seller-stated)",
+   "ratio_max": 0.996,
+   "ratio_height": null,
+   "truly_misscaled": false,
+   "verdict": "ok",
+   "factor": null,
+   "findings": [
+    "VOLUME_PROXY"
+   ]
+  },
+  {
+   "id": "abo_b07124wczy",
+   "source": "abo",
+   "category": "chair",
+   "name": "Amazon Brand \u2013 Stone & Beam Ashbury Modern Exposed Wood Acce",
+   "ingested_m": [
+    0.80284,
+    0.73516,
+    0.87572
+   ],
+   "ref": {
+    "max": 0.8382,
+    "height": null
+   },
+   "cite": "ABO listing item_dimensions (seller-stated)",
+   "ratio_max": 1.045,
+   "ratio_height": null,
+   "truly_misscaled": false,
+   "verdict": "ok",
+   "factor": null,
+   "findings": [
+    "VOLUME_PROXY"
+   ]
+  },
+  {
+   "id": "abo_b07124wmx5",
+   "source": "abo",
+   "category": "sofa",
+   "name": "Amazon Brand \u2013 Rivet North End Exposed Wood Modern Sofa, 78\"",
+   "ingested_m": [
+    1.97831,
+    0.96949,
+    0.89194
+   ],
+   "ref": {
+    "max": 1.9888,
+    "height": null
+   },
+   "cite": "ABO listing item_dimensions (seller-stated)",
+   "ratio_max": 0.995,
+   "ratio_height": null,
+   "truly_misscaled": false,
+   "verdict": "ok",
+   "factor": null,
+   "findings": [
+    "VOLUME_PROXY"
+   ]
+  },
+  {
+   "id": "abo_b07124wmzz",
+   "source": "abo",
+   "category": "ottoman",
+   "name": "Amazon Brand \u2013 Rivet Sloane Mid-Century Modern Ottoman with ",
+   "ingested_m": [
+    0.82317,
+    0.61042,
+    0.47816
+   ],
+   "ref": {
+    "max": 0.8103,
+    "height": null
+   },
+   "cite": "ABO listing item_dimensions (seller-stated)",
+   "ratio_max": 1.016,
+   "ratio_height": null,
+   "truly_misscaled": false,
+   "verdict": "ok",
+   "factor": null,
+   "findings": [
+    "VOLUME_PROXY"
+   ]
+  },
+  {
+   "id": "abo_b07124wn22",
+   "source": "abo",
+   "category": "ottoman",
+   "name": "Amazon Brand \u2013 Rivet Ross Modern Tweed Lift-Top Storage Otto",
+   "ingested_m": [
+    0.43633,
+    0.45433,
+    0.49266
+   ],
+   "ref": {
+    "max": 0.4597,
+    "height": null
+   },
+   "cite": "ABO listing item_dimensions (seller-stated)",
+   "ratio_max": 1.072,
+   "ratio_height": null,
+   "truly_misscaled": false,
+   "verdict": "ok",
+   "factor": null,
+   "findings": [
+    "VOLUME_PROXY"
+   ]
+  },
+  {
+   "id": "abo_b07124wqlw",
+   "source": "abo",
+   "category": "sofa",
+   "name": "Amazon Brand \u2013 Rivet Apex Modern Oversized Sofa Couch, 81\"W,",
+   "ingested_m": [
+    2.12507,
+    0.9854,
+    0.70287
+   ],
+   "ref": {
+    "max": 2.0498,
+    "height": null
+   },
+   "cite": "ABO listing item_dimensions (seller-stated)",
+   "ratio_max": 1.037,
+   "ratio_height": null,
+   "truly_misscaled": false,
+   "verdict": "ok",
+   "factor": null,
+   "findings": [
+    "VOLUME_PROXY"
+   ]
+  },
+  {
+   "id": "abo_b07149t97d",
+   "source": "abo",
+   "category": "ceiling_light",
+   "name": "Amazon Brand \u2013 Stone & Beam Industrial Farmhouse Indoor Pend",
+   "ingested_m": [
+    0.34103,
+    0.34103,
+    0.84861
+   ],
+   "ref": {
+    "max": 1.6002,
+    "height": null
+   },
+   "cite": "ABO listing item_dimensions (seller-stated)",
+   "ratio_max": 0.53,
+   "ratio_height": null,
+   "truly_misscaled": true,
+   "verdict": "ok",
+   "factor": null,
+   "findings": [
+    "VOLUME_PROXY",
+    "DEFAULT_POSE_UNSTABLE"
+   ]
+  },
+  {
+   "id": "abo_b0714qglsd",
+   "source": "abo",
+   "category": "chair",
+   "name": "Amazon Brand \u2013 Rivet Sloane Mid-Century Modern Armchair with",
+   "ingested_m": [
+    0.84541,
+    0.94208,
+    0.96785
+   ],
+   "ref": {
+    "max": 0.9093,
+    "height": null
+   },
+   "cite": "ABO listing item_dimensions (seller-stated)",
+   "ratio_max": 1.064,
+   "ratio_height": null,
+   "truly_misscaled": false,
+   "verdict": "ok",
+   "factor": null,
+   "findings": [
+    "VOLUME_PROXY"
+   ]
+  },
+  {
+   "id": "abo_b0714qglvp",
+   "source": "abo",
+   "category": "ottoman",
+   "name": "Amazon Brand \u2013 Rivet Madison Modern Round Lift-Top Storage T",
+   "ingested_m": [
+    0.51993,
+    0.51993,
+    0.42968
+   ],
+   "ref": {
+    "max": 0.5004,
+    "height": null
+   },
+   "cite": "ABO listing item_dimensions (seller-stated)",
+   "ratio_max": 1.039,
+   "ratio_height": null,
+   "truly_misscaled": false,
+   "verdict": "ok",
+   "factor": null,
+   "findings": [
+    "VOLUME_PROXY"
+   ]
+  },
+  {
+   "id": "abo_b0714qgrsl",
+   "source": "abo",
+   "category": "ottoman",
+   "name": "Amazon Brand \u2013 Rivet Andrews Contemporary Top-Grain Leather ",
+   "ingested_m": [
+    0.98681,
+    1.02658,
+    0.90148
+   ],
+   "ref": {
+    "max": 1.0211,
+    "height": null
+   },
+   "cite": "ABO listing item_dimensions (seller-stated)",
+   "ratio_max": 1.005,
+   "ratio_height": null,
+   "truly_misscaled": false,
+   "verdict": "wrong_scale",
+   "factor": 0.3048,
+   "findings": [
+    "SCALE_SUSPECT",
+    "VOLUME_PROXY"
+   ]
+  },
+  {
+   "id": "abo_b07177355j",
+   "source": "abo",
+   "category": "dining_table",
+   "name": "Amazon Brand \u2013 Rivet West, Mid-Century, Oak Nightstand Bedsi",
+   "ingested_m": [
+    0.56021,
+    0.43869,
+    0.5845
+   ],
+   "ref": {
+    "max": 0.5842,
+    "height": null
+   },
+   "cite": "ABO listing item_dimensions (seller-stated)",
+   "ratio_max": 1.001,
+   "ratio_height": null,
+   "truly_misscaled": false,
+   "verdict": "borderline",
+   "factor": null,
+   "findings": [
+    "VOLUME_PROXY"
+   ]
+  },
+  {
+   "id": "abo_b0717b4tlx",
+   "source": "abo",
+   "category": "sofa",
+   "name": "Amazon Brand \u2013 Stone & Beam Dalton Sectional Sofa Couch, 91.",
+   "ingested_m": [
+    2.09313,
+    0.93561,
+    0.86154
+   ],
+   "ref": {
+    "max": 2.3241,
+    "height": null
+   },
+   "cite": "ABO listing item_dimensions (seller-stated)",
+   "ratio_max": 0.901,
+   "ratio_height": null,
+   "truly_misscaled": false,
+   "verdict": "ok",
+   "factor": null,
+   "findings": [
+    "VOLUME_PROXY"
+   ]
+  },
+  {
+   "id": "abo_b0717b4y3x",
+   "source": "abo",
+   "category": "chair",
+   "name": "Amazon Brand \u2013 Rivet Hawthorne Mid-Century Tufted Modern Acc",
+   "ingested_m": [
+    0.8784,
+    0.90422,
+    1.06339
+   ],
+   "ref": {
+    "max": 1.0592,
+    "height": null
+   },
+   "cite": "ABO listing item_dimensions (seller-stated)",
+   "ratio_max": 1.004,
+   "ratio_height": null,
+   "truly_misscaled": false,
+   "verdict": "ok",
+   "factor": null,
+   "findings": [
+    "VOLUME_PROXY"
+   ]
+  },
+  {
+   "id": "abo_b0718wyq8d",
+   "source": "abo",
+   "category": "bed",
+   "name": "Amazon Brand -\u00a0Movian Aveyron Single Bed Frame, 195 x 100 x ",
+   "ingested_m": [
+    0.9981,
+    1.96288,
+    0.8048
+   ],
+   "ref": {
+    "max": 1.95,
+    "height": null
+   },
+   "cite": "ABO listing item_dimensions (seller-stated)",
+   "ratio_max": 1.007,
+   "ratio_height": null,
+   "truly_misscaled": false,
+   "verdict": "ok",
+   "factor": null,
+   "findings": [
+    "VOLUME_PROXY"
+   ]
+  },
+  {
+   "id": "abo_b0718zkl8b",
+   "source": "abo",
+   "category": "wall_decor",
+   "name": "Amazon Brand \u2013 Stone & Beam Classic Rectangular Flat Frame M",
+   "ingested_m": [
+    0.81232,
+    0.02639,
+    2.03096
+   ],
+   "ref": {
+    "max": 2.032,
+    "height": null
+   },
+   "cite": "ABO listing item_dimensions (seller-stated)",
+   "ratio_max": 0.999,
+   "ratio_height": null,
+   "truly_misscaled": false,
+   "verdict": "borderline",
+   "factor": null,
+   "findings": [
+    "DEFAULT_POSE_UNSTABLE"
+   ]
+  },
+  {
+   "id": "abo_b0719h3ktx",
+   "source": "abo",
+   "category": "ceiling_light",
+   "name": "Amazon Brand \u2013 Stone & Beam Hobbs Double Mesh Cage Pendant C",
+   "ingested_m": [
+    0.97285,
+    0.39549,
+    0.92415
+   ],
+   "ref": {
+    "max": 1.6731,
+    "height": null
+   },
+   "cite": "ABO listing item_dimensions (seller-stated)",
+   "ratio_max": 0.581,
+   "ratio_height": null,
+   "truly_misscaled": true,
+   "verdict": "ok",
+   "factor": null,
+   "findings": [
+    "VOLUME_PROXY"
+   ]
+  },
+  {
+   "id": "abo_b0719h3lg2",
+   "source": "abo",
+   "category": "ceiling_light",
+   "name": "Amazon Brand \u2013 Stone & Beam Modern Industrial Round Ceiling ",
+   "ingested_m": [
+    0.17266,
+    0.17266,
+    0.7412
+   ],
+   "ref": {
+    "max": 1.4732,
+    "height": null
+   },
+   "cite": "ABO listing item_dimensions (seller-stated)",
+   "ratio_max": 0.503,
+   "ratio_height": null,
+   "truly_misscaled": true,
+   "verdict": "ok",
+   "factor": null,
+   "findings": [
+    "VOLUME_PROXY",
+    "DEFAULT_POSE_UNSTABLE"
+   ]
+  },
+  {
+   "id": "abo_b0719snksy",
+   "source": "abo",
+   "category": "bed",
+   "name": "Amazon Brand \u2013 Rivet West, Mid-Century, Oak Platform Bed Wit",
+   "ingested_m": [
+    1.6129,
+    2.22083,
+    1.16917
+   ],
+   "ref": {
+    "max": 2.1844,
+    "height": null
+   },
+   "cite": "ABO listing item_dimensions (seller-stated)",
+   "ratio_max": 1.017,
+   "ratio_height": null,
+   "truly_misscaled": false,
+   "verdict": "ok",
+   "factor": null,
+   "findings": [
+    "VOLUME_PROXY"
+   ]
+  },
+  {
+   "id": "abo_b0719wqh8n",
+   "source": "abo",
+   "category": "sofa",
+   "name": "Amazon Brand \u2013 Rivet Sloane Mid-Century Modern Sofa with Tuf",
+   "ingested_m": [
+    1.65109,
+    0.95216,
+    0.92487
+   ],
+   "ref": {
+    "max": 1.6307,
+    "height": null
+   },
+   "cite": "ABO listing item_dimensions (seller-stated)",
+   "ratio_max": 1.013,
+   "ratio_height": null,
+   "truly_misscaled": false,
+   "verdict": "ok",
+   "factor": null,
+   "findings": [
+    "VOLUME_PROXY"
+   ]
+  },
+  {
+   "id": "abo_b0719wqh8s",
+   "source": "abo",
+   "category": "chair",
+   "name": "Amazon Brand \u2013 Rivet Revolve Modern Upholstered Armchair wit",
+   "ingested_m": [
+    0.85455,
+    0.81986,
+    0.92164
+   ],
+   "ref": {
+    "max": 0.8992,
+    "height": null
+   },
+   "cite": "ABO listing item_dimensions (seller-stated)",
+   "ratio_max": 1.025,
+   "ratio_height": null,
+   "truly_misscaled": false,
+   "verdict": "ok",
+   "factor": null,
+   "findings": [
+    "VOLUME_PROXY"
+   ]
+  },
+  {
+   "id": "abo_b071fjr3s6",
+   "source": "abo",
+   "category": "cabinet",
+   "name": "Amazon Brand \u2013 Stone & Beam Glenwood Industrial Metal Dresse",
+   "ingested_m": [
+    1.6464,
+    0.62255,
+    1.06117
+   ],
+   "ref": {
+    "max": 1.524,
+    "height": null
+   },
+   "cite": "ABO listing item_dimensions (seller-stated)",
+   "ratio_max": 1.08,
+   "ratio_height": null,
+   "truly_misscaled": false,
+   "verdict": "ok",
+   "factor": null,
+   "findings": [
+    "VOLUME_PROXY"
+   ]
+  },
+  {
+   "id": "abo_b071fjr3t4",
+   "source": "abo",
+   "category": "bed",
+   "name": "Amazon Brand \u2013 Stone & Beam Parson Queen Bed, 64.5\"W, Natura",
+   "ingested_m": [
+    1.9356,
+    2.20064,
+    1.68567
+   ],
+   "ref": {
+    "max": 2.178,
+    "height": null
+   },
+   "cite": "ABO listing item_dimensions (seller-stated)",
+   "ratio_max": 1.01,
+   "ratio_height": null,
+   "truly_misscaled": false,
+   "verdict": "ok",
+   "factor": null,
+   "findings": [
+    "VOLUME_PROXY"
+   ]
+  },
+  {
+   "id": "abo_b071fjr46l",
+   "source": "abo",
+   "category": "dining_table",
+   "name": "Amazon Brand \u2013 Stone & Beam Glenwood Industrial Metal Accent",
+   "ingested_m": [
+    0.76683,
+    0.54223,
+    0.74596
+   ],
+   "ref": {
+    "max": 0.6096,
+    "height": null
+   },
+   "cite": "ABO listing item_dimensions (seller-stated)",
+   "ratio_max": 1.258,
+   "ratio_height": null,
+   "truly_misscaled": false,
+   "verdict": "ok",
+   "factor": null,
+   "findings": [
+    "VOLUME_PROXY"
+   ]
+  },
+  {
+   "id": "abo_b071fmsmd4",
+   "source": "abo",
+   "category": "sofa",
+   "name": "Amazon Brand \u2013 Stone & Beam Kristin Performance Fabric Secti",
+   "ingested_m": [
+    2.48719,
+    2.56859,
+    1.05372
+   ],
+   "ref": {
+    "max": 2.3622,
+    "height": null
+   },
+   "cite": "ABO listing item_dimensions (seller-stated)",
+   "ratio_max": 1.087,
+   "ratio_height": null,
+   "truly_misscaled": false,
+   "verdict": "ok",
+   "factor": null,
+   "findings": [
+    "VOLUME_PROXY"
+   ]
+  },
+  {
+   "id": "abo_b071fmsmh4",
+   "source": "abo",
+   "category": "chair",
+   "name": "Amazon Brand \u2013 Stone & Beam Lauren Down-Filled Oversized Liv",
+   "ingested_m": [
+    1.27043,
+    1.04256,
+    0.97429
+   ],
+   "ref": {
+    "max": 1.17,
+    "height": null
+   },
+   "cite": "ABO listing item_dimensions (seller-stated)",
+   "ratio_max": 1.086,
+   "ratio_height": null,
+   "truly_misscaled": false,
+   "verdict": "ok",
+   "factor": null,
+   "findings": [
+    "VOLUME_PROXY"
+   ]
+  },
+  {
+   "id": "abo_b071fmsy5m",
+   "source": "abo",
+   "category": "sofa",
+   "name": "Amazon Brand \u2013 Rivet Midtown Contemporary Upholstered Lovese",
+   "ingested_m": [
+    1.75123,
+    0.96889,
+    0.9199
+   ],
+   "ref": {
+    "max": 1.7399,
+    "height": null
+   },
+   "cite": "ABO listing item_dimensions (seller-stated)",
+   "ratio_max": 1.007,
+   "ratio_height": null,
+   "truly_misscaled": false,
+   "verdict": "ok",
+   "factor": null,
+   "findings": [
+    "VOLUME_PROXY"
+   ]
+  },
+  {
+   "id": "abo_b071fmsy5s",
+   "source": "abo",
+   "category": "sofa",
+   "name": "Amazon Brand \u2013 Rivet Revolve Modern Upholstered Loveseat Sof",
+   "ingested_m": [
+    1.51795,
+    0.9991,
+    0.92958
+   ],
+   "ref": {
+    "max": 1.43,
+    "height": null
+   },
+   "cite": "ABO listing item_dimensions (seller-stated)",
+   "ratio_max": 1.062,
+   "ratio_height": null,
+   "truly_misscaled": false,
+   "verdict": "ok",
+   "factor": null,
+   "findings": [
+    "VOLUME_PROXY"
+   ]
+  },
+  {
+   "id": "abo_b071h75k71",
+   "source": "abo",
+   "category": "bed",
+   "name": "Amazon Brand -\u00a0Movian Aveyron Single Bed Frame, 195 x 100 x ",
+   "ingested_m": [
+    0.9981,
+    1.96288,
+    0.8048
+   ],
+   "ref": {
+    "max": 1.95,
+    "height": null
+   },
+   "cite": "ABO listing item_dimensions (seller-stated)",
+   "ratio_max": 1.007,
+   "ratio_height": null,
+   "truly_misscaled": false,
+   "verdict": "ok",
+   "factor": null,
+   "findings": [
+    "VOLUME_PROXY"
+   ]
+  },
+  {
+   "id": "abo_b071hbbdz1",
+   "source": "abo",
+   "category": "wall_decor",
+   "name": "Amazon Brand \u2013 Stone & Beam Round Wood Quadrant Hanging Wall",
+   "ingested_m": [
+    0.38174,
+    0.02001,
+    0.38051
+   ],
+   "ref": {
+    "max": 0.381,
+    "height": null
+   },
+   "cite": "ABO listing item_dimensions (seller-stated)",
+   "ratio_max": 1.002,
+   "ratio_height": null,
+   "truly_misscaled": false,
+   "verdict": "ok",
+   "factor": null,
+   "findings": [
+    "VOLUME_PROXY",
+    "DEFAULT_POSE_UNSTABLE"
+   ]
+  },
+  {
+   "id": "abo_b071hbc338",
+   "source": "abo",
+   "category": "wall_decor",
+   "name": "Amazon Brand \u2013 Stone & Beam Round Layered Rustic Wood Hangin",
+   "ingested_m": [
+    1.07692,
+    0.03633,
+    1.07693
+   ],
+   "ref": {
+    "max": 1.0668,
+    "height": null
+   },
+   "cite": "ABO listing item_dimensions (seller-stated)",
+   "ratio_max": 1.009,
+   "ratio_height": null,
+   "truly_misscaled": false,
+   "verdict": "ok",
+   "factor": null,
+   "findings": [
+    "DEFAULT_POSE_UNSTABLE"
+   ]
+  },
+  {
+   "id": "abo_b071j7q32j",
+   "source": "abo",
+   "category": "chair",
+   "name": "Amazon Brand \u2013 Stone & Beam Kristin Round Arm Performance Fa",
+   "ingested_m": [
+    1.03973,
+    0.8628,
+    0.95506
+   ],
+   "ref": {
+    "max": 1.1176,
+    "height": null
+   },
+   "cite": "ABO listing item_dimensions (seller-stated)",
+   "ratio_max": 0.93,
+   "ratio_height": null,
+   "truly_misscaled": false,
+   "verdict": "ok",
+   "factor": null,
+   "findings": [
+    "VOLUME_PROXY"
+   ]
+  },
+  {
+   "id": "abo_b071j7q3jm",
+   "source": "abo",
+   "category": "sofa",
+   "name": "Amazon Brand \u2013 Stone & Beam Bradbury Chesterfield Modern Tuf",
+   "ingested_m": [
+    1.97921,
+    1.0421,
+    0.87704
+   ],
+   "ref": {
+    "max": 2.0,
+    "height": null
+   },
+   "cite": "ABO listing item_dimensions (seller-stated)",
+   "ratio_max": 0.99,
+   "ratio_height": null,
+   "truly_misscaled": false,
+   "verdict": "ok",
+   "factor": null,
+   "findings": [
+    "VOLUME_PROXY"
+   ]
+  },
+  {
+   "id": "abo_b071w2sctj",
+   "source": "abo",
+   "category": "bed",
+   "name": "Amazon Brand \u2013 Stone & Beam Glenwood Industrial Metal Accent",
+   "ingested_m": [
+    1.76467,
+    2.21824,
+    1.48708
+   ],
+   "ref": {
+    "max": 2.1844,
+    "height": null
+   },
+   "cite": "ABO listing item_dimensions (seller-stated)",
+   "ratio_max": 1.015,
+   "ratio_height": null,
+   "truly_misscaled": false,
+   "verdict": "ok",
+   "factor": null,
+   "findings": [
+    "VOLUME_PROXY"
+   ]
+  },
+  {
+   "id": "abo_b0728ksp2r",
+   "source": "abo",
+   "category": "dining_table",
+   "name": "Amazon Brand \u2013 Stone & Beam Parson Nightstand Table, 22\"W, N",
+   "ingested_m": [
+    0.60079,
+    0.49367,
+    0.62508
+   ],
+   "ref": {
+    "max": 0.6096,
+    "height": null
+   },
+   "cite": "ABO listing item_dimensions (seller-stated)",
+   "ratio_max": 1.025,
+   "ratio_height": null,
+   "truly_misscaled": false,
+   "verdict": "ok",
+   "factor": null,
+   "findings": [
+    "VOLUME_PROXY"
+   ]
+  },
+  {
+   "id": "abo_b0728ksp33",
+   "source": "abo",
+   "category": "dining_table",
+   "name": "Amazon Brand \u2013 Rivet Ventura Mid-Century Louvered Nightstand",
+   "ingested_m": [
+    0.55749,
+    0.44852,
+    0.60932
+   ],
+   "ref": {
+    "max": 0.6096,
+    "height": null
+   },
+   "cite": "ABO listing item_dimensions (seller-stated)",
+   "ratio_max": 1.0,
+   "ratio_height": null,
+   "truly_misscaled": false,
+   "verdict": "ok",
+   "factor": null,
+   "findings": [
+    "VOLUME_PROXY"
+   ]
+  },
+  {
+   "id": "abo_b072y2mry2",
+   "source": "abo",
+   "category": "stool",
+   "name": "AmazonBasics Multi-Purpose Drafting Spa Bar Stool with Wheel",
+   "ingested_m": [
+    0.67264,
+    0.63817,
+    0.57568
+   ],
+   "ref": {
+    "max": 0.6701,
+    "height": null
+   },
+   "cite": "ABO listing item_dimensions (seller-stated)",
+   "ratio_max": 1.004,
+   "ratio_height": null,
+   "truly_misscaled": false,
+   "verdict": "ok",
+   "factor": null,
+   "findings": [
+    "VOLUME_PROXY"
+   ]
+  },
+  {
+   "id": "abo_b072y2s76t",
+   "source": "abo",
+   "category": "stool",
+   "name": "AmazonBasics Multi-Purpose Adjustable Drafting Spa Bar Stool",
+   "ingested_m": [
+    0.69442,
+    0.65831,
+    1.06902
+   ],
+   "ref": {
+    "max": 1.0899,
+    "height": null
+   },
+   "cite": "ABO listing item_dimensions (seller-stated)",
+   "ratio_max": 0.981,
+   "ratio_height": null,
+   "truly_misscaled": false,
+   "verdict": "borderline",
+   "factor": null,
+   "findings": [
+    "VOLUME_PROXY"
+   ]
+  },
+  {
+   "id": "abo_b072y4bh7d",
+   "source": "abo",
+   "category": "stool",
+   "name": "AmazonBasics Multi-Purpose Drafting Spa Bar Stool with Back ",
+   "ingested_m": [
+    0.67264,
+    0.64801,
+    0.86203
+   ],
+   "ref": {
+    "max": 0.825,
+    "height": null
+   },
+   "cite": "ABO listing item_dimensions (seller-stated)",
+   "ratio_max": 1.045,
+   "ratio_height": null,
+   "truly_misscaled": false,
+   "verdict": "ok",
+   "factor": null,
+   "findings": [
+    "VOLUME_PROXY"
+   ]
+  },
+  {
+   "id": "abo_b07374k53c",
+   "source": "abo",
+   "category": "lamp",
+   "name": "Amazon Brand \u2013 Stone & Beam Ceramic Geometric Cut-Out Table ",
+   "ingested_m": [
+    0.32501,
+    0.32437,
+    0.63581
+   ],
+   "ref": {
+    "max": 0.635,
+    "height": null
+   },
+   "cite": "ABO listing item_dimensions (seller-stated)",
+   "ratio_max": 1.001,
+   "ratio_height": null,
+   "truly_misscaled": false,
+   "verdict": "ok",
+   "factor": null,
+   "findings": [
+    "VOLUME_PROXY",
+    "DEFAULT_POSE_UNSTABLE"
+   ]
+  },
+  {
+   "id": "abo_b07374m818",
+   "source": "abo",
+   "category": "lamp",
+   "name": "Amazon Brand \u2013 Rivet Modern Table Desk Lamp With Light Bulb ",
+   "ingested_m": [
+    0.20837,
+    0.20837,
+    0.40601
+   ],
+   "ref": {
+    "max": 0.4064,
+    "height": null
+   },
+   "cite": "ABO listing item_dimensions (seller-stated)",
+   "ratio_max": 0.999,
+   "ratio_height": null,
+   "truly_misscaled": false,
+   "verdict": "ok",
+   "factor": null,
+   "findings": [
+    "VOLUME_PROXY"
+   ]
+  },
+  {
+   "id": "abo_b07374p6mr",
+   "source": "abo",
+   "category": "lamp",
+   "name": "Amazon Brand \u2013 Stone & Beam Modern Bedroom Table Desk Lamp W",
+   "ingested_m": [
+    0.24387,
+    0.24358,
+    0.53615
+   ],
+   "ref": {
+    "max": 0.5207,
+    "height": null
+   },
+   "cite": "ABO listing item_dimensions (seller-stated)",
+   "ratio_max": 1.03,
+   "ratio_height": null,
+   "truly_misscaled": false,
+   "verdict": "ok",
+   "factor": null,
+   "findings": [
+    "VOLUME_PROXY"
+   ]
+  },
+  {
+   "id": "abo_b07374sbfl",
+   "source": "abo",
+   "category": "lamp",
+   "name": "Amazon Brand \u2013 Rivet Adjustable Arm Mid-Century Modern Livin",
+   "ingested_m": [
+    0.2501,
+    0.43078,
+    1.52598
+   ],
+   "ref": {
+    "max": 1.4986,
+    "height": null
+   },
+   "cite": "ABO listing item_dimensions (seller-stated)",
+   "ratio_max": 1.018,
+   "ratio_height": null,
+   "truly_misscaled": false,
+   "verdict": "ok",
+   "factor": null,
+   "findings": [
+    "VOLUME_PROXY",
+    "DEFAULT_POSE_UNSTABLE"
+   ]
+  },
+  {
+   "id": "abo_b07374sbfm",
+   "source": "abo",
+   "category": "lamp",
+   "name": "Amazon Brand \u2013 Rivet Mid Century Modern Diamond Cut Concrete",
+   "ingested_m": [
+    0.27575,
+    0.27591,
+    0.50085
+   ],
+   "ref": {
+    "max": 0.508,
+    "height": null
+   },
+   "cite": "ABO listing item_dimensions (seller-stated)",
+   "ratio_max": 0.986,
+   "ratio_height": null,
+   "truly_misscaled": false,
+   "verdict": "ok",
+   "factor": null,
+   "findings": [
+    "VOLUME_PROXY"
+   ]
+  },
+  {
+   "id": "abo_b073751dmj",
+   "source": "abo",
+   "category": "lamp",
+   "name": "Amazon Brand \u2013 Rivet Gold Bedside Table Desk Lamp with Light",
+   "ingested_m": [
+    0.25252,
+    0.25202,
+    0.4579
+   ],
+   "ref": {
+    "max": 0.4572,
+    "height": null
+   },
+   "cite": "ABO listing item_dimensions (seller-stated)",
+   "ratio_max": 1.002,
+   "ratio_height": null,
+   "truly_misscaled": false,
+   "verdict": "ok",
+   "factor": null,
+   "findings": [
+    "VOLUME_PROXY"
+   ]
+  },
+  {
+   "id": "abo_b073751dmk",
+   "source": "abo",
+   "category": "lamp",
+   "name": "Amazon Brand \u2013 Stone & Beam Modern Metal Cut-Out Living Room",
+   "ingested_m": [
+    0.47487,
+    0.23318,
+    1.46922
+   ],
+   "ref": {
+    "max": 1.5113,
+    "height": null
+   },
+   "cite": "ABO listing item_dimensions (seller-stated)",
+   "ratio_max": 0.972,
+   "ratio_height": null,
+   "truly_misscaled": false,
+   "verdict": "ok",
+   "factor": null,
+   "findings": [
+    "VOLUME_PROXY"
+   ]
+  },
+  {
+   "id": "abo_b073751dml",
+   "source": "abo",
+   "category": "lamp",
+   "name": "Amazon Brand \u2013 Stone & Beam Round Ceramic Table Lamp With Li",
+   "ingested_m": [
+    0.33991,
+    0.33991,
+    0.52816
+   ],
+   "ref": {
+    "max": 0.508,
+    "height": null
+   },
+   "cite": "ABO listing item_dimensions (seller-stated)",
+   "ratio_max": 1.04,
+   "ratio_height": null,
+   "truly_misscaled": false,
+   "verdict": "ok",
+   "factor": null,
+   "findings": [
+    "VOLUME_PROXY",
+    "DEFAULT_POSE_UNSTABLE"
+   ]
+  },
+  {
+   "id": "abo_b073g7bvbp",
+   "source": "abo",
+   "category": "bench",
+   "name": "Amazon Brand \u2013 Rivet Martin Modern Storage Bench, 39\"W, Sund",
+   "ingested_m": [
+    1.01595,
+    0.49184,
+    0.47081
+   ],
+   "ref": {
+    "max": 0.9906,
+    "height": null
+   },
+   "cite": "ABO listing item_dimensions (seller-stated)",
+   "ratio_max": 1.026,
+   "ratio_height": null,
+   "truly_misscaled": false,
+   "verdict": "ok",
+   "factor": null,
+   "findings": [
+    "VOLUME_PROXY"
+   ]
+  },
+  {
+   "id": "abo_b073g82hbv",
+   "source": "abo",
+   "category": "bench",
+   "name": "Amazon Brand \u2013 Stone & Beam Union Modern Storage Bench, 38\"W",
+   "ingested_m": [
+    0.99481,
+    0.47585,
+    0.47431
+   ],
+   "ref": {
+    "max": 0.9652,
+    "height": null
+   },
+   "cite": "ABO listing item_dimensions (seller-stated)",
+   "ratio_max": 1.031,
+   "ratio_height": null,
+   "truly_misscaled": false,
+   "verdict": "ok",
+   "factor": null,
+   "findings": [
+    "VOLUME_PROXY"
+   ]
+  },
+  {
+   "id": "abo_b073g947xm",
+   "source": "abo",
+   "category": "bench",
+   "name": "Amazon Brand \u2013 Stone & Beam Union Modern Storage Bench, 38\"W",
+   "ingested_m": [
+    0.98907,
+    0.50474,
+    0.50076
+   ],
+   "ref": {
+    "max": 0.9652,
+    "height": null
+   },
+   "cite": "ABO listing item_dimensions (seller-stated)",
+   "ratio_max": 1.025,
+   "ratio_height": null,
+   "truly_misscaled": false,
+   "verdict": "ok",
+   "factor": null,
+   "findings": [
+    "VOLUME_PROXY"
+   ]
+  },
+  {
+   "id": "abo_b074kkmqbg",
+   "source": "abo",
+   "category": "cabinet",
+   "name": "Amazon Brand \u2013 Stone & Beam Cabernet Slatted 3-Drawer Side E",
+   "ingested_m": [
+    0.46516,
+    0.40999,
+    0.69503
+   ],
+   "ref": {
+    "max": 0.6909,
+    "height": null
+   },
+   "cite": "ABO listing item_dimensions (seller-stated)",
+   "ratio_max": 1.006,
+   "ratio_height": null,
+   "truly_misscaled": false,
+   "verdict": "ok",
+   "factor": null,
+   "findings": [
+    "VOLUME_PROXY"
+   ]
+  },
+  {
+   "id": "abo_b074kkxlk1",
+   "source": "abo",
+   "category": "shelving",
+   "name": "Amazon Brand \u2013 Stone & Beam Glenwood Bookcase, 72\"H, Oak",
+   "ingested_m": [
+    0.53879,
+    0.39505,
+    1.73228
+   ],
+   "ref": {
+    "max": 1.8288,
+    "height": null
+   },
+   "cite": "ABO listing item_dimensions (seller-stated)",
+   "ratio_max": 0.947,
+   "ratio_height": null,
+   "truly_misscaled": false,
+   "verdict": "ok",
+   "factor": null,
+   "findings": [
+    "VOLUME_PROXY"
+   ]
+  },
+  {
+   "id": "abo_b074kljqkv",
+   "source": "abo",
+   "category": "cabinet",
+   "name": "Amazon Brand \u2013 Stone & Beam Fremont Slatted 2-Door Cabinet, ",
+   "ingested_m": [
+    0.79585,
+    0.41159,
+    0.78536
+   ],
+   "ref": {
+    "max": 0.8052,
+    "height": null
+   },
+   "cite": "ABO listing item_dimensions (seller-stated)",
+   "ratio_max": 0.988,
+   "ratio_height": null,
+   "truly_misscaled": false,
+   "verdict": "ok",
+   "factor": null,
+   "findings": [
+    "VOLUME_PROXY"
+   ]
+  },
+  {
+   "id": "abo_b074kn35k2",
+   "source": "abo",
+   "category": "cabinet",
+   "name": "Amazon Brand \u2013 Stone & Beam Cabernet Slatted 2-Drawer Cabine",
+   "ingested_m": [
+    0.6073,
+    0.40965,
+    0.6948
+   ],
+   "ref": {
+    "max": 0.8052,
+    "height": null
+   },
+   "cite": "ABO listing item_dimensions (seller-stated)",
+   "ratio_max": 0.863,
+   "ratio_height": null,
+   "truly_misscaled": false,
+   "verdict": "ok",
+   "factor": null,
+   "findings": [
+    "VOLUME_PROXY"
+   ]
+  },
+  {
+   "id": "abo_b074l4976t",
+   "source": "abo",
+   "category": "desk",
+   "name": "Amazon Brand -\u00a0Movian Belaya Classic Desk with Curved Top, 8",
+   "ingested_m": [
+    1.6,
+    0.80187,
+    0.75163
+   ],
+   "ref": {
+    "max": 1.6,
+    "height": null
+   },
+   "cite": "ABO listing item_dimensions (seller-stated)",
+   "ratio_max": 1.0,
+   "ratio_height": null,
+   "truly_misscaled": false,
+   "verdict": "ok",
+   "factor": null,
+   "findings": [
+    "VOLUME_PROXY"
+   ]
+  },
+  {
+   "id": "abo_b074vc69p9",
+   "source": "abo",
+   "category": "pillow",
+   "name": "Amazon Brand \u2013 Stone & Beam French Laundry Stripe Decorative",
+   "ingested_m": [
+    0.43808,
+    0.24689,
+    0.41884
+   ],
+   "ref": {
+    "max": 0.4318,
+    "height": null
+   },
+   "cite": "ABO listing item_dimensions (seller-stated)",
+   "ratio_max": 1.015,
+   "ratio_height": null,
+   "truly_misscaled": false,
+   "verdict": "ok",
+   "factor": null,
+   "findings": [
+    "DEFAULT_POSE_UNSTABLE"
+   ]
+  },
+  {
+   "id": "abo_b074vkvnqx",
+   "source": "abo",
+   "category": "pillow",
+   "name": "Amazon Brand \u2013 Stone & Beam Medallion Decorative Throw Pillo",
+   "ingested_m": [
+    0.43765,
+    0.16715,
+    0.4208
+   ],
+   "ref": {
+    "max": 0.4318,
+    "height": null
+   },
+   "cite": "ABO listing item_dimensions (seller-stated)",
+   "ratio_max": 1.014,
+   "ratio_height": null,
+   "truly_misscaled": false,
+   "verdict": "ok",
+   "factor": null,
+   "findings": [
+    "DEFAULT_POSE_UNSTABLE"
+   ]
+  },
+  {
+   "id": "abo_b074vkvp98",
+   "source": "abo",
+   "category": "pillow",
+   "name": "Amazon Brand \u2013 Rivet Mudcloth-Inspired Decorative Throw Pill",
+   "ingested_m": [
+    0.66711,
+    0.13531,
+    0.32175
+   ],
+   "ref": {
+    "max": 0.6096,
+    "height": null
+   },
+   "cite": "ABO listing item_dimensions (seller-stated)",
+   "ratio_max": 1.094,
+   "ratio_height": null,
+   "truly_misscaled": false,
+   "verdict": "ok",
+   "factor": null,
+   "findings": [
+    "DEFAULT_POSE_UNSTABLE"
+   ]
+  },
+  {
+   "id": "abo_b075hr7dm7",
+   "source": "abo",
+   "category": "vase",
+   "name": "Amazon Brand \u2013 Rivet Modern Angled Stoneware Vase, 5.25\"H, W",
+   "ingested_m": [
+    0.14067,
+    0.14127,
+    0.15173
+   ],
+   "ref": {
+    "max": 0.1333,
+    "height": null
+   },
+   "cite": "ABO listing item_dimensions (seller-stated)",
+   "ratio_max": 1.138,
+   "ratio_height": null,
+   "truly_misscaled": false,
+   "verdict": "ok",
+   "factor": null,
+   "findings": []
+  },
+  {
+   "id": "abo_b075hr7ky9",
+   "source": "abo",
+   "category": "vase",
+   "name": "Amazon Brand \u2013 Stone & Beam Modern Oval Pattern Decorative S",
+   "ingested_m": [
+    0.12694,
+    0.12745,
+    0.28189
+   ],
+   "ref": {
+    "max": 0.2827,
+    "height": null
+   },
+   "cite": "ABO listing item_dimensions (seller-stated)",
+   "ratio_max": 0.997,
+   "ratio_height": null,
+   "truly_misscaled": false,
+   "verdict": "ok",
+   "factor": null,
+   "findings": [
+    "DEFAULT_POSE_UNSTABLE"
+   ]
+  },
+  {
+   "id": "abo_b075hr7kyq",
+   "source": "abo",
+   "category": "planter",
+   "name": "Amazon Brand \u2013 Rivet Cone-Shaped Wall Mount Vase, 7.5\"H, Mod",
+   "ingested_m": [
+    0.05729,
+    0.06395,
+    0.19336
+   ],
+   "ref": {
+    "max": 0.1905,
+    "height": null
+   },
+   "cite": "ABO listing item_dimensions (seller-stated)",
+   "ratio_max": 1.015,
+   "ratio_height": null,
+   "truly_misscaled": false,
+   "verdict": "ok",
+   "factor": null,
+   "findings": [
+    "DEFAULT_POSE_UNSTABLE"
+   ]
+  },
+  {
+   "id": "abo_b075hr7ld2",
+   "source": "abo",
+   "category": "small_light",
+   "name": "Amazon Brand \u2013 Stone & Beam Rustic-Look Stoneware Decorative",
+   "ingested_m": [
+    0.10958,
+    0.10958,
+    0.23895
+   ],
+   "ref": {
+    "max": 0.2383,
+    "height": null
+   },
+   "cite": "ABO listing item_dimensions (seller-stated)",
+   "ratio_max": 1.003,
+   "ratio_height": null,
+   "truly_misscaled": false,
+   "verdict": "ok",
+   "factor": null,
+   "findings": []
+  },
+  {
+   "id": "abo_b075hr7lhq",
+   "source": "abo",
+   "category": "planter",
+   "name": "Amazon Brand \u2013 Rivet Rustic Stoneware Crosshatch Indoor Flow",
+   "ingested_m": [
+    0.16028,
+    0.16028,
+    0.15553
+   ],
+   "ref": {
+    "max": 0.1778,
+    "height": null
+   },
+   "cite": "ABO listing item_dimensions (seller-stated)",
+   "ratio_max": 0.901,
+   "ratio_height": null,
+   "truly_misscaled": false,
+   "verdict": "ok",
+   "factor": null,
+   "findings": []
+  },
+  {
+   "id": "abo_b075hr7ljg",
+   "source": "abo",
+   "category": "vase",
+   "name": "Amazon Brand \u2013 Stone & Beam Modern Oval Pattern Decorative S",
+   "ingested_m": [
+    0.16211,
+    0.16211,
+    0.22259
+   ],
+   "ref": {
+    "max": 0.2223,
+    "height": null
+   },
+   "cite": "ABO listing item_dimensions (seller-stated)",
+   "ratio_max": 1.001,
+   "ratio_height": null,
+   "truly_misscaled": false,
+   "verdict": "ok",
+   "factor": null,
+   "findings": [
+    "DEFAULT_POSE_UNSTABLE"
+   ]
+  },
+  {
+   "id": "abo_b075hwbl9q",
+   "source": "abo",
+   "category": "box",
+   "name": "Amazon Brand \u2013 Stone & Beam Organic-Shape Stoneware Round De",
+   "ingested_m": [
+    0.15408,
+    0.15408,
+    0.12281
+   ],
+   "ref": {
+    "max": 0.1524,
+    "height": null
+   },
+   "cite": "ABO listing item_dimensions (seller-stated)",
+   "ratio_max": 1.011,
+   "ratio_height": null,
+   "truly_misscaled": false,
+   "verdict": "ok",
+   "factor": null,
+   "findings": [
+    "VOLUME_PROXY"
+   ]
+  },
+  {
+   "id": "abo_b075hwds6p",
+   "source": "abo",
+   "category": "planter",
+   "name": "Amazon Brand \u2013 Stone & Beam Modern Ceramic Floral Embossed D",
+   "ingested_m": [
+    0.18411,
+    0.18411,
+    0.20615
+   ],
+   "ref": {
+    "max": 0.2095,
+    "height": null
+   },
+   "cite": "ABO listing item_dimensions (seller-stated)",
+   "ratio_max": 0.984,
+   "ratio_height": null,
+   "truly_misscaled": false,
+   "verdict": "ok",
+   "factor": null,
+   "findings": [
+    "DEFAULT_POSE_UNSTABLE"
+   ]
+  },
+  {
+   "id": "abo_b075hwds7y",
+   "source": "abo",
+   "category": "box",
+   "name": "Amazon Brand \u2013 Stone & Beam Organic-Shape Stoneware Round De",
+   "ingested_m": [
+    0.11797,
+    0.11797,
+    0.16761
+   ],
+   "ref": {
+    "max": 0.1621,
+    "height": null
+   },
+   "cite": "ABO listing item_dimensions (seller-stated)",
+   "ratio_max": 1.034,
+   "ratio_height": null,
+   "truly_misscaled": false,
+   "verdict": "ok",
+   "factor": null,
+   "findings": [
+    "VOLUME_PROXY"
+   ]
+  },
+  {
+   "id": "abo_b075hwdsc6",
+   "source": "abo",
+   "category": "planter",
+   "name": "Amazon Brand \u2013 Rivet Rustic Stoneware Indoor Outdoor Flower ",
+   "ingested_m": [
+    0.10001,
+    0.10001,
+    0.2704
+   ],
+   "ref": {
+    "max": 0.2794,
+    "height": null
+   },
+   "cite": "ABO listing item_dimensions (seller-stated)",
+   "ratio_max": 0.968,
+   "ratio_height": null,
+   "truly_misscaled": false,
+   "verdict": "ok",
+   "factor": null,
+   "findings": [
+    "DEFAULT_POSE_UNSTABLE"
+   ]
+  },
+  {
+   "id": "abo_b075hwdt12",
+   "source": "abo",
+   "category": "vase",
+   "name": "Amazon Brand \u2013 Stone & Beam Modern Oval Pattern Decorative S",
+   "ingested_m": [
+    0.12826,
+    0.12826,
+    0.16687
+   ],
+   "ref": {
+    "max": 0.1684,
+    "height": null
+   },
+   "cite": "ABO listing item_dimensions (seller-stated)",
+   "ratio_max": 0.991,
+   "ratio_height": null,
+   "truly_misscaled": false,
+   "verdict": "ok",
+   "factor": null,
+   "findings": [
+    "DEFAULT_POSE_UNSTABLE"
+   ]
+  },
+  {
+   "id": "abo_b075hx7jb2",
+   "source": "abo",
+   "category": "small_light",
+   "name": "Amazon Brand \u2013 Stone & Beam Rustic Farmhouse Stoneware Pilla",
+   "ingested_m": [
+    0.08776,
+    0.08776,
+    0.20301
+   ],
+   "ref": {
+    "max": 0.2794,
+    "height": null
+   },
+   "cite": "ABO listing item_dimensions (seller-stated)",
+   "ratio_max": 0.727,
+   "ratio_height": null,
+   "truly_misscaled": false,
+   "verdict": "ok",
+   "factor": null,
+   "findings": []
+  },
+  {
+   "id": "abo_b075hxhkvf",
+   "source": "abo",
+   "category": "box",
+   "name": "Amazon Brand \u2013 Stone & Beam Stoneware Round Decorative Jewel",
+   "ingested_m": [
+    0.12299,
+    0.12299,
+    0.09993
+   ],
+   "ref": {
+    "max": 0.1206,
+    "height": null
+   },
+   "cite": "ABO listing item_dimensions (seller-stated)",
+   "ratio_max": 1.02,
+   "ratio_height": null,
+   "truly_misscaled": false,
+   "verdict": "ok",
+   "factor": null,
+   "findings": [
+    "VOLUME_PROXY"
+   ]
+  },
+  {
+   "id": "abo_b075x25byc",
+   "source": "abo",
+   "category": "desk",
+   "name": "AmazonBasics Three Piece Corner Gaming Computer Desk - Black",
+   "ingested_m": [
+    1.17821,
+    1.18642,
+    0.61404
+   ],
+   "ref": {
+    "max": 1.3462,
+    "height": null
+   },
+   "cite": "ABO listing item_dimensions (seller-stated)",
+   "ratio_max": 0.881,
+   "ratio_height": null,
+   "truly_misscaled": false,
+   "verdict": "borderline",
+   "factor": null,
+   "findings": [
+    "VOLUME_PROXY"
+   ]
+  },
+  {
+   "id": "abo_b075ymn19p",
+   "source": "abo",
+   "category": "stool",
+   "name": "Amazon Brand \u2013 Rivet Malida Mid-Century Modern Open Back Swi",
+   "ingested_m": [
+    0.54798,
+    0.55768,
+    1.01206
+   ],
+   "ref": {
+    "max": 1.0414,
+    "height": null
+   },
+   "cite": "ABO listing item_dimensions (seller-stated)",
+   "ratio_max": 0.972,
+   "ratio_height": null,
+   "truly_misscaled": false,
+   "verdict": "borderline",
+   "factor": null,
+   "findings": [
+    "VOLUME_PROXY"
+   ]
+  },
+  {
+   "id": "abo_b075ymn1j8",
+   "source": "abo",
+   "category": "stool",
+   "name": "Amazon Brand \u2013 Stone & Beam Sophia Modern Swivel Kitchen Cou",
+   "ingested_m": [
+    0.45878,
+    0.56966,
+    1.01892
+   ],
+   "ref": {
+    "max": 0.9906,
+    "height": null
+   },
+   "cite": "ABO listing item_dimensions (seller-stated)",
+   "ratio_max": 1.029,
+   "ratio_height": null,
+   "truly_misscaled": false,
+   "verdict": "borderline",
+   "factor": null,
+   "findings": [
+    "VOLUME_PROXY"
+   ]
+  },
+  {
+   "id": "abo_b075yq8q3t",
+   "source": "abo",
+   "category": "cabinet",
+   "name": "Amazon Brand \u2013 Stone & Beam Parson Rustic Buffet Sideboard S",
+   "ingested_m": [
+    1.47418,
+    0.4803,
+    0.81286
+   ],
+   "ref": {
+    "max": 1.4224,
+    "height": null
+   },
+   "cite": "ABO listing item_dimensions (seller-stated)",
+   "ratio_max": 1.036,
+   "ratio_height": null,
+   "truly_misscaled": false,
+   "verdict": "ok",
+   "factor": null,
+   "findings": [
+    "VOLUME_PROXY"
+   ]
+  },
+  {
+   "id": "abo_b075z6ys1z",
+   "source": "abo",
+   "category": "shelving",
+   "name": "Amazon Brand \u2013 Stone & Beam Larson Industrial Wood and Metal",
+   "ingested_m": [
+    0.87353,
+    0.35862,
+    1.86049
+   ],
+   "ref": {
+    "max": 1.8605,
+    "height": null
+   },
+   "cite": "ABO listing item_dimensions (seller-stated)",
+   "ratio_max": 1.0,
+   "ratio_height": null,
+   "truly_misscaled": false,
+   "verdict": "ok",
+   "factor": null,
+   "findings": [
+    "VOLUME_PROXY"
+   ]
+  },
+  {
+   "id": "abo_b075z6ys29",
+   "source": "abo",
+   "category": "desk",
+   "name": "Amazon Brand \u2013 Rivet Modern Wood and Metal Hairpin Small Tab",
+   "ingested_m": [
+    1.19981,
+    0.56531,
+    0.85362
+   ],
+   "ref": {
+    "max": 1.1989,
+    "height": null
+   },
+   "cite": "ABO listing item_dimensions (seller-stated)",
+   "ratio_max": 1.001,
+   "ratio_height": null,
+   "truly_misscaled": false,
+   "verdict": "ok",
+   "factor": null,
+   "findings": [
+    "VOLUME_PROXY"
+   ]
+  },
+  {
+   "id": "abo_b075z7hqhy",
+   "source": "abo",
+   "category": "desk",
+   "name": "Amazon Brand \u2013 Stone & Beam Barrett Reclaimed Wood 6-Drawer ",
+   "ingested_m": [
+    1.8035,
+    0.68843,
+    0.76037
+   ],
+   "ref": {
+    "max": 1.8034,
+    "height": null
+   },
+   "cite": "ABO listing item_dimensions (seller-stated)",
+   "ratio_max": 1.0,
+   "ratio_height": null,
+   "truly_misscaled": false,
+   "verdict": "ok",
+   "factor": null,
+   "findings": [
+    "VOLUME_PROXY"
+   ]
+  },
+  {
+   "id": "abo_b075z7hqk5",
+   "source": "abo",
+   "category": "desk",
+   "name": "Amazon Brand \u2013 Rivet Modern Cross Legged Home Office Compute",
+   "ingested_m": [
+    1.06576,
+    0.41774,
+    0.78537
+   ],
+   "ref": {
+    "max": 1.0668,
+    "height": null
+   },
+   "cite": "ABO listing item_dimensions (seller-stated)",
+   "ratio_max": 0.999,
+   "ratio_height": null,
+   "truly_misscaled": false,
+   "verdict": "ok",
+   "factor": null,
+   "findings": [
+    "VOLUME_PROXY"
+   ]
+  },
+  {
+   "id": "abo_b075z7sqnd",
+   "source": "abo",
+   "category": "shelving",
+   "name": "Amazon Brand \u2013 Stone & Beam Bryson A-Frame Bookcase Shelf St",
+   "ingested_m": [
+    1.74628,
+    0.50801,
+    1.80774
+   ],
+   "ref": {
+    "max": 1.8593,
+    "height": null
+   },
+   "cite": "ABO listing item_dimensions (seller-stated)",
+   "ratio_max": 0.972,
+   "ratio_height": null,
+   "truly_misscaled": false,
+   "verdict": "ok",
+   "factor": null,
+   "findings": [
+    "VOLUME_PROXY"
+   ]
+  },
+  {
+   "id": "abo_b075z8628k",
+   "source": "abo",
+   "category": "cabinet",
+   "name": "Amazon Brand \u2013 Rivet Mid-Century Modern Checkerboard Reclaim",
+   "ingested_m": [
+    1.39954,
+    0.47223,
+    0.8001
+   ],
+   "ref": {
+    "max": 1.3995,
+    "height": null
+   },
+   "cite": "ABO listing item_dimensions (seller-stated)",
+   "ratio_max": 1.0,
+   "ratio_height": null,
+   "truly_misscaled": false,
+   "verdict": "ok",
+   "factor": null,
+   "findings": [
+    "VOLUME_PROXY"
+   ]
+  },
+  {
+   "id": "abo_b075z8629f",
+   "source": "abo",
+   "category": "desk",
+   "name": "Amazon Brand \u2013 Stone & Beam Larson Industrial Wood & Metal N",
+   "ingested_m": [
+    0.60764,
+    0.66002,
+    0.61577
+   ],
+   "ref": {
+    "max": 0.6159,
+    "height": null
+   },
+   "cite": "ABO listing item_dimensions (seller-stated)",
+   "ratio_max": 1.072,
+   "ratio_height": null,
+   "truly_misscaled": false,
+   "verdict": "borderline",
+   "factor": null,
+   "findings": [
+    "VOLUME_PROXY"
+   ]
+  },
+  {
+   "id": "abo_b075zbw1rr",
+   "source": "abo",
+   "category": "shelving",
+   "name": "Amazon Brand \u2013 Stone & Beam Larson Industrial Wood and Metal",
+   "ingested_m": [
+    0.8225,
+    0.35181,
+    0.94743
+   ],
+   "ref": {
+    "max": 0.997,
+    "height": null
+   },
+   "cite": "ABO listing item_dimensions (seller-stated)",
+   "ratio_max": 0.95,
+   "ratio_height": null,
+   "truly_misscaled": false,
+   "verdict": "ok",
+   "factor": null,
+   "findings": [
+    "VOLUME_PROXY"
+   ]
+  },
+  {
+   "id": "abo_b075zbw22k",
+   "source": "abo",
+   "category": "shelving",
+   "name": "Amazon Brand \u2013 Stone & Beam Bryson Tall Narrow 3-Drawer Book",
+   "ingested_m": [
+    0.49964,
+    0.42758,
+    1.90001
+   ],
+   "ref": {
+    "max": 1.8999,
+    "height": null
+   },
+   "cite": "ABO listing item_dimensions (seller-stated)",
+   "ratio_max": 1.0,
+   "ratio_height": null,
+   "truly_misscaled": false,
+   "verdict": "ok",
+   "factor": null,
+   "findings": [
+    "VOLUME_PROXY"
+   ]
+  },
+  {
+   "id": "abo_b077pr596w",
+   "source": "abo",
+   "category": "rack",
+   "name": "Amazon Brand - Movian Constance - 3-Door Shoe Cabinet/Cupboa",
+   "ingested_m": [
+    0.75,
+    0.25,
+    1.28
+   ],
+   "ref": {
+    "max": 1.28,
+    "height": null
+   },
+   "cite": "ABO listing item_dimensions (seller-stated)",
+   "ratio_max": 1.0,
+   "ratio_height": null,
+   "truly_misscaled": false,
+   "verdict": "ok",
+   "factor": null,
+   "findings": [
+    "VOLUME_PROXY"
+   ]
+  },
+  {
+   "id": "abo_b07847y5bg",
+   "source": "abo",
+   "category": "rack",
+   "name": "Amazon Brand - Movian Constance - 3-Door Shoe Cabinet/Cupboa",
+   "ingested_m": [
+    0.75,
+    0.25,
+    1.28
+   ],
+   "ref": {
+    "max": 1.28,
+    "height": null
+   },
+   "cite": "ABO listing item_dimensions (seller-stated)",
+   "ratio_max": 1.0,
+   "ratio_height": null,
+   "truly_misscaled": false,
+   "verdict": "ok",
+   "factor": null,
+   "findings": [
+    "VOLUME_PROXY"
+   ]
+  },
+  {
+   "id": "abo_b07b8nsy3z",
+   "source": "abo",
+   "category": "clock",
+   "name": "Amazon Brand \u2013 Stone & Beam Large Battery Operated Square Ar",
+   "ingested_m": [
+    0.70466,
+    0.0316,
+    0.70466
+   ],
+   "ref": {
+    "max": 0.7048,
+    "height": null
+   },
+   "cite": "ABO listing item_dimensions (seller-stated)",
+   "ratio_max": 1.0,
+   "ratio_height": null,
+   "truly_misscaled": false,
+   "verdict": "borderline",
+   "factor": null,
+   "findings": [
+    "VOLUME_PROXY",
+    "DEFAULT_POSE_UNSTABLE"
+   ]
+  },
+  {
+   "id": "abo_b07b8nzmzf",
+   "source": "abo",
+   "category": "clock",
+   "name": "Amazon Brand \u2013 Stone & Beam Vintage Farmhouse Style Decorati",
+   "ingested_m": [
+    0.84336,
+    0.02526,
+    0.84336
+   ],
+   "ref": {
+    "max": 0.8128,
+    "height": null
+   },
+   "cite": "ABO listing item_dimensions (seller-stated)",
+   "ratio_max": 1.038,
+   "ratio_height": null,
+   "truly_misscaled": false,
+   "verdict": "borderline",
+   "factor": null,
+   "findings": [
+    "VOLUME_PROXY",
+    "DEFAULT_POSE_UNSTABLE"
+   ]
+  },
+  {
+   "id": "abo_b07hk3ptpx",
+   "source": "abo",
+   "category": "appliance",
+   "name": "Amazon Brand \u2013 Rivet Modern Cylindrical Base Remote Control ",
+   "ingested_m": [
+    1.52517,
+    1.52517,
+    0.53905
+   ],
+   "ref": {
+    "max": 1.3208,
+    "height": null
+   },
+   "cite": "ABO listing item_dimensions (seller-stated)",
+   "ratio_max": 1.155,
+   "ratio_height": null,
+   "truly_misscaled": false,
+   "verdict": "ok",
+   "factor": null,
+   "findings": [
+    "VOLUME_PROXY",
+    "DEFAULT_POSE_UNSTABLE"
+   ]
+  },
+  {
+   "id": "abo_b07hk3ylg9",
+   "source": "abo",
+   "category": "appliance",
+   "name": "Amazon Brand \u2013 Stone & Beam Modern Indoor Remote Control Cei",
+   "ingested_m": [
+    1.33182,
+    1.33182,
+    0.40289
+   ],
+   "ref": {
+    "max": 1.3208,
+    "height": null
+   },
+   "cite": "ABO listing item_dimensions (seller-stated)",
+   "ratio_max": 1.008,
+   "ratio_height": null,
+   "truly_misscaled": false,
+   "verdict": "ok",
+   "factor": null,
+   "findings": [
+    "VOLUME_PROXY",
+    "DEFAULT_POSE_UNSTABLE"
+   ]
+  },
+  {
+   "id": "abo_b07hk6n3jm",
+   "source": "abo",
+   "category": "appliance",
+   "name": "Amazon Brand \u2013 Stone & Beam Modern Indoor Remote Control Cei",
+   "ingested_m": [
+    1.33182,
+    1.33182,
+    0.40289
+   ],
+   "ref": {
+    "max": 1.3208,
+    "height": null
+   },
+   "cite": "ABO listing item_dimensions (seller-stated)",
+   "ratio_max": 1.008,
+   "ratio_height": null,
+   "truly_misscaled": false,
+   "verdict": "ok",
+   "factor": null,
+   "findings": [
+    "VOLUME_PROXY",
+    "DEFAULT_POSE_UNSTABLE"
+   ]
+  },
+  {
+   "id": "gso_2_of_jenga_classic_game",
+   "source": "gso",
+   "category": "toy",
+   "name": "2 of Jenga Classic Game",
+   "ingested_m": [
+    0.07889,
+    0.08444,
+    0.2921
+   ],
+   "ref": {
+    "max": 0.075,
+    "height": null
+   },
+   "cite": "Jenga block 1.5 x 2.5 x 7.5 cm (Hasbro)",
+   "ratio_max": 3.895,
+   "ratio_height": null,
+   "truly_misscaled": true,
+   "verdict": "ok",
+   "factor": null,
+   "findings": [
+    "DEFAULT_POSE_UNSTABLE"
+   ]
+  },
+  {
+   "id": "gso_ace_coffee_mug_kristen_16_oz_cup",
+   "source": "gso",
+   "category": "tableware",
+   "name": "ACE Coffee Mug Kristen 16 oz cup",
+   "ingested_m": [
+    0.12632,
+    0.09062,
+    0.13494
+   ],
+   "ref": {
+    "max": 0.13,
+    "height": null
+   },
+   "cite": "product name: 16 oz mug (~ 10-12 cm + handle)",
+   "ratio_max": 1.038,
+   "ratio_height": null,
+   "truly_misscaled": false,
+   "verdict": "ok",
+   "factor": null,
+   "findings": []
+  },
+  {
+   "id": "gso_asics_gel1140v_whiteblacksilver",
+   "source": "gso",
+   "category": "shoe",
+   "name": "ASICS GEL1140V WhiteBlackSilver",
+   "ingested_m": [
+    0.1062,
+    0.28077,
+    0.12308
+   ],
+   "ref": {
+    "max": 0.3,
+    "height": null
+   },
+   "cite": "adult running shoe ~ 28-32 cm long",
+   "ratio_max": 0.936,
+   "ratio_height": null,
+   "truly_misscaled": false,
+   "verdict": "ok",
+   "factor": null,
+   "findings": [
+    "DEFAULT_POSE_UNSTABLE"
+   ]
+  },
+  {
+   "id": "gso_asus_80211ac_dualband_gigabit_wireless_router_rt",
+   "source": "gso",
+   "category": "electronics",
+   "name": "Asus 80211ac DualBand Gigabit Wireless Router RTAC68R",
+   "ingested_m": [
+    0.31875,
+    0.09902,
+    0.23885
+   ],
+   "ref": {
+    "max": 0.22,
+    "height": null
+   },
+   "cite": "ASUS RT-AC68U spec: 220 x 83 x 160 mm",
+   "ratio_max": 1.449,
+   "ratio_height": null,
+   "truly_misscaled": false,
+   "verdict": "ok",
+   "factor": null,
+   "findings": []
+  },
+  {
+   "id": "gso_bia_porcelain_ramekin_with_glazed_rim_35_45_oz_c",
+   "source": "gso",
+   "category": "tableware",
+   "name": "BIA Porcelain Ramekin With Glazed Rim 35 45 oz cup",
+   "ingested_m": [
+    0.08868,
+    0.08865,
+    0.04333
+   ],
+   "ref": {
+    "max": 0.085,
+    "height": null
+   },
+   "cite": "product name: 3.5 oz ramekin (~ 8 cm dia)",
+   "ratio_max": 1.043,
+   "ratio_height": null,
+   "truly_misscaled": false,
+   "verdict": "ok",
+   "factor": null,
+   "findings": []
+  },
+  {
+   "id": "gso_chef_style_round_cake_pan_9_inch_pan",
+   "source": "gso",
+   "category": "cookware",
+   "name": "Chef Style Round Cake Pan 9 inch pan",
+   "ingested_m": [
+    0.24586,
+    0.246,
+    0.04517
+   ],
+   "ref": {
+    "max": 0.24,
+    "height": null
+   },
+   "cite": "product name: 9 inch pan",
+   "ratio_max": 1.025,
+   "ratio_height": null,
+   "truly_misscaled": false,
+   "verdict": "ok",
+   "factor": null,
+   "findings": []
+  },
+  {
+   "id": "gso_chefmate_8_frypan",
+   "source": "gso",
+   "category": "cookware",
+   "name": "Chefmate 8 Frypan",
+   "ingested_m": [
+    0.35577,
+    0.20435,
+    0.05502
+   ],
+   "ref": {
+    "max": 0.36,
+    "height": null
+   },
+   "cite": "product name: 8 in pan (0.20 m) plus handle",
+   "ratio_max": 0.988,
+   "ratio_height": null,
+   "truly_misscaled": false,
+   "verdict": "ok",
+   "factor": null,
+   "findings": [
+    "DEFAULT_POSE_UNSTABLE"
+   ]
+  },
+  {
+   "id": "gso_cole_hardware_plant_saucer_brown_125",
+   "source": "gso",
+   "category": "tableware",
+   "name": "Cole Hardware Plant Saucer Brown 125",
+   "ingested_m": [
+    0.31067,
+    0.30951,
+    0.04578
+   ],
+   "ref": {
+    "max": 0.32,
+    "height": null
+   },
+   "cite": "product name: 12.5 in saucer",
+   "ratio_max": 0.971,
+   "ratio_height": null,
+   "truly_misscaled": false,
+   "verdict": "ok",
+   "factor": null,
+   "findings": []
+  },
+  {
+   "id": "gso_cole_hardware_plant_saucer_glazed_9",
+   "source": "gso",
+   "category": "tableware",
+   "name": "Cole Hardware Plant Saucer Glazed 9",
+   "ingested_m": [
+    0.22857,
+    0.22874,
+    0.03697
+   ],
+   "ref": {
+    "max": 0.23,
+    "height": null
+   },
+   "cite": "product name: 9 in saucer",
+   "ratio_max": 0.995,
+   "ratio_height": null,
+   "truly_misscaled": false,
+   "verdict": "ok",
+   "factor": null,
+   "findings": []
+  },
+  {
+   "id": "gso_crayola_crayons_24_count",
+   "source": "gso",
+   "category": "stationery",
+   "name": "Crayola Crayons 24 count",
+   "ingested_m": [
+    0.07402,
+    0.02962,
+    0.1166
+   ],
+   "ref": {
+    "max": 0.1,
+    "height": null
+   },
+   "cite": "Crayola 24 box ~ 10 x 9 x 2 cm (crayon 92 mm)",
+   "ratio_max": 1.166,
+   "ratio_height": null,
+   "truly_misscaled": false,
+   "verdict": "ok",
+   "factor": null,
+   "findings": []
+  },
+  {
+   "id": "gso_ecoforms_plant_bowl_turquoise_7",
+   "source": "gso",
+   "category": "planter",
+   "name": "Ecoforms Plant Bowl Turquoise 7",
+   "ingested_m": [
+    0.18159,
+    0.18197,
+    0.12262
+   ],
+   "ref": {
+    "max": 0.18,
+    "height": null
+   },
+   "cite": "product name: 7 in bowl",
+   "ratio_max": 1.011,
+   "ratio_height": null,
+   "truly_misscaled": false,
+   "verdict": "ok",
+   "factor": null,
+   "findings": []
+  },
+  {
+   "id": "gso_logitech_ultimate_ears_boom_wireless_speaker_nig",
+   "source": "gso",
+   "category": "electronics",
+   "name": "Logitech Ultimate Ears Boom Wireless Speaker Night Black",
+   "ingested_m": [
+    0.10585,
+    0.104,
+    0.26067
+   ],
+   "ref": {
+    "max": 0.18,
+    "height": null
+   },
+   "cite": "UE Boom spec: 180 mm tall, 65 mm dia",
+   "ratio_max": 1.448,
+   "ratio_height": null,
+   "truly_misscaled": false,
+   "verdict": "ok",
+   "factor": null,
+   "findings": []
+  },
+  {
+   "id": "gso_mens_billfish_slip_on_in_coffee_e8bpke9lfgo",
+   "source": "gso",
+   "category": "packaged_food",
+   "name": "Mens Billfish Slip On in Coffee e8bPKE9Lfgo",
+   "ingested_m": [
+    0.28627,
+    0.11846,
+    0.10713
+   ],
+   "ref": {
+    "max": 0.29,
+    "height": null
+   },
+   "cite": "men's shoe ~ 27-31 cm long",
+   "ratio_max": 0.987,
+   "ratio_height": null,
+   "truly_misscaled": false,
+   "verdict": "ok",
+   "factor": null,
+   "findings": []
+  },
+  {
+   "id": "gso_nordic_ware_original_bundt_pan",
+   "source": "gso",
+   "category": "cookware",
+   "name": "Nordic Ware Original Bundt Pan",
+   "ingested_m": [
+    0.26387,
+    0.26343,
+    0.09997
+   ],
+   "ref": {
+    "max": 0.28,
+    "height": null
+   },
+   "cite": "Nordic Ware 12-cup Bundt: 10 in dia plus handles",
+   "ratio_max": 0.942,
+   "ratio_height": null,
+   "truly_misscaled": false,
+   "verdict": "ok",
+   "factor": null,
+   "findings": []
+  },
+  {
+   "id": "ph_american_football",
+   "source": "polyhaven",
+   "category": "sports",
+   "name": "American Football",
+   "ingested_m": [
+    0.45326,
+    0.25584,
+    0.25584
+   ],
+   "ref": {
+    "max": 0.28,
+    "height": null
+   },
+   "cite": "NFL Rule 2 Sec. 1: long axis 11-11.25 in",
+   "ratio_max": 1.619,
+   "ratio_height": null,
+   "truly_misscaled": true,
+   "verdict": "ok",
+   "factor": null,
+   "findings": [
+    "VOLUME_PROXY",
+    "DEFAULT_POSE_UNSTABLE"
+   ]
+  },
+  {
+   "id": "ph_baseball_01",
+   "source": "polyhaven",
+   "category": "sports",
+   "name": "Baseball 01",
+   "ingested_m": [
+    0.07352,
+    0.07517,
+    0.07533
+   ],
+   "ref": {
+    "max": 0.074,
+    "height": null
+   },
+   "cite": "MLB Official Baseball Rules 3.01: circumference 9-9.25 in (dia 73-75 mm)",
+   "ratio_max": 1.018,
+   "ratio_height": null,
+   "truly_misscaled": false,
+   "verdict": "ok",
+   "factor": null,
+   "findings": [
+    "DEFAULT_POSE_UNSTABLE"
+   ]
+  },
+  {
+   "id": "ph_baseball_bat",
+   "source": "polyhaven",
+   "category": "sports",
+   "name": "Baseball Bat",
+   "ingested_m": [
+    0.06353,
+    0.06353,
+    0.9132
+   ],
+   "ref": {
+    "max": 0.85,
+    "height": null
+   },
+   "cite": "MLB OBR 3.02: <= 42 in; adult bats typically 32-34 in",
+   "ratio_max": 1.074,
+   "ratio_height": null,
+   "truly_misscaled": false,
+   "verdict": "ok",
+   "factor": null,
+   "findings": [
+    "VOLUME_PROXY",
+    "DEFAULT_POSE_UNSTABLE"
+   ]
+  },
+  {
+   "id": "ph_chess_set",
+   "source": "polyhaven",
+   "category": "toy",
+   "name": "Chess Set",
+   "ingested_m": [
+    0.55324,
+    0.55324,
+    0.11235
+   ],
+   "ref": {
+    "max": 0.5,
+    "height": null
+   },
+   "cite": "FIDE Handbook C.02: squares 5-6 cm -> board ~ 0.45-0.5 m",
+   "ratio_max": 1.106,
+   "ratio_height": null,
+   "truly_misscaled": false,
+   "verdict": "ok",
+   "factor": null,
+   "findings": [
+    "VOLUME_PROXY"
+   ]
+  },
+  {
+   "id": "ph_cigarette_pack",
+   "source": "polyhaven",
+   "category": "personal_item",
+   "name": "Cigarette Pack",
+   "ingested_m": [
+    0.0556,
+    0.02949,
+    0.10272
+   ],
+   "ref": {
+    "max": 0.088,
+    "height": null
+   },
+   "cite": "king-size pack 88 x 55 x 22 mm",
+   "ratio_max": 1.167,
+   "ratio_height": null,
+   "truly_misscaled": false,
+   "verdict": "ok",
+   "factor": null,
+   "findings": [
+    "VOLUME_PROXY",
+    "DEFAULT_POSE_UNSTABLE"
+   ]
+  },
+  {
+   "id": "ph_classic_laptop",
+   "source": "polyhaven",
+   "category": "electronics",
+   "name": "Classic Laptop",
+   "ingested_m": [
+    0.65193,
+    0.48594,
+    0.54281
+   ],
+   "ref": {
+    "max": 0.3,
+    "height": null
+   },
+   "cite": "early-1990s notebook, e.g. IBM ThinkPad 700: 297 x 210 mm footprint",
+   "ratio_max": 2.173,
+   "ratio_height": null,
+   "truly_misscaled": true,
+   "verdict": "ok",
+   "factor": null,
+   "findings": [
+    "VOLUME_PROXY"
+   ]
+  },
+  {
+   "id": "ph_clipboard",
+   "source": "polyhaven",
+   "category": "stationery",
+   "name": "Clipboard",
+   "ingested_m": [
+    0.2286,
+    0.33655,
+    0.04199
+   ],
+   "ref": {
+    "max": 0.32,
+    "height": null
+   },
+   "cite": "letter clipboard 9 x 12.5 in",
+   "ratio_max": 1.052,
+   "ratio_height": null,
+   "truly_misscaled": false,
+   "verdict": "ok",
+   "factor": null,
+   "findings": [
+    "VOLUME_PROXY"
+   ]
+  },
+  {
+   "id": "ph_concrete_road_barrier",
+   "source": "polyhaven",
+   "category": "outdoor_prop",
+   "name": "Concrete Road Barrier",
+   "ingested_m": [
+    1.54536,
+    0.63874,
+    0.83105
+   ],
+   "ref": {
+    "max": 3.0,
+    "height": 0.81
+   },
+   "cite": "F-shape/Jersey barrier: 32 in tall, 10-12.5 ft sections (AASHTO Roadside Design Guide)",
+   "ratio_max": 0.515,
+   "ratio_height": 1.026,
+   "truly_misscaled": true,
+   "verdict": "ok",
+   "factor": null,
+   "findings": []
+  },
+  {
+   "id": "ph_croissant",
+   "source": "polyhaven",
+   "category": "baked_food",
+   "name": "Croissant",
+   "ingested_m": [
+    0.2,
+    0.07551,
+    0.062
+   ],
+   "ref": {
+    "max": 0.13,
+    "height": null
+   },
+   "cite": "bakery croissant ~ 12-15 cm",
+   "ratio_max": 1.538,
+   "ratio_height": null,
+   "truly_misscaled": true,
+   "verdict": "ok",
+   "factor": null,
+   "findings": [
+    "DEFAULT_POSE_UNSTABLE"
+   ]
+  },
+  {
+   "id": "ph_dartboard",
+   "source": "polyhaven",
+   "category": "toy",
+   "name": "Dartboard",
+   "ingested_m": [
+    0.4507,
+    0.03978,
+    0.4507
+   ],
+   "ref": {
+    "max": 0.451,
+    "height": null
+   },
+   "cite": "WDF playing rules: board diameter 451 mm",
+   "ratio_max": 0.999,
+   "ratio_height": null,
+   "truly_misscaled": false,
+   "verdict": "ok",
+   "factor": null,
+   "findings": [
+    "VOLUME_PROXY"
+   ]
+  },
+  {
+   "id": "ph_dirty_football",
+   "source": "polyhaven",
+   "category": "sports",
+   "name": "Dirty Football",
+   "ingested_m": [
+    0.2214,
+    0.22001,
+    0.22005
+   ],
+   "ref": {
+    "max": 0.22,
+    "height": null
+   },
+   "cite": "IFAB Laws of the Game, Law 2: circumference 68-70 cm",
+   "ratio_max": 1.006,
+   "ratio_height": null,
+   "truly_misscaled": false,
+   "verdict": "ok",
+   "factor": null,
+   "findings": [
+    "DEFAULT_POSE_UNSTABLE"
+   ]
+  },
+  {
+   "id": "ph_fire_hydrant",
+   "source": "polyhaven",
+   "category": "outdoor_prop",
+   "name": "Fire Hydrant",
+   "ingested_m": [
+    0.87462,
+    0.31774,
+    0.79946
+   ],
+   "ref": {
+    "max": 0.75,
+    "height": 0.75
+   },
+   "cite": "US dry-barrel hydrant ~ 2.5 ft above grade (AWWA C502)",
+   "ratio_max": 1.166,
+   "ratio_height": 1.066,
+   "truly_misscaled": false,
+   "verdict": "ok",
+   "factor": null,
+   "findings": [
+    "VOLUME_PROXY"
+   ]
+  },
+  {
+   "id": "ph_food_apple_01",
+   "source": "polyhaven",
+   "category": "produce",
+   "name": "Food Apple 01",
+   "ingested_m": [
+    0.09756,
+    0.0959,
+    0.08539
+   ],
+   "ref": {
+    "max": 0.08,
+    "height": null
+   },
+   "cite": "USDA apple grades: 2.5-3.5 in diameter",
+   "ratio_max": 1.219,
+   "ratio_height": null,
+   "truly_misscaled": false,
+   "verdict": "ok",
+   "factor": null,
+   "findings": []
+  },
+  {
+   "id": "ph_food_avocado_01",
+   "source": "polyhaven",
+   "category": "produce",
+   "name": "Food Avocado 01",
+   "ingested_m": [
+    0.09519,
+    0.09457,
+    0.14323
+   ],
+   "ref": {
+    "max": 0.12,
+    "height": null
+   },
+   "cite": "Codex STAN 197 avocado: 80-300 g, ~10-13 cm",
+   "ratio_max": 1.194,
+   "ratio_height": null,
+   "truly_misscaled": false,
+   "verdict": "ok",
+   "factor": null,
+   "findings": [
+    "VOLUME_PROXY",
+    "DEFAULT_POSE_UNSTABLE"
+   ]
+  },
+  {
+   "id": "ph_food_kiwi_01",
+   "source": "polyhaven",
+   "category": "produce",
+   "name": "Food Kiwi 01",
+   "ingested_m": [
+    0.06952,
+    0.06863,
+    0.09006
+   ],
+   "ref": {
+    "max": 0.07,
+    "height": null
+   },
+   "cite": "Codex STAN 173 kiwifruit: 6-8 cm long",
+   "ratio_max": 1.287,
+   "ratio_height": null,
+   "truly_misscaled": false,
+   "verdict": "ok",
+   "factor": null,
+   "findings": [
+    "VOLUME_PROXY",
+    "DEFAULT_POSE_UNSTABLE"
+   ]
+  },
+  {
+   "id": "ph_food_lime_01",
+   "source": "polyhaven",
+   "category": "produce",
+   "name": "Food Lime 01",
+   "ingested_m": [
+    0.06007,
+    0.06134,
+    0.07544
+   ],
+   "ref": {
+    "max": 0.06,
+    "height": null
+   },
+   "cite": "Codex STAN 213 limes: 42-60 mm dia",
+   "ratio_max": 1.257,
+   "ratio_height": null,
+   "truly_misscaled": false,
+   "verdict": "ok",
+   "factor": null,
+   "findings": [
+    "DEFAULT_POSE_UNSTABLE"
+   ]
+  },
+  {
+   "id": "ph_football",
+   "source": "polyhaven",
+   "category": "sports",
+   "name": "Football",
+   "ingested_m": [
+    0.50888,
+    0.22216,
+    0.22188
+   ],
+   "ref": {
+    "max": 0.22,
+    "height": null
+   },
+   "cite": "IFAB Laws of the Game, Law 2: circumference 68-70 cm",
+   "ratio_max": 2.313,
+   "ratio_height": null,
+   "truly_misscaled": true,
+   "verdict": "ok",
+   "factor": null,
+   "findings": []
+  },
+  {
+   "id": "ph_hand_plane_no4",
+   "source": "polyhaven",
+   "category": "hand_tool",
+   "name": "Hand Plane No4",
+   "ingested_m": [
+    0.3308,
+    0.08432,
+    0.1978
+   ],
+   "ref": {
+    "max": 0.248,
+    "height": null
+   },
+   "cite": "Stanley No. 4 smoothing plane: 9-3/4 in long",
+   "ratio_max": 1.334,
+   "ratio_height": null,
+   "truly_misscaled": false,
+   "verdict": "ok",
+   "factor": null,
+   "findings": [
+    "VOLUME_PROXY",
+    "DEFAULT_POSE_UNSTABLE"
+   ]
+  },
+  {
+   "id": "ph_handsaw_wood",
+   "source": "polyhaven",
+   "category": "hand_tool",
+   "name": "Handsaw Wood",
+   "ingested_m": [
+    0.04083,
+    0.63298,
+    0.16652
+   ],
+   "ref": {
+    "max": 0.65,
+    "height": null
+   },
+   "cite": "panel saw 22-26 in blade plus handle",
+   "ratio_max": 0.974,
+   "ratio_height": null,
+   "truly_misscaled": false,
+   "verdict": "ok",
+   "factor": null,
+   "findings": [
+    "VOLUME_PROXY",
+    "DEFAULT_POSE_UNSTABLE"
+   ]
+  },
+  {
+   "id": "ph_lemon",
+   "source": "polyhaven",
+   "category": "produce",
+   "name": "Lemon",
+   "ingested_m": [
+    0.06868,
+    0.06826,
+    0.09537
+   ],
+   "ref": {
+    "max": 0.08,
+    "height": null
+   },
+   "cite": "typical lemon 7-9 cm long (Codex STAN 213 size codes 45-88 mm)",
+   "ratio_max": 1.192,
+   "ratio_height": null,
+   "truly_misscaled": false,
+   "verdict": "ok",
+   "factor": null,
+   "findings": [
+    "DEFAULT_POSE_UNSTABLE"
+   ]
+  },
+  {
+   "id": "ph_lightbulb_01",
+   "source": "polyhaven",
+   "category": "small_light",
+   "name": "Lightbulb 01",
+   "ingested_m": [
+    0.05999,
+    0.05999,
+    0.10029
+   ],
+   "ref": {
+    "max": 0.11,
+    "height": null
+   },
+   "cite": "ANSI C78.20 A19 bulb: 60 mm dia, ~110 mm overall length",
+   "ratio_max": 0.912,
+   "ratio_height": null,
+   "truly_misscaled": false,
+   "verdict": "ok",
+   "factor": null,
+   "findings": [
+    "VOLUME_PROXY",
+    "DEFAULT_POSE_UNSTABLE"
+   ]
+  },
+  {
+   "id": "ph_lightbulb_led",
+   "source": "polyhaven",
+   "category": "small_light",
+   "name": "Lightbulb Led",
+   "ingested_m": [
+    0.06144,
+    0.06144,
+    0.10025
+   ],
+   "ref": {
+    "max": 0.11,
+    "height": null
+   },
+   "cite": "ANSI C78.20 A19 bulb: 60 mm dia, ~110 mm overall length",
+   "ratio_max": 0.911,
+   "ratio_height": null,
+   "truly_misscaled": false,
+   "verdict": "ok",
+   "factor": null,
+   "findings": [
+    "VOLUME_PROXY",
+    "DEFAULT_POSE_UNSTABLE"
+   ]
+  },
+  {
+   "id": "ph_metal_jerrycan",
+   "source": "polyhaven",
+   "category": "can_bottle",
+   "name": "Metal Jerrycan",
+   "ingested_m": [
+    0.35033,
+    0.17174,
+    0.45516
+   ],
+   "ref": {
+    "max": 0.47,
+    "height": 0.47
+   },
+   "cite": "20 L NATO jerrycan 470 x 340 x 165 mm",
+   "ratio_max": 0.968,
+   "ratio_height": 0.968,
+   "truly_misscaled": false,
+   "verdict": "ok",
+   "factor": null,
+   "findings": [
+    "VOLUME_PROXY"
+   ]
+  },
+  {
+   "id": "ph_metal_jerrycan_green",
+   "source": "polyhaven",
+   "category": "can_bottle",
+   "name": "Metal Jerrycan Green",
+   "ingested_m": [
+    0.36044,
+    0.17087,
+    0.4999
+   ],
+   "ref": {
+    "max": 0.47,
+    "height": 0.47
+   },
+   "cite": "20 L NATO jerrycan 470 x 340 x 165 mm",
+   "ratio_max": 1.064,
+   "ratio_height": 1.064,
+   "truly_misscaled": false,
+   "verdict": "ok",
+   "factor": null,
+   "findings": [
+    "VOLUME_PROXY"
+   ]
+  },
+  {
+   "id": "ph_multi_cleaner_5_litre",
+   "source": "polyhaven",
+   "category": "can_bottle",
+   "name": "Multi Cleaner 5 Litre",
+   "ingested_m": [
+    0.21929,
+    0.10578,
+    0.30034
+   ],
+   "ref": {
+    "max": 0.3,
+    "height": null
+   },
+   "cite": "5 L jerrican ~ 30 cm tall",
+   "ratio_max": 1.001,
+   "ratio_height": null,
+   "truly_misscaled": false,
+   "verdict": "ok",
+   "factor": null,
+   "findings": [
+    "VOLUME_PROXY"
+   ]
+  },
+  {
+   "id": "ph_old_tyre",
+   "source": "polyhaven",
+   "category": "wheel",
+   "name": "Old Tyre",
+   "ingested_m": [
+    0.6,
+    0.165,
+    0.6
+   ],
+   "ref": {
+    "max": 0.63,
+    "height": null
+   },
+   "cite": "passenger tyre 205/55R16: 632 mm dia",
+   "ratio_max": 0.952,
+   "ratio_height": null,
+   "truly_misscaled": false,
+   "verdict": "ok",
+   "factor": null,
+   "findings": [
+    "DEFAULT_POSE_UNSTABLE"
+   ]
+  },
+  {
+   "id": "ph_plastic_bottle_gallon",
+   "source": "polyhaven",
+   "category": "can_bottle",
+   "name": "Plastic Bottle Gallon",
+   "ingested_m": [
+    0.16628,
+    0.12635,
+    0.27449
+   ],
+   "ref": {
+    "max": 0.26,
+    "height": null
+   },
+   "cite": "US 1-gallon HDPE jug: ~10 in tall",
+   "ratio_max": 1.056,
+   "ratio_height": null,
+   "truly_misscaled": false,
+   "verdict": "ok",
+   "factor": null,
+   "findings": []
+  },
+  {
+   "id": "ph_plastic_monobloc_chair_01",
+   "source": "polyhaven",
+   "category": "chair",
+   "name": "Plastic Monobloc Chair 01",
+   "ingested_m": [
+    0.64186,
+    0.62759,
+    0.87984
+   ],
+   "ref": {
+    "max": 0.8,
+    "height": 0.8
+   },
+   "cite": "monobloc chair ~ 78-82 cm high (e.g. EN 581 outdoor seating)",
+   "ratio_max": 1.1,
+   "ratio_height": 1.1,
+   "truly_misscaled": false,
+   "verdict": "ok",
+   "factor": null,
+   "findings": []
+  },
+  {
+   "id": "ph_pocket_watch",
+   "source": "polyhaven",
+   "category": "personal_item",
+   "name": "Pocket Watch",
+   "ingested_m": [
+    0.05768,
+    0.01563,
+    0.07559
+   ],
+   "ref": {
+    "max": 0.06,
+    "height": null
+   },
+   "cite": "pocket watch case 45-55 mm plus bow",
+   "ratio_max": 1.26,
+   "ratio_height": null,
+   "truly_misscaled": false,
+   "verdict": "ok",
+   "factor": null,
+   "findings": [
+    "VOLUME_PROXY",
+    "DEFAULT_POSE_UNSTABLE"
+   ]
+  },
+  {
+   "id": "ph_propane_tank",
+   "source": "polyhaven",
+   "category": "can_bottle",
+   "name": "Propane Tank",
+   "ingested_m": [
+    0.33736,
+    0.33736,
+    0.5538
+   ],
+   "ref": {
+    "max": 0.46,
+    "height": 0.46
+   },
+   "cite": "DOT-4BA 20 lb cylinder: ~18 in tall, 12.25 in dia",
+   "ratio_max": 1.204,
+   "ratio_height": 1.204,
+   "truly_misscaled": false,
+   "verdict": "ok",
+   "factor": null,
+   "findings": [
+    "VOLUME_PROXY"
+   ]
+  },
+  {
+   "id": "ph_round_spectacles",
+   "source": "polyhaven",
+   "category": "personal_item",
+   "name": "Round Spectacles",
+   "ingested_m": [
+    0.15781,
+    0.14903,
+    0.04626
+   ],
+   "ref": {
+    "max": 0.14,
+    "height": null
+   },
+   "cite": "spectacle frame width ~ 130-140 mm (ISO 8624 frame measurement)",
+   "ratio_max": 1.127,
+   "ratio_height": null,
+   "truly_misscaled": false,
+   "verdict": "ok",
+   "factor": null,
+   "findings": [
+    "VOLUME_PROXY"
+   ]
+  },
+  {
+   "id": "ph_rubber_boots",
+   "source": "polyhaven",
+   "category": "shoe",
+   "name": "Rubber Boots",
+   "ingested_m": [
+    0.89066,
+    0.26621,
+    0.37277
+   ],
+   "ref": {
+    "max": 0.89066,
+    "height": 0.38
+   },
+   "cite": "wellington boot shaft height ~ 35-40 cm",
+   "ratio_max": 1.0,
+   "ratio_height": 0.981,
+   "truly_misscaled": false,
+   "verdict": "wrong_scale",
+   "factor": 0.3048,
+   "findings": [
+    "SCALE_SUSPECT"
+   ]
+  },
+  {
+   "id": "ph_rubber_duck_toy",
+   "source": "polyhaven",
+   "category": "toy",
+   "name": "Rubber Duck Toy",
+   "ingested_m": [
+    0.2135,
+    0.3,
+    0.28552
+   ],
+   "ref": {
+    "max": 0.09,
+    "height": null
+   },
+   "cite": "classic bath duck ~ 8-10 cm",
+   "ratio_max": 3.333,
+   "ratio_height": null,
+   "truly_misscaled": true,
+   "verdict": "ok",
+   "factor": null,
+   "findings": []
+  },
+  {
+   "id": "ph_ukulele_01",
+   "source": "polyhaven",
+   "category": "instrument",
+   "name": "Ukulele 01",
+   "ingested_m": [
+    0.17786,
+    0.05076,
+    0.52696
+   ],
+   "ref": {
+    "max": 0.58,
+    "height": null
+   },
+   "cite": "soprano 21 in / concert 23 in / tenor 26 in overall",
+   "ratio_max": 0.909,
+   "ratio_height": null,
+   "truly_misscaled": false,
+   "verdict": "ok",
+   "factor": null,
+   "findings": [
+    "VOLUME_PROXY",
+    "DEFAULT_POSE_UNSTABLE"
+   ]
+  },
+  {
+   "id": "ph_wetfloorsign_01",
+   "source": "polyhaven",
+   "category": "outdoor_prop",
+   "name": "Wet Floor Sign 01",
+   "ingested_m": [
+    0.30005,
+    0.35851,
+    0.62954
+   ],
+   "ref": {
+    "max": 0.63,
+    "height": 0.63
+   },
+   "cite": "A-frame wet floor sign ~ 25 in tall",
+   "ratio_max": 0.999,
+   "ratio_height": 0.999,
+   "truly_misscaled": false,
+   "verdict": "ok",
+   "factor": null,
+   "findings": []
+  },
+  {
+   "id": "ph_wooden_spoon",
+   "source": "polyhaven",
+   "category": "utensil",
+   "name": "Wooden Spoon",
+   "ingested_m": [
+    0.08666,
+    0.27764,
+    0.02511
+   ],
+   "ref": {
+    "max": 0.3,
+    "height": null
+   },
+   "cite": "kitchen wooden spoon 25-35 cm",
+   "ratio_max": 0.925,
+   "ratio_height": null,
+   "truly_misscaled": false,
+   "verdict": "ok",
+   "factor": null,
+   "findings": [
+    "DEFAULT_POSE_UNSTABLE"
+   ]
+  },
+  {
+   "id": "ph_yellow_onion",
+   "source": "polyhaven",
+   "category": "produce",
+   "name": "Yellow Onion",
+   "ingested_m": [
+    0.07248,
+    0.06864,
+    0.08638
+   ],
+   "ref": {
+    "max": 0.08,
+    "height": null
+   },
+   "cite": "USDA onion grades: 2-3.5 in dia",
+   "ratio_max": 1.08,
+   "ratio_height": null,
+   "truly_misscaled": false,
+   "verdict": "ok",
+   "factor": null,
+   "findings": []
+  }
+ ]
+}
