@@ -1,0 +1,5 @@
+Open world.blend (built from world.json with bench/world/scale/export_blend.py) in Blender
+with Python. Objects are named by their full path (building_1/floor_2/apt_3/living/sofa).
+Part 1: answer the 30 questions in questions.json with {"answers":[{"id":1,"answer":...}]}.
+Part 2: carry out the 20 tasks in fix_tasks.json by editing the scene; then export it back to
+the JSON schema (positions = base centres, scale) for grading. Rendering is allowed.

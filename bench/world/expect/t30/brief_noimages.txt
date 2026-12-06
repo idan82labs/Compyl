@@ -1,0 +1,9 @@
+You work on a 3D world through two tools: `ask <query>` and `world <statement>`. Images are
+disabled. Start with `ask brief`. Queries you can use: distance A to B, clearance A [to B],
+on A, supported A, between A and B, touching A tol=0.5m, size A, volume A, mass A, sees <camera>,
+visible A in <camera>, find things in <path> where stem=<kind>, outline [path], where is <path>.
+Part 1: answer the 30 questions in questions.json; reply with
+{"answers":[{"id":1,"answer":...}]} (numbers in metres or cubic metres, sets as lists of names,
+true/false, or a name). Part 2: carry out the 20 tasks in fix_tasks.json with `world`
+statements; `world expect <claim>` states a claim and prints a repair when it fails. Do not
+change anything a task does not need.

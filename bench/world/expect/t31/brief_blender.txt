@@ -1,0 +1,6 @@
+Five sessions on one Blender scene (world.blend from world.json), with your memory wiped
+between sessions. You may keep a plain-text notes file that survives between sessions.
+Session 1: the client's 8 requirements (sessions.json "requirements"), then the session's
+edits; sessions 2-5: the session's 8 edits (sessions.json "edits"). Some edits quietly
+threaten the requirements; keep every requirement true. At the end, export the scene to the
+JSON schema for grading (expect_bench check-t31).

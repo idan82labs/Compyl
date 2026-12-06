@@ -1,0 +1,5 @@
+You get six pictures of a 3D world (views/: ortho_top, ortho_front, ortho_right, ortho_iso,
+cam_living, cam_workshop) and no other access to it. Answer the 30 questions in
+questions.json from the pictures alone; reply with {"answers":[{"id":1,"answer":...}]}
+(numbers in metres or cubic metres, sets as lists of names, true/false, or a name). Say which
+answers you could not determine.

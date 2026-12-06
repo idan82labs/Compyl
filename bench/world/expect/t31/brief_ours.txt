@@ -1,0 +1,8 @@
+Five sessions on one world, with your memory wiped between sessions. Tools: `ask` and
+`world`. Each session starts with no context: resume with `ask brief` (goals, expectations at
+risk, open findings, recent changes).
+Session 1: the client's requirements, stated once (keep them as goals: `world goal <text>`;
+the reply proposes measurable claims; `world expect accept 1-3` keeps them), then the session's
+edits from sessions.json. Sessions 2-5: the session's 8 edits. Some edits quietly threaten the
+requirements; when a reply or `ask expects failing` shows a failing expectation, repair it
+(the line ends with a statement that does). At the end every requirement must still hold.
