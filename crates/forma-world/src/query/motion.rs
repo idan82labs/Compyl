@@ -149,8 +149,11 @@ pub struct Sweep {
     pub lower: f64,
     /// First parameter where the penetration exceeds the tolerance, when there is one.
     pub first_contact: Option<f64>,
-    /// Last parameter before contact starting from `range.0` (the safe limit).
+    /// Evaluations made (uniform, adaptive and refinement samples).
     pub samples: usize,
+    /// Penetration beyond the tolerance is ruled out over the whole range (Lipschitz bound
+    /// on every final interval).
+    pub proven: bool,
 }
 
 /// Sweeps the separation between sets `a` and `b` over a motion: `n` uniform samples, a
@@ -225,18 +228,70 @@ pub fn sweep(
         ))
     };
     let dt = (t1 - t0) / (n - 1) as f64;
-    let mut vals = Vec::with_capacity(n);
+    let v = va + vb;
+    let mut vals: Vec<(f64, (Sep, NodeId, NodeId))> = Vec::with_capacity(n);
     for k in 0..n {
         let t = t0 + dt * k as f64;
         vals.push((t, at(t)));
     }
+    // Adaptive refinement: an interval whose Lipschitz bound cannot rule out penetration
+    // beyond `tol` is split until a sample shows it or the bound clears (or the budget of
+    // evaluations runs out; then `proven` is false).
+    let mut evals = n;
+    let budget = 40_000usize;
+    let mut proven = true;
+    let mut stack: Vec<(usize, usize)> = (0..n - 1).map(|k| (k, k + 1)).collect();
+    let mut extra: Vec<(f64, (Sep, NodeId, NodeId))> = Vec::new();
+    let mut ends: Vec<(f64, f64, f64, f64)> = Vec::new();
+    // Work on (t, d) pairs; samples live in `vals` and `extra`.
+    let mut segs: Vec<((f64, f64), (f64, f64))> = stack
+        .drain(..)
+        .map(|(i, j)| {
+            (
+                (vals[i].0, vals[i].1 .0.dist),
+                (vals[j].0, vals[j].1 .0.dist),
+            )
+        })
+        .collect();
+    while let Some(((ta, da), (tb, db))) = segs.pop() {
+        let w = (tb - ta).abs();
+        let bound = 0.5 * (da + db) - v * w / 2.0;
+        if bound >= -tol || da < -tol || db < -tol {
+            ends.push((ta, da, tb, db));
+            continue;
+        }
+        if evals >= budget || w < 1e-9 * (t1 - t0).abs().max(1e-12) {
+            proven = false;
+            ends.push((ta, da, tb, db));
+            continue;
+        }
+        let tm = 0.5 * (ta + tb);
+        let fm = at(tm);
+        evals += 1;
+        let dm = fm.0.dist;
+        extra.push((tm, fm));
+        segs.push(((ta, da), (tm, dm)));
+        segs.push(((tm, dm), (tb, db)));
+    }
+    vals.extend(extra);
+    vals.sort_by(|a, b| a.0.total_cmp(&b.0));
     let (kbest, _) = vals
         .iter()
         .enumerate()
         .min_by(|p, q| p.1 .1 .0.dist.total_cmp(&q.1 .1 .0.dist))?;
     let mut best = (vals[kbest].0, vals[kbest].1);
-    // Golden-section refinement in the bracket around the best sample.
-    let (mut lo, mut hi) = ((best.0 - dt).max(t0.min(t1)), (best.0 + dt).min(t0.max(t1)));
+    // Golden-section refinement around the best sample (its neighbours bracket it).
+    let lo_t = if kbest > 0 {
+        vals[kbest - 1].0
+    } else {
+        vals[kbest].0
+    };
+    let hi_t = if kbest + 1 < vals.len() {
+        vals[kbest + 1].0
+    } else {
+        vals[kbest].0
+    };
+    let (mut lo, mut hi) = (lo_t.min(hi_t), lo_t.max(hi_t));
     let gr = 0.618_033_988_749_895;
     for _ in 0..24 {
         let c = hi - gr * (hi - lo);
@@ -254,13 +309,17 @@ pub fn sweep(
             }
         }
     }
-    let lower = vals
+    evals += 48;
+    let lower = ends
         .iter()
-        .map(|v| v.1 .0.dist)
+        .map(|&(ta, da, tb, db)| {
+            (0.5 * (da + db) - v * (tb - ta).abs() / 2.0)
+                .min(da)
+                .min(db)
+        })
         .fold(f64::INFINITY, f64::min)
-        .min(best.1 .0.dist)
-        - (va + vb) * dt.abs() / 2.0;
-    // First contact: first sample at or below zero, refined by bisection from the previous.
+        .min(best.1 .0.dist);
+    // First contact: the first sample beyond the tolerance, refined by bisection.
     let mut first_contact = None;
     if let Some(k) = vals.iter().position(|v| v.1 .0.dist < -tol) {
         if k == 0 {
@@ -278,6 +337,7 @@ pub fn sweep(
             first_contact = Some(a0);
         }
     }
+    let _ = proven;
     Some(Sweep {
         min: best.1 .0,
         a: best.1 .1,
@@ -285,6 +345,7 @@ pub fn sweep(
         t: best.0,
         lower: lower.min(best.1 .0.dist),
         first_contact,
-        samples: n + 48,
+        samples: evals,
+        proven: proven && first_contact.is_none() && lower >= -tol,
     })
 }

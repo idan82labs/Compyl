@@ -294,7 +294,7 @@ pub struct SessionLog {
     pub repairs: usize,
 }
 
-fn call(s: &mut ExpectSession, log: &mut SessionLog, tool: &str, text: &str) -> String {
+pub fn call(s: &mut ExpectSession, log: &mut SessionLog, tool: &str, text: &str) -> String {
     let r = s.call(tool, text);
     if std::env::var("T31_TRACE").is_ok() {
         eprintln!("=> {tool} {text}\n{}", r.text);
@@ -321,7 +321,11 @@ pub fn repairs_in(reply: &str) -> Vec<String> {
             let r = r.split(" or ").next().unwrap_or(r).trim();
             // A trailing note in parentheses (not a vector) is not part of the statement.
             let r = match r.rfind(" (") {
-                Some(i) if r[i + 2..].chars().any(|c| c.is_ascii_alphabetic()) => r[..i].trim(),
+                Some(i)
+                    if r.ends_with(')') && r[i + 2..].chars().any(|c| c.is_ascii_alphabetic()) =>
+                {
+                    r[..i].trim()
+                }
                 _ => r,
             };
             let verb = r.split_whitespace().next().unwrap_or("");
@@ -344,7 +348,7 @@ pub fn repairs_in(reply: &str) -> Vec<String> {
 /// Applies printed repairs; while expectations fail, reads `ask expects failing` and applies
 /// the first executable repair (≤ `max` repairs). A repair that does not change the failing
 /// set ends the loop.
-fn repair_loop(s: &mut ExpectSession, log: &mut SessionLog, reply: String, max: usize) {
+pub fn repair_loop(s: &mut ExpectSession, log: &mut SessionLog, reply: String, max: usize) {
     if !reply.contains("FAIL e") && !reply.contains(": FAIL") {
         return;
     }

@@ -469,6 +469,9 @@ fn eval_inner(
                 err: (s.min.dist - s.lower).max(0.0),
                 unit: "m",
             };
+            if o.holds == Some(true) && !s.proven {
+                o.why = format!("not proven over the whole range ({} samples)", s.samples);
+            }
             if o.holds == Some(false) {
                 let tv = |t: f64| if m.unit() == "deg" { deg(t) } else { len(t) };
                 o.why = format!("{} meets {} at {}", name(cx, s.a), name(cx, s.b), tv(s.t));
@@ -880,7 +883,22 @@ fn eval_inner(
                             String::new()
                         }
                     ),
-                    (_, Some(l)) => format!("add {} {} to {} (like {l})", n - k, st, name(cx, m0)),
+                    (_, Some(l)) => {
+                        // A free name, and a place: the gap of a row (a progression with one
+                        // missing step), else a free spot found by `put ... in`.
+                        let path = cx.g.path(m0);
+                        let free = (1..)
+                            .map(|i| format!("{st}_{i}"))
+                            .find(|nm| cx.g.child(m0, nm).is_none())
+                            .unwrap_or_else(|| format!("{st}_new"));
+                        match row_gap(cx, &ms) {
+                            Some(p) => format!("make {path}/{free} like {l} at {}", pt(p)),
+                            None => {
+                                let p0 = cx.g.node(ms[0]).params.pose.translation;
+                                format!("make {path}/{free} like {l} at {}; put {path}/{free} in {path}", pt(p0))
+                            }
+                        }
+                    }
                     _ => format!("add {} {} to {}", n - k, st, name(cx, m0)),
                 });
             } else if k > *n {
@@ -1315,6 +1333,43 @@ fn eval_inner(
             Ok(o)
         }
     }
+}
+
+/// The missing position of a row: members collinear (within 1 mm) whose sorted spacing has
+/// one gap of twice the common pitch.
+fn row_gap(cx: &Cx, ms: &[NodeId]) -> Option<V3> {
+    if ms.len() < 2 {
+        return None;
+    }
+    let mut ps: Vec<V3> = ms
+        .iter()
+        .map(|&m| cx.g.node(m).params.pose.translation)
+        .collect();
+    let (lo, hi) = ps.iter().fold(
+        (V3::splat(f64::INFINITY), V3::splat(f64::NEG_INFINITY)),
+        |(l, h), p| (l.min(*p), h.max(*p)),
+    );
+    let span = hi - lo;
+    let k = (0..3).max_by(|&a, &b| span[a].total_cmp(&span[b]))?;
+    if (0..3).any(|j| j != k && span[j] > 1e-3) {
+        return None;
+    }
+    ps.sort_by(|a, b| a[k].total_cmp(&b[k]));
+    let gaps: Vec<f64> = ps.windows(2).map(|w| w[1][k] - w[0][k]).collect();
+    let mut sorted = gaps.clone();
+    sorted.sort_by(f64::total_cmp);
+    let pitch = sorted[sorted.len() / 2];
+    let i = gaps.iter().position(|g| (g - 2.0 * pitch).abs() <= 1e-3)?;
+    if gaps
+        .iter()
+        .enumerate()
+        .any(|(j, g)| j != i && (g - pitch).abs() > 1e-3)
+    {
+        return None;
+    }
+    let mut p = ps[i];
+    p[k] += pitch;
+    Some(p)
 }
 
 fn short_path(g: &Graph, p: &str) -> String {

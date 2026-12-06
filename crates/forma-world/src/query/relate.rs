@@ -428,15 +428,57 @@ pub fn between(x: &mut Geo, a: &[NodeId], b: &[NodeId], tol: f64) -> Vec<(NodeId
             continue;
         }
         let Some(so) = x.solid(o) else { continue };
-        let shape = so.shape();
-        if let Ok(Some(c)) = pq::contact(&Pose::IDENTITY, &hull, &so.pose, &*shape, 0.0) {
-            if c.dist < -tol {
-                v.push((o, -c.dist));
+        let depth = if so.is_box() {
+            sat_hull(&hull, &so)
+        } else {
+            // A mesh: penetration from per-triangle contacts (an estimate).
+            let shape = so.shape();
+            match pq::contact(&Pose::IDENTITY, &hull, &so.pose, &*shape, 0.0) {
+                Ok(Some(c)) => -c.dist,
+                _ => 0.0,
             }
+        };
+        if depth > tol {
+            v.push((o, depth));
         }
     }
     v.sort_by(|p, q| q.1.total_cmp(&p.1).then(p.0.cmp(&q.0)));
     v
+}
+
+/// Overlap depth of a convex hull and a box by the separating-axis test (hull face normals,
+/// box axes, hull edges × box axes): exact for convex polytopes.
+fn sat_hull(h: &ConvexPolyhedron, b: &Solid) -> f64 {
+    let pb = b.points();
+    let ax = [
+        b.pose.rotation * V3::X,
+        b.pose.rotation * V3::Y,
+        b.pose.rotation * V3::Z,
+    ];
+    let mut axes: Vec<V3> = h.faces().iter().map(|f| f.normal).collect();
+    axes.extend(ax);
+    for e in h.edges() {
+        for a in &ax {
+            let c = e.dir.cross(*a);
+            if c.length() > 1e-9 {
+                axes.push(c.normalize());
+            }
+        }
+    }
+    let proj = |p: &[V3], n: V3| {
+        p.iter()
+            .fold((f64::INFINITY, f64::NEG_INFINITY), |(lo, hi), q| {
+                let d = q.dot(n);
+                (lo.min(d), hi.max(d))
+            })
+    };
+    let mut best = f64::INFINITY;
+    for n in axes {
+        let (alo, ahi) = proj(h.points(), n);
+        let (blo, bhi) = proj(&pb, n);
+        best = best.min((ahi - blo).min(bhi - alo));
+    }
+    best
 }
 
 /// An obstruction of a swept region or corridor.

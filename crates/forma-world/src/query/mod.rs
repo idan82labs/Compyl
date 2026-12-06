@@ -501,13 +501,14 @@ fn q_clearance(cx: &mut Cx, ws: &Words, distance: bool) -> QR<Vec<String>> {
             }
         };
         let mut v = vec![format!(
-            "clearance {} to {} over {}: min {} at {} ({} samples), proven >= {}",
+            "clearance {} to {} over {}: min {} at {} ({} samples), {} >= {}",
             cx.name(s.a),
             cx.name(s.b),
             m.label(),
             len(s.min.dist),
             tv(s.t),
             s.samples,
+            if s.proven { "proven" } else { "bound" },
             len(s.lower)
         )];
         match s.first_contact {

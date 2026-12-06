@@ -18,6 +18,7 @@ pub mod eval;
 pub mod propose;
 pub mod prose;
 pub mod session;
+pub mod t30;
 
 use std::collections::{BTreeSet, HashMap, HashSet};
 
