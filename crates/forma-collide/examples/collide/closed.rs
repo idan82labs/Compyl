@@ -4,11 +4,12 @@
 //!
 //! * analytic colliders (plane–sphere/capsule/box, sphere–sphere/capsule/box,
 //!   capsule–capsule): deepest contact distance and its normal;
-//! * box–box and capsule–box through the convex solver: signed distance by feature
-//!   enumeration (separated: every vertex against the other box and every edge pair;
-//!   penetrating box–box: the 15 separating axes).
+//! * box–box and capsule–box through the colliders the collision pass uses (default
+//!   options): signed distance by feature enumeration (separated: every vertex against the
+//!   other box and every edge pair; penetrating box–box: the 15 separating axes). Separated
+//!   box–box poses are graded through the distance query: within the margin the collider
+//!   reports MuJoCo's separating-axis gap, a lower bound of the distance, by design.
 
-use forma_collide::convex::{query, ConvexOptions, Placed};
 use forma_collide::math::{
     add, add_scl, col, cross, dot, mul_mtv, mul_mv, norm, quat2mat, scl, sub, M3, V3,
 };
@@ -398,41 +399,55 @@ pub fn run(n: usize, seed: u64) -> usize {
                     ))
                 }
                 "box-box" => {
-                    let r = query(
-                        &Placed {
-                            shape: &Shape::Box { half: h1 },
-                            pos: p1,
-                            mat: m1,
-                        },
-                        &Placed {
-                            shape: &Shape::Box { half: h2 },
-                            pos: p2,
-                            mat: m2,
-                        },
-                        &ConvexOptions::default(),
-                    );
                     let (d, nn) = box_box(&p1, &m1, &h1, &p2, &m2, &h2);
-                    Some((r.dist, r.normal, d, nn))
+                    if d < 0.0 {
+                        // penetrating: the collider the pass uses (exact axis selection)
+                        let o = run_pair(
+                            &Shape::Box { half: h1 },
+                            &p1,
+                            &m1,
+                            &Shape::Box { half: h2 },
+                            &p2,
+                            &m2,
+                            margin,
+                        );
+                        let k = deepest(&o.con)?;
+                        Some((o.con[k].dist, o.con[k].normal, d, nn))
+                    } else {
+                        // separated: the collider reports MuJoCo's separating-axis gap (a lower
+                        // bound, by design); the distance is the public distance query's
+                        let r = forma_collide::convex::query(
+                            &forma_collide::convex::Placed {
+                                shape: &Shape::Box { half: h1 },
+                                pos: p1,
+                                mat: m1,
+                            },
+                            &forma_collide::convex::Placed {
+                                shape: &Shape::Box { half: h2 },
+                                pos: p2,
+                                mat: m2,
+                            },
+                            &forma_collide::convex::ConvexOptions::default(),
+                        );
+                        Some((r.dist, r.normal, d, nn))
+                    }
                 }
                 _ => {
                     let (d, nn) = capsule_box(&p1, &m1, r1, l1, &p2, &m2, &h2)?;
-                    let r = query(
-                        &Placed {
-                            shape: &Shape::Capsule {
-                                radius: r1,
-                                half_length: l1,
-                            },
-                            pos: p1,
-                            mat: m1,
+                    let o = run_pair(
+                        &Shape::Capsule {
+                            radius: r1,
+                            half_length: l1,
                         },
-                        &Placed {
-                            shape: &Shape::Box { half: h2 },
-                            pos: p2,
-                            mat: m2,
-                        },
-                        &ConvexOptions::default(),
+                        &p1,
+                        &m1,
+                        &Shape::Box { half: h2 },
+                        &p2,
+                        &m2,
+                        margin,
                     );
-                    Some((r.dist, r.normal, d, nn))
+                    let k = deepest(&o.con)?;
+                    Some((o.con[k].dist, o.con[k].normal, d, nn))
                 }
             })();
             let Some((od, on, xd, xn)) = res else {

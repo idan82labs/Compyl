@@ -29,6 +29,9 @@ pub struct CollideOptions {
     pub convex: ConvexOptions,
     /// Manifold construction (default: MuJoCo's).
     pub manifold: crate::patch::ManifoldMode,
+    /// MuJoCo's box–box face preference (see [`crate::boxes::box_box`]): `true` is
+    /// bit-identical to MuJoCo, `false` (default) reports the exact separating-axis depth.
+    pub box_face_override: bool,
 }
 
 impl CollideOptions {
@@ -50,6 +53,7 @@ impl Default for CollideOptions {
             multiccd: true,
             convex: ConvexOptions::default(),
             manifold: crate::patch::ManifoldMode::Reference,
+            box_face_override: false,
         }
     }
 }
@@ -972,7 +976,7 @@ pub fn narrow_shapes(
         (2, 6) => boxes::sphere_box(con, margin, f1, f2),
         (3, 3) => primitive::capsule_capsule(con, margin, f1, f2),
         (3, 6) => boxes::capsule_box(con, margin, f1, f2),
-        (6, 6) => boxes::box_box(con, margin, f1, f2),
+        (6, 6) => boxes::box_box(con, margin, f1, f2, opts.box_face_override),
         _ => mo.convex(con, margin, s1, f1, s2, f2, 0.0),
     };
     Ok(match opts.manifold {

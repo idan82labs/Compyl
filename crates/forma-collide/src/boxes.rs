@@ -461,7 +461,18 @@ fn clip_half_plane(
 
 /// Box : box (separating-axis test, then a clipped face manifold of up to 8 points or one
 /// edge–edge contact).
-pub fn box_box(con: &mut [PreContact], margin: f64, g1: GeomFrame, g2: GeomFrame) -> usize {
+/// MuJoCo's `mjc_BoxBox`. With `face_override` (MuJoCo's behaviour) an edge–edge axis within
+/// 5 % of the best face axis and nearly parallel to it (|cos| > 0.99) is replaced by the face
+/// axis, which keeps the face manifold but reports a depth up to 5 % deeper than the minimal
+/// translation; without it (the default here) the axis of least penetration is used, so the
+/// deepest point is the exact separating-axis depth.
+pub fn box_box(
+    con: &mut [PreContact],
+    margin: f64,
+    g1: GeomFrame,
+    g2: GeomFrame,
+    face_override: bool,
+) -> usize {
     let (pos1, mat1, size1, pos2, mat2, size2) = (g1.pos, g1.mat, g1.size, g2.pos, g2.mat, g2.size);
     let pos21 = mul_mtv(mat1, &sub(pos2, pos1));
     let pos12 = mul_mtv(mat2, &sub(pos1, pos2));
@@ -547,7 +558,8 @@ pub fn box_box(con: &mut [PreContact], margin: f64, g1: GeomFrame, g2: GeomFrame
             let f = (code_face - 3) as usize;
             (axis[0] * rot[f] + axis[1] * rot[3 + f] + axis[2] * rot[6 + f]).abs()
         };
-        if face_dot > 0.99 && sep_best < sep_face + 0.05 * sep_face.abs() + MINVAL {
+        if face_override && face_dot > 0.99 && sep_best < sep_face + 0.05 * sep_face.abs() + MINVAL
+        {
             code = code_face;
         }
     }

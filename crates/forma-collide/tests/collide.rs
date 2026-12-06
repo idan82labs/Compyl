@@ -1217,3 +1217,114 @@ fn triangle_mesh_point_and_shape_distance() {
     assert!(k >= 1 && out[..k].iter().all(|c| c.dist < 0.0));
     assert!(forma_collide::trimesh::TriMesh::new(vec![[0.0; 3]], vec![[0, 1, 2]]).is_err());
 }
+
+// --------------------------------------------- deep penetration in non-generic poses
+
+/// Concentric and aligned poses (where GJK's simplex passes through the origin and a naive
+/// hand-off to EPA fails): the query's certificate must contain the closed form, and the
+/// collision pass must report the contact at that depth.
+#[test]
+fn deep_penetration_in_symmetric_poses() {
+    let cases: Vec<(Shape, V3, Shape, V3, f64)> = vec![
+        // sphere centred in a box: depth = smallest half-size + r
+        (
+            Shape::Sphere { radius: 0.1 },
+            [0.0; 3],
+            Shape::Box {
+                half: [0.5, 0.3, 0.4],
+            },
+            [0.0; 3],
+            -(0.3 + 0.1),
+        ),
+        // aligned concentric boxes: min over axes of the summed half-sizes
+        (
+            Shape::Box {
+                half: [0.2, 0.1, 0.3],
+            },
+            [0.0; 3],
+            Shape::Box {
+                half: [0.5, 0.6, 0.05],
+            },
+            [0.0; 3],
+            -(0.3 + 0.05),
+        ),
+        // sphere centred in a cylinder
+        (
+            Shape::Sphere { radius: 0.05 },
+            [0.0; 3],
+            Shape::Cylinder {
+                radius: 0.4,
+                half_length: 0.2,
+            },
+            [0.0; 3],
+            -(0.2 + 0.05),
+        ),
+        // coaxial capsule in a cylinder: radial escape R + r
+        (
+            Shape::Capsule {
+                radius: 0.05,
+                half_length: 0.3,
+            },
+            [0.0; 3],
+            Shape::Cylinder {
+                radius: 0.2,
+                half_length: 1.0,
+            },
+            [0.0; 3],
+            -(0.2 + 0.05),
+        ),
+        // sphere concentric with an ellipsoid: smallest radius + r
+        (
+            Shape::Sphere { radius: 0.1 },
+            [0.0; 3],
+            Shape::Ellipsoid {
+                radii: [0.7, 0.5, 0.3],
+            },
+            [0.0; 3],
+            -(0.3 + 0.1),
+        ),
+        // far from the origin, same geometry
+        (
+            Shape::Sphere { radius: 0.1 },
+            [1e4, -2e4, 3e3],
+            Shape::Box {
+                half: [0.5, 0.3, 0.4],
+            },
+            [1e4, -2e4, 3e3],
+            -(0.3 + 0.1),
+        ),
+    ];
+    for (k, (s1, p1, s2, p2, exact)) in cases.iter().enumerate() {
+        let (a, b) = if s1.type_rank() <= s2.type_rank() {
+            ((s1, p1), (s2, p2))
+        } else {
+            ((s2, p2), (s1, p1))
+        };
+        let r = query(
+            &Placed {
+                shape: a.0,
+                pos: *a.1,
+                mat: IDENTITY,
+            },
+            &Placed {
+                shape: b.0,
+                pos: *b.1,
+                mat: IDENTITY,
+            },
+            &ConvexOptions::default(),
+        );
+        assert!(
+            (r.dist - exact).abs() <= r.err + 1e-12,
+            "case {k}: query {} ± {} vs {exact}",
+            r.dist,
+            r.err
+        );
+        assert!(r.err < 1e-9, "case {k}: certificate {}", r.err);
+        let con = pair(a.0, *a.1, IDENTITY, b.0, *b.1, IDENTITY, 0.0);
+        let d = con.iter().map(|c| c.dist).fold(f64::INFINITY, f64::min);
+        assert!(
+            (d - exact).abs() < 1e-9,
+            "case {k}: collision pass {d} vs {exact}"
+        );
+    }
+}

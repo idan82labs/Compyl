@@ -126,6 +126,7 @@ pub fn opts_from_flags(_flags: f64) -> CollideOptions {
     }
     CollideOptions {
         convex,
+        box_face_override: true,
         ..CollideOptions::default()
     }
 }
@@ -147,7 +148,10 @@ fn probe(xml: &str, oracle: &str) -> usize {
     let m = load(xml);
     let opts = opts_from_flags(f["disableflags"][0]);
     if !model_flags_match(&m, f["disableflags"][0]) {
-        println!("probe {xml}: FAIL the model's collision flags differ from MuJoCo's ({})", f["disableflags"][0]);
+        println!(
+            "probe {xml}: FAIL the model's collision flags differ from MuJoCo's ({})",
+            f["disableflags"][0]
+        );
         return 1;
     }
     let c = match Collider::new(&m, opts) {
@@ -373,6 +377,7 @@ fn pairs(path: &str) -> usize {
     let mut rf_worst = 0;
     let mut nref = 0;
     let mut nours = 0;
+    let (mut box_exact_diff, mut box_exact_dev) = (0usize, 0.0f64);
     let trace = std::env::var("COLLIDE_TRACE").is_ok();
     for i in 0..n {
         if trace {
@@ -388,7 +393,12 @@ fn pairs(path: &str) -> usize {
             &f["size2"][3 * i..3 * i + 3],
             hulls.get(&(i, 1)).cloned(),
         );
-        let out = run_pair(
+        // bit-identity with MuJoCo: its box–box face preference on (the default is exact depth)
+        let mj_opts = CollideOptions {
+            box_face_override: true,
+            ..CollideOptions::default()
+        };
+        let out = run_pair_opts(
             &s1,
             &v3(&f["xpos1"], i),
             &m3(&f["xmat1"], i),
@@ -396,7 +406,24 @@ fn pairs(path: &str) -> usize {
             &v3(&f["xpos2"], i),
             &m3(&f["xmat2"], i),
             0.0,
+            &mj_opts,
         );
+        if t1 == 6 && t2 == 6 {
+            let ex = run_pair(
+                &s1,
+                &v3(&f["xpos1"], i),
+                &m3(&f["xmat1"], i),
+                &s2,
+                &v3(&f["xpos2"], i),
+                &m3(&f["xmat2"], i),
+                0.0,
+            );
+            let dmin = |c: &[PreContact]| c.iter().map(|x| x.dist).fold(f64::INFINITY, f64::min);
+            if ex.con.len() != out.con.len() || (dmin(&ex.con) - dmin(&out.con)).abs() > 0.0 {
+                box_exact_diff += 1;
+                box_exact_dev = box_exact_dev.max((dmin(&ex.con) - dmin(&out.con)).abs());
+            }
+        }
         let nr = ncon[i] as usize;
         nref += nr;
         nours += out.con.len();
@@ -553,6 +580,13 @@ fn pairs(path: &str) -> usize {
         );
         g.check(&format!("{label} frame"), efr, 1e-9, "");
         g.check(&format!("{label} distance"), edist, 1e-9, "m");
+        if t1 == 6 && t2 == 6 {
+            g.info(
+                &format!("{label} poses where the default (exact axis) differs from MuJoCo's face preference"),
+                box_exact_diff as f64,
+                &format!("poses; largest deepest-distance change {box_exact_dev:.2e} m (compared above with the preference on)"),
+            );
+        }
     } else {
         g.info(
             &format!("{label} contact/no-contact mismatches"),
