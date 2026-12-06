@@ -66,6 +66,12 @@ pub struct SelfCollision<R: Real> {
     cand_ee: Vec<Pair<R>>,
     cand_ee_n: Vec<u8>,
     snap: Vec<V3<R>>,
+    /// Displacement budget mode (for a global solve): each particle i may move at most
+    /// `budget[i]` from its broad-phase position before the next broad phase, and every pair
+    /// closer than thickness + budget_a + budget_b is listed, so no unlisted pair can reach
+    /// contact while the solve keeps to the budgets.
+    pub budget_mode: bool,
+    pub budget: Vec<R>,
     /// Particles that take part (cloth and rope particles; solids use their surface).
     pub active: Vec<bool>,
     /// Statistics of the last broad phase.
@@ -202,6 +208,10 @@ impl<R: Real> SelfCollision<R> {
         m.x.copy_to(&mut x);
         // particle boxes
         self.pbox.clear();
+        if self.budget_mode {
+            self.budget.clear();
+            self.budget.resize(n, R::ZERO);
+        }
         let infl = safety * R::f(0.5) * accel * span * span;
         let mut mean_edge = R::ZERO;
         for e in &m.edges {
@@ -222,6 +232,14 @@ impl<R: Real> SelfCollision<R> {
                     V3::zero()
                 };
                 self.stats.overflow += 1;
+            }
+            if self.budget_mode {
+                // any direction: safety (|v| span + ½ a span²), at least the contact radius
+                let bud = (safety * v.norm() * span + infl).max(r);
+                self.budget[i] = bud;
+                let e = V3::splat(r + bud);
+                self.pbox.push((a - e, a + e));
+                continue;
             }
             let b = a + v * (safety * span);
             let e = V3::splat(r + infl);
@@ -335,6 +353,11 @@ impl<R: Real> SelfCollision<R> {
         self.cand_ee_n = cand_ee_n;
         self.snap = x;
         self.build_csr(n);
+    }
+
+    /// Positions at the last broad phase.
+    pub fn snapshot(&self) -> &[V3<R>] {
+        &self.snap
     }
 
     fn build_csr(&mut self, n: usize) {
@@ -507,11 +530,15 @@ impl<R: Real> GatherCtx<'_, R> {
                             .radius
                             .max(m.contact[bb].radius)
                             .max(m.contact[c].radius);
-                        let dv = m.v[v] - (m.v[a] + m.v[bb] + m.v[c]) * R::f(1.0 / 3.0);
-                        let reach = rv
-                            + rt
-                            + self.safety
-                                * (dv.norm() * self.span + self.accel * self.span * self.span);
+                        let reach = if self.sc.budget_mode {
+                            let b = &self.sc.budget;
+                            rv + rt + b[v] + b[a].max(b[bb]).max(b[c])
+                        } else {
+                            let dv = m.v[v] - (m.v[a] + m.v[bb] + m.v[c]) * R::f(1.0 / 3.0);
+                            rv + rt
+                                + self.safety
+                                    * (dv.norm() * self.span + self.accel * self.span * self.span)
+                        };
                         if dl >= reach {
                             continue;
                         }
@@ -590,12 +617,17 @@ impl<R: Real> GatherCtx<'_, R> {
                         let dl = d.norm();
                         let vv = |i: u32| m.v[i as usize];
                         let dv = (vv(e[0]) + vv(e[1]) - vv(g[0]) - vv(g[1])) * R::f(0.5);
-                        let reach = R::f(2.0)
+                        let rr = R::f(2.0)
                             * m.contact[e[0] as usize]
                                 .radius
-                                .max(m.contact[g[0] as usize].radius)
-                            + self.safety
-                                * (dv.norm() * self.span + self.accel * self.span * self.span);
+                                .max(m.contact[g[0] as usize].radius);
+                        let reach = if self.sc.budget_mode {
+                            let b = |i: u32| self.sc.budget[i as usize];
+                            rr + b(e[0]).max(b(e[1])) + b(g[0]).max(b(g[1]))
+                        } else {
+                            rr + self.safety
+                                * (dv.norm() * self.span + self.accel * self.span * self.span)
+                        };
                         if dl >= reach {
                             continue;
                         }

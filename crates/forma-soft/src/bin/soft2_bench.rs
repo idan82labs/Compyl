@@ -162,9 +162,54 @@ fn run<R: Real>(a: &Args) {
     if a.newton {
         s.world.params.solver =
             forma_soft::world::Solver::Newton(forma_soft::newton::NewtonOptions {
-                tol: 1e-5,
+                tol: std::env::var("NEWTON_TOL")
+                    .ok()
+                    .and_then(|v| v.parse().ok())
+                    .unwrap_or(1e-5),
+                self_budget: std::env::var("SELF_BUDGET").is_ok(),
+                accel_tol: std::env::var("ACCEL_TOL")
+                    .ok()
+                    .and_then(|v| v.parse().ok())
+                    .unwrap_or(0.0),
+                max_iters: std::env::var("NEWTON_MAXIT")
+                    .ok()
+                    .and_then(|v| v.parse().ok())
+                    .unwrap_or(50),
+                // diagnostics overrides
+                friction_eps_v: std::env::var("FRIC_EPS")
+                    .ok()
+                    .and_then(|v| v.parse().ok())
+                    .unwrap_or(1e-4),
+                hessian: match std::env::var("HESSIAN").as_deref() {
+                    Ok("gn") => forma_soft::newton::MembraneHessian::GaussNewton,
+                    Ok("projected") => forma_soft::newton::MembraneHessian::Projected,
+                    Ok("kinetic") => forma_soft::newton::MembraneHessian::Kinetic,
+                    Ok("exact") => forma_soft::newton::MembraneHessian::Exact,
+                    _ => forma_soft::newton::MembraneHessian::GaussNewton,
+                },
+                barrier_scale: std::env::var("KAPPA")
+                    .ok()
+                    .and_then(|v| v.parse().ok())
+                    .unwrap_or(1.0),
+                contact_dhat: std::env::var("DHAT")
+                    .ok()
+                    .and_then(|v| v.parse().ok())
+                    .unwrap_or(1e-3),
+                obstacles: std::env::var("OBS_OUT").is_err(),
+                limits: std::env::var("NO_LIMITS").is_err(),
+                self_contact: std::env::var("SELF_OUT").is_err(),
                 ..Default::default()
             });
+        if std::env::var("NO_FRICTION").is_ok() {
+            for o in &mut s.world.obstacles {
+                o.mu_k = R::ZERO;
+                o.mu_s = R::ZERO;
+            }
+            for c in &mut s.world.model.contact {
+                c.mu_k = R::ZERO;
+                c.mu_s = R::ZERO;
+            }
+        }
         s.world.params.substeps = 4;
         s.world.params.broad_every = 1;
         s.world.params.joint_rigid = true;
@@ -196,7 +241,15 @@ fn run<R: Real>(a: &Args) {
             }
         }
         let t = Instant::now();
+        let (it0, so0) = (
+            s.world.newton.stats.newton_iters,
+            s.world.newton.stats.solves,
+        );
         s.step();
+        let (fit, fso) = (
+            s.world.newton.stats.newton_iters - it0,
+            s.world.newton.stats.solves - so0,
+        );
         let ms = t.elapsed().as_secs_f64() * 1e3;
         times.push(ms);
         if !a.quiet {
@@ -209,11 +262,12 @@ fn run<R: Real>(a: &Args) {
                 -1
             };
             println!(
-                "frame {f} ms={ms:.2} vmax={:.4} contacts={} pairs={} margin_use={:.2} self_x={si}",
+                "frame {f} ms={ms:.2} vmax={:.4} contacts={} pairs={} margin_use={:.2} self_x={si} newton_iters={fit} solves={fso} residual_a={:.3e}",
                 s.world.max_speed(),
                 s.world.last_contacts,
                 s.world.selfcol.pairs.len(),
-                s.world.selfcol.stats.margin_use
+                s.world.selfcol.stats.margin_use,
+                s.world.newton.stats.last_residual_a
             );
         }
     }
@@ -223,6 +277,13 @@ fn run<R: Real>(a: &Args) {
     let pos: Vec<_> = (0..nv)
         .map(|i| s.world.model.x.get(i).cast::<f64>())
         .collect();
+    if let Ok(path) = std::env::var("DUMP_POS") {
+        let mut t = String::new();
+        for p in &pos {
+            t += &format!("{:.17e} {:.17e} {:.17e}\n", p.x, p.y, p.z);
+        }
+        std::fs::write(path, t).expect("dump positions");
+    }
     let selfx = metrics::self_intersections(&pos, &s.world.model.tris, &s.world.model.edges);
     let obs = metrics::obstacle_penetrations(&s.world.model.positions(), &s.world.obstacles, 0.0);
     let rig = metrics::rigid_penetrations(&s.world.model.positions(), &s.rigid, 0.0);
@@ -234,7 +295,7 @@ fn run<R: Real>(a: &Args) {
     println!(
         "summary scene={} vertices={nv} frames={} mean_ms={mean:.2} median_ms={:.2} max_ms={:.2} \
          self_intersections={selfx} obstacle_penetrations={obs} rigid_penetrations={rig} vmax_end={:.5} max_margin_use={:.2} \
-         frozen_particles={} freeze_substeps={} newton_iters={} ccd_limited={}",
+         frozen_particles={} freeze_substeps={} newton_iters={} solves={} iters_per_solve={:.2} unconverged={} filtered_iters={} shifted={} kinetic_retries={} ccd_limited={} budget_limited={} self_infeasible={} self_thinned={} selfcol_overflow={}",
         s.name,
         a.frames,
         sorted.get(sorted.len() / 2).copied().unwrap_or(0.0),
@@ -244,7 +305,17 @@ fn run<R: Real>(a: &Args) {
         s.world.frozen_particles,
         s.world.freeze_substeps,
         s.world.newton.stats.newton_iters,
-        s.world.newton.stats.ccd_limited
+        s.world.newton.stats.solves,
+        s.world.newton.stats.newton_iters as f64 / s.world.newton.stats.solves.max(1) as f64,
+        s.world.newton.stats.unconverged,
+        s.world.newton.stats.filtered_iters,
+        s.world.newton.stats.shifted_factorisations,
+        s.world.newton.stats.kinetic_retries,
+        s.world.newton.stats.ccd_limited,
+        s.world.newton.stats.budget_limited,
+        s.world.newton.stats.self_infeasible,
+        s.world.newton.stats.self_thinned,
+        s.world.selfcol.stats.overflow
     );
     println!(
         "profile_pct predict={:.1} broad={:.1} membrane={:.1} bending={:.1} other={:.1} obstacles={:.1} rigid={:.1} self={:.1} velocity={:.1}",
