@@ -1,0 +1,304 @@
+   Compiling forma-world v0.1.0 (/home/user/Compyl/crates/forma-world)
+    Finished `release` profile [optimized] target(s) in 1.58s
+     Running tests/expect_verify_r2_budget.rs (target/release/deps/expect_verify_r2_budget-3c1553430c91c14d)
+
+running 5 tests
+test r2_expects_and_brief_cut_reachable ... `ask expects failing budget=40`: 87 failing; reply est 22; named 0; reachable 87 after 4 hops ["ask more p2 budget=1000 -> 25 lines", "ask more p2 budget=1984 -> 45 lines", "ask more p3 budget=3958 -> 4 lines", "ask more p2 budget=3952 -> 25 lines"]; states the count: false
+`ask expects failing budget=120`: 87 failing; reply est 92; named 1; reachable 87 after 3 hops ["ask more p2 budget=1000 -> 24 lines", "ask more p2 budget=1984 -> 46 lines", "ask more p2 budget=3952 -> 24 lines"]; states the count: true
+`ask expects failing`: 87 failing; reply est 272; named 5; reachable 87 after 3 hops ["ask more p2 budget=1000 -> 24 lines", "ask more p2 budget=1984 -> 47 lines", "ask more p2 budget=3952 -> 19 lines"]; states the count: true
+`ask brief budget=60`: 87 failing; reply est 55; named 0; reachable 87 after 7 hops ["ask brief budget=1000 -> 21 lines", "ask expects -> 8 lines", "ask more p2 budget=1000 -> 24 lines", "ask more p2 budget=1984 -> 47 lines", "ask more p2 budget=3952 -> 82 lines", "ask more p2 budget=7888 -> 310 lines", "ask more p2 budget=15760 -> 237 lines"]; states the count: false
+`ask brief budget=200`: 87 failing; reply est 161; named 0; reachable 87 after 7 hops ["ask brief budget=1000 -> 21 lines", "ask expects -> 8 lines", "ask more p2 budget=1000 -> 24 lines", "ask more p2 budget=1984 -> 47 lines", "ask more p2 budget=3952 -> 82 lines", "ask more p2 budget=7888 -> 310 lines", "ask more p2 budget=15760 -> 237 lines"]; states the count: true
+`ask brief`: 87 failing; reply est 471; named 4; reachable 87 after 6 hops ["ask expects -> 8 lines", "ask more p2 budget=1000 -> 24 lines", "ask more p2 budget=1984 -> 47 lines", "ask more p2 budget=3952 -> 82 lines", "ask more p2 budget=7888 -> 310 lines", "ask more p2 budget=15760 -> 237 lines"]; states the count: true
+ok
+test r2_multi_statement_patch_new_fails_all_reachable ... multi budget 60: 6 new FAIL, reply est 445, reachable after 0 hops: 6, missing 0
+multi budget 0: 6 new FAIL, reply est 532, reachable after 0 hops: 6, missing 0
+ok
+test r2_patch_reply_new_fails_all_reachable ... budget 40: 30 new FAIL, reply est 138 tokens, 30 named in reply, 30 after 3 pointer hops ["ask more p2 budget=1000 -> 5 lines", "ask more p1 budget=1000 -> 25 lines", "ask more p1 budget=1984 -> 10 lines"]; missing 0
+budget 80: 30 new FAIL, reply est 161 tokens, 30 named in reply, 30 after 3 pointer hops ["ask more p2 budget=1000 -> 5 lines", "ask more p1 budget=1000 -> 25 lines", "ask more p1 budget=1984 -> 10 lines"]; missing 0
+budget 150: 30 new FAIL, reply est 201 tokens, 30 named in reply, 30 after 3 pointer hops ["ask more p2 budget=1000 -> 5 lines", "ask more p1 budget=1000 -> 25 lines", "ask more p1 budget=1984 -> 9 lines"]; missing 0
+budget 0: 30 new FAIL, reply est 289 tokens, 30 named in reply, 30 after 2 pointer hops ["ask more p1 budget=1000 -> 25 lines", "ask more p1 budget=1984 -> 7 lines"]; missing 0
+budget 600: 30 new FAIL, reply est 449 tokens, 30 named in reply, 30 after 1 pointer hops ["ask more p1 budget=1200 -> 25 lines"]; missing 0
+ok
+test r2_replies_fit_their_stated_budget ... 
+thread 'r2_replies_fit_their_stated_budget' (2478) panicked at crates/forma-world/tests/expect_verify_r2_budget.rs:561:5:
+`set things in Museum where stem=Crate mass=60kg budget=40`: 138 > 40
+`set things in Museum where stem=Crate mass=60kg budget=80`: 161 > 80
+`set things in Museum where stem=Crate mass=60kg budget=150`: 201 > 150
+two statements, budget=60: 105
+`ask more p1 budget=1000`: 1016 > 1000
+stack backtrace:
+   0: __rustc::rust_begin_unwind
+   1: core::panicking::panic_fmt
+   2: <expect_verify_r2_budget::r2_replies_fit_their_stated_budget::{closure#0} as core::ops::function::FnOnce<()>>::call_once
+note: Some details are omitted, run with `RUST_BACKTRACE=full` for a verbose backtrace.
+FAILED
+test r2_set_question_cuts_reachable ... `ask outliers budget=200`: header count Some(30); shown 1; reachable 30 after 2 hops ["ask more p32 budget=1000 -> 13 lines", "ask more p32 budget=1984 -> 21 lines"]; marked cut: true; est 137
+`ask outliers budget=4000`: header count Some(30); shown 30; reachable 30 after 0 hops []; marked cut: false; est 2846
+`ask loads budget=100`: header count Some(30); shown 1; reachable 30 after 2 hops ["ask more p33 budget=1000 -> 21 lines", "ask more p33 budget=1984 -> 13 lines"]; marked cut: true; est 96
+`ask entry budget=60`: header count Some(30); shown 0; reachable 30 after 2 hops ["ask more p34 budget=1000 -> 18 lines", "ask more p34 budget=1984 -> 17 lines"]; marked cut: true; est 50
+`ask propose n=200 budget=300`: header count Some(200); shown 10; reachable 201 after 3 hops ["ask more p35 budget=1000 -> 38 lines", "ask more p35 budget=1984 -> 69 lines", "ask more p35 budget=3952 -> 92 lines"]; marked cut: true; est 296
+`ask top 60 things in Museum by mass budget=80`: header count Some(60); shown 5; reachable 60 after 1 hops ["ask more p36 budget=1000 -> 57 lines"]; marked cut: true; est 76
+`ask agg max mass of things in Museum by parent budget=60`: header count Some(120); shown 1; reachable 12 after 1 hops ["ask more p37 budget=1000 -> 14 lines"]; marked cut: true; est 48
+ok
+
+failures:
+
+failures:
+    r2_replies_fit_their_stated_budget
+
+test result: FAILED. 4 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.29s
+
+error: test failed, to rerun pass `-p forma-world --test expect_verify_r2_budget`
+     Running tests/expect_verify_r2_incremental.rs (target/release/deps/expect_verify_r2_incremental-b73bfe8a4801cb04)
+
+running 4 tests
+test r2_bulk_selector_patch_matches_full_and_fresh ... WORLD r1 set Exhibit-1 +119 ops recomputed 544 nodes (240 local, 32 group, 272 agg) in 1.07 ms
+ FAIL e146 Museum/Hall-7/Exhibit-* mass <= 30kg: 600 kg, margin -570 kg -> remove 570 kg from Hall-7/Exhibit-1 (was 29.25 kg)
+ FAIL e238 Museum/Hall-11/Exhibit-* mass <= 30kg: 600 kg, margin -570 kg -> remove 570 kg from Hall-11/Exhibit-1 (was 25.77 kg)
+ also FAIL e606 (1 more truth changes; lines: ask more p1 budget=1000)
+ 540 other expects hold
+ ok, no finding changed
+ world FAIL 90 WARN 0
+
+failing after the patch: 60; differences: 0
+ok
+test r2_incremental_equals_full_and_fresh_on_a_museum ... R2 incremental: 1503 applied (115 refused); stale onsets vs full 3, vs fresh 3; unreported truth changes 0; replies over budget 118
+by kind (applied, stale vs full, vs fresh): {"copy": (98, 0, 0), "drop": (96, 0, 0), "drop_container": (36, 0, 0), "drop_readd": (134, 2, 2), "mass": (93, 0, 0), "material": (113, 0, 0), "move": (249, 0, 0), "move_hall": (81, 0, 0), "rename_container": (45, 0, 0), "rename_glob": (74, 0, 0), "rename_hall": (56, 0, 0), "rename_thing_back": (97, 0, 0), "reparent": (30, 0, 0), "role": (77, 0, 0), "save_restore": (64, 0, 0), "support_outside": (23, 1, 1), "units_container": (29, 0, 0), "units_thing": (108, 0, 0)}
+edit 48 [drop_readd] `drop Museum/Hall-4/Door-1; make Museum/Hall-4/Door-1 like Museum/Hall-4/Wall-N at (48.6000,0.0000,0.0000)`: e80 `Museum/Hall-4/Crate fits through Museum/Hall-4/Door-1` inc None NaN vs full Some(true) 2.4
+edit 124 [drop_readd] `drop Museum/Hall-4/Door-1; make Museum/Hall-4/Door-1 like Museum/Hall-4/Exhibit-1 at (48.8000,0.0000,0.0000)`: e80 `Museum/Hall-4/Crate fits through Museum/Hall-4/Door-1` inc None NaN vs full Some(false) -0.3
+edit 156 [support_outside] `move Museum/Hall-2/Fixtures/Bracket-v by (0,0,-0.4)`: e67 `things in Museum/Hall-3-v/Display where floating clear` inc Some(false) -301.03 vs full Some(false) -1.4300000000000637
+edit 48 [drop_readd] `drop Museum/Hall-4/Door-1; make Museum/Hall-4/Door-1 like Museum/Hall-4/Wall-N at (48.6000,0.0000,0.0000)`: e80 `Museum/Hall-4/Crate fits through Museum/Hall-4/Door-1` inc None NaN vs fresh Some(true) 2.4 (e76 Hall-4/Crate fits through Hall-4/Door-1: holds 2.4 m, margin 2.4 m)
+edit 124 [drop_readd] `drop Museum/Hall-4/Door-1; make Museum/Hall-4/Door-1 like Museum/Hall-4/Exhibit-1 at (48.8000,0.0000,0.0000)`: e80 `Museum/Hall-4/Crate fits through Museum/Hall-4/Door-1` inc None NaN vs fresh Some(false) -0.3 (e76 Hall-4/Crate fits through Hall-4/Door-1: FAIL -0.3 m, margin -0.3 m (smallest section 0.6 mx0.6 m vs opening 0.3 mx0.4 m) -> set Hall-4/Crate scale=0.4975 (or a wider opening))
+edit 156 [support_outside] `move Museum/Hall-2/Fixtures/Bracket-v by (0,0,-0.4)`: e67 `things in Museum/Hall-3-v/Display where floating clear` inc Some(false) -301.03 vs fresh Some(false) -1.4300000000000637 (e64 things in Hall-3-v/Display where floating clear: FAIL -1.43 m, margin -1.43 m (1.43 m into Hall-3-v/Door-1) -> move Relic-3 by (0,0,-1.4301))
+[drop_readd] `drop Museum/Hall-3/Crate; make Museum/Hall-3/Crate like Museum/Hall-3/Plinth-3 at (38.5000,1.5000,0.0000)` -> 311 tokens:
+WORLD r4 drop Crate recomputed 8 nodes (1 local, 3 group, 4 agg) in 0.05 ms
+ ? e53 Museum/Hall-3/Crate mass <= 50kg: (no node 'Museum/Hall-3/Crate' (did you mean Museum/Hall-1/Crate?)) (was 20 kg)
+ ? e57 Museum/Hall-3/Crate fits through Hall-3/Door-1: (no node 'Museum/Hall-3/Crate' (did you mean Museum/Hall-1/Crate?)) (was 0.3 m)
+ also ? e60 (1 more truth changes; lines: ask more p1 budget=1000)
+ 69 other expects hold
+ ok, no finding changed
+ world FAIL 14 WARN 0
+ FAIL e53 Hall-3/Crate mass <= 50kg: 300 kg, margin -250 kg -> set Hall-3/Crate mass=50kg
+ ok e57 Hall-3/Crate fits through Hall-3/Door-1: 0.3 m, margin 0.3 m
+ ok e60 Hall-3/Crate size <= (1m,1m,1m): 0.9 m, margin 100 mm
+ 69 other expects hold
+ ok, no finding changed
+ world FAIL 14 WARN 0
+
+[drop_readd] `drop Museum/Hall-2/Vitrine/Item-1; make Museum/Hall-2/Vitrine/Item-1 like Museum/Hall-2/Vitrine/Base at (19.4000,2.5000,0.9300)` -> 441 tokens:
+WORLD r8 drop Item-1 recomputed 16 nodes (4 local, 4 group, 8 agg) in 0.05 ms
+ FAIL e32 Hall-2/Vitrine unchanged: 1, margin -1 (1 node(s) changed: Museum/Hall-2/Vitrine/Item-1) -> restore Museum/Hall-2/Vitrine/Item-1 (tx revert) (was 0)
+ FAIL e42 Hall-2/Vitrine has 5 Items: 4, margin -1 -> make Museum/Hall-2/Vitrine/Item-1 like Hall-2/Vitrine/Item-2 at (19.4,2.5,0.93) (was 5)
+ 68 other expects hold
+ ok, no finding changed
+ world FAIL 14 WARN 0
+ FAIL e39 Museum/Hall-2/Vitrine/Item-* top <= 1.5m: 1.83 m (Hall-2/Vitrine/Item-1), margin -0.33 m -> move Hall-2/Vitrine/Item-1 by (0,0,-0.335) (was 1.13 m)
+ FAIL e40 Hall-2/Vitrine uniform material: 1, margin -1 (Hall-2/Vitrine/Item-1 is oak, its kind is glass) -> set Hall-2/Vitrine/Item-1 material=glass (was 0)
+ also ok e42 (1 more truth changes; lines: ask more p2 budget=1000)
+ 66 other expects hold
+ +FAIL OVERLAP Hall-2/Vitrine/Item-2: 0.12 m into Hall-2/Vitrine/Item-1 -> world move Hall-2/Vitrine/Item-2 by (0,0.37,0)
+ ...5 more lines -> ask more p3 budget=1000
+
+[drop_readd] `drop Museum/Hall-1-v/Vitrine/Item-2; make Museum/Hall-1-v/Vitrine/Item-2 like Museum/Hall-1-v/Vitrine/Item-4 at (5.7000,2.5000,0.9300)` -> 353 tokens:
+WORLD r3 drop Item-2 recomputed 18 nodes (5 local, 4 group, 9 agg) in 0.09 ms
+ FAIL e18 Hall-1-v/Vitrine has 5 Items: 4, margin -1 -> make Museum/Hall-1-v/Vitrine/Item_1 like Hall-1-v/Vitrine/Item-1 at (5.7,2.5,0.93) (was 5)
+ FAIL e9 Museum/Hall-1-v/Vitrine/Item-* spaced 0.3m: 0.3 m, margin -0.299 m -> move Hall-1-v/Vitrine/Item-1 by (0.3,0,0) (was 0 mm)
+ also ? e2 (1 more truth changes; lines: ask more p1 budget=1000)
+ 68 other expects hold
+ ...2 more lines -> ask more p2 budget=1000
+ ok e18 Hall-1-v/Vitrine has 5 Items: 5, margin 0 (was 4)
+ ok e2 Hall-1-v/Vitrine/Item-2 on Hall-1-v/Vitrine/Shelf: 
+ ok e9 Museum/Hall-1-v/Vitrine/Item-* spaced 0.3m: 0 mm, margin 1 mm (was 0.3 m)
+ 68 other expects hold
+ -WARN PATTERN_GAP Hall-1-v/Vitrine
+ world FAIL 12 WARN 0
+
+[reparent] `make Museum/Hall-1-v/Fixtures/Bench-B like Museum/Hall-1-v/Bench-B at (9.0000,4.0000,0.0000); drop Museum/Hall-1-v/Bench-B` -> 301 tokens:
+WORLD r6 make Bench-B recomputed 14 nodes (3 local, 4 group, 7 agg) in 0.13 ms
+ +FAIL DUPLICATE Fixtures/Bench-B: same shape and pose as Hall-1-v/Bench-B -> world drop Fixtures/Bench-B
+ +WARN OUTSIDE Fixtures/Bench-B: 7.8 m outside Hall-1-v/Fixtures ~ -> world put Fixtures/Bench-B in Hall-1-v/Fixtures
+ world FAIL 13 WARN 1
+ ? e11 Hall-1-v/Bench-A same as Museum/Hall-1-v/Bench-B: (no node 'Museum/Hall-1-v/Bench-B' (did you mean Museum/Hall-1-v/Bench-A?)) (was 1)
+ ? e5 gap Hall-1-v/Bench-A to Museum/Hall-1-v/Bench-B >= 1m: (no node 'Museum/Hall-1-v/Bench-B' (did you mean Museum/Hall-1-v/Bench-A?)) (was 4.4 m)
+ 69 other expects hold
+ -FAIL DUPLICATE Fixtures/Bench-B
+ world FAIL 12 WARN 1
+
+[drop_readd] `drop Museum/Hall-3/Bench-B; make Museum/Hall-3/Bench-B like Museum/Hall-3/Exhibit-4 at (37.0000,4.0000,0.0000)` -> 350 tokens:
+WORLD r28 drop Bench-B recomputed 8 nodes (1 local, 3 group, 4 agg) in 0.09 ms
+ ? e52 gap Hall-3/Bench-A to Museum/Hall-3/Bench-B >= 1m: (no node 'Museum/Hall-3/Bench-B' (did you mean Museum/Hall-3/Bench-A?)) (was 4.4 m)
+ ? e58 Hall-3/Bench-A same as Museum/Hall-3/Bench-B: (no node 'Museum/Hall-3/Bench-B' (did you mean Museum/Hall-3/Bench-A?)) (was 0)
+ 51 other expects hold
+ ok, no finding changed
+ world FAIL 17 WARN 5
+ FAIL e58 Hall-3/Bench-A same as Hall-3/Bench-B: 3, margin -3 (size 0.3x0.3x0.4 -> 1.6x0.4x0.44 m (d 1.3,0.1,0.04); mass 10.62 kg -> 25 kg; material bronze -> oak) -> set Hall-3/Bench-A material=bronze
+ ok e52 gap Hall-3/Bench-A to Hall-3/Bench-B >= 1m: 5.05 m, margin 4.05 m
+ 51 other expects hold
+ ok, no finding changed
+ world FAIL 17 WARN 5
+
+[drop_readd] `drop Museum/Hall-4/Vitrine/Item-37; make Museum/Hall-4/Vitrine/Item-37 like Museum/Hall-4/Vitrine/Item-1 at (48.0000,2.5000,0.9000)` -> 476 tokens:
+WORLD r62 drop Item-37 recomputed 18 nodes (5 local, 4 group, 9 agg) in 0.07 ms
+ FAIL e88 Hall-4/Vitrine has 5 Items: 4, margin -1 -> make Museum/Hall-4/Vitrine/Item-4 like Hall-4/Vitrine/Item-1 at (48.3,2.5,0.93) (was 5)
+ also ? e71, e72 (2 more truth changes; lines: ask more p2 budget=1000)
+ 39 other expects hold
+ +WARN PATTERN_GAP Hall-4/Vitrine: Item row spaced 0.3 m has a 0.6 m gap between Item-3 and Item-5 -> world make Hall-4/Vitrine/Item_4 like Item-3 at (48.3,2.5,0.93)
+ +FAIL FLOATING Hall-4/Vitrine/Item-1: 0.03 m above Hall-4/Vitrine/Base -> world put Hall-4/Vitrine/Item-1 on Hall-4/Vitrine/Base
+ ...4 more lines -> ask more p3 budget=1000
+ FAIL e71 Museum/Hall-4/Vitrine/Item-* on Item-37: 0.2 m (Item-37), margin -0.201 m (0.2 m below its support) -> put Item-37 on Item-37
+ FAIL e72 Hall-4/Vitrine/Item-2 on Item-37: 0.17 m, margin -0.171 m (0.17 m below its support) -> put Hall-4/Vitrine/Item-2 on Item-37
+ ok e88 Hall-4/Vitrine has 5 Items: 5, margin 0 (was 4)
+ 39 other expects hold
+ +FAIL OVERLAP Item-3: 0.12 m into Item-37 -> world move Item-3 by (0,0.13,0)
+ world FAIL 28 WARN 6
+
+
+thread 'r2_incremental_equals_full_and_fresh_on_a_museum' (2482) panicked at crates/forma-world/tests/expect_verify_r2_incremental.rs:634:5:
+R2 incremental: 1503 applied (115 refused); stale onsets vs full 3, vs fresh 3; unreported truth changes 0; replies over budget 118
+by kind (applied, stale vs full, vs fresh): {"copy": (98, 0, 0), "drop": (96, 0, 0), "drop_container": (36, 0, 0), "drop_readd": (134, 2, 2), "mass": (93, 0, 0), "material": (113, 0, 0), "move": (249, 0, 0), "move_hall": (81, 0, 0), "rename_container": (45, 0, 0), "rename_glob": (74, 0, 0), "rename_hall": (56, 0, 0), "rename_thing_back": (97, 0, 0), "reparent": (30, 0, 0), "role": (77, 0, 0), "save_restore": (64, 0, 0), "support_outside": (23, 1, 1), "units_container": (29, 0, 0), "units_thing": (108, 0, 0)}
+edit 48 [drop_readd] `drop Museum/Hall-4/Door-1; make Museum/Hall-4/Door-1 like Museum/Hall-4/Wall-N at (48.6000,0.0000,0.0000)`: e80 `Museum/Hall-4/Crate fits through Museum/Hall-4/Door-1` inc None NaN vs full Some(true) 2.4
+edit 124 [drop_readd] `drop Museum/Hall-4/Door-1; make Museum/Hall-4/Door-1 like Museum/Hall-4/Exhibit-1 at (48.8000,0.0000,0.0000)`: e80 `Museum/Hall-4/Crate fits through Museum/Hall-4/Door-1` inc None NaN vs full Some(false) -0.3
+edit 156 [support_outside] `move Museum/Hall-2/Fixtures/Bracket-v by (0,0,-0.4)`: e67 `things in Museum/Hall-3-v/Display where floating clear` inc Some(false) -301.03 vs full Some(false) -1.4300000000000637
+edit 48 [drop_readd] `drop Museum/Hall-4/Door-1; make Museum/Hall-4/Door-1 like Museum/Hall-4/Wall-N at (48.6000,0.0000,0.0000)`: e80 `Museum/Hall-4/Crate fits through Museum/Hall-4/Door-1` inc None NaN vs fresh Some(true) 2.4 (e76 Hall-4/Crate fits through Hall-4/Door-1: holds 2.4 m, margin 2.4 m)
+edit 124 [drop_readd] `drop Museum/Hall-4/Door-1; make Museum/Hall-4/Door-1 like Museum/Hall-4/Exhibit-1 at (48.8000,0.0000,0.0000)`: e80 `Museum/Hall-4/Crate fits through Museum/Hall-4/Door-1` inc None NaN vs fresh Some(false) -0.3 (e76 Hall-4/Crate fits through Hall-4/Door-1: FAIL -0.3 m, margin -0.3 m (smallest section 0.6 mx0.6 m vs opening 0.3 mx0.4 m) -> set Hall-4/Crate scale=0.4975 (or a wider opening))
+edit 156 [support_outside] `move Museum/Hall-2/Fixtures/Bracket-v by (0,0,-0.4)`: e67 `things in Museum/Hall-3-v/Display where floating clear` inc Some(false) -301.03 vs fresh Some(false) -1.4300000000000637 (e64 things in Hall-3-v/Display where floating clear: FAIL -1.43 m, margin -1.43 m (1.43 m into Hall-3-v/Door-1) -> move Relic-3 by (0,0,-1.4301))
+[drop_readd] `drop Museum/Hall-3/Crate; make Museum/Hall-3/Crate like Museum/Hall-3/Plinth-3 at (38.5000,1.5000,0.0000)` -> 311 tokens:
+WORLD r4 drop Crate recomputed 8 nodes (1 local, 3 group, 4 agg) in 0.05 ms
+ ? e53 Museum/Hall-3/Crate mass <= 50kg: (no node 'Museum/Hall-3/Crate' (did you mean Museum/Hall-1/Crate?)) (was 20 kg)
+ ? e57 Museum/Hall-3/Crate fits through Hall-3/Door-1: (no node 'Museum/Hall-3/Crate' (did you mean Museum/Hall-1/Crate?)) (was 0.3 m)
+ also ? e60 (1 more truth changes; lines: ask more p1 budget=1000)
+ 69 other expects hold
+ ok, no finding changed
+ world FAIL 14 WARN 0
+ FAIL e53 Hall-3/Crate mass <= 50kg: 300 kg, margin -250 kg -> set Hall-3/Crate mass=50kg
+ ok e57 Hall-3/Crate fits through Hall-3/Door-1: 0.3 m, margin 0.3 m
+ ok e60 Hall-3/Crate size <= (1m,1m,1m): 0.9 m, margin 100 mm
+ 69 other expects hold
+ ok, no finding changed
+ world FAIL 14 WARN 0
+
+[drop_readd] `drop Museum/Hall-2/Vitrine/Item-1; make Museum/Hall-2/Vitrine/Item-1 like Museum/Hall-2/Vitrine/Base at (19.4000,2.5000,0.9300)` -> 441 tokens:
+WORLD r8 drop Item-1 recomputed 16 nodes (4 local, 4 group, 8 agg) in 0.05 ms
+ FAIL e32 Hall-2/Vitrine unchanged: 1, margin -1 (1 node(s) changed: Museum/Hall-2/Vitrine/Item-1) -> restore Museum/Hall-2/Vitrine/Item-1 (tx revert) (was 0)
+ FAIL e42 Hall-2/Vitrine has 5 Items: 4, margin -1 -> make Museum/Hall-2/Vitrine/Item-1 like Hall-2/Vitrine/Item-2 at (19.4,2.5,0.93) (was 5)
+ 68 other expects hold
+ ok, no finding changed
+ world FAIL 14 WARN 0
+ FAIL e39 Museum/Hall-2/Vitrine/Item-* top <= 1.5m: 1.83 m (Hall-2/Vitrine/Item-1), margin -0.33 m -> move Hall-2/Vitrine/Item-1 by (0,0,-0.335) (was 1.13 m)
+ FAIL e40 Hall-2/Vitrine uniform material: 1, margin -1 (Hall-2/Vitrine/Item-1 is oak, its kind is glass) -> set Hall-2/Vitrine/Item-1 material=glass (was 0)
+ also ok e42 (1 more truth changes; lines: ask more p2 budget=1000)
+ 66 other expects hold
+ +FAIL OVERLAP Hall-2/Vitrine/Item-2: 0.12 m into Hall-2/Vitrine/Item-1 -> world move Hall-2/Vitrine/Item-2 by (0,0.37,0)
+ ...5 more lines -> ask more p3 budget=1000
+
+[drop_readd] `drop Museum/Hall-1-v/Vitrine/Item-2; make Museum/Hall-1-v/Vitrine/Item-2 like Museum/Hall-1-v/Vitrine/Item-4 at (5.7000,2.5000,0.9300)` -> 353 tokens:
+WORLD r3 drop Item-2 recomputed 18 nodes (5 local, 4 group, 9 agg) in 0.09 ms
+ FAIL e18 Hall-1-v/Vitrine has 5 Items: 4, margin -1 -> make Museum/Hall-1-v/Vitrine/Item_1 like Hall-1-v/Vitrine/Item-1 at (5.7,2.5,0.93) (was 5)
+ FAIL e9 Museum/Hall-1-v/Vitrine/Item-* spaced 0.3m: 0.3 m, margin -0.299 m -> move Hall-1-v/Vitrine/Item-1 by (0.3,0,0) (was 0 mm)
+ also ? e2 (1 more truth changes; lines: ask more p1 budget=1000)
+ 68 other expects hold
+ ...2 more lines -> ask more p2 budget=1000
+ ok e18 Hall-1-v/Vitrine has 5 Items: 5, margin 0 (was 4)
+ ok e2 Hall-1-v/Vitrine/Item-2 on Hall-1-v/Vitrine/Shelf: 
+ ok e9 Museum/Hall-1-v/Vitrine/Item-* spaced 0.3m: 0 mm, margin 1 mm (was 0.3 m)
+ 68 other expects hold
+ -WARN PATTERN_GAP Hall-1-v/Vitrine
+ world FAIL 12 WARN 0
+
+[reparent] `make Museum/Hall-1-v/Fixtures/Bench-B like Museum/Hall-1-v/Bench-B at (9.0000,4.0000,0.0000); drop Museum/Hall-1-v/Bench-B` -> 301 tokens:
+WORLD r6 make Bench-B recomputed 14 nodes (3 local, 4 group, 7 agg) in 0.13 ms
+ +FAIL DUPLICATE Fixtures/Bench-B: same shape and pose as Hall-1-v/Bench-B -> world drop Fixtures/Bench-B
+ +WARN OUTSIDE Fixtures/Bench-B: 7.8 m outside Hall-1-v/Fixtures ~ -> world put Fixtures/Bench-B in Hall-1-v/Fixtures
+ world FAIL 13 WARN 1
+ ? e11 Hall-1-v/Bench-A same as Museum/Hall-1-v/Bench-B: (no node 'Museum/Hall-1-v/Bench-B' (did you mean Museum/Hall-1-v/Bench-A?)) (was 1)
+ ? e5 gap Hall-1-v/Bench-A to Museum/Hall-1-v/Bench-B >= 1m: (no node 'Museum/Hall-1-v/Bench-B' (did you mean Museum/Hall-1-v/Bench-A?)) (was 4.4 m)
+ 69 other expects hold
+ -FAIL DUPLICATE Fixtures/Bench-B
+ world FAIL 12 WARN 1
+
+[drop_readd] `drop Museum/Hall-3/Bench-B; make Museum/Hall-3/Bench-B like Museum/Hall-3/Exhibit-4 at (37.0000,4.0000,0.0000)` -> 350 tokens:
+WORLD r28 drop Bench-B recomputed 8 nodes (1 local, 3 group, 4 agg) in 0.09 ms
+ ? e52 gap Hall-3/Bench-A to Museum/Hall-3/Bench-B >= 1m: (no node 'Museum/Hall-3/Bench-B' (did you mean Museum/Hall-3/Bench-A?)) (was 4.4 m)
+ ? e58 Hall-3/Bench-A same as Museum/Hall-3/Bench-B: (no node 'Museum/Hall-3/Bench-B' (did you mean Museum/Hall-3/Bench-A?)) (was 0)
+ 51 other expects hold
+ ok, no finding changed
+ world FAIL 17 WARN 5
+ FAIL e58 Hall-3/Bench-A same as Hall-3/Bench-B: 3, margin -3 (size 0.3x0.3x0.4 -> 1.6x0.4x0.44 m (d 1.3,0.1,0.04); mass 10.62 kg -> 25 kg; material bronze -> oak) -> set Hall-3/Bench-A material=bronze
+ ok e52 gap Hall-3/Bench-A to Hall-3/Bench-B >= 1m: 5.05 m, margin 4.05 m
+ 51 other expects hold
+ ok, no finding changed
+ world FAIL 17 WARN 5
+
+[drop_readd] `drop Museum/Hall-4/Vitrine/Item-37; make Museum/Hall-4/Vitrine/Item-37 like Museum/Hall-4/Vitrine/Item-1 at (48.0000,2.5000,0.9000)` -> 476 tokens:
+WORLD r62 drop Item-37 recomputed 18 nodes (5 local, 4 group, 9 agg) in 0.07 ms
+ FAIL e88 Hall-4/Vitrine has 5 Items: 4, margin -1 -> make Museum/Hall-4/Vitrine/Item-4 like Hall-4/Vitrine/Item-1 at (48.3,2.5,0.93) (was 5)
+ also ? e71, e72 (2 more truth changes; lines: ask more p2 budget=1000)
+ 39 other expects hold
+ +WARN PATTERN_GAP Hall-4/Vitrine: Item row spaced 0.3 m has a 0.6 m gap between Item-3 and Item-5 -> world make Hall-4/Vitrine/Item_4 like Item-3 at (48.3,2.5,0.93)
+ +FAIL FLOATING Hall-4/Vitrine/Item-1: 0.03 m above Hall-4/Vitrine/Base -> world put Hall-4/Vitrine/Item-1 on Hall-4/Vitrine/Base
+ ...4 more lines -> ask more p3 budget=1000
+ FAIL e71 Museum/Hall-4/Vitrine/Item-* on Item-37: 0.2 m (Item-37), margin -0.201 m (0.2 m below its support) -> put Item-37 on Item-37
+ FAIL e72 Hall-4/Vitrine/Item-2 on Item-37: 0.17 m, margin -0.171 m (0.17 m below its support) -> put Hall-4/Vitrine/Item-2 on Item-37
+ ok e88 Hall-4/Vitrine has 5 Items: 5, margin 0 (was 4)
+ 39 other expects hold
+ +FAIL OVERLAP Item-3: 0.12 m into Item-37 -> world move Item-3 by (0,0.13,0)
+ world FAIL 28 WARN 6
+
+stack backtrace:
+   0: __rustc::rust_begin_unwind
+   1: core::panicking::panic_fmt
+   2: <expect_verify_r2_incremental::r2_incremental_equals_full_and_fresh_on_a_museum::{closure#0} as core::ops::function::FnOnce<()>>::call_once
+note: Some details are omitted, run with `RUST_BACKTRACE=full` for a verbose backtrace.
+FAILED
+test r2_stale_after_drop_and_readd_of_a_claims_other_path ... 
+thread 'r2_stale_after_drop_and_readd_of_a_claims_other_path' (2670) panicked at crates/forma-world/tests/expect_verify_r2_incremental.rs:655:5:
+incremental None, full Some(true), fresh Some(true)
+stack backtrace:
+   0: __rustc::rust_begin_unwind
+   1: core::panicking::panic_fmt
+   2: <expect_verify_r2_incremental::r2_stale_after_drop_and_readd_of_a_claims_other_path::{closure#0} as core::ops::function::FnOnce<()>>::call_once
+note: Some details are omitted, run with `RUST_BACKTRACE=full` for a verbose backtrace.
+FAILED
+test r2_stale_selector_when_support_outside_its_container_changes ... WORLD r1 drop Bracket recomputed 14 nodes (2 local, 5 group, 7 agg) in 0.05 ms
+ FAIL e1 things in Display where floating mass <= 1kg: 3.5 kg, margin -2.5 kg -> remove 2.5 kg from Vase
+ +FAIL FLOATING Vase: 1.43 m above Floor -> world put Vase on Floor
+ +FAIL FLOATING Relic-1: 1.43 m above Floor -> world put Relic-1 on Floor
+ -FAIL UNSUPPORTED Bracket
+ world FAIL 4 WARN 0
+
+WORLD r2 make Bracket2 recomputed 10 nodes (1 local, 4 group, 5 agg) in 0.04 ms
+ +FAIL OVERLAP Bracket2: 0.03 m into Plinth-3 -> world move Bracket2 by (-0.31,0,0)
+ world FAIL 5 WARN 0
+
+WORLD r3 move Bracket2 recomputed 26 nodes (6 local, 5 group, 15 agg) in 0.1 ms
+ +FAIL OVERLAP Bracket2: 0.03 m into Wall-N -> world move Bracket2 by (0,-0.07,0)
+ +FAIL OVERLAP Bracket2: 0.03 m into Wall-W -> world move Bracket2 by (0.07,0,0)
+ +FAIL UNSUPPORTED Bracket2: static, held by nothing that reaches the ground (1.4 m above Floor) -> world put Bracket2 on Floor
+ -FAIL FLOATING Vase
+ -FAIL FLOATING Relic-1
+ -FAIL OVERLAP Bracket2
+ world FAIL 5 WARN 0
+
+
+thread 'r2_stale_selector_when_support_outside_its_container_changes' (2671) panicked at crates/forma-world/tests/expect_verify_r2_incremental.rs:691:5:
+incremental (Some(false), 3.5), full (None, NaN), fresh (None, NaN) (e1 things in Display where floating mass <= 1kg: unknown (nothing matches 'things in Museum/Hall-1/Display where floating'))
+stack backtrace:
+   0: __rustc::rust_begin_unwind
+   1: core::panicking::panic_fmt
+   2: <expect_verify_r2_incremental::r2_stale_selector_when_support_outside_its_container_changes::{closure#0} as core::ops::function::FnOnce<()>>::call_once
+note: Some details are omitted, run with `RUST_BACKTRACE=full` for a verbose backtrace.
+FAILED
+
+failures:
+
+failures:
+    r2_incremental_equals_full_and_fresh_on_a_museum
+    r2_stale_after_drop_and_readd_of_a_claims_other_path
+    r2_stale_selector_when_support_outside_its_container_changes
+
+test result: FAILED. 1 passed; 3 failed; 0 ignored; 0 measured; 0 filtered out; finished in 60.85s
+
+error: test failed, to rerun pass `-p forma-world --test expect_verify_r2_incremental`
+error: 2 targets failed:
+    `-p forma-world --test expect_verify_r2_budget`
+    `-p forma-world --test expect_verify_r2_incremental`

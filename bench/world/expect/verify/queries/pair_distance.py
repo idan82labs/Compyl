@@ -2,6 +2,7 @@
 a small box, random orientation), against the bounded least-squares reference, and against the
 distance between the engine's own printed witness points.
 usage: python3 pair_distance.py [N] OUT_JSON"""
+import os
 import json, math, os, random, re, sys
 import numpy as np
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -10,7 +11,7 @@ from refgeo import OBB, dist, parse_len, qaxis, qz
 
 N = int(sys.argv[1]) if len(sys.argv) > 1 else 400
 OUT = sys.argv[2] if len(sys.argv) > 2 else None
-r = random.Random(3)
+r = random.Random(int(os.environ.get("SEED", 3)))
 nodes = [{"path": "s", "kind": "place"}]; cases = []
 for k in range(N):
     ox = (k % 20) * 20.0; oy = (k // 20) * 20.0

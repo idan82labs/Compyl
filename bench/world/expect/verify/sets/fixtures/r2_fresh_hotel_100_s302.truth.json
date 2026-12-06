@@ -1,0 +1,223 @@
+{
+ "world": "hotel_100_s302",
+ "style": "fresh",
+ "theme": "hotel",
+ "size": 100,
+ "seed": 302,
+ "things": 184,
+ "defects": [
+  {
+   "kind": "wrong_size",
+   "level": "marginal",
+   "subject": "Hotel/Wing#1/Level.1/GuestRoom#3/BedSet/RightLamp",
+   "paths": [
+    "Hotel/Wing#1/Level.1/GuestRoom#3/BedSet/RightLamp"
+   ],
+   "magnitude": 1.6,
+   "id": "d01"
+  },
+  {
+   "kind": "mass",
+   "level": "blatant",
+   "subject": "Hotel/Wing#1/Level.1/Linen#1/Cartons/Carton#1",
+   "paths": [
+    "Hotel/Wing#1/Level.1/Linen#1/Cartons/Carton#1"
+   ],
+   "magnitude": 1000.0,
+   "id": "d02"
+  },
+  {
+   "kind": "upside_down",
+   "level": "clear",
+   "subject": "Hotel/Wing#1/Level.1/GuestRoom#1/Suitcase",
+   "paths": [
+    "Hotel/Wing#1/Level.1/GuestRoom#1/Suitcase"
+   ],
+   "magnitude": 160.0,
+   "id": "d03"
+  },
+  {
+   "kind": "on_side",
+   "level": "marginal",
+   "subject": "Hotel/Wing#1/Level.1/Linen#1/Shelving#1/Items#1/Tote#1",
+   "paths": [
+    "Hotel/Wing#1/Level.1/Linen#1/Shelving#1/Items#1/Tote#1"
+   ],
+   "magnitude": 35.0,
+   "id": "d04"
+  },
+  {
+   "kind": "facing_away",
+   "level": "blatant",
+   "subject": "Hotel/Wing#1/Level.1/GuestRoom#1/DeskSet/Chair",
+   "paths": [
+    "Hotel/Wing#1/Level.1/GuestRoom#1/DeskSet/Chair",
+    "Hotel/Wing#1/Level.1/GuestRoom#1/DeskSet/Chair/Back",
+    "Hotel/Wing#1/Level.1/GuestRoom#1/DeskSet/Chair/Leg#1",
+    "Hotel/Wing#1/Level.1/GuestRoom#1/DeskSet/Chair/Leg#2",
+    "Hotel/Wing#1/Level.1/GuestRoom#1/DeskSet/Chair/Leg#3",
+    "Hotel/Wing#1/Level.1/GuestRoom#1/DeskSet/Chair/Leg#4",
+    "Hotel/Wing#1/Level.1/GuestRoom#1/DeskSet/Chair/Seat"
+   ],
+   "magnitude": 180.0,
+   "id": "d05"
+  },
+  {
+   "kind": "out_of_reach",
+   "level": "clear",
+   "subject": "Hotel/Wing#1/Level.1/GuestRoom#2/BedSet/LeftLamp",
+   "paths": [
+    "Hotel/Wing#1/Level.1/GuestRoom#2/BedSet/LeftLamp",
+    "Hotel/Wing#1/Level.1/GuestRoom#2/BedSet/WallShelf.H"
+   ],
+   "magnitude": 2.35,
+   "id": "d06"
+  },
+  {
+   "kind": "row_gap",
+   "level": "marginal",
+   "subject": "Hotel/Wing#1/Level.1/Lobby#1/Planters",
+   "paths": [
+    "Hotel/Wing#1/Level.1/Lobby#1/Planters",
+    "Hotel/Wing#1/Level.1/Lobby#1/Planters/PlantPot#1",
+    "Hotel/Wing#1/Level.1/Lobby#1/Planters/PlantPot#2",
+    "Hotel/Wing#1/Level.1/Lobby#1/Planters/PlantPot#3",
+    "Hotel/Wing#1/Level.1/Lobby#1/Planters/PlantPot#4",
+    "Hotel/Wing#1/Level.1/Lobby#1/Planters/PlantPot#5",
+    "Hotel/Wing#1/Level.1/Lobby#1/Planters/PlantPot#6",
+    "Hotel/Wing#1/Level.1/Lobby#1/Planters/PlantPot#7",
+    "Hotel/Wing#1/Level.1/Lobby#1/Planters/PlantPot#8"
+   ],
+   "magnitude": 2,
+   "removed": [
+    "Hotel/Wing#1/Level.1/Lobby#1/Planters/PlantPot#5",
+    "Hotel/Wing#1/Level.1/Lobby#1/Planters/PlantPot#6"
+   ],
+   "id": "d07"
+  },
+  {
+   "kind": "left_room",
+   "level": "blatant",
+   "subject": "Hotel/Wing#1/Level.1/Lobby#1/Lounge#2/Table",
+   "paths": [
+    "Hotel/Wing#1/Level.1/Lobby#1/Lounge#2/Table",
+    "Hotel/Wing#1/Level.1/Lobby#1/Lounge#2/Table/Leg#1",
+    "Hotel/Wing#1/Level.1/Lobby#1/Lounge#2/Table/Leg#2",
+    "Hotel/Wing#1/Level.1/Lobby#1/Lounge#2/Table/Leg#3",
+    "Hotel/Wing#1/Level.1/Lobby#1/Lounge#2/Table/Leg#4",
+    "Hotel/Wing#1/Level.1/Lobby#1/Lounge#2/Table/Top"
+   ],
+   "magnitude": 3.0,
+   "id": "d08"
+  },
+  {
+   "kind": "wrong_room_type",
+   "level": "clear",
+   "subject": "Hotel/Wing#1/Level.1/GuestRoom#1/Sofa#1",
+   "paths": [
+    "Hotel/Wing#1/Level.1/GuestRoom#1/Sofa#1",
+    "Hotel/Wing#1/Level.1/GuestRoom#1/Sofa#1/Back",
+    "Hotel/Wing#1/Level.1/GuestRoom#1/Sofa#1/Base",
+    "Hotel/Wing#1/Level.1/GuestRoom#1/Sofa#1/LeftArm",
+    "Hotel/Wing#1/Level.1/GuestRoom#1/Sofa#1/RightArm"
+   ],
+   "magnitude": 1,
+   "from": "Hotel/Wing.001/Level.1/Lobby.001",
+   "to": "Hotel/Wing.001/Level.1/GuestRoom.001",
+   "id": "d09"
+  },
+  {
+   "kind": "mirror",
+   "level": "marginal",
+   "subject": "Hotel/Wing#1/Level.1/GuestRoom#2/BedSet/RightNightStand",
+   "paths": [
+    "Hotel/Wing#1/Level.1/GuestRoom#2/BedSet/LeftNightStand",
+    "Hotel/Wing#1/Level.1/GuestRoom#2/BedSet/RightNightStand"
+   ],
+   "magnitude": "yaw 25deg",
+   "id": "d10"
+  },
+  {
+   "kind": "duplicate",
+   "level": "blatant",
+   "subject": "Hotel/Wing#1/Level.1/Lobby#1/Planters/PlantPot#2",
+   "paths": [
+    "Hotel/Wing#1/Level.1/Lobby#1/Planters/PlantPot#2",
+    "Hotel/Wing#1/Level.1/Lobby#1/Planters/PlantPot#9"
+   ],
+   "magnitude": 0.0,
+   "id": "d11"
+  },
+  {
+   "kind": "overloaded",
+   "level": "clear",
+   "subject": "Hotel/Wing#1/Level.1/Linen#1/Shelving#1/Board#2",
+   "paths": [
+    "Hotel/Wing#1/Level.1/Linen#1/Shelving#1/Board#2",
+    "Hotel/Wing#1/Level.1/Linen#1/Shelving#1/Items#2",
+    "Hotel/Wing#1/Level.1/Linen#1/Shelving#1/Items#2/Tote#1",
+    "Hotel/Wing#1/Level.1/Linen#1/Shelving#1/Items#2/Tote#2"
+   ],
+   "magnitude": 1.5,
+   "id": "d12"
+  },
+  {
+   "kind": "too_big_for_door",
+   "level": "marginal",
+   "subject": "Hotel/Wing#1/Level.1/GuestRoom#1/Wardrobe",
+   "paths": [
+    "Hotel/Wing#1/Level.1/GuestRoom#1/Leaf#1",
+    "Hotel/Wing#1/Level.1/GuestRoom#1/Wardrobe"
+   ],
+   "magnitude": 1.03,
+   "id": "d13"
+  }
+ ],
+ "decoys": [
+  {
+   "kind": "r2_rolled_rug_lying",
+   "paths": [
+    "Hotel/Wing#1/Level.1/GuestRoom#1/RolledRug"
+   ]
+  },
+  {
+   "kind": "r2_rolled_rug_lying",
+   "paths": [
+    "Hotel/Wing#1/Level.1/GuestRoom#2/RolledRug"
+   ]
+  },
+  {
+   "kind": "r2_rolled_rug_lying",
+   "paths": [
+    "Hotel/Wing#1/Level.1/GuestRoom#3/RolledRug"
+   ]
+  },
+  {
+   "kind": "r2_screen_on_wall_bracket",
+   "paths": [
+    "Hotel/Wing#1/Level.1/Lobby#1/WallScreen"
+   ]
+  },
+  {
+   "kind": "r2_row_gap_at_doorway",
+   "paths": [
+    "Hotel/Wing#1/Level.1/Lobby#1/DoorWallRow/Bin#1",
+    "Hotel/Wing#1/Level.1/Lobby#1/DoorWallRow/Bin#2",
+    "Hotel/Wing#1/Level.1/Lobby#1/DoorWallRow/Bin#3",
+    "Hotel/Wing#1/Level.1/Lobby#1/DoorWallRow/Bin#4",
+    "Hotel/Wing#1/Level.1/Lobby#1/DoorWallRow/Bin#5",
+    "Hotel/Wing#1/Level.1/Lobby#1/DoorWallRow/Bin#6",
+    "Hotel/Wing#1/Level.1/Lobby#1/DoorWallRow/Bin#7",
+    "Hotel/Wing#1/Level.1/Lobby#1/DoorWallRow/Bin#8",
+    "Hotel/Wing#1/Level.1/Lobby#1/DoorWallRow/Bin#9"
+   ],
+   "cont": "Hotel/Wing#1/Level.1/Lobby#1/DoorWallRow"
+  },
+  {
+   "kind": "r2_high_storage_with_ladder",
+   "paths": [
+    "Hotel/Wing#1/Level.1/Linen#1/SpareTote"
+   ]
+  }
+ ]
+}

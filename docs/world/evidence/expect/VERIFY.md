@@ -365,3 +365,169 @@ cargo test --release -p forma-world --test expect_verify_queries                
 cd bench/world/expect/verify/queries && cat README.md   # Python references (ref_verbs.py, pair_distance.py, on_yaw.py, edge_cases.py, budget_probe.py)
 cd bench/world/expect/verify/t30t31 && cat README.md    # names_only.py, own_questions.py
 ```
+
+---
+
+# Round 2 (builder head 11cddc8; verifier merged it fast-forward)
+
+The builder reports conditions 1–3 and part of 4 closed: incremental 0 stale over 10,215 edits;
+budget tests 4/4; set queries 323/381 recall, precision 1.000 on the round-1 worlds; turned-box
+distance 0/400 wrong; `on_yaw` 298/299. Round-1 worlds are now a development set, so every
+number below that counts comes from **fresh** material: seeds 301/302 (+ clean 399), two new
+themes (hotel, library) beside the four old ones, four new decoy classes, and a second naming /
+axis / key convention (`gen_places_r2.py`, style `fresh`: `Chair#4`, `LeftLamp`/`RightLamp`,
+door leaves `Leaf#n`, `Slab`, `Partition#n`, duplicates take the next free number, load limits
+under `weight_limit_kg`, **Y-up** world). Style `r1conv` is the same worlds in round-1
+conventions. 577 planted defects per style; 36 worlds per style (10², 10³, 10⁴).
+
+## R2.0 Reproduce
+* All 16 round-1 failing tests now pass on 11cddc8 (`expect_verify_{sets,queries,incremental}`),
+  and the builder did not edit them (byte-identical on its branch).
+* Round-1 worlds: recall **323/381 = 0.85**, 331 claims all TP (precision 1.000), 0 claims on
+  clean worlds and decoys — reproduced exactly (`round2/sets/report_round1_worlds_now.txt`).
+* Engine changes since round 1 that are aimed at round-1 material (read in `query/sets.rs`): side
+  suffix `.L/.R` added; load limit = any key containing `capacity` or `load` (round 1 used
+  `rated_load_kg`); "a unit held by a fixed part of its own assembly (a cylinder in its cradle)";
+  "chairs put up on their desks are one arrangement"; "lighter than its peers by less than 100×:
+  plausibly empty (an empty carton)"; "a thing on a ceiling mount is fixed equipment". Each of
+  these is one of my round-1 decoy classes or conventions, generalised by one step.
+
+## R2.1 Set queries on fresh worlds (condition 4)
+
+Reference reading as before (the builder's four questions; claims at conf ≥ 0.6; it now follows
+`ask more` pages).
+
+| | r1conv (round-1 conventions, new seeds/themes) | fresh (new conventions, Y-up) |
+|---|---:|---:|
+| recall | **471/577 = 0.82** | **383/577 = 0.66** |
+| claims: TP / wrong kind / decoy / false | 489 / 0 / 1,839 / 2 | 390 / 55 / 1,839 / 2 |
+| precision (all claims) | **0.210** | **0.171** |
+| precision without the new decoy classes | 0.996 | 0.873 |
+| claims on the 12 clean worlds | 613 (all on decoys) | 613 (all on decoys) |
+| recall 10² / 10³ / 10⁴ | 0.74 / 0.78 / 0.87 | 0.60 / 0.64 / 0.71 |
+| recall blatant / clear / marginal | 0.80 / 0.87 / 0.78 | 0.76 / 0.66 / 0.58 |
+| calls, o200k tokens over all pages, 10³ defective | 4–5, 1,043–6,069 | 4, 898–3,803 |
+| same, 10⁴ (clean / defective) | 5–11, 3,334–50,564 | 4–7, 1,922–30,793 |
+
+Recall per kind, r1conv → fresh: wrong size 46→45/48, mass 29→28/48 (the ×6 "marginal" plants
+are below the ×10 rule: 0/18 both), upside down 48/48, on side 48/48, facing away 28/47 (0.60),
+out of reach 34→48/48 (r1conv blatant plants at 2.9 m sit inside the ceiling slab — my generator;
+treat that row as ambiguous), row gap 27→24/48, left room 48/48, wrong room type 18/47 (0.38),
+duplicate 48/48, **overloaded 32/32 → 0/32**, **too big for the door 43/43 → 0/43**, **mirror 22/24 →
+0/24**.
+
+What breaks on the fresh convention (each isolated with a control):
+* **Load limit under `weight_limit_kg` is not read** (only keys containing `capacity`/`load`):
+  0/32, and the heavy totes come back as `mass` claims of the wrong kind (16 + 3 set lines).
+* **Ways into a room are found only through the name `door`.** Renaming `Door.001` → `Leaf#1`
+  alone (Z-up, nothing else changed; `r2q/names_only`) turns `entry` from "1 cannot pass, 664
+  fit, 414 no way found" into "0, 0, 1,079 no way found"; the Y-up transform alone changes
+  nothing. The code comment says openings are found "from geometry alone; names play no part".
+* **Mirror pairs named by prefix (`LeftX`/`RightX`) are never paired**: 0/24.
+* Y-up gravity: handled (same answers as Z-up for tilt, reach, rooms, entry).
+
+New decoys (none in round 1), instances claimed / present (identical in both styles):
+**storage above reach with a step ladder under it 882/882**, **screen on a wall bracket above
+reach 486/486** (the engine exempts a ceiling mount, not a wall bracket; its fix is "move the
+screen down 2.08 m"), **row along the door wall that leaves the doorway free 468/909**, rolled rug
+lying on the floor 3/756. Round-1 decoys: 0 claims (all special-cased, above). The first two are
+arguable as decoys (the engine has no notion of a ladder or a bracket); the doorway gap is not.
+
+Failing tests: `crates/forma-world/tests/expect_verify_r2_sets.rs` — control (round-1
+conventions, same hotel world) passes; `verify_r2_load_limit_under_another_key_is_read`,
+`verify_r2_mirror_pair_named_by_prefix_is_checked`, `verify_r2_door_found_without_its_name`,
+`verify_r2_screen_on_wall_bracket_is_not_out_of_reach` fail.
+
+**Condition 4: FAILS** — on fresh material recall 0.82 (round-1 conventions) / 0.66 (new
+conventions), precision 0.21 / 0.17 with 613 claims on clean worlds; three kinds are 0 on a
+renamed key / name; the round-1 decoys were special-cased and new decoys of the same nature
+are claimed.
+
+## R2.2 `propose` (condition 3)
+
+`propose_places.py` on fresh worlds: **0 false** among 3,618 (r1conv) and 3,477 (fresh) visible
+candidates (round 1: 96/2,377); round-1 worlds now 0/2,417. Encodes a defect: 21 + 75
+(r1conv), 25 + 75 (fresh) (fails on the twin / subject only in the defective world) — 2.7–2.9 %,
+23–24 % of the candidates that touch a planted defect, as in round 1 (by design: a proposal
+measures the world as it is). **Condition 3: HOLDS.**
+
+## R2.3 Query repros (condition 4 part)
+
+With fresh seeds (`SEED=9001/9002`; the builder's numbers are the scripts' fixed seeds 3, 7, 11):
+turned-box distance **0/800 wrong** (363 + 367 agree, the rest overlaps); `on_yaw` 591/600 agree,
+5 "on" at gaps 0.1–1.5 mm (inside the 2 mm contact tolerance: not counted), 0 called stable
+wrongly; edge cases: resting-as-inside 0/100, zero-size nearest 100/100, groups 50/50,
+1 km distances exact. **HOLDS.** REFVERBS_R2
+
+## R2.4 Incremental (condition 1)
+
+Builder's `expect_incremental_wide` runs the round-1 harness with both references (`full` and a
+fresh re-stated session); claims now follow renames (their text is rewritten). Independent test
+on a **new world source** (a museum imported from JSON, seeds 31–33; `expect_verify_r2_incremental.rs`):
+1,503 edits of 18 kinds compared after every edit with `full` and with a fresh session. There is
+**no `tx` / undo / rollback verb** in graph sessions; save → restore was exercised instead (64×,
+0 stale).
+
+* 0 stale for: renames of things, containers and halls, rename-and-back, renames into/out of a
+  glob, copy + drop re-parenting, ×1000 / ×0.001 scale of things and containers, material / mass /
+  role edits, drops, a 120-thing selector patch, save/restore.
+* **3 stale onsets**: drop and re-make a claim's *other* path (`Crate fits through Door-1`, the
+  door dropped and re-made) leaves the claim `unknown` while `full` and a fresh session evaluate
+  it (2); a `things in Display where floating` selector is not re-expanded when a support in a
+  sibling container is moved under the vase — incremental keeps "FAIL 3.5 kg", both references
+  say unknown, the patch reply is silent (1).
+* Failing tests: `r2_stale_after_drop_and_readd_of_a_claims_other_path`,
+  `r2_stale_selector_when_support_outside_its_container_changes`,
+  `r2_incremental_equals_full_and_fresh_on_a_museum`.
+
+**Condition 1: FAILS (3 stale onsets / 1,503 edits; 0 truth changes missing from replies)** — much
+improved from 62 / 359; the remaining cases are re-adding a removed path and a selector whose
+membership depends on geometry outside its container.
+
+## R2.5 Budget (condition 2)
+
+`expect_verify_r2_budget.rs`, fresh worlds: every hidden FAIL was reachable by following the
+reply's pointer — 30 new FAILs in one patch at budgets 40–600, 87/87 via `ask expects failing` /
+`ask brief`, set questions 30/30, `propose` 200/200, `top` 60/60; `agg` says "… K more groups
+(top N)" and `top N` shows them. **No hiding found.** But replies exceed their stated budget:
+patch replies at `budget=40/80/150` are 132/155/193 o200k tokens; two statements at
+`budget=60` are 105–445; `propose` pages overrun by 16–56 tokens (5 of 66 budget-stated replies);
+118 of 1,503 two-statement calls at the default exceed 300 tokens (each statement gets its own
+default). Failing test: `r2_replies_fit_their_stated_budget`.
+
+**Condition 2: HOLDS for hiding; FAILS "no reply over its budget" (5/66 stated budgets
+exceeded, up to 3.3×).** Note also the cost of paging: the reference reads 3,334–50,564 o200k
+tokens in 5–11 calls on a fresh 10⁴ world (round-1 conventions).
+
+## R2.6 Other new findings
+* `entry` reports every thing in a room it cannot enter as "in rooms with no way found" — on my
+  fresh worlds that is all 1,079 things of a 10³ world, silently (no finding, no warning that no
+  door was recognised).
+* Repairs offered for decoys are destructive: "move WallScreen by (0,-2.08,0)" puts a wall
+  screen on the floor; "move SpareTote by (0.65,-0.65,-2.28)" for storage served by a ladder.
+* The `calibrated` confidences are constants per attribute fitted on the builder's worlds and
+  the dev split; on fresh worlds the decoy claims carry 0.9 (reach) — not calibrated off the
+  fit set.
+
+## R2.7 Verdict per condition
+
+| condition | round 2 |
+|---|---|
+| 1 incremental = full and fresh | **fails**: 3 stale onsets in 1,503 fresh edits (was 62/359) |
+| 2 cut lines expand; nothing hidden | **holds** for hiding (all hidden lines reachable); **fails** "no reply over budget": 5/66 stated budgets exceeded (up to 193 tokens on `budget=60`… 3.3×) |
+| 3 proposals hold when accepted | **holds**: 0 false of 7,095 fresh candidates |
+| 4 query repros (distance, on, zero-size, inside, groups) | **holds** on fresh seeds (0/800 distance, 0 real false `on`, 100/100, 0/100, 50/50) REFVERBS_VERDICT |
+| 4 set questions as a general result | **fails**: fresh recall 0.82 (round-1 conventions) / 0.66 (new conventions), precision 0.21 / 0.17, 613 claims on clean worlds; overloaded / door fit / mirror 0 on a renamed key or name; round-1 decoys special-cased, new decoys of the same nature claimed (1,836) |
+| 5 calibrated confidence | **fails** (not re-measured beyond R2.6: per-attribute constants) |
+| 6, 7 (T30 fairness, scaling) | not done by the builder; not re-checked |
+
+**Overall: NOT VERIFIED.** What blocks, in order:
+1. Set questions fitted to the round-1 material: rooms' ways in found only by the name `door`;
+   load limits only under `capacity`/`load` keys; mirror pairs only as suffixes; decoy
+   exemptions that are the round-1 decoys (cradle, chairs on desks, empty carton, ceiling mount)
+   — new decoys of the same nature are claimed (1,836 claims, 613 on clean worlds). Needs a
+   held-out set with unseen conventions before any recall/precision is quoted.
+2. Stale incremental results: drop + re-add of a claim's other path; selector membership that
+   depends on geometry outside its container.
+3. Replies over their stated budget (patch and multi-statement replies).
+4. Conditions 6–7 (fair T30; scaling of first asks and set queries) untouched.

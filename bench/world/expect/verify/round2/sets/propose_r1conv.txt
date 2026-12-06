@@ -1,0 +1,67 @@
+clinic_10000_s301 95 hidden 305 {'holds_both': 95}
+clinic_10000_s302 95 hidden 305 {'holds_both': 94, 'missing_in_clean': 1}
+clinic_1000_s301 91 hidden 309 {'holds_both': 91}
+clinic_1000_s302 91 hidden 309 {'holds_both': 89, 'missing_in_clean': 2}
+clinic_100_s301 115 hidden 20 {'holds_both': 104, 'missing_in_clean': 8, 'trivial': 1, 'encodes_defect': 2}
+clinic_100_s302 117 hidden 1 {'holds_both': 103, 'missing_in_clean': 4, 'trivial': 9, 'encodes_defect': 1}
+flat_10000_s301 98 hidden 302 {'holds_both': 98}
+flat_10000_s302 98 hidden 302 {'holds_both': 98}
+flat_1000_s301 94 hidden 306 {'holds_both': 93, 'encodes_defect': 1}
+flat_1000_s302 95 hidden 305 {'holds_both': 93, 'encodes_defect': 1, 'missing_in_clean': 1}
+flat_100_s301 122 hidden 92 {'holds_both': 116, 'encodes_defect': 1, 'missing_in_clean': 3, 'trivial': 2}
+flat_100_s302 127 hidden 80 {'holds_both': 105, 'encodes_defect': 1, 'missing_in_clean': 21}
+hotel_10000_s301 86 hidden 314 {'holds_both': 86}
+hotel_10000_s302 86 hidden 314 {'holds_both': 86}
+hotel_1000_s301 90 hidden 310 {'holds_both': 89, 'encodes_defect': 1}
+hotel_1000_s302 90 hidden 310 {'holds_both': 90}
+hotel_100_s301 95 hidden 20 {'holds_both': 89, 'encodes_defect': 3, 'missing_in_clean': 3}
+hotel_100_s302 94 hidden 38 {'holds_both': 79, 'encodes_defect': 1, 'missing_in_clean': 14}
+library_10000_s301 94 hidden 306 {'holds_both': 94}
+library_10000_s302 94 hidden 306 {'holds_both': 94}
+library_1000_s301 105 hidden 295 {'holds_both': 105}
+library_1000_s302 105 hidden 295 {'holds_both': 105}
+library_100_s301 110 hidden 290 {'holds_both': 107, 'encodes_defect': 1, 'missing_in_clean': 2}
+library_100_s302 110 hidden 290 {'holds_both': 106, 'encodes_defect': 1, 'missing_in_clean': 3}
+school_10000_s301 98 hidden 302 {'holds_both': 98}
+school_10000_s302 98 hidden 302 {'holds_both': 98}
+school_1000_s301 110 hidden 290 {'holds_both': 107, 'encodes_defect': 1, 'missing_in_clean': 2}
+school_1000_s302 110 hidden 290 {'holds_both': 109, 'encodes_defect': 1}
+school_100_s301 106 hidden 291 {'holds_both': 102, 'encodes_defect': 1, 'missing_in_clean': 3}
+school_100_s302 107 hidden 272 {'holds_both': 103, 'encodes_defect': 1, 'missing_in_clean': 3}
+warehouse_10000_s301 100 hidden 300 {'holds_both': 100}
+warehouse_10000_s302 100 hidden 300 {'holds_both': 100}
+warehouse_1000_s301 95 hidden 305 {'holds_both': 95}
+warehouse_1000_s302 95 hidden 305 {'holds_both': 95}
+warehouse_100_s301 102 hidden 0 {'holds_both': 96, 'encodes_defect': 2, 'missing_in_clean': 3, 'trivial': 1}
+warehouse_100_s302 100 hidden 0 {'holds_both': 97, 'encodes_defect': 1, 'missing_in_clean': 2}
+
+TOTAL 3618 {'holds_both': 3509, 'missing_in_clean': 75, 'trivial': 13, 'encodes_defect': 21}
+touching a defect path: 268 {'holds_both': 209, 'missing_in_clean': 44, 'encodes_defect': 15}
+  family 'symmetric about x' {'holds_both': 1694, 'missing_in_clean': 3}
+  family 'symmetric about y' {'holds_both': 293}
+  family 'has Books' {'holds_both': 224, 'encodes_defect': 7}
+  family 'on' {'holds_both': 181, 'missing_in_clean': 11}
+  family 'gap to >=' {'holds_both': 154, 'encodes_defect': 4, 'missing_in_clean': 22, 'trivial': 5}
+  family 'has Walls' {'holds_both': 179}
+  family 'has Bins' {'holds_both': 173}
+  family 'has Legs' {'holds_both': 108, 'missing_in_clean': 1}
+  family 'has Cartons' {'holds_both': 38}
+  family 'on Board.002' {'holds_both': 36}
+  family 'on Board.003' {'holds_both': 36}
+  family 'on Board.001' {'holds_both': 35}
+  family 'on Board.004' {'holds_both': 30}
+  family 'has PlantPots' {'holds_both': 10, 'encodes_defect': 1}
+  family 'Chair.002 symmetric abou' {'holds_both': 8}
+reliability (conf bin: n, held in clean): {0.9: (3543, 0.994)}
+    missing_in_clean Chair.005.001 symmetric about x | 2 mirror pairs about x=3.6
+    missing_in_clean WaitingRoom.001/Seating/Chair.005 symmetric about x | 2 mirror pairs about x=3.6
+    missing_in_clean WaitingRoom.001/Seating/Chair.006 symmetric about x | 2 mirror pairs about x=4.2
+    missing_in_clean Chair.008.001 symmetric about x | 2 mirror pairs about x=5.404
+    missing_in_clean Chair.008.001 has 4 Legs | 4 Leg in Chair.008.001 now
+    missing_in_clean ExamRoom.002/DeskSet/Monitor on WallShelf.H | rests on WallShelf.H
+    missing_in_clean Store.001/ExamCouch.001/Pad on Store.001/ExamCouch.001/Base | rests on Store.001/ExamCouch.001/Base
+    encodes_defect gap ExamRoom.001/Supplies/SupplyBox.001 to ExamRoom.001/Supplies/SupplyBox.002 >= 5mm | 10mm apart now
+    missing_in_clean gap Store.001/ExamCouch.001/Base to GasCylinder.003 >= 17mm | 35mm apart now
+    encodes_defect gap WaitingRoom.001/Floor to PlantPot.001 >= 37mm | 75mm apart now
+    missing_in_clean gap Chair.008.001/Back to Chair.008.001/Leg.002 >= 20mm | 40mm apart now
+    missing_in_clean gap Chair.008.001/Back to Chair.008.001/Leg.004 >= 20mm | 40mm apart now

@@ -1,0 +1,48 @@
+
+######## bare  (/tmp/claude-0/s/410392369794/scratchpad/r2s/r1_bare.json)
+defects 381; recall at conf>=0.6: 323/381 (0.85)
+claims: {'TP': 331}  precision (TP/claims): 1.000  wrong-kind rate: 0.000
+per kind: {'wrong_size': '31/32 (0.97)', 'mass': '26/32 (0.81)', 'upside_down': '31/32 (0.97)', 'on_side': '32/32 (1.00)', 'facing_away': '17/32 (0.53)', 'out_of_reach': '29/32 (0.91)', 'row_gap': '18/32 (0.56)', 'left_room': '32/32 (1.00)', 'wrong_room_type': '15/31 (0.48)', 'duplicate': '32/32 (1.00)', 'overloaded': '16/16 (1.00)', 'too_big_for_door': '30/30 (1.00)', 'mirror': '14/16 (0.88)'}
+per size: {100: '77/93 (0.83)', 1000: '80/96 (0.83)', 10000: '166/192 (0.86)'}
+per magnitude: {'blatant': '114/133 (0.86)', 'clear': '109/124 (0.88)', 'marginal': '100/124 (0.81)'}
+per theme: {'clinic': '86/96 (0.90)', 'flat': '77/96 (0.80)', 'school': '86/96 (0.90)', 'warehouse': '74/93 (0.80)'}
+  size 100: claims 77 TP 77 WK 0 DECOY 0 FP 0 precision 1.000
+  size 1000: claims 80 TP 80 WK 0 DECOY 0 FP 0 precision 1.000
+  size 10000: claims 174 TP 174 WK 0 DECOY 0 FP 0 precision 1.000
+claims on clean worlds (size, result): {}
+claims on decoys by class: {}
+false claims by (attr, name stem): {}
+reply tokens o200k (min/median/max): {"(100, 'clean')": (99, 259, 430), "(1000, 'clean')": (100, 916, 3893), "(10000, 'clean')": (102, 7793, 36519), '100': (594, 751, 960), '1000': (725, 1727, 4683), '10000': (1639, 9582, 38362)}
+reliability (all reply lines, stated conf bin -> n, share that is a true finding of the right kind):
+   conf 0.3-0.4: n=8 true=5 (0.62)
+   conf 0.4-0.5: n=593 true=0 (0.00)
+   conf 0.5-0.6: n=1 true=1 (1.00)
+   conf 0.6-0.7: n=17 true=17 (1.00)
+   conf 0.7-0.8: n=52 true=52 (1.00)
+   conf 0.8-0.9: n=68 true=68 (1.00)
+   conf 0.9-1.0: n=194 true=194 (1.00)
+by attribute (all lines):  {'cannot': '30/30', 'density': '1/1', 'duplicate': '32/32', 'facing': '17/17', 'load_over': '18/18', 'mass': '26/542', 'mirror': '14/14', 'reach': '29/29', 'room': '38/38', 'roomtype': '20/23', 'set': '0/50', 'size': '11/35', 'spacing': '18/18', 'tilt:side': '32/35', 'tilt:upside': '31/31', 'units': '20/20'}
+
+######## annotated  (/tmp/claude-0/s/410392369794/scratchpad/r2s/r1_annotated.json)
+defects 381; recall at conf>=0.6: 323/381 (0.85)
+claims: {'TP': 331}  precision (TP/claims): 1.000  wrong-kind rate: 0.000
+per kind: {'wrong_size': '31/32 (0.97)', 'mass': '26/32 (0.81)', 'upside_down': '31/32 (0.97)', 'on_side': '32/32 (1.00)', 'facing_away': '17/32 (0.53)', 'out_of_reach': '29/32 (0.91)', 'row_gap': '18/32 (0.56)', 'left_room': '32/32 (1.00)', 'wrong_room_type': '15/31 (0.48)', 'duplicate': '32/32 (1.00)', 'overloaded': '16/16 (1.00)', 'too_big_for_door': '30/30 (1.00)', 'mirror': '14/16 (0.88)'}
+per size: {100: '77/93 (0.83)', 1000: '80/96 (0.83)', 10000: '166/192 (0.86)'}
+per magnitude: {'blatant': '114/133 (0.86)', 'clear': '109/124 (0.88)', 'marginal': '100/124 (0.81)'}
+per theme: {'clinic': '86/96 (0.90)', 'flat': '77/96 (0.80)', 'school': '86/96 (0.90)', 'warehouse': '74/93 (0.80)'}
+  size 100: claims 77 TP 77 WK 0 DECOY 0 FP 0 precision 1.000
+  size 1000: claims 80 TP 80 WK 0 DECOY 0 FP 0 precision 1.000
+  size 10000: claims 174 TP 174 WK 0 DECOY 0 FP 0 precision 1.000
+claims on clean worlds (size, result): {}
+claims on decoys by class: {}
+false claims by (attr, name stem): {}
+reply tokens o200k (min/median/max): {"(100, 'clean')": (99, 257, 430), "(1000, 'clean')": (100, 916, 3893), "(10000, 'clean')": (102, 7793, 36519), '100': (590, 746, 960), '1000': (709, 1699, 4657), '10000': (1605, 9526, 38310)}
+reliability (all reply lines, stated conf bin -> n, share that is a true finding of the right kind):
+   conf 0.3-0.4: n=8 true=5 (0.62)
+   conf 0.4-0.5: n=593 true=0 (0.00)
+   conf 0.5-0.6: n=1 true=1 (1.00)
+   conf 0.6-0.7: n=17 true=17 (1.00)
+   conf 0.7-0.8: n=52 true=52 (1.00)
+   conf 0.8-0.9: n=68 true=68 (1.00)
+   conf 0.9-1.0: n=194 true=194 (1.00)
+by attribute (all lines):  {'cannot': '30/30', 'density': '1/1', 'duplicate': '32/32', 'facing': '17/17', 'load_over': '18/18', 'mass': '26/542', 'mirror': '14/14', 'reach': '29/29', 'room': '38/38', 'roomtype': '20/23', 'set': '0/50', 'size': '11/35', 'spacing': '18/18', 'tilt:side': '32/35', 'tilt:upside': '31/31', 'units': '20/20'}
