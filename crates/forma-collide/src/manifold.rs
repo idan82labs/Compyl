@@ -12,8 +12,10 @@
 
 use crate::collider::CollideOptions;
 use crate::contact::PreContact;
-use crate::convex::{query, Placed};
-use crate::math::{add, add_scl, col, cross, dot, mul_mtv, mul_mv, normalize, norm, scl, sub, M3, MINVAL, V3};
+use crate::convex::{query_cutoff, Placed};
+use crate::math::{
+    add, add_scl, col, cross, dot, mul_mtv, mul_mv, norm, normalize, scl, sub, M3, MINVAL, V3,
+};
 use crate::mesh::ConvexHull;
 use crate::primitive::GeomFrame;
 use crate::shape::{support_local, Shape};
@@ -31,7 +33,13 @@ pub(crate) struct Ctx<'a> {
 /// Plane : convex (ellipsoid or mesh). Deepest support point, plus for meshes the other
 /// vertices of the face most anti-aligned with the plane normal (pruned to a maximal-area
 /// quadrilateral), as MuJoCo's `mjc_PlaneConvex`.
-pub fn plane_convex(con: &mut [PreContact], margin: f64, g1: GeomFrame, s2: &Shape, g2: GeomFrame) -> usize {
+pub fn plane_convex(
+    con: &mut [PreContact],
+    margin: f64,
+    g1: GeomFrame,
+    s2: &Shape,
+    g2: GeomFrame,
+) -> usize {
     let normal = col(g1.mat, 2);
     let dir = scl(&normal, -1.0);
     let (lv, vi) = support_local(s2, &mul_mtv(g2.mat, &dir), 0);
@@ -40,7 +48,12 @@ pub fn plane_convex(con: &mut [PreContact], margin: f64, g1: GeomFrame, s2: &Sha
     if dist > margin {
         return 0;
     }
-    con[0] = PreContact { dist, pos: add_scl(&v, &normal, -0.5 * dist), normal, tangent: [0.0; 3] };
+    con[0] = PreContact {
+        dist,
+        pos: add_scl(&v, &normal, -0.5 * dist),
+        normal,
+        tangent: [0.0; 3],
+    };
     let Shape::Convex(h) = s2 else {
         return 1;
     };
@@ -69,13 +82,24 @@ pub fn plane_convex(con: &mut [PreContact], margin: f64, g1: GeomFrame, s2: &Sha
         if vdist > margin || dot(&normal, &sub(&pnt, g2.pos)) > 0.0 {
             continue;
         }
-        con[ncon] = PreContact { dist: vdist, pos: add_scl(&pnt, &normal, -0.5 * vdist), normal, tangent: [0.0; 3] };
+        con[ncon] = PreContact {
+            dist: vdist,
+            pos: add_scl(&pnt, &normal, -0.5 * vdist),
+            normal,
+            tangent: [0.0; 3],
+        };
         ncon += 1;
     }
     ncon
 }
 
-fn area4<P: std::ops::Index<usize, Output = V3> + ?Sized>(p: &P, a: usize, b: usize, c: usize, d: usize) -> f64 {
+fn area4<P: std::ops::Index<usize, Output = V3> + ?Sized>(
+    p: &P,
+    a: usize,
+    b: usize,
+    c: usize,
+    d: usize,
+) -> f64 {
     0.5 * norm(&cross(&sub(&p[a], &p[c]), &sub(&p[b], &p[d])))
 }
 
@@ -239,7 +263,7 @@ fn to_world(f: &GeomFrame, p: &V3) -> V3 {
     add(&mul_mv(f.mat, p), f.pos)
 }
 
-fn features(shape: &Shape, f: &GeomFrame, w: &V3, scale: f64) -> Feat {
+fn features(shape: &Shape, f: &GeomFrame, w: &V3, scale: f64, outward: &V3) -> Feat {
     let mut out = Feat::new();
     let q = mul_mtv(f.mat, &sub(w, f.pos));
     let tol = 1e-9 * scale;
@@ -277,7 +301,11 @@ fn features(shape: &Shape, f: &GeomFrame, w: &V3, scale: f64) -> Feat {
                 b[k] = half[k];
                 out.push_e(to_world(f, &a), to_world(f, &b));
             } else if c == 3 {
-                let v = [on[0] as f64 * half[0], on[1] as f64 * half[1], on[2] as f64 * half[2]];
+                let v = [
+                    on[0] as f64 * half[0],
+                    on[1] as f64 * half[1],
+                    on[2] as f64 * half[2],
+                ];
                 for k in 0..3 {
                     let mut e = v;
                     e[k] = -e[k];
@@ -286,9 +314,28 @@ fn features(shape: &Shape, f: &GeomFrame, w: &V3, scale: f64) -> Feat {
             }
         }
         Shape::Convex(h) => {
-            for (p, (n, d)) in h.poly_normals.iter().zip(&h.poly_offsets).enumerate() {
+            // local search: the polygons around the support vertex in the outward direction
+            // (and its neighbours) whose planes contain the witness
+            let sv = h.support_index(&mul_mtv(f.mat, outward), 0);
+            let mut seen = [u32::MAX; MAXF];
+            let mut nseen = 0;
+            let mut consider = |p: u32, out: &mut Feat| {
+                if seen[..nseen].contains(&p) || nseen >= MAXF {
+                    return;
+                }
+                seen[nseen] = p;
+                nseen += 1;
+                let (n, d) = (&h.poly_normals[p as usize], h.poly_offsets[p as usize]);
                 if (dot(n, &q) - d).abs() <= tol {
-                    out.push_n(mul_mv(f.mat, n), p);
+                    out.push_n(mul_mv(f.mat, n), p as usize);
+                }
+            };
+            for &p in &h.vert_polys[sv] {
+                consider(p, &mut out);
+            }
+            for &nb in &h.neighbors[sv] {
+                for &p in &h.vert_polys[nb as usize] {
+                    consider(p, &mut out);
                 }
             }
             out.dim = match out.nn {
@@ -308,29 +355,38 @@ fn features(shape: &Shape, f: &GeomFrame, w: &V3, scale: f64) -> Feat {
                     }
                 }
                 if nc == 2 {
-                    out.push_e(to_world(f, &h.verts[common[0] as usize]), to_world(f, &h.verts[common[1] as usize]));
+                    out.push_e(
+                        to_world(f, &h.verts[common[0] as usize]),
+                        to_world(f, &h.verts[common[1] as usize]),
+                    );
                 }
             } else if out.nn >= 3 {
-                // vertex: nearest hull vertex, edges to the previous vertex of each polygon
-                let mut vi = 0;
-                let mut bd = f64::MAX;
-                for (i, v) in h.verts.iter().enumerate() {
-                    let dd = norm(&sub(v, &q));
+                // vertex: the support vertex or its nearest neighbour to the witness
+                let mut vi = sv;
+                let mut bd = norm(&sub(&h.verts[sv], &q));
+                for &nb in &h.neighbors[sv] {
+                    let dd = norm(&sub(&h.verts[nb as usize], &q));
                     if dd < bd {
                         bd = dd;
-                        vi = i;
+                        vi = nb as usize;
                     }
                 }
                 for &p in &h.vert_polys[vi] {
                     let poly = &h.polys[p as usize];
                     if let Some(j) = poly.iter().position(|&x| x as usize == vi) {
                         let k = (j + 1) % poly.len();
-                        out.push_e(to_world(f, &h.verts[vi]), to_world(f, &h.verts[poly[k] as usize]));
+                        out.push_e(
+                            to_world(f, &h.verts[vi]),
+                            to_world(f, &h.verts[poly[k] as usize]),
+                        );
                     }
                 }
             }
         }
-        Shape::Cylinder { radius, half_length } => {
+        Shape::Cylinder {
+            radius,
+            half_length,
+        } => {
             let on_cap = q[2].abs() >= half_length - tol;
             if on_cap {
                 let s = if q[2] > 0.0 { 1.0 } else { -1.0 };
@@ -348,7 +404,10 @@ fn features(shape: &Shape, f: &GeomFrame, w: &V3, scale: f64) -> Feat {
             let ax = col(f.mat, 2);
             let pr = dot(&sub(w, f.pos), &ax);
             out.dim = 2;
-            out.push_e(add_scl(w, &ax, -pr - half_length), add_scl(w, &ax, -pr + half_length));
+            out.push_e(
+                add_scl(w, &ax, -pr - half_length),
+                add_scl(w, &ax, -pr + half_length),
+            );
         }
         _ => {
             out.dim = 3;
@@ -383,7 +442,10 @@ fn face_polygon(shape: &Shape, f: &GeomFrame, id: usize, out: &mut [V3; 64]) -> 
             }
             n
         }
-        Shape::Cylinder { radius, half_length } => {
+        Shape::Cylinder {
+            radius,
+            half_length,
+        } => {
             let sgn = if id == 1 { -1.0 } else { 1.0 };
             for (i, o) in out.iter_mut().enumerate().take(16) {
                 let t = std::f64::consts::PI * (i as f64) / 8.0;
@@ -397,15 +459,49 @@ fn face_polygon(shape: &Shape, f: &GeomFrame, id: usize, out: &mut [V3; 64]) -> 
 }
 
 // the reference's tabulated 16-gon (exact decimal constants)
+#[expect(
+    clippy::approx_constant,
+    reason = "the reference's tabulated decimal constants, kept digit for digit"
+)]
 const COS16: [f64; 16] = [
-    1.0, 0.923879532511287, 0.707106781186548, 0.382683432365090, 0.0, -0.382683432365090,
-    -0.707106781186547, -0.923879532511287, -1.0, -0.923879532511287, -0.707106781186548,
-    -0.382683432365090, 0.0, 0.382683432365090, 0.707106781186547, 0.923879532511287,
+    1.0,
+    0.923879532511287,
+    0.707106781186548,
+    0.382683432365090,
+    0.0,
+    -0.382683432365090,
+    -0.707106781186547,
+    -0.923879532511287,
+    -1.0,
+    -0.923879532511287,
+    -0.707106781186548,
+    -0.382683432365090,
+    0.0,
+    0.382683432365090,
+    0.707106781186547,
+    0.923879532511287,
 ];
+#[expect(
+    clippy::approx_constant,
+    reason = "the reference's tabulated decimal constants, kept digit for digit"
+)]
 const SIN16: [f64; 16] = [
-    0.0, 0.382683432365090, 0.707106781186547, 0.923879532511287, 1.0, 0.923879532511287,
-    0.707106781186548, 0.382683432365090, 0.0, -0.382683432365090, -0.707106781186547,
-    -0.923879532511287, -1.0, -0.923879532511287, -0.707106781186548, -0.382683432365090,
+    0.0,
+    0.382683432365090,
+    0.707106781186547,
+    0.923879532511287,
+    1.0,
+    0.923879532511287,
+    0.707106781186548,
+    0.382683432365090,
+    0.0,
+    -0.382683432365090,
+    -0.707106781186547,
+    -0.923879532511287,
+    -1.0,
+    -0.923879532511287,
+    -0.707106781186548,
+    -0.382683432365090,
 ];
 fn cyl_cos(i: usize, _t: f64) -> f64 {
     COS16[i]
@@ -415,7 +511,13 @@ fn cyl_sin(i: usize, _t: f64) -> f64 {
 }
 
 /// The edge of a cylinder's side facing a face with normal `n` (MuJoCo `cylinderEdge`).
-fn cylinder_edge(radius: f64, half_length: f64, f: &GeomFrame, n: &V3, out: &mut [V3; 64]) -> usize {
+fn cylinder_edge(
+    radius: f64,
+    half_length: f64,
+    f: &GeomFrame,
+    n: &V3,
+    out: &mut [V3; 64],
+) -> usize {
     let ax = col(f.mat, 2);
     let proj = add_scl(n, &ax, -dot(n, &ax));
     let l = norm(&proj);
@@ -430,7 +532,10 @@ fn cylinder_edge(radius: f64, half_length: f64, f: &GeomFrame, n: &V3, out: &mut
 
 impl Ctx<'_> {
     /// One convex pair; returns the number of contacts written.
-    #[expect(clippy::too_many_arguments, reason = "two placed shapes and the pair scale")]
+    #[expect(
+        clippy::too_many_arguments,
+        reason = "two placed shapes and the pair scale"
+    )]
     pub fn convex(
         &self,
         con: &mut [PreContact],
@@ -441,10 +546,18 @@ impl Ctx<'_> {
         g2: GeomFrame,
         _scale: f64,
     ) -> usize {
-        let o1 = Placed { shape: s1, pos: *g1.pos, mat: *g1.mat };
-        let o2 = Placed { shape: s2, pos: *g2.pos, mat: *g2.mat };
-        let r = query(&o1, &o2, &self.opts.convex);
-        if !(r.dist < margin) {
+        let o1 = Placed {
+            shape: s1,
+            pos: *g1.pos,
+            mat: *g1.mat,
+        };
+        let o2 = Placed {
+            shape: s2,
+            pos: *g2.pos,
+            mat: *g2.mat,
+        };
+        let r = query_cutoff(&o1, &o2, &self.opts.convex, margin);
+        if r.dist >= margin || r.dist.is_nan() {
             return 0;
         }
         con[0] = PreContact {
@@ -458,11 +571,16 @@ impl Ctx<'_> {
             return 1;
         }
         let scale = s1.rbound().max(s2.rbound()).max(1e-6);
-        let n = self.multicontact(con, margin, s1, &g1, s2, &g2, &r.p1, &r.p2, &r.normal, maxc, scale);
+        let n = self.multicontact(
+            con, margin, s1, &g1, s2, &g2, &r.p1, &r.p2, &r.normal, maxc, scale,
+        );
         n.max(1)
     }
 
-    #[expect(clippy::too_many_arguments, reason = "the reference's multicontact signature")]
+    #[expect(
+        clippy::too_many_arguments,
+        reason = "the reference's multicontact signature"
+    )]
     fn multicontact(
         &self,
         con: &mut [PreContact],
@@ -477,8 +595,8 @@ impl Ctx<'_> {
         nconmax: usize,
         scale: f64,
     ) -> usize {
-        let f1 = features(s1, g1, x1, scale);
-        let f2 = features(s2, g2, x2, scale);
+        let f1 = features(s1, g1, x1, scale, nrm);
+        let f2 = features(s2, g2, x2, scale, &scl(nrm, -1.0));
         // aligned faces: obj1 faces towards obj2, obj2 faces towards obj1
         let mut best = -FACE_TOL;
         let mut res: Option<(usize, usize)> = None;
@@ -530,9 +648,10 @@ impl Ctx<'_> {
         let nf2;
         if edgecon1 {
             nf1 = match s1 {
-                Shape::Cylinder { radius, half_length } => {
-                    cylinder_edge(*radius, *half_length, g1, &f2.normals[j], &mut face1)
-                }
+                Shape::Cylinder {
+                    radius,
+                    half_length,
+                } => cylinder_edge(*radius, *half_length, g1, &f2.normals[j], &mut face1),
                 _ => {
                     face1[0] = f1.estart[i];
                     face1[1] = f1.eend[i];
@@ -548,9 +667,10 @@ impl Ctx<'_> {
         }
         if edgecon2 {
             nf2 = match s2 {
-                Shape::Cylinder { radius, half_length } => {
-                    cylinder_edge(*radius, *half_length, g2, &f1.normals[j], &mut face2)
-                }
+                Shape::Cylinder {
+                    radius,
+                    half_length,
+                } => cylinder_edge(*radius, *half_length, g2, &f1.normals[j], &mut face2),
                 _ => {
                     face2[0] = f2.estart[i];
                     face2[1] = f2.eend[i];
@@ -569,17 +689,47 @@ impl Ctx<'_> {
         let (nx, normal, swap) = if edgecon1 {
             let n2 = f2.normals[j];
             let dir = scl(&n2, -1.0);
-            let nx = polygon_clip(&mut px, &mut qx, &mut dd, nconmax, &face2[..nf2], &face1[..nf1], &n2, &dir, margin);
+            let nx = polygon_clip(
+                &mut px,
+                &mut qx,
+                &mut dd,
+                nconmax,
+                &face2[..nf2],
+                &face1[..nf1],
+                &n2,
+                &dir,
+                margin,
+            );
             (nx, dir, true)
         } else if edgecon2 {
             let n1 = f1.normals[j];
             let dir = scl(&n1, -1.0);
-            let nx = polygon_clip(&mut px, &mut qx, &mut dd, nconmax, &face1[..nf1], &face2[..nf2], &n1, &dir, margin);
+            let nx = polygon_clip(
+                &mut px,
+                &mut qx,
+                &mut dd,
+                nconmax,
+                &face1[..nf1],
+                &face2[..nf2],
+                &n1,
+                &dir,
+                margin,
+            );
             (nx, n1, false)
         } else {
             let n1 = f1.normals[i];
             let n2 = f2.normals[j];
-            let nx = polygon_clip(&mut px, &mut qx, &mut dd, nconmax, &face1[..nf1], &face2[..nf2], &n1, &n2, margin);
+            let nx = polygon_clip(
+                &mut px,
+                &mut qx,
+                &mut dd,
+                nconmax,
+                &face1[..nf1],
+                &face2[..nf2],
+                &n1,
+                &n2,
+                margin,
+            );
             (nx, scl(&n2, -1.0), false)
         };
         if nx == 0 {
@@ -616,7 +766,12 @@ fn aligned_face_edge(fe: &Feat, ff: &Feat, nrm: &V3, sgn: f64) -> Option<(usize,
 
 /// MuJoCo's maximum contacts per convex pair (`maxContacts` with multiccd on).
 pub fn max_contacts(s1: &Shape, s2: &Shape) -> usize {
-    let face = |s: &Shape| matches!(s, Shape::Box { .. } | Shape::Convex(_) | Shape::Cylinder { .. });
+    let face = |s: &Shape| {
+        matches!(
+            s,
+            Shape::Box { .. } | Shape::Convex(_) | Shape::Cylinder { .. }
+        )
+    };
     let edge = |s: &Shape| matches!(s, Shape::Capsule { .. });
     if matches!(s1, Shape::Box { .. }) && matches!(s2, Shape::Box { .. }) {
         return 8;
@@ -633,7 +788,10 @@ pub fn max_contacts(s1: &Shape, s2: &Shape) -> usize {
 /// MuJoCo's `polygonClip`: clip `clipped` by the side planes of `clipper` (clockwise, normal
 /// `n`), keep vertices within `margin` of the clipper plane, reduce to `nconmax`; witnesses
 /// `x1` on the clipper plane, `x2 = x1 − dir·dist`.
-#[expect(clippy::too_many_arguments, reason = "the reference's polygonClip signature")]
+#[expect(
+    clippy::too_many_arguments,
+    reason = "the reference's polygonClip signature"
+)]
 fn polygon_clip(
     x1: &mut [V3; 8],
     x2: &mut [V3; 8],

@@ -72,7 +72,15 @@ pub(crate) fn sphere_box_raw(
 
 /// Sphere : box (1 contact).
 pub fn sphere_box(con: &mut [PreContact], margin: f64, g1: GeomFrame, g2: GeomFrame) -> usize {
-    sphere_box_raw(&mut con[0], margin, g1.pos, g1.size[0], g2.pos, g2.mat, g2.size)
+    sphere_box_raw(
+        &mut con[0],
+        margin,
+        g1.pos,
+        g1.size[0],
+        g2.pos,
+        g2.mat,
+        g2.size,
+    )
 }
 
 fn segment_box_depth(n: &mut V3, p: &V3, u: &V3, l: f64, h: &[f64; 3]) -> f64 {
@@ -89,9 +97,9 @@ fn segment_box_depth(n: &mut V3, p: &V3, u: &V3, l: f64, h: &[f64; 3]) -> f64 {
             }
         }
         let cp = dot(&c, p);
-        let d = (h[0] * c[0]).abs() + (h[1] * c[1]).abs() + (h[2] * c[2]).abs()
-            + l * dot(&c, u).abs()
-            - cp.abs();
+        let d =
+            (h[0] * c[0]).abs() + (h[1] * c[1]).abs() + (h[2] * c[2]).abs() + l * dot(&c, u).abs()
+                - cp.abs();
         if d < depth {
             depth = d;
             *n = scl(&c, if cp < 0.0 { -1.0 } else { 1.0 });
@@ -102,10 +110,15 @@ fn segment_box_depth(n: &mut V3, p: &V3, u: &V3, l: f64, h: &[f64; 3]) -> f64 {
 
 /// Capsule : box (up to 2 contacts).
 pub fn capsule_box(con: &mut [PreContact], margin: f64, g1: GeomFrame, g2: GeomFrame) -> usize {
-    capsule_box_raw(con, margin, g1.pos, g1.mat, g1.size, g2.pos, g2.mat, g2.size)
+    capsule_box_raw(
+        con, margin, g1.pos, g1.mat, g1.size, g2.pos, g2.mat, g2.size,
+    )
 }
 
-#[expect(clippy::too_many_arguments, reason = "the raw collider signature of the reference")]
+#[expect(
+    clippy::too_many_arguments,
+    reason = "the raw collider signature of the reference"
+)]
 fn capsule_box_raw(
     con: &mut [PreContact],
     margin: f64,
@@ -150,8 +163,7 @@ fn capsule_box_raw(
         axisdir += 4;
     }
 
-    let mut bestdistmax =
-        margin + 2.0 * (size1[0] + halflength + size2[0] + size2[1] + size2[2]);
+    let mut bestdistmax = margin + 2.0 * (size1[0] + halflength + size2[0] + size2[1] + size2[2]);
     bestdistmax *= bestdistmax;
     let mut bestdist = bestdistmax;
     let mut bestsegmentpos = 0.0;
@@ -465,9 +477,8 @@ pub fn box_box(con: &mut [PreContact], margin: f64, g1: GeomFrame, g2: GeomFrame
     let mut code: i32 = -1;
 
     for i in 0..3 {
-        let radius2 = rotabs[3 * i] * size2[0]
-            + rotabs[3 * i + 1] * size2[1]
-            + rotabs[3 * i + 2] * size2[2];
+        let radius2 =
+            rotabs[3 * i] * size2[0] + rotabs[3 * i + 1] * size2[1] + rotabs[3 * i + 2] * size2[2];
         let sep = pos21[i].abs() - size1[i] - radius2;
         if sep > septol {
             return 0;
@@ -581,8 +592,16 @@ pub fn box_box(con: &mut [PreContact], margin: f64, g1: GeomFrame, g2: GeomFrame
         for v1 in 0..(if amb1 >= 0 { 2 } else { 1 }) {
             for v2 in 0..(if amb2 >= 0 { 2 } else { 1 }) {
                 let mut c1 = [0.0; 3];
-                c1[i1] = if axis[i1] >= 0.0 { size1[i1] } else { -size1[i1] };
-                c1[i2] = if axis[i2] >= 0.0 { size1[i2] } else { -size1[i2] };
+                c1[i1] = if axis[i1] >= 0.0 {
+                    size1[i1]
+                } else {
+                    -size1[i1]
+                };
+                c1[i2] = if axis[i2] >= 0.0 {
+                    size1[i2]
+                } else {
+                    -size1[i2]
+                };
                 if amb1 >= 0 && v1 == 1 {
                     c1[amb1 as usize] = -c1[amb1 as usize];
                 }
@@ -597,7 +616,11 @@ pub fn box_box(con: &mut [PreContact], margin: f64, g1: GeomFrame, g2: GeomFrame
                 let e = sub(&c2, &c1);
                 let d1e = e[i];
                 let d2e = dot(&d2, &e);
-                let mut s = if denom < MINVAL { 0.0 } else { (d1e - b * d2e) / denom };
+                let mut s = if denom < MINVAL {
+                    0.0
+                } else {
+                    (d1e - b * d2e) / denom
+                };
                 s = clip(s, -size1[i], size1[i]);
                 let t = clip(b * s - d2e, -size2[j], size2[j]);
                 s = clip(d1e + b * t, -size1[i], size1[i]);
@@ -618,7 +641,11 @@ pub fn box_box(con: &mut [PreContact], margin: f64, g1: GeomFrame, g2: GeomFrame
         if dist > septol {
             return 0;
         }
-        let mid = [0.5 * (w1[0] + w2[0]), 0.5 * (w1[1] + w2[1]), 0.5 * (w1[2] + w2[2])];
+        let mid = [
+            0.5 * (w1[0] + w2[0]),
+            0.5 * (w1[1] + w2[1]),
+            0.5 * (w1[2] + w2[2]),
+        ];
         let t = mul_mv(mat1, &mid);
         con[0] = PreContact {
             dist,
@@ -631,7 +658,11 @@ pub fn box_box(con: &mut [PreContact], margin: f64, g1: GeomFrame, g2: GeomFrame
 
     // stage 2b: face contact
     let ref1 = code < 3;
-    let a = if ref1 { code as usize } else { (code - 3) as usize };
+    let a = if ref1 {
+        code as usize
+    } else {
+        (code - 3) as usize
+    };
     let (sizeref, sizeinc, posref, matref, posoi) = if ref1 {
         (size1, size2, pos1, mat1, pos21)
     } else {
@@ -645,7 +676,11 @@ pub fn box_box(con: &mut [PreContact], margin: f64, g1: GeomFrame, g2: GeomFrame
             binc = k;
         }
     }
-    let tinc = if sgn * rinc[3 * a + binc] > 0.0 { -1.0 } else { 1.0 };
+    let tinc = if sgn * rinc[3 * a + binc] > 0.0 {
+        -1.0
+    } else {
+        1.0
+    };
     let ax = (a + 1) % 3;
     let ay = (a + 2) % 3;
     let bu = (binc + 1) % 3;
@@ -714,7 +749,11 @@ pub fn box_box(con: &mut [PreContact], margin: f64, g1: GeomFrame, g2: GeomFrame
     // most 8 vertices, so this never truncates.
     let naccept = naccept.min(con.len());
     let nsign = if ref1 { sgn } else { -sgn };
-    let normal = [nsign * matref[a], nsign * matref[3 + a], nsign * matref[6 + a]];
+    let normal = [
+        nsign * matref[a],
+        nsign * matref[3 + a],
+        nsign * matref[6 + a],
+    ];
     for k in 0..naccept {
         let v = accepted[k];
         let mut posc = [0.0; 3];
@@ -722,7 +761,12 @@ pub fn box_box(con: &mut [PreContact], margin: f64, g1: GeomFrame, g2: GeomFrame
         posc[ay] = v[1];
         posc[a] = sgn * (sizeref[a] + 0.5 * v[2]);
         let t = mul_mv(matref, &posc);
-        con[k] = PreContact { dist: v[2], pos: add(&t, posref), normal, tangent: [0.0; 3] };
+        con[k] = PreContact {
+            dist: v[2],
+            pos: add(&t, posref),
+            normal,
+            tangent: [0.0; 3],
+        };
     }
     naccept
 }

@@ -14,11 +14,21 @@ pub trait ContactSource {
     /// Contacts for the body poses in `data` (after forward kinematics), written to `out`
     /// (cleared first). Order is deterministic; `Contact::key` identifies a contact across
     /// steps for warm starts.
-    fn contacts(&mut self, model: &Model, data: &Data, out: &mut Vec<Contact>) -> Result<(), CollideError>;
+    fn contacts(
+        &mut self,
+        model: &Model,
+        data: &Data,
+        out: &mut Vec<Contact>,
+    ) -> Result<(), CollideError>;
 }
 
 impl ContactSource for Collider {
-    fn contacts(&mut self, _model: &Model, data: &Data, out: &mut Vec<Contact>) -> Result<(), CollideError> {
+    fn contacts(
+        &mut self,
+        _model: &Model,
+        data: &Data,
+        out: &mut Vec<Contact>,
+    ) -> Result<(), CollideError> {
         self.update(data);
         self.collide(out)
     }

@@ -24,7 +24,9 @@ pub fn reference_hulls(mf: &Fields, nmesh: usize) -> Vec<Option<Arc<ConvexHull>>
             let a = adr[k] as usize;
             let n = num[k] as usize;
             let pts: Vec<V3> = (0..n).map(|j| v3(v, a + j)).collect();
-            Some(Arc::new(ConvexHull::new(&pts).expect("hull of reference vertices")))
+            Some(Arc::new(
+                ConvexHull::new(&pts).expect("hull of reference vertices"),
+            ))
         })
         .collect()
 }
@@ -67,7 +69,14 @@ fn plane_hausdorff(a: &[V3], b: &[V3], n: &V3) -> f64 {
     };
     let t2 = forma_collide::math::cross(n, &t1);
     let proj = |p: &[V3]| -> Vec<[f64; 2]> {
-        p.iter().map(|x| [forma_collide::math::dot(x, &t1), forma_collide::math::dot(x, &t2)]).collect()
+        p.iter()
+            .map(|x| {
+                [
+                    forma_collide::math::dot(x, &t1),
+                    forma_collide::math::dot(x, &t2),
+                ]
+            })
+            .collect()
     };
     let hull = |mut p: Vec<[f64; 2]>| -> Vec<[f64; 2]> {
         p.sort_by(|a, b| a[0].total_cmp(&b[0]).then(a[1].total_cmp(&b[1])));
@@ -75,11 +84,17 @@ fn plane_hausdorff(a: &[V3], b: &[V3], n: &V3) -> f64 {
         if p.len() < 3 {
             return p;
         }
-        let cr = |o: &[f64; 2], a: &[f64; 2], b: &[f64; 2]| (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0]);
+        let cr = |o: &[f64; 2], a: &[f64; 2], b: &[f64; 2]| {
+            (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0])
+        };
         let mut h: Vec<[f64; 2]> = Vec::new();
         for pass in 0..2 {
             let start = h.len();
-            let it: Vec<[f64; 2]> = if pass == 0 { p.clone() } else { p.iter().rev().copied().collect() };
+            let it: Vec<[f64; 2]> = if pass == 0 {
+                p.clone()
+            } else {
+                p.iter().rev().copied().collect()
+            };
             for q in it {
                 while h.len() >= start + 2 && cr(&h[h.len() - 2], &h[h.len() - 1], &q) <= 0.0 {
                     h.pop();
@@ -109,7 +124,11 @@ fn plane_hausdorff(a: &[V3], b: &[V3], n: &V3) -> f64 {
                 inside = false;
             }
             let ee = e[0] * e[0] + e[1] * e[1];
-            let t = if ee > 0.0 { ((w[0] * e[0] + w[1] * e[1]) / ee).clamp(0.0, 1.0) } else { 0.0 };
+            let t = if ee > 0.0 {
+                ((w[0] * e[0] + w[1] * e[1]) / ee).clamp(0.0, 1.0)
+            } else {
+                0.0
+            };
             let d = ((w[0] - t * e[0]).powi(2) + (w[1] - t * e[1]).powi(2)).sqrt();
             best = best.min(d);
         }
@@ -137,7 +156,11 @@ pub fn run(xml: &str, contacts: &str, meshes: &str) -> usize {
     let hulls = reference_hulls(&mf, m.meshes.len());
     let mut col = Collider::with_hulls(&m, &hulls, opts).expect("collider");
     let (confs, ncons) = configs(&cf);
-    let name = std::path::Path::new(xml).file_name().and_then(|s| s.to_str()).unwrap_or(xml).to_string();
+    let name = std::path::Path::new(xml)
+        .file_name()
+        .and_then(|s| s.to_str())
+        .unwrap_or(xml)
+        .to_string();
     let mut g = Gates { fails: 0 };
     let mut out: Vec<Contact> = Vec::new();
     let mut base = 0usize;
@@ -150,7 +173,14 @@ pub fn run(xml: &str, contacts: &str, meshes: &str) -> usize {
     let mut ref_sd: BTreeMap<(usize, usize, usize), f64> = BTreeMap::new();
     if let Some(ps) = cf.get("pair_sd") {
         for k in 0..ps.len() / 4 {
-            ref_sd.insert((ps[4 * k] as usize, ps[4 * k + 1] as usize, ps[4 * k + 2] as usize), ps[4 * k + 3]);
+            ref_sd.insert(
+                (
+                    ps[4 * k] as usize,
+                    ps[4 * k + 1] as usize,
+                    ps[4 * k + 2] as usize,
+                ),
+                ps[4 * k + 3],
+            );
         }
     }
     let (mut sd_err, mut sd_n) = (0.0f64, 0usize);
@@ -170,7 +200,10 @@ pub fn run(xml: &str, contacts: &str, meshes: &str) -> usize {
         let mut rmap: BTreeMap<(usize, usize), Vec<usize>> = BTreeMap::new();
         for k in 0..nr {
             let j = base + k;
-            let key = (cf["con_geom"][2 * j] as usize, cf["con_geom"][2 * j + 1] as usize);
+            let key = (
+                cf["con_geom"][2 * j] as usize,
+                cf["con_geom"][2 * j + 1] as usize,
+            );
             rmap.entry(key).or_default().push(j);
         }
         let mut omap: BTreeMap<(usize, usize), Vec<usize>> = BTreeMap::new();
@@ -180,7 +213,10 @@ pub fn run(xml: &str, contacts: &str, meshes: &str) -> usize {
         let keys: std::collections::BTreeSet<_> = rmap.keys().chain(omap.keys()).copied().collect();
         for key in keys {
             let (r, o) = (rmap.get(&key), omap.get(&key));
-            let (t1, t2) = (type_rank(&col.geoms[key.0].shape), type_rank(&col.geoms[key.1].shape));
+            let (t1, t2) = (
+                type_rank(&col.geoms[key.0].shape),
+                type_rank(&col.geoms[key.1].shape),
+            );
             let (Some(r), Some(o)) = (r, o) else {
                 // a pair in one set only: report with its distance (threshold cases)
                 let d = match (r, o) {
@@ -206,10 +242,15 @@ pub fn run(xml: &str, contacts: &str, meshes: &str) -> usize {
                 e = e.max((c.dim as f64 - cf["con_dim"][j]).abs());
                 e = e.max(maxd(&c.friction, &cf["con_friction"][5 * j..5 * j + 5]));
                 e = e.max(maxd(&c.solref, &cf["con_solref"][2 * j..2 * j + 2]));
-                e = e.max(maxd(&c.solreffriction, &cf["con_solreffriction"][2 * j..2 * j + 2]));
+                e = e.max(maxd(
+                    &c.solreffriction,
+                    &cf["con_solreffriction"][2 * j..2 * j + 2],
+                ));
                 e = e.max(maxd(&c.solimp, &cf["con_solimp"][5 * j..5 * j + 5]));
                 e = e.max((c.includemargin - cf["con_includemargin"][j]).abs());
-                if (c.exclude as u8 as f64 - cf["con_exclude"][j]).abs() > 0.0 && (c.dist - c.includemargin).abs() > 1e-9 {
+                if (c.exclude as u8 as f64 - cf["con_exclude"][j]).abs() > 0.0
+                    && (c.dist - c.includemargin).abs() > 1e-9
+                {
                     e = e.max(1.0);
                 }
                 par_err = par_err.max(e);
@@ -218,7 +259,11 @@ pub fn run(xml: &str, contacts: &str, meshes: &str) -> usize {
                 if r.len() != o.len() {
                     cnt_miss += 1;
                     if notes.len() < 12 {
-                        notes.push(format!("  config {ci}: pair {key:?} count reference {} ours {}", r.len(), o.len()));
+                        notes.push(format!(
+                            "  config {ci}: pair {key:?} count reference {} ours {}",
+                            r.len(),
+                            o.len()
+                        ));
                     }
                     continue;
                 }
@@ -230,7 +275,10 @@ pub fn run(xml: &str, contacts: &str, meshes: &str) -> usize {
                 }
             } else {
                 cv_n += 1;
-                if let (Some(rs), Some(q)) = (ref_sd.get(&(ci, key.0, key.1)), col.geom_distance(key.0, key.1)) {
+                if let (Some(rs), Some(q)) = (
+                    ref_sd.get(&(ci, key.0, key.1)),
+                    col.geom_distance(key.0, key.1),
+                ) {
                     sd_n += 1;
                     if (rs - q.dist).abs() > sd_err {
                         sd_worst = format!("config {ci} pair {key:?} reference {rs:.12} ours {:.12} (certified ±{:.1e})", q.dist, q.err);
@@ -243,10 +291,16 @@ pub fn run(xml: &str, contacts: &str, meshes: &str) -> usize {
                         }
                     }
                 }
-                let rd = r.iter().map(|&j| cf["con_dist"][j]).fold(f64::INFINITY, f64::min);
+                let rd = r
+                    .iter()
+                    .map(|&j| cf["con_dist"][j])
+                    .fold(f64::INFINITY, f64::min);
                 let od = o.iter().map(|&k| out[k].dist).fold(f64::INFINITY, f64::min);
                 if (rd - od).abs() > cv_dist {
-                    let q = col.geom_distance(key.0, key.1).map(|x| x.dist).unwrap_or(f64::NAN);
+                    let q = col
+                        .geom_distance(key.0, key.1)
+                        .map(|x| x.dist)
+                        .unwrap_or(f64::NAN);
                     cv_worst = format!(
                         "config {ci} pair {key:?} {}-{}: reference {:?} ours {:?} solver {q:.9}",
                         crate::type_name(t1),
@@ -265,20 +319,51 @@ pub fn run(xml: &str, contacts: &str, meshes: &str) -> usize {
         }
         base += nr;
     }
-    println!("{name}: {} configurations, {total_ref} reference contacts, {total_ours} ours", confs.len());
-    g.check(&format!("{name} geom pairs in one set only"), set_miss as f64, 0.0, "pair-configurations");
-    g.check(&format!("{name} analytic count mismatches"), cnt_miss as f64, 0.0, "pairs");
+    println!(
+        "{name}: {} configurations, {total_ref} reference contacts, {total_ours} ours",
+        confs.len()
+    );
+    g.check(
+        &format!("{name} geom pairs in one set only"),
+        set_miss as f64,
+        0.0,
+        "pair-configurations",
+    );
+    g.check(
+        &format!("{name} analytic count mismatches"),
+        cnt_miss as f64,
+        0.0,
+        "pairs",
+    );
     g.check(&format!("{name} analytic position"), e_pos, 1e-9, "m");
     g.check(&format!("{name} analytic frame"), e_frame, 1e-9, "");
     g.check(&format!("{name} analytic distance"), e_dist, 1e-9, "m");
-    g.check(&format!("{name} parameters (dim, friction, solref, solimp, margin)"), par_err, 1e-15, "");
+    g.check(
+        &format!("{name} parameters (dim, friction, solref, solimp, margin)"),
+        par_err,
+        1e-15,
+        "",
+    );
     if cv_n > 0 {
-        g.check(&format!("{name} convex signed distance vs mj_geomDistance ({sd_n})"), sd_err, 1e-6, "m, reference ccd_tolerance");
+        g.check(
+            &format!("{name} convex signed distance vs mj_geomDistance ({sd_n})"),
+            sd_err,
+            1e-6,
+            "m, reference ccd_tolerance",
+        );
         println!("  worst signed distance: {sd_worst}");
         println!("  misses beyond 1e-6: {sd_miss}; of these, reference outside our certified interval: {sd_certified}");
-        g.info(&format!("{name} convex manifold deepest point ({cv_n} pairs)"), cv_dist, "m");
+        g.info(
+            &format!("{name} convex manifold deepest point ({cv_n} pairs)"),
+            cv_dist,
+            "m",
+        );
         g.info(&format!("{name} convex first normal"), cv_norm, "");
-        g.info(&format!("{name} convex contact polygon Hausdorff"), cv_poly, "m");
+        g.info(
+            &format!("{name} convex contact polygon Hausdorff"),
+            cv_poly,
+            "m",
+        );
         println!("  worst convex: {cv_worst}");
     }
     for n in notes {
@@ -308,7 +393,10 @@ fn own_path(xml: &str, cf: &Fields, refcol: &mut Collider) -> usize {
     // pairs that go through the convex solver (meshes, and cylinder/ellipsoid pairs without a
     // closed form) are compared by solver distance; the rest must agree to rounding
     let is_mesh = |c: &Collider, k: (usize, usize)| {
-        !transcribed(type_rank(&c.geoms[k.0].shape), type_rank(&c.geoms[k.1].shape))
+        !transcribed(
+            type_rank(&c.geoms[k.0].shape),
+            type_rank(&c.geoms[k.1].shape),
+        )
     };
     for conf in &confs {
         refcol.set_geom_poses(&conf.gxpos, &conf.gxmat);
@@ -336,8 +424,14 @@ fn own_path(xml: &str, cf: &Fields, refcol: &mut Collider) -> usize {
         for k in keys {
             match (dr.get(&k), da.get(&k)) {
                 (Some(_), Some(y)) if is_mesh(&col, k) => {
-                    let sr = refcol.geom_distance(k.0, k.1).map(|q| q.dist).unwrap_or(f64::NAN);
-                    let so = col.geom_distance(k.0, k.1).map(|q| q.dist).unwrap_or(f64::NAN);
+                    let sr = refcol
+                        .geom_distance(k.0, k.1)
+                        .map(|q| q.dist)
+                        .unwrap_or(f64::NAN);
+                    let so = col
+                        .geom_distance(k.0, k.1)
+                        .map(|q| q.dist)
+                        .unwrap_or(f64::NAN);
                     let _ = y;
                     e_mesh = e_mesh.max((sr - so).abs());
                 }
@@ -351,21 +445,33 @@ fn own_path(xml: &str, cf: &Fields, refcol: &mut Collider) -> usize {
                         e_prim = e_prim.max((x - y).abs());
                     }
                 }
-                (Some(x), None) | (None, Some(x)) => {
-                    // a pair at the contact threshold may flip with float32 mesh rounding
-                    if !(is_mesh(&col, k) && x.abs() < 1e-5) {
-                        set_diff += 1;
-                    }
+                // a pair at the contact threshold may flip with float32 mesh rounding
+                (Some(x), None) | (None, Some(x)) if !(is_mesh(&col, k) && x.abs() < 1e-5) => {
+                    set_diff += 1;
                 }
                 _ => {}
             }
         }
     }
     let mut g = Gates { fails: 0 };
-    g.check("  own kinematics: non-mesh geom poses vs MuJoCo", e_pose, 1e-12, "");
-    g.check("  own path: pairs in one set only (beyond threshold)", set_diff as f64, 0.0, "");
+    g.check(
+        "  own kinematics: non-mesh geom poses vs MuJoCo",
+        e_pose,
+        1e-12,
+        "",
+    );
+    g.check(
+        "  own path: pairs in one set only (beyond threshold)",
+        set_diff as f64,
+        0.0,
+        "",
+    );
     g.check("  own path: analytic deepest distance", e_prim, 1e-9, "m");
-    g.info("  own path: convex solver distance (file vs float32 mesh verts)", e_mesh, "m");
+    g.info(
+        "  own path: convex solver distance (file vs float32 mesh verts)",
+        e_mesh,
+        "m",
+    );
     g.fails
 }
 
@@ -385,6 +491,14 @@ pub fn timing(xml: &str, contacts: &str, meshes: &str) -> usize {
     }
     let mut best = f64::INFINITY;
     let mut ncon = 0;
+    let (mut ntested, mut nsap, mut nbody) = (0usize, 0usize, 0usize);
+    for conf in &confs {
+        col.set_geom_poses(&conf.gxpos, &conf.gxmat);
+        col.collide(&mut out).expect("collide");
+        ntested += col.stats.geom_pairs_tested;
+        nsap += col.stats.sap_tests;
+        nbody += col.stats.body_pairs;
+    }
     for _ in 0..7 {
         let t0 = Instant::now();
         ncon = 0;
@@ -395,12 +509,73 @@ pub fn timing(xml: &str, contacts: &str, meshes: &str) -> usize {
         }
         best = best.min(t0.elapsed().as_secs_f64() / confs.len() as f64);
     }
-    let name = std::path::Path::new(xml).file_name().and_then(|s| s.to_str()).unwrap_or(xml);
+    // broadphase + filters alone (geom poses, bounds, sweep and prune, pair filters)
+    let mut bbest = f64::INFINITY;
+    for _ in 0..5 {
+        let t0 = Instant::now();
+        for conf in &confs {
+            col.set_geom_poses(&conf.gxpos, &conf.gxmat);
+            let _ = col.candidate_pairs().expect("candidates");
+        }
+        bbest = bbest.min(t0.elapsed().as_secs_f64() / confs.len() as f64);
+    }
+    let mut pbest = f64::INFINITY;
+    for _ in 0..5 {
+        let t0 = Instant::now();
+        for conf in &confs {
+            col.set_geom_poses(&conf.gxpos, &conf.gxmat);
+        }
+        pbest = pbest.min(t0.elapsed().as_secs_f64() / confs.len() as f64);
+    }
     println!(
-        "timing {name}: {:.2} us per collision pass (best of 7, mean over {} configurations, {:.1} contacts/pass, load {})",
+        "  broadphase and filters: {:.2} us per pass (of which geom poses and bounds {:.2} us)",
+        bbest * 1e6,
+        pbest * 1e6
+    );
+    // where the narrowphase time goes, by geom type pair
+    let mut by_type: BTreeMap<(usize, usize), (f64, usize)> = BTreeMap::new();
+    let mut pre = vec![forma_collide::PreContact::default(); 8];
+    for conf in &confs {
+        col.set_geom_poses(&conf.gxpos, &conf.gxmat);
+        for c in col.candidate_pairs().expect("candidates") {
+            let (m1, g1) = col.margin_gap(c.geom1, c.geom2, c.pair);
+            let t0 = Instant::now();
+            for _ in 0..5 {
+                let _ = col.narrow(&mut pre, c.geom1, c.geom2, m1 + g1);
+            }
+            let dt = t0.elapsed().as_secs_f64() / 5.0;
+            let key = (
+                type_rank(&col.geoms[c.geom1].shape),
+                type_rank(&col.geoms[c.geom2].shape),
+            );
+            let e = by_type.entry(key).or_insert((0.0, 0));
+            e.0 += dt;
+            e.1 += 1;
+        }
+    }
+    let total: f64 = by_type.values().map(|x| x.0).sum();
+    for (k, (t, n)) in &by_type {
+        println!(
+            "  narrowphase {}-{}: {:.2} us/pass over {:.1} calls/pass ({:.0}%)",
+            crate::type_name(k.0),
+            crate::type_name(k.1),
+            1e6 * t / confs.len() as f64,
+            *n as f64 / confs.len() as f64,
+            100.0 * t / total
+        );
+    }
+    let name = std::path::Path::new(xml)
+        .file_name()
+        .and_then(|s| s.to_str())
+        .unwrap_or(xml);
+    println!(
+        "timing {name}: {:.2} us per collision pass (best of 7, mean over {} configurations, {:.1} contacts/pass, {:.1} box tests, {:.1} body pairs, {:.1} narrowphase calls per pass, load {})",
         best * 1e6,
         confs.len(),
         ncon as f64 / confs.len() as f64,
+        nsap as f64 / confs.len() as f64,
+        nbody as f64 / confs.len() as f64,
+        ntested as f64 / confs.len() as f64,
         std::fs::read_to_string("/proc/loadavg").unwrap_or_default().split_whitespace().take(3).collect::<Vec<_>>().join(" ")
     );
     0

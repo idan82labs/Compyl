@@ -42,6 +42,10 @@ Commands
         multi-started from 2,000 directions plus face normals and edge-pair axes, then
         refined by a shrinking pattern search at 30 significant digits (mpmath). The value
         is a certified lower bound on the true signed distance and is exact at convergence.
+    bigscene N SEED XMLOUT
+        N free bodies with one random primitive each (sphere, capsule, box, cylinder,
+        ellipsoid; sizes 2-8 cm), placed uniformly in a box whose volume gives a packing
+        fraction of about 5 %, above a floor plane; for the broadphase and speed tables.
     timing XML NRAND SEED OUT [EXTRA]
         Best-of-five mean time of mj_collision per configuration (Python loop; see the C tool
         timing.c for the C-API figure).
@@ -259,7 +263,7 @@ def rbound(t, size, mv=None):
 
 def pairs_cmd(t1, t2, n, seed, out):
     rng = np.random.default_rng(seed)
-    recs = {k: [] for k in ["size1", "size2", "xpos1", "xmat1", "xpos2", "xmat2", "ncon"]}
+    recs = {k: [] for k in ["size1", "size2", "xpos1", "xmat1", "xpos2", "xmat2", "ncon", "geomdist"]}
     cons = {}
     meshverts = []
     for it in range(n):
@@ -315,6 +319,8 @@ def pairs_cmd(t1, t2, n, seed, out):
         recs["xpos2"].append(d.geom_xpos[g2].copy())
         recs["xmat2"].append(d.geom_xmat[g2].copy())
         recs["ncon"].append(d.ncon)
+        # MuJoCo's own convex-solver signed distance for the pair (planes: not defined)
+        recs["geomdist"].append(np.nan if t1 == "plane" else mujoco.mj_geomDistance(m, d, g1, g2, 10.0 * (r1 + r2) + 1.0, None))
         for k, v in contact_fields(d).items():
             cons.setdefault(k, []).append(v)
         for k in (0, 1):
@@ -409,6 +415,28 @@ def scene_cmd(idx, seed, xmlout):
         f.write(xml)
 
 
+def bigscene_cmd(n, seed, xmlout):
+    rng = np.random.default_rng(seed)
+    types = ["sphere", "capsule", "box", "cylinder", "ellipsoid"]
+    side = (n * 4.0 / 3.0 * np.pi * 0.05 ** 3 / 0.05) ** (1.0 / 3.0)
+    # MuJoCo's broadphase stacks n²/2 body pairs: give it the arena it needs
+    mem = max(64, int(n * n * 4 / 2 / 2 ** 20 * 3.5) + 64)
+    parts = [f'<mujoco model="big"><size memory="{mem}M"/><option><flag gravity="disable"/></option><worldbody>',
+             '<geom type="plane" size="0 0 1"/>']
+    for i in range(n):
+        t = types[int(rng.integers(0, len(types)))]
+        sz = rng.uniform(0.02, 0.08, size=3)
+        p = [rng.uniform(-side / 2, side / 2), rng.uniform(-side / 2, side / 2), rng.uniform(0.0, side / 2)]
+        q = rng.normal(size=4)
+        q /= np.linalg.norm(q)
+        parts.append(f'<body pos="{p[0]:.5f} {p[1]:.5f} {p[2]:.5f}" quat="{q[0]:.6f} {q[1]:.6f} {q[2]:.6f} {q[3]:.6f}">'
+                     f'<freejoint/><inertial pos="0 0 0" mass="1" diaginertia="0.01 0.01 0.01"/>'
+                     f'<geom type="{t}" size="{sz[0]:.4f} {sz[1]:.4f} {sz[2]:.4f}"/></body>')
+    parts.append("</worldbody></mujoco>")
+    with open(xmlout, "w") as f:
+        f.write("".join(parts))
+
+
 def read_dyno(path):
     with open(path, "rb") as f:
         data = f.read()
@@ -500,9 +528,29 @@ def referee_cmd(path, k, out):
 
         cands = list(fib)
         cands.append(f["con_frame"][9 * cbase[i]:9 * cbase[i] + 3])
+        # polytopes: face normals and edge-pair axes (the separating-axis candidates, at which
+        # the maximum lies for penetrating polytopes)
+        edges = []
         for (t, size, R, p, verts) in (A, B):
             if t == "box":
                 cands += [R[:, j] * sg for j in range(3) for sg in (1, -1)]
+                edges.append([R[:, j] for j in range(3)])
+            elif t == "mesh":
+                from scipy.spatial import ConvexHull
+                h = ConvexHull(verts)
+                cands += [R @ e[:3] for e in h.equations] + [-(R @ e[:3]) for e in h.equations]
+                es = set()
+                for sim in h.simplices:
+                    for a_, b_ in ((sim[0], sim[1]), (sim[1], sim[2]), (sim[2], sim[0])):
+                        es.add((min(a_, b_), max(a_, b_)))
+                edges.append([R @ (verts[b_] - verts[a_]) for a_, b_ in es])
+        if len(edges) == 2:
+            for e1 in edges[0]:
+                for e2 in edges[1]:
+                    c = np.cross(e1, e2)
+                    nc = np.linalg.norm(c)
+                    if nc > 1e-12 * np.linalg.norm(e1) * np.linalg.norm(e2):
+                        cands += [c / nc, -c / nc]
         vals = np.array([s_np(np.asarray(c) / np.linalg.norm(c)) for c in cands])
         order = np.argsort(-vals)[:6]
         Amp = (A[0], [mp.mpf(x) for x in A[1]], [[mp.mpf(x) for x in row] for row in A[2]],
@@ -605,6 +653,8 @@ if __name__ == "__main__":
         pairs_cmd(a[0], a[1], int(a[2]), int(a[3]), a[4])
     elif cmd == "scene":
         scene_cmd(int(a[0]), int(a[1]), a[2])
+    elif cmd == "bigscene":
+        bigscene_cmd(int(a[0]), int(a[1]), a[2])
     elif cmd == "referee":
         referee_cmd(a[0], int(a[1]), a[2])
     elif cmd == "timing":

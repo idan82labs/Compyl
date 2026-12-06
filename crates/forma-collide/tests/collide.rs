@@ -1,4 +1,8 @@
 //! Unit and degenerate-case tests of forma-collide (no reference engine needed).
+#![expect(
+    clippy::needless_range_loop,
+    reason = "byte-level writers index coordinates explicitly"
+)]
 
 use forma_collide::collider::narrow_shapes;
 use forma_collide::convex::{query, ConvexOptions, Placed};
@@ -12,7 +16,18 @@ use std::sync::Arc;
 
 fn pair(s1: &Shape, p1: V3, m1: M3, s2: &Shape, p2: V3, m2: M3, margin: f64) -> Vec<PreContact> {
     let mut con = vec![PreContact::default(); 8];
-    let n = narrow_shapes(&mut con, margin, s1, &p1, &m1, s2, &p2, &m2, &CollideOptions::default()).expect("narrow");
+    let n = narrow_shapes(
+        &mut con,
+        margin,
+        s1,
+        &p1,
+        &m1,
+        s2,
+        &p2,
+        &m2,
+        &CollideOptions::default(),
+    )
+    .expect("narrow");
     con.truncate(n);
     con
 }
@@ -49,7 +64,14 @@ fn readers_fail_loudly() {
     std::fs::write(&bad_stl, vec![0u8; 90]).expect("write");
     assert!(read_vertices(&bad_stl).is_err(), "binary STL size mismatch");
     let bad_msh = tmp("bad.msh");
-    std::fs::write(&bad_msh, [4i32, 0, 0, 1].iter().flat_map(|x| x.to_le_bytes()).collect::<Vec<u8>>()).expect("write");
+    std::fs::write(
+        &bad_msh,
+        [4i32, 0, 0, 1]
+            .iter()
+            .flat_map(|x| x.to_le_bytes())
+            .collect::<Vec<u8>>(),
+    )
+    .expect("write");
     assert!(read_vertices(&bad_msh).is_err(), "MSH truncated");
     assert!(read_vertices(&tmp("missing.obj")).is_err(), "missing file");
     let other = tmp("x.ply");
@@ -59,7 +81,12 @@ fn readers_fail_loudly() {
 
 #[test]
 fn stl_binary_ascii_and_msh_agree() {
-    let tri = [[0.0f32, 0.0, 0.0], [1.0, 0.0, 0.0], [0.0, 1.0, 0.0], [0.0, 0.0, 1.0]];
+    let tri = [
+        [0.0f32, 0.0, 0.0],
+        [1.0, 0.0, 0.0],
+        [0.0, 1.0, 0.0],
+        [0.0, 0.0, 1.0],
+    ];
     let faces = [[0usize, 2, 1], [0, 1, 3], [1, 2, 3], [0, 3, 2]];
     // binary STL
     let mut b = vec![0u8; 80];
@@ -80,7 +107,10 @@ fn stl_binary_ascii_and_msh_agree() {
     for f in &faces {
         a.push_str(" facet normal 0 0 0\n  outer loop\n");
         for &i in f {
-            a.push_str(&format!("   vertex {} {} {}\n", tri[i][0], tri[i][1], tri[i][2]));
+            a.push_str(&format!(
+                "   vertex {} {} {}\n",
+                tri[i][0], tri[i][1], tri[i][2]
+            ));
         }
         a.push_str("  endloop\n endfacet\n");
     }
@@ -118,7 +148,9 @@ fn stl_binary_ascii_and_msh_agree() {
 // ------------------------------------------------------------------------------- hulls
 
 fn lcg(s: &mut u64) -> f64 {
-    *s = s.wrapping_mul(6364136223846793005).wrapping_add(1442695040888963407);
+    *s = s
+        .wrapping_mul(6364136223846793005)
+        .wrapping_add(1442695040888963407);
     ((*s >> 11) as f64) / ((1u64 << 53) as f64) * 2.0 - 1.0
 }
 
@@ -126,7 +158,11 @@ fn lcg(s: &mut u64) -> f64 {
 fn hull_of_cube_with_interior_points() {
     let mut pts = Vec::new();
     for i in 0..8 {
-        pts.push([if i & 1 != 0 { 1.0 } else { -1.0 }, if i & 2 != 0 { 1.0 } else { -1.0 }, if i & 4 != 0 { 1.0 } else { -1.0 }]);
+        pts.push([
+            if i & 1 != 0 { 1.0 } else { -1.0 },
+            if i & 2 != 0 { 1.0 } else { -1.0 },
+            if i & 4 != 0 { 1.0 } else { -1.0 },
+        ]);
     }
     let mut s = 7u64;
     for _ in 0..200 {
@@ -136,7 +172,11 @@ fn hull_of_cube_with_interior_points() {
     pts.push([1.0, 0.3, -0.2]);
     let h = ConvexHull::new(&pts).expect("hull");
     assert_eq!(h.verts.len(), 8);
-    assert_eq!(h.polys.len(), 6, "coplanar triangles merge into quadrilaterals");
+    assert_eq!(
+        h.polys.len(),
+        6,
+        "coplanar triangles merge into quadrilaterals"
+    );
     assert!(h.polys.iter().all(|p| p.len() == 4));
     assert!((h.volume - 8.0).abs() < 1e-12);
     assert!(norm(&h.centroid) < 1e-12);
@@ -147,7 +187,9 @@ fn hull_contains_every_point_and_matches_brute_force_support() {
     let mut s = 11u64;
     for trial in 0..20 {
         let n = 10 + 37 * trial;
-        let pts: Vec<V3> = (0..n).map(|_| [lcg(&mut s), 0.3 * lcg(&mut s), 2.0 * lcg(&mut s)]).collect();
+        let pts: Vec<V3> = (0..n)
+            .map(|_| [lcg(&mut s), 0.3 * lcg(&mut s), 2.0 * lcg(&mut s)])
+            .collect();
         let h = ConvexHull::new(&pts).expect("hull");
         for p in &pts {
             for (nn, d) in h.tri_normals.iter().zip(&h.tri_offsets) {
@@ -176,23 +218,51 @@ fn degenerate_meshes_fail_loudly() {
 
 #[test]
 fn parameter_mixing_follows_the_reference() {
-    let a = GeomParams { priority: 0, condim: 3, friction: [0.5, 0.01, 0.001], solref: [0.02, 1.0], solimp: [0.9, 0.95, 0.001, 0.5, 2.0] };
-    let b = GeomParams { priority: 0, condim: 6, friction: [1.5, 0.0, 0.0], solref: [0.04, 0.5], solimp: [0.8, 0.9, 0.002, 0.4, 3.0] };
+    let a = GeomParams {
+        priority: 0,
+        condim: 3,
+        friction: [0.5, 0.01, 0.001],
+        solref: [0.02, 1.0],
+        solimp: [0.9, 0.95, 0.001, 0.5, 2.0],
+    };
+    let b = GeomParams {
+        priority: 0,
+        condim: 6,
+        friction: [1.5, 0.0, 0.0],
+        solref: [0.04, 0.5],
+        solimp: [0.8, 0.9, 0.002, 0.4, 3.0],
+    };
     let (c, f, sr, si) = mix(&a, &b, SolMix::Average, FricMix::Max);
     assert_eq!(c, 6, "condim: max on equal priority");
     assert_eq!(f, [1.5, 1.5, 0.01, 0.001, 0.001]);
     assert_eq!(sr, [0.03, 0.75], "solref: average");
-    assert_eq!(si, [0.5 * (0.9 + 0.8), 0.5 * (0.95 + 0.9), 0.5 * (0.001 + 0.002), 0.5 * (0.5 + 0.4), 2.5]);
+    assert_eq!(
+        si,
+        [
+            0.5 * (0.9 + 0.8),
+            0.5 * (0.95 + 0.9),
+            0.5 * (0.001 + 0.002),
+            0.5 * (0.5 + 0.4),
+            2.5
+        ]
+    );
     let hi = GeomParams { priority: 2, ..b };
     let (c, f, sr, _) = mix(&a, &hi, SolMix::Average, FricMix::Max);
     assert_eq!((c, sr), (6, [0.04, 0.5]), "higher priority wins");
     assert_eq!(f[2], MINMU, "friction is clamped to mjMINMU");
     // direct (negative) solref mixes by minimum
-    assert_eq!(mix_solref(&[-100.0, -10.0], &[0.02, 1.0], SolMix::Average), [-100.0, -10.0]);
+    assert_eq!(
+        mix_solref(&[-100.0, -10.0], &[0.02, 1.0], SolMix::Average),
+        [-100.0, -10.0]
+    );
     // series rule on two equal standard solrefs is the identity
     let s = mix_solref(&[0.02, 1.0], &[0.02, 1.0], SolMix::Series);
     assert!((s[0] - 0.02).abs() < 1e-15 && (s[1] - 1.0).abs() < 1e-15);
-    let si = mix_solimp(&[0.9, 0.95, 0.001, 0.5, 2.0], &[0.9, 0.95, 0.001, 0.5, 2.0], SolMix::Series);
+    let si = mix_solimp(
+        &[0.9, 0.95, 0.001, 0.5, 2.0],
+        &[0.9, 0.95, 0.001, 0.5, 2.0],
+        SolMix::Series,
+    );
     assert!((si[0] - 0.9).abs() < 1e-15);
     let (_, f, _, _) = mix(&a, &b, SolMix::Average, FricMix::Geometric);
     assert!((f[0] - (0.75f64).sqrt()).abs() < 1e-15);
@@ -238,31 +308,58 @@ fn filtering_rules() {
     let cand = c.candidate_pairs_all();
     let has = |a: &str, b: &str, explicit: bool| {
         let (x, y) = (id(a), id(b));
-        cand.iter().any(|p| ((p.geom1, p.geom2) == (x, y) || (p.geom1, p.geom2) == (y, x)) && p.pair.is_some() == explicit)
+        cand.iter().any(|p| {
+            ((p.geom1, p.geom2) == (x, y) || (p.geom1, p.geom2) == (y, x))
+                && p.pair.is_some() == explicit
+        })
     };
     assert!(has("floor", "ga", false), "world collides with a free body");
     assert!(!has("ga", "gw", false), "a welded child is the same body");
     assert!(!has("ga", "gc", false), "parent-child filtered");
     assert!(has("gc", "ga", true), "explicit pair bypasses filters");
     assert!(!has("ga", "gg", false), "excluded body pair");
-    assert!(has("gw", "gg", false), "welded body vs grandchild: not parent-child after welding? (grandparent)");
+    assert!(
+        has("gw", "gg", false),
+        "welded body vs grandchild: not parent-child after welding? (grandparent)"
+    );
     assert!(!has("gnone", "floor", false), "contype/conaffinity zero");
     assert!(!has("gb", "ga", false), "bitmask 2 vs 1");
     // filterparent off: parent-child pairs appear, world exception unchanged
-    let c2 = Collider::new(&m, CollideOptions { filterparent: false, ..CollideOptions::default() }).expect("collider");
+    let c2 = Collider::new(
+        &m,
+        CollideOptions {
+            filterparent: false,
+            ..CollideOptions::default()
+        },
+    )
+    .expect("collider");
     let cand2 = c2.candidate_pairs_all();
     let (x, y) = (id("gc"), id("gg"));
-    assert!(cand2.iter().any(|p| (p.geom1, p.geom2) == (x, y) || (p.geom1, p.geom2) == (y, x)));
+    assert!(cand2
+        .iter()
+        .any(|p| (p.geom1, p.geom2) == (x, y) || (p.geom1, p.geom2) == (y, x)));
 }
 
 // ---------------------------------------------------------------------- degenerate cases
 
 #[test]
 fn parallel_faces_give_the_full_face_manifold() {
-    let b = Shape::Box { half: [0.5, 0.5, 0.5] };
-    let small = Shape::Box { half: [0.2, 0.3, 0.1] };
+    let b = Shape::Box {
+        half: [0.5, 0.5, 0.5],
+    };
+    let small = Shape::Box {
+        half: [0.2, 0.3, 0.1],
+    };
     // small box resting on the big one, faces exactly parallel, 1 mm penetration
-    let c = pair(&b, [0.0; 3], IDENTITY, &small, [0.1, -0.05, 0.599], IDENTITY, 0.0);
+    let c = pair(
+        &b,
+        [0.0; 3],
+        IDENTITY,
+        &small,
+        [0.1, -0.05, 0.599],
+        IDENTITY,
+        0.0,
+    );
     assert_eq!(c.len(), 4);
     for k in &c {
         assert!((k.dist + 0.001).abs() < 1e-15, "{}", k.dist);
@@ -271,10 +368,22 @@ fn parallel_faces_give_the_full_face_manifold() {
     // the same through the convex path (mesh of the box) gives the same polygon
     let mut v = Vec::new();
     for i in 0..8 {
-        v.push([if i & 1 != 0 { 0.2 } else { -0.2 }, if i & 2 != 0 { 0.3 } else { -0.3 }, if i & 4 != 0 { 0.1 } else { -0.1 }]);
+        v.push([
+            if i & 1 != 0 { 0.2 } else { -0.2 },
+            if i & 2 != 0 { 0.3 } else { -0.3 },
+            if i & 4 != 0 { 0.1 } else { -0.1 },
+        ]);
     }
     let mesh = Shape::Convex(Arc::new(ConvexHull::new(&v).expect("hull")));
-    let cm = pair(&b, [0.0; 3], IDENTITY, &mesh, [0.1, -0.05, 0.599], IDENTITY, 0.0);
+    let cm = pair(
+        &b,
+        [0.0; 3],
+        IDENTITY,
+        &mesh,
+        [0.1, -0.05, 0.599],
+        IDENTITY,
+        0.0,
+    );
     assert_eq!(cm.len(), 4);
     for k in &cm {
         assert!((k.dist + 0.001).abs() < 1e-12);
@@ -283,17 +392,33 @@ fn parallel_faces_give_the_full_face_manifold() {
 
 #[test]
 fn edge_edge_boxes() {
-    let b = Shape::Box { half: [0.5, 0.5, 0.5] };
+    let b = Shape::Box {
+        half: [0.5, 0.5, 0.5],
+    };
     // two unit cubes, one rotated 45° about x and z, edges crossing with 1 cm penetration
     let r = quat2mat(&{
-        let q1 = [(std::f64::consts::FRAC_PI_8).cos(), (std::f64::consts::FRAC_PI_8).sin(), 0.0, 0.0];
-        let q2 = [(std::f64::consts::FRAC_PI_8).cos(), 0.0, 0.0, (std::f64::consts::FRAC_PI_8).sin()];
+        let q1 = [
+            (std::f64::consts::FRAC_PI_8).cos(),
+            (std::f64::consts::FRAC_PI_8).sin(),
+            0.0,
+            0.0,
+        ];
+        let q2 = [
+            (std::f64::consts::FRAC_PI_8).cos(),
+            0.0,
+            0.0,
+            (std::f64::consts::FRAC_PI_8).sin(),
+        ];
         forma_collide::math::mul_quat(&q2, &q1)
     });
     // the edge of the rotated cube reaches down by sqrt(2)/2 along its tilted axis
     let reach = (0..8)
         .map(|i| {
-            let l = [if i & 1 != 0 { 0.5 } else { -0.5 }, if i & 2 != 0 { 0.5 } else { -0.5 }, if i & 4 != 0 { 0.5 } else { -0.5 }];
+            let l = [
+                if i & 1 != 0 { 0.5 } else { -0.5 },
+                if i & 2 != 0 { 0.5 } else { -0.5 },
+                if i & 4 != 0 { 0.5 } else { -0.5 },
+            ];
             mul_mv(&r, &l)[2]
         })
         .fold(f64::MAX, f64::min);
@@ -302,7 +427,19 @@ fn edge_edge_boxes() {
     assert!(!c.is_empty());
     let deepest = c.iter().map(|k| k.dist).fold(f64::MAX, f64::min);
     assert!((deepest + 0.01).abs() < 1e-9, "{deepest}");
-    let q = query(&Placed { shape: &b, pos: [0.0; 3], mat: IDENTITY }, &Placed { shape: &b, pos: [0.0, 0.0, z], mat: r }, &ConvexOptions::default());
+    let q = query(
+        &Placed {
+            shape: &b,
+            pos: [0.0; 3],
+            mat: IDENTITY,
+        },
+        &Placed {
+            shape: &b,
+            pos: [0.0, 0.0, z],
+            mat: r,
+        },
+        &ConvexOptions::default(),
+    );
     assert!((q.dist + 0.01).abs() < 1e-12, "{}", q.dist);
 }
 
@@ -310,35 +447,95 @@ fn edge_edge_boxes() {
 fn exactly_touching() {
     let s = Shape::Sphere { radius: 0.5 };
     let c = pair(&s, [0.0; 3], IDENTITY, &s, [1.0, 0.0, 0.0], IDENTITY, 0.0);
-    assert_eq!(c.len(), 1, "touching spheres report a zero-distance contact, as the reference");
+    assert_eq!(
+        c.len(),
+        1,
+        "touching spheres report a zero-distance contact, as the reference"
+    );
     assert_eq!(c[0].dist, 0.0);
     let b = Shape::Box { half: [0.5; 3] };
-    let c = pair(&Shape::Plane, [0.0; 3], IDENTITY, &b, [0.0, 0.0, 0.5], IDENTITY, 0.0);
+    let c = pair(
+        &Shape::Plane,
+        [0.0; 3],
+        IDENTITY,
+        &b,
+        [0.0, 0.0, 0.5],
+        IDENTITY,
+        0.0,
+    );
     assert_eq!(c.len(), 4);
     assert!(c.iter().all(|k| k.dist == 0.0));
-    let q = query(&Placed { shape: &b, pos: [0.0; 3], mat: IDENTITY }, &Placed { shape: &b, pos: [1.0, 0.0, 0.0], mat: IDENTITY }, &ConvexOptions::default());
+    let q = query(
+        &Placed {
+            shape: &b,
+            pos: [0.0; 3],
+            mat: IDENTITY,
+        },
+        &Placed {
+            shape: &b,
+            pos: [1.0, 0.0, 0.0],
+            mat: IDENTITY,
+        },
+        &ConvexOptions::default(),
+    );
     assert!(q.dist.abs() <= 1e-15, "{}", q.dist);
 }
 
 #[test]
 fn deeply_penetrating_and_concentric() {
     let s = Shape::Sphere { radius: 0.5 };
-    let c = pair(&s, [0.0; 3], IDENTITY, &s, [0.0; 3], rot([1.0, 0.0, 0.0], 0.3), 0.0);
+    let c = pair(
+        &s,
+        [0.0; 3],
+        IDENTITY,
+        &s,
+        [0.0; 3],
+        rot([1.0, 0.0, 0.0], 0.3),
+        0.0,
+    );
     assert_eq!(c.len(), 1);
     assert_eq!(c[0].dist, -1.0);
-    assert!((norm(&c[0].normal) - 1.0).abs() < 1e-15, "a unit normal even for coincident centres");
+    assert!(
+        (norm(&c[0].normal) - 1.0).abs() < 1e-15,
+        "a unit normal even for coincident centres"
+    );
     // sphere centre inside a box: depth = nearest face + radius
-    let b = Shape::Box { half: [1.0, 2.0, 3.0] };
-    let c = pair(&Shape::Sphere { radius: 0.1 }, [0.2, 0.0, 0.0], IDENTITY, &b, [0.0; 3], IDENTITY, 0.0);
+    let b = Shape::Box {
+        half: [1.0, 2.0, 3.0],
+    };
+    let c = pair(
+        &Shape::Sphere { radius: 0.1 },
+        [0.2, 0.0, 0.0],
+        IDENTITY,
+        &b,
+        [0.0; 3],
+        IDENTITY,
+        0.0,
+    );
     assert!((c[0].dist + 0.9).abs() < 1e-15);
     // box deep inside a box (convex path)
     let q = query(
-        &Placed { shape: &Shape::Box { half: [0.1; 3] }, pos: [0.3, 0.0, 0.0], mat: rot([1.0, 1.0, 0.0], 0.4) },
-        &Placed { shape: &b, pos: [0.0; 3], mat: IDENTITY },
+        &Placed {
+            shape: &Shape::Box { half: [0.1; 3] },
+            pos: [0.3, 0.0, 0.0],
+            mat: rot([1.0, 1.0, 0.0], 0.4),
+        },
+        &Placed {
+            shape: &b,
+            pos: [0.0; 3],
+            mat: IDENTITY,
+        },
         &ConvexOptions::default(),
     );
-    let reach = (0..3).map(|k| 0.1 * col(&rot([1.0, 1.0, 0.0], 0.4), k)[0].abs()).sum::<f64>();
-    assert!((q.dist + (1.0 - 0.3) + reach).abs() < 1e-12, "{} vs {}", q.dist, -(0.7 + reach));
+    let reach = (0..3)
+        .map(|k| 0.1 * col(&rot([1.0, 1.0, 0.0], 0.4), k)[0].abs())
+        .sum::<f64>();
+    assert!(
+        (q.dist + (1.0 - 0.3) + reach).abs() < 1e-12,
+        "{} vs {}",
+        q.dist,
+        -(0.7 + reach)
+    );
 }
 
 #[test]
@@ -346,21 +543,52 @@ fn size_ratios_from_1e3_to_1e_minus_3() {
     for &s in &[1e-3, 1e-2, 1.0, 1e2, 1e3] {
         // small sphere against a big box and big ellipsoid, and the converse
         let r = 0.1 * s;
-        let b = Shape::Box { half: [1.0, 1.5, 2.0] };
-        let c = pair(&Shape::Sphere { radius: r }, [1.0 + 0.5 * r, 0.2, 0.3], IDENTITY, &b, [0.0; 3], IDENTITY, 0.0);
+        let b = Shape::Box {
+            half: [1.0, 1.5, 2.0],
+        };
+        let c = pair(
+            &Shape::Sphere { radius: r },
+            [1.0 + 0.5 * r, 0.2, 0.3],
+            IDENTITY,
+            &b,
+            [0.0; 3],
+            IDENTITY,
+            0.0,
+        );
         assert!((c[0].dist + 0.5 * r).abs() <= 1e-15 * (1.0 + s), "s={s}");
-        let e = Shape::Ellipsoid { radii: [1.0 * s, 0.6 * s, 0.4 * s] };
+        let e = Shape::Ellipsoid {
+            radii: [1.0 * s, 0.6 * s, 0.4 * s],
+        };
         let p = [0.3 * s, 0.7 * s, -0.2 * s];
         let rr = 0.05;
-        let q = query(&Placed { shape: &Shape::Sphere { radius: rr }, pos: p, mat: IDENTITY }, &Placed { shape: &e, pos: [0.0; 3], mat: IDENTITY }, &ConvexOptions::default());
+        let q = query(
+            &Placed {
+                shape: &Shape::Sphere { radius: rr },
+                pos: p,
+                mat: IDENTITY,
+            },
+            &Placed {
+                shape: &e,
+                pos: [0.0; 3],
+                mat: IDENTITY,
+            },
+            &ConvexOptions::default(),
+        );
         let exact = point_distance(&e, &p) - rr;
-        assert!((q.dist - exact).abs() <= 1e-11 * (1.0 + s), "s={s}: {} vs {exact}", q.dist);
+        assert!(
+            (q.dist - exact).abs() <= 1e-11 * (1.0 + s),
+            "s={s}: {} vs {exact}",
+            q.dist
+        );
     }
 }
 
 #[test]
 fn near_parallel_capsules() {
-    let c = Shape::Capsule { radius: 0.1, half_length: 0.5 };
+    let c = Shape::Capsule {
+        radius: 0.1,
+        half_length: 0.5,
+    };
     // within 0.006° of parallel: two contacts (both ends of the overlap)
     let m2 = rot([0.0, 1.0, 0.0], 1e-5);
     let k = pair(&c, [0.0; 3], IDENTITY, &c, [0.19, 0.0, 0.3], m2, 0.0);
@@ -470,23 +698,89 @@ fn no_allocation_per_pass_after_warm_up() {
 
 #[test]
 fn ray_casts() {
-    let b = Shape::Box { half: [1.0, 2.0, 3.0] };
-    let (t, n) = ray_shape(&b, &[0.0; 3], &IDENTITY, &[5.0, 0.5, 0.5], &[-1.0, 0.0, 0.0], 100.0).expect("hit");
+    let b = Shape::Box {
+        half: [1.0, 2.0, 3.0],
+    };
+    let (t, n) = ray_shape(
+        &b,
+        &[0.0; 3],
+        &IDENTITY,
+        &[5.0, 0.5, 0.5],
+        &[-1.0, 0.0, 0.0],
+        100.0,
+    )
+    .expect("hit");
     assert!((t - 4.0).abs() < 1e-15 && n == [1.0, 0.0, 0.0]);
     let s = Shape::Sphere { radius: 1.0 };
-    let (t, _) = ray_shape(&s, &[0.0, 0.0, 0.0], &IDENTITY, &[0.0, 0.0, 5.0], &[0.0, 0.0, -1.0], 100.0).expect("hit");
+    let (t, _) = ray_shape(
+        &s,
+        &[0.0, 0.0, 0.0],
+        &IDENTITY,
+        &[0.0, 0.0, 5.0],
+        &[0.0, 0.0, -1.0],
+        100.0,
+    )
+    .expect("hit");
     assert!((t - 4.0).abs() < 1e-15);
-    assert!(ray_shape(&s, &[0.0; 3], &IDENTITY, &[0.0, 2.0, 5.0], &[0.0, 0.0, -1.0], 100.0).is_none());
-    let c = Shape::Cylinder { radius: 0.5, half_length: 1.0 };
-    let (t, n) = ray_shape(&c, &[0.0; 3], &IDENTITY, &[0.0, 0.0, 3.0], &[0.0, 0.0, -1.0], 100.0).expect("cap");
+    assert!(ray_shape(
+        &s,
+        &[0.0; 3],
+        &IDENTITY,
+        &[0.0, 2.0, 5.0],
+        &[0.0, 0.0, -1.0],
+        100.0
+    )
+    .is_none());
+    let c = Shape::Cylinder {
+        radius: 0.5,
+        half_length: 1.0,
+    };
+    let (t, n) = ray_shape(
+        &c,
+        &[0.0; 3],
+        &IDENTITY,
+        &[0.0, 0.0, 3.0],
+        &[0.0, 0.0, -1.0],
+        100.0,
+    )
+    .expect("cap");
     assert!((t - 2.0).abs() < 1e-15 && n == [0.0, 0.0, 1.0]);
-    let (t, _) = ray_shape(&c, &[0.0; 3], &IDENTITY, &[3.0, 0.0, 0.0], &[-1.0, 0.0, 0.0], 100.0).expect("side");
+    let (t, _) = ray_shape(
+        &c,
+        &[0.0; 3],
+        &IDENTITY,
+        &[3.0, 0.0, 0.0],
+        &[-1.0, 0.0, 0.0],
+        100.0,
+    )
+    .expect("side");
     assert!((t - 2.5).abs() < 1e-15);
-    let cap = Shape::Capsule { radius: 0.5, half_length: 1.0 };
-    let (t, _) = ray_shape(&cap, &[0.0; 3], &IDENTITY, &[0.0, 0.0, 3.0], &[0.0, 0.0, -1.0], 100.0).expect("end");
+    let cap = Shape::Capsule {
+        radius: 0.5,
+        half_length: 1.0,
+    };
+    let (t, _) = ray_shape(
+        &cap,
+        &[0.0; 3],
+        &IDENTITY,
+        &[0.0, 0.0, 3.0],
+        &[0.0, 0.0, -1.0],
+        100.0,
+    )
+    .expect("end");
     assert!((t - 1.5).abs() < 1e-15);
-    let e = Shape::Ellipsoid { radii: [1.0, 2.0, 3.0] };
-    let (t, _) = ray_shape(&e, &[0.0; 3], &IDENTITY, &[0.0, 5.0, 0.0], &[0.0, -1.0, 0.0], 100.0).expect("ellipsoid");
+    let e = Shape::Ellipsoid {
+        radii: [1.0, 2.0, 3.0],
+    };
+    let (t, _) = ray_shape(
+        &e,
+        &[0.0; 3],
+        &IDENTITY,
+        &[0.0, 5.0, 0.0],
+        &[0.0, -1.0, 0.0],
+        100.0,
+    )
+    .expect("ellipsoid");
     assert!((t - 3.0).abs() < 1e-15);
 }
 
@@ -506,23 +800,91 @@ fn clearance_between_bodies() {
 fn bullet_through_plate() {
     // a 5 mm ball at 1000 m/s towards a 1 cm plate 0.6 m away; one 1 ms step moves it 1 m
     let ball = Shape::Sphere { radius: 0.005 };
-    let plate = Shape::Box { half: [0.5, 0.5, 0.005] };
+    let plate = Shape::Box {
+        half: [0.5, 0.5, 0.005],
+    };
     let p0 = [0.0, 0.0, 0.6];
-    let v = Motion { lin: [0.0, 0.0, -1000.0], ang: [0.0; 3] };
+    let v = Motion {
+        lin: [0.0, 0.0, -1000.0],
+        ang: [0.0; 3],
+    };
     let dt = 1e-3;
     // discrete checks at both ends of the step miss the plate entirely
-    let at = |t: f64| query(&Placed { shape: &ball, pos: [0.0, 0.0, 0.6 - 1000.0 * t], mat: IDENTITY }, &Placed { shape: &plate, pos: [0.0; 3], mat: IDENTITY }, &ConvexOptions::default()).dist;
-    assert!(at(0.0) > 0.0 && at(dt) > 0.0, "tunnels with discrete checks");
-    let t = time_of_impact(&ball, &p0, &IDENTITY, &v, &plate, &[0.0; 3], &IDENTITY, &Motion::default(), dt, 0.0, 1e-12).expect("impact found");
+    let at = |t: f64| {
+        query(
+            &Placed {
+                shape: &ball,
+                pos: [0.0, 0.0, 0.6 - 1000.0 * t],
+                mat: IDENTITY,
+            },
+            &Placed {
+                shape: &plate,
+                pos: [0.0; 3],
+                mat: IDENTITY,
+            },
+            &ConvexOptions::default(),
+        )
+        .dist
+    };
+    assert!(
+        at(0.0) > 0.0 && at(dt) > 0.0,
+        "tunnels with discrete checks"
+    );
+    let t = time_of_impact(
+        &ball,
+        &p0,
+        &IDENTITY,
+        &v,
+        &plate,
+        &[0.0; 3],
+        &IDENTITY,
+        &Motion::default(),
+        dt,
+        0.0,
+        1e-12,
+    )
+    .expect("impact found");
     let exact = (0.6 - 0.005 - 0.005) / 1000.0;
     assert!((t - exact).abs() < 1e-14, "{t} vs {exact}");
     // a spinning long bar sweeping through a thin post is caught as well
-    let bar = Shape::Box { half: [1.0, 0.01, 0.01] };
-    let post = Shape::Box { half: [0.01, 0.01, 1.0] };
-    let spin = Motion { lin: [0.0; 3], ang: [0.0, 0.0, 3000.0] };
-    let t = time_of_impact(&bar, &[0.0; 3], &IDENTITY, &spin, &post, &[0.0, 0.5, 0.0], &IDENTITY, &Motion::default(), dt, 0.0, 1e-9);
+    let bar = Shape::Box {
+        half: [1.0, 0.01, 0.01],
+    };
+    let post = Shape::Box {
+        half: [0.01, 0.01, 1.0],
+    };
+    let spin = Motion {
+        lin: [0.0; 3],
+        ang: [0.0, 0.0, 3000.0],
+    };
+    let t = time_of_impact(
+        &bar,
+        &[0.0; 3],
+        &IDENTITY,
+        &spin,
+        &post,
+        &[0.0, 0.5, 0.0],
+        &IDENTITY,
+        &Motion::default(),
+        dt,
+        0.0,
+        1e-9,
+    );
     assert!(t.is_some(), "rotational sweep");
     // a miss returns None
-    assert!(time_of_impact(&ball, &[2.0, 0.0, 0.6], &IDENTITY, &v, &plate, &[0.0; 3], &IDENTITY, &Motion::default(), dt, 0.0, 1e-12).is_none());
+    assert!(time_of_impact(
+        &ball,
+        &[2.0, 0.0, 0.6],
+        &IDENTITY,
+        &v,
+        &plate,
+        &[0.0; 3],
+        &IDENTITY,
+        &Motion::default(),
+        dt,
+        0.0,
+        1e-12
+    )
+    .is_none());
     let _ = sub;
 }

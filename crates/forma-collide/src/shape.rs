@@ -10,13 +10,25 @@ use std::sync::Arc;
 pub enum Shape {
     /// Infinite plane `z = 0`, normal `+z`.
     Plane,
-    Sphere { radius: f64 },
+    Sphere {
+        radius: f64,
+    },
     /// Along `z`: radius and half-length of the cylindrical part.
-    Capsule { radius: f64, half_length: f64 },
-    Ellipsoid { radii: V3 },
+    Capsule {
+        radius: f64,
+        half_length: f64,
+    },
+    Ellipsoid {
+        radii: V3,
+    },
     /// Along `z`: radius and half-length.
-    Cylinder { radius: f64, half_length: f64 },
-    Box { half: V3 },
+    Cylinder {
+        radius: f64,
+        half_length: f64,
+    },
+    Box {
+        half: V3,
+    },
     /// Convex hull of a mesh, in the geom frame.
     Convex(Arc<ConvexHull>),
     /// A height field (specified, not implemented: collisions fail loudly).
@@ -45,9 +57,14 @@ impl Shape {
     pub fn size(&self) -> [f64; 3] {
         match self {
             Shape::Sphere { radius } => [*radius, 0.0, 0.0],
-            Shape::Capsule { radius, half_length } | Shape::Cylinder { radius, half_length } => {
-                [*radius, *half_length, 0.0]
+            Shape::Capsule {
+                radius,
+                half_length,
             }
+            | Shape::Cylinder {
+                radius,
+                half_length,
+            } => [*radius, *half_length, 0.0],
             Shape::Ellipsoid { radii } => *radii,
             Shape::Box { half } => *half,
             _ => [0.0; 3],
@@ -59,11 +76,15 @@ impl Shape {
         match self {
             Shape::Plane | Shape::HeightField(_) | Shape::Sdf(_) => 0.0,
             Shape::Sphere { radius } => *radius,
-            Shape::Capsule { radius, half_length } => radius + half_length,
+            Shape::Capsule {
+                radius,
+                half_length,
+            } => radius + half_length,
             Shape::Ellipsoid { radii } => radii[0].max(radii[1]).max(radii[2]),
-            Shape::Cylinder { radius, half_length } => {
-                sqrt(radius * radius + half_length * half_length)
-            }
+            Shape::Cylinder {
+                radius,
+                half_length,
+            } => sqrt(radius * radius + half_length * half_length),
             Shape::Box { half } => norm(half),
             Shape::Convex(h) => h.rbound,
         }
@@ -74,11 +95,15 @@ impl Shape {
         Some(match self {
             Shape::Plane | Shape::HeightField(_) | Shape::Sdf(_) => return None,
             Shape::Sphere { radius } => ([0.0; 3], [*radius; 3]),
-            Shape::Capsule { radius, half_length } => {
-                ([0.0; 3], [*radius, *radius, radius + half_length])
-            }
+            Shape::Capsule {
+                radius,
+                half_length,
+            } => ([0.0; 3], [*radius, *radius, radius + half_length]),
             Shape::Ellipsoid { radii } => ([0.0; 3], *radii),
-            Shape::Cylinder { radius, half_length } => ([0.0; 3], [*radius, *radius, *half_length]),
+            Shape::Cylinder {
+                radius,
+                half_length,
+            } => ([0.0; 3], [*radius, *radius, *half_length]),
             Shape::Box { half } => ([0.0; 3], *half),
             Shape::Convex(h) => h.aabb,
         })
@@ -103,17 +128,34 @@ pub fn support_local(shape: &Shape, dir: &V3, hint: usize) -> (V3, usize) {
             if n < 1e-300 {
                 ([*radius, 0.0, 0.0], 0)
             } else {
-                ([dir[0] * radius / n, dir[1] * radius / n, dir[2] * radius / n], 0)
+                (
+                    [
+                        dir[0] * radius / n,
+                        dir[1] * radius / n,
+                        dir[2] * radius / n,
+                    ],
+                    0,
+                )
             }
         }
-        Shape::Capsule { radius, half_length } => {
+        Shape::Capsule {
+            radius,
+            half_length,
+        } => {
             let n = norm(dir);
-            let z = if dir[2] >= 0.0 { *half_length } else { -half_length };
+            let z = if dir[2] >= 0.0 {
+                *half_length
+            } else {
+                -half_length
+            };
             if n < 1e-300 {
                 ([0.0, 0.0, z], 0)
             } else {
                 let s = radius / n;
-                ([dir[0] * s, dir[1] * s, z + dir[2] * s], usize::from(dir[2] < 0.0))
+                (
+                    [dir[0] * s, dir[1] * s, z + dir[2] * s],
+                    usize::from(dir[2] < 0.0),
+                )
             }
         }
         Shape::Ellipsoid { radii } => {
@@ -124,14 +166,25 @@ pub fn support_local(shape: &Shape, dir: &V3, hint: usize) -> (V3, usize) {
                 ([radii[0], 0.0, 0.0], 0)
             } else {
                 (
-                    [radii[0] * rd[0] / n, radii[1] * rd[1] / n, radii[2] * rd[2] / n],
+                    [
+                        radii[0] * rd[0] / n,
+                        radii[1] * rd[1] / n,
+                        radii[2] * rd[2] / n,
+                    ],
                     0,
                 )
             }
         }
-        Shape::Cylinder { radius, half_length } => {
+        Shape::Cylinder {
+            radius,
+            half_length,
+        } => {
             let l = sqrt(dir[0] * dir[0] + dir[1] * dir[1]);
-            let z = if dir[2] >= 0.0 { *half_length } else { -half_length };
+            let z = if dir[2] >= 0.0 {
+                *half_length
+            } else {
+                -half_length
+            };
             let feat = usize::from(dir[2] < 0.0);
             if l < 1e-300 {
                 ([*radius, 0.0, z], feat)
@@ -168,11 +221,17 @@ pub fn point_distance(shape: &Shape, p: &V3) -> f64 {
     match shape {
         Shape::Plane => p[2],
         Shape::Sphere { radius } => norm(p) - radius,
-        Shape::Capsule { radius, half_length } => {
+        Shape::Capsule {
+            radius,
+            half_length,
+        } => {
             let z = p[2].clamp(-half_length, *half_length);
             norm(&[p[0], p[1], p[2] - z]) - radius
         }
-        Shape::Cylinder { radius, half_length } => {
+        Shape::Cylinder {
+            radius,
+            half_length,
+        } => {
             let r = sqrt(p[0] * p[0] + p[1] * p[1]);
             let dr = r - radius;
             let dz = p[2].abs() - half_length;
@@ -185,7 +244,11 @@ pub fn point_distance(shape: &Shape, p: &V3) -> f64 {
             }
         }
         Shape::Box { half } => {
-            let q = [p[0].abs() - half[0], p[1].abs() - half[1], p[2].abs() - half[2]];
+            let q = [
+                p[0].abs() - half[0],
+                p[1].abs() - half[1],
+                p[2].abs() - half[2],
+            ];
             let out = [q[0].max(0.0), q[1].max(0.0), q[2].max(0.0)];
             norm(&out) + q[0].max(q[1]).max(q[2]).min(0.0)
         }
@@ -299,7 +362,11 @@ fn ellipse_closest(e0: f64, e1: f64, y0: f64, y1: f64) -> (f64, f64) {
 fn root2(r0: f64, z0: f64, z1: f64, g: f64) -> f64 {
     let n0 = r0 * z0;
     let mut s0 = z1 - 1.0;
-    let mut s1 = if g < 0.0 { 0.0 } else { sqrt(n0 * n0 + z1 * z1) - 1.0 };
+    let mut s1 = if g < 0.0 {
+        0.0
+    } else {
+        sqrt(n0 * n0 + z1 * z1) - 1.0
+    };
     let mut s = 0.0;
     for _ in 0..1100 {
         s = 0.5 * (s0 + s1);
@@ -324,7 +391,11 @@ fn root3(r0: f64, r1: f64, z: &[f64; 3], g: f64) -> f64 {
     let n0 = r0 * z[0];
     let n1 = r1 * z[1];
     let mut s0 = z[2] - 1.0;
-    let mut s1 = if g < 0.0 { 0.0 } else { sqrt(n0 * n0 + n1 * n1 + z[2] * z[2]) - 1.0 };
+    let mut s1 = if g < 0.0 {
+        0.0
+    } else {
+        sqrt(n0 * n0 + n1 * n1 + z[2] * z[2]) - 1.0
+    };
     let mut s = 0.0;
     for _ in 0..1100 {
         s = 0.5 * (s0 + s1);

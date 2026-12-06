@@ -4,7 +4,9 @@
 
 use crate::collider::Collider;
 use crate::convex::{query, ConvexOptions, Placed};
-use crate::math::{add, add_scl, col, dot, mul_mtv, mul_mv, norm, quat2mat, scl, sqrt, sub, M3, V3};
+use crate::math::{
+    add, add_scl, col, dot, mul_mtv, mul_mv, norm, quat2mat, scl, sqrt, sub, M3, V3,
+};
 use crate::shape::{support_local, Shape};
 
 /// Signed distance between two geoms and the closest points.
@@ -24,11 +26,23 @@ pub struct Distance {
 }
 
 fn placed<'a>(shape: &'a Shape, pos: &V3, mat: &M3) -> Placed<'a> {
-    Placed { shape, pos: *pos, mat: *mat }
+    Placed {
+        shape,
+        pos: *pos,
+        mat: *mat,
+    }
 }
 
 /// Signed distance between two placed shapes (any types; a plane is the half-space below it).
-pub fn shape_distance(s1: &Shape, pos1: &V3, mat1: &M3, s2: &Shape, pos2: &V3, mat2: &M3, opt: &ConvexOptions) -> Option<Distance> {
+pub fn shape_distance(
+    s1: &Shape,
+    pos1: &V3,
+    mat1: &M3,
+    s2: &Shape,
+    pos2: &V3,
+    mat2: &M3,
+    opt: &ConvexOptions,
+) -> Option<Distance> {
     let plane_vs = |pp: &V3, pm: &M3, s: &Shape, p: &V3, m: &M3| -> Option<Distance> {
         if matches!(s, Shape::Plane | Shape::HeightField(_) | Shape::Sdf(_)) {
             return None;
@@ -37,7 +51,15 @@ pub fn shape_distance(s1: &Shape, pos1: &V3, mat1: &M3, s2: &Shape, pos2: &V3, m
         let (lv, _) = support_local(s, &mul_mtv(m, &scl(&n, -1.0)), 0);
         let v = add(&mul_mv(m, &lv), p);
         let d = dot(&n, &sub(&v, pp));
-        Some(Distance { dist: d, p1: add_scl(&v, &n, -d), p2: v, normal: n, geom1: 0, geom2: 0, err: 0.0 })
+        Some(Distance {
+            dist: d,
+            p1: add_scl(&v, &n, -d),
+            p2: v,
+            normal: n,
+            geom1: 0,
+            geom2: 0,
+            err: 0.0,
+        })
     };
     match (s1, s2) {
         (Shape::Plane, _) => plane_vs(pos1, mat1, s2, pos2, mat2),
@@ -47,10 +69,20 @@ pub fn shape_distance(s1: &Shape, pos1: &V3, mat1: &M3, s2: &Shape, pos2: &V3, m
             normal: scl(&d.normal, -1.0),
             ..d
         }),
-        (Shape::HeightField(_) | Shape::Sdf(_), _) | (_, Shape::HeightField(_) | Shape::Sdf(_)) => None,
+        (Shape::HeightField(_) | Shape::Sdf(_), _) | (_, Shape::HeightField(_) | Shape::Sdf(_)) => {
+            None
+        }
         _ => {
             let r = query(&placed(s1, pos1, mat1), &placed(s2, pos2, mat2), opt);
-            Some(Distance { dist: r.dist, p1: r.p1, p2: r.p2, normal: r.normal, geom1: 0, geom2: 0, err: r.err })
+            Some(Distance {
+                dist: r.dist,
+                p1: r.p1,
+                p2: r.p2,
+                normal: r.normal,
+                geom1: 0,
+                geom2: 0,
+                err: r.err,
+            })
         }
     }
 }
@@ -67,7 +99,11 @@ impl Collider {
             &self.geom_xmat[g2],
             &self.opts.convex,
         )
-        .map(|d| Distance { geom1: g1, geom2: g2, ..d })
+        .map(|d| Distance {
+            geom1: g1,
+            geom2: g2,
+            ..d
+        })
     }
 
     /// Clearance between two bodies: the smallest signed distance over their collidable geom
@@ -76,11 +112,15 @@ impl Collider {
     pub fn body_distance(&self, b1: usize, b2: usize) -> Option<Distance> {
         let mut best: Option<Distance> = None;
         for g1 in 0..self.geoms.len() {
-            if self.geoms[g1].body != b1 || (self.geoms[g1].contype == 0 && self.geoms[g1].conaffinity == 0) {
+            if self.geoms[g1].body != b1
+                || (self.geoms[g1].contype == 0 && self.geoms[g1].conaffinity == 0)
+            {
                 continue;
             }
             for g2 in 0..self.geoms.len() {
-                if self.geoms[g2].body != b2 || (self.geoms[g2].contype == 0 && self.geoms[g2].conaffinity == 0) {
+                if self.geoms[g2].body != b2
+                    || (self.geoms[g2].contype == 0 && self.geoms[g2].conaffinity == 0)
+                {
                     continue;
                 }
                 if let Some(d) = self.geom_distance(g1, g2) {
@@ -95,14 +135,27 @@ impl Collider {
 
     /// First hit of the ray `origin + t·dir`, `t ∈ [0, tmax]`, `dir` unit, against the geoms
     /// accepted by `filter`; returns `(t, geom, unit normal)`.
-    pub fn ray(&self, origin: &V3, dir: &V3, tmax: f64, filter: impl Fn(usize) -> bool) -> Option<(f64, usize, V3)> {
+    pub fn ray(
+        &self,
+        origin: &V3,
+        dir: &V3,
+        tmax: f64,
+        filter: impl Fn(usize) -> bool,
+    ) -> Option<(f64, usize, V3)> {
         let mut best: Option<(f64, usize, V3)> = None;
         for g in 0..self.geoms.len() {
             if !filter(g) {
                 continue;
             }
             let lim = best.map(|b| b.0).unwrap_or(tmax);
-            if let Some((t, n)) = ray_shape(&self.geoms[g].shape, &self.geom_xpos[g], &self.geom_xmat[g], origin, dir, lim) {
+            if let Some((t, n)) = ray_shape(
+                &self.geoms[g].shape,
+                &self.geom_xpos[g],
+                &self.geom_xmat[g],
+                origin,
+                dir,
+                lim,
+            ) {
                 best = Some((t, g, n));
             }
         }
@@ -112,7 +165,14 @@ impl Collider {
 
 /// Ray against one placed shape: `(t, world normal)` of the first entry with `t ∈ [0, tmax]`;
 /// an origin inside the solid hits at `t = 0`.
-pub fn ray_shape(shape: &Shape, pos: &V3, mat: &M3, origin: &V3, dir: &V3, tmax: f64) -> Option<(f64, V3)> {
+pub fn ray_shape(
+    shape: &Shape,
+    pos: &V3,
+    mat: &M3,
+    origin: &V3,
+    dir: &V3,
+    tmax: f64,
+) -> Option<(f64, V3)> {
     let o = mul_mtv(mat, &sub(origin, pos));
     let d = mul_mtv(mat, dir);
     let hit = ray_local(shape, &o, &d)?;
@@ -160,12 +220,19 @@ fn ray_local(shape: &Shape, o: &V3, d: &V3) -> Option<(f64, V3)> {
             let ds = [d[0] / radii[0], d[1] / radii[1], d[2] / radii[2]];
             let t = quad_first(dot(&ds, &ds), dot(&os, &ds), dot(&os, &os) - 1.0)?;
             let p = add_scl(o, d, t);
-            let mut n = [p[0] / (radii[0] * radii[0]), p[1] / (radii[1] * radii[1]), p[2] / (radii[2] * radii[2])];
+            let mut n = [
+                p[0] / (radii[0] * radii[0]),
+                p[1] / (radii[1] * radii[1]),
+                p[2] / (radii[2] * radii[2]),
+            ];
             let l = norm(&n).max(1e-300);
             n = scl(&n, 1.0 / l);
             Some((t, n))
         }
-        Shape::Capsule { radius, half_length } => {
+        Shape::Capsule {
+            radius,
+            half_length,
+        } => {
             let mut best: Option<(f64, V3)> = None;
             let mut take = |t: f64, n: V3| {
                 if best.map(|b| t < b.0).unwrap_or(true) {
@@ -185,14 +252,18 @@ fn ray_local(shape: &Shape, o: &V3, d: &V3) -> Option<(f64, V3)> {
             }
             for s in [-1.0, 1.0] {
                 let oc = [o[0], o[1], o[2] - s * half_length];
-                if let Some(t) = quad_first(dot(d, d), dot(&oc, d), dot(&oc, &oc) - radius * radius) {
+                if let Some(t) = quad_first(dot(d, d), dot(&oc, d), dot(&oc, &oc) - radius * radius)
+                {
                     let p = add_scl(&oc, d, t);
                     take(t, scl(&p, 1.0 / norm(&p).max(1e-300)));
                 }
             }
             best
         }
-        Shape::Cylinder { radius, half_length } => {
+        Shape::Cylinder {
+            radius,
+            half_length,
+        } => {
             let inside = o[0] * o[0] + o[1] * o[1] <= radius * radius && o[2].abs() <= *half_length;
             if inside {
                 return Some((0.0, [0.0, 0.0, 1.0]));
@@ -217,7 +288,9 @@ fn ray_local(shape: &Shape, o: &V3, d: &V3) -> Option<(f64, V3)> {
                 let t = (s * half_length - o[2]) / d[2];
                 if t >= 0.0 {
                     let p = add_scl(o, d, t);
-                    if p[0] * p[0] + p[1] * p[1] <= radius * radius && best.map(|b| t < b.0).unwrap_or(true) {
+                    if p[0] * p[0] + p[1] * p[1] <= radius * radius
+                        && best.map(|b| t < b.0).unwrap_or(true)
+                    {
                         best = Some((t, [0.0, 0.0, s]));
                     }
                 }
@@ -237,7 +310,11 @@ fn ray_local(shape: &Shape, o: &V3, d: &V3) -> Option<(f64, V3)> {
                 }
                 let t1 = (-half[k] - o[k]) / d[k];
                 let t2 = (half[k] - o[k]) / d[k];
-                let (ta, tb, s) = if t1 < t2 { (t1, t2, -1.0) } else { (t2, t1, 1.0) };
+                let (ta, tb, s) = if t1 < t2 {
+                    (t1, t2, -1.0)
+                } else {
+                    (t2, t1, 1.0)
+                };
                 if ta > tin {
                     tin = ta;
                     nin = [0.0; 3];
@@ -248,7 +325,14 @@ fn ray_local(shape: &Shape, o: &V3, d: &V3) -> Option<(f64, V3)> {
                     return None;
                 }
             }
-            Some((tin, if nin == [0.0; 3] { [0.0, 0.0, 1.0] } else { nin }))
+            Some((
+                tin,
+                if nin == [0.0; 3] {
+                    [0.0, 0.0, 1.0]
+                } else {
+                    nin
+                },
+            ))
         }
         Shape::Convex(h) => {
             let mut tin = 0.0f64;
@@ -304,7 +388,10 @@ fn advance(pos: &V3, mat: &M3, m: &Motion, t: f64) -> (V3, M3) {
 /// advancement, Mirtich 1996): the first `t` at which the signed distance drops to `target`
 /// (≥ 0, e.g. a contact margin), within `tol`. Never tunnels: each advance is bounded by the
 /// distance over an upper bound on the approach speed (`|Δv·n| + |ω₁|r₁ + |ω₂|r₂`).
-#[expect(clippy::too_many_arguments, reason = "two shapes, their poses and motions")]
+#[expect(
+    clippy::too_many_arguments,
+    reason = "two shapes, their poses and motions"
+)]
 pub fn time_of_impact(
     s1: &Shape,
     pos1: &V3,

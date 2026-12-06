@@ -97,7 +97,12 @@ pub fn plane_cylinder(con: &mut [PreContact], margin: f64, g1: GeomFrame, g2: Ge
         let mut p = add(pos2, &vec);
         p = add(&p, &axis);
         p = add_scl(&p, &normal, -d * 0.5);
-        con[cnt] = PreContact { dist: d, pos: p, normal, tangent: [0.0; 3] };
+        con[cnt] = PreContact {
+            dist: d,
+            pos: p,
+            normal,
+            tangent: [0.0; 3],
+        };
         cnt += 1;
     } else {
         return 0;
@@ -107,7 +112,12 @@ pub fn plane_cylinder(con: &mut [PreContact], margin: f64, g1: GeomFrame, g2: Ge
         let mut p = add(pos2, &vec);
         p = sub(&p, &axis);
         p = add_scl(&p, &normal, -d * 0.5);
-        con[cnt] = PreContact { dist: d, pos: p, normal, tangent: [0.0; 3] };
+        con[cnt] = PreContact {
+            dist: d,
+            pos: p,
+            normal,
+            tangent: [0.0; 3],
+        };
         cnt += 1;
     }
     let prjvec1 = -prjvec * 0.5;
@@ -120,13 +130,23 @@ pub fn plane_cylinder(con: &mut [PreContact], margin: f64, g1: GeomFrame, g2: Ge
         p = add(&p, &axis);
         p = add_scl(&p, &vec, -0.5);
         p = add_scl(&p, &normal, -d * 0.5);
-        con[cnt] = PreContact { dist: d, pos: p, normal, tangent: [0.0; 3] };
+        con[cnt] = PreContact {
+            dist: d,
+            pos: p,
+            normal,
+            tangent: [0.0; 3],
+        };
         cnt += 1;
         let mut p = sub(pos2, &vec1);
         p = add(&p, &axis);
         p = add_scl(&p, &vec, -0.5);
         p = add_scl(&p, &normal, -d * 0.5);
-        con[cnt] = PreContact { dist: d, pos: p, normal, tangent: [0.0; 3] };
+        con[cnt] = PreContact {
+            dist: d,
+            pos: p,
+            normal,
+            tangent: [0.0; 3],
+        };
         cnt += 1;
     }
     cnt
@@ -153,7 +173,12 @@ pub fn plane_box(con: &mut [PreContact], margin: f64, g1: GeomFrame, g2: GeomFra
         let d = dist + ldist;
         let c = add(&corner, pos2);
         let off = scl(&norm, -d / 2.0);
-        con[cnt] = PreContact { dist: d, pos: add(&c, &off), normal: norm, tangent: [0.0; 3] };
+        con[cnt] = PreContact {
+            dist: d,
+            pos: add(&c, &off),
+            normal: norm,
+            tangent: [0.0; 3],
+        };
         cnt += 1;
         if cnt >= 4 {
             return 4;
@@ -162,6 +187,10 @@ pub fn plane_box(con: &mut [PreContact], margin: f64, g1: GeomFrame, g2: GeomFra
     cnt
 }
 
+#[expect(
+    clippy::too_many_arguments,
+    reason = "the raw collider signature of the reference"
+)]
 pub(crate) fn sphere_sphere_raw(
     con: &mut PreContact,
     margin: f64,
@@ -194,7 +223,16 @@ pub(crate) fn sphere_sphere_raw(
 
 /// Sphere : sphere (1 contact).
 pub fn sphere_sphere(con: &mut [PreContact], margin: f64, g1: GeomFrame, g2: GeomFrame) -> usize {
-    sphere_sphere_raw(&mut con[0], margin, g1.pos, g1.mat, g1.size[0], g2.pos, g2.mat, g2.size[0])
+    sphere_sphere_raw(
+        &mut con[0],
+        margin,
+        g1.pos,
+        g1.mat,
+        g1.size[0],
+        g2.pos,
+        g2.mat,
+        g2.size[0],
+    )
 }
 
 /// Sphere : capsule (1 contact).
@@ -205,7 +243,16 @@ pub fn sphere_capsule(con: &mut [PreContact], margin: f64, g1: GeomFrame, g2: Ge
     let x = clip(dot(&axis, &vec), -len, len);
     let mut v = scl(&axis, x);
     v = add(&v, g2.pos);
-    sphere_sphere_raw(&mut con[0], margin, g1.pos, g1.mat, g1.size[0], &v, g2.mat, g2.size[0])
+    sphere_sphere_raw(
+        &mut con[0],
+        margin,
+        g1.pos,
+        g1.mat,
+        g1.size[0],
+        &v,
+        g2.mat,
+        g2.size[0],
+    )
 }
 
 /// Sphere : cylinder (1 contact: side, cap or rim).
@@ -232,7 +279,16 @@ pub fn sphere_cylinder(con: &mut [PreContact], margin: f64, g1: GeomFrame, g2: G
     }
     if collide_side {
         let c = add(&a_proj, pos2);
-        return sphere_sphere_raw(&mut con[0], margin, pos1, mat1, size1[0], &c, mat2, size2[0]);
+        return sphere_sphere_raw(
+            &mut con[0],
+            margin,
+            pos1,
+            mat1,
+            size1[0],
+            &c,
+            mat2,
+            size2[0],
+        );
     }
     if collide_cap {
         let flipmat: M3 = [
@@ -275,7 +331,16 @@ pub fn capsule_capsule(con: &mut [PreContact], margin: f64, g1: GeomFrame, g2: G
             v1[k] = p1[k] + w[2 * i] * (p2[k] - p1[k]);
             v2[k] = q1[k] + w[2 * i + 1] * (q2[k] - q1[k]);
         }
-        ncon += sphere_sphere_raw(&mut con[ncon], margin, &v1, mat1, size1[0], &v2, mat2, size2[0]);
+        ncon += sphere_sphere_raw(
+            &mut con[ncon],
+            margin,
+            &v1,
+            mat1,
+            size1[0],
+            &v2,
+            mat2,
+            size2[0],
+        );
     }
     ncon
 }

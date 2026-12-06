@@ -19,20 +19,28 @@ pub fn read_vertices(path: &Path) -> Result<Vec<V3>, CollideError> {
         .and_then(|e| e.to_str())
         .map(|e| e.to_ascii_lowercase())
         .unwrap_or_default();
-    let bytes = std::fs::read(path)
-        .map_err(|e| CollideError::Io(format!("{}: {e}", path.display())))?;
+    let bytes =
+        std::fs::read(path).map_err(|e| CollideError::Io(format!("{}: {e}", path.display())))?;
     let v = match ext.as_str() {
         "obj" => read_obj(&bytes),
         "stl" => read_stl(&bytes),
         "msh" => read_msh(&bytes),
-        other => Err(format!("unsupported mesh format '.{other}' (OBJ, STL, MSH only)")),
+        other => Err(format!(
+            "unsupported mesh format '.{other}' (OBJ, STL, MSH only)"
+        )),
     }
     .map_err(|e| CollideError::Mesh(format!("{}: {e}", path.display())))?;
     if v.is_empty() {
-        return Err(CollideError::Mesh(format!("{}: no vertices", path.display())));
+        return Err(CollideError::Mesh(format!(
+            "{}: no vertices",
+            path.display()
+        )));
     }
     if v.iter().any(|p| p.iter().any(|x| !x.is_finite())) {
-        return Err(CollideError::Mesh(format!("{}: non-finite vertex", path.display())));
+        return Err(CollideError::Mesh(format!(
+            "{}: non-finite vertex",
+            path.display()
+        )));
     }
     Ok(v)
 }
@@ -67,8 +75,9 @@ pub fn read_obj(bytes: &[u8]) -> Result<Vec<V3>, String> {
                 let mut n = 0;
                 for t in it {
                     let idx = t.split('/').next().unwrap_or("");
-                    let i: i64 =
-                        idx.parse().map_err(|e| format!("line {line}: bad face index '{t}': {e}"))?;
+                    let i: i64 = idx
+                        .parse()
+                        .map_err(|e| format!("line {line}: bad face index '{t}': {e}"))?;
                     let k = if i > 0 {
                         i - 1
                     } else if i < 0 {
@@ -90,15 +99,23 @@ pub fn read_obj(bytes: &[u8]) -> Result<Vec<V3>, String> {
         }
     }
     if any_face {
-        Ok(verts.into_iter().zip(used).filter(|(_, u)| *u).map(|(v, _)| v).collect())
+        Ok(verts
+            .into_iter()
+            .zip(used)
+            .filter(|(_, u)| *u)
+            .map(|(v, _)| v)
+            .collect())
     } else {
         Ok(verts)
     }
 }
 
 fn dedup_exact(v: Vec<V3>) -> Vec<V3> {
-    let mut keyed: Vec<([u64; 3], usize)> =
-        v.iter().enumerate().map(|(i, p)| ([p[0].to_bits(), p[1].to_bits(), p[2].to_bits()], i)).collect();
+    let mut keyed: Vec<([u64; 3], usize)> = v
+        .iter()
+        .enumerate()
+        .map(|(i, p)| ([p[0].to_bits(), p[1].to_bits(), p[2].to_bits()], i))
+        .collect();
     keyed.sort();
     keyed.dedup_by(|a, b| a.0 == b.0);
     let mut idx: Vec<usize> = keyed.into_iter().map(|(_, i)| i).collect();
@@ -110,7 +127,9 @@ fn dedup_exact(v: Vec<V3>) -> Vec<V3> {
 pub fn read_stl(bytes: &[u8]) -> Result<Vec<V3>, String> {
     let is_ascii = bytes.len() >= 5
         && bytes[..5].eq_ignore_ascii_case(b"solid")
-        && std::str::from_utf8(bytes).map(|t| t.contains("facet")).unwrap_or(false);
+        && std::str::from_utf8(bytes)
+            .map(|t| t.contains("facet"))
+            .unwrap_or(false);
     if is_ascii {
         let text = std::str::from_utf8(bytes).map_err(|e| e.to_string())?;
         let mut v = Vec::new();
@@ -134,7 +153,11 @@ pub fn read_stl(bytes: &[u8]) -> Result<Vec<V3>, String> {
     let n = u32::from_le_bytes([bytes[80], bytes[81], bytes[82], bytes[83]]) as usize;
     let need = 84 + n * 50;
     if bytes.len() != need {
-        return Err(format!("binary STL size {} does not match {} triangles ({need})", bytes.len(), n));
+        return Err(format!(
+            "binary STL size {} does not match {} triangles ({need})",
+            bytes.len(),
+            n
+        ));
     }
     let mut v = Vec::with_capacity(3 * n);
     for t in 0..n {
@@ -143,7 +166,8 @@ pub fn read_stl(bytes: &[u8]) -> Result<Vec<V3>, String> {
             let mut p = [0.0; 3];
             for c in 0..3 {
                 let o = base + 12 * k + 4 * c;
-                p[c] = f32::from_le_bytes([bytes[o], bytes[o + 1], bytes[o + 2], bytes[o + 3]]) as f64;
+                p[c] =
+                    f32::from_le_bytes([bytes[o], bytes[o + 1], bytes[o + 2], bytes[o + 3]]) as f64;
             }
             v.push(p);
         }
@@ -165,7 +189,10 @@ pub fn read_msh(bytes: &[u8]) -> Result<Vec<V3>, String> {
     let (nv, nn, nt, nf) = (nv as usize, nn as usize, nt as usize, nf as usize);
     let need = 16 + 4 * (3 * nv + 3 * nn + 2 * nt + 3 * nf);
     if bytes.len() != need {
-        return Err(format!("MSH size {} does not match header ({need})", bytes.len()));
+        return Err(format!(
+            "MSH size {} does not match header ({need})",
+            bytes.len()
+        ));
     }
     let mut v = Vec::with_capacity(nv);
     for i in 0..nv {
@@ -186,7 +213,12 @@ pub fn read_msh(bytes: &[u8]) -> Result<Vec<V3>, String> {
             }
             used[i as usize] = true;
         }
-        v = v.into_iter().zip(used).filter(|(_, u)| *u).map(|(p, _)| p).collect();
+        v = v
+            .into_iter()
+            .zip(used)
+            .filter(|(_, u)| *u)
+            .map(|(p, _)| p)
+            .collect();
     }
     Ok(v)
 }
@@ -218,6 +250,8 @@ pub struct ConvexHull {
     /// Volume and centroid of the solid hull.
     pub volume: f64,
     pub centroid: V3,
+    /// Support vertices in 26 fixed directions: starting points for the hill climb.
+    pub starts: Vec<u32>,
 }
 
 /// Cosine of the angle within which adjacent hull triangles are merged into one polygon
@@ -254,7 +288,10 @@ impl ConvexHull {
             .iter()
             .map(|t| {
                 let a = verts[t[0] as usize];
-                let n = cross(&sub(&verts[t[1] as usize], &a), &sub(&verts[t[2] as usize], &a));
+                let n = cross(
+                    &sub(&verts[t[1] as usize], &a),
+                    &sub(&verts[t[2] as usize], &a),
+                );
                 let l = norm(&n);
                 if l > 0.0 {
                     scl(&n, 1.0 / l)
@@ -344,12 +381,22 @@ impl ConvexHull {
             for &f in g {
                 let t = tris[f];
                 let a = verts[t[0] as usize];
-                let c = cross(&sub(&verts[t[1] as usize], &a), &sub(&verts[t[2] as usize], &a));
+                let c = cross(
+                    &sub(&verts[t[1] as usize], &a),
+                    &sub(&verts[t[2] as usize], &a),
+                );
                 n = add(&n, &c);
             }
             let l = norm(&n);
-            let n = if l > 0.0 { scl(&n, 1.0 / l) } else { tri_n[g[0]] };
-            let d = poly.iter().map(|&i| dot(&n, &verts[i as usize])).fold(f64::MIN, f64::max);
+            let n = if l > 0.0 {
+                scl(&n, 1.0 / l)
+            } else {
+                tri_n[g[0]]
+            };
+            let d = poly
+                .iter()
+                .map(|&i| dot(&n, &verts[i as usize]))
+                .fold(f64::MIN, f64::max);
             polys.push(poly);
             poly_normals.push(n);
             poly_offsets.push(d);
@@ -388,16 +435,52 @@ impl ConvexHull {
         let mut vol = 0.0;
         let mut c = [0.0; 3];
         for t in &tris {
-            let (a, b, cc) = (verts[t[0] as usize], verts[t[1] as usize], verts[t[2] as usize]);
+            let (a, b, cc) = (
+                verts[t[0] as usize],
+                verts[t[1] as usize],
+                verts[t[2] as usize],
+            );
             let v6 = dot(&sub(&a, &o), &cross(&sub(&b, &o), &sub(&cc, &o)));
             vol += v6;
             let s = add(&add(&a, &b), &add(&cc, &o));
             c = add(&c, &scl(&s, v6));
         }
         let volume = vol / 6.0;
-        let centroid = if vol.abs() > 0.0 { scl(&c, 1.0 / (4.0 * vol)) } else { o };
-        let tri_offsets: Vec<f64> = tris.iter().zip(&tri_n).map(|(t, n)| dot(n, &verts[t[0] as usize])).collect();
+        let centroid = if vol.abs() > 0.0 {
+            scl(&c, 1.0 / (4.0 * vol))
+        } else {
+            o
+        };
+        let tri_offsets: Vec<f64> = tris
+            .iter()
+            .zip(&tri_n)
+            .map(|(t, n)| dot(n, &verts[t[0] as usize]))
+            .collect();
+        let mut starts = Vec::with_capacity(26);
+        for dx in [-1.0f64, 0.0, 1.0] {
+            for dy in [-1.0f64, 0.0, 1.0] {
+                for dz in [-1.0f64, 0.0, 1.0] {
+                    if dx == 0.0 && dy == 0.0 && dz == 0.0 {
+                        continue;
+                    }
+                    let d = [dx, dy, dz];
+                    let mut best = 0usize;
+                    let mut bd = f64::MIN;
+                    for (i, v) in verts.iter().enumerate() {
+                        let x = dot(v, &d);
+                        if x > bd {
+                            bd = x;
+                            best = i;
+                        }
+                    }
+                    starts.push(best as u32);
+                }
+            }
+        }
+        starts.sort_unstable();
+        starts.dedup();
         ConvexHull {
+            starts,
             verts,
             tris,
             tri_normals: tri_n,
@@ -431,6 +514,13 @@ impl ConvexHull {
         }
         let mut cur = start.min(self.verts.len() - 1);
         let mut cd = dot(&self.verts[cur], dir);
+        for &s in &self.starts {
+            let d = dot(&self.verts[s as usize], dir);
+            if d > cd {
+                cd = d;
+                cur = s as usize;
+            }
+        }
         loop {
             let mut moved = false;
             for &n in &self.neighbors[cur] {
@@ -468,7 +558,10 @@ fn quickhull(p: &[V3]) -> Result<Vec<[u32; 3]>, String> {
         }
     }
     let ext = norm(&sub(&hi, &lo));
-    let mag = hi.iter().chain(lo.iter()).fold(0.0f64, |a, b| a.max(b.abs()));
+    let mag = hi
+        .iter()
+        .chain(lo.iter())
+        .fold(0.0f64, |a, b| a.max(b.abs()));
     let eps = 1e-10 * ext.max(mag).max(f64::MIN_POSITIVE);
     // initial simplex: extreme pair, farthest from line, farthest from plane
     let mut i0 = 0;
@@ -536,18 +629,25 @@ fn quickhull(p: &[V3]) -> Result<Vec<[u32; 3]>, String> {
         }
         // plane through the centroid of the three points (symmetric rounding)
         let c3 = scl(&add(&add(&p[a], &p[b]), &p[c]), 1.0 / 3.0);
-        Face { v: [a, b, c], n: nn, d: dot(&nn, &c3), outside: Vec::new(), alive: true }
+        Face {
+            v: [a, b, c],
+            n: nn,
+            d: dot(&nn, &c3),
+            outside: Vec::new(),
+            alive: true,
+        }
     };
     let mut faces: Vec<Face> = Vec::new();
     let mut emap: HashMap<(usize, usize), usize> = HashMap::new();
-    let add_face = |faces: &mut Vec<Face>, emap: &mut HashMap<(usize, usize), usize>, f: Face| -> usize {
-        let id = faces.len();
-        for k in 0..3 {
-            emap.insert((f.v[k], f.v[(k + 1) % 3]), id);
-        }
-        faces.push(f);
-        id
-    };
+    let add_face =
+        |faces: &mut Vec<Face>, emap: &mut HashMap<(usize, usize), usize>, f: Face| -> usize {
+            let id = faces.len();
+            for k in 0..3 {
+                emap.insert((f.v[k], f.v[(k + 1) % 3]), id);
+            }
+            faces.push(f);
+            id
+        };
     let (a, b, c, d) = (i0, i1, i2, i3);
     let above = dot(&nrm, &sub(&p[d], &p[a])) > 0.0;
     let init = if above {
@@ -576,7 +676,9 @@ fn quickhull(p: &[V3]) -> Result<Vec<[u32; 3]>, String> {
             faces[bf].outside.push(i);
         }
     }
-    let mut pending: Vec<usize> = (0..faces.len()).filter(|&f| !faces[f].outside.is_empty()).collect();
+    let mut pending: Vec<usize> = (0..faces.len())
+        .filter(|&f| !faces[f].outside.is_empty())
+        .collect();
     let mut iter = 0usize;
     let mut visible: Vec<usize> = Vec::new();
     let mut stack: Vec<usize> = Vec::new();
@@ -610,7 +712,10 @@ fn quickhull(p: &[V3]) -> Result<Vec<[u32; 3]>, String> {
             let v = faces[f].v;
             for k in 0..3 {
                 if let Some(&g) = emap.get(&(v[(k + 1) % 3], v[k])) {
-                    if faces[g].alive && mark[g] != tag && dot(&faces[g].n, &p[ep]) - faces[g].d > eps {
+                    if faces[g].alive
+                        && mark[g] != tag
+                        && dot(&faces[g].n, &p[ep]) - faces[g].d > eps
+                    {
                         mark[g] = tag;
                         stack.push(g);
                     }

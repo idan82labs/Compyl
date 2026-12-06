@@ -41,7 +41,12 @@ pub struct GeomParams {
 }
 
 /// Mixed parameters of a dynamic contact: `(condim, friction5, solref, solimp)`.
-pub fn mix(p1: &GeomParams, p2: &GeomParams, solmix: SolMix, fricmix: FricMix) -> (usize, [f64; 5], [f64; 2], [f64; 5]) {
+pub fn mix(
+    p1: &GeomParams,
+    p2: &GeomParams,
+    solmix: SolMix,
+    fricmix: FricMix,
+) -> (usize, [f64; 5], [f64; 2], [f64; 5]) {
     let (condim, solref, solimp, fri) = if p1.priority > p2.priority {
         (p1.condim, p1.solref, p1.solimp, p1.friction)
     } else if p1.priority < p2.priority {
@@ -54,7 +59,12 @@ pub fn mix(p1: &GeomParams, p2: &GeomParams, solmix: SolMix, fricmix: FricMix) -
             mix_friction(&p1.friction, &p2.friction, fricmix),
         )
     };
-    (condim, clamp_friction(&[fri[0], fri[0], fri[1], fri[2], fri[2]]), solref, solimp)
+    (
+        condim,
+        clamp_friction(&[fri[0], fri[0], fri[1], fri[2], fri[2]]),
+        solref,
+        solimp,
+    )
 }
 
 /// `max(MINMU, f)` per coefficient (`mj_assignFriction`).

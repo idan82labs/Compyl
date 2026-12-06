@@ -9,7 +9,9 @@
 //!   penetrating box–box: the 15 separating axes).
 
 use forma_collide::convex::{query, ConvexOptions, Placed};
-use forma_collide::math::{add, add_scl, col, cross, dot, mul_mtv, mul_mv, norm, quat2mat, scl, sub, M3, V3};
+use forma_collide::math::{
+    add, add_scl, col, cross, dot, mul_mtv, mul_mv, norm, quat2mat, scl, sub, M3, V3,
+};
 use forma_collide::Shape;
 
 use crate::{run_pair, Gates};
@@ -43,16 +45,6 @@ impl Rng {
             }
         }
     }
-    #[allow(dead_code, reason = "used by the scale scenes")]
-    pub fn dir(&mut self) -> V3 {
-        loop {
-            let v = [self.r(-1.0, 1.0), self.r(-1.0, 1.0), self.r(-1.0, 1.0)];
-            let n = norm(&v);
-            if n > 0.1 && n < 1.0 {
-                return scl(&v, 1.0 / n);
-            }
-        }
-    }
 }
 
 /// Closest point on segment `[a, b]` to `p`.
@@ -75,7 +67,13 @@ fn seg_seg(a: &V3, b: &V3, c: &V3, d: &V3) -> (V3, V3) {
     let u = sub(b, a);
     let v = sub(d, c);
     let w = sub(a, c);
-    let (aa, bb, cc, dd, ee) = (dot(&u, &u), dot(&u, &v), dot(&v, &v), dot(&u, &w), dot(&v, &w));
+    let (aa, bb, cc, dd, ee) = (
+        dot(&u, &u),
+        dot(&u, &v),
+        dot(&v, &v),
+        dot(&u, &w),
+        dot(&v, &w),
+    );
     let den = aa * cc - bb * bb;
     if den > 1e-14 * aa * cc {
         let s = (bb * ee - cc * dd) / den;
@@ -255,7 +253,17 @@ fn capsule_box(cp: &V3, cm: &M3, r: f64, hl: f64, bp: &V3, bm: &M3, h: &V3) -> O
 pub fn run(n: usize, seed: u64) -> usize {
     let mut g = Gates { fails: 0 };
     let mut rng = Rng::new(seed);
-    let types = ["plane-sphere", "plane-capsule", "plane-box", "sphere-sphere", "sphere-capsule", "sphere-box", "capsule-capsule", "box-box", "capsule-box"];
+    let types = [
+        "plane-sphere",
+        "plane-capsule",
+        "plane-box",
+        "sphere-sphere",
+        "sphere-capsule",
+        "sphere-box",
+        "capsule-capsule",
+        "box-box",
+        "capsule-box",
+    ];
     for name in types {
         let (mut ed, mut en, mut cnt, mut skipped) = (0.0f64, 0.0f64, 0usize, 0usize);
         let (mut worst_d, mut nmiss) = (0.0f64, 0usize);
@@ -276,7 +284,10 @@ pub fn run(n: usize, seed: u64) -> usize {
                 "plane-sphere" | "plane-capsule" | "plane-box" => {
                     let s2 = match name {
                         "plane-sphere" => Shape::Sphere { radius: r2 },
-                        "plane-capsule" => Shape::Capsule { radius: r2, half_length: l2 },
+                        "plane-capsule" => Shape::Capsule {
+                            radius: r2,
+                            half_length: l2,
+                        },
                         _ => Shape::Box { half: h2 },
                     };
                     let o = run_pair(&Shape::Plane, &p1, &m1, &s2, &p2, &m2, margin);
@@ -289,51 +300,115 @@ pub fn run(n: usize, seed: u64) -> usize {
                             let b = dot(&sub(&add_scl(&p2, &ax, -l2), &p1), &nz);
                             a.min(b) - r2
                         }
-                        _ => box_corners(&p2, &m2, &h2).iter().map(|c| dot(&sub(c, &p1), &nz)).fold(f64::MAX, f64::min),
+                        _ => box_corners(&p2, &m2, &h2)
+                            .iter()
+                            .map(|c| dot(&sub(c, &p1), &nz))
+                            .fold(f64::MAX, f64::min),
                     };
                     let k = deepest(&o.con)?;
                     Some((o.con[k].dist, o.con[k].normal, exact, nz))
                 }
                 "sphere-sphere" => {
-                    let o = run_pair(&Shape::Sphere { radius: r1 }, &p1, &m1, &Shape::Sphere { radius: r2 }, &p2, &m2, margin);
+                    let o = run_pair(
+                        &Shape::Sphere { radius: r1 },
+                        &p1,
+                        &m1,
+                        &Shape::Sphere { radius: r2 },
+                        &p2,
+                        &m2,
+                        margin,
+                    );
                     let d = sub(&p2, &p1);
                     let k = deepest(&o.con)?;
-                    Some((o.con[k].dist, o.con[k].normal, norm(&d) - r1 - r2, scl(&d, 1.0 / norm(&d))))
+                    Some((
+                        o.con[k].dist,
+                        o.con[k].normal,
+                        norm(&d) - r1 - r2,
+                        scl(&d, 1.0 / norm(&d)),
+                    ))
                 }
                 "sphere-capsule" => {
-                    let o = run_pair(&Shape::Sphere { radius: r1 }, &p1, &m1, &Shape::Capsule { radius: r2, half_length: l2 }, &p2, &m2, margin);
+                    let o = run_pair(
+                        &Shape::Sphere { radius: r1 },
+                        &p1,
+                        &m1,
+                        &Shape::Capsule {
+                            radius: r2,
+                            half_length: l2,
+                        },
+                        &p2,
+                        &m2,
+                        margin,
+                    );
                     let ax = col(&m2, 2);
                     let q = seg_point(&add_scl(&p2, &ax, -l2), &add_scl(&p2, &ax, l2), &p1);
                     let d = sub(&q, &p1);
                     let k = deepest(&o.con)?;
-                    Some((o.con[k].dist, o.con[k].normal, norm(&d) - r1 - r2, scl(&d, 1.0 / norm(&d))))
+                    Some((
+                        o.con[k].dist,
+                        o.con[k].normal,
+                        norm(&d) - r1 - r2,
+                        scl(&d, 1.0 / norm(&d)),
+                    ))
                 }
                 "sphere-box" => {
-                    let o = run_pair(&Shape::Sphere { radius: r1 }, &p1, &m1, &Shape::Box { half: h2 }, &p2, &m2, margin);
+                    let o = run_pair(
+                        &Shape::Sphere { radius: r1 },
+                        &p1,
+                        &m1,
+                        &Shape::Box { half: h2 },
+                        &p2,
+                        &m2,
+                        margin,
+                    );
                     let (d, n) = point_box(&p1, &p2, &m2, &h2);
                     let k = deepest(&o.con)?;
                     Some((o.con[k].dist, o.con[k].normal, d - r1, scl(&n, -1.0)))
                 }
                 "capsule-capsule" => {
                     let o = run_pair(
-                        &Shape::Capsule { radius: r1, half_length: l1 },
+                        &Shape::Capsule {
+                            radius: r1,
+                            half_length: l1,
+                        },
                         &p1,
                         &m1,
-                        &Shape::Capsule { radius: r2, half_length: l2 },
+                        &Shape::Capsule {
+                            radius: r2,
+                            half_length: l2,
+                        },
                         &p2,
                         &m2,
                         margin,
                     );
                     let (a1, a2) = (col(&m1, 2), col(&m2, 2));
-                    let (x, y) = seg_seg(&add_scl(&p1, &a1, -l1), &add_scl(&p1, &a1, l1), &add_scl(&p2, &a2, -l2), &add_scl(&p2, &a2, l2));
+                    let (x, y) = seg_seg(
+                        &add_scl(&p1, &a1, -l1),
+                        &add_scl(&p1, &a1, l1),
+                        &add_scl(&p2, &a2, -l2),
+                        &add_scl(&p2, &a2, l2),
+                    );
                     let d = sub(&y, &x);
                     let k = deepest(&o.con)?;
-                    Some((o.con[k].dist, o.con[k].normal, norm(&d) - r1 - r2, scl(&d, 1.0 / norm(&d))))
+                    Some((
+                        o.con[k].dist,
+                        o.con[k].normal,
+                        norm(&d) - r1 - r2,
+                        scl(&d, 1.0 / norm(&d)),
+                    ))
                 }
                 "box-box" => {
                     let r = query(
-                        &Placed { shape: &Shape::Box { half: h1 }, pos: p1, mat: m1 },
-                        &Placed { shape: &Shape::Box { half: h2 }, pos: p2, mat: m2 },
+                        &Placed {
+                            shape: &Shape::Box { half: h1 },
+                            pos: p1,
+                            mat: m1,
+                        },
+                        &Placed {
+                            shape: &Shape::Box { half: h2 },
+                            pos: p2,
+                            mat: m2,
+                        },
                         &ConvexOptions::default(),
                     );
                     let (d, nn) = box_box(&p1, &m1, &h1, &p2, &m2, &h2);
@@ -342,8 +417,19 @@ pub fn run(n: usize, seed: u64) -> usize {
                 _ => {
                     let (d, nn) = capsule_box(&p1, &m1, r1, l1, &p2, &m2, &h2)?;
                     let r = query(
-                        &Placed { shape: &Shape::Capsule { radius: r1, half_length: l1 }, pos: p1, mat: m1 },
-                        &Placed { shape: &Shape::Box { half: h2 }, pos: p2, mat: m2 },
+                        &Placed {
+                            shape: &Shape::Capsule {
+                                radius: r1,
+                                half_length: l1,
+                            },
+                            pos: p1,
+                            mat: m1,
+                        },
+                        &Placed {
+                            shape: &Shape::Box { half: h2 },
+                            pos: p2,
+                            mat: m2,
+                        },
                         &ConvexOptions::default(),
                     );
                     Some((r.dist, r.normal, d, nn))
@@ -370,8 +456,18 @@ pub fn run(n: usize, seed: u64) -> usize {
                 }
             }
         }
-        g.check(&format!("closed {name} distance ({cnt} poses)"), ed, 1e-12, &format!("m; {skipped} skipped"));
-        g.check(&format!("closed {name} normal"), en, 1e-12, &format!("{nmiss} misses; worst at core distance {worst_d:.2e} m"));
+        g.check(
+            &format!("closed {name} distance ({cnt} poses)"),
+            ed,
+            1e-12,
+            &format!("m; {skipped} skipped"),
+        );
+        g.check(
+            &format!("closed {name} normal"),
+            en,
+            1e-12,
+            &format!("{nmiss} misses; worst at core distance {worst_d:.2e} m"),
+        );
     }
     g.fails
 }

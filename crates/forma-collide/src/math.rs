@@ -4,7 +4,7 @@
 //! Nothing here contracts `a*b + c` into a fused multiply-add, and square roots and
 //! trigonometry come from `libm`, so results are bit-identical on every platform.
 
-pub use forma_dyn::math::{M3, MINVAL, Quat, V3};
+pub use forma_dyn::math::{Quat, M3, MINVAL, V3};
 
 /// MuJoCo's `mjMAXVAL`.
 pub const MAXVAL: f64 = 1e10;
@@ -184,5 +184,10 @@ pub fn mul_quat(a: &Quat, b: &Quat) -> Quat {
 /// Quaternion of a rotation by `angle` about the unit `axis`.
 pub fn axis_angle_quat(axis: &V3, angle: f64) -> Quat {
     let s = libm::sin(0.5 * angle);
-    [libm::cos(0.5 * angle), axis[0] * s, axis[1] * s, axis[2] * s]
+    [
+        libm::cos(0.5 * angle),
+        axis[0] * s,
+        axis[1] * s,
+        axis[2] * s,
+    ]
 }

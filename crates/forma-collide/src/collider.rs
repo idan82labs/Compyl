@@ -6,7 +6,7 @@ use crate::broadphase::Sap;
 use crate::contact::{Contact, ContactKey, PreContact};
 use crate::convex::ConvexOptions;
 use crate::manifold;
-use crate::math::{add, col, dot, make_frame, mul_mv, mul_quat, quat2mat, sqrt, sub, M3, Quat, V3};
+use crate::math::{add, col, dot, make_frame, mul_mv, mul_quat, quat2mat, sqrt, sub, Quat, M3, V3};
 use crate::mesh::{read_vertices, ConvexHull};
 use crate::params::{clamp_friction, mix, FricMix, GeomParams, SolMix};
 use crate::primitive::{self, GeomFrame};
@@ -122,7 +122,10 @@ pub struct Collider {
 /// Body pose → geom pose as MuJoCo's `mj_kinematics`: position `xpos + xmat·pos`, rotation
 /// from the quaternion product `xquat ⊗ quat`.
 pub fn geom_pose(xpos: &V3, xmat: &M3, xquat: &Quat, pos: &V3, quat: &Quat) -> (V3, M3) {
-    (add(&mul_mv(xmat, pos), xpos), quat2mat(&mul_quat(xquat, quat)))
+    (
+        add(&mul_mv(xmat, pos), xpos),
+        quat2mat(&mul_quat(xquat, quat)),
+    )
 }
 
 impl Collider {
@@ -131,7 +134,9 @@ impl Collider {
         let mut hulls: Vec<Option<Arc<ConvexHull>>> = vec![None; model.meshes.len()];
         for g in &model.geoms {
             if g.gtype == GeomType::Mesh {
-                let mi = g.mesh.ok_or_else(|| CollideError::Invalid("mesh geom without mesh".into()))?;
+                let mi = g
+                    .mesh
+                    .ok_or_else(|| CollideError::Invalid("mesh geom without mesh".into()))?;
                 if hulls[mi].is_none() {
                     let asset = &model.meshes[mi];
                     let mut v = read_vertices(&asset.file)?;
@@ -168,16 +173,23 @@ impl Collider {
             let shape = match g.gtype {
                 GeomType::Plane => Shape::Plane,
                 GeomType::Sphere => Shape::Sphere { radius: g.size[0] },
-                GeomType::Capsule => Shape::Capsule { radius: g.size[0], half_length: g.size[1] },
+                GeomType::Capsule => Shape::Capsule {
+                    radius: g.size[0],
+                    half_length: g.size[1],
+                },
                 GeomType::Ellipsoid => Shape::Ellipsoid { radii: g.size },
-                GeomType::Cylinder => Shape::Cylinder { radius: g.size[0], half_length: g.size[1] },
+                GeomType::Cylinder => Shape::Cylinder {
+                    radius: g.size[0],
+                    half_length: g.size[1],
+                },
                 GeomType::Box => Shape::Box { half: g.size },
                 GeomType::Mesh => {
-                    let mi = g.mesh.ok_or_else(|| CollideError::Invalid(format!("geom {i}: mesh index")))?;
-                    let h = hulls
-                        .get(mi)
-                        .and_then(|h| h.clone())
-                        .ok_or_else(|| CollideError::Invalid(format!("geom {i}: no hull for mesh {mi}")))?;
+                    let mi = g
+                        .mesh
+                        .ok_or_else(|| CollideError::Invalid(format!("geom {i}: mesh index")))?;
+                    let h = hulls.get(mi).and_then(|h| h.clone()).ok_or_else(|| {
+                        CollideError::Invalid(format!("geom {i}: no hull for mesh {mi}"))
+                    })?;
                     Shape::Convex(h)
                 }
             };
@@ -202,9 +214,15 @@ impl Collider {
         // weld structure: a body without joints is welded to its parent
         let mut weld = vec![0usize; nbody];
         for b in 1..nbody {
-            weld[b] = if model.bodies[b].jntnum > 0 { b } else { weld[model.bodies[b].parent] };
+            weld[b] = if model.bodies[b].jntnum > 0 {
+                b
+            } else {
+                weld[model.bodies[b].parent]
+            };
         }
-        let weldparent: Vec<usize> = (0..nbody).map(|b| weld[model.bodies[weld[b]].parent]).collect();
+        let weldparent: Vec<usize> = (0..nbody)
+            .map(|b| weld[model.bodies[weld[b]].parent])
+            .collect();
         let welddof: Vec<usize> = (0..nbody).map(|b| model.bodies[weld[b]].dofnum).collect();
         let pairs = model
             .contact_pairs
@@ -271,11 +289,15 @@ impl Collider {
         self.always.clear();
         for b in 0..self.nbody {
             let (adr, num) = self.body_geoms[b];
-            let coll: Vec<usize> = (adr..adr + num).filter(|&g| self.geom_collidable(g)).collect();
+            let coll: Vec<usize> = (adr..adr + num)
+                .filter(|&g| self.geom_collidable(g))
+                .collect();
             if coll.is_empty() {
                 continue;
             }
-            let unbounded = coll.iter().any(|&g| self.geoms[g].shape.local_aabb().is_none());
+            let unbounded = coll
+                .iter()
+                .any(|&g| self.geoms[g].shape.local_aabb().is_none());
             let is_static = self.welddof[b] == 0;
             if is_static {
                 // static geometry: one proxy per bounded geom; unbounded geoms always collide
@@ -297,7 +319,13 @@ impl Collider {
     /// Set geom world poses from body poses (`xpos`, `xquat`, `xmat` per body).
     pub fn set_body_poses(&mut self, xpos: &[V3], xquat: &[Quat], xmat: &[M3]) {
         for (i, g) in self.geoms.iter().enumerate() {
-            let (p, m) = geom_pose(&xpos[g.body], &xmat[g.body], &xquat[g.body], &g.pos, &g.quat);
+            let (p, m) = geom_pose(
+                &xpos[g.body],
+                &xmat[g.body],
+                &xquat[g.body],
+                &g.pos,
+                &g.quat,
+            );
             self.geom_xpos[i] = p;
             self.geom_xmat[i] = m;
         }
@@ -329,11 +357,24 @@ impl Collider {
                     continue;
                 }
                 Shape::Sphere { radius } => (*p, [*radius; 3]),
-                Shape::Capsule { radius, half_length } => {
+                Shape::Capsule {
+                    radius,
+                    half_length,
+                } => {
                     let a = col(m, 2);
-                    (*p, [a[0].abs() * half_length + radius, a[1].abs() * half_length + radius, a[2].abs() * half_length + radius])
+                    (
+                        *p,
+                        [
+                            a[0].abs() * half_length + radius,
+                            a[1].abs() * half_length + radius,
+                            a[2].abs() * half_length + radius,
+                        ],
+                    )
                 }
-                Shape::Cylinder { radius, half_length } => {
+                Shape::Cylinder {
+                    radius,
+                    half_length,
+                } => {
                     let a = col(m, 2);
                     let f = |x: f64| x.abs() * half_length + radius * sqrt((1.0 - x * x).max(0.0));
                     (*p, [f(a[0]), f(a[1]), f(a[2])])
@@ -341,7 +382,9 @@ impl Collider {
                 Shape::Ellipsoid { radii } => {
                     let mut h = [0.0; 3];
                     for r in 0..3 {
-                        let s = (m[3 * r] * radii[0]).powi(2) + (m[3 * r + 1] * radii[1]).powi(2) + (m[3 * r + 2] * radii[2]).powi(2);
+                        let s = (m[3 * r] * radii[0]).powi(2)
+                            + (m[3 * r + 1] * radii[1]).powi(2)
+                            + (m[3 * r + 2] * radii[2]).powi(2);
                         h[r] = sqrt(s);
                     }
                     (*p, h)
@@ -386,14 +429,18 @@ impl Collider {
     }
 
     fn has_function(&self, g1: usize, g2: usize) -> bool {
-        let (r1, r2) = (self.geoms[g1].shape.type_rank(), self.geoms[g2].shape.type_rank());
+        let (r1, r2) = (
+            self.geoms[g1].shape.type_rank(),
+            self.geoms[g2].shape.type_rank(),
+        );
         // planes and height fields never collide with each other (no reference function)
         !(r1 <= 1 && r2 <= 1)
     }
 
     fn pair_merged(&self, g1: usize, g2: usize, sig: u32) -> bool {
         self.pairs.iter().any(|p| {
-            p.signature == sig && ((p.geom1 == g1 && p.geom2 == g2) || (p.geom1 == g2 && p.geom2 == g1))
+            p.signature == sig
+                && ((p.geom1 == g1 && p.geom2 == g2) || (p.geom1 == g2 && p.geom2 == g1))
         })
     }
 
@@ -412,7 +459,11 @@ impl Collider {
         for (k, p) in self.pairs.iter().enumerate() {
             if self.has_function(p.geom1, p.geom2) {
                 let (a, b) = self.order(p.geom1, p.geom2);
-                out.push(Candidate { geom1: a, geom2: b, pair: Some(k) });
+                out.push(Candidate {
+                    geom1: a,
+                    geom2: b,
+                    pair: Some(k),
+                });
             }
         }
         for b1 in 0..self.nbody {
@@ -427,7 +478,11 @@ impl Collider {
                     for g2 in a2..a2 + n2 {
                         if self.dynamic_ok(g1, g2, sig) {
                             let (a, b) = self.order(g1, g2);
-                            out.push(Candidate { geom1: a, geom2: b, pair: None });
+                            out.push(Candidate {
+                                geom1: a,
+                                geom2: b,
+                                pair: None,
+                            });
                         }
                     }
                 }
@@ -460,8 +515,66 @@ impl Collider {
         false
     }
 
+    /// Oriented-box separating-axis test of the two geoms' local bounding boxes, inflated by
+    /// `margin` (MuJoCo's midphase leaf test does the same with its OBBs). `true`: may touch.
+    fn obb_overlap(&self, g1: usize, g2: usize, margin: f64) -> bool {
+        let (Some((c1l, h1)), Some((c2l, h2))) = (
+            self.geoms[g1].shape.local_aabb(),
+            self.geoms[g2].shape.local_aabb(),
+        ) else {
+            return true;
+        };
+        let (m1, m2) = (&self.geom_xmat[g1], &self.geom_xmat[g2]);
+        let c1 = add(&mul_mv(m1, &c1l), &self.geom_xpos[g1]);
+        let c2 = add(&mul_mv(m2, &c2l), &self.geom_xpos[g2]);
+        let t = sub(&c2, &c1);
+        // rotation of box 2 in box 1's frame, with a small epsilon against parallel edges
+        let r = crate::math::mul_mtm(m1, m2);
+        let mut ar = [0.0; 9];
+        for k in 0..9 {
+            ar[k] = r[k].abs() + 1e-12;
+        }
+        let tl = crate::math::mul_mtv(m1, &t);
+        let slack = margin + 1e-9 * (h1[0] + h1[1] + h1[2] + h2[0] + h2[1] + h2[2]);
+        for i in 0..3 {
+            let ra = h1[i];
+            let rb = h2[0] * ar[3 * i] + h2[1] * ar[3 * i + 1] + h2[2] * ar[3 * i + 2];
+            if tl[i].abs() > ra + rb + slack {
+                return false;
+            }
+        }
+        for j in 0..3 {
+            let ra = h1[0] * ar[j] + h1[1] * ar[3 + j] + h1[2] * ar[6 + j];
+            let rb = h2[j];
+            let tj = tl[0] * r[j] + tl[1] * r[3 + j] + tl[2] * r[6 + j];
+            if tj.abs() > ra + rb + slack {
+                return false;
+            }
+        }
+        for i in 0..3 {
+            for j in 0..3 {
+                let (i1, i2) = ((i + 1) % 3, (i + 2) % 3);
+                let (j1, j2) = ((j + 1) % 3, (j + 2) % 3);
+                let ra = h1[i1] * ar[3 * i2 + j] + h1[i2] * ar[3 * i1 + j];
+                let rb = h2[j1] * ar[3 * i + j2] + h2[j2] * ar[3 * i + j1];
+                let tt = tl[i2] * r[3 * i1 + j] - tl[i1] * r[3 * i2 + j];
+                // the cross-product axis is not unit length; scale the slack by its norm
+                let ax = (r[3 * i1 + j] * r[3 * i1 + j] + r[3 * i2 + j] * r[3 * i2 + j]).sqrt();
+                if tt.abs() > ra + rb + slack * ax.max(1e-6) {
+                    return false;
+                }
+            }
+        }
+        true
+    }
+
     fn aabb_overlap(&self, g1: usize, g2: usize) -> bool {
-        let (l1, h1, l2, h2) = (&self.geom_lo[g1], &self.geom_hi[g1], &self.geom_lo[g2], &self.geom_hi[g2]);
+        let (l1, h1, l2, h2) = (
+            &self.geom_lo[g1],
+            &self.geom_hi[g1],
+            &self.geom_lo[g2],
+            &self.geom_hi[g2],
+        );
         (0..3).all(|k| l1[k] <= h2[k] && l2[k] <= h1[k])
     }
 
@@ -469,13 +582,21 @@ impl Collider {
     /// processing order.
     pub fn candidate_pairs(&mut self) -> Result<Vec<Candidate>, CollideError> {
         self.gather()?;
-        Ok(self.cand.iter().map(|&(_, g, p)| self.cand_to_pair(g, p)).collect())
+        Ok(self
+            .cand
+            .iter()
+            .map(|&(_, g, p)| self.cand_to_pair(g, p))
+            .collect())
     }
 
     fn cand_to_pair(&self, packed: usize, p: usize) -> Candidate {
         let g1 = packed >> 32;
         let g2 = packed & 0xffff_ffff;
-        Candidate { geom1: g1, geom2: g2, pair: if p == usize::MAX { None } else { Some(p) } }
+        Candidate {
+            geom1: g1,
+            geom2: g2,
+            pair: if p == usize::MAX { None } else { Some(p) },
+        }
     }
 
     /// Broadphase + filters: fills `self.cand` with `(signature, packed geoms, pair index)`.
@@ -511,7 +632,11 @@ impl Collider {
         for &a in &self.always {
             for k in 0..np {
                 if k != a {
-                    out.push(if a < k { (a as u32, k as u32) } else { (k as u32, a as u32) });
+                    out.push(if a < k {
+                        (a as u32, k as u32)
+                    } else {
+                        (k as u32, a as u32)
+                    });
                 }
             }
         }
@@ -528,8 +653,11 @@ impl Collider {
             if bi == bj {
                 continue;
             }
-            let (b1, b2, g10, n1, g20, n2) =
-                if bi < bj { (bi, bj, gi0, ni, gj0, nj) } else { (bj, bi, gj0, nj, gi0, ni) };
+            let (b1, b2, g10, n1, g20, n2) = if bi < bj {
+                (bi, bj, gi0, ni, gj0, nj)
+            } else {
+                (bj, bi, gj0, nj, gi0, ni)
+            };
             let sig = ((b1 as u32) << 16) + b2 as u32;
             if self.filter_body_pair(b1, b2) || self.excluded(sig) {
                 continue;
@@ -562,7 +690,10 @@ impl Collider {
             while pa < npair && (self.pairs[pa].signature <= sig || k >= cand.len()) {
                 let p = &self.pairs[pa];
                 let margin = p.margin + p.gap;
-                if self.has_function(p.geom1, p.geom2) && !self.sphere_filter(p.geom1, p.geom2, margin) {
+                if self.has_function(p.geom1, p.geom2)
+                    && !self.sphere_filter(p.geom1, p.geom2, margin)
+                    && self.obb_overlap(p.geom1, p.geom2, margin)
+                {
                     let (a, b) = self.order(p.geom1, p.geom2);
                     ordered.push((p.signature, (a << 32) | b, pa));
                 }
@@ -573,8 +704,14 @@ impl Collider {
             }
             let packed = cand[k].2;
             let (g1, g2) = (packed >> 32, packed & 0xffff_ffff);
-            let margin = self.geoms[g1].margin + self.geoms[g2].margin + self.geoms[g1].gap + self.geoms[g2].gap;
-            if !self.sphere_filter(g1, g2, margin) && self.aabb_overlap(g1, g2) {
+            let margin = self.geoms[g1].margin
+                + self.geoms[g2].margin
+                + self.geoms[g1].gap
+                + self.geoms[g2].gap;
+            if !self.sphere_filter(g1, g2, margin)
+                && self.aabb_overlap(g1, g2)
+                && self.obb_overlap(g1, g2, margin)
+            {
                 ordered.push((sig, packed, usize::MAX));
             }
             k += 1;
@@ -610,12 +747,21 @@ impl Collider {
     pub fn margin_gap(&self, g1: usize, g2: usize, ipair: Option<usize>) -> (f64, f64) {
         match ipair {
             Some(k) => (self.pairs[k].margin, self.pairs[k].gap),
-            None => (self.geoms[g1].margin + self.geoms[g2].margin, self.geoms[g1].gap + self.geoms[g2].gap),
+            None => (
+                self.geoms[g1].margin + self.geoms[g2].margin,
+                self.geoms[g1].gap + self.geoms[g2].gap,
+            ),
         }
     }
 
     /// Narrowphase on one ordered pair; contacts with parameters appended to `out`.
-    pub fn collide_pair(&mut self, g1: usize, g2: usize, ipair: Option<usize>, out: &mut Vec<Contact>) -> Result<usize, CollideError> {
+    pub fn collide_pair(
+        &mut self,
+        g1: usize,
+        g2: usize,
+        ipair: Option<usize>,
+        out: &mut Vec<Contact>,
+    ) -> Result<usize, CollideError> {
         let (margin, gap) = self.margin_gap(g1, g2, ipair);
         let mut pre = std::mem::take(&mut self.pre);
         let n = self.narrow(&mut pre, g1, g2, margin + gap);
@@ -629,10 +775,21 @@ impl Collider {
         let (condim, friction, solref, solreffriction, solimp) = match ipair {
             Some(k) => {
                 let p = &self.pairs[k];
-                (p.condim, clamp_friction(&p.friction), p.solref, p.solreffriction, p.solimp)
+                (
+                    p.condim,
+                    clamp_friction(&p.friction),
+                    p.solref,
+                    p.solreffriction,
+                    p.solimp,
+                )
             }
             None => {
-                let (c, f, sr, si) = mix(&self.geoms[g1].params, &self.geoms[g2].params, self.opts.solmix, self.opts.fricmix);
+                let (c, f, sr, si) = mix(
+                    &self.geoms[g1].params,
+                    &self.geoms[g2].params,
+                    self.opts.solmix,
+                    self.opts.fricmix,
+                );
                 (c, f, sr, [0.0, 0.0], si)
             }
         };
@@ -654,7 +811,11 @@ impl Collider {
                 solimp,
                 exclude: pc.dist >= margin,
                 pair: ipair,
-                key: ContactKey { geom1: g1 as u32, geom2: g2 as u32, slot: slot as u16 },
+                key: ContactKey {
+                    geom1: g1 as u32,
+                    geom2: g2 as u32,
+                    slot: slot as u16,
+                },
             });
         }
         self.pre = pre;
@@ -662,7 +823,13 @@ impl Collider {
     }
 
     /// Raw narrowphase: MuJoCo's collision table on type-ordered geoms.
-    pub fn narrow(&self, con: &mut [PreContact], g1: usize, g2: usize, margin: f64) -> Result<usize, CollideError> {
+    pub fn narrow(
+        &self,
+        con: &mut [PreContact],
+        g1: usize,
+        g2: usize,
+        margin: f64,
+    ) -> Result<usize, CollideError> {
         narrow_shapes(
             con,
             margin,
@@ -680,7 +847,10 @@ impl Collider {
 
 /// MuJoCo's collision table on two placed shapes, `type(s1) <= type(s2)`; writes up to
 /// [`MAX_CONTACT_PAIR`] contacts with normals from shape 1 to shape 2.
-#[expect(clippy::too_many_arguments, reason = "two placed shapes, margin and options")]
+#[expect(
+    clippy::too_many_arguments,
+    reason = "two placed shapes, margin and options"
+)]
 pub fn narrow_shapes(
     con: &mut [PreContact],
     margin: f64,
@@ -694,14 +864,26 @@ pub fn narrow_shapes(
 ) -> Result<usize, CollideError> {
     let sz1 = s1.size();
     let sz2 = s2.size();
-    let f1 = GeomFrame { pos: pos1, mat: mat1, size: &sz1 };
-    let f2 = GeomFrame { pos: pos2, mat: mat2, size: &sz2 };
+    let f1 = GeomFrame {
+        pos: pos1,
+        mat: mat1,
+        size: &sz1,
+    };
+    let f2 = GeomFrame {
+        pos: pos2,
+        mat: mat2,
+        size: &sz2,
+    };
     let (r1, r2) = (s1.type_rank(), s2.type_rank());
     if r1 > r2 {
         return Err(CollideError::Invalid("shapes not in type order".into()));
     }
-    if matches!(s1, Shape::HeightField(_) | Shape::Sdf(_)) || matches!(s2, Shape::HeightField(_) | Shape::Sdf(_)) {
-        return Err(CollideError::Unsupported("height field / SDF collision".into()));
+    if matches!(s1, Shape::HeightField(_) | Shape::Sdf(_))
+        || matches!(s2, Shape::HeightField(_) | Shape::Sdf(_))
+    {
+        return Err(CollideError::Unsupported(
+            "height field / SDF collision".into(),
+        ));
     }
     let mo = manifold::Ctx { opts };
     Ok(match (r1, r2) {

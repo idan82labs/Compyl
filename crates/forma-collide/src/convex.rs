@@ -39,13 +39,29 @@ struct Core<'a> {
 impl<'a> Core<'a> {
     fn new(obj: Placed<'a>) -> Core<'a> {
         match obj.shape {
-            Shape::Sphere { radius } => Core { obj, kind: 1, radius: *radius },
-            Shape::Capsule { radius, .. } => Core { obj, kind: 2, radius: *radius },
-            _ => Core { obj, kind: 0, radius: 0.0 },
+            Shape::Sphere { radius } => Core {
+                obj,
+                kind: 1,
+                radius: *radius,
+            },
+            Shape::Capsule { radius, .. } => Core {
+                obj,
+                kind: 2,
+                radius: *radius,
+            },
+            _ => Core {
+                obj,
+                kind: 0,
+                radius: 0.0,
+            },
         }
     }
     fn full(obj: Placed<'a>) -> Core<'a> {
-        Core { obj, kind: 0, radius: 0.0 }
+        Core {
+            obj,
+            kind: 0,
+            radius: 0.0,
+        }
     }
     fn support(&self, dir: &V3, hint: usize) -> Sup {
         let o = &self.obj;
@@ -58,12 +74,18 @@ impl<'a> Core<'a> {
                 };
                 let ax = [o.mat[2], o.mat[5], o.mat[8]];
                 let s = if dot(&ax, dir) >= 0.0 { hl } else { -hl };
-                Sup { p: add_scl(&o.pos, &ax, s), feat: usize::from(s < 0.0) }
+                Sup {
+                    p: add_scl(&o.pos, &ax, s),
+                    feat: usize::from(s < 0.0),
+                }
             }
             _ => {
                 let ld = mul_mtv(&o.mat, dir);
                 let (lp, feat) = support_local(o.shape, &ld, hint);
-                Sup { p: add(&mul_mv(&o.mat, &lp), &o.pos), feat }
+                Sup {
+                    p: add(&mul_mv(&o.mat, &lp), &o.pos),
+                    feat,
+                }
             }
         }
     }
@@ -103,7 +125,11 @@ pub struct ConvexOptions {
 
 impl Default for ConvexOptions {
     fn default() -> Self {
-        ConvexOptions { tol: 1e-12, max_gjk: 200, max_epa: 400 }
+        ConvexOptions {
+            tol: 1e-12,
+            max_gjk: 200,
+            max_epa: 400,
+        }
     }
 }
 
@@ -116,13 +142,20 @@ struct SV {
 
 /// Signed distance between two placed convex shapes.
 pub fn query(o1: &Placed, o2: &Placed, opt: &ConvexOptions) -> ConvexResult {
+    query_cutoff(o1, o2, opt, f64::INFINITY)
+}
+
+/// As [`query`], but GJK may stop as soon as it proves the distance exceeds `cutoff`; the
+/// returned `dist` is then a certified lower bound greater than `cutoff` (enough to decide
+/// that there is no contact), not the distance itself.
+pub fn query_cutoff(o1: &Placed, o2: &Placed, opt: &ConvexOptions, cutoff: f64) -> ConvexResult {
     let c1 = Core::new(*o1);
     let c2 = Core::new(*o2);
     let rsum = c1.radius + c2.radius;
     let scale = scale_of(&c1, &c2);
     let tol = opt.tol.max(16.0 * f64::EPSILON * scale);
     if rsum > 0.0 {
-        let g = gjk(&c1, &c2, opt.max_gjk, tol);
+        let g = gjk(&c1, &c2, opt.max_gjk, tol, cutoff + rsum);
         if g.dist > tol.max(1e-9 * scale) {
             // separated cores: exact inflation by the radii
             let n = separation_normal(&g);
@@ -140,10 +173,21 @@ pub fn query(o1: &Placed, o2: &Placed, opt: &ConvexOptions) -> ConvexResult {
     }
     let f1 = Core::full(*o1);
     let f2 = Core::full(*o2);
-    let g = gjk(&f1, &f2, opt.max_gjk, tol);
+    let g = gjk(&f1, &f2, opt.max_gjk, tol, cutoff);
     if !g.inside {
-        let n = if g.dist > 0.0 { separation_normal(&g) } else { [0.0, 0.0, 1.0] };
-        return ConvexResult { dist: g.dist, normal: n, p1: g.a, p2: g.b, err: g.err, iterations: g.iters };
+        let n = if g.dist > 0.0 {
+            separation_normal(&g)
+        } else {
+            [0.0, 0.0, 1.0]
+        };
+        return ConvexResult {
+            dist: g.dist,
+            normal: n,
+            p1: g.a,
+            p2: g.b,
+            err: g.err,
+            iterations: g.iters,
+        };
     }
     let mut r = epa(&f1, &f2, &g.simplex[..g.n], opt.max_epa, tol);
     r.iterations += g.iters;
@@ -193,7 +237,7 @@ struct Gjk {
     n: usize,
 }
 
-fn gjk(c1: &Core, c2: &Core, max_iter: usize, tol: f64) -> Gjk {
+fn gjk(c1: &Core, c2: &Core, max_iter: usize, tol: f64, cutoff: f64) -> Gjk {
     let mut s = [SV::default(); 4];
     let mut n = 0usize;
     let mut v = sub(&c1.center(), &c2.center());
@@ -222,7 +266,7 @@ fn gjk(c1: &Core, c2: &Core, max_iter: usize, tol: f64) -> Gjk {
         }
         // termination: certified gap, or a repeated support point
         let repeated = s[..n].iter().any(|x| x.w == w);
-        if n > 0 && (vn - lower <= tol || repeated || iters > max_iter) {
+        if n > 0 && (vn - lower <= tol || repeated || iters > max_iter || lower > cutoff) {
             let (a, b) = witness(&s[..n], &lam[..n]);
             return Gjk {
                 dist: vn,
@@ -235,7 +279,11 @@ fn gjk(c1: &Core, c2: &Core, max_iter: usize, tol: f64) -> Gjk {
                 n,
             };
         }
-        s[n] = SV { w, a: sa.p, b: sb.p };
+        s[n] = SV {
+            w,
+            a: sa.p,
+            b: sb.p,
+        };
         n += 1;
         let (nn, l, vnew) = signed_volumes(&mut s, n);
         n = nn;
@@ -243,7 +291,16 @@ fn gjk(c1: &Core, c2: &Core, max_iter: usize, tol: f64) -> Gjk {
         v = vnew;
         if n == 4 || dot(&v, &v) <= (tol * 1e-3).powi(2) {
             // origin inside (or on) the simplex
-            return Gjk { dist: 0.0, a: [0.0; 3], b: [0.0; 3], err: 0.0, iters, inside: true, simplex: s, n };
+            return Gjk {
+                dist: 0.0,
+                a: [0.0; 3],
+                b: [0.0; 3],
+                err: 0.0,
+                iters,
+                inside: true,
+                simplex: s,
+                n,
+            };
         }
     }
 }
@@ -447,18 +504,89 @@ fn make_face(pts: &[SV], i: u32, j: u32, k: u32) -> Option<Face> {
         return None;
     }
     let n = scl(&n, 1.0 / l);
-    Some(Face { v: [i, j, k], n, d: dot(&n, &a), alive: true })
+    Some(Face {
+        v: [i, j, k],
+        n,
+        d: dot(&n, &a),
+        alive: true,
+    })
+}
+
+/// Directed edge → face table for EPA, dense over vertex pairs with generation stamps, so
+/// that clearing is O(1) and lookups need no hashing.
+#[derive(Default)]
+struct EdgeTable {
+    n: usize,
+    gen: u32,
+    slot: Vec<(u32, u32)>,
+}
+
+impl EdgeTable {
+    fn reset(&mut self, nverts: usize) {
+        if self.n < nverts || self.slot.len() < self.n * self.n {
+            self.n = nverts.max(self.n);
+            self.slot.clear();
+            self.slot.resize(self.n * self.n, (0, 0));
+            self.gen = 0;
+        }
+        self.gen = self.gen.wrapping_add(1);
+        if self.gen == 0 {
+            self.slot.iter_mut().for_each(|x| *x = (0, 0));
+            self.gen = 1;
+        }
+    }
+    #[inline]
+    fn insert(&mut self, k: (u32, u32), f: u32) {
+        let i = k.0 as usize * self.n + k.1 as usize;
+        self.slot[i] = (self.gen, f);
+    }
+    #[inline]
+    fn get(&self, k: &(u32, u32)) -> Option<&u32> {
+        let e = &self.slot[k.0 as usize * self.n + k.1 as usize];
+        if e.0 == self.gen {
+            Some(&e.1)
+        } else {
+            None
+        }
+    }
+    #[inline]
+    fn remove(&mut self, k: &(u32, u32)) {
+        let i = k.0 as usize * self.n + k.1 as usize;
+        self.slot[i].0 = 0;
+    }
 }
 
 #[derive(Default)]
 struct EpaScratch {
     pts: Vec<SV>,
     faces: Vec<Face>,
-    emap: std::collections::HashMap<(u32, u32), u32>,
+    emap: EdgeTable,
     stack: Vec<u32>,
     visible: Vec<u32>,
     horizon: Vec<(u32, u32)>,
     mark: Vec<u32>,
+    heap: std::collections::BinaryHeap<HeapFace>,
+}
+
+/// Face in the EPA priority queue: smallest distance first, then smallest index (a
+/// deterministic order); removed faces are skipped lazily.
+#[derive(Clone, Copy, Debug)]
+struct HeapFace(f64, u32);
+impl PartialEq for HeapFace {
+    fn eq(&self, o: &Self) -> bool {
+        self.cmp(o) == std::cmp::Ordering::Equal
+    }
+}
+impl Eq for HeapFace {}
+impl PartialOrd for HeapFace {
+    fn partial_cmp(&self, o: &Self) -> Option<std::cmp::Ordering> {
+        Some(self.cmp(o))
+    }
+}
+impl Ord for HeapFace {
+    fn cmp(&self, o: &Self) -> std::cmp::Ordering {
+        o.0.total_cmp(&self.0).then(o.1.cmp(&self.1))
+    }
 }
 
 thread_local! {
@@ -470,19 +598,51 @@ fn epa(c1: &Core, c2: &Core, init: &[SV], max_iter: usize, tol: f64) -> ConvexRe
     EPA_SCRATCH.with(|s| epa_impl(c1, c2, init, max_iter, tol, &mut s.borrow_mut()))
 }
 
-fn epa_impl(c1: &Core, c2: &Core, init: &[SV], max_iter: usize, tol: f64, sc: &mut EpaScratch) -> ConvexResult {
-    let EpaScratch { pts, faces, emap, stack, visible, horizon, mark } = sc;
+fn epa_impl(
+    c1: &Core,
+    c2: &Core,
+    init: &[SV],
+    max_iter: usize,
+    tol: f64,
+    sc: &mut EpaScratch,
+) -> ConvexResult {
+    let EpaScratch {
+        pts,
+        faces,
+        emap,
+        stack,
+        visible,
+        horizon,
+        mark,
+        heap,
+    } = sc;
+    heap.clear();
     pts.clear();
     faces.clear();
-    emap.clear();
+    emap.reset(max_iter + 8);
     mark.clear();
     pts.extend_from_slice(init);
+    // warm-started support queries (mesh hill climbs start from the last support vertex)
+    let (h1, h2) = (std::cell::Cell::new(0usize), std::cell::Cell::new(0usize));
     let sup = |dir: &V3| -> SV {
-        let a = c1.support(dir, 0);
-        let b = c2.support(&scl(dir, -1.0), 0);
-        SV { w: sub(&a.p, &b.p), a: a.p, b: b.p }
+        let a = c1.support(dir, h1.get());
+        let b = c2.support(&scl(dir, -1.0), h2.get());
+        h1.set(a.feat);
+        h2.set(b.feat);
+        SV {
+            w: sub(&a.p, &b.p),
+            a: a.p,
+            b: b.p,
+        }
     };
-    let touching = |p: &SV| ConvexResult { dist: 0.0, normal: [0.0, 0.0, 1.0], p1: p.a, p2: p.b, err: tol, iterations: 0 };
+    let touching = |p: &SV| ConvexResult {
+        dist: 0.0,
+        normal: [0.0, 0.0, 1.0],
+        p1: p.a,
+        p2: p.b,
+        err: tol,
+        iterations: 0,
+    };
     // initial polytope enclosing the origin (as in MuJoCo's polytope2/3/4): a tetrahedron,
     // a bipyramid on a triangle, or a hexahedron around a segment
     let tri_faces: &[(u32, u32, u32)];
@@ -507,10 +667,21 @@ fn epa_impl(c1: &Core, c2: &Core, init: &[SV], max_iter: usize, tol: f64, sc: &m
         e1 = scl(&e1, 1.0 / norm(&e1));
         let e2 = cross(&dh, &e1);
         let (c, sn) = (-0.5, 0.866_025_403_784_438_6);
-        for dir in [e1, add(&scl(&e1, c), &scl(&e2, sn)), add(&scl(&e1, c), &scl(&e2, -sn))] {
+        for dir in [
+            e1,
+            add(&scl(&e1, c), &scl(&e2, sn)),
+            add(&scl(&e1, c), &scl(&e2, -sn)),
+        ] {
             pts.push(sup(&dir));
         }
-        tri_faces = &[(0, 2, 3), (0, 3, 4), (0, 4, 2), (1, 3, 2), (1, 4, 3), (1, 2, 4)];
+        tri_faces = &[
+            (0, 2, 3),
+            (0, 3, 4),
+            (0, 4, 2),
+            (1, 3, 2),
+            (1, 4, 3),
+            (1, 2, 4),
+        ];
     } else if pts.len() == 3 {
         let n = cross(&sub(&pts[1].w, &pts[0].w), &sub(&pts[2].w, &pts[0].w));
         if norm(&n) == 0.0 {
@@ -518,9 +689,20 @@ fn epa_impl(c1: &Core, c2: &Core, init: &[SV], max_iter: usize, tol: f64, sc: &m
         }
         pts.push(sup(&n));
         pts.push(sup(&scl(&n, -1.0)));
-        tri_faces = &[(3, 0, 1), (3, 1, 2), (3, 2, 0), (4, 1, 0), (4, 2, 1), (4, 0, 2)];
+        tri_faces = &[
+            (3, 0, 1),
+            (3, 1, 2),
+            (3, 2, 0),
+            (4, 1, 0),
+            (4, 2, 1),
+            (4, 0, 2),
+        ];
     } else {
-        let vol = det3(&sub(&pts[1].w, &pts[0].w), &sub(&pts[2].w, &pts[0].w), &sub(&pts[3].w, &pts[0].w));
+        let vol = det3(
+            &sub(&pts[1].w, &pts[0].w),
+            &sub(&pts[2].w, &pts[0].w),
+            &sub(&pts[3].w, &pts[0].w),
+        );
         if vol == 0.0 {
             return touching(&pts[0]);
         }
@@ -534,25 +716,20 @@ fn epa_impl(c1: &Core, c2: &Core, init: &[SV], max_iter: usize, tol: f64, sc: &m
         cen = add(&cen, &q.w);
     }
     cen = scl(&cen, 1.0 / pts.len() as f64);
-    let add_face = |faces: &mut Vec<Face>,
-                    emap: &mut std::collections::HashMap<(u32, u32), u32>,
-                    pts: &[SV],
-                    i: u32,
-                    j: u32,
-                    k: u32|
-     -> bool {
-        match make_face(pts, i, j, k) {
-            Some(f) => {
-                let id = faces.len() as u32;
-                emap.insert((i, j), id);
-                emap.insert((j, k), id);
-                emap.insert((k, i), id);
-                faces.push(f);
-                true
+    let add_face =
+        |faces: &mut Vec<Face>, emap: &mut EdgeTable, pts: &[SV], i: u32, j: u32, k: u32| -> bool {
+            match make_face(pts, i, j, k) {
+                Some(f) => {
+                    let id = faces.len() as u32;
+                    emap.insert((i, j), id);
+                    emap.insert((j, k), id);
+                    emap.insert((k, i), id);
+                    faces.push(f);
+                    true
+                }
+                None => false,
             }
-            None => false,
-        }
-    };
+        };
     let flip = {
         let (i, j, k) = tri_faces[0];
         match make_face(pts, i, j, k) {
@@ -572,6 +749,9 @@ fn epa_impl(c1: &Core, c2: &Core, init: &[SV], max_iter: usize, tol: f64, sc: &m
         let f = faces[i];
         return touching(&pts[f.v[0] as usize]);
     }
+    for (i, f) in faces.iter().enumerate() {
+        heap.push(HeapFace(f.d, i as u32));
+    }
     let max_faces = 8 * max_iter + 16;
     let mut upper = f64::MAX;
     let mut best_face = faces[0];
@@ -580,17 +760,17 @@ fn epa_impl(c1: &Core, c2: &Core, init: &[SV], max_iter: usize, tol: f64, sc: &m
     loop {
         iters += 1;
         let mut fi = usize::MAX;
-        let mut fd = f64::MAX;
-        for (i, f) in faces.iter().enumerate() {
-            if f.alive && f.d < fd {
-                fd = f.d;
-                fi = i;
+        while let Some(HeapFace(_, i)) = heap.pop() {
+            if faces[i as usize].alive {
+                fi = i as usize;
+                break;
             }
         }
         if fi == usize::MAX {
             break;
         }
         let f = faces[fi];
+        let fd = f.d;
         // in exact arithmetic the closest-face distance never decreases; a drop beyond
         // rounding means the polytope has degenerated: keep the best certified iterate
         if fd < best_fd - 1e3 * tol {
@@ -603,7 +783,11 @@ fn epa_impl(c1: &Core, c2: &Core, init: &[SV], max_iter: usize, tol: f64, sc: &m
             best_fd = fd;
             best_face = f;
         }
-        if sd - f.d <= tol || upper - best_fd <= tol || iters >= max_iter || faces.len() + 64 > max_faces {
+        if sd - f.d <= tol
+            || upper - best_fd <= tol
+            || iters >= max_iter
+            || faces.len() + 64 > max_faces
+        {
             break;
         }
         // connected region of faces visible from the new point, from the closest face
@@ -649,8 +833,12 @@ fn epa_impl(c1: &Core, c2: &Core, init: &[SV], max_iter: usize, tol: f64, sc: &m
             }
         }
         let mut ok = true;
+        let first_new = faces.len();
         for &(x, y) in horizon.iter() {
             ok &= add_face(faces, emap, pts, x, y, k);
+        }
+        for i in first_new..faces.len() {
+            heap.push(HeapFace(faces[i].d, i as u32));
         }
         if !ok {
             break;
@@ -659,7 +847,11 @@ fn epa_impl(c1: &Core, c2: &Core, init: &[SV], max_iter: usize, tol: f64, sc: &m
     // witness on the best face
     let f = best_face;
     let p = scl(&f.n, f.d);
-    let (a, b, c) = (pts[f.v[0] as usize], pts[f.v[1] as usize], pts[f.v[2] as usize]);
+    let (a, b, c) = (
+        pts[f.v[0] as usize],
+        pts[f.v[1] as usize],
+        pts[f.v[2] as usize],
+    );
     let l = bary(&p, &a.w, &b.w, &c.w);
     let p1 = add(&add(&scl(&a.a, l[0]), &scl(&b.a, l[1])), &scl(&c.a, l[2]));
     let p2 = add(&add(&scl(&a.b, l[0]), &scl(&b.b, l[1])), &scl(&c.b, l[2]));
@@ -695,7 +887,11 @@ fn bary(p: &V3, a: &V3, b: &V3, c: &V3) -> [f64; 3] {
 pub fn point_hull_distance(h: &ConvexHull, p: &V3) -> f64 {
     let mut best = f64::MAX;
     for t in &h.tris {
-        let (a, b, c) = (h.verts[t[0] as usize], h.verts[t[1] as usize], h.verts[t[2] as usize]);
+        let (a, b, c) = (
+            h.verts[t[0] as usize],
+            h.verts[t[1] as usize],
+            h.verts[t[2] as usize],
+        );
         let (keep, l) = s2d(&sub(&a, p), &sub(&b, p), &sub(&c, p));
         let pts = [a, b, c];
         let mut q = [0.0; 3];

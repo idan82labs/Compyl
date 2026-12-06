@@ -14,6 +14,11 @@
 //! Each command prints gate lines (measured value, gate, PASS/FAIL) and exits with status 1
 //! if any gate fails.
 
+#![expect(
+    clippy::needless_range_loop,
+    reason = "gate code indexes oracle arrays and coordinates explicitly"
+)]
+
 use std::collections::BTreeMap;
 use std::sync::Arc;
 
@@ -43,7 +48,9 @@ pub fn read_dyno(path: &str) -> Fields {
         let mut v = Vec::with_capacity(n);
         for k in 0..n {
             let s = off + 8 * k;
-            v.push(f64::from_le_bytes(bytes[s..s + 8].try_into().expect("8 bytes")));
+            v.push(f64::from_le_bytes(
+                bytes[s..s + 8].try_into().expect("8 bytes"),
+            ));
         }
         off += 8 * n;
         out.insert(name.to_string(), v);
@@ -102,7 +109,12 @@ pub const DSBL_MULTICCD: u32 = 524288;
 
 pub fn opts_from_flags(flags: f64) -> CollideOptions {
     let f = flags as u32;
+    let mut convex = forma_collide::convex::ConvexOptions::default();
+    if let Ok(t) = std::env::var("COLLIDE_TOL") {
+        convex.tol = t.parse().expect("COLLIDE_TOL");
+    }
     CollideOptions {
+        convex,
         filterparent: f & DSBL_FILTERPARENT == 0,
         multiccd: f & DSBL_MULTICCD == 0,
         ..CollideOptions::default()
@@ -130,14 +142,28 @@ fn probe(xml: &str, oracle: &str) -> usize {
     ours.sort_unstable();
     ours.dedup();
     let p = &f["pairs"];
-    let theirs: Vec<(usize, usize, usize)> =
-        (0..p.len() / 3).map(|i| (p[3 * i] as usize, p[3 * i + 1] as usize, p[3 * i + 2] as usize)).collect();
+    let theirs: Vec<(usize, usize, usize)> = (0..p.len() / 3)
+        .map(|i| {
+            (
+                p[3 * i] as usize,
+                p[3 * i + 1] as usize,
+                p[3 * i + 2] as usize,
+            )
+        })
+        .collect();
     let mut g = Gates { fails: 0 };
     let missing: Vec<_> = theirs.iter().filter(|x| !ours.contains(x)).collect();
     let extra: Vec<_> = ours.iter().filter(|x| !theirs.contains(x)).collect();
-    let name = std::path::Path::new(xml).file_name().and_then(|s| s.to_str()).unwrap_or(xml);
+    let name = std::path::Path::new(xml)
+        .file_name()
+        .and_then(|s| s.to_str())
+        .unwrap_or(xml);
     g.check(
-        &format!("candidate pairs {name} ({} ref, {} ours)", theirs.len(), ours.len()),
+        &format!(
+            "candidate pairs {name} ({} ref, {} ours)",
+            theirs.len(),
+            ours.len()
+        ),
         (missing.len() + extra.len()) as f64,
         0.0,
         "set difference",
@@ -173,10 +199,20 @@ pub fn shape_of(t: usize, size: &[f64], hull: Option<Arc<ConvexHull>>) -> Shape 
     match t {
         0 => Shape::Plane,
         2 => Shape::Sphere { radius: size[0] },
-        3 => Shape::Capsule { radius: size[0], half_length: size[1] },
-        4 => Shape::Ellipsoid { radii: [size[0], size[1], size[2]] },
-        5 => Shape::Cylinder { radius: size[0], half_length: size[1] },
-        6 => Shape::Box { half: [size[0], size[1], size[2]] },
+        3 => Shape::Capsule {
+            radius: size[0],
+            half_length: size[1],
+        },
+        4 => Shape::Ellipsoid {
+            radii: [size[0], size[1], size[2]],
+        },
+        5 => Shape::Cylinder {
+            radius: size[0],
+            half_length: size[1],
+        },
+        6 => Shape::Box {
+            half: [size[0], size[1], size[2]],
+        },
         _ => Shape::Convex(hull.expect("mesh hull")),
     }
 }
@@ -185,8 +221,39 @@ pub fn shape_of(t: usize, size: &[f64], hull: Option<Arc<ConvexHull>>) -> Shape 
 pub fn transcribed(t1: usize, t2: usize) -> bool {
     matches!(
         (t1, t2),
-        (0, 2) | (0, 3) | (0, 4) | (0, 5) | (0, 6) | (2, 2) | (2, 3) | (2, 5) | (2, 6) | (3, 3) | (3, 6) | (6, 6)
+        (0, 2)
+            | (0, 3)
+            | (0, 4)
+            | (0, 5)
+            | (0, 6)
+            | (2, 2)
+            | (2, 3)
+            | (2, 5)
+            | (2, 6)
+            | (3, 3)
+            | (3, 6)
+            | (6, 6)
     )
+}
+
+/// Separation along `n` (from shape 1 to shape 2) from support functions alone:
+/// `min_b n·b − max_a n·a`, a lower bound on the signed distance for any unit `n`.
+pub fn separation(s1: &Shape, p1: &V3, m1: &M3, s2: &Shape, p2: &V3, m2: &M3, n: &V3) -> f64 {
+    use forma_collide::math::{add, dot, mul_mtv, mul_mv, scl};
+    let h = |s: &Shape, p: &V3, m: &M3, d: &V3| -> f64 {
+        let (lp, _) = forma_collide::shape::support_local(s, &mul_mtv(m, d), 0);
+        let lp = match s {
+            // exhaustive search over hull vertices (independent of the hill climb)
+            Shape::Convex(h) => *h
+                .verts
+                .iter()
+                .max_by(|a, b| dot(a, &mul_mtv(m, d)).total_cmp(&dot(b, &mul_mtv(m, d))))
+                .unwrap_or(&lp),
+            _ => lp,
+        };
+        dot(&add(&mul_mv(m, &lp), p), d)
+    };
+    -h(s1, p1, m1, n) - h(s2, p2, m2, &scl(n, -1.0))
 }
 
 pub struct PairOut {
@@ -194,7 +261,15 @@ pub struct PairOut {
     pub frames: Vec<[f64; 9]>,
 }
 
-pub fn run_pair(s1: &Shape, p1: &V3, m1: &M3, s2: &Shape, p2: &V3, m2: &M3, margin: f64) -> PairOut {
+pub fn run_pair(
+    s1: &Shape,
+    p1: &V3,
+    m1: &M3,
+    s2: &Shape,
+    p2: &V3,
+    m2: &M3,
+    margin: f64,
+) -> PairOut {
     let mut con = vec![PreContact::default(); MAX_CONTACT_PAIR];
     let opts = CollideOptions::default();
     let n = narrow_shapes(&mut con, margin, s1, p1, m1, s2, p2, m2, &opts).expect("narrow");
@@ -214,7 +289,11 @@ pub fn run_pair(s1: &Shape, p1: &V3, m1: &M3, s2: &Shape, p2: &V3, m2: &M3, marg
 
 fn pairs(path: &str) -> usize {
     let f = read_dyno(path);
-    let (t1, t2, n) = (f["meta"][0] as usize, f["meta"][1] as usize, f["meta"][2] as usize);
+    let (t1, t2, n) = (
+        f["meta"][0] as usize,
+        f["meta"][1] as usize,
+        f["meta"][2] as usize,
+    );
     let label = format!("{}-{}", type_name(t1), type_name(t2));
     // meshes
     let mut hulls: BTreeMap<(usize, usize), Arc<ConvexHull>> = BTreeMap::new();
@@ -222,7 +301,11 @@ fn pairs(path: &str) -> usize {
     let mv = &f["mesh_verts"];
     let mut off = 0;
     for k in 0..mi.len() / 3 {
-        let (it, side, nv) = (mi[3 * k] as usize, mi[3 * k + 1] as usize, mi[3 * k + 2] as usize);
+        let (it, side, nv) = (
+            mi[3 * k] as usize,
+            mi[3 * k + 1] as usize,
+            mi[3 * k + 2] as usize,
+        );
         let pts: Vec<V3> = (0..nv).map(|j| v3(&mv[3 * off..], j)).collect();
         off += nv;
         hulls.insert((it, side), Arc::new(ConvexHull::new(&pts).expect("hull")));
@@ -239,8 +322,15 @@ fn pairs(path: &str) -> usize {
     // exact referee for sphere-X: signed distance of the centre to shape 2, minus the radius
     let (mut ex_ours, mut ex_ref, mut ex_n) = (0.0f64, 0.0f64, 0usize);
     // engine-independent high-precision referee (bench/world/collide/oracle.py referee)
-    let referee = std::fs::read(format!("{path}.ref")).ok().map(|_| read_dyno(&format!("{path}.ref"))["sd"].clone());
+    let referee = std::fs::read(format!("{path}.ref"))
+        .ok()
+        .map(|_| read_dyno(&format!("{path}.ref"))["sd"].clone());
     let (mut rf_ours, mut rf_ref, mut rf_n) = (0.0f64, 0.0f64, 0usize);
+    let (mut rf_below, mut rf_above, mut rf_cert) = (0.0f64, 0.0f64, 0.0f64);
+    let mut rf_width = 0.0f64;
+    let (mut rf_worse, mut rf_tested) = (0usize, 0usize);
+    let (mut rf_ref_out, mut rf_manifold) = (0usize, 0usize);
+    let (mut gd_n, mut gd_out, mut gd_err, mut gd_diff) = (0usize, 0usize, 0.0f64, 0.0f64);
     let mut rf_worst = 0;
     let mut nref = 0;
     let mut nours = 0;
@@ -249,9 +339,25 @@ fn pairs(path: &str) -> usize {
         if trace {
             eprintln!("pose {i}");
         }
-        let s1 = shape_of(t1, &f["size1"][3 * i..3 * i + 3], hulls.get(&(i, 0)).cloned());
-        let s2 = shape_of(t2, &f["size2"][3 * i..3 * i + 3], hulls.get(&(i, 1)).cloned());
-        let out = run_pair(&s1, &v3(&f["xpos1"], i), &m3(&f["xmat1"], i), &s2, &v3(&f["xpos2"], i), &m3(&f["xmat2"], i), 0.0);
+        let s1 = shape_of(
+            t1,
+            &f["size1"][3 * i..3 * i + 3],
+            hulls.get(&(i, 0)).cloned(),
+        );
+        let s2 = shape_of(
+            t2,
+            &f["size2"][3 * i..3 * i + 3],
+            hulls.get(&(i, 1)).cloned(),
+        );
+        let out = run_pair(
+            &s1,
+            &v3(&f["xpos1"], i),
+            &m3(&f["xmat1"], i),
+            &s2,
+            &v3(&f["xpos2"], i),
+            &m3(&f["xmat2"], i),
+            0.0,
+        );
         let nr = ncon[i] as usize;
         nref += nr;
         nours += out.con.len();
@@ -282,18 +388,89 @@ fn pairs(path: &str) -> usize {
             ex_ref = ex_ref.max((cd[cbase] - exact).abs());
             ex_n += 1;
         }
+        if !transcribed(t1, t2) && t1 != 0 && nr > 0 {
+            let (p1, mm1, p2, mm2) = (
+                v3(&f["xpos1"], i),
+                m3(&f["xmat1"], i),
+                v3(&f["xpos2"], i),
+                m3(&f["xmat2"], i),
+            );
+            let q = forma_collide::convex::query(
+                &forma_collide::convex::Placed {
+                    shape: &s1,
+                    pos: p1,
+                    mat: mm1,
+                },
+                &forma_collide::convex::Placed {
+                    shape: &s2,
+                    pos: p2,
+                    mat: mm2,
+                },
+                &Default::default(),
+            );
+            // two-sided certificate: the separation along our own normal, from support
+            // functions alone, is a lower bound on the true signed distance; our EPA polytope
+            // (or GJK's |v|) gives the upper bound we report
+            let lb = separation(&s1, &p1, &mm1, &s2, &p2, &mm2, &q.normal);
+            let ours = q.dist;
+            rf_width = rf_width.max(ours - lb);
+            // per pose: the reference's error is at least its distance to [lb, ours]; ours is
+            // at most the interval width
+            let r = (0..nr).map(|k| cd[cbase + k]).fold(f64::INFINITY, f64::min);
+            let ref_err_lb = (lb - r).max(r - ours).max(0.0);
+            if ours - lb > ref_err_lb.max(1e-9) {
+                rf_worse += 1;
+            }
+            rf_tested += 1;
+            if ref_err_lb > 1e-6 {
+                rf_ref_out += 1;
+            }
+            // MuJoCo's own solver distance (mj_geomDistance), when the oracle recorded it
+            if let Some(gd) = f.get("geomdist") {
+                let x = gd[i];
+                if x.is_finite() {
+                    let e = (lb - x).max(x - ours).max(0.0);
+                    gd_n += 1;
+                    gd_err = gd_err.max(e);
+                    gd_diff = gd_diff.max((x - ours).abs());
+                    if e > 1e-6 {
+                        gd_out += 1;
+                    }
+                }
+            }
+            let od = out.con.iter().map(|c| c.dist).fold(f64::INFINITY, f64::min);
+            if (od - r).abs() > 1e-6 && ref_err_lb <= 1e-6 {
+                rf_manifold += 1;
+            }
+        }
         if let Some(sd) = &referee {
             if nr > 0 && sd[i].is_finite() {
-                let ours = if t1 == 0 {
-                    out.con.iter().map(|c| c.dist).fold(f64::INFINITY, f64::min)
-                } else {
-                    forma_collide::convex::query(
-                        &forma_collide::convex::Placed { shape: &s1, pos: v3(&f["xpos1"], i), mat: m3(&f["xmat1"], i) },
-                        &forma_collide::convex::Placed { shape: &s2, pos: v3(&f["xpos2"], i), mat: m3(&f["xmat2"], i) },
-                        &Default::default(),
+                let (ours, oerr) = if t1 == 0 {
+                    (
+                        out.con.iter().map(|c| c.dist).fold(f64::INFINITY, f64::min),
+                        0.0,
                     )
-                    .dist
+                } else {
+                    let q = forma_collide::convex::query(
+                        &forma_collide::convex::Placed {
+                            shape: &s1,
+                            pos: v3(&f["xpos1"], i),
+                            mat: m3(&f["xmat1"], i),
+                        },
+                        &forma_collide::convex::Placed {
+                            shape: &s2,
+                            pos: v3(&f["xpos2"], i),
+                            mat: m3(&f["xmat2"], i),
+                        },
+                        &Default::default(),
+                    );
+                    (q.dist, q.err)
                 };
+                // the referee is a certified lower bound: ours below it by more than our own
+                // certificate means ours is wrong; above it means the referee did not converge
+                rf_below = rf_below.min(ours + oerr - sd[i]);
+                rf_above = rf_above.max(ours - sd[i]);
+                rf_cert = rf_cert.max(oerr);
                 let theirs = (0..nr).map(|k| cd[cbase + k]).fold(f64::INFINITY, f64::min);
                 if (ours - sd[i]).abs() > rf_ours {
                     rf_worst = i;
@@ -314,7 +491,8 @@ fn pairs(path: &str) -> usize {
             deep_d = deep_d.max((rd - od).abs());
             let rn = &cfr[9 * cbase..9 * cbase + 3];
             deep_n = deep_n.max(maxd(&out.con[0].normal, rn));
-        } else if nr != out.con.len().min(nr.max(out.con.len())) || (nr > 0) != !out.con.is_empty() {
+        } else if nr != out.con.len().min(nr.max(out.con.len())) || (nr > 0) != !out.con.is_empty()
+        {
             count_miss.push((i, nr, out.con.len()));
         }
         cbase += nr;
@@ -322,22 +500,108 @@ fn pairs(path: &str) -> usize {
     let mut g = Gates { fails: 0 };
     println!("{label}: {n} poses, {nref} reference contacts, {nours} ours");
     if transcribed(t1, t2) {
-        g.check(&format!("{label} count mismatches"), count_miss.len() as f64, 0.0, "poses");
-        g.check(&format!("{label} position"), epos, 1e-9, &format!("m (worst pose {worst_i})"));
+        g.check(
+            &format!("{label} count mismatches"),
+            count_miss.len() as f64,
+            0.0,
+            "poses",
+        );
+        g.check(
+            &format!("{label} position"),
+            epos,
+            1e-9,
+            &format!("m (worst pose {worst_i})"),
+        );
         g.check(&format!("{label} frame"), efr, 1e-9, "");
         g.check(&format!("{label} distance"), edist, 1e-9, "m");
     } else {
-        g.info(&format!("{label} contact/no-contact mismatches"), count_miss.len() as f64, "poses");
-        g.info(&format!("{label} deepest distance vs reference"), deep_d, &format!("m (worst pose {worst_i})"));
+        g.info(
+            &format!("{label} contact/no-contact mismatches"),
+            count_miss.len() as f64,
+            "poses",
+        );
+        g.info(
+            &format!("{label} deepest distance vs reference"),
+            deep_d,
+            &format!("m (worst pose {worst_i})"),
+        );
         g.info(&format!("{label} first normal vs reference"), deep_n, "");
     }
     if rf_n > 0 {
-        g.info(&format!("{label} |ours - referee| ({rf_n} poses)"), rf_ours, &format!("m (worst pose {rf_worst})"));
+        g.info(
+            &format!("{label} |ours - referee| ({rf_n} poses)"),
+            rf_ours,
+            &format!("m (worst pose {rf_worst})"),
+        );
         g.info(&format!("{label} |reference - referee|"), rf_ref, "m");
-        g.check(&format!("{label} ours no less accurate than reference"), rf_ours - rf_ref.max(1e-12), 0.0, "m");
+        g.info(
+            &format!("{label} min(ours + certificate - referee)"),
+            rf_below,
+            "m (< 0: ours violates the bound)",
+        );
+        g.info(
+            &format!("{label} max(ours - referee)"),
+            rf_above,
+            "m (> 0: referee or ours not converged)",
+        );
+        g.info(
+            &format!("{label} our largest certified error"),
+            rf_cert,
+            "m",
+        );
+
+        g.info(
+            &format!("{label} referee: ours - reference worst gaps"),
+            rf_ours - rf_ref,
+            "m",
+        );
+    }
+    if rf_tested > 0 {
+        g.info(
+            &format!("{label} two-sided certificate width"),
+            rf_width,
+            "m: ours - separation along our normal",
+        );
+        g.info(
+            &format!("{label} poses with reference > 1e-6 outside our interval"),
+            rf_ref_out as f64,
+            "reference beyond its own tolerance",
+        );
+        g.info(
+            &format!("{label} poses with deepest points differing > 1e-6 otherwise"),
+            rf_manifold as f64,
+            "manifold point choice",
+        );
+        if gd_n > 0 {
+            g.info(
+                &format!("{label} |ours - mj_geomDistance| max ({gd_n} poses)"),
+                gd_diff,
+                "m",
+            );
+            g.info(
+                &format!("{label} mj_geomDistance outside our interval, max"),
+                gd_err,
+                "m",
+            );
+            g.info(
+                &format!("{label} poses with mj_geomDistance > 1e-6 outside"),
+                gd_out as f64,
+                "reference beyond its tolerance",
+            );
+        }
+        g.check(
+            &format!("{label} poses where ours is less accurate ({rf_tested})"),
+            rf_worse as f64,
+            0.0,
+            "certified error > max(1e-9, reference's certified error)",
+        );
     }
     if ex_n > 0 {
-        g.info(&format!("{label} |ours - exact| ({ex_n} contacts)"), ex_ours, "m, exact point distance");
+        g.info(
+            &format!("{label} |ours - exact| ({ex_n} contacts)"),
+            ex_ours,
+            "m, exact point distance",
+        );
         g.info(&format!("{label} |reference - exact|"), ex_ref, "m");
     }
     for (i, a, b) in count_miss.iter().take(8) {
@@ -354,7 +618,11 @@ fn meshcheck(xml: &str, meshes: &str) -> usize {
     let g = Gates { fails: 0 };
     let mut worst = (0.0f64, String::new());
     for (k, asset) in m.meshes.iter().enumerate() {
-        if !m.geoms.iter().any(|gm| gm.mesh == Some(k) && (gm.contype != 0 || gm.conaffinity != 0)) {
+        if !m
+            .geoms
+            .iter()
+            .any(|gm| gm.mesh == Some(k) && (gm.contype != 0 || gm.conaffinity != 0))
+        {
             continue;
         }
         let mut v = forma_collide::mesh::read_vertices(&asset.file).expect("read");
@@ -367,28 +635,60 @@ fn meshcheck(xml: &str, meshes: &str) -> usize {
         let a = mf["mesh_vertadr"][k] as usize;
         let n = mf["mesh_vertnum"][k] as usize;
         let mp = v3(&mf["mesh_pos"], k);
-        let mq = [mf["mesh_quat"][4 * k], mf["mesh_quat"][4 * k + 1], mf["mesh_quat"][4 * k + 2], mf["mesh_quat"][4 * k + 3]];
+        let mq = [
+            mf["mesh_quat"][4 * k],
+            mf["mesh_quat"][4 * k + 1],
+            mf["mesh_quat"][4 * k + 2],
+            mf["mesh_quat"][4 * k + 3],
+        ];
         let r = forma_collide::math::quat2mat(&mq);
         let theirs: Vec<V3> = (0..n)
-            .map(|j| forma_collide::math::add(&forma_collide::math::mul_mv(&r, &v3(&mf["mesh_vert"], a + j)), &mp))
+            .map(|j| {
+                forma_collide::math::add(
+                    &forma_collide::math::mul_mv(&r, &v3(&mf["mesh_vert"], a + j)),
+                    &mp,
+                )
+            })
             .collect();
         let mut e = 0.0f64;
         let mut seed = 12345u64;
         for _ in 0..2000 {
             let mut d = [0.0; 3];
             for c in 0..3 {
-                seed = seed.wrapping_mul(6364136223846793005).wrapping_add(1442695040888963407);
+                seed = seed
+                    .wrapping_mul(6364136223846793005)
+                    .wrapping_add(1442695040888963407);
                 d[c] = ((seed >> 11) as f64 / (1u64 << 53) as f64) * 2.0 - 1.0;
             }
-            let h1 = ours.verts.iter().map(|p| forma_collide::math::dot(p, &d)).fold(f64::MIN, f64::max);
-            let h2 = theirs.iter().map(|p| forma_collide::math::dot(p, &d)).fold(f64::MIN, f64::max);
+            let h1 = ours
+                .verts
+                .iter()
+                .map(|p| forma_collide::math::dot(p, &d))
+                .fold(f64::MIN, f64::max);
+            let h2 = theirs
+                .iter()
+                .map(|p| forma_collide::math::dot(p, &d))
+                .fold(f64::MIN, f64::max);
             e = e.max((h1 - h2).abs());
         }
         if e > worst.0 {
-            worst = (e, format!("{} ({} file verts, {} hull verts, {} reference verts)", asset.name, v.len(), ours.verts.len(), n));
+            worst = (
+                e,
+                format!(
+                    "{} ({} file verts, {} hull verts, {} reference verts)",
+                    asset.name,
+                    v.len(),
+                    ours.verts.len(),
+                    n
+                ),
+            );
         }
     }
-    g.info("mesh hull support vs MuJoCo vertices (file frame)", worst.0, &worst.1);
+    g.info(
+        "mesh hull support vs MuJoCo vertices (file frame)",
+        worst.0,
+        &worst.1,
+    );
     g.fails
 }
 
@@ -404,11 +704,24 @@ fn main() {
             let (t1, t2) = (f["meta"][0] as usize, f["meta"][1] as usize);
             let s1 = shape_of(t1, &f["size1"][3 * i..3 * i + 3], None);
             let s2 = shape_of(t2, &f["size2"][3 * i..3 * i + 3], None);
-            let (p1, m1, p2, m2) = (v3(&f["xpos1"], i), m3(&f["xmat1"], i), v3(&f["xpos2"], i), m3(&f["xmat2"], i));
+            let (p1, m1, p2, m2) = (
+                v3(&f["xpos1"], i),
+                m3(&f["xmat1"], i),
+                v3(&f["xpos2"], i),
+                m3(&f["xmat2"], i),
+            );
             println!("s1 {s1:?} p1 {p1:?}\ns2 {s2:?} p2 {p2:?}");
             let r = forma_collide::convex::query(
-                &forma_collide::convex::Placed { shape: &s1, pos: p1, mat: m1 },
-                &forma_collide::convex::Placed { shape: &s2, pos: p2, mat: m2 },
+                &forma_collide::convex::Placed {
+                    shape: &s1,
+                    pos: p1,
+                    mat: m1,
+                },
+                &forma_collide::convex::Placed {
+                    shape: &s2,
+                    pos: p2,
+                    mat: m2,
+                },
                 &Default::default(),
             );
             println!("ours {r:?}");
@@ -420,7 +733,12 @@ fn main() {
             let base: usize = nc[..i].iter().map(|x| *x as usize).sum();
             for k in 0..nc[i] as usize {
                 let j = base + k;
-                println!("ref dist {} pos {:?} n {:?}", f["con_dist"][j], &f["con_pos"][3 * j..3 * j + 3], &f["con_frame"][9 * j..9 * j + 3]);
+                println!(
+                    "ref dist {} pos {:?} n {:?}",
+                    f["con_dist"][j],
+                    &f["con_pos"][3 * j..3 * j + 3],
+                    &f["con_frame"][9 * j..9 * j + 3]
+                );
             }
             0
         }

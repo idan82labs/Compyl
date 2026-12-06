@@ -8,6 +8,9 @@ use crate::math::V3;
 pub struct Sap {
     order: Vec<u32>,
     axis: usize,
+    // boxes copied in sweep order (sequential memory access in the inner loop)
+    slo: Vec<[f64; 4]>,
+    shi: Vec<[f64; 3]>,
     /// Number of box-pair overlap tests in the last pass.
     pub tests: usize,
 }
@@ -57,7 +60,11 @@ impl Sap {
             self.order = (0..n as u32).collect();
             self.axis = axis;
             let a = axis;
-            self.order.sort_by(|&x, &y| lo[x as usize][a].total_cmp(&lo[y as usize][a]).then(x.cmp(&y)));
+            self.order.sort_by(|&x, &y| {
+                lo[x as usize][a]
+                    .total_cmp(&lo[y as usize][a])
+                    .then(x.cmp(&y))
+            });
         } else {
             // insertion sort from the previous order: O(n) for coherent motion
             let a = axis;
@@ -76,20 +83,31 @@ impl Sap {
         }
         let a = axis;
         let (b, c) = ((a + 1) % 3, (a + 2) % 3);
+        self.slo.clear();
+        self.shi.clear();
+        for &k in &self.order {
+            let k = k as usize;
+            self.slo.push([lo[k][a], lo[k][b], lo[k][c], k as f64]);
+            self.shi.push([hi[k][a], hi[k][b], hi[k][c]]);
+        }
+        let (slo, shi) = (&self.slo, &self.shi);
+        let mut tests = 0usize;
         for x in 0..n {
-            let i = self.order[x] as usize;
-            let hi_a = hi[i][a];
+            let (hx, lx) = (shi[x], slo[x]);
             for y in x + 1..n {
-                let j = self.order[y] as usize;
-                if lo[j][a] > hi_a {
+                let ly = slo[y];
+                if ly[0] > hx[0] {
                     break;
                 }
-                self.tests += 1;
-                if lo[j][b] <= hi[i][b] && lo[i][b] <= hi[j][b] && lo[j][c] <= hi[i][c] && lo[i][c] <= hi[j][c] {
-                    out.push(if i < j { (i as u32, j as u32) } else { (j as u32, i as u32) });
+                tests += 1;
+                let hy = shi[y];
+                if ly[1] <= hx[1] && lx[1] <= hy[1] && ly[2] <= hx[2] && lx[2] <= hy[2] {
+                    let (i, j) = (lx[3] as u32, ly[3] as u32);
+                    out.push(if i < j { (i, j) } else { (j, i) });
                 }
             }
         }
+        self.tests = tests;
         out.sort_unstable();
     }
 }
