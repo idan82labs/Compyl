@@ -123,6 +123,21 @@ pub struct ConvexOptions {
     pub max_epa: usize,
 }
 
+impl ConvexOptions {
+    /// Accuracy mode (the default): every convex distance certified to 1e-12 m.
+    pub fn accurate() -> Self {
+        Self::default()
+    }
+    /// Fast mode: GJK/EPA stop once the certified interval is 1e-9 m wide (still three orders
+    /// of magnitude inside the reference's `ccd_tolerance`).
+    pub fn fast() -> Self {
+        ConvexOptions {
+            tol: 1e-9,
+            ..Self::default()
+        }
+    }
+}
+
 impl Default for ConvexOptions {
     fn default() -> Self {
         ConvexOptions {
@@ -244,8 +259,8 @@ fn gjk(c1: &Core, c2: &Core, max_iter: usize, tol: f64, cutoff: f64) -> Gjk {
     if dot(&v, &v) == 0.0 {
         v = [1.0, 0.0, 0.0];
     }
-    let mut h1 = 0usize;
-    let mut h2 = 0usize;
+    let mut h1 = crate::mesh::NO_HINT;
+    let mut h2 = crate::mesh::NO_HINT;
     let mut lam = [1.0, 0.0, 0.0, 0.0];
     let mut iters = 0;
     let mut lower: f64 = 0.0;
@@ -491,6 +506,8 @@ fn s3d(a: &V3, b: &V3, c: &V3, d: &V3) -> ([bool; 4], [f64; 4]) {
 #[derive(Clone, Copy, Debug)]
 struct Face {
     v: [u32; 3],
+    /// Neighbour across edge `v[e] → v[e+1]`.
+    adj: [u32; 3],
     n: V3,
     d: f64,
     alive: bool,
@@ -506,62 +523,22 @@ fn make_face(pts: &[SV], i: u32, j: u32, k: u32) -> Option<Face> {
     let n = scl(&n, 1.0 / l);
     Some(Face {
         v: [i, j, k],
+        adj: [u32::MAX; 3],
         n,
         d: dot(&n, &a),
         alive: true,
     })
 }
 
-/// Directed edge → face table for EPA, dense over vertex pairs with generation stamps, so
-/// that clearing is O(1) and lookups need no hashing.
-#[derive(Default)]
-struct EdgeTable {
-    n: usize,
-    gen: u32,
-    slot: Vec<(u32, u32)>,
-}
-
-impl EdgeTable {
-    fn reset(&mut self, nverts: usize) {
-        if self.n < nverts || self.slot.len() < self.n * self.n {
-            self.n = nverts.max(self.n);
-            self.slot.clear();
-            self.slot.resize(self.n * self.n, (0, 0));
-            self.gen = 0;
-        }
-        self.gen = self.gen.wrapping_add(1);
-        if self.gen == 0 {
-            self.slot.iter_mut().for_each(|x| *x = (0, 0));
-            self.gen = 1;
-        }
-    }
-    #[inline]
-    fn insert(&mut self, k: (u32, u32), f: u32) {
-        let i = k.0 as usize * self.n + k.1 as usize;
-        self.slot[i] = (self.gen, f);
-    }
-    #[inline]
-    fn get(&self, k: &(u32, u32)) -> Option<&u32> {
-        let e = &self.slot[k.0 as usize * self.n + k.1 as usize];
-        if e.0 == self.gen {
-            Some(&e.1)
-        } else {
-            None
-        }
-    }
-    #[inline]
-    fn remove(&mut self, k: &(u32, u32)) {
-        let i = k.0 as usize * self.n + k.1 as usize;
-        self.slot[i].0 = 0;
-    }
-}
-
 #[derive(Default)]
 struct EpaScratch {
     pts: Vec<SV>,
     faces: Vec<Face>,
-    emap: EdgeTable,
     stack: Vec<u32>,
+    /// Per vertex: the new face starting / ending there (horizon fan linking).
+    fan_start: Vec<u32>,
+    fan_end: Vec<u32>,
+    horizon_out: Vec<(u32, u32, u32)>,
     visible: Vec<u32>,
     horizon: Vec<(u32, u32)>,
     mark: Vec<u32>,
@@ -598,6 +575,15 @@ fn epa(c1: &Core, c2: &Core, init: &[SV], max_iter: usize, tol: f64) -> ConvexRe
     EPA_SCRATCH.with(|s| epa_impl(c1, c2, init, max_iter, tol, &mut s.borrow_mut()))
 }
 
+/// Whether the initial faces, as listed, point inwards (then every face is flipped).
+fn flip(pts: &[SV], tri_faces: &[(u32, u32, u32)], cen: &V3) -> bool {
+    let (i, j, k) = tri_faces[0];
+    match make_face(pts, i, j, k) {
+        Some(f) => dot(&f.n, &sub(&pts[i as usize].w, cen)) < 0.0,
+        None => false,
+    }
+}
+
 fn epa_impl(
     c1: &Core,
     c2: &Core,
@@ -609,7 +595,9 @@ fn epa_impl(
     let EpaScratch {
         pts,
         faces,
-        emap,
+        fan_start,
+        fan_end,
+        horizon_out,
         stack,
         visible,
         horizon,
@@ -619,11 +607,13 @@ fn epa_impl(
     heap.clear();
     pts.clear();
     faces.clear();
-    emap.reset(max_iter + 8);
     mark.clear();
     pts.extend_from_slice(init);
     // warm-started support queries (mesh hill climbs start from the last support vertex)
-    let (h1, h2) = (std::cell::Cell::new(0usize), std::cell::Cell::new(0usize));
+    let (h1, h2) = (
+        std::cell::Cell::new(crate::mesh::NO_HINT),
+        std::cell::Cell::new(crate::mesh::NO_HINT),
+    );
     let sup = |dir: &V3| -> SV {
         let a = c1.support(dir, h1.get());
         let b = c2.support(&scl(dir, -1.0), h2.get());
@@ -716,31 +706,30 @@ fn epa_impl(
         cen = add(&cen, &q.w);
     }
     cen = scl(&cen, 1.0 / pts.len() as f64);
-    let add_face =
-        |faces: &mut Vec<Face>, emap: &mut EdgeTable, pts: &[SV], i: u32, j: u32, k: u32| -> bool {
-            match make_face(pts, i, j, k) {
-                Some(f) => {
-                    let id = faces.len() as u32;
-                    emap.insert((i, j), id);
-                    emap.insert((j, k), id);
-                    emap.insert((k, i), id);
-                    faces.push(f);
-                    true
-                }
-                None => false,
-            }
+    for &(i, j, k) in tri_faces {
+        let (j, k) = if flip(pts, tri_faces, &cen) {
+            (k, j)
+        } else {
+            (j, k)
         };
-    let flip = {
-        let (i, j, k) = tri_faces[0];
         match make_face(pts, i, j, k) {
-            Some(f) => dot(&f.n, &sub(&pts[i as usize].w, &cen)) < 0.0,
+            Some(f) => faces.push(f),
             None => return touching(&pts[0]),
         }
-    };
-    for &(i, j, k) in tri_faces {
-        let (j, k) = if flip { (k, j) } else { (j, k) };
-        if !add_face(faces, emap, pts, i, j, k) {
-            return touching(&pts[0]);
+    }
+    // initial adjacency by brute force (at most six faces)
+    for a in 0..faces.len() {
+        for e in 0..3 {
+            let (x, y) = (faces[a].v[e], faces[a].v[(e + 1) % 3]);
+            for b in 0..faces.len() {
+                let w = faces[b].v;
+                if (0..3).any(|f| w[f] == y && w[(f + 1) % 3] == x) {
+                    faces[a].adj[e] = b as u32;
+                }
+            }
+            if faces[a].adj[e] == u32::MAX {
+                return touching(&pts[0]);
+            }
         }
     }
     // the origin must be inside (or on) the initial tetrahedron
@@ -802,40 +791,64 @@ fn epa_impl(
         while let Some(g) = stack.pop() {
             visible.push(g);
             let v = faces[g as usize].v;
+            let _ = v;
             for e in 0..3 {
-                if let Some(&h) = emap.get(&(v[(e + 1) % 3], v[e])) {
-                    let hf = &faces[h as usize];
-                    if hf.alive && mark[h as usize] != tag && dot(&hf.n, &s.w) - hf.d > 0.0 {
-                        mark[h as usize] = tag;
-                        stack.push(h);
-                    }
+                let h = faces[g as usize].adj[e];
+                let hf = &faces[h as usize];
+                if hf.alive && mark[h as usize] != tag && dot(&hf.n, &s.w) - hf.d > 0.0 {
+                    mark[h as usize] = tag;
+                    stack.push(h);
                 }
             }
         }
-        horizon.clear();
+        // horizon: edges of visible faces whose neighbour is not visible, with that neighbour
+        horizon_out.clear();
         for &g in visible.iter() {
-            let v = faces[g as usize].v;
+            let f = faces[g as usize];
             for e in 0..3 {
-                let (x, y) = (v[e], v[(e + 1) % 3]);
-                let twin = emap.get(&(y, x)).copied();
-                if twin.map(|h| mark[h as usize] != tag).unwrap_or(true) {
-                    horizon.push((x, y));
+                let h = f.adj[e];
+                if mark[h as usize] != tag {
+                    horizon_out.push((f.v[e], f.v[(e + 1) % 3], h));
                 }
             }
         }
         for &g in visible.iter() {
             faces[g as usize].alive = false;
-            let v = faces[g as usize].v;
-            for e in 0..3 {
-                if emap.get(&(v[e], v[(e + 1) % 3])) == Some(&g) {
-                    emap.remove(&(v[e], v[(e + 1) % 3]));
-                }
-            }
         }
+        horizon.clear();
         let mut ok = true;
         let first_new = faces.len();
-        for &(x, y) in horizon.iter() {
-            ok &= add_face(faces, emap, pts, x, y, k);
+        if fan_start.len() < pts.len() {
+            fan_start.resize(pts.len(), u32::MAX);
+            fan_end.resize(pts.len(), u32::MAX);
+        }
+        for &(x, y, h) in horizon_out.iter() {
+            match make_face(pts, x, y, k) {
+                Some(mut nf) => {
+                    let id = faces.len() as u32;
+                    nf.adj[0] = h;
+                    // the outside neighbour now sees the new face across (y, x)
+                    let hv = faces[h as usize].v;
+                    for e in 0..3 {
+                        if hv[e] == y && hv[(e + 1) % 3] == x {
+                            faces[h as usize].adj[e] = id;
+                        }
+                    }
+                    fan_start[x as usize] = id;
+                    fan_end[y as usize] = id;
+                    faces.push(nf);
+                }
+                None => ok = false,
+            }
+        }
+        if ok {
+            // link the fan around the new vertex: edge (y, k) meets the face starting at y,
+            // edge (k, x) the face ending at x
+            for i in first_new..faces.len() {
+                let (x, y) = (faces[i].v[0], faces[i].v[1]);
+                faces[i].adj[1] = fan_start[y as usize];
+                faces[i].adj[2] = fan_end[x as usize];
+            }
         }
         for i in first_new..faces.len() {
             heap.push(HeapFace(faces[i].d, i as u32));

@@ -475,6 +475,31 @@ fn own_path(xml: &str, cf: &Fields, refcol: &mut Collider) -> usize {
     g.fails
 }
 
+/// Collision passes only (for instruction counting under a profiler): `reps` sweeps over the
+/// configurations after one warm-up sweep.
+pub fn passes(xml: &str, contacts: &str, meshes: &str, reps: usize) -> usize {
+    let cf = read_dyno(contacts);
+    let mf = read_dyno(meshes);
+    let m = load(xml);
+    let hulls = reference_hulls(&mf, m.meshes.len());
+    let mut col =
+        Collider::with_hulls(&m, &hulls, opts_from_flags(cf["disableflags"][0])).expect("collider");
+    let (confs, _) = configs(&cf);
+    let mut out: Vec<Contact> = Vec::with_capacity(4096);
+    let mut n = 0;
+    for r in 0..reps + 1 {
+        for conf in &confs {
+            col.set_geom_poses(&conf.gxpos, &conf.gxmat);
+            col.collide(&mut out).expect("collide");
+            if r > 0 {
+                n += out.len();
+            }
+        }
+    }
+    println!("{n} contacts");
+    0
+}
+
 pub fn timing(xml: &str, contacts: &str, meshes: &str) -> usize {
     let cf = read_dyno(contacts);
     let mf = read_dyno(meshes);

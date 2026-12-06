@@ -24,7 +24,7 @@ use crate::shape::{support_local, Shape};
 pub const FACE_TOL: f64 = 0.996;
 /// Edge–face alignment tolerance (MuJoCo `mjEDGE_TOL`).
 pub const EDGE_TOL: f64 = 0.0888;
-const MAXF: usize = 24;
+const MAXF: usize = 16;
 
 pub(crate) struct Ctx<'a> {
     pub opts: &'a CollideOptions,
@@ -42,7 +42,7 @@ pub fn plane_convex(
 ) -> usize {
     let normal = col(g1.mat, 2);
     let dir = scl(&normal, -1.0);
-    let (lv, vi) = support_local(s2, &mul_mtv(g2.mat, &dir), 0);
+    let (lv, vi) = support_local(s2, &mul_mtv(g2.mat, &dir), crate::mesh::NO_HINT);
     let v = add(&mul_mv(g2.mat, &lv), g2.pos);
     let dist = dot(&normal, &sub(&v, g1.pos));
     if dist > margin {
@@ -316,7 +316,7 @@ fn features(shape: &Shape, f: &GeomFrame, w: &V3, scale: f64, outward: &V3) -> F
         Shape::Convex(h) => {
             // local search: the polygons around the support vertex in the outward direction
             // (and its neighbours) whose planes contain the witness
-            let sv = h.support_index(&mul_mtv(f.mat, outward), 0);
+            let sv = h.support_index(&mul_mtv(f.mat, outward), crate::mesh::NO_HINT);
             let mut seen = [u32::MAX; MAXF];
             let mut nseen = 0;
             let mut consider = |p: u32, out: &mut Feat| {
@@ -816,8 +816,67 @@ fn polygon_clip(
         normalize(&mut r);
         pn[i] = r;
     }
-    let mut poly = [[0.0; 3]; 160];
-    let mut clip = [[0.0; 3]; 160];
+    CLIP.with(|c| {
+        let (poly, clip) = &mut *c.borrow_mut();
+        polygon_clip_in(
+            x1, x2, dist, nconmax, clipper, clipped, n, dir, margin, &pn, poly, clip,
+        )
+    })
+}
+
+thread_local! {
+    static CLIP: std::cell::RefCell<(Vec<V3>, Vec<V3>)> =
+        std::cell::RefCell::new((vec![[0.0; 3]; CLIPMAX], vec![[0.0; 3]; CLIPMAX]));
+}
+const CLIPMAX: usize = 160;
+
+#[expect(
+    clippy::too_many_arguments,
+    reason = "the reference's polygonClip signature, plus buffers"
+)]
+fn polygon_clip_in(
+    x1: &mut [V3; 8],
+    x2: &mut [V3; 8],
+    dist: &mut [f64; 8],
+    nconmax: usize,
+    clipper: &[V3],
+    clipped: &[V3],
+    n: &V3,
+    dir: &V3,
+    margin: f64,
+    pn: &[V3; 64],
+    poly_buf: &mut Vec<V3>,
+    clip_buf: &mut Vec<V3>,
+) -> usize {
+    let nf1 = clipper.len();
+    let (mut poly, mut clip) = (std::mem::take(poly_buf), std::mem::take(clip_buf));
+    let r = clip_core(
+        x1, x2, dist, nconmax, clipper, clipped, n, dir, margin, pn, nf1, &mut poly, &mut clip,
+    );
+    *poly_buf = poly;
+    *clip_buf = clip;
+    r
+}
+
+#[expect(
+    clippy::too_many_arguments,
+    reason = "the reference's polygonClip body"
+)]
+fn clip_core(
+    x1: &mut [V3; 8],
+    x2: &mut [V3; 8],
+    dist: &mut [f64; 8],
+    nconmax: usize,
+    clipper: &[V3],
+    clipped: &[V3],
+    n: &V3,
+    dir: &V3,
+    margin: f64,
+    pn: &[V3; 64],
+    nf1: usize,
+    poly: &mut Vec<V3>,
+    clip: &mut Vec<V3>,
+) -> usize {
     let mut np = clipped.len();
     poly[..np].copy_from_slice(clipped);
     for e in 0..nf1 {
@@ -853,7 +912,7 @@ fn polygon_clip(
                 nc += 1;
             }
         }
-        std::mem::swap(&mut poly, &mut clip);
+        std::mem::swap(poly, clip);
         np = nc;
     }
     let f0 = if nf1 > 0 { clipper[0] } else { [0.0; 3] };

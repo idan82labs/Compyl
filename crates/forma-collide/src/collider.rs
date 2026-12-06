@@ -29,6 +29,16 @@ pub struct CollideOptions {
     pub convex: ConvexOptions,
 }
 
+impl CollideOptions {
+    /// Fast mode: convex pairs certified to 1e-9 m instead of 1e-12 m.
+    pub fn fast() -> Self {
+        CollideOptions {
+            convex: ConvexOptions::fast(),
+            ..Self::default()
+        }
+    }
+}
+
 impl Default for CollideOptions {
     fn default() -> Self {
         CollideOptions {

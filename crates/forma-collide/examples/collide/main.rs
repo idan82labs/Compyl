@@ -622,6 +622,81 @@ pub fn json_array(text: &str, key: &str) -> Vec<f64> {
         .collect()
 }
 
+/// Iterations and time of the convex solver on a pairs file, at several tolerances.
+fn convexstats(path: &str) -> usize {
+    let f = read_dyno(path);
+    let (t1, t2, n) = (
+        f["meta"][0] as usize,
+        f["meta"][1] as usize,
+        f["meta"][2] as usize,
+    );
+    let mut hulls: BTreeMap<(usize, usize), Arc<ConvexHull>> = BTreeMap::new();
+    let mi = &f["mesh_index"];
+    let mv = &f["mesh_verts"];
+    let mut off = 0;
+    for k in 0..mi.len() / 3 {
+        let (it, side, nv) = (
+            mi[3 * k] as usize,
+            mi[3 * k + 1] as usize,
+            mi[3 * k + 2] as usize,
+        );
+        let pts: Vec<V3> = (0..nv).map(|j| v3(&mv[3 * off..], j)).collect();
+        off += nv;
+        hulls.insert((it, side), Arc::new(ConvexHull::new(&pts).expect("hull")));
+    }
+    for tol in [1e-12, 1e-9, 1e-6] {
+        let opt = forma_collide::convex::ConvexOptions {
+            tol,
+            ..Default::default()
+        };
+        let (mut it_pen, mut n_pen, mut it_sep, mut n_sep) = (0usize, 0usize, 0usize, 0usize);
+        let t0 = std::time::Instant::now();
+        for i in 0..n {
+            let s1 = shape_of(
+                t1,
+                &f["size1"][3 * i..3 * i + 3],
+                hulls.get(&(i, 0)).cloned(),
+            );
+            let s2 = shape_of(
+                t2,
+                &f["size2"][3 * i..3 * i + 3],
+                hulls.get(&(i, 1)).cloned(),
+            );
+            let r = forma_collide::convex::query_cutoff(
+                &forma_collide::convex::Placed {
+                    shape: &s1,
+                    pos: v3(&f["xpos1"], i),
+                    mat: m3(&f["xmat1"], i),
+                },
+                &forma_collide::convex::Placed {
+                    shape: &s2,
+                    pos: v3(&f["xpos2"], i),
+                    mat: m3(&f["xmat2"], i),
+                },
+                &opt,
+                0.0,
+            );
+            if r.dist < 0.0 {
+                it_pen += r.iterations;
+                n_pen += 1;
+            } else {
+                it_sep += r.iterations;
+                n_sep += 1;
+            }
+        }
+        let dt = t0.elapsed().as_secs_f64() / n as f64;
+        println!(
+            "{}-{} tol {tol:.0e}: {:.2} us/query; penetrating {n_pen} x {:.1} iterations, separated {n_sep} x {:.1}",
+            type_name(t1),
+            type_name(t2),
+            dt * 1e6,
+            it_pen as f64 / n_pen.max(1) as f64,
+            it_sep as f64 / n_sep.max(1) as f64
+        );
+    }
+    0
+}
+
 /// Our answer on the worst reference case (`bench/world/collide/worst_case.py` has the referee).
 fn worstcase() -> usize {
     let path = concat!(
@@ -873,9 +948,16 @@ fn main() {
         "meshcheck" => meshcheck(&args[2], &args[3]),
         "mixing" => mixing(&args[2]),
         "worstcase" => worstcase(),
+        "convexstats" => convexstats(&args[2]),
         "closed" => closed::run(args[2].parse().expect("N"), args[3].parse().expect("SEED")),
         "robot" => robot::run(&args[2], &args[3], &args[4]),
         "timing" => robot::timing(&args[2], &args[3], &args[4]),
+        "passes" => robot::passes(
+            &args[2],
+            &args[3],
+            &args[4],
+            args.get(5).map(|x| x.parse().expect("reps")).unwrap_or(1),
+        ),
         "scale" => scale::run(args[2].parse().expect("N"), args[3].parse().expect("SEED")),
         _ => {
             eprintln!("usage: see the module documentation");

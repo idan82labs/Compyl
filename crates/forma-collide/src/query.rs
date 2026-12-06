@@ -48,7 +48,7 @@ pub fn shape_distance(
             return None;
         }
         let n = col(pm, 2);
-        let (lv, _) = support_local(s, &mul_mtv(m, &scl(&n, -1.0)), 0);
+        let (lv, _) = support_local(s, &mul_mtv(m, &scl(&n, -1.0)), crate::mesh::NO_HINT);
         let v = add(&mul_mv(m, &lv), p);
         let d = dot(&n, &sub(&v, pp));
         Some(Distance {

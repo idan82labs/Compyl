@@ -250,9 +250,51 @@ pub struct ConvexHull {
     /// Volume and centroid of the solid hull.
     pub volume: f64,
     pub centroid: V3,
-    /// Support vertices in 26 fixed directions: starting points for the hill climb.
+    /// Support vertices in 26 fixed directions.
     pub starts: Vec<u32>,
+    /// Support vertex for each cell of a cube map of directions (6 faces × 8 × 8): the
+    /// starting point of the hill climb.
+    pub cube: Vec<u32>,
 }
+
+const CUBE_RES: usize = 8;
+
+/// Cube-map cell of a direction: dominant axis and sign, then the two other components
+/// divided by the dominant one, binned on `[-1, 1]`.
+fn cube_bin(d: &V3) -> usize {
+    let (ax, ay, az) = (d[0].abs(), d[1].abs(), d[2].abs());
+    let (k, a) = if ax >= ay && ax >= az {
+        (0, ax)
+    } else if ay >= az {
+        (1, ay)
+    } else {
+        (2, az)
+    };
+    if !(a > 0.0) {
+        return 0;
+    }
+    let face = 2 * k + usize::from(d[k] < 0.0);
+    let (i, j) = ((k + 1) % 3, (k + 2) % 3);
+    let q = |x: f64| (((x / a + 1.0) * 0.5 * CUBE_RES as f64) as usize).min(CUBE_RES - 1);
+    (face * CUBE_RES + q(d[i])) * CUBE_RES + q(d[j])
+}
+
+/// Centre direction of a cube-map cell.
+fn cube_dir(bin: usize) -> V3 {
+    let face = bin / (CUBE_RES * CUBE_RES);
+    let (u, v) = ((bin / CUBE_RES) % CUBE_RES, bin % CUBE_RES);
+    let k = face / 2;
+    let sgn = if face % 2 == 1 { -1.0 } else { 1.0 };
+    let c = |x: usize| ((x as f64 + 0.5) / CUBE_RES as f64) * 2.0 - 1.0;
+    let mut d = [0.0; 3];
+    d[k] = sgn;
+    d[(k + 1) % 3] = c(u);
+    d[(k + 2) % 3] = c(v);
+    d
+}
+
+/// "No warm-start vertex" for [`ConvexHull::support_index`].
+pub const NO_HINT: usize = usize::MAX;
 
 /// Cosine of the angle within which adjacent hull triangles are merged into one polygon
 /// (0.01 rad, the reference's polygon angle tolerance).
@@ -479,7 +521,22 @@ impl ConvexHull {
         }
         starts.sort_unstable();
         starts.dedup();
+        let mut cube = vec![0u32; 6 * CUBE_RES * CUBE_RES];
+        for (bin, slot) in cube.iter_mut().enumerate() {
+            let d = cube_dir(bin);
+            let mut best = 0usize;
+            let mut bd = f64::MIN;
+            for (i, v) in verts.iter().enumerate() {
+                let x = dot(v, &d);
+                if x > bd {
+                    bd = x;
+                    best = i;
+                }
+            }
+            *slot = best as u32;
+        }
         ConvexHull {
+            cube,
             starts,
             verts,
             tris,
@@ -497,8 +554,9 @@ impl ConvexHull {
         }
     }
 
-    /// Index of the vertex with the largest projection on `dir` (lowest index on ties), by
-    /// hill climbing from `start` (exact on a convex hull).
+    /// Index of the vertex with the largest projection on `dir`, by hill climbing (exact on a
+    /// convex hull) from `start`, or — when `start` is [`NO_HINT`] — from the best of 26
+    /// precomputed extreme vertices.
     pub fn support_index(&self, dir: &V3, start: usize) -> usize {
         if self.verts.len() <= 32 {
             let mut best = 0;
@@ -512,13 +570,14 @@ impl ConvexHull {
             }
             return best;
         }
-        let mut cur = start.min(self.verts.len() - 1);
+        // seed: the cube-map entry for this direction (and the warm hint if better)
+        let mut cur = self.cube[cube_bin(dir)] as usize;
         let mut cd = dot(&self.verts[cur], dir);
-        for &s in &self.starts {
-            let d = dot(&self.verts[s as usize], dir);
+        if start < self.verts.len() {
+            let d = dot(&self.verts[start], dir);
             if d > cd {
                 cd = d;
-                cur = s as usize;
+                cur = start;
             }
         }
         loop {
