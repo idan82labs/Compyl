@@ -628,6 +628,19 @@ impl<R: Real> SoftWorld<R> {
                             obs.push(sb);
                         }
                     }
+                    if opts.self_contact && self.selfcol.enabled && self.selfcol.budget_mode {
+                        let snap = self.selfcol.snapshot();
+                        self.newton.self_budget.clear();
+                        self.newton.self_snap.clear();
+                        for (b, p) in self.selfcol.budget.iter().zip(snap) {
+                            self.newton.self_budget.push(b.to_f64());
+                            self.newton
+                                .self_snap
+                                .push([p.x.to_f64(), p.y.to_f64(), p.z.to_f64()]);
+                        }
+                    } else {
+                        self.newton.self_budget.clear();
+                    }
                     self.newton.solve_joint(
                         &self.model,
                         &self.w_eff,
@@ -1131,6 +1144,10 @@ impl<R: Real> SoftWorld<R> {
         let gl = V3::<f64>::from_f64(self.params.gravity).norm();
         let span = h * self.params.broad_every.max(1) as f64;
         self.broad_margin = 2.0 * (vmax + gl * span) * span;
+        // under the global solve with self-contact barriers: per-particle displacement budgets
+        // (the solve keeps every particle within its budget of the broad-phase position)
+        self.selfcol.budget_mode =
+            matches!(&self.params.solver, Solver::Newton(o) if o.self_contact && o.self_budget);
         // relative acceleration bound 2|g|, safety ×2
         self.selfcol.gather(
             m,
@@ -1690,15 +1707,25 @@ impl<R: Real> SoftWorld<R> {
                 e += 0.5 * c.norm2() / h.alpha.to_f64();
             }
         }
+        // hard distance limits are one-sided springs of stiffness `limit_stiffness` inside the
+        // Newton solve: their energy is part of the solved potential
+        let hard_k = match &self.params.solver {
+            Solver::Newton(o) if o.limits => Some(o.limit_stiffness),
+            _ => None,
+        };
         for d in &m.dists.items {
-            if d.alpha.to_f64() <= 0.0 {
+            let alpha = if d.alpha.to_f64() > 0.0 {
+                d.alpha.to_f64()
+            } else if let (Some(k), true) = (hard_k, d.unilateral) {
+                1.0 / k
+            } else {
                 continue;
-            }
+            };
             let l = (x(d.v[0]) - x(d.v[1])).norm() - d.rest.to_f64();
             if d.unilateral && l <= 0.0 {
                 continue;
             }
-            e += 0.5 * l * l / d.alpha.to_f64();
+            e += 0.5 * l * l / alpha;
         }
         for c in &m.chains {
             for j in 0..c.links() {

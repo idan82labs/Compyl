@@ -20,6 +20,7 @@ pub mod math;
 pub mod mjcf;
 pub mod model;
 pub mod smooth;
+pub mod solver;
 pub mod spatial;
 pub mod urdf;
 pub mod variational;

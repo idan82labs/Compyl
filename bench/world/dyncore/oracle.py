@@ -27,6 +27,9 @@ fields as little-endian float64 in header order):
                                        model's equality constraints and limits active), with
                                        the pybind call overhead measured on mj_kinematics of a
                                        one-body model
+    contacts XML SECONDS OUT [KEY [CONE]]
+                                       S5 contact parity run: per-step state, qacc and contacts
+                                       at MuJoCo's accuracy setting, plus a 1e-12 calibration run
     trajeq XML SECONDS SEED OUT [INTEGRATOR]
                                        as traj, but with equality constraints on (contact,
                                        limits, friction loss off); logs the equality residual
@@ -88,6 +91,9 @@ def model_cmd(xml, out):
     f = [
         ("sizes", [m.nq, m.nv, m.nu, m.na, m.nbody, m.njnt, m.neq, m.ntendon]),
         ("opt", [m.opt.timestep, *m.opt.gravity, m.opt.integrator]),
+        # further options and disable flags (S0 extension after the independent verification)
+        ("opt2", [m.opt.impratio, m.opt.cone, m.opt.tolerance, m.opt.iterations,
+                  m.opt.ls_iterations, m.opt.ls_tolerance, m.opt.disableflags]),
         ("body_parentid", m.body_parentid),
         ("body_pos", m.body_pos),
         ("body_quat", m.body_quat),
@@ -106,6 +112,11 @@ def model_cmd(xml, out):
         ("jnt_range", m.jnt_range),
         ("jnt_limited", m.jnt_limited),
         ("jnt_stiffness", m.jnt_stiffness),
+        ("jnt_actfrclimited", m.jnt_actfrclimited),
+        ("jnt_actfrcrange", m.jnt_actfrcrange),
+        ("jnt_margin", m.jnt_margin),
+        ("jnt_solref", m.jnt_solref),
+        ("jnt_solimp", m.jnt_solimp),
         ("qpos0", m.qpos0),
         ("qpos_spring", m.qpos_spring),
         ("dof_parentid", m.dof_parentid),
@@ -133,6 +144,17 @@ def model_cmd(xml, out):
         ("eq_obj2id", m.eq_obj2id),
         ("eq_data", m.eq_data[:, :11] if m.neq else []),
         ("eq_solref", m.eq_solref),
+        ("eq_solimp", m.eq_solimp),
+        ("eq_active0", m.eq_active0),
+        ("eq_objtype", m.eq_objtype),
+        ("site_bodyid", m.site_bodyid),
+        ("site_pos", m.site_pos),
+        # keyframes (MuJoCo normalises their quaternions at compile time)
+        ("nkey", [m.nkey]),
+        ("key_qpos", m.key_qpos),
+        ("key_qvel", m.key_qvel),
+        ("key_ctrl", m.key_ctrl),
+        ("key_act", m.key_act),
         ("ten_lengthspring", m.tendon_lengthspring),
         ("ten_stiffness", m.tendon_stiffness),
         ("ten_damping", m.tendon_damping),
@@ -608,6 +630,53 @@ def loopref_cmd(xml, ctrlfile, nstep, out, integrator="Euler"):
           f"final max|qvel| {np.abs(d.qvel).max():.3e}")
 
 
+def contacts_cmd(xml, seconds, out, key=-1, cone=None):
+    """Contact trajectory for the S5 parity runs: MuJoCo in its accuracy setting
+    (tolerance 0, i.e. no early termination; 1000 iterations), from keyframe `key` (or qpos0)
+    with zero controls. Tolerance 1e-15 is not enough: MuJoCo's improvement test is on the
+    cost, which resolves qacc only to about sqrt(eps) where the elliptic cone is flat
+    (contact_sphere elliptic, step 250: |grad| 1.1e-7 and qacc 3e-7 relative from the
+    optimum at tolerance 1e-15; |grad| 1.8e-15 at tolerance 0).
+    Per step: the state before the step, qacc of mj_forward, and every contact
+    (32 numbers each, see `CONTACT_FIELDS`); plus a calibration run from qpos perturbed by
+    1e-12 (relative) and its qpos per step."""
+    m = mujoco.MjModel.from_xml_path(xml)
+    m.opt.tolerance = 0.0
+    m.opt.iterations = 1000
+    m.opt.ls_iterations = 100
+    if cone is not None:
+        m.opt.cone = {"elliptic": mujoco.mjtCone.mjCONE_ELLIPTIC,
+                      "pyramidal": mujoco.mjtCone.mjCONE_PYRAMIDAL}[cone]
+    d = mujoco.MjData(m)
+    key = int(key)
+    if key >= 0:
+        mujoco.mj_resetDataKeyframe(m, d, key)
+    q0, v0 = d.qpos.copy(), d.qvel.copy()
+    n = int(round(float(seconds) / m.opt.timestep))
+    qpos, qvel, qacc, ncon, con, iters = [], [], [], [], [], []
+    for _ in range(n):
+        qpos.append(d.qpos.copy())
+        qvel.append(d.qvel.copy())
+        mujoco.mj_forward(m, d)
+        qacc.append(d.qacc.copy())
+        iters.append(d.solver_niter[0])
+        ncon.append(d.ncon)
+        for c in d.contact[:d.ncon]:
+            con.append(np.concatenate([[c.geom1, c.geom2], c.pos, c.frame, [c.dist, c.includemargin, c.dim],
+                                       c.friction, c.solref, c.solreffriction, c.solimp, [c.exclude]]))
+        mujoco.mj_step(m, d)
+    d2 = mujoco.MjData(m)
+    d2.qpos[:] = q0 * (1 + 1e-12)
+    d2.qvel[:] = v0
+    cal = []
+    for _ in range(n):
+        cal.append(d2.qpos.copy())
+        mujoco.mj_step(m, d2)
+    write(out, [("nstep", [n]), ("h", [m.opt.timestep]), ("cone", [int(m.opt.cone)]),
+                ("qpos", qpos), ("qvel", qvel), ("qacc", qacc), ("ncon", ncon),
+                ("contacts", con if con else [0.0]), ("iters", iters), ("calib_qpos", cal)])
+
+
 if __name__ == "__main__":
     cmd = sys.argv[1]
     if cmd == "model":
@@ -631,6 +700,8 @@ if __name__ == "__main__":
     elif cmd == "trajeq":
         traj_cmd(sys.argv[2], float(sys.argv[3]), int(sys.argv[4]), sys.argv[5],
                  sys.argv[6] if len(sys.argv) > 6 else None, equality=True)
+    elif cmd == "contacts":
+        contacts_cmd(sys.argv[2], sys.argv[3], sys.argv[4], *sys.argv[5:7])
     elif cmd == "geoms":
         geoms_cmd(sys.argv[2], sys.argv[3])
     elif cmd == "gear":

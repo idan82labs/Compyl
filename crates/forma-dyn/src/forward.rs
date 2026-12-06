@@ -136,6 +136,13 @@ pub fn fwd_actuation(m: &Model, d: &mut Data) {
             }
         }
     }
+    // joint-level actuator force limits (MuJoCo clamps the total per hinge/slide dof)
+    for j in &m.joints {
+        if j.actfrclimited {
+            let v = &mut d.qfrc_actuator[j.dofadr];
+            *v = clip(*v, j.actfrcrange[0], j.actfrcrange[1]);
+        }
+    }
 }
 
 /// `qfrc_smooth = passive − bias + applied + actuator + Jᵀ xfrc` and
@@ -157,11 +164,78 @@ pub fn fwd_acceleration(m: &Model, d: &mut Data) {
 /// Full forward dynamics at the current state: fills every stage and `qacc`
 /// (constrained if the model has active holonomic constraints or limits).
 pub fn forward(m: &Model, d: &mut Data) {
+    d.contacts.clear();
     smooth::fwd_position(m, d);
     smooth::fwd_velocity(m, d);
     fwd_actuation(m, d);
     fwd_acceleration(m, d);
-    crate::constraint::fwd_constraint(m, d);
+    fwd_constraint_stage(m, d);
+}
+
+/// Forward dynamics with contacts: [`forward`], with the contacts of `src` at the position
+/// stage (stored in [`Data::contacts`]) solved together with every other constraint row by
+/// the convex solve ([`crate::solver`]).
+pub fn forward_with(
+    m: &Model,
+    d: &mut Data,
+    src: &mut dyn crate::contact::ContactSource,
+) -> crate::Result<()> {
+    smooth::fwd_position(m, d);
+    let mut c = std::mem::take(&mut d.contacts);
+    c.clear();
+    let r = if m.opt.disable.contact || m.opt.disable.constraint {
+        Ok(())
+    } else {
+        src.contacts(m, d, &mut c)
+    };
+    d.contacts = c;
+    r?;
+    smooth::fwd_velocity(m, d);
+    fwd_actuation(m, d);
+    fwd_acceleration(m, d);
+    fwd_constraint_stage(m, d);
+    Ok(())
+}
+
+/// The constraint stage: the convex solve when there are contacts (or friction loss in
+/// MuJoCo-soft mode), otherwise the holonomic solve.
+fn fwd_constraint_stage(m: &Model, d: &mut Data) {
+    if crate::solver::needed(m, d) {
+        crate::constraint::clear_hard(d);
+        crate::solver::solve(m, d);
+    } else {
+        crate::constraint::fwd_constraint(m, d);
+    }
+}
+
+/// Step with contacts from `src` ([`forward_with`], then the integrator and, in hard mode, the
+/// post-step projections). Euler and implicitfast only: the other integrators evaluate the
+/// dynamics at intermediate states, where contacts would have to be found again
+/// ([`crate::DynError::Unsupported`]). Hard-mode step-size control does not apply.
+pub fn step_with(
+    m: &Model,
+    d: &mut Data,
+    src: &mut dyn crate::contact::ContactSource,
+) -> crate::Result<()> {
+    if !matches!(
+        m.opt.integrator,
+        Integrator::Euler | Integrator::ImplicitFast
+    ) {
+        return Err(crate::DynError::Unsupported(format!(
+            "step_with: integrator {:?} with contacts (Euler and implicitfast only)",
+            m.opt.integrator
+        )));
+    }
+    check_state(m, d);
+    d.substeps = 1;
+    d.h_sub = 0.0;
+    forward_with(m, d, src)?;
+    match m.opt.integrator {
+        Integrator::Euler => euler(m, d),
+        _ => implicit_fast(m, d),
+    }
+    crate::constraint::post_step(m, d);
+    Ok(())
 }
 
 /// Integrate positions: `qpos ← qpos ⊕ h·qvel` (quaternions on the manifold).
@@ -265,6 +339,16 @@ fn actuator_vel_deriv(m: &Model, d: &Data, i: usize) -> Option<f64> {
             return None;
         }
     }
+    // joint total actuator force clamped by the joint's actuatorfrcrange (MuJoCo skips it)
+    if let Transmission::Joint(j) = a.trn {
+        let jt = &m.joints[j];
+        if jt.actfrclimited {
+            let f = d.qfrc_actuator[jt.dofadr];
+            if f <= jt.actfrcrange[0] || f >= jt.actfrcrange[1] {
+                return None;
+            }
+        }
+    }
     let mut bv = 0.0;
     if a.biastype == BiasType::Affine {
         bv = a.biasprm[2];
@@ -286,16 +370,57 @@ fn actuator_vel_deriv(m: &Model, d: &Data, i: usize) -> Option<f64> {
 }
 
 /// Step with the model's integrator. Calls [`forward`] first (as `mj_step` does).
+///
+/// With hard constraints the step projects onto them afterwards; whether that succeeded is
+/// recorded in `d.con` (`proj_converged`, `unsatisfied`, `rank`, `inconsistent`,
+/// `proj_iters`, `residual_after`, `shake_converged`) and counted over the step's substeps in
+/// `d.con.failed_substeps`. [`step_checked`] turns a failure into an error.
 pub fn step(m: &Model, d: &mut Data) {
     check_state(m, d);
     d.substeps = 0;
+    d.con.failed_substeps = 0;
     if crate::constraint::adaptive(m) {
         substep(m, d, m.opt.timestep, 0);
         d.h_sub = 0.0;
     } else {
         one_step(m, d);
         d.substeps = 1;
+        d.con.failed_substeps += usize::from(!d.con.proj_converged);
     }
+}
+
+/// [`step`], returning an error when a (sub)step's projection left hard constraints violated
+/// beyond `projection_tol`: the residual, the iterations, the rank of the constraint
+/// Jacobian, whether the rows are inconsistent (a least-squares point: no configuration
+/// satisfies them) or the projection did not converge, and the constraints concerned. The
+/// state is kept (finite, at the projection's last iterate).
+pub fn step_checked(m: &Model, d: &mut Data) -> crate::Result<()> {
+    step(m, d);
+    let c = &d.con;
+    if c.failed_substeps == 0 {
+        return Ok(());
+    }
+    let names: Vec<&str> = c
+        .unsatisfied
+        .iter()
+        .map(|&i| m.constraints[i].name.as_str())
+        .collect();
+    let (rank, rows) = c.rank.unwrap_or((0, 0));
+    Err(crate::DynError::Invalid(format!(
+        "hard constraints not satisfied: residual {:.3e} after {} projection iterations \
+         (tolerance {:.1e}) on {} of {} substeps; {}; Jacobian rank {rank} of {rows} rows; \
+         constraints {names:?}",
+        c.residual_after,
+        c.proj_iters,
+        m.opt.projection_tol,
+        c.failed_substeps,
+        d.substeps,
+        if c.inconsistent {
+            "inconsistent (least-squares point)"
+        } else {
+            "not converged"
+        },
+    )))
 }
 
 /// Length of the step being taken: the model's timestep, or a substep's.
@@ -336,9 +461,20 @@ fn substep(m: &Model, d: &mut Data, h: f64, depth: usize) {
     }
     d.h_sub = h;
     one_step(m, d);
-    let accept = d.con.shake_converged && d.con.shake_rel <= m.opt.substep_tol;
+    // First-order steps: the SHAKE correction converged and is small against the step's
+    // motion; RK4: the same for its plain position and velocity projections. Every step: the
+    // projection converged, unless the rows are inconsistent (no step size satisfies them;
+    // see ConWork).
+    let c = &d.con;
+    let local = if m.opt.integrator == Integrator::Rk4 {
+        c.proj_rel <= m.opt.substep_tol && c.vel_rel <= m.opt.substep_vel_tol
+    } else {
+        c.shake_converged && c.shake_rel <= m.opt.substep_tol
+    };
+    let accept = local && (c.proj_converged || c.inconsistent);
     if accept || depth >= m.opt.substep_max_depth {
         d.substeps += 1;
+        d.con.failed_substeps += usize::from(!d.con.proj_converged);
         return;
     }
     {
@@ -618,7 +754,7 @@ fn lu6_solve(a: &mut [f64; 36], b: &[f64; 6]) -> Option<[f64; 6]> {
 /// Runge–Kutta 4 (MuJoCo `mj_RungeKutta(m, d, 4)`), expects [`forward`] already called.
 pub fn rk4(m: &Model, d: &mut Data) {
     let (nq, nv, na) = (m.nq, m.nv, m.na);
-    let h = m.opt.timestep;
+    let h = timestep(m, d);
     const A: [f64; 9] = [0.5, 0.0, 0.0, 0.0, 0.5, 0.0, 0.0, 0.0, 1.0];
     const B: [f64; 4] = [1.0 / 6.0, 1.0 / 3.0, 1.0 / 3.0, 1.0 / 6.0];
     let c = [0.5, 0.5, 1.0];

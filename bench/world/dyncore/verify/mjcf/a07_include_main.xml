@@ -1,0 +1,10 @@
+<mujoco model="a07">
+  <include file="a07_include_defaults.xml"/>
+  <worldbody>
+    <body name="b" childclass="inc">
+      <joint name="h"/>
+      <geom size="0.1 0.2"/>
+      <include file="a07_include_body.xml"/>
+    </body>
+  </worldbody>
+</mujoco>
