@@ -285,7 +285,9 @@ impl LangSession {
             let mut errs = errs;
             for e in errs.iter_mut() {
                 if e.fix.is_none() && e.code == "VALUE" {
-                    e.suggest = self.suggest_missing(text);
+                    if let Some(st) = self.suggest_missing(text) {
+                        *e = e.clone().suggest(st);
+                    }
                 }
             }
             let mut lines: Vec<String> = errs.iter().map(LangError::render).collect();
@@ -475,6 +477,8 @@ impl LangSession {
                     Err(e) => return Err(self.abort(undos, e, st)),
                 }
             };
+            // Snapshots of everything the statement touches, before any of its ops applies
+            // (a later op's node must not be read in the half-applied state).
             for op in &low.ops {
                 if let Ok(id) = self.gs.g.resolve(op.path()) {
                     if id.ix() < n_nodes0 {
@@ -498,6 +502,8 @@ impl LangSession {
                         }
                     }
                 }
+            }
+            for op in &low.ops {
                 match ops::apply(&mut self.gs.g, &mut self.gs.d, op) {
                     Ok((u, id)) => {
                         undos.push(u);
@@ -512,6 +518,39 @@ impl LangSession {
             all.extend(low);
             if self.inject_fail == Some(k) {
                 let e = err("REFUSED", st.stmt.head(), "injected failure (test)");
+                return Err(self.abort(undos, e, st));
+            }
+        }
+        // A part that uses still instantiate is not dropped from under them.
+        if !all.dropped.is_empty() {
+            let g = &self.gs.g;
+            let dangling: Vec<NodeId> = (0..g.nodes.len() as u32)
+                .map(NodeId)
+                .filter(|&i| g.node(i).alive)
+                .filter(|&i| g.node(i).params.part.is_some_and(|p| !g.node(p).alive))
+                .collect();
+            if let Some(&u0) = dangling.first() {
+                let part = g
+                    .node(u0)
+                    .params
+                    .part
+                    .map(|p| g.path(p))
+                    .unwrap_or_default();
+                let n = dangling.len();
+                let e = err(
+                    "USED",
+                    "drop",
+                    format!(
+                        "{part} is used by {n} thing{} ({}{}); drop them in the same patch, or keep it",
+                        if n == 1 { "" } else { "s" },
+                        short(g, u0),
+                        if n > 1 { format!(" +{}", n - 1) } else { String::new() }
+                    ),
+                );
+                let st = stmts
+                    .iter()
+                    .find(|s| matches!(s.stmt, Stmt::Drop { .. }))
+                    .unwrap_or(&stmts[0]);
                 return Err(self.abort(undos, e, st));
             }
         }
@@ -1005,6 +1044,7 @@ impl LangSession {
                     let sel = Sel {
                         source: path.clone(),
                         on: None,
+                        above: false,
                         scope: None,
                         conds: Vec::new(),
                         span: *span,
@@ -1038,9 +1078,11 @@ impl LangSession {
         for c in &s.conds {
             match c {
                 Cond::Cmp { key, val, .. }
-                    if matches!(key.as_str(), "area" | "width" | "depth")
-                        || (key == "kind"
-                            && val.word().is_some_and(|w| Kind::parse(w).is_none())) =>
+                    if matches!(
+                        key.as_str(),
+                        "area" | "width" | "depth" | "height" | "elevation"
+                    ) || (key == "kind"
+                        && val.word().is_some_and(|w| Kind::parse(w).is_none())) =>
                 {
                     lconds.push(c)
                 }
@@ -1126,8 +1168,12 @@ impl LangSession {
             gconds.insert(0, format!("stem={sing}"));
             source = "things".into();
         }
+        // `on X` is direct support (what rests on X itself); `above X` also takes what rests
+        // on those, at any depth. `things on X` is the graph's own form; other sources are
+        // filtered here.
+        let graph_on = s.on.is_some() && !s.above && source == "things" && !rooms;
         let mut text = if rooms { "groups".to_string() } else { source };
-        if let Some(o) = &s.on {
+        if let (Some(o), true) = (&s.on, graph_on) {
             text.push_str(&format!(" on {o}"));
         }
         if let Some(sc) = &s.scope {
@@ -1190,42 +1236,21 @@ impl LangSession {
                 e
             })?
         };
-        // `things on X` is everything resting on X, also through what rests on it (the cup on
-        // the saucer on the table), as a move of X carries them.
-        if let (Some(o), "things") = (&s.on, s.source.as_str()) {
+        if let (Some(o), false) = (&s.on, graph_on) {
             if let Ok(x) = self.gs.g.resolve(o) {
-                let all: BTreeSet<NodeId> = place::carried(&self.gs.g, &mut self.gs.d, x)
-                    .into_iter()
-                    .filter(|&c| c != x)
-                    .collect();
-                let mut extra: Vec<NodeId> = Vec::new();
-                if gconds.is_empty() {
-                    extra = all.iter().copied().filter(|c| !ids.contains(c)).collect();
+                let keep: BTreeSet<NodeId> = if s.above {
+                    place::carried(&self.gs.g, &mut self.gs.d, x)
+                        .into_iter()
+                        .filter(|&c| c != x)
+                        .collect()
                 } else {
-                    let t = format!("things where {}", gconds.join(" and "));
-                    if let Ok(sel2) = select::parse(&t) {
-                        let none = |_: u32| None;
-                        let gs = &mut self.gs;
-                        let mut cx = select::Ctx {
-                            g: &gs.g,
-                            d: &mut gs.d,
-                            s: &gs.mem,
-                            handle: &none,
-                        };
-                        let ok: BTreeSet<NodeId> = select::eval(&mut cx, &sel2)
-                            .unwrap_or_default()
-                            .into_iter()
-                            .collect();
-                        extra = all
-                            .iter()
-                            .copied()
-                            .filter(|c| ok.contains(c) && !ids.contains(c))
-                            .collect();
-                    }
-                }
-                ids.extend(extra);
-                let g = &self.gs.g;
-                ids.sort_by_key(|&i| g.order_key(i));
+                    let g = &self.gs.g;
+                    ids.iter()
+                        .copied()
+                        .filter(|&i| is_thing(g, i) && self.gs.d.local(g, i).supports.contains(&x))
+                        .collect()
+                };
+                ids.retain(|i| keep.contains(i));
             }
         }
         if rooms {
@@ -1288,9 +1313,13 @@ impl LangSession {
                             continue;
                         };
                         let e = hi - lo;
+                        // One meaning per key: `height` is the size, as in `set`; the
+                        // bottom's level is `elevation`.
                         let x = match key.as_str() {
                             "area" => e.x * e.y,
                             "width" => e.x,
+                            "height" => e.z,
+                            "elevation" => lo.z,
                             _ => e.y,
                         };
                         let ok = match op.as_str() {
@@ -1740,8 +1769,8 @@ impl LangSession {
                     vocab.extend(self.world_materials());
                     let near = super::errors::nearest(w, vocab.iter().map(String::as_str));
                     let at = a.span.col as usize - 1 + a.key.len() + 1;
-                    let mut e = err("UNKNOWN_MATERIAL", head, format!("no material '{w}'"))
-                        .near(near.clone());
+                    let mut e =
+                        err("UNKNOWN_MATERIAL", head, format!("no material '{w}'")).near(near);
                     if let Some(fix) = confident_word(w, &vocab) {
                         e = e.repair(at, at + w.chars().count(), fix);
                     }
@@ -1879,6 +1908,20 @@ impl LangSession {
                     lo: [nl.x, nl.y, nl.z],
                     hi: [nh.x, nh.y, nh.z],
                 });
+                // What rests on its top moves with the top (a lamp on a desk made taller).
+                let dz = new.z - cur.z;
+                if dz.abs() > 1e-9 {
+                    let on_top: Vec<NodeId> = place::carried(&self.gs.g, &mut self.gs.d, id)
+                        .into_iter()
+                        .filter(|&c| c != id)
+                        .collect();
+                    if !on_top.is_empty() {
+                        let up = self.gs.d.rules.from_up(V3::new(0.0, 0.0, dz));
+                        for o in place::move_ops(&self.gs.g, &mut self.gs.d, &on_top, up) {
+                            out.push(LOp::G { op: o });
+                        }
+                    }
+                }
                 let _ = geom_dims;
             }
             "pos" | "x" | "y" | "z" => {
@@ -2770,6 +2813,16 @@ impl LangSession {
             }
             if let Some(a) = arch::get(word) {
                 dynamic = a.dynamic;
+                if mass.is_none() {
+                    if let Some(m0) = arch::typical_mass(a.name) {
+                        let v0 = a.size[0] * a.size[1] * a.size[2];
+                        let v1 = size_v.x * size_v.y * size_v.z;
+                        let m1 = if v0 > 0.0 { m0 * v1 / v0 } else { m0 };
+                        let m1 = (m1 * 100.0).round().max(1.0) / 100.0;
+                        mass = Some(m1);
+                        said.push(format!("{}kg", diff::kg(m1)));
+                    }
+                }
             }
         } else if let Some(a) = arch::get(word) {
             dynamic = a.dynamic;
@@ -2793,6 +2846,16 @@ impl LangSession {
             if material.is_none() {
                 material = Some(a.material.to_string());
                 said.push(a.material.to_string());
+            }
+            if mass.is_none() {
+                if let Some(m0) = arch::typical_mass(a.name) {
+                    let v0 = a.size[0] * a.size[1] * a.size[2];
+                    let v1 = size_v.x * size_v.y * size_v.z;
+                    let m1 = if v0 > 0.0 { m0 * v1 / v0 } else { m0 };
+                    let m1 = (m1 * 100.0).round().max(1.0) / 100.0;
+                    mass = Some(m1);
+                    said.push(format!("{}kg", diff::kg(m1)));
+                }
             }
             let m = material.clone().unwrap_or_default();
             part_path = Some(self.lib_part(&mut low, a.name, size_v, &m));
@@ -3076,7 +3139,23 @@ impl LangSession {
                     ),
                 )
             })?;
-            ((lo, hi), lo.z)
+            // The floor: the top of a slab-like thing at the bottom of the container (low,
+            // covering at least a quarter of its plan), else the bottom of its extent.
+            let area = (hi.x - lo.x) * (hi.y - lo.y);
+            let kids: Vec<NodeId> = self.gs.g.node(parent).children.clone();
+            let mut fz = lo.z;
+            for c in kids {
+                if !self.gs.g.node(c).alive || !is_thing(&self.gs.g, c) {
+                    continue;
+                }
+                if let Some((clo, chi)) = place::bounds(&self.gs.g, &mut self.gs.d, c) {
+                    let a = (chi.x - clo.x) * (chi.y - clo.y);
+                    if clo.z <= lo.z + 1e-6 && chi.z - clo.z <= 0.6 && a >= 0.25 * area {
+                        fz = fz.max(chi.z);
+                    }
+                }
+            }
+            ((lo, hi), fz)
         };
         let (lo, hi) = region;
         let along_x = hi.x - lo.x >= hi.y - lo.y;
@@ -3198,7 +3277,16 @@ impl LangSession {
                 };
                 let blo = V3::new(c.x - h.x, c.y - h.y, fz + 0.001);
                 let bhi = V3::new(c.x + h.x, c.y + h.y, fz + ps.z);
-                let hit = !self.gs.d.in_box(blo, bhi).is_empty()
+                let w = self.gs.d.rules.door_clear;
+                let door = !on_thing
+                    && self
+                        .gs
+                        .d
+                        .in_box(blo - V3::new(w, w, 0.0), bhi + V3::new(w, w, 0.0))
+                        .iter()
+                        .any(|&k| matches!(stem(&self.gs.g.node(k).name), "door" | "doorway"));
+                let hit = door
+                    || !self.gs.d.in_box(blo, bhi).is_empty()
                     || placed
                         .iter()
                         .any(|(l, u)| l.x < bhi.x && u.x > blo.x && l.y < bhi.y && u.y > blo.y);
@@ -3231,6 +3319,16 @@ impl LangSession {
                     pose: pose_arr(&pose),
                     part: Some(pp),
                     material: material.clone(),
+                    mass: arch::get(word).and_then(|a| {
+                        let m0 = arch::typical_mass(a.name)?;
+                        let v0 = a.size[0] * a.size[1] * a.size[2];
+                        let m = if v0 > 0.0 {
+                            m0 * ps.x * ps.y * ps.z / v0
+                        } else {
+                            m0
+                        };
+                        Some((m * 100.0).round().max(1.0) / 100.0)
+                    }),
                     role: Some(role.to_string()),
                     ..Spec::default()
                 }),

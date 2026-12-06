@@ -389,6 +389,12 @@ pub fn nearest(u: &str) -> Vec<String> {
 /// edit distance (counting a swap of two letters as one edit), at most 1. `90mc` is as near
 /// to `m` as to `cm`, so it is listed, not fixed.
 pub fn confident(u: &str) -> Option<&'static str> {
+    // A plural of a unit (`cms`, `kgs`, `degs`) is that unit.
+    if let Some(b) = u.strip_suffix('s') {
+        if let Some(a) = ATOMS.iter().find(|a| a.0 == b) {
+            return Some(a.0);
+        }
+    }
     let mut best: Vec<&'static str> = Vec::new();
     let mut bd = usize::MAX;
     for a in ATOMS {

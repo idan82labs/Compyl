@@ -61,9 +61,25 @@ const REL_SYNONYMS: [(&str, &str); 9] = [
     ("nextto", "beside"),
 ];
 /// Selector condition keys (graph keys + lang keys).
-pub const COND_KEYS: [&str; 17] = [
-    "kind", "name", "stem", "material", "mass", "size", "x", "y", "z", "height", "tris", "role",
-    "finding", "part", "area", "width", "depth",
+pub const COND_KEYS: [&str; 18] = [
+    "kind",
+    "name",
+    "stem",
+    "material",
+    "mass",
+    "size",
+    "x",
+    "y",
+    "z",
+    "height",
+    "tris",
+    "role",
+    "finding",
+    "part",
+    "area",
+    "width",
+    "depth",
+    "elevation",
 ];
 pub const FLAGS: [&str; 9] = crate::graph::select::FLAGS;
 const WHERE_TYPOS: [&str; 6] = ["wher", "were", "whre", "wehre", "whee", "whr"];
@@ -188,9 +204,7 @@ impl<'a> P<'a> {
                     },
                     Some(u) => {
                         let near = units::nearest(u);
-                        let mut e = self
-                            .err("UNIT", format!("unknown unit '{u}'"))
-                            .near(near.clone());
+                        let mut e = self.err("UNIT", format!("unknown unit '{u}'")).near(near);
                         if let Some(n0) = units::confident(u) {
                             let numtxt = &l.raw[..l.raw.len() - u.len()];
                             e = e.repair(Self::a(l), Self::b(l), format!("{numtxt}{n0}"));
@@ -441,15 +455,21 @@ impl<'a> P<'a> {
         let mut sel = Sel {
             source: src.clone(),
             on: None,
+            above: false,
             scope: None,
             conds: Vec::new(),
             span,
         };
         let mut structured = false;
         // In `put`, `on` and `in` are relations, not selector parts.
-        if src == "things" && self.word() == Some("on") && self.head != "put" {
+        // `<source> on X` (direct support), `<source> above X` (at any depth).
+        if matches!(self.word(), Some("on" | "above"))
+            && self.word_at(1).is_some()
+            && self.head != "put"
+        {
+            sel.above = self.word() == Some("above");
             self.i += 1;
-            sel.on = Some(self.name("a path after 'things on'")?.0);
+            sel.on = Some(self.name("a path after 'on'")?.0);
             structured = true;
         }
         if self.word() == Some("in") && self.word_at(1).is_some() && self.head != "put" {
@@ -601,6 +621,7 @@ impl<'a> P<'a> {
             Target::Path { path, span } => Ok(Sel {
                 source: path,
                 on: None,
+                above: false,
                 scope: None,
                 conds: Vec::new(),
                 span,
@@ -1218,7 +1239,7 @@ pub fn with_fix(
                 }
                 t = t.replacen(&a, &b, 1);
             }
-            None => return e,
+            Some(super::errors::Fixer::Suggest(_)) | None => return e,
         }
         // Normalise spacing of the repaired text.
         t = t.split_whitespace().collect::<Vec<_>>().join(" ");

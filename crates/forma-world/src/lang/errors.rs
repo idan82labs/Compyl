@@ -53,10 +53,6 @@ pub struct LangError {
     pub near: Vec<String>,
     /// How the statement text is repaired to produce `fix` (internal).
     pub fixer: Option<Box<Fixer>>,
-    /// A ready-to-send statement with the most likely value for something the agent left
-    /// out (from peers or the archetype). Never applied, and not a correction: the agent
-    /// chooses.
-    pub suggest: Option<String>,
 }
 
 /// A repair of a statement's text.
@@ -68,6 +64,9 @@ pub enum Fixer {
     Subst(String, String),
     /// The first occurrence of `.0` is removed and `.1` is appended to the statement.
     Move(String, String),
+    /// Not a repair: a ready-to-send statement with the most likely value for something the
+    /// agent left out (from peers or the archetype), shown as `suggest:`. Never applied.
+    Suggest(String),
 }
 
 impl LangError {
@@ -80,7 +79,6 @@ impl LangError {
             fix: None,
             near: Vec::new(),
             fixer: None,
-            suggest: None,
         }
     }
 
@@ -92,6 +90,12 @@ impl LangError {
     /// Removes `from` and appends `tail` (a clause that belongs in its own statement).
     pub fn move_to_end(mut self, from: impl Into<String>, tail: impl Into<String>) -> Self {
         self.fixer = Some(Box::new(Fixer::Move(from.into(), tail.into())));
+        self
+    }
+
+    /// Attaches a suggested statement (see [`Fixer::Suggest`]).
+    pub fn suggest(mut self, st: impl Into<String>) -> Self {
+        self.fixer = Some(Box::new(Fixer::Suggest(st.into())));
         self
     }
 
@@ -117,7 +121,10 @@ impl LangError {
             .fix
             .as_ref()
             .map(|f| format!("; try: {}", f.replace('\n', "; ")))
-            .or_else(|| self.suggest.as_ref().map(|f| format!("; suggest: {f}")))
+            .or_else(|| match self.fixer.as_deref() {
+                Some(Fixer::Suggest(f)) => Some(format!("; suggest: {f}")),
+                _ => None,
+            })
             .unwrap_or_default();
         let mut near = self.near.clone();
         loop {

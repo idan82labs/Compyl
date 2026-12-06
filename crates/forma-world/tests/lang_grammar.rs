@@ -150,12 +150,15 @@ fn sel(r: &mut Rng) -> Sel {
     let mut s = Sel {
         source: pick(r, &sources).to_string(),
         on: None,
+        above: false,
         scope: None,
         conds: Vec::new(),
         span: Span::default(),
     };
-    if s.source == "things" && r.next_u64().is_multiple_of(2) {
+    // `on`/`above` after any source except a handle or a flag.
+    if !s.source.starts_with('@') && s.source != "floating" && r.next_u64().is_multiple_of(2) {
         s.on = Some(pick(r, &PATHS).to_string());
+        s.above = r.next_u64().is_multiple_of(2);
     }
     if r.next_u64().is_multiple_of(3) {
         s.scope = Some(pick(r, &PATHS).to_string());
@@ -227,6 +230,7 @@ fn stmt(r: &mut Rng) -> Stmt {
                 Target::Sel(mut s) => {
                     s.scope = None;
                     s.on = None;
+                    s.above = false;
                     Target::Sel(s)
                 }
                 t => t,

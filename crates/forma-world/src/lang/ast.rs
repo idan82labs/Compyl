@@ -152,8 +152,10 @@ pub enum Target {
 pub struct Sel {
     /// `all`, `things`, a kind plural, a path/glob, `@qN`, or a flag.
     pub source: String,
-    /// `things on <path>`
+    /// `<source> on <path>` (direct support) or, with `above`, `<source> above <path>`
+    /// (resting on it at any depth).
     pub on: Option<String>,
+    pub above: bool,
     /// `in <path>`
     pub scope: Option<String>,
     pub conds: Vec<Cond>,
@@ -164,7 +166,7 @@ impl Sel {
     pub fn print(&self) -> String {
         let mut s = self.source.clone();
         if let Some(o) = &self.on {
-            s.push_str(" on ");
+            s.push_str(if self.above { " above " } else { " on " });
             s.push_str(o);
         }
         if let Some(sc) = &self.scope {

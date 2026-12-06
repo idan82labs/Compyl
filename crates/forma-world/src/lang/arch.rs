@@ -69,6 +69,41 @@ pub const ARCHES: &[Arch] = &[
     a("beam", [0.0, 0.1, 0.2], "steel", false, "width"),
 ];
 
+/// Typical mass of a furnishing archetype at its default size, kg (estimates of common
+/// household items: furniture is a frame or a shell, not a solid block of its material).
+/// A `make` without `mass=` takes it, scaled by volume when a size is given, and says it.
+/// Building elements (wall, slab, box, beam) are solid: no entry, mass from material.
+pub fn typical_mass(name: &str) -> Option<f64> {
+    Some(match name {
+        "table" => 40.0,
+        "desk" => 35.0,
+        "chair" => 6.0,
+        "stool" => 4.0,
+        "sofa" => 45.0,
+        "bed" => 60.0,
+        "shelf" => 20.0,
+        "bookcase" => 50.0,
+        "cabinet" => 35.0,
+        "counter" => 120.0,
+        "island" => 150.0,
+        "fridge" => 75.0,
+        "wardrobe" => 80.0,
+        "nightstand" => 12.0,
+        "lamp" => 2.0,
+        "vase" => 1.0,
+        "cup" => 0.3,
+        "mug" => 0.35,
+        "jar" => 0.4,
+        "book" => 0.6,
+        "crate" => 8.0,
+        "rug" => 8.0,
+        "door" => 25.0,
+        "plant" => 6.0,
+        "bench" => 20.0,
+        _ => return None,
+    })
+}
+
 /// Container words.
 pub const CONTAINERS: [&str; 5] = ["group", "place", "room", "zone", "building"];
 

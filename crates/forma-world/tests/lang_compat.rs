@@ -119,14 +119,12 @@ fn mask(t: &str) -> String {
     out
 }
 
-/// The one intended difference: lang's `things on X` includes what rests on those things
-/// (a jar stacked on a jar), the old graph form only what touches X.
+/// `things on X` means direct support in both forms (the old graph form and lang agree);
+/// `things above X` adds what rests on those at any depth (the jar stacked on a jar). A
+/// selector drop needs its dry run first in lang: the same patch is sent twice.
 #[test]
-fn things_on_is_transitive_in_lang() {
-    let t = "drop things on building_1/floor_1/apt_2/kitchen/counter";
-    let (mut g, mut s) = worlds();
-    assert!(g.call("world", t).ok);
-    assert!(s.call("world", t).ok);
+fn things_on_is_direct_and_above_is_transitive() {
+    let c = "building_1/floor_1/apt_2/kitchen/counter";
     let alive = |gr: &forma_world::graph::Graph| -> std::collections::BTreeSet<String> {
         (0..gr.nodes.len() as u32)
             .map(forma_world::graph::NodeId)
@@ -134,12 +132,29 @@ fn things_on_is_transitive_in_lang() {
             .map(|i| gr.path(i))
             .collect()
     };
-    let (a, b) = (alive(&g.g), alive(&s.gs.g));
-    assert!(b.is_subset(&a));
-    let extra: Vec<&String> = a.difference(&b).collect();
-    // The planted stack: one jar resting on another jar.
-    assert_eq!(extra.len(), 1, "{extra:?}");
-    assert!(extra[0].contains("/kitchen/jar_"), "{extra:?}");
+    let send = |s: &mut LangSession, t: &str| {
+        let r = s.call("world", t);
+        assert!(r.text.starts_with("ERR CONFIRM"), "{}", r.text);
+        let r = s.call("world", t);
+        assert!(r.ok, "{}", r.text);
+    };
+    let t = format!("drop things on {c}");
+    let (mut g, mut s) = worlds();
+    assert!(g.call("world", &t).ok);
+    send(&mut s, &t);
+    assert_eq!(alive(&g.g), alive(&s.gs.g));
+    assert_eq!(g.g.content_hash(), s.gs.g.content_hash());
+    // `above`: one more, the planted stack (a jar resting on another jar).
+    let (g0, mut s2) = worlds();
+    send(&mut s2, &format!("drop things above {c}"));
+    let (a, b) = (alive(&g0.g), alive(&s2.gs.g));
+    let gone_on: Vec<String> = alive(&g0.g).difference(&alive(&s.gs.g)).cloned().collect();
+    let gone_above: Vec<&String> = a.difference(&b).collect();
+    assert_eq!(gone_above.len(), gone_on.len() + 1, "{gone_above:?}");
+    assert!(
+        gone_above.iter().all(|p| p.contains("/kitchen/jar_")),
+        "{gone_above:?}"
+    );
 }
 
 #[test]
