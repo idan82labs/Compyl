@@ -60,7 +60,7 @@ def blender_tight(task):
         return f"import bpy\nbpy.data.objects[{q(s['target'])}].data=bpy.data.meshes[{q(s['part'].split('/')[-1])}]\n"
     if c in ("bulk", "conditional"):
         cond = f" and o.matrix_world.translation.z>{s['zmin']}" if c == "conditional" else ""
-        return ("import bpy\nm=bpy.data.materials.new(" + q(s["material"]) + ")\nfor o in bpy.data.objects:\n"
+        return ("import bpy\nD=bpy.data\nm=D.materials.get(" + q(s["material"]) + ") or D.materials.new(" + q(s["material"]) + ")\nfor o in D.objects:\n"
                 f" if o.name.startswith({q(s['scope'] + '/')}) and o.name.split('/')[-1].rstrip('0123456789').rstrip('_.-')=={q(s['stem'])}{cond}:o.material_slots[0].material=m\n")
     if c == "retarget":
         return PRE + BB + FREE + (f"x=O[{q(s['target'])}];l,h=B(x)\nu,v,z=F(O[{q(s['support'])}],[h[i]-l[i] for i in(0,1,2)],x)\n"

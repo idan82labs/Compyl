@@ -17,7 +17,7 @@ Verifier's material (all new files; no engine file was edited):
 | `bench/world/lang/verify/make_corpus.py`, `analyse_errors.py` | independent 446-case broken-statement corpus (10 classes) and its classifier |
 | `crates/forma-world/tests/lang_verify_roundtrip.rs` | text-first round-trip generator (unicode, extremes, every unit atom, comments, tabs, CR) |
 | `crates/forma-world/tests/lang_verify_atomic.rs` | atomicity property test (300 random failing patches, full-state snapshot, follow-up equivalence), replay property, extreme values |
-| `crates/forma-world/tests/lang_verify_defects.rs` | **17 failing tests D1–D17**, one per defect (plus `lang_verify_oom.rs` D15, `lang_verify_bounds.rs` D18) |
+| `crates/forma-world/tests/lang_verify_defects.rs` | **17 failing tests** (D1–D14, D16, D17, D19), one per defect, plus `lang_verify_oom.rs` (D15, aborts the process) and `lang_verify_bounds.rs` (D18) |
 | `bench/world/lang/verify/make_budget.py` | 300 budgeted edits for the consequence-diff check |
 | `crates/forma-world/tests/lang_verify_t32.rs`, `bench/world/lang/verify/t32v_check.py` | a 5,070-object office campus of the verifier's design + 10 global edits, checked from exports only |
 | `crates/forma-world/tests/lang_verify_compat.rs` | session-reply dump compiled on base c4925b7 and on d5edfd8, diffed |
@@ -55,7 +55,8 @@ NO_ROOM 16 (4 are defect **D1**: any `count=` on the floor of a room made with t
 `make … : room` is "only 0 fit; use count<=0"), VALUE 8, EMPTY 6, AMBIGUOUS 5 (defect **D2**:
 after `make kitchen/table : table` the hidden part `lib/table` makes the card's own
 `set table …`/`put cup on table` ambiguous, and AMBIGUOUS carries no `try:`), others ≤ 3.
-The 8 that do not parse are reasonable refusals (`size=1.6m x 90cm x 75cm` on `set`,
+Also: `set things where height>2m height=2m` matches nothing because `height` in a condition is
+the bottom's elevation, not the size the same word sets (D19). The 8 that do not parse are reasonable refusals (`size=1.6m x 90cm x 75cm` on `set`,
 `… static` as a bare flag, `put the cup on the table`, `height 75cm`).
 
 GBNF vs parser on the same 217 world statements (`gbnf_agree.py`): both accept 201, both
@@ -202,7 +203,66 @@ reply that omits consequences, which is what the track exists to prevent.
 
 ## 6. Edit suite (200 tasks, ours 103 vs Blender 256 vs JSON Patch 92,150)
 
-__EDIT_SUITE__
+**Reproduced exactly** (`lang_bench edits` + `edit_suite.py --blender`, bpy 5.3.0, 16 min
+wall, load ≤ 3.3; `results/edit_suite_reproduced.md`): all four interfaces 200/200 truth; median
+in+out ours **103**, Blender **256**, JSON whole **184,222**, JSON Patch **92,150**; the per-class
+table matches the doc.
+
+**Fairness.**
+
+* *Truth checker*: `truth.py` is independent of the engine (pure Python over exported records;
+  no shared code with the solutions). It checks geometry, part and material only (text
+  parameters are not exported). For "ours" it grades the engine's own export after the
+  statement — independent code, but the engine's view of itself.
+* *JSON Patch arm is a strawman*: its `out` is the whole world file (92,111 tokens at 985
+  things, ~898k at 9,850 — beyond any context window, so at 10⁴ the arm "succeeds" only on
+  paper). An agent with grep/jq reads only the records it needs. My **json_grep** arm (same
+  RFC 6902 patch, `out` = the target's room / the support's room / the parts / the matching
+  stems as compact lines, +12 tokens per grep, 2–3 calls): 200/200 truth, **median 1,727**
+  (×11 ours per task, not ×895).
+* *Blender arm*: the builder's scripts paste a generic helper (`bb` with a depsgraph update,
+  `on_top`, `free_on`) into most tasks. My **blender_tight** scripts (`tight_baselines.py`,
+  all 200 rewritten by class, not just 20: `o.scale.z*=h/o.dimensions.z` for resize,
+  `obj.data=mesh` for replace, a one-loop material change for bulk/conditional, compact
+  helpers elsewhere) pass truth **200/200** at **median 225** (builder 256).
+* *Our reference uses facts the brief does not give*: the `move` and `replace` statements put
+  the thing at an absolute position computed from its current one (`set … pos=(2.35,2.69,0)m`,
+  `make … at=(9.9,3.8,0)m`). An agent working from the card must read it first (`ask where is`,
+  measured: +104–110 tokens, +1 call). (`move … by (…)`, an old graph form, avoids the read for
+  moves but is not on the card; `replace` has no read-free form.)
+* *Task classes*: all eight classes are single statements in our language (relations, a free
+  spot, selectors). Classes that need values read from the world are absent; e.g. "swap the
+  sofa and the bookcase": ours 2 reads + 1 patch ≈ 298 tokens / 3 calls, Blender ≈ 72 / 1.
+
+Re-derived (o200k, median in+out; `results/edit_suite_tight.md`):
+
+| class | things | ours (builder) | ours + read | Blender (builder) | Blender tight (× ours+read) | JSON grep (×) | JSON Patch (builder) |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| add | 148 / 985 / 9850 | 93 / 109 / 116 | same | 525 / 525 / 520 | 522 / 522 / 517 (5.6 / 4.8 / 4.5) | 2,071 (22 / 19 / 18) | 16,113 / 92,204 / 897,708 |
+| bulk | 〃 | 81 / 109 / 125 | same | 197 / 195 / 195 | 93 / 91 / 91 (1.1 / **0.8 / 0.7**) | 1,311–1,743 (16 / 16 / 14) | 16,227 / 92,370 / 897,896 |
+| conditional | 〃 | 82 / 249 / 258 | same | 202 | 97 (1.2 / **0.4 / 0.4**) | 1,747 / 10,512 / 21,202 | 16,263 / 93,724 / 901,024 |
+| move | 〃 | 68 / 78 / 86 | 177 / 182 / 190 | 278 / 278 / 273 | 243 / 243 / 238 (1.4 / 1.3 / 1.3) | ~1,920 (11 / 11 / 10) | 16,054 / 92,141 / 897,656 |
+| remove | 〃 | 103 / 105 / 117 | same | 257 / 258 / 258 | 226 / 227 / 227 (2.2 / 2.2 / 1.9) | ~1,950 (19 / 19 / 17) | 16,089 / 92,180 / 897,696 |
+| replace | 〃 | 90 / 94 / 106 | 204 / 204 / 216 | 202 | 51 (**0.2 / 0.2 / 0.2**) | 219 (1.1 / 1.1 / 1.0) | 16,042 / 92,133 / 897,644 |
+| resize | 〃 | 46 / 54 / 62 | same | 158 | 54 (1.2 / 1.0 / **0.9**) | 258 (5.6 / 4.8 / 4.2) | 16,081 / 92,172 / 897,684 |
+| retarget | 〃 | 153 / 186 / 249 | same | 422 / 420 / 422 | 412 / 410 / 412 (2.7 / 2.2 / 1.7) | 1,344–2,033 (9 / 11 / 5) | 16,055 / 92,150 / 897,661 |
+| **all 200** | | **103** | **122** | **256** | **225** | **1,727** | **92,150** |
+
+Per task, tight Blender is cheaper than ours+read on **65 / 200** tasks; median per-task ratio
+Blender/ours **1.2×** (builder's headline 256/103 = 2.5×); JSON grep/ours 11×. Ours keeps 1 call
+on six classes; the advantage is real for relational edits (add, retarget, remove, move:
+1.3–5.6×) and absent or reversed for replace, bulk and conditional edits at 10³–10⁴ and resize
+(0.2–1.2×) — partly because our reply lists the findings that cleared (≈ 250 tokens).
+
+*The faster .blend exporter at 10⁴* differs from the standard one only by omitting rigid
+bodies (diffed). No task reads or writes rigid bodies, `truth.py` and `dump_blend.py` ignore
+them, and token counts do not depend on them: **no result changes** (only Blender's run time,
+which is not reported).
+
+**Verdict: HOLDS WITH LIMITS.** 200/200 and the builder's numbers reproduce; ours is the
+cheapest interface overall, but the margin over a competent Blender user is ~1.2× per task
+(1.8× on medians), not 2.5×, and the JSON-Patch comparison (×895) is a strawman — a grep-reading
+JSON agent is ×11.
 
 ## 7. T32: 5,120 objects, 6.58 tokens/object, 0 findings, untouched byte-identical
 
@@ -281,7 +341,7 @@ share grows slightly at 10⁵).
 * Edit-suite reference solutions for `move` and `replace` use the thing's current position,
   which the brief does not give (see §6).
 * Every number in the doc that I re-ran reproduced (card, GBNF, corpus 85.7 %, T32, latency
-  shape, edit-suite __EDIT_REPRO__). The doc's EBNF (`on` after any source) does not match the
+  shape, edit-suite edit suite 200/200 and its medians). The doc's EBNF (`on` after any source) does not match the
   parser; the doc says pattern sources "become member 1" — the source keeps its name and new
   members are numbered 1..N−1.
 * The doc's own limits section is accurate on what it covers (real agents not run, lazy
@@ -309,7 +369,31 @@ share grows slightly at 10⁵).
 | D16 | consequence diff misses non-local findings (peer ASYMMETRY) | medium |
 | D17 | small budgets drop all FAIL lines and the "more" marker, reply says "no other findings" | high |
 | D18 | unbounded `pattern … grid`: 1000 × 1000 does not return (`lang_verify_bounds.rs`) | medium |
+| D19 | `height` is a size in `set` and the bottom's elevation in `where`: `drop things in apt_1/living where height<10cm` removes every floor-standing thing, walls included | high (destructive) |
 
 ## Recommendation
 
-__RECOMMENDATION__
+**Merge with conditions** — conditions to meet before the language is put in front of agents
+(it is not wired to any server or MCP tool today, so merging the code exposes nobody yet):
+
+1. **Errors must not be confidently wrong** (claim 3): no `try:` that names a library part
+   (D3) or a different numbered/one-of-several object (D13); unit repairs only where the
+   meaning is unambiguous (D10); re-measure on an independent corpus (this one: 67.5 %, 5.2 %
+   confident wrong) — the gate stays ≥ 90 %.
+2. **Library parts**: card short names must work in lang-made worlds (D2) and `drop` of a part
+   with live uses must be refused (D4).
+3. **Consequence completeness**: `rule` replies name what appeared/cleared (D5); a budgeted
+   reply never says "no other findings" when FAILs were cut (D17); non-local findings (D16)
+   reach the reply.
+4. **Bounds**: refuse non-finite or absurd values and unbounded counts before applying (D12,
+   D15 crash, D18 hang).
+5. **Card promises**: `count=` on a lang room's floor (D1); one meaning for `height` (D19);
+   the GBNF accepts `like <path>` and comments; the doc's EBNF matches the parser.
+6. **Doc corrections**: tokens/object is programme-specific (13.9 on an independent world);
+   edit-suite margin vs a tight Blender arm is ~1.2× per task; the JSON-Patch arm reads the whole
+   file; the move/replace references assume an unread position.
+
+Holding as claimed: card size and token counts, round-trip identity (0 / 5,000 on an independent
+generator), hash/journal atomicity (299/300; replay 40/40), byte-identical old SPEC replies,
+T32 byte-identity of untouched objects (reproduced on a second world), the latency gate miss and
+its cause.
