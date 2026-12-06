@@ -45,6 +45,8 @@ def col(m, k):
 
 def unit(a):
     n = norm(a)
+    if n == 0:
+        return None  # direction not defined (coincident points)
     return a / n
 
 

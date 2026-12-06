@@ -83,3 +83,41 @@ fn time_of_impact_grazing_bullet_tunnels() {
     );
     assert!(matches!(t, Some(t) if (t - 0.5e-3).abs() < 1e-9), "got {t:?}, expected Some(5e-4)");
 }
+
+/// An ellipsoid standing upright on the centre of a box, 1 cm into it: the canonical resting
+/// contact. MuJoCo 4.1 reports one contact at −0.0099999999; the collision pass reports none
+/// and the convex query reports +4e-14 ± 4e-14 (certified "touching").
+#[test]
+fn ellipsoid_resting_on_box_centre_has_no_contact() {
+    let ell = Shape::Ellipsoid { radii: [0.5, 0.5, 1.0] };
+    let bx = Shape::Box { half: [1.0, 1.0, 1.0] };
+    let (d, e) = q(&ell, [0.0, 0.0, 1.99], &bx, [0.0; 3]);
+    assert!((d + 0.01).abs() <= e + 1e-9, "query: ours {d} ± {e}, exact -0.01");
+    assert!(ncon(&ell, [0.0, 0.0, 1.99], &bx, [0.0; 3]) >= 1, "collision pass: no contact");
+}
+
+/// Same failure in the convex query (`geom_distance`, `body_distance`) for an axis-aligned
+/// sphere–box pose (box rotated by ~1e-12 rad): sphere r = 0.055 whose centre is 4.1 mm inside
+/// the box's +y face, on the face's centre line. Exact (40 digits): −0.0591288039250470.
+#[test]
+fn convex_query_sphere_centred_inside_box_face() {
+    let r = query(
+        &Placed {
+            shape: &Shape::Sphere { radius: 0.05501338171827809 },
+            pos: [0.4464720340687073, -0.2599056791232945, -0.5997480133263137],
+            mat: I,
+        },
+        &Placed {
+            shape: &Shape::Box { half: [0.4058708763473377, 0.662814840086779, 0.25008499229634856] },
+            pos: [0.4464720340687073, -0.9186050970033046, -0.5997480133263137],
+            mat: [
+                1.0, -6.63483542509283e-13, -2.1243465463290873e-13,
+                6.634835425095359e-13, 1.0, 1.1905783213825393e-12,
+                2.124346546321188e-13, -1.1905783213826802e-12, 1.0,
+            ],
+        },
+        &ConvexOptions::default(),
+    );
+    let exact = -0.059128803925047005;
+    assert!((r.dist - exact).abs() <= r.err + 1e-9, "ours {} ± {}, exact {exact}", r.dist, r.err);
+}
