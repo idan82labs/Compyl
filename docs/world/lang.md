@@ -426,18 +426,18 @@ the journal too.
 ## 5. The consequence diff
 
 ```text
-r1 apt_2/bedroom/lamp_l pos (17.9,4.69,0.55)m->(0,2,0)m · 16 nodes 0.12ms
-+FAIL OVERLAP apt_2/bedroom/lamp_l: 0.07 m into apt_1/living/wall_w -> world move … by (-0.085,0,0)
-+WARN OUTSIDE apt_2/bedroom/lamp_l: 17 m outside apt_2/bedroom ~ -> world put … in apt_2/bedroom
-+WARN ASYMMETRY apt_2/bedroom/lamp_r: 8.95 m off the mirror image of lamp_l -> …   a peer
-apt_2 size 12x5x2.75m->24.08x5x2.75m
-...2 more lines -> ask changed budget=1000
-findings: +1 FAIL OVERLAP, +1 WARN ASYMMETRY, +1 WARN OUTSIDE; now 1 FAIL 1 WARN · ask changed
+r1 lamp_l pos (17.9,4.69,0.55)m->(0,2,0)m · 16 nodes 0.12ms
++FAIL OVERLAP apt_2/bedroom/lamp_l: 0.07 m into apt_1/living/wall_w -> world move apt_2/bedroom/lamp_l by (-0.085,0,0)
+findings: +1 FAIL OVERLAP (lamp_l), +1 WARN ASYMMETRY (lamp_r), +1 WARN OUTSIDE (lamp_l); now 1 FAIL 1 WARN · ask changed
 ```
 
+(the default budget, 100 tokens: the peer `lamp_r` that became asymmetric is named in the
+findings line; `budget=300` or `ask changed` shows every line with its fix).
+
 **Replies never hide failures.** The last line is mandatory at every budget: the counts of
-appeared (`+`) and cleared (`-`) findings by severity and kind, the world's totals, and `· ask
-changed` (the handle to the details) whenever some line was cut; with nothing new it is
+appeared (`+`) and cleared (`-`) findings by severity and kind with the first subject's name,
+the world's totals, and `· ask changed` (the handle to the details) whenever some line was
+cut; the most salient appeared finding, with its literal fix, is shown at any budget too; with nothing new it is
 `holds: 0 FAIL 2 WARN` or `holds: no findings` — printed only when the world has none. A
 budget shortens the header and drops body lines, never this line. Findings are compared over
 the changed nodes **and their peers** (the other things in the same containers: moving one
@@ -456,11 +456,13 @@ defaults island: 180x90x90cm, oak, static, on floor            said once
 holds: 0 FAIL 2 WARN · 14 expects                              what still holds (mandatory)
 ```
 
-Header: up to ~26 tokens of change items (`set` on many nodes is one item: `256 things
+Header: when the patch changed one thing the agent named, its leaf name (`r1 chair_3 height
+90->108cm`); otherwise up to ~26 tokens of change items (`set` on many nodes is one item: `256 things
 material -> pine (was oak)`; creations `+path`, removals `-path (+3 below)`), then `+N more`,
 recomputed node count and time. Derived quantities: support changes of touched things, mass
 and size of their two nearest containers beyond `threshold` (5 %). Lines are ordered by
-salience and fitted to the budget (`budget=N`, default 300); for tiny budgets the counters
+salience and fitted to the budget (`budget=N`, **default 100**: counts and handle always,
+details on request); for tiny budgets the counters
 and then header words go — never the last line. Measured: **120 random single-node edits at 1,000
 things, random budgets 30–330: no reply over budget; every reply with nothing notable ≤ 40
 estimated tokens** (typically 25–37; latency table below: median 33–42 including long paths).
