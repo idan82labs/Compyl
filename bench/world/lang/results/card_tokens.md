@@ -1,6 +1,6 @@
-CARD: o200k_base 897, cl100k_base 899
-GBNF: o200k_base 1150, cl100k_base 1147
-EBNF: o200k_base 613, cl100k_base 610
+CARD: o200k_base 898, cl100k_base 900
+GBNF: o200k_base 1160, cl100k_base 1157
+EBNF: o200k_base 632, cl100k_base 629
 
 COMMON (23 statements)
 | statement | o200k | cl100k |
@@ -41,4 +41,4 @@ BULK (6 statements)
 | `set table height~normal(740mm,15mm) material~choice(oak,beech)` | 21 | 21 |
 max: {'o200k_base': 21, 'cl100k_base': 21}
 
-GATES (o200k_base): card 897 <= 900: True; common over 12: none
+GATES (o200k_base): card 898 <= 900: True; common over 12: none

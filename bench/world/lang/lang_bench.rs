@@ -248,13 +248,13 @@ fn task(
 }
 
 /// Sends a patch as an agent would: a destructive one is answered with its dry run first
-/// and sent again unchanged. Returns the last reply and (all inputs, all replies, calls).
+/// then `confirm` applies it. Returns the last reply and (all inputs, all replies, calls).
 fn send(s: &mut LangSession, stmt: &str) -> (GReply, (String, String, usize)) {
     let r = s.call("world", stmt);
     if r.text.starts_with("ERR CONFIRM") {
-        let r2 = s.call("world", stmt);
+        let r2 = s.call("world", "confirm");
         let io = (
-            format!("{stmt}\n{stmt}"),
+            format!("{stmt}\nconfirm"),
             format!("{}\n{}", r.text, r2.text),
             2,
         );

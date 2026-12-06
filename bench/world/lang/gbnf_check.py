@@ -32,6 +32,9 @@ good += [
     "make garage/box : box 40x30x20cm",
     "set table pos+=(0.2,0,0)m",
     "set table pos=(1,2,0)m carry=no",
+    "set kitchen/stool_3 part=chair",
+    "set kitchen/stool_3 part=lib/chair",
+    "confirm",
 ]
 bad = ["set table height=75", "put cup", "mkae a : b", "set table height==75cm", "drop"]
 g = xgr.Grammar.from_ebnf(gbnf, root_rule_name="root")

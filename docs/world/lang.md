@@ -125,7 +125,8 @@ belongs to it (form statements of a part, routed to the model track's registry).
 
 ```ebnf
 patch    = [ "@r" int ] stmt { (";" | NL) stmt } [ "budget=" int ] ;
-stmt     = make | set | put | drop | pattern | fasten | rule | pass ;
+stmt     = make | set | put | drop | pattern | fasten | rule | pass | "confirm" ;
+           (* confirm: apply the destructive patch whose dry run was just shown *)
 make     = "make" path ( ":" ( archetype | "like" path ) [ size ] | size )   (* a size alone: a box *)
            { word } { arg } [ "for" "each" selector ] { NL INDENT formstmt } ;
 size     = qty [ "x" qty [ "x" qty ] ] | number "x" number [ "x" number ] unit ;  (* 40x30x20cm *)
@@ -220,8 +221,8 @@ and the same text (`tests/lang_grammar.rs::parse_print_parse_is_identity`).
 
 ## 2. Reference card and published grammar
 
-`lang::card::CARD`, served by `forma-world spec`-style tooling; **897 tokens o200k_base,
-899 cl100k_base** (≤ 900 o200k, measured with tiktoken by `card_tokens.py`, which stores the
+`lang::card::CARD`, served by `forma-world spec`-style tooling; **898 tokens o200k_base,
+900 cl100k_base** (≤ 900 o200k, measured with tiktoken by `card_tokens.py`, which stores the
 count with the exact card text in `results/card_tokens.json`; `reference_card_fits` fails if
 the card changed since it was measured or the count is over the limit):
 
@@ -244,8 +245,8 @@ set <target> key=value ...        change; key~normal(740mm,15mm) stores a distri
   pos+=(0.2,0,0)m x+= yaw+= add; things on it move along (carry=no: alone)
 put <target> on|in|against|beside|near|under|centred|facing <path> [gap=5cm]
 drop <target>                      removes it and everything below it
-  drop x; make x : chair             a replacement stands where x stood
-  a selector drop or a set of >20 things replies with its dry run: resend to apply
+  set x part=chair                   replaces x in place (same name and spot)
+  a selector drop or a set of >20 things replies with its dry run; then send confirm
 pattern <path> around <path> count=6 [r=90cm] | along <path> count=5 [step=]
         | grid 4 x 3 [x 2] [step=50mm]          members are uses of one part
 fasten <path> to <path> with 4 x M4 [on corners|edge|line]
@@ -274,11 +275,11 @@ Errors: ERR CODE Lline verb: expected …; try: <fix> (near: names) — copy the
 ask defaults <path> | ask outline | ask brief | ask find <selector> | ask changed
 ```
 
-`lang::card::GBNF` (llama.cpp format, 1,150 o200k tokens; not part of the card) is checked
-offline with XGrammar (`bench/world/lang/gbnf_check.py`): it compiles, accepts **43/43**
+`lang::card::GBNF` (llama.cpp format, 1,160 o200k tokens; not part of the card) is checked
+offline with XGrammar (`bench/world/lang/gbnf_check.py`): it compiles, accepts **46/46**
 valid statements (every common and bulk statement below, multi-statement patches with a
 guard and a budget, and the forms the verifier found it rejected: `make x : like
-kitchen/chair_1`, a `# comment`, `material = oak`, `<source> on|above <path>`, `40x30x20cm`, `pos+=`, `carry=no`)
+kitchen/chair_1`, a `# comment`, `material = oak`, `<source> on|above <path>`, `40x30x20cm`, `pos+=`, `carry=no`, `part=lib/chair`, `confirm`)
 and rejects **5/5** malformed ones (a dimensional value without a unit,
 `put cup`, a misspelt verb, `==`, a bare `drop`). Units are enforced by the grammar per key
 (`height=75` cannot be generated). Not checked: llama.cpp itself (not installed here).
@@ -400,8 +401,9 @@ max 56 o200k tokens. The verifier's announced fresh corpus has not been run here
 4. **Confirm** destructive patches: a selector `drop`, or a `set` over more than 20 things or
    over library parts or containers, is answered first with its dry run, nothing applied:
    `ERR CONFIRM L1 patch: drop of 5 selected things; nothing applied; resend the same patch to
-   apply` + the dry-run diff. Sending the same patch again at the same revision (or after a
-   `world?` dry run of it) applies it. A drop by exact path needs no confirmation; a drop that
+   apply` + the dry-run diff. Sending `confirm` (or the same patch again) at the same revision
+   applies it — also after a `world?` dry run of it; the reply is then the header and the
+   findings line only (`· as in the dry run`). A drop by exact path needs no confirmation; a drop that
    would leave uses pointing at a removed library part is refused (`USED`).
 5. **Guard** `@r41`: refused when r41 is a future revision, and when any pre-existing node the
    patch touched **or read** (the support of a `put`) changed after r41; the patch is
@@ -481,6 +483,10 @@ archetype made without `mass=` takes a typical mass (`lang::arch::typical_mass`:
 chair 6, fridge 75, wardrobe 80, cup 0.3 …; estimates of common household items, scaled by
 volume when a size is given) and says it. Building elements (wall, slab, box, beam) keep the
 mass of their material and volume.
+
+**Replacing**: `set X part=chair` (an archetype or a library part by name or path) makes the use
+instantiate the other part, keeping its name, bottom centre, yaw and role; material and mass
+are the new part's. One statement, no confirmation (one thing, by path).
 
 Placement: `at=(x,y,z)m` (base centre, whatever the part's local origin: corner, middle or
 base); in `drop X; make X : chair` the replacement **stands where X stood** (said: `in place of

@@ -20,8 +20,8 @@ set <target> key=value ...        change; key~normal(740mm,15mm) stores a distri
   pos+=(0.2,0,0)m x+= yaw+= add; things on it move along (carry=no: alone)
 put <target> on|in|against|beside|near|under|centred|facing <path> [gap=5cm]
 drop <target>                      removes it and everything below it
-  drop x; make x : chair             a replacement stands where x stood
-  a selector drop or a set of >20 things replies with its dry run: resend to apply
+  set x part=chair                   replaces x in place (same name and spot)
+  a selector drop or a set of >20 things replies with its dry run; then send confirm
 pattern <path> around <path> count=6 [r=90cm] | along <path> count=5 [step=]
         | grid 4 x 3 [x 2] [step=50mm]          members are uses of one part
 fasten <path> to <path> with 4 x M4 [on corners|edge|line]
@@ -56,7 +56,7 @@ guard     ::= "@r" [0-9]+ " "
 budget    ::= " budget=" [0-9]+
 sep       ::= ws (";" | "\n") ws
 comment   ::= ws "#" [^\n]*
-stmt      ::= make | set | put | drop | pattern | fasten | rule | pass
+stmt      ::= make | set | put | drop | pattern | fasten | rule | pass | "confirm"
 make      ::= "make " path (" : " ("like " path | word) (" " size)? | " " size) (" " (assign | word))* (" for each " selector)?
 size      ::= qty (" x " qty){0,2} | num ("x" num){1,2} unit
 set       ::= "set " target (" " assign)+
@@ -76,7 +76,7 @@ flag      ::= "unsupported" | "floating" | "failing" | "warning" | "finding" | "
 assign    ::= lenkey eq qty | masskey eq (qty | "auto") | anglekey eq (qty | num) | timekey eq (qty | num)
             | denskey eq qty | "gravity" eq (qty | vector) | numkey eq num | veckey eq vector
             | wordkey eq (word | string) | key ws "~" ws dist
-            | "pos+=" vector | ("x" | "y" | "z") "+=" qty | "yaw+=" (qty | num)
+            | "pos+=" vector | ("x" | "y" | "z") "+=" qty | "yaw+=" (qty | num) | "part" eq path
 eq        ::= ws "=" ws
 lenkey    ::= "width" | "depth" | "height" | "x" | "y" | "z" | "gap" | "r" | "step" | "length" | "reach" | "door_clear" | "contact_tol"
 masskey   ::= "mass"
@@ -105,7 +105,8 @@ ws        ::= [ \t]*
 
 /// The formal grammar in EBNF (the doc prints it).
 pub const EBNF: &str = r##"patch    = [ "@r" int ] stmt { (";" | NL) stmt } [ "budget=" int ] ;
-stmt     = make | set | put | drop | pattern | fasten | rule | pass ;
+stmt     = make | set | put | drop | pattern | fasten | rule | pass | "confirm" ;
+           (* confirm: apply the destructive patch whose dry run was just shown *)
 make     = "make" path ( ":" ( archetype | "like" path ) [ size ] | size )   (* a size alone: a box *)
            { word } { arg } [ "for" "each" selector ] { NL INDENT formstmt } ;
 size     = qty [ "x" qty [ "x" qty ] ] | number "x" number [ "x" number ] unit ;  (* 40x30x20cm *)
