@@ -645,34 +645,76 @@ fn scale_invariance_1e_minus3_to_1e3() {
             }
         }
     }
-    // Far from the origin (camera included): no leak or acne, so the energy stays within 1 %
-    // of the origin image for both paths. The pixels themselves are not compared strictly: at
-    // 10 km an f32 coordinate is 1 mm, ray origins and instance positions round to it, and
-    // same-seed paths diverge (PSNR vs the origin image is printed; the strict 40 dB, chosen
-    // before this was measured, is MISSED at 10 km by both paths, see docs/world/dense.md §2).
-    // Camera distance is covered by the verifier's contact-shadow regressions: moving this
-    // camera back would leave the closed room.
+    // Far from the origin (camera included). Gates fixed before measuring (PSNR against the
+    // origin image ≥ 40 dB, energy within 1 %) on the large-world path: frames rendered around
+    // the camera with `f64` instance translations and camera (`prepare_at_camera_f64`).
+    // Reported alongside: the same around the camera but from `f32` world inputs (instance
+    // translations and the test's own camera arithmetic round to 1 mm at 10 km; energy
+    // asserted), and the raw world-coordinate path.
     let r0 = reference.expect("reference");
     let m0 = forma_render::metrics::mean_lum(&r0.color);
+    let rr = Renderer::new(Backend::Cpu).expect("cpu");
     for t in [v3(1e3, 1e3, 0.0), v3(1e4, 1e4, 0.0)] {
+        let t64 = [f64::from(t.x), f64::from(t.y), f64::from(t.z)];
+        // The origin scene moved in f64: camera pose and instance translations.
+        let mut at0 = make(1.0, V3::ONE);
+        at0.camera.world_from_camera.translation.x += t64[0];
+        at0.camera.world_from_camera.translation.y += t64[1];
+        at0.camera.world_from_camera.translation.z += t64[2];
+        let tr64: Vec<[f64; 3]> = at0
+            .instances
+            .iter()
+            .map(|i| {
+                [
+                    f64::from(i.transform.m[0][3]) + t64[0],
+                    f64::from(i.transform.m[1][3]) + t64[1],
+                    f64::from(i.transform.m[2][3]) + t64[2],
+                ]
+            })
+            .collect();
         let sc = make_at(1.0, V3::ONE, t, 1.0);
-        for (path, out) in [
-            ("two-level", render_inst(&sc, &s)),
-            ("flat", render_mode(&sc.flatten(), AccelMode::Flat, &s)),
-        ] {
+        let flat = sc.flatten();
+        let preps = [
+            (
+                "two-level f64",
+                instances::prepare_at_camera_f64(&at0, &tr64).expect("two"),
+            ),
+            (
+                "two-level f32 in",
+                instances::prepare_at_camera(&sc).expect("two"),
+            ),
+            (
+                "flat f32 in",
+                instances::prepare_frame_at_camera(&flat, AccelMode::Flat).expect("flat"),
+            ),
+            ("two-level raw", instances::prepare(&sc).expect("two")),
+            (
+                "flat raw",
+                instances::prepare_frame(&flat, AccelMode::Flat).expect("flat"),
+            ),
+        ];
+        for (path, prep) in preps {
+            let out = rr.render(&prep, &s).expect("render");
             let psnr = forma_render::metrics::psnr_linear(&out.color, &r0.color);
             let mean = forma_render::metrics::mean_lum(&out.color);
             println!(
-                "moved {:.0e} m ({path}): mean {mean:.5} vs {m0:.5} ({:+.2}%); PSNR vs origin {psnr:.1} dB ({}), {:.3}% px > 1% off",
+                "moved {:.0e} m ({path}, origin {:?}): PSNR vs origin {psnr:.1} dB, mean {mean:.5} vs {m0:.5} ({:+.2}%), {:.3}% px > 1% off",
                 t.len(),
+                prep.origin(),
                 100.0 * (mean / m0 - 1.0),
-                if psnr >= 40.0 { "met" } else { "MISSED" },
                 100.0 * beyond(&out, &r0, 1e-2) as f64 / out.color.len() as f64
             );
-            assert!(
-                (mean - m0).abs() <= 0.01 * m0,
-                "{path}: energy depends on the position ({t:?})"
-            );
+            if path == "two-level f64" {
+                assert!(
+                    psnr >= 40.0 && (mean - m0).abs() <= 0.01 * m0,
+                    "{path}: image depends on the position ({t:?})"
+                );
+            } else if path.ends_with("f32 in") {
+                assert!(
+                    (mean - m0).abs() <= 0.01 * m0,
+                    "{path}: energy depends on the position ({t:?})"
+                );
+            }
         }
     }
 }
@@ -740,4 +782,141 @@ fn wide_traversal_matches_binary_bit_for_bit() {
         println!("{name}: {n} closest-hit rays, {closest_diff} differ; 40000 any-hit rays, {any_diff} differ");
         assert_eq!(closest_diff + any_diff, 0, "{name}");
     }
+}
+
+/// A closed room (six quads of one mesh, one instance per wall: rotated copies), lit only from
+/// outside (sun and sky); the camera is inside, so every pixel must be black. Light inside is a
+/// leak through the seams. At the origin, 1 km and 10 km, rendered around the camera with `f64`
+/// translations (`prepare_at_camera_f64`); the raw world-coordinate path is printed alongside.
+/// Gate: as many lit pixels as at the origin (0).
+#[test]
+fn closed_room_does_not_leak_far_from_the_origin() {
+    let (w, h) = (96u32, 64u32);
+    let s = settings(16, 4, 3);
+    let r = Renderer::new(Backend::Cpu).expect("cpu");
+    // Unit quad in z = 0, facing +z, centred on the origin.
+    let quad = scenes::Mesh {
+        v: vec![
+            v3(-0.5, -0.5, 0.0),
+            v3(0.5, -0.5, 0.0),
+            v3(0.5, 0.5, 0.0),
+            v3(-0.5, 0.5, 0.0),
+        ],
+        t: vec![[0, 1, 2], [0, 2, 3]],
+        n: None,
+    };
+    let build = |t: [f64; 3]| {
+        let mut sc = InstancedScene {
+            frame: 0,
+            meshes: vec![mesh_data("panel", &quad, 0)],
+            instances: vec![],
+            bindings: vec![],
+            materials: vec![scenes::mat("w", [0.8, 0.8, 0.8], 0.0, 0.6)],
+            lights: vec![sun(v3(0.3, -0.4, 0.85), 30.0)],
+            world: forma_world::film::WorldLight {
+                radiance: [2.0, 2.0, 2.0],
+            },
+            camera: scenes::camera(v3(-0.6, -0.7, -0.6), v3(0.5, 0.6, 0.4), 16.0, w, h),
+            notes: vec![],
+        };
+        sc.camera.clip = [0.001, 100.0];
+        let ang = std::f32::consts::FRAC_PI_2;
+        let x = v3(1.0, 0.0, 0.0);
+        let y = v3(0.0, 1.0, 0.0);
+        // Walls of a 2 m cube centred on the origin, all facing inward; the whole room turned.
+        let room = Affine::trs(V3::ZERO, v3(0.2, 0.3, 1.0), 0.7, V3::ONE);
+        let walls = [
+            Affine::translate(v3(0.0, 0.0, -1.0)).compose(&Affine::trs(
+                V3::ZERO,
+                x,
+                0.0,
+                V3::splat(2.0),
+            )),
+            Affine::translate(v3(0.0, 0.0, 1.0)).compose(&Affine::trs(
+                V3::ZERO,
+                x,
+                2.0 * ang,
+                V3::splat(2.0),
+            )),
+            Affine::translate(v3(-1.0, 0.0, 0.0)).compose(&Affine::trs(
+                V3::ZERO,
+                y,
+                ang,
+                V3::splat(2.0),
+            )),
+            Affine::translate(v3(1.0, 0.0, 0.0)).compose(&Affine::trs(
+                V3::ZERO,
+                y,
+                -ang,
+                V3::splat(2.0),
+            )),
+            Affine::translate(v3(0.0, -1.0, 0.0)).compose(&Affine::trs(
+                V3::ZERO,
+                x,
+                -ang,
+                V3::splat(2.0),
+            )),
+            Affine::translate(v3(0.0, 1.0, 0.0)).compose(&Affine::trs(
+                V3::ZERO,
+                x,
+                ang,
+                V3::splat(2.0),
+            )),
+        ];
+        for (k, wall) in walls.iter().enumerate() {
+            sc.instances.push(forma_render::scene::instances::Instance {
+                mesh: 0,
+                transform: room.compose(wall),
+                object_id: 1 + k as u32,
+                binding: NONE,
+                visible: true,
+            });
+        }
+        let tr: Vec<[f64; 3]> = sc
+            .instances
+            .iter()
+            .map(|i| {
+                [
+                    f64::from(i.transform.m[0][3]) + t[0],
+                    f64::from(i.transform.m[1][3]) + t[1],
+                    f64::from(i.transform.m[2][3]) + t[2],
+                ]
+            })
+            .collect();
+        let mut moved = sc.clone();
+        moved.camera.world_from_camera.translation.x += t[0];
+        moved.camera.world_from_camera.translation.y += t[1];
+        moved.camera.world_from_camera.translation.z += t[2];
+        // The raw path sees f32 world translations.
+        let mut raw = moved.clone();
+        for (i, x) in raw.instances.iter_mut().zip(&tr) {
+            for (row, xk) in i.transform.m.iter_mut().zip(x) {
+                row[3] = *xk as f32;
+            }
+        }
+        (moved, tr, raw)
+    };
+    let lit = |o: &RenderOutput| o.color.iter().filter(|p| p[0] + p[1] + p[2] > 0.0).count();
+    let mut base = None;
+    for t in [[0.0f64; 3], [1e3, 1e3, 0.0], [1e4, 1e4, 0.0]] {
+        let (moved, tr, raw) = build(t);
+        let a = r
+            .render(
+                &instances::prepare_at_camera_f64(&moved, &tr).expect("f64"),
+                &s,
+            )
+            .expect("render");
+        let b = r
+            .render(&instances::prepare(&raw).expect("raw"), &s)
+            .expect("render");
+        let (la, lb) = (lit(&a), lit(&b));
+        println!(
+            "closed room at {:.0e} m: lit pixels {la} (around the camera, f64), {lb} (raw world f32) of {}",
+            t[0].hypot(t[1]),
+            a.color.len()
+        );
+        let b0 = *base.get_or_insert(la);
+        assert_eq!(la, b0, "leaks depend on the position");
+    }
+    assert_eq!(base, Some(0), "the closed room leaks at the origin");
 }

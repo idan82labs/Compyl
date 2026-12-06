@@ -75,6 +75,9 @@ pub struct Prepared {
     pub(crate) generation: u64,
     /// Two-level scenes (instances): BLASes, TLAS and instance tables. `None` = flat.
     pub(crate) inst: Option<Box<instances::InstState>>,
+    /// World position (`f64`) the packed coordinates are relative to
+    /// ([`instances::render_origin`]); zero near the world origin.
+    pub(crate) origin: [f64; 3],
 }
 
 /// How the acceleration structure was last produced.
@@ -89,6 +92,11 @@ pub struct AccelStats {
 }
 
 impl Prepared {
+    /// World position the packed coordinates (and `geo()` rays) are relative to.
+    pub fn origin(&self) -> [f64; 3] {
+        self.origin
+    }
+
     /// Triangles in the packed scene (instanced triangles for two-level scenes).
     pub fn triangle_count(&self) -> usize {
         self.inst
@@ -314,7 +322,7 @@ fn ms(t: Instant) -> f64 {
 
 /// Pack a frame from scratch: two-level when meshes repeat (instances), flat otherwise.
 pub(crate) fn prepare(scene: &FrameScene) -> Result<Prepared, RenderError> {
-    instances::prepare_frame(scene, instances::AccelMode::Auto)
+    instances::prepare_frame_at_camera(scene, instances::AccelMode::Auto)
 }
 
 /// Pack a frame from scratch into one flat BVH (the reference path).
@@ -359,6 +367,7 @@ pub(crate) fn prepare_flat(scene: &FrameScene) -> Result<Prepared, RenderError> 
         id: NEXT_ID.fetch_add(1, std::sync::atomic::Ordering::Relaxed),
         generation: 1,
         inst: None,
+        origin: [0.0; 3],
     })
 }
 
@@ -368,6 +377,9 @@ pub(crate) fn update(prep: &mut Prepared, scene: &FrameScene) -> Result<(), Rend
     if prep.inst.is_some() {
         return instances::update_frame(prep, scene);
     }
+    let original = scene;
+    let moved = instances::rebase_frame(scene, prep.origin);
+    let scene: &FrameScene = &moved;
     let same_topology = prep.soup.topo.len() == scene.meshes.len()
         && prep
             .soup
@@ -378,7 +390,7 @@ pub(crate) fn update(prep: &mut Prepared, scene: &FrameScene) -> Result<(), Rend
                 k == m.topology_key && nv == m.positions.len() && nt == m.tris.len()
             });
     if !same_topology {
-        *prep = prepare(scene)?;
+        *prep = prepare(original)?;
         prep.last_accel.mode = "rebuild";
         return Ok(());
     }

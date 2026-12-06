@@ -956,8 +956,115 @@ fn build_lights(st: &mut InstState, scene_mats: &[MatRec]) -> Vec<LightTri> {
 
 /// Prepare an instanced scene: one BLAS per mesh (built in parallel), the TLAS, materials,
 /// lights and camera.
+/// Cameras farther than this from the world origin (metres) render in camera-relative
+/// coordinates (see [`render_origin`]); nearer scenes keep world coordinates bit for bit.
+pub const REBASE_MIN: f64 = 1000.0;
+
+/// The `f64` origin a frame is rendered around: the camera position rounded to whole metres
+/// once the camera is [`REBASE_MIN`] or more from the world origin, else zero. Everything
+/// packed in `f32` (instance translations, vertex positions, camera, light positions) is
+/// expressed relative to it, computed in `f64` and rounded once, so precision near the camera
+/// is what it would be at the origin (an `f32` world coordinate at 10 km is 1 mm). Rendered
+/// images, depth and object ids do not depend on the origin.
+pub fn render_origin(cam: &FilmCamera) -> [f64; 3] {
+    let t = cam.world_from_camera.translation;
+    if (t.x * t.x + t.y * t.y + t.z * t.z).sqrt() < REBASE_MIN {
+        [0.0; 3]
+    } else {
+        [t.x.round(), t.y.round(), t.z.round()]
+    }
+}
+
+fn shift32(p: [f32; 3], c: [f64; 3]) -> [f32; 3] {
+    [
+        (f64::from(p[0]) - c[0]) as f32,
+        (f64::from(p[1]) - c[1]) as f32,
+        (f64::from(p[2]) - c[2]) as f32,
+    ]
+}
+
+/// The camera moved into a frame rendered around `c`.
+pub fn shift_camera(cam: &FilmCamera, c: [f64; 3]) -> FilmCamera {
+    let mut cam = cam.clone();
+    cam.world_from_camera.translation.x -= c[0];
+    cam.world_from_camera.translation.y -= c[1];
+    cam.world_from_camera.translation.z -= c[2];
+    cam
+}
+
+fn shift_lights(lights: &[Light], c: [f64; 3]) -> Vec<Light> {
+    lights
+        .iter()
+        .map(|l| {
+            let mut l = l.clone();
+            match &mut l {
+                Light::Sun { .. } => {}
+                Light::Point { position, .. } => *position = shift32(*position, c),
+                Light::Spot { pose, .. } | Light::Area { pose, .. } => {
+                    pose.translation.x -= c[0];
+                    pose.translation.y -= c[1];
+                    pose.translation.z -= c[2];
+                }
+            }
+            l
+        })
+        .collect()
+}
+
+/// An instance transform (world from local) moved into a frame rendered around `c`.
+pub fn shift_transform(t: &Affine, c: [f64; 3]) -> Affine {
+    let mut t = *t;
+    for (i, ci) in c.iter().enumerate() {
+        t.m[i][3] = (f64::from(t.m[i][3]) - ci) as f32;
+    }
+    t
+}
+
+/// A frame (world-space meshes) moved into a frame rendered around `c` (borrowed when `c` is
+/// the world origin).
+pub fn rebase_frame(scene: &FrameScene, c: [f64; 3]) -> std::borrow::Cow<'_, FrameScene> {
+    if c == [0.0; 3] {
+        return std::borrow::Cow::Borrowed(scene);
+    }
+    let mut s = scene.clone();
+    for m in &mut s.meshes {
+        m.positions = Arc::new(m.positions.iter().map(|&p| shift32(p, c)).collect());
+    }
+    s.lights = shift_lights(&scene.lights, c);
+    s.camera = shift_camera(&scene.camera, c);
+    std::borrow::Cow::Owned(s)
+}
+
+/// An instanced scene moved into a frame rendered around `c` (meshes are local and shared).
+pub fn rebase_instanced(
+    scene: &InstancedScene,
+    c: [f64; 3],
+) -> std::borrow::Cow<'_, InstancedScene> {
+    if c == [0.0; 3] {
+        return std::borrow::Cow::Borrowed(scene);
+    }
+    let mut s = scene.clone();
+    for i in &mut s.instances {
+        i.transform = shift_transform(&i.transform, c);
+    }
+    s.lights = shift_lights(&scene.lights, c);
+    s.camera = shift_camera(&scene.camera, c);
+    std::borrow::Cow::Owned(s)
+}
+
+/// Prepare an instanced scene (two-level) in world coordinates: `geo()` takes world-space rays.
 pub fn prepare(scene: &InstancedScene) -> Result<Prepared, RenderError> {
     prepare_with(scene, Vec::new())
+}
+
+/// [`prepare`] rendered around [`render_origin`] of the camera (what large worlds need);
+/// `geo()` then takes rays relative to `Prepared::origin()`. Rendering, `set_transforms` and
+/// `set_camera` take world coordinates as usual.
+pub fn prepare_at_camera(scene: &InstancedScene) -> Result<Prepared, RenderError> {
+    let c = render_origin(&scene.camera);
+    let mut p = prepare_with(&rebase_instanced(scene, c), Vec::new())?;
+    p.origin = c;
+    Ok(p)
 }
 
 fn prepare_with(scene: &InstancedScene, canon: Vec<Canon>) -> Result<Prepared, RenderError> {
@@ -1120,6 +1227,7 @@ fn prepare_with(scene: &InstancedScene, canon: Vec<Canon>) -> Result<Prepared, R
         id: NEXT_ID.fetch_add(1, std::sync::atomic::Ordering::Relaxed),
         generation: 1,
         inst: Some(Box::new(st)),
+        origin: [0.0; 3],
     })
 }
 
@@ -1129,6 +1237,16 @@ pub fn set_transforms(
     prep: &mut Prepared,
     transforms: &[Affine],
 ) -> Result<AccelStats, RenderError> {
+    let shifted: Vec<Affine>;
+    let transforms = if prep.origin == [0.0; 3] {
+        transforms
+    } else {
+        shifted = transforms
+            .iter()
+            .map(|t| shift_transform(t, prep.origin))
+            .collect();
+        &shifted
+    };
     let Some(st) = prep.inst.as_deref_mut() else {
         return Err(RenderError::InvalidScene(
             "set_transforms needs a two-level scene".into(),
@@ -1190,7 +1308,7 @@ pub fn set_transforms(
 
 /// Move the camera (LOD levels are re-selected at the next [`set_transforms`]).
 pub fn set_camera(prep: &mut Prepared, cam: &FilmCamera) {
-    prep.cam = camera::pack_camera(cam);
+    prep.cam = camera::pack_camera(&shift_camera(cam, prep.origin));
     prep.width = cam.resolution[0].max(1);
     prep.height = cam.resolution[1].max(1);
     prep.generation += 1;
@@ -1272,6 +1390,82 @@ pub fn deform_mesh(
 
 /// Prepare a flat frame under `mode` (see [`AccelMode`]).
 pub fn prepare_frame(scene: &FrameScene, mode: AccelMode) -> Result<Prepared, RenderError> {
+    prepare_frame_at(scene, mode)
+}
+
+/// [`prepare_at_camera`] with `f64` instance translations (world positions of each instance's
+/// local origin, one per instance, replacing the `f32` translation column of its transform).
+/// An `f32` translation is 1 mm at 10 km; these are moved to the camera-relative frame in `f64`
+/// and rounded once, so placement near the camera keeps full precision anywhere in a large
+/// world. The camera's pose is `f64` already.
+pub fn prepare_at_camera_f64(
+    scene: &InstancedScene,
+    translations: &[[f64; 3]],
+) -> Result<Prepared, RenderError> {
+    if translations.len() != scene.instances.len() {
+        return Err(RenderError::InvalidScene(format!(
+            "{} translations for {} instances",
+            translations.len(),
+            scene.instances.len()
+        )));
+    }
+    let c = render_origin(&scene.camera);
+    let mut s = rebase_instanced(scene, c).into_owned();
+    for (i, t) in s.instances.iter_mut().zip(translations) {
+        for k in 0..3 {
+            i.transform.m[k][3] = (t[k] - c[k]) as f32;
+        }
+    }
+    let mut p = prepare_with(&s, Vec::new())?;
+    p.origin = c;
+    Ok(p)
+}
+
+/// [`set_transforms`] with `f64` translations (see [`prepare_at_camera_f64`]).
+pub fn set_transforms_f64(
+    prep: &mut Prepared,
+    transforms: &[Affine],
+    translations: &[[f64; 3]],
+) -> Result<AccelStats, RenderError> {
+    if translations.len() != transforms.len() {
+        return Err(RenderError::InvalidScene(
+            "one translation per transform".into(),
+        ));
+    }
+    let c = prep.origin;
+    let local: Vec<Affine> = transforms
+        .iter()
+        .zip(translations)
+        .map(|(t, x)| {
+            let mut t = *t;
+            for k in 0..3 {
+                // Written relative to the origin here, so `set_transforms` must not shift them
+                // again: it runs with a zero origin for this call.
+                t.m[k][3] = (x[k] - c[k]) as f32;
+            }
+            t
+        })
+        .collect();
+    prep.origin = [0.0; 3];
+    let r = set_transforms(prep, &local);
+    prep.origin = c;
+    r
+}
+
+/// [`prepare_frame`] rendered around [`render_origin`] of the camera (the renderer's
+/// `prepare` uses this); `geo()` then takes rays relative to `Prepared::origin()`.
+pub fn prepare_frame_at_camera(
+    scene: &FrameScene,
+    mode: AccelMode,
+) -> Result<Prepared, RenderError> {
+    let c = render_origin(&scene.camera);
+    let mut p = prepare_frame_at(&rebase_frame(scene, c), mode)?;
+    p.origin = c;
+    Ok(p)
+}
+
+/// Prepare a frame in the coordinates it is given.
+fn prepare_frame_at(scene: &FrameScene, mode: AccelMode) -> Result<Prepared, RenderError> {
     if mode == AccelMode::Flat {
         return super::prepare_flat(scene);
     }
@@ -1295,13 +1489,17 @@ pub fn prepare_frame(scene: &FrameScene, mode: AccelMode) -> Result<Prepared, Re
 /// vertices are no longer an affine image of its canonical mesh is treated as deforming (its
 /// BLAS refits) when it is the only user of that BLAS, otherwise the frame is prepared afresh.
 pub fn update_frame(prep: &mut Prepared, scene: &FrameScene) -> Result<(), RenderError> {
+    let origin = prep.origin;
+    let moved = rebase_frame(scene, origin);
+    let scene: &FrameScene = &moved;
     let Some(st) = prep.inst.as_deref() else {
         return Err(RenderError::InvalidScene(
             "update_frame needs a two-level scene".into(),
         ));
     };
     let rebuild = |prep: &mut Prepared| -> Result<(), RenderError> {
-        *prep = prepare_frame(scene, AccelMode::TwoLevel)?;
+        *prep = prepare_frame_at(scene, AccelMode::TwoLevel)?;
+        prep.origin = origin;
         prep.last_accel.mode = "rebuild";
         Ok(())
     };
