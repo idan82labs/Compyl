@@ -408,7 +408,10 @@ tiktoken `o200k_base`. All material below is **new**: a new card-only writer, a 
 corpus on new worlds (warehouse 300 seed 5, factory 300 seed 6), new edit tasks on three new
 worlds (warehouse 400 seed 71, factory 1,000 seed 72, apartments 3,000 seed 73), and new
 probes. Round-1 tests: all pass unedited on 8e0fdf5 (defects 17/17, oom, bounds, roundtrip,
-atomic; builder's `lang_*` tests pass) — confirmed.
+atomic; builder's `lang_*` tests pass) — confirmed. `cargo test --release -p forma-world
+--no-fail-fast` on this branch: **418 passed, 15 failed, 46 ignored**; the 15 failures are
+exactly the round-2 tests below (12 in `r2_defects`, 1 each in `r2_bounds`, `r2_budget`,
+`r2_cold`).
 
 New files: `bench/world/lang/verify/{agent200_r2.txt, make_corpus_r2.py, analyse_r2.py,
 r2_tasks.py, r2_bench.py}`, `crates/forma-world/tests/lang_verify_r2_{session,defects,budget,
