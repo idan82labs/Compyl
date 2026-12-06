@@ -521,7 +521,7 @@ pub fn parse_answer(q: &Question, replies: &[String]) -> Option<Ans> {
             .filter(|w| {
                 w.contains('/') || w.contains('_') || w.chars().all(|c| c.is_ascii_alphabetic())
             })
-            .map(|w| last(w))
+            .map(last)
             .filter(|w| !w.is_empty())
             .collect()
     };
@@ -833,9 +833,9 @@ pub fn fix_ok(v: &Value, t: &FixTask) -> bool {
             Some(b) => {
                 let n = &b.name;
                 let mate = if n.ends_with("_r") {
-                    n.trim_end_matches("_r").to_string() + "_l"
+                    format!("{}_l", n.trim_end_matches("_r"))
                 } else {
-                    n.trim_end_matches("_l").to_string() + "_r"
+                    format!("{}_r", n.trim_end_matches("_l"))
                 };
                 let room: Vec<&Bx> = bs
                     .iter()

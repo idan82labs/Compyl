@@ -74,7 +74,7 @@ fn scale(max: usize) {
         let build = t0.elapsed().as_secs_f64();
         let things = s.things().len();
         let a = "building_1/floor_1/apt_1";
-        let mut time = |s: &mut ExpectSession, q: &str| {
+        let time = |s: &mut ExpectSession, q: &str| {
             let reps = 20;
             let mut v = Vec::new();
             s.cache.names_changed();
@@ -182,6 +182,53 @@ fn main() {
                 }
             }
             println!("{}", json!({"correct": ok, "of": qs.len()}));
+        }
+        Some("views-t30") => {
+            // Our id-buffer shares for the T30 cameras, compared with Blender's (view_blender.py).
+            let w: u32 = args.get(2).and_then(|x| x.parse().ok()).unwrap_or(160);
+            let theirs = args.get(3).map(|p| read(p));
+            let (g, rules, _, cams) = t30::world();
+            let mut s = ExpectSession::new(GraphSession::new(g, rules), None);
+            for c in &cams {
+                let id = s.gs.g.resolve(&c.name).expect("camera");
+                let ours: Vec<(String, f64, f64)> = s.with(|cx, _, _| {
+                    let fc = forma_world::query::view::camera(cx.g, id, w).expect("camera");
+                    let mut geo = cx.geo();
+                    let seen = forma_world::query::view::sees(&mut geo, &fc);
+                    seen.shares
+                        .iter()
+                        .zip(&seen.err)
+                        .map(|((i, sh), e)| (cx.g.path(*i), *sh, *e))
+                        .collect()
+                });
+                match &theirs {
+                    None => {
+                        for (p, sh, e) in &ours {
+                            println!("{} {p} {sh:.5} {e:.5}", c.name);
+                        }
+                    }
+                    Some(t) => {
+                        let b = &t[&c.name];
+                        let (mut l1, mut worst, mut within, mut n) = (0.0f64, 0.0f64, 0, 0);
+                        let mut keys: std::collections::BTreeSet<String> = ours.iter().map(|x| x.0.clone()).collect();
+                        if let Some(o) = b.as_object() {
+                            keys.extend(o.keys().filter(|k| *k != "background").cloned());
+                        }
+                        for k in keys {
+                            let (sh, e) = ours.iter().find(|x| x.0 == k).map_or((0.0, 0.0), |x| (x.1, x.2));
+                            let bs = b[&k].as_f64().unwrap_or(0.0);
+                            let d = (sh - bs).abs();
+                            l1 += d;
+                            worst = worst.max(d);
+                            n += 1;
+                            if d <= e * 1.25 + 2.0 / (f64::from(w) * f64::from(w) * 9.0 / 16.0) {
+                                within += 1;
+                            }
+                        }
+                        println!("{}: {n} things, |ours - Blender| sum {l1:.4}, max {worst:.4}; {within}/{n} within the stated error", c.name);
+                    }
+                }
+            }
         }
         Some("scale") => scale(args.get(2).and_then(|x| x.parse().ok()).unwrap_or(100_000)),
         _ => eprintln!("usage: expect_bench package DIR | check-t31 WORLD | check-t30 WORLD | grade-t30 ANSWERS | scale [MAX]"),
