@@ -59,6 +59,11 @@ pub struct Params {
     pub solver: Solver,
     /// Exact momentum projection of closed systems (see `SoftWorld::momentum_projection`).
     pub momentum_projection: bool,
+    /// With the Newton solver: dynamic rigid bodies join the global solve (barrier contact)
+    /// instead of exchanging per-substep contact impulses. Experimental and off by default:
+    /// with the XPBD tether and freeze passes still running after the solve, the box on held
+    /// cloth bounces off (measured, docs/world/soft2_gates.md).
+    pub joint_rigid: bool,
 }
 
 /// Which method solves the elastic elements (membranes, hinges, bilateral springs, tets).
@@ -96,6 +101,7 @@ impl Default for Params {
             chain_newton: 4,
             solver: Solver::Xpbd,
             momentum_projection: true,
+            joint_rigid: false,
         }
     }
 }
@@ -211,6 +217,8 @@ pub struct SoftWorld<R: Real> {
     mom_target: Option<([f64; 3], [f64; 3], [f64; 3])>,
     /// Substeps on which the momentum projection was applied.
     pub momentum_projections: u64,
+    /// Bodies solved jointly in the current substep.
+    joint_bodies: Vec<usize>,
     tri_force: Vec<V3<R>>,
     v_tri_off: Vec<u32>,
     v_tri: Vec<u32>,
@@ -305,6 +313,7 @@ impl<R: Real> SoftWorld<R> {
             newton: crate::newton::NewtonSolver::default(),
             mom_target: None,
             momentum_projections: 0,
+            joint_bodies: Vec::new(),
             tri_force: vec![V3::zero(); model.tris.len()],
             sleep: vec![SleepState::default(); model.objects.len()],
             wake_flags: vec![false; model.objects.len()],
@@ -554,8 +563,45 @@ impl<R: Real> SoftWorld<R> {
             if let Solver::Newton(opts) = self.params.solver {
                 if _it == 0 {
                     self.newton.options = opts;
-                    self.newton
-                        .solve(&self.model, &self.w_eff, hf, self.params.gravity);
+                    let mut bodies = Vec::new();
+                    let mut ids = Vec::new();
+                    if self.params.joint_rigid {
+                        for b in 0..rs.num_bodies() {
+                            if rs.inv_mass(b) <= R::ZERO {
+                                continue;
+                            }
+                            if let Some((geom, mass, inertia, pose)) = rs.joint_body(b) {
+                                let q = crate::real::Quat {
+                                    w: pose.q.w.to_f64(),
+                                    v: pose.q.v.cast::<f64>(),
+                                };
+                                let p = pose.p.cast::<f64>();
+                                bodies.push(crate::newton::JointBody::new(
+                                    geom,
+                                    mass.to_f64(),
+                                    [inertia.x.to_f64(), inertia.y.to_f64(), inertia.z.to_f64()],
+                                    [p.x, p.y, p.z],
+                                    q,
+                                ));
+                                ids.push(b);
+                            }
+                        }
+                    }
+                    self.joint_bodies.clone_from(&ids);
+                    self.newton.solve_joint(
+                        &self.model,
+                        &self.w_eff,
+                        hf,
+                        self.params.gravity,
+                        &mut bodies,
+                    );
+                    for (b, jb) in ids.into_iter().zip(bodies) {
+                        let q = crate::real::Quat {
+                            w: R::f(jb.q.w),
+                            v: V3::from_f64([jb.q.v.x, jb.q.v.y, jb.q.v.z]),
+                        };
+                        rs.set_pose(b, V3::from_f64(jb.p), q);
+                    }
                 }
                 let t1 = Instant::now();
                 self.profile.membrane += (t1 - t0).as_secs_f64();
@@ -605,8 +651,10 @@ impl<R: Real> SoftWorld<R> {
                 self.chain_pass(h, rs);
             }
             contacts += self.attachments_pass(rs);
-            contacts += self.rigid_contacts(rs);
-            contacts += self.body_feature_contacts(rs);
+            if self.joint_bodies.is_empty() {
+                contacts += self.rigid_contacts(rs);
+                contacts += self.body_feature_contacts(rs);
+            }
             let t4 = Instant::now();
             self.profile.rigid += (t4 - t3).as_secs_f64();
             let oc = self.obstacle_pass();

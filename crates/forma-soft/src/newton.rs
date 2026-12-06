@@ -52,6 +52,8 @@ pub struct NewtonOptions {
     /// Newton) instead of Gauss–Newton. Measured on the Cusick drape: the same iteration
     /// count at ~7× the assembly cost, so off by default.
     pub projected: bool,
+    /// Barrier activation distance of the joint rigid–cloth contact (m).
+    pub contact_dhat: f64,
 }
 
 impl Default for NewtonOptions {
@@ -62,6 +64,7 @@ impl Default for NewtonOptions {
             line_search: true,
             linear: Linear::Cholesky,
             projected: false,
+            contact_dhat: 1e-3,
         }
     }
 }
@@ -85,6 +88,8 @@ pub struct NewtonStats {
     /// Largest update of the last iteration of the last solve, as a velocity (m/s).
     pub last_residual_v: f64,
     pub symbolic_factorisations: u64,
+    /// Factorisations that needed a diagonal shift (rounding with barrier terms).
+    pub shifted_factorisations: u64,
     /// Seconds spent assembling, factorising/solving and line-searching.
     pub t_assemble: f64,
     pub t_linear: f64,
@@ -576,6 +581,228 @@ fn tet_local<R: Real>(t: &Tet<R>, x: &[V], want: Want) -> Local {
     l
 }
 
+/// IPC log barrier and its first two derivatives: B(d) = −(d − d̂)² ln(d/d̂) for 0 < d < d̂.
+fn barrier(d: f64, dh: f64) -> (f64, f64, f64) {
+    if d >= dh {
+        return (0.0, 0.0, 0.0);
+    }
+    let l = (d / dh).ln();
+    let e = d - dh;
+    (
+        -e * e * l,
+        -2.0 * e * l - e * e / d,
+        -2.0 * l - 4.0 * e / d + e * e / (d * d),
+    )
+}
+
+/// A rigid body taking part in the joint solve (see `NewtonSolver::solve_joint`).
+pub struct JointBody<R: Real> {
+    pub geom: crate::collide::Geom<R>,
+    pub mass: f64,
+    /// Body-frame principal inertia.
+    pub inertia: [f64; 3],
+    /// Predicted pose (after the rigid side's `begin_substep`).
+    pub p_pred: [f64; 3],
+    pub q_pred: crate::real::Quat<f64>,
+    /// Current iterate; the result on return.
+    pub p: [f64; 3],
+    pub q: crate::real::Quat<f64>,
+    trial_p: [f64; 3],
+    trial_q: crate::real::Quat<f64>,
+    kappa: f64,
+    cand: Vec<u32>,
+}
+
+impl<R: Real> JointBody<R> {
+    pub fn new(
+        geom: crate::collide::Geom<R>,
+        mass: f64,
+        inertia: [f64; 3],
+        p: [f64; 3],
+        q: crate::real::Quat<f64>,
+    ) -> Self {
+        JointBody {
+            geom,
+            mass,
+            inertia,
+            p_pred: p,
+            q_pred: q,
+            p,
+            q,
+            trial_p: p,
+            trial_q: q,
+            kappa: 0.0,
+            cand: Vec::new(),
+        }
+    }
+    fn reach(&self) -> f64 {
+        self.geom.bound().map(|v| v.to_f64()).unwrap_or(1.0)
+    }
+    fn distance_at(&self, x: [f64; 3], p: [f64; 3], q: crate::real::Quat<f64>) -> (f64, [f64; 3]) {
+        let local = q
+            .conj()
+            .rotate(crate::real::V3::new(x[0] - p[0], x[1] - p[1], x[2] - p[2]));
+        let hit = self
+            .geom
+            .sdf(crate::real::V3::from_f64([local.x, local.y, local.z]));
+        let n = q.rotate(crate::real::V3::new(
+            hit.n.x.to_f64(),
+            hit.n.y.to_f64(),
+            hit.n.z.to_f64(),
+        ));
+        (hit.phi.to_f64(), [n.x, n.y, n.z])
+    }
+    fn distance(&self, x: [f64; 3]) -> (f64, [f64; 3]) {
+        self.distance_at(x, self.p, self.q)
+    }
+    /// World-frame rotation vector from the predicted orientation to `q`.
+    fn rot_from_pred(q: crate::real::Quat<f64>, qp: crate::real::Quat<f64>) -> [f64; 3] {
+        let mut dq = q.qmul(qp.conj());
+        if dq.w < 0.0 {
+            dq = crate::real::Quat {
+                w: -dq.w,
+                v: dq.v * -1.0,
+            };
+        }
+        let s = dq.v.norm();
+        if s < 1e-300 {
+            return [0.0; 3];
+        }
+        let ang = 2.0 * s.atan2(dq.w);
+        [dq.v.x * ang / s, dq.v.y * ang / s, dq.v.z * ang / s]
+    }
+    fn world_inertia(&self) -> [[f64; 3]; 3] {
+        let r = self.q_pred.to_m3();
+        let mut out = [[0.0; 3]; 3];
+        for a in 0..3 {
+            for b in 0..3 {
+                let mut v = 0.0;
+                for k in 0..3 {
+                    v += r.r[a].get(k) * self.inertia[k] * r.r[b].get(k);
+                }
+                out[a][b] = v;
+            }
+        }
+        out
+    }
+    fn inertia_terms(&self, inv_h2: f64) -> ([f64; 6], [[f64; 6]; 6]) {
+        let mut g = [0.0; 6];
+        let mut hm = [[0.0; 6]; 6];
+        let mh = self.mass * inv_h2;
+        let th = Self::rot_from_pred(self.q, self.q_pred);
+        let iw = self.world_inertia();
+        for k in 0..3 {
+            g[k] = mh * (self.p[k] - self.p_pred[k]);
+            hm[k][k] = mh;
+            for c in 0..3 {
+                g[3 + k] += iw[k][c] * th[c] * inv_h2;
+                hm[3 + k][3 + c] = iw[k][c] * inv_h2;
+            }
+        }
+        (g, hm)
+    }
+    fn inertia_energy(&self, p: [f64; 3], q: crate::real::Quat<f64>, inv_h2: f64) -> f64 {
+        let dp = sub(p, self.p_pred);
+        let th = Self::rot_from_pred(q, self.q_pred);
+        let iw = self.world_inertia();
+        let mut e = 0.5 * self.mass * inv_h2 * dot(dp, dp);
+        for a in 0..3 {
+            for b in 0..3 {
+                e += 0.5 * th[a] * iw[a][b] * th[b] * inv_h2;
+            }
+        }
+        e
+    }
+    fn barrier_energy(
+        &self,
+        x: &[V],
+        part: &[u32],
+        radius: &[f64],
+        dhat: f64,
+        p: [f64; 3],
+        q: crate::real::Quat<f64>,
+    ) -> f64 {
+        let mut e = 0.0;
+        for &d in &self.cand {
+            let i = part[d as usize] as usize;
+            let (phi, _) = self.distance_at(x[i], p, q);
+            let dd = phi - radius[i];
+            if dd <= 0.0 {
+                return f64::INFINITY;
+            }
+            e += self.kappa * barrier(dd, dhat).0;
+        }
+        e
+    }
+    fn energy(&self, x: &[V], part: &[u32], radius: &[f64], dhat: f64, inv_h2: f64) -> f64 {
+        self.inertia_energy(self.p, self.q, inv_h2)
+            + self.barrier_energy(x, part, radius, dhat, self.p, self.q)
+    }
+    fn energy_trial(&self, x: &[V], part: &[u32], radius: &[f64], dhat: f64, inv_h2: f64) -> f64 {
+        self.inertia_energy(self.trial_p, self.trial_q, inv_h2)
+            + self.barrier_energy(x, part, radius, dhat, self.trial_p, self.trial_q)
+    }
+    fn set_trial(&mut self, d: &[f64], alpha: f64) {
+        self.trial_p = [
+            self.p[0] + alpha * d[0],
+            self.p[1] + alpha * d[1],
+            self.p[2] + alpha * d[2],
+        ];
+        let w = crate::real::V3::new(alpha * d[3], alpha * d[4], alpha * d[5]);
+        let ang = w.norm();
+        let dq = if ang < 1e-300 {
+            crate::real::Quat::identity()
+        } else {
+            crate::real::Quat::from_axis_angle(w * (1.0 / ang), ang)
+        };
+        self.trial_q = dq.qmul(self.q).normalized();
+    }
+    fn accept(&mut self) {
+        self.p = self.trial_p;
+        self.q = self.trial_q;
+    }
+}
+
+/// Dense Gaussian elimination with partial pivoting on an m × (m + 1) augmented matrix.
+fn gauss_solve(a: &mut [f64], m: usize) -> Vec<f64> {
+    let w = m + 1;
+    for c in 0..m {
+        let mut piv = c;
+        for r in c + 1..m {
+            if a[r * w + c].abs() > a[piv * w + c].abs() {
+                piv = r;
+            }
+        }
+        if piv != c {
+            for k in 0..w {
+                a.swap(c * w + k, piv * w + k);
+            }
+        }
+        let d = a[c * w + c];
+        if d == 0.0 {
+            continue;
+        }
+        for r in c + 1..m {
+            let f = a[r * w + c] / d;
+            if f != 0.0 {
+                for k in c..w {
+                    a[r * w + k] -= f * a[c * w + k];
+                }
+            }
+        }
+    }
+    let mut x = vec![0.0; m];
+    for r in (0..m).rev() {
+        let mut v = a[r * w + m];
+        for k in r + 1..m {
+            v -= a[r * w + k] * x[k];
+        }
+        let d = a[r * w + r];
+        x[r] = if d != 0.0 { v / d } else { 0.0 };
+    }
+    x
+}
+
 const NONE: u32 = u32::MAX;
 
 /// Newton solver state: active-set numbering, the fixed sparsity pattern of the upper
@@ -805,6 +1032,28 @@ impl NewtonSolver {
     /// inertial guess without the gravity drop, which would otherwise pull every free particle
     /// away from its fixed neighbours by h² g). Writes the minimiser back into `model.x`.
     pub fn solve<R: Real>(&mut self, model: &Model<R>, w: &[R], h: f64, g: [f64; 3]) {
+        self.solve_joint(model, w, h, g, &mut []);
+    }
+
+    /// The same solve with rigid bodies as unknowns of the same Newton system (joint
+    /// rigid–cloth solve): each body adds its translation and a world-frame rotation increment,
+    /// its inertia ½ m|p − p̃|²/h² + ½ θᵀĨθ/h² (θ: rotation from the predicted orientation), and a
+    /// log barrier κ_b B(d) on the distance d = φ_b(x_i) − r_i of every nearby cloth vertex to its
+    /// surface (B(d) = −(d − d̂)² ln(d/d̂) for d < d̂, as in incremental potential contact), with the
+    /// exact gradients with respect to the vertex, the body translation and rotation, and a
+    /// Gauss–Newton Hessian. The line search rejects any step with d ≤ 0. The coupled system is
+    /// solved by block elimination: the cloth block is factorised once per iteration and solved
+    /// for 6B + 1 right-hand sides, the bodies' dense Schur complement is solved, then back-
+    /// substituted. No friction in the joint contact (stated gap). On return each body holds its
+    /// new pose.
+    pub fn solve_joint<R: Real>(
+        &mut self,
+        model: &Model<R>,
+        w: &[R],
+        h: f64,
+        g: [f64; 3],
+        bodies: &mut [JointBody<R>],
+    ) {
         self.prepare(model, w);
         if self.part.is_empty() {
             return;
@@ -820,9 +1069,53 @@ impl NewtonSolver {
             self.x[pi as usize] = sub(self.x[pi as usize], drop);
         }
         let inv_h2 = 1.0 / (h * h);
+        let gl = norm(g);
+        let dhat = self.options.contact_dhat;
+        // candidates per body (fixed for this solve) and feasibility of the start
+        let radius: Vec<f64> = (0..n).map(|i| model.contact[i].radius.to_f64()).collect();
+        for b in bodies.iter_mut() {
+            b.kappa = (b.mass * gl.max(1.0)) / dhat;
+            let bound = b.geom.bound().map(|v| v.to_f64()).unwrap_or(f64::INFINITY);
+            b.cand.clear();
+            for (d, &pi) in self.part.iter().enumerate() {
+                let i = pi as usize;
+                let reach = bound + radius[i] + dhat + 0.05;
+                if norm(sub(self.x[i], b.p)) <= reach {
+                    b.cand.push(d as u32);
+                }
+            }
+            // restore feasibility: a vertex already inside the barrier's zero is moved out
+            for &d in &b.cand {
+                let i = self.part[d as usize] as usize;
+                let (phi, nw) = b.distance(self.x[i]);
+                let dd = phi - radius[i];
+                if dd <= 0.1 * dhat {
+                    self.x[i] = add(self.x[i], scale(nw, 0.1 * dhat - dd));
+                }
+            }
+        }
+        let nb = bodies.len();
+        if std::env::var("JOINT_TRACE").is_ok() {
+            for b in bodies.iter() {
+                let mut dmin = f64::INFINITY;
+                for &d in &b.cand {
+                    let i = self.part[d as usize] as usize;
+                    dmin = dmin.min(b.distance(self.x[i]).0 - radius[i]);
+                }
+                eprintln!(
+                    "joint: body at {:?} candidates {} min distance {dmin:.4e}",
+                    b.p,
+                    b.cand.len()
+                );
+            }
+        }
         self.stats.solves += 1;
         let mut converged = false;
         let mut last = 0.0;
+        let mut gb = vec![0.0; 6 * nb];
+        let mut hbb = vec![0.0; 36 * nb * nb];
+        let mut hcb: Vec<(u32, usize, [[f64; 6]; 3])> = Vec::new();
+        let mut db = vec![0.0; 6 * nb];
         for _it in 0..self.options.max_iters {
             self.stats.newton_iters += 1;
             let ta = std::time::Instant::now();
@@ -852,42 +1145,114 @@ impl NewtonSolver {
             });
             self.e_elem = ee;
             self.x = xs;
+            // bodies: inertia and barrier contacts
+            gb.iter_mut().for_each(|v| *v = 0.0);
+            hbb.iter_mut().for_each(|v| *v = 0.0);
+            hcb.clear();
+            for (bi, b) in bodies.iter().enumerate() {
+                let (gi, hi) = b.inertia_terms(inv_h2);
+                for k in 0..6 {
+                    gb[6 * bi + k] += gi[k];
+                    for c in 0..6 {
+                        hbb[(6 * bi + k) * 6 * nb + 6 * bi + c] += hi[k][c];
+                    }
+                }
+                for &d in &b.cand {
+                    let i = self.part[d as usize] as usize;
+                    let (phi, nw) = b.distance(self.x[i]);
+                    let dd = phi - radius[i];
+                    if dd >= dhat {
+                        continue;
+                    }
+                    let (_, b1, b2) = barrier(dd.max(1e-300), dhat);
+                    let r = sub(self.x[i], b.p);
+                    let rxn = cross(r, nw);
+                    let jb = [-nw[0], -nw[1], -nw[2], -rxn[0], -rxn[1], -rxn[2]];
+                    let f = b.kappa * b1;
+                    let hh = b.kappa * b2;
+                    for k in 0..3 {
+                        self.grad[3 * d as usize + k] += f * nw[k];
+                    }
+                    for k in 0..6 {
+                        gb[6 * bi + k] += f * jb[k];
+                    }
+                    for a in 0..3 {
+                        for c in a..3 {
+                            let s = self.slot(d, d, a, c);
+                            self.vals[s] += hh * nw[a] * nw[c];
+                        }
+                    }
+                    let mut blk = [[0.0; 6]; 3];
+                    for a in 0..3 {
+                        for c in 0..6 {
+                            blk[a][c] = hh * nw[a] * jb[c];
+                        }
+                    }
+                    hcb.push((d, bi, blk));
+                    for k in 0..6 {
+                        for c in 0..6 {
+                            hbb[(6 * bi + k) * 6 * nb + 6 * bi + c] += hh * jb[k] * jb[c];
+                        }
+                    }
+                }
+            }
             let tl = std::time::Instant::now();
             self.stats.t_assemble += (tl - ta).as_secs_f64();
             // solve H d = −g
             for (s, g) in self.step.iter_mut().zip(self.grad.iter()) {
                 *s = -*g;
             }
-            match self.options.linear {
-                Linear::Cholesky => self.solve_direct(),
-                Linear::Pcg { max_iters, rel_tol } => self.solve_pcg(max_iters, rel_tol),
+            if nb == 0 {
+                match self.options.linear {
+                    Linear::Cholesky => self.solve_direct(),
+                    Linear::Pcg { max_iters, rel_tol } => self.solve_pcg(max_iters, rel_tol),
+                }
+            } else {
+                self.solve_direct_joint(nb, &gb, &hbb, &hcb, &mut db);
             }
             let tls = std::time::Instant::now();
             self.stats.t_linear += (tls - tl).as_secs_f64();
             // line search on E
-            let gd: f64 = self
+            let mut gd: f64 = self
                 .grad
                 .iter()
                 .zip(self.step.iter())
                 .map(|(g, s)| g * s)
                 .sum();
+            for k in 0..6 * nb {
+                gd += gb[k] * db[k];
+            }
+            let e_bodies: f64 = bodies
+                .iter()
+                .map(|b| b.energy(&self.x, &self.part, &radius, dhat, inv_h2))
+                .sum();
             let mut alpha = 1.0;
             let mut accepted = false;
-            for _ls in 0..30 {
+            for _ls in 0..40 {
                 self.xtrial.copy_from_slice(&self.x);
                 for (d, &pi) in self.part.iter().enumerate() {
                     let s = [self.step[3 * d], self.step[3 * d + 1], self.step[3 * d + 2]];
                     self.xtrial[pi as usize] = add(self.x[pi as usize], scale(s, alpha));
                 }
-                if !self.options.line_search {
+                for (bi, b) in bodies.iter_mut().enumerate() {
+                    b.set_trial(&db[6 * bi..6 * bi + 6], alpha);
+                }
+                if !self.options.line_search && nb == 0 {
                     accepted = true;
                     break;
                 }
-                let de = self.energy_change(model, inv_h2);
+                let mut de = self.energy_change(model, inv_h2);
+                if nb > 0 {
+                    let mut e_t = 0.0;
+                    for b in bodies.iter() {
+                        e_t += b.energy_trial(&self.xtrial, &self.part, &radius, dhat, inv_h2);
+                    }
+                    de += e_t - e_bodies;
+                }
                 // Armijo; a full step whose predicted decrease is at the rounding floor of the
                 // energy terms is taken as is (the gradient is then converged in practice)
                 let floor = 1e-14 * self.e_elem.iter().map(|e| e.abs()).sum::<f64>();
-                if de <= 1e-4 * alpha * gd || (alpha == 1.0 && -gd <= floor) {
+                if de.is_finite() && (de <= 1e-4 * alpha * gd || (alpha == 1.0 && -gd <= floor)) {
                     accepted = true;
                     break;
                 }
@@ -902,6 +1267,14 @@ impl NewtonSolver {
                     maxd = maxd.max(alpha * norm(s));
                 }
                 std::mem::swap(&mut self.x, &mut self.xtrial);
+                for (bi, b) in bodies.iter_mut().enumerate() {
+                    b.accept();
+                    let reach = b.reach();
+                    maxd = maxd.max(alpha * norm([db[6 * bi], db[6 * bi + 1], db[6 * bi + 2]]));
+                    maxd = maxd.max(
+                        alpha * reach * norm([db[6 * bi + 3], db[6 * bi + 4], db[6 * bi + 5]]),
+                    );
+                }
             }
             last = maxd / h;
             if std::env::var("NEWTON_TRACE").is_ok() && self.stats.solves <= 2 {
@@ -922,6 +1295,106 @@ impl NewtonSolver {
         for &pi in &self.part {
             let p = self.x[pi as usize];
             model.x.set(pi as usize, V3::from_f64([p[0], p[1], p[2]]));
+        }
+    }
+
+    /// Joint linear solve by block elimination (see `solve_joint`). On entry `self.step` holds
+    /// −g_cloth; `gb` the bodies' gradient, `hbb` their dense Hessian, `hcb` the cloth–body
+    /// coupling blocks. On return `self.step` and `db` hold the Newton step.
+    fn solve_direct_joint(
+        &mut self,
+        nb: usize,
+        gb: &[f64],
+        hbb: &[f64],
+        hcb: &[(u32, usize, [[f64; 6]; 3])],
+        db: &mut [f64],
+    ) {
+        let nd3 = 3 * self.part.len();
+        let nc = 1 + 6 * nb;
+        let mut rhs = vec![0.0; nd3 * nc];
+        rhs[..nd3].copy_from_slice(&self.step);
+        for (d, bi, blk) in hcb {
+            for a in 0..3 {
+                for c in 0..6 {
+                    rhs[(1 + 6 * bi + c) * nd3 + 3 * *d as usize + a] += blk[a][c];
+                }
+            }
+        }
+        let symbolic = self.symbolic.as_ref().expect("symbolic");
+        let sym =
+            SymbolicSparseColMatRef::new_checked(nd3, nd3, &self.col_ptr, None, &self.row_idx);
+        let a = SparseColMatRef::new(sym, &self.vals);
+        let req = symbolic
+            .factorize_numeric_llt_scratch::<f64>(Par::Seq, Default::default())
+            .or(symbolic.solve_in_place_scratch::<f64>(nc, Par::Seq));
+        let mut mem = MemBuffer::new(req);
+        // positive definite in exact arithmetic; if rounding makes a pivot non-positive (barrier
+        // terms many orders above the rest), retry with a growing diagonal shift
+        let dmax = (0..nd3)
+            .map(|c| self.vals[self.col_ptr[c + 1] - 1].abs())
+            .fold(0.0, f64::max);
+        let mut shift = 0.0;
+        let mut vals_shifted = self.vals.clone();
+        let llt = loop {
+            if shift > 0.0 {
+                vals_shifted.copy_from_slice(&self.vals);
+                for c in 0..nd3 {
+                    vals_shifted[self.col_ptr[c + 1] - 1] += shift;
+                }
+                self.stats.shifted_factorisations += 1;
+            }
+            let a = SparseColMatRef::new(sym, &vals_shifted);
+            let r = symbolic.factorize_numeric_llt::<f64>(
+                &mut self.l_vals,
+                a,
+                Side::Upper,
+                LltRegularization::default(),
+                Par::Seq,
+                MemStack::new(&mut mem),
+                Default::default(),
+            );
+            if r.is_ok() || shift > dmax {
+                break r.expect("system matrix is positive definite");
+            }
+            shift = if shift == 0.0 {
+                1e-12 * dmax
+            } else {
+                shift * 100.0
+            };
+        };
+        let _ = a;
+        let y = MatMut::from_column_major_slice_mut(&mut rhs, nd3, nc);
+        llt.solve_in_place_with_conj(Conj::No, y, Par::Seq, MemStack::new(&mut mem));
+        // Schur complement S = H_bb − H_cbᵀ Y_b, r = −g_b − H_cbᵀ Y_0
+        let m6 = 6 * nb;
+        let mut aug = vec![0.0; m6 * (m6 + 1)];
+        for r in 0..m6 {
+            for c in 0..m6 {
+                aug[r * (m6 + 1) + c] = hbb[r * m6 + c];
+            }
+            aug[r * (m6 + 1) + m6] = -gb[r];
+        }
+        for (d, bi, blk) in hcb {
+            for a in 0..3 {
+                let row = 3 * *d as usize + a;
+                for c in 0..6 {
+                    let rr = 6 * bi + c;
+                    let hv = blk[a][c];
+                    for cc in 0..m6 {
+                        aug[rr * (m6 + 1) + cc] -= hv * rhs[(1 + cc) * nd3 + row];
+                    }
+                    aug[rr * (m6 + 1) + m6] -= hv * rhs[row];
+                }
+            }
+        }
+        let sol = gauss_solve(&mut aug, m6);
+        db.copy_from_slice(&sol);
+        for row in 0..nd3 {
+            let mut v = rhs[row];
+            for (k, dbk) in db.iter().enumerate() {
+                v -= rhs[(1 + k) * nd3 + row] * dbk;
+            }
+            self.step[row] = v;
         }
     }
 

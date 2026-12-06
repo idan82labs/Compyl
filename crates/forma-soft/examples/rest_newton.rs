@@ -41,6 +41,15 @@ fn main() {
     for f in 0..frames {
         s.step();
         if f % 15 == 14 {
+            if let Some(b) = s.rigid.bodies.first() {
+                println!(
+                    "  body z {:.4} vz {:.4}, cloth vmax {:.3e}, joint solves {}",
+                    b.pose.p.z,
+                    b.pose.v.z,
+                    s.world.max_speed(),
+                    s.world.newton.stats.solves
+                );
+            }
             println!(
                 "t={:.2} s speed {:.3e} m/s wall {:.1} s newton {} unconverged {} frozen {}",
                 (f + 1) as f64 * s.dt,
