@@ -1,5 +1,7 @@
 # forma-dyn: independent verification
 
+Round 2 (contact, fixes, re-timing) comes first; round 1 follows unchanged.
+
 The verifier did not build forma-dyn. This report checks the builder's claims about the
 code on branch `claude/world-verify-dyn`, which was branched from `26e2a32`. That commit
 contains the interim squash `4fb5537` of `world/dyncore` (edb1597).
@@ -23,6 +25,196 @@ else was running.
 - `results/`: the raw outputs.
 - Tests in `crates/forma-dyn/tests/verify_{loader,mechanisms,conservation,alloc}.rs`. Tests
   that fail demonstrate defects. The engine was not modified.
+
+## Round 2: re-verification at `b08c876`
+
+The verify branch merges the integration head `b08c876` (the builder's `3cb7eb2`), which
+contains the builder's fixes, the contact solve (S5) and this harness unchanged. The verifier's
+round-1 test files are byte-identical in it.
+
+Conditions for this round:
+- **Seeds and models**: seeds are fresh (2027, 77, new LCG seeds in the tests). There are 7
+  Menagerie models not used before (UR10e, WX250s, Go1, OMY-3M, Adam Lite, ToddlerBot 2xm,
+  Dynamixel 2R), plus the three that failed in round 1 (ALOHA, ANYmal B, Barkour vb).
+- **New material**:
+  - contact scenes `mjcf/c01–c06`;
+  - loader cases `mjcf/d01–d05`;
+  - a weld case `mjcf/b08`;
+  - `vor.py ctraj` and `vharness ctraj|chash`;
+  - `loopdiag/`;
+  - `tests/verify_contact.rs`, plus new tests in `verify_mechanisms.rs` and `verify_alloc.rs`.
+- **Outputs**: `results/r2/`.
+- **Machine**: idle, load 0.4–1.0. The container was replaced between rounds, and this host
+  is about 1.5× slower in absolute terms, so each ratio below is measured within the same
+  minute.
+
+### R2 summary
+
+| Item | Verdict | Numbers |
+|---|---|---|
+| 1a Loader fixes beyond the original inputs | **HOLD** | 10 models × 300 states (seed 2027): every quantity ≤ gate, κ up to 3e6. Equality residuals equal MuJoCo exactly (WX250s, ToddlerBot 2xm with 13 equalities, ALOHA). 5 fresh adversarial files match. The 6 round-1 loader tests pass |
+| 1b Over-constrained linkages | **DOES NOT HOLD** in a fresh case | Round-1 case: 3.7e-11 m (passes). Fresh 4-crank shaky linkage: residual ≤ 4.9e-11 m (gate met), but **energy grows ×10 in 3 s** (−4.9 J → +42.9 J under RK4, +33.2 J under Euler) while the linkage stays locked (\|q\| < 1e-3 rad). `step_checked` flags 2998/3000 steps; `step` is silent. Consistent redundancy: 0 false reports. An inconsistent pin is reported (rank 4 of 12) |
+| 1c Soft weld vs MuJoCo | **HOLDS** | Round-1 case 9.6e-17. Fresh `b08` (welds between moving bodies, `relpose`, `anchor`, `solref`/`solimp`): Euler 1.85e-13 (MuJoCo's one-ulp floor is 1.84e-13), RK4 3.6e-15 |
+| 2a Penetration and resting | **HOLDS** | Sphere at rest, MuJoCo profile: penetration = MuJoCo's to the last digit (−3.6718184246e-4 m). Forma: 2.5e-6 m, speed 2.8e-15 |
+| 2b Friction cone | **HOLDS WITH LIMITS** | Incline by tilted gravity (μ 0.2/0.6/1.2, tan θ = 1.03μ / 0.97μ), Forma: \|Δa\| ≤ 6.7e-10, creep ≤ 3.2e-7 m/s. 45° push, Forma elliptic: sticks at 0.9 μmg, slides at 1.05 with a within 4.9e-4. **Forma pyramidal** holds up to 1.41 μmg at 45°: the friction set is the square \|fᵢ\| ≤ μf_n, **41 % above Coulomb** (failing test) |
+| 2c Stacking | **HOLDS** (Forma) | Staggered 5-box stack, 1 kg/10 kg alternating, 20 s: drift 6.4e-8 m, speed 3.2e-9. MuJoCo profile: 1.6–3.6 cm, 0.9–2.4 mm/s (reported) |
+| 2d Energy at impact | **HOLDS** (Forma). MuJoCo profile creates energy, as MuJoCo does | See below |
+| 2e Agreement with MuJoCo trajectories | **HOLDS** except box–box | See below |
+| 2f Determinism | **HOLDS** | 4 threads equal; debug = release (hashes recorded in the test) for 4 profiles; humanoid contact, 1500 steps, both profiles |
+| 2g No allocation per step | **DOES NOT HOLD with contacts** | Forward with replayed contacts: 1 allocation per step (MuJoCo profile; `solver.rs:505`, a row buffer per assembly), 7 per step (Forma; the friction fixed point's `Vec`s, `solver.rs:346–385`). The reference narrowphase adds 1 per call. Contact-free stepping: still 0 (failing test `verify_contact_step_allocations`) |
+| 3 Timing, same work | Below | ID 0.73–0.92; constrained forward 1.08–1.10; hard step 2.76–2.89; humanoid contact step 1.38–1.43 |
+| 4 Free-floating loop momentum | **Gap confirmed and localised** | ×6132.5 (p), ×3842.5 (L). Cause: a branch switch of the constraint solve within ≈ 3e-5 rad of the dead centre. Not the projection's mass weighting |
+
+### 2d. Energy at impact
+
+`tests/verify_contact.rs`. The metric matters here, so it is stated exactly.
+- `E_mod` adds back the integrator's exact free-flight change for every body that carried no
+  contact force in the step. For semi-implicit Euler with M constant (free bodies, COM at the
+  origin), that change is −½m\|Δv\|² + ½ΔωᵀIΔω.
+- Gate: `E_mod` never exceeds its value at the last contact-free state.
+
+I checked two candidate metrics against this one and found both wrong:
+- adding ½ΔvᵀMΔv for every body over-credits by v⁺·Δv on any rebound;
+- treating zero-force contacts inside the 1 cm speculative band as "in contact" leaves their
+  gyroscopic gain uncorrected.
+
+Both produced false positives for the Forma profile.
+
+| Scenes | Forma (gated) | MuJoCo profile (reported) |
+|---|---|---|
+| 40 random sphere scenes (1–5 spheres, sphere–sphere and sphere–plane, spins to 40 rad/s, h 0.5–4 ms, Euler and implicitfast) | ≤ 5.5e-15 | ≤ 5.5e-15 |
+| 20 m/s drop at h = 2 ms (crosses 4× the speculative band in one step) | 0 (penetration 2.2 mm) | 0 (penetration 12.3 cm) |
+| 200 rad/s spin, oblique landing | 1.3e-15 | 1.3e-15 |
+| 100 kg sphere onto a 10 g sphere resting on the floor | −6.5e-11 (penetration 2.1 cm) | 0 (6.3 cm) |
+| 24 tumbling boxes and capsules, including capsule–capsule collisions (friction or frictionless, condim 1/3/4/6, spins to 25 rad/s, h 0.5–2 ms) | ≤ −1.9e-6: **never creates** | elliptic **+1.58e-5**, pyramidal −1.2e-6 |
+
+- The builder's own figures reproduce: Forma −4.16e-5; MuJoCo profile +9.54e-7 / +2.24e-6.
+- The harder MuJoCo-profile case (+1.58e-5, 16× the builder's) is a frictionless tumbling
+  box. **MuJoCo 4.1.0 itself gives +1.577e-5 on the same scene with the same metric.** The
+  parity profile reproduces MuJoCo's own non-passive soft normal model; this is not an engine
+  defect.
+
+### 2e. Agreement with MuJoCo trajectories
+
+MuJoCo profile, MuJoCo's accuracy setting (tolerance 0) on both sides, the engine's reference
+narrowphase against MuJoCo's collision. `results/r2/contact_parity_mujoco.txt`.
+
+| Scene (both cones) | Teacher-forced q̈ (relative) | Free run, max \|Δq\| |
+|---|---|---|
+| c01 sphere, spin and roll (condim 6) | ≤ 1.3e-12 | ≤ 7.2e-15 (1.5 s) |
+| c02 tumbling capsule (condim 4) | ≤ 5.0e-13 | ≤ 7.0e-15 |
+| c03 two spheres colliding, then landing | ≤ 1.2e-12 | ≤ 5.2e-15 |
+| c04 tilted box drop | ≤ 1.5e-13 | ≤ 3.1e-15 |
+| c05 articulated 2-link arm hitting the floor | ≤ 2.8e-12 | ≤ 1.3e-14 |
+| humanoid from keyframes 1 and 2 (fresh initial states) | ≤ 1.9e-12 | ≤ 7.0e-14 (1 s) |
+| **c06 three-box stack** | **2.4 (contact sets differ)** | **5.4e-4 m** |
+
+The box stack fails for two reasons:
+- the reference narrowphase drops contacts at exactly dist = 0, which MuJoCo keeps (initial
+  pose: 4 contacts vs 12);
+- MuJoCo's box–box routine adds a fifth, edge point on one pair at step 150 (12 vs 13).
+
+Failing test `verify_box_box_contact_sets_match_mujoco`.
+
+Coverage of real robots is also limited. Go1, A1, Berkeley humanoid and Barkour stop with
+`Unsupported` (capsule–box, cylinder–box and mesh pairs; documented). Only the humanoid runs
+end to end.
+
+### 3. Timing (same work, idle machine)
+
+`results/r2/timing_*.txt`. µs, ours / MuJoCo C API with sensors disabled; best of 7–9;
+2 rounds interleaved.
+
+| | Measured | Ratio | Builder (load 22–31) |
+|---|---|---|---|
+| Inverse dynamics, same work: humanoid / G1 / Cassie | 2.29–2.56 / 2.61–2.79; 3.31–3.60 / 4.56–4.71; 2.95–2.99 / 3.84–3.93 | **0.88–0.92 / 0.73–0.76 / 0.75–0.78** | 1.04 / 0.77 / 0.45 |
+| Cassie constrained forward (12 equality rows), hard / `mj_forward` | 12.3–12.4 / 11.3–11.4 | **1.08–1.10** | 1.36 |
+| Cassie hard step (Euler) / `mj_step` | 34.3–35.9 / 12.4 | **2.76–2.89** | 2.88 |
+| Cassie soft step / `mj_step` | 17.2–17.5 / 12.4 | 1.38–1.41 | 1.45 |
+| Humanoid contact step, replayed MuJoCo states and contacts / `mj_step − mj_collision` | 25.5–26.2 / 18.2–18.5 | **1.38–1.43** | 39.9 / 28.1 = 1.42 |
+| Humanoid contact step, own narrowphase / full `mj_step` | 28.7–30.0 / 23.1–23.4 | 1.23–1.30 | — |
+| Humanoid contact step, Forma profile | 69.8 (7.8 Newton iterations, 3.5 solves) | 3.8 | 102.8 µs, 3.7 |
+
+The hard step, the contact step and the G1 inverse dynamics reproduce. On this idle machine,
+humanoid and Cassie inverse dynamics and Cassie constrained forward are closer to MuJoCo than
+the builder measured. The builder's 1.04 (humanoid) and 0.45 (Cassie) are not reproduced; its
+measurements were taken under load 22–31. Every gate stated as ≤ 1/3 or < 1.0 still fails.
+
+### 4. Free-floating loop momentum (`constraint_physics::free_floating_loop_momentum_over_100_s`)
+
+The number is confirmed: 100 s under RK4, pinned vs unpinned tree,
+
+| | pinned | tree | ratio |
+|---|---|---|---|
+| \|Δp\|/\|p\| | 2.597e-8 | 4.235e-12 | **×6132.5** |
+| \|ΔL\|/\|L\| | 1.776e-6 | 4.623e-10 | **×3842.5** |
+
+The variational integrator passes.
+
+Localisation (`loopdiag/`, `results/r2/loop_momentum_localisation.txt`):
+1. **Not the projection.** Splitting each step, the post-step projections contribute
+   1.8e-11 to the summed \|Δp\|/\|p\| over 1e5 steps, against 3.0e-8 from the RK4 update
+   (ΔL: 1.2e-9 against 1.2e-6). Suspect (a), a position projection that is not
+   mass-weighted, is ruled out.
+2. **Concentrated at the dead centre.** 98.6 % of the RK4 contribution comes from ≤ 10
+   steps, all within 0.05 rad of the dead centre (cranks along the line of pivots).
+3. **The mechanism.**
+   - **One step:** at step 6786 the crank is 2.4e-5 rad from the dead centre, and q̈ jumps
+     ×9 for that single state.
+   - **Sweep:** sweeping the crank angle at consistent velocities (ω, −ω, ω), the solve
+     **switches branch within ≈ 3e-5 rad of the dead centre**.
+   - **Free base:** crank accelerations go from (−0.053, +0.053, −0.053) to (−1.76, −1.24,
+     +0.04) rad/s².
+   - **Fixed base:** from 0 to (−0.93, −2.80, +1.31). The constraint force halves.
+
+   The pin rows become near-dependent, and a fixed rank or regularisation decision treats them
+   as deficient inside that band. That is suspect (b) in kind, but the threshold is a
+   configuration band, not step-dependent. RK4 stages landing in the band carry a spurious
+   acceleration into the step. The effect shrinks fast with h (at h = 0.5 ms: 5.1e-10).
+
+Failing test: `verify_dead_centre_acceleration_continuous` (departure 0.93 ω²).
+
+### R2 failing tests (all intended; the engine is unchanged)
+
+| Test | Shows |
+|---|---|
+| `verify_mechanisms::verify_fresh_overconstrained_linkages` | energy injection on a shaky locked linkage |
+| `verify_mechanisms::verify_dead_centre_acceleration_continuous` | cause of the loop momentum gap |
+| `verify_contact::verify_forma_pyramidal_coulomb_off_axis` | square friction set, +41 % at 45° |
+| `verify_contact::verify_box_box_contact_sets_match_mujoco` | box–box contact sets differ from MuJoCo's |
+| `verify_alloc::verify_contact_step_allocations` | allocation per contact step |
+
+The builder's `free_floating_loop_momentum_over_100_s` is `#[ignore]`d with its measured
+number in the reason, as marked by the lead. Every other test passes in release:
+`results/r2/verify_tests_release.txt`.
+
+### R2 recommendation
+
+Accept:
+- the loader fixes;
+- the soft weld;
+- contact parity with MuJoCo on plane, sphere and capsule scenes and on the humanoid;
+- the Forma profile's resting, incline, stacking and energy behaviour (no creation found in
+  64 scenes plus three hard impacts);
+- determinism.
+
+Conditions:
+1. Hard projection must not let velocity accumulate in the first-order null space of a
+   locked linkage. A velocity projection with a second-order check, or an energy-bounded
+   projection, would do; or plain `step` must report what `step_checked` reports.
+2. The dead-centre branch switch: make the near-singular solve continuous (for example a
+   consistent regularisation, or keeping the previous active branch).
+3. Either give the Forma pyramidal cone Coulomb's limit on the diagonals, or document it as
+   an over-approximation of friction.
+4. Make the reference narrowphase match MuJoCo for box–box contacts (dist = 0 inclusion and
+   edge points), or state that box stacks are not comparable with MuJoCo.
+5. Remove the per-step allocations in the contact solve.
+6. Restate the timing table on an idle machine. The inverse-dynamics and constrained-forward
+   ratios move with load.
+
+---
+
+# Round 1 (at `26e2a32`)
 
 ## Summary
 
@@ -428,3 +620,16 @@ Failing verification tests, all intended:
   residual.
 
 Every other `verify_*` test passes.
+
+### Round-2 commands
+
+```sh
+$V -I $VR/vor.py ctraj $VR/mjcf/c01_sphere_spin_roll.xml 1.5 elliptic c01.ref && vharness ctraj $VR/mjcf/c01_sphere_spin_roll.xml c01.ref
+$V -I $VR/vor.py ctraj mujoco/model/humanoid/humanoid.xml 1.0 pyramidal hum.ref 2 && vharness ctraj mujoco/model/humanoid/humanoid.xml hum.ref
+vharness chash mujoco/model/humanoid/humanoid.xml 1500 forma 4        # also with the debug build
+$V -I $VR/vor.py dyn menagerie/toddlerbot_2xm/toddlerbot_2xm.xml 300 2027 t.dyn && vharness dyn menagerie/toddlerbot_2xm/toddlerbot_2xm.xml t.dyn
+(cd $VR/loopdiag && cargo build --release) && $VR/loopdiag/target/release/loopdiag 1e-3 full 100000 && $VR/loopdiag/target/release/loopdiag sweep
+mjc_timing stiming mujoco/model/humanoid/humanoid.xml s.dyno && dyncore s5timing mujoco/model/humanoid/humanoid.xml s.dyno [forma]
+vtiming <xml> [c]; dyncore timing <xml>; dyncore ctiming menagerie/agility_cassie/cassie.xml
+cargo test --release -p forma-dyn --test verify_contact --test verify_mechanisms --test verify_alloc -- --nocapture
+```

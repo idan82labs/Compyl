@@ -228,7 +228,7 @@ if __name__ == "__main__":
         eqres_cmd(sys.argv[2], int(sys.argv[3]), int(sys.argv[4]), sys.argv[5])
     elif c == "chain":
         chain_cmd(sys.argv[2], sys.argv[3], int(sys.argv[4]), int(sys.argv[5]), sys.argv[6])
-    elif c != "growth":
+    elif c not in ("growth", "ctraj"):
         sys.exit("unknown command")
 
 
@@ -271,3 +271,45 @@ def growth_main():
 
 if __name__ == "__main__" and sys.argv[1] == "growth":
     growth_main()
+
+
+def ctraj_main():
+    """ctraj XML SECONDS CONE OUT: contact trajectory in MuJoCo's accuracy setting
+    (tolerance 0, 1000 iterations, 100 line-search iterations), zero controls, from qpos0 or
+    keyframe 0; per step qpos/qvel before the step and qacc of mj_forward; plus MuJoCo's own
+    run from qvel0 moved by one ulp (its divergence floor)."""
+    xml, secs, cone, out = sys.argv[2], float(sys.argv[3]), sys.argv[4], sys.argv[5]
+    m = mujoco.MjModel.from_xml_path(xml)
+    m.opt.tolerance = 0.0
+    m.opt.iterations = 1000
+    m.opt.ls_iterations = 100
+    m.opt.cone = {"elliptic": mujoco.mjtCone.mjCONE_ELLIPTIC,
+                  "pyramidal": mujoco.mjtCone.mjCONE_PYRAMIDAL}[cone]
+    d = mujoco.MjData(m)
+    key = int(sys.argv[6]) if len(sys.argv) > 6 else 0
+    if m.nkey:
+        mujoco.mj_resetDataKeyframe(m, d, key)
+    q0, v0 = d.qpos.copy(), d.qvel.copy()
+    n = int(round(secs / m.opt.timestep))
+    Q, V, A, NC = [], [], [], []
+    for _ in range(n):
+        Q.append(d.qpos.copy()); V.append(d.qvel.copy())
+        mujoco.mj_forward(m, d)
+        A.append(d.qacc.copy()); NC.append(d.ncon)
+        mujoco.mj_step(m, d)
+    Q.append(d.qpos.copy())
+    d2 = mujoco.MjData(m)
+    d2.qpos[:] = q0
+    d2.qvel[:] = np.nextafter(v0, np.inf)
+    P = []
+    for _ in range(n):
+        mujoco.mj_step(m, d2)
+        P.append(d2.qpos.copy())
+    floor = [float(np.abs(P[k] - Q[k + 1]).max()) for k in range(n)]
+    wr(out, [("nstep", [n]), ("cone", [1.0 if cone == "elliptic" else 0.0]), ("qpos", np.array(Q)),
+             ("qvel", np.array(V)), ("qacc", np.array(A)), ("ncon", NC), ("floor", floor),
+             ("warnings", [sum(int(d.warning[i].number) for i in range(len(d.warning)))])])
+
+
+if __name__ == "__main__" and sys.argv[1] == "ctraj":
+    ctraj_main()

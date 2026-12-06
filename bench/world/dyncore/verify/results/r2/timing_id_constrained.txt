@@ -1,0 +1,46 @@
+timing  (nv 27, nbody 17), µs, best of 7×20000; load 0.48 0.28 0.11 → 0.48 0.28 0.11
+  RNEA (given kinematics)               0.459
+  inverse dynamics from (q,q̇,q̈)       2.292
+model mujoco/model/humanoid/humanoid.xml nv 27 nsensor 0 nu 21 load 0.48 0.28 0.11 -> 0.52 0.29 0.11
+  id_same_work 2.612 mj_inverse 5.392 mj_inverse_nosensor 5.396
+timing  (nv 35, nbody 31), µs, best of 7×20000; load 0.52 0.29 0.11 → 0.56 0.30 0.12
+  RNEA (given kinematics)               0.749
+  inverse dynamics from (q,q̇,q̈)       3.307
+model menagerie/unitree_g1/g1.xml nv 35 nsensor 4 nu 29 load 0.59 0.31 0.12 -> 0.63 0.33 0.13
+  id_same_work 4.558 mj_inverse 9.741 mj_inverse_nosensor 8.222
+timing  (nv 32, nbody 26), µs, best of 7×20000; load 0.63 0.33 0.13 → 0.66 0.34 0.13
+  RNEA (given kinematics)               0.643
+  inverse dynamics from (q,q̇,q̈)       2.986
+model menagerie/agility_cassie/cassie.xml nv 32 nsensor 20 nu 10 load 0.66 0.34 0.13 -> 0.71 0.36 0.14
+  id_same_work 3.835 mj_inverse 8.614 mj_inverse_nosensor 6.894
+constrained timing menagerie/agility_cassie/cassie.xml (nv 32, 4 equality constraints, rows at the timed state 12: 12 equality), µs, best of 7×4000; load 0.71 0.36 0.14 → 0.71 0.36 0.14
+  forward, hard                              12.433
+  forward, soft (MuJoCo semantics)           15.617
+  step Euler, hard (SHAKE + projections)     35.858
+  step Euler, soft                           17.462
+  step RK4, hard                             69.458
+model menagerie/agility_cassie/cassie.xml nv 32 nefc 12 load 0.71 0.36 0.14 -> 0.73 0.37 0.15
+  cforward 15.920 cstep 13.794 | nosensor cforward 11.338 cstep 12.397
+timing  (nv 27, nbody 17), µs, best of 7×20000; load 0.73 0.37 0.15 → 0.73 0.37 0.15
+  RNEA (given kinematics)               0.574
+  inverse dynamics from (q,q̇,q̈)       2.558
+model mujoco/model/humanoid/humanoid.xml nv 27 nsensor 0 nu 21 load 0.73 0.37 0.15 -> 0.75 0.38 0.15
+  id_same_work 2.785 mj_inverse 5.532 mj_inverse_nosensor 5.549
+timing  (nv 35, nbody 31), µs, best of 7×20000; load 0.75 0.38 0.15 → 0.77 0.39 0.16
+  RNEA (given kinematics)               0.769
+  inverse dynamics from (q,q̇,q̈)       3.595
+model menagerie/unitree_g1/g1.xml nv 35 nsensor 4 nu 29 load 0.77 0.39 0.16 -> 0.81 0.41 0.17
+  id_same_work 4.711 mj_inverse 9.721 mj_inverse_nosensor 8.686
+timing  (nv 32, nbody 26), µs, best of 7×20000; load 0.81 0.41 0.17 → 0.83 0.42 0.17
+  RNEA (given kinematics)               0.667
+  inverse dynamics from (q,q̇,q̈)       2.946
+model menagerie/agility_cassie/cassie.xml nv 32 nsensor 20 nu 10 load 0.83 0.42 0.17 -> 0.85 0.44 0.18
+  id_same_work 3.928 mj_inverse 8.383 mj_inverse_nosensor 7.084
+constrained timing menagerie/agility_cassie/cassie.xml (nv 32, 4 equality constraints, rows at the timed state 12: 12 equality), µs, best of 7×4000; load 0.85 0.44 0.18 → 0.85 0.44 0.18
+  forward, hard                              12.335
+  forward, soft (MuJoCo semantics)           15.268
+  step Euler, hard (SHAKE + projections)     34.327
+  step Euler, soft                           17.165
+  step RK4, hard                             65.145
+model menagerie/agility_cassie/cassie.xml nv 32 nefc 12 load 0.85 0.44 0.18 -> 0.86 0.45 0.19
+  cforward 17.242 cstep 14.280 | nosensor cforward 11.412 cstep 12.443
