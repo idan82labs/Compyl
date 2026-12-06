@@ -9,9 +9,9 @@ use super::units;
 /// Heads this track parses.
 pub const CORE: [&str; 7] = ["make", "set", "put", "drop", "pattern", "fasten", "rule"];
 /// Heads routed to the registry other tracks fill (mech, expect, model).
-pub const PASS: [&str; 11] = [
+pub const PASS: [&str; 14] = [
     "mate", "couple", "drive", "expect", "profile", "sweep", "boss", "hole", "round", "split",
-    "extrude",
+    "extrude", "cam", "spring", "chain",
 ];
 /// Old graph-world forms with no lang equivalent yet; delegated unchanged.
 pub const LEGACY: [&str; 4] = ["move", "rename", "goal", "dry"];
@@ -1318,6 +1318,23 @@ pub fn strip_patch_args(text: &str) -> (String, Option<u64>, Option<usize>) {
 /// when there is none.
 pub fn parse_patch(text: &str) -> (Patch, Vec<LangError>) {
     let (t, guard, budget) = strip_patch_args(text);
+    // `for k in 1..4` blocks repeat the indented lines below them.
+    let t = if t.lines().any(|l| l.trim_start().starts_with("for ")) {
+        match super::asm::expand_for(&t) {
+            Ok(x) => x,
+            Err(e) => {
+                let p = Patch {
+                    guard,
+                    dry: false,
+                    budget,
+                    stmts: Vec::new(),
+                };
+                return (p, vec![e]);
+            }
+        }
+    } else {
+        t
+    };
     let mut p = Patch {
         guard,
         dry: false,

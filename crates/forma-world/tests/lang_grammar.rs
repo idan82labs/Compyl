@@ -437,11 +437,17 @@ fn reserved_heads_parse_and_are_refused_precisely() {
     for (h, track) in forma_world::lang::registry::OWNERS {
         let r = s.call("world", &format!("{h} a to b hinge"));
         assert!(!r.ok);
-        assert!(
-            r.text.contains("NOT_AVAILABLE") && r.text.contains(track),
-            "{}",
-            r.text
-        );
+        if track == "mech" {
+            // Mechanism heads are lang statements now (lang_asm.rs): with no assembly in the
+            // world they ask which one.
+            assert!(r.text.starts_with("ERR QUESTION"), "{}", r.text);
+        } else {
+            assert!(
+                r.text.contains("NOT_AVAILABLE") && r.text.contains(track),
+                "{}",
+                r.text
+            );
+        }
         assert!(estimate(r.text.lines().next().unwrap_or("")) <= 60);
     }
     assert_eq!(s.gs.g.content_hash(), h0);

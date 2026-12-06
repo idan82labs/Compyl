@@ -111,6 +111,12 @@ pub const CONFIRM_ABOVE: usize = 20;
 
 type LR<T> = Result<T, LangError>;
 
+/// Assembly texts being written in a patch: path → (lines, source statement of each line,
+/// made in this patch).
+type Pend = BTreeMap<String, (Vec<String>, Vec<usize>, bool)>;
+/// A mechanism statement's error and the statement it comes from.
+type AsmFail = Box<(LangError, usize)>;
+
 fn err(code: &'static str, construct: &str, msg: impl Into<String>) -> LangError {
     LangError::new(code, construct, msg)
 }
@@ -231,6 +237,14 @@ impl LangSession {
                     if rest.is_empty() || rest.starts_with(' ') {
                         self.gs.mem.calls += 1;
                         return self.ask_defaults(rest.trim());
+                    }
+                }
+                // `ask assembly [NAME] QUESTION`: the mech track's answers on a lang-made
+                // assembly (the most recently changed one unless named).
+                if let Some(q) = t.strip_prefix("assembly") {
+                    if q.is_empty() || q.starts_with(' ') {
+                        self.gs.mem.calls += 1;
+                        return self.ask_assembly(q.trim());
                     }
                 }
                 if t == "resume" || t.starts_with("resume ") {
@@ -373,6 +387,48 @@ impl LangSession {
         ));
         lines.extend(tail);
         self.reply(lines, true)
+    }
+
+    fn ask_assembly(&mut self, q: &str) -> GReply {
+        let all = self.assemblies();
+        let first = q.split_whitespace().next().unwrap_or("");
+        let (a, q) = match all
+            .iter()
+            .find(|p| *p == first || p.ends_with(&format!("/{first}")))
+        {
+            Some(p) => (p.clone(), q[first.len()..].trim()),
+            None => match all.first() {
+                Some(p) => (p.clone(), q),
+                None => {
+                    return self.reply(
+                        vec!["ERR EMPTY L1 ask: no assembly; make NAME : assembly".into()],
+                        false,
+                    )
+                }
+            },
+        };
+        let text = self.asm_text(&a).unwrap_or_default();
+        let opts = crate::assembly::answer::BuildOpts {
+            sweep: q.starts_with("sweep") || q.starts_with("clear"),
+            ..Default::default()
+        };
+        let b = match crate::assembly::answer::build(&text, &opts) {
+            Ok(b) => b,
+            Err(es) => {
+                return self.reply(
+                    vec![format!("ERR ASSEMBLY L1 ask: {}", es[0].message)],
+                    false,
+                )
+            }
+        };
+        let q2 = if q.is_empty() { "findings" } else { q };
+        let lines = match crate::assembly::answer::ask(&b, q2) {
+            Ok(l) => l,
+            Err(e) => return self.reply(vec![format!("ERR VALUE L1 ask: {e}")], false),
+        };
+        let mut out = vec![format!("ASK r{} assembly {a}", self.rev())];
+        out.extend(lines);
+        self.reply(out, true)
     }
 
     fn ask_defaults(&mut self, path: &str) -> GReply {
@@ -564,6 +620,14 @@ impl LangSession {
         }
         self.reads.borrow_mut().clear();
         self.destructive.borrow_mut().clear();
+        // Mechanism statements: translated to the assembly text and built first.
+        let (asm_done, asm_low) = match self.asm_pass(stmts) {
+            Ok(x) => x,
+            Err(b) => {
+                let (e, i) = *b;
+                return Err(self.abort(Vec::new(), e, &stmts[i]));
+            }
+        };
         let has_rule = stmts.iter().any(|s| matches!(s.stmt, Stmt::Rule { .. }));
         self.snapshot = has_rule.then(|| Box::new(self.gs.d.clone()));
         let mut rule_pre = has_rule.then(|| {
@@ -622,14 +686,35 @@ impl LangSession {
             }
         }
         let n_nodes0 = self.gs.g.nodes.len();
+        if !asm_low.ops.is_empty() {
+            for op in &asm_low.ops {
+                if let Ok(id) = self.gs.g.resolve(op.path()) {
+                    before.snap(&self.gs.g, &mut self.gs.d, id);
+                }
+                match ops::apply(&mut self.gs.g, &mut self.gs.d, op) {
+                    Ok((u, id)) => {
+                        undos.push(u);
+                        touched.push(id);
+                    }
+                    Err(m) => {
+                        let e = err("REFUSED", "make", m);
+                        return Err(self.abort(undos, e, &stmts[0]));
+                    }
+                }
+            }
+            all.extend(asm_low);
+        }
         // Drops are resolved before any is applied (`drop table; drop things on table`).
         let drop_ix: Vec<usize> = order
             .iter()
             .copied()
-            .filter(|&i| matches!(stmts[i].stmt, Stmt::Drop { .. }))
+            .filter(|&i| matches!(stmts[i].stmt, Stmt::Drop { .. }) && !asm_done.contains(&i))
             .collect();
         let mut drop_low: Vec<(usize, Lowered)> = Vec::new();
         for (k, &i) in order.iter().enumerate() {
+            if asm_done.contains(&i) {
+                continue;
+            }
             let st = &stmts[i];
             let low = if let Stmt::Drop { .. } = st.stmt {
                 if drop_low.is_empty() {
@@ -833,6 +918,21 @@ impl LangSession {
         };
         let t_ref = t0.elapsed().as_secs_f64() * 1000.0;
         let (mut lines, app, clr) = diff::render(&self.gs.g, &mut self.gs.d, &d, budget);
+        // An assembly's counts are part of the mandatory last line.
+        let asm_counts: Vec<String> = all
+            .notes
+            .iter()
+            .filter(|n| n.0 == 99 && n.1.starts_with("assembly "))
+            .map(|n| n.1.clone())
+            .collect();
+        if !asm_counts.is_empty() {
+            lines.retain(|l| !asm_counts.contains(l));
+            if let Some(last) = lines.last_mut() {
+                for c in &asm_counts {
+                    last.push_str(&format!(" · {c}"));
+                }
+            }
+        }
         if confirmed_now && lines.len() >= 2 {
             // The details were in the dry run: what was applied, and the findings line.
             let last = lines.pop().unwrap_or_default();
@@ -940,6 +1040,13 @@ impl LangSession {
                 line: 1,
                 src: r.text.clone(),
             };
+            // A mechanism statement checks against its assembly's builder.
+            let one = std::slice::from_ref(&st);
+            match self.asm_pass(one) {
+                Ok((done, _)) if done.contains(&0) => continue,
+                Ok(_) => {}
+                Err(b) => return Err(b.0),
+            }
             self.lower(&st)?;
         }
         Ok(())
@@ -1223,6 +1330,386 @@ impl LangSession {
             }
             Target::Sel(_) => false,
         }
+    }
+
+    /// The assembly text stored on `path`, when it is an assembly node.
+    fn asm_text(&self, path: &str) -> Option<String> {
+        let id = self.gs.g.resolve(path).ok()?;
+        let n = self.gs.g.node(id);
+        (n.alive && n.params.text.get("kind").map(String::as_str) == Some("assembly"))
+            .then(|| n.params.text.get("asm").cloned().unwrap_or_default())
+    }
+
+    /// Every assembly in the world (full paths), most recently changed first.
+    pub fn assemblies(&self) -> Vec<String> {
+        let g = &self.gs.g;
+        let mut v: Vec<(u64, String)> = (0..g.nodes.len() as u32)
+            .map(NodeId)
+            .filter(|&i| {
+                let n = g.node(i);
+                n.alive && n.params.text.get("kind").map(String::as_str) == Some("assembly")
+            })
+            .map(|i| {
+                (
+                    self.gs.mem.mtime.get(i.ix()).copied().unwrap_or(0),
+                    g.path(i),
+                )
+            })
+            .collect();
+        v.sort_by(|a, b| b.0.cmp(&a.0).then(a.1.cmp(&b.1)));
+        v.into_iter().map(|x| x.1).collect()
+    }
+
+    /// Mechanism statements of a patch, in written order: translated into the assembly text
+    /// of their assembly (made in the patch, named by a path prefix, or the only/current
+    /// one), then built by the mech track's builder. Returns the statements consumed and the
+    /// ops that store the new texts; an error names the statement it comes from.
+    fn asm_pass(&mut self, stmts: &[Statement]) -> Result<(BTreeSet<usize>, Lowered), AsmFail> {
+        use super::asm;
+        let mut done = BTreeSet::new();
+        let mut low = Lowered::default();
+        if !stmts.iter().any(|s| asm::candidate(&s.stmt)) {
+            return Ok((done, low));
+        }
+        let existing = self.assemblies();
+        // path -> (lines, source statement of each line, new?)
+        let mut pend: Pend = BTreeMap::new();
+        let mut cur: Option<String> = None;
+        let is_asm = |p: &str, pend: &Pend| -> Option<String> {
+            if pend.contains_key(p) {
+                return Some(p.to_string());
+            }
+            self.asm_text(p).map(|_| {
+                self.gs
+                    .g
+                    .resolve(p)
+                    .map(|i| self.gs.g.path(i))
+                    .unwrap_or_else(|_| p.to_string())
+            })
+        };
+        // The assembly a path lies in: its longest prefix that is an assembly.
+        let owner = |p: &str, pend: &Pend| -> Option<(String, String)> {
+            let segs: Vec<&str> = p.split('/').collect();
+            for k in (1..segs.len()).rev() {
+                let pre = segs[..k].join("/");
+                if let Some(a) = is_asm(&pre, pend) {
+                    return Some((a, segs[k..].join("/")));
+                }
+            }
+            None
+        };
+        let load = |a: &str, pend: &mut Pend| {
+            if !pend.contains_key(a) {
+                let t = self.asm_text(a).unwrap_or_default();
+                let lines: Vec<String> = t.lines().map(str::to_string).collect();
+                let src = vec![usize::MAX; lines.len()];
+                pend.insert(a.to_string(), (lines, src, false));
+            }
+        };
+        let current = |cur: &Option<String>| -> Option<String> {
+            cur.clone()
+                .or_else(|| (existing.len() == 1).then(|| existing[0].clone()))
+        };
+        for (i, st) in stmts.iter().enumerate() {
+            let e = |m: LangError| Box::new((m, i));
+            match &st.stmt {
+                Stmt::Make {
+                    path,
+                    arch,
+                    args,
+                    words,
+                    size,
+                    ..
+                } if arch == "assembly" => {
+                    if self.gs.g.resolve(path).is_ok() || pend.contains_key(path) {
+                        return Err(e(err("EXISTS", "make", format!("{path} exists"))));
+                    }
+                    if !size.is_empty() {
+                        return Err(e(err(
+                            "VALUE",
+                            "make",
+                            "an assembly has no size; its parts do",
+                        )));
+                    }
+                    let _ = words;
+                    let name = path.rsplit('/').next().unwrap_or(path);
+                    let lines = asm::assembly_lines(name, args).map_err(e)?;
+                    let n = lines.len();
+                    pend.insert(path.clone(), (lines, vec![i; n], true));
+                    cur = Some(path.clone());
+                    done.insert(i);
+                }
+                Stmt::Make {
+                    path,
+                    arch,
+                    args,
+                    words,
+                    size,
+                    ..
+                } => {
+                    let (a, inst) = match owner(path, &pend) {
+                        Some(x) => x,
+                        None if !path.contains('/') && asm::is_generator(arch) => {
+                            match current(&cur) {
+                                Some(a) => (a, path.clone()),
+                                None => continue,
+                            }
+                        }
+                        None => continue,
+                    };
+                    if !size.is_empty() {
+                        return Err(e(err(
+                            "VALUE",
+                            "make",
+                            format!(
+                                "a part's size is its parameters, e.g. make {inst} : {arch} r=43mm"
+                            ),
+                        )));
+                    }
+                    load(&a, &mut pend);
+                    let ent = pend.get_mut(&a).expect("loaded");
+                    if ent
+                        .0
+                        .iter()
+                        .any(|l| l.starts_with(&format!("part {inst} =")))
+                    {
+                        return Err(e(err("EXISTS", "make", format!("{a} has a part {inst}"))));
+                    }
+                    let l = asm::part_line(&inst, arch, args, words, "make").map_err(e)?;
+                    ent.0.push(l);
+                    ent.1.push(i);
+                    done.insert(i);
+                }
+                Stmt::Set {
+                    target: Target::Path { path, .. },
+                    assigns,
+                } => {
+                    if let Some(a) = is_asm(path, &pend) {
+                        load(&a, &mut pend);
+                        let (header, params) = asm::set_lines(assigns).map_err(e)?;
+                        let ent = pend.get_mut(&a).expect("loaded");
+                        for h in header {
+                            let w0 = h.split_whitespace().next().unwrap_or("").to_string();
+                            ent.0.retain(|l| !l.starts_with(&format!("{w0} ")));
+                            ent.0.insert(1.min(ent.0.len()), h);
+                            ent.1.insert(1.min(ent.1.len()), i);
+                        }
+                        if !params.is_empty() {
+                            ent.0.push(format!("param {}", params.join(" ")));
+                            ent.1.push(i);
+                        }
+                        done.insert(i);
+                    } else if let Some((a, inst)) = owner(path, &pend) {
+                        load(&a, &mut pend);
+                        let ent = pend.get_mut(&a).expect("loaded");
+                        let Some(k) = ent
+                            .0
+                            .iter()
+                            .position(|l| l.starts_with(&format!("part {inst} =")))
+                        else {
+                            return Err(e(err(
+                                "UNKNOWN_NAME",
+                                "set",
+                                format!("{a} has no part {inst}"),
+                            )));
+                        };
+                        // The part's line, re-made with the new values (later values win).
+                        let gen = ent.0[k].split_whitespace().nth(3).unwrap_or("").to_string();
+                        let extra = asm::part_line(&inst, &gen, assigns, &[], "set").map_err(e)?;
+                        let add = extra
+                            .split_once(&format!("= {gen}"))
+                            .map(|x| x.1.to_string())
+                            .unwrap_or_default();
+                        ent.0[k].push_str(&add);
+                        ent.1[k] = i;
+                        done.insert(i);
+                    }
+                }
+                Stmt::Drop {
+                    target: Target::Path { path, .. },
+                } => {
+                    if let Some((a, inst)) = owner(path, &pend) {
+                        load(&a, &mut pend);
+                        let ent = pend.get_mut(&a).expect("loaded");
+                        let mentions = |l: &str| {
+                            l.split(|c: char| c.is_whitespace() || c == ',')
+                                .any(|t| t == inst || t.starts_with(&format!("{inst}.")))
+                        };
+                        let n0 = ent.0.len();
+                        let keep: Vec<bool> = ent.0.iter().map(|l| !mentions(l)).collect();
+                        if keep.iter().all(|k| *k) {
+                            return Err(e(err(
+                                "UNKNOWN_NAME",
+                                "drop",
+                                format!("{a} has no part {inst}"),
+                            )));
+                        }
+                        let mut k = 0;
+                        ent.0.retain(|_| {
+                            k += 1;
+                            keep[k - 1]
+                        });
+                        let mut k = 0;
+                        ent.1.retain(|_| {
+                            k += 1;
+                            keep[k - 1]
+                        });
+                        let gone = n0 - ent.0.len();
+                        if gone > 1 {
+                            self.destructive.borrow_mut().push(format!(
+                                "drop of {inst} and {} statements naming it",
+                                gone - 1
+                            ));
+                        }
+                        done.insert(i);
+                    }
+                }
+                Stmt::Fasten {
+                    a, b, n, part, on, ..
+                } => {
+                    let (asm_p, la) = match owner(a, &pend) {
+                        Some(x) => x,
+                        None => match current(&cur) {
+                            Some(c) if !a.contains('/') => (c, a.clone()),
+                            _ => continue,
+                        },
+                    };
+                    let lb = b
+                        .strip_prefix(&format!("{asm_p}/"))
+                        .unwrap_or(b)
+                        .to_string();
+                    load(&asm_p, &mut pend);
+                    let l = asm::fasten_line(&la, &lb, *n, part, on.as_deref()).map_err(e)?;
+                    let ent = pend.get_mut(&asm_p).expect("loaded");
+                    ent.0.push(l);
+                    ent.1.push(i);
+                    done.insert(i);
+                }
+                Stmt::Head { head, rest } if asm::ASM_HEADS.contains(&head.as_str()) => {
+                    let first = rest.split_whitespace().next().unwrap_or("");
+                    let named = owner(first.split('.').next().unwrap_or(first), &pend).map(|x| x.0);
+                    let Some(a) = named.or_else(|| current(&cur)) else {
+                        if head == "expect" {
+                            continue;
+                        }
+                        return Err(e(err(
+                            "QUESTION",
+                            head,
+                            format!("which assembly? make NAME : assembly first, or name it: {head} NAME/part…"),
+                        )));
+                    };
+                    load(&a, &mut pend);
+                    let l = asm::head_line(head, rest, &a).map_err(e)?;
+                    let ent = pend.get_mut(&a).expect("loaded");
+                    ent.0.push(l);
+                    ent.1.push(i);
+                    done.insert(i);
+                }
+                _ => {}
+            }
+        }
+        // Build every assembly that changed, with the mech track's builder.
+        for (a, (lines, src, new)) in pend {
+            let text = format!("{}\n", lines.join("\n"));
+            let first = src.iter().copied().find(|&x| x != usize::MAX).unwrap_or(0);
+            // Solve, mobility, members and expectations on every patch; the range-of-motion
+            // sweep is a question (`ask assembly sweep`): on a full engine it takes minutes.
+            let built = crate::assembly::answer::build(
+                &text,
+                &crate::assembly::answer::BuildOpts {
+                    sweep: false,
+                    ..Default::default()
+                },
+            );
+            let b = match built {
+                Ok(b) => b,
+                Err(es) => {
+                    let e0 = &es[0];
+                    // `line N (construct): …` names a line of the text: back to its statement.
+                    let (ix, msg) = match e0.message.strip_prefix("line ") {
+                        Some(r) => {
+                            let n: usize = r
+                                .chars()
+                                .take_while(char::is_ascii_digit)
+                                .collect::<String>()
+                                .parse()
+                                .unwrap_or(0);
+                            let m = r.split_once("): ").map_or(r, |x| x.1).to_string();
+                            (
+                                src.get(n.wrapping_sub(1))
+                                    .copied()
+                                    .filter(|&x| x != usize::MAX)
+                                    .unwrap_or(first),
+                                m,
+                            )
+                        }
+                        None => (first, e0.message.clone()),
+                    };
+                    let head = stmts[ix].stmt.head().to_string();
+                    let more = if es.len() > 1 {
+                        format!(" (+{} more)", es.len() - 1)
+                    } else {
+                        String::new()
+                    };
+                    return Err(Box::new((
+                        err("ASSEMBLY", &head, format!("{msg}; {}{more}", e0.fix)),
+                        ix,
+                    )));
+                }
+            };
+            let rep = crate::assembly::answer::report(&b);
+            let fails = b
+                .findings
+                .iter()
+                .filter(|f| f.severity == crate::types::Severity::Fail)
+                .count();
+            let warns = b
+                .findings
+                .iter()
+                .filter(|f| f.severity == crate::types::Severity::Warn)
+                .count();
+            let summary = format!(
+                "{} parts {} mates dof {}",
+                b.asm.instances.len(),
+                b.asm.mates.len(),
+                b.mobility.dof
+            );
+            if new {
+                let mut spec = Spec::default();
+                spec.text.insert("kind".into(), "assembly".into());
+                spec.text.insert("asm".into(), text.clone());
+                low.ops.push(LOp::Add {
+                    path: a.clone(),
+                    kind: "group".into(),
+                    spec: Box::new(spec),
+                });
+                low.made.push(a.clone());
+            } else {
+                low.ops.push(LOp::G {
+                    op: Op::SetText {
+                        path: a.clone(),
+                        key: "asm".into(),
+                        value: Some(text.clone()),
+                    },
+                });
+            }
+            low.changes.push(Change {
+                subject: a.clone(),
+                key: "assembly".into(),
+                old: String::new(),
+                new: summary,
+            });
+            if let Some(r0) = rep.first() {
+                low.notes.push((95, r0.clone()));
+            }
+            for l in rep.iter().skip(1) {
+                let s = if l.starts_with("FAIL") { 100 } else { 80 };
+                low.notes.push((s, format!("+{l}")));
+            }
+            low.notes
+                .push((99, format!("assembly {a}: {fails} FAIL {warns} WARN")));
+        }
+        Ok((done, low))
     }
 
     /// Whether a written path starts in a library container.

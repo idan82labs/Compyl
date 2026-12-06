@@ -17,6 +17,7 @@
 //! - [`registry`]: pass-through heads and the expectation hook other tracks fill.
 
 pub mod arch;
+pub mod asm;
 pub mod ast;
 pub mod card;
 pub mod compat;
