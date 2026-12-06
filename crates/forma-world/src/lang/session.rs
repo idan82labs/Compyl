@@ -82,7 +82,17 @@ pub struct LangSession {
     /// Nodes the current patch reads without changing (the support of a `put`): the
     /// revision guard covers them too.
     reads: std::cell::RefCell<Vec<NodeId>>,
+    /// Why the current patch is destructive (a selector drop, a bulk set over
+    /// [`CONFIRM_ABOVE`] things or over library parts or containers): it needs its dry-run
+    /// reply first.
+    destructive: std::cell::RefCell<Vec<String>>,
+    /// The destructive patch whose dry run was shown, at its revision: sending it again
+    /// unchanged at that revision applies it.
+    confirmed: Option<(String, u64)>,
 }
+
+/// A bulk `set` over more things than this needs its dry run first.
+pub const CONFIRM_ABOVE: usize = 20;
 
 type LR<T> = Result<T, LangError>;
 
@@ -141,6 +151,8 @@ impl LangSession {
             replaced: BTreeMap::new(),
             pending: Default::default(),
             reads: Default::default(),
+            destructive: Default::default(),
+            confirmed: None,
             phase_ms: [0.0; 3],
         }
     }
@@ -266,6 +278,12 @@ impl LangSession {
             .unwrap_or(BUDGET_WORLD)
             .clamp(BUDGET_MIN, BUDGET_MAX);
         if !errs.is_empty() {
+            let mut errs = errs;
+            for e in errs.iter_mut() {
+                if e.fix.is_none() && e.code == "VALUE" {
+                    e.suggest = self.suggest_missing(text);
+                }
+            }
             let mut lines: Vec<String> = errs.iter().map(LangError::render).collect();
             lines.push("nothing applied".into());
             return self.reply(fit(lines, budget), false);
@@ -377,6 +395,7 @@ impl LangSession {
             }
         }
         self.reads.borrow_mut().clear();
+        self.destructive.borrow_mut().clear();
         let c0 = self.gs.d.counters;
         let _ = self.gs.d.take_stale();
         let mut undos: Vec<LUndo> = Vec::new();
@@ -486,6 +505,19 @@ impl LangSession {
                 return Err(self.abort(undos, e, st));
             }
         }
+        let key = stmts
+            .iter()
+            .map(|s| s.stmt.print())
+            .collect::<Vec<_>>()
+            .join("; ");
+        let why: Vec<String> = self.destructive.borrow().clone();
+        let need_confirm =
+            !dry && !why.is_empty() && self.confirmed.as_ref() != Some(&(key.clone(), self.rev()));
+        let user_dry = dry;
+        let dry = dry || need_confirm;
+        if !why.is_empty() {
+            self.confirmed = (user_dry || need_confirm).then(|| (key.clone(), self.rev()));
+        }
         if all.ops.is_empty() {
             self.rollback(undos);
             return Err(vec![
@@ -558,6 +590,14 @@ impl LangSession {
         ];
         if dry {
             self.rollback(undos);
+            if need_confirm {
+                let mut l = vec![format!(
+                    "ERR CONFIRM L1 patch: {}; nothing applied; resend the same patch to apply",
+                    why.join(", ")
+                )];
+                l.extend(lines);
+                return Err(l);
+            }
             return Ok(lines);
         }
         // Commit.
@@ -810,6 +850,100 @@ impl LangSession {
                         && MATERIAL_WORDS.contains(&&t[..t.len() - 1])
             })
             || self.world_materials().contains(w)
+    }
+
+    /// For a `set` with a value left out (`key=`, in the assignments or in a `where`): the
+    /// same statement with the value most of the peers have (same stem as the target, not
+    /// library parts) — for `pos`, the thing's own position — checked to parse and resolve,
+    /// never applied. The agent chooses.
+    fn suggest_missing(&mut self, text: &str) -> Option<String> {
+        let (t, _, _) = parse::strip_patch_args(text);
+        for r in super::lex::split(&t) {
+            let w: Vec<&str> = r.text.split_whitespace().collect();
+            if w.first() != Some(&"set") || w.len() < 3 {
+                continue;
+            }
+            let Some(k) = w.iter().position(|x| x.ends_with('=') && x.len() > 1) else {
+                continue;
+            };
+            let key = w[k].trim_end_matches('=');
+            let id = self.gs.g.resolve(w[1]).ok();
+            let stem_w: String = match id {
+                Some(i) => crate::graph::store::stem(&self.gs.g.node(i).name).to_string(),
+                None => {
+                    let last = w[1].rsplit('/').next().unwrap_or(w[1]);
+                    let last = last.trim_end_matches('*').trim_end_matches(['_', '-']);
+                    match super::arch::singular(last) {
+                        Some(a) => a.name.to_string(),
+                        None => crate::graph::store::stem(last.trim_end_matches('s')).to_string(),
+                    }
+                }
+            };
+            let mut cands = self.likely_values(&stem_w, id, key);
+            if key == "pos" {
+                cands = id
+                    .map(|i| {
+                        let p = self.gs.g.node(i).params.pose.translation;
+                        let r3 = |x: f64| units::num((x * 1000.0).round() / 1000.0);
+                        vec![format!("({},{},{})m", r3(p.x), r3(p.y), r3(p.z))]
+                    })
+                    .unwrap_or_default();
+            }
+            for v in cands.into_iter().take(6) {
+                let mut w2: Vec<String> = w.iter().map(|x| x.to_string()).collect();
+                w2[k] = format!("{key}={v}");
+                let st = w2.join(" ");
+                if self.check(&st).is_ok() {
+                    return Some(st);
+                }
+            }
+        }
+        None
+    }
+
+    /// Values of `key` among things of stem `st` (not library parts), most common first;
+    /// with a single target `id`, values it already has come last.
+    fn likely_values(&mut self, st: &str, id: Option<NodeId>, key: &str) -> Vec<String> {
+        let g = &self.gs.g;
+        let peers: Vec<NodeId> = (0..g.nodes.len() as u32)
+            .map(NodeId)
+            .filter(|&i| {
+                let n = g.node(i);
+                n.alive && crate::graph::store::stem(&n.name) == st && Some(i) != id
+            })
+            .filter(|&i| !self.is_lib(i))
+            .collect();
+        let val = |i: NodeId, d: &mut crate::graph::derive::Derived| -> Option<String> {
+            let n = g.node(i);
+            let dims = g.geom(i).map(|ge| ge.dims() * n.params.scale);
+            let cm = |x: f64| format!("{}cm", units::num((x * 100.0).round()));
+            match key {
+                "height" => dims.map(|v| cm(v.z)),
+                "width" => dims.map(|v| cm(v.x)),
+                "depth" => dims.map(|v| cm(v.y)),
+                "material" => n.params.material.clone(),
+                "mass" => Some(format!(
+                    "{}kg",
+                    units::num(d.local(g, i).mass.round().max(1.0))
+                )),
+                "role" => n.params.role.map(|r| format!("{r:?}").to_ascii_lowercase()),
+                k => n.params.text.get(k).cloned(),
+            }
+        };
+        let mut count: BTreeMap<String, usize> = BTreeMap::new();
+        for &p in &peers {
+            if let Some(v) = val(p, &mut self.gs.d) {
+                *count.entry(v).or_default() += 1;
+            }
+        }
+        let own = id.and_then(|i| val(i, &mut self.gs.d));
+        let mut v: Vec<(String, usize)> = count.into_iter().collect();
+        v.sort_by_key(|x| (Some(&x.0) == own.as_ref(), std::cmp::Reverse(x.1)));
+        let mut out: Vec<String> = v.into_iter().map(|x| x.0).collect();
+        if out.is_empty() {
+            out.extend(own);
+        }
+        out
     }
 
     /// Whether a written path starts in a library container.
@@ -1413,6 +1547,24 @@ impl LangSession {
 
     fn lower_set(&mut self, target: &Target, assigns: &[Assign], head: &str) -> LR<Lowered> {
         let ids = self.targets(target, head)?;
+        if let Target::Sel(_) = target {
+            let g = &self.gs.g;
+            let lib = ids.iter().filter(|&&i| self.is_lib(i)).count();
+            let cont = ids
+                .iter()
+                .filter(|&&i| g.node(i).kind.is_container())
+                .count();
+            let mut d = self.destructive.borrow_mut();
+            if ids.len() > CONFIRM_ABOVE {
+                d.push(format!("set of {} things", ids.len()));
+            }
+            if lib > 0 {
+                d.push(format!("set of {lib} library parts"));
+            }
+            if cont > 0 {
+                d.push(format!("set of {cont} containers"));
+            }
+        }
         let mut low = Lowered::default();
         for a in assigns {
             let Some(k) = keys::get(&a.key).filter(|k| k.on == "set") else {
@@ -1903,6 +2055,11 @@ impl LangSession {
 
     fn lower_drop(&mut self, target: &Target) -> LR<Lowered> {
         let t = self.targets(target, "drop")?;
+        if let Target::Sel(_) = target {
+            self.destructive
+                .borrow_mut()
+                .push(format!("drop of {} selected things", t.len()));
+        }
         let mut keep: Vec<NodeId> = Vec::new();
         for &x in &t {
             if x == self.gs.g.root {

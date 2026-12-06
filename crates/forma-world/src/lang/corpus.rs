@@ -42,14 +42,23 @@ pub struct Outcome {
     pub error_tokens: usize,
     pub fix: Option<String>,
     /// `fixed` (the fix parses and does what the base did), `accepted` (the mutant itself
-    /// did what the base did), `no_fix`, `fix_fails`, `fix_differs`, `accepted_differs`.
+    /// did what the base did), `asked` (a value was left out: refused, nothing applied, a
+    /// ready statement with the likely value suggested that applies when sent), `no_fix`,
+    /// `fix_fails`, `fix_differs`, `accepted_differs`, `suggest_fails`.
     pub result: &'static str,
 }
 
 impl Outcome {
     pub fn ok(&self) -> bool {
-        matches!(self.result, "fixed" | "accepted")
+        matches!(self.result, "fixed" | "accepted" | "asked")
     }
+}
+
+/// The suggested statement of an error line (`; suggest: …`).
+pub fn suggestion_of(line: &str) -> Option<String> {
+    let i = line.find("; suggest: ")?;
+    let f = line[i + 11..].trim();
+    (!f.is_empty() && !f.ends_with('…')).then(|| f.to_string())
 }
 
 fn pick<T: Clone>(r: &mut Rng, v: &[T]) -> T {
@@ -431,6 +440,22 @@ pub fn run(make: &dyn Fn() -> LangSession, cases: &[Case]) -> Vec<Outcome> {
         }
         let fix = fix_of(&err_line);
         let result = match &fix {
+            // A left-out value is never guessed into a `try:`; the agent is asked, with the
+            // likely value as a ready statement. It must apply when sent.
+            None if c.class == "value" => match suggestion_of(&err_line) {
+                Some(sg) => {
+                    let mut w2 = make();
+                    // Ready to send: it applies (or is a no-op, e.g. the thing's own
+                    // position), never an error about its own text.
+                    let r = w2.call("world", &resend(&c.mutant, &sg));
+                    if r.ok || r.text.starts_with("ERR NOTHING") {
+                        "asked"
+                    } else {
+                        "suggest_fails"
+                    }
+                }
+                None => "no_fix",
+            },
             None => "no_fix",
             Some(f) => {
                 // In a patch of several statements the agent resends the patch with the

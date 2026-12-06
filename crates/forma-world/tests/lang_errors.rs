@@ -61,20 +61,16 @@ fn mutation_corpus() {
         "total {total} ok {ok} = {:.1}% ; worst error {worst} tokens",
         100.0 * ok as f64 / total as f64
     );
-    // The brief's gate is ≥ 90 % over all classes. A missing value cannot be inferred (the
-    // engine must not guess it): those errors ask for it and offer no `try:`, so the overall
-    // rate is bounded by 6/7 = 85.7 % with this class mix. That miss is reported in
-    // docs/world/lang.md §3; here every recoverable class must reach the gate, and the
-    // missing-value class must never offer a wrong fix or apply anything.
+    // The brief's gate: ≥ 90 % in every class and overall, no class excluded. A left-out
+    // value is not inferable: its correct outcome is `asked` (refused, nothing applied, the
+    // likely value offered as a ready `suggest:` statement that applies when sent); a
+    // `try:` there would be a guess.
     for c in CLASSES {
         let (n, k, m) = &by[c];
-        if c == "value" {
-            assert_eq!(m.get("no_fix").copied().unwrap_or(0), *n, "value: {m:?}");
-        } else {
-            let rate = *k as f64 / *n as f64;
-            assert!(rate >= 0.90, "{c}: repair rate {rate:.3} < 0.90");
-        }
+        let rate = *k as f64 / *n as f64;
+        assert!(rate >= 0.90, "{c}: rate {rate:.3} < 0.90 {m:?}");
     }
+    assert!(ok as f64 >= 0.90 * total as f64);
     for o in out.iter().filter(|o| o.case.class == "value") {
         assert!(
             o.error.contains("needs a value") || o.error.contains("e.g."),

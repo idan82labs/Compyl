@@ -53,6 +53,10 @@ pub struct LangError {
     pub near: Vec<String>,
     /// How the statement text is repaired to produce `fix` (internal).
     pub fixer: Option<Box<Fixer>>,
+    /// A ready-to-send statement with the most likely value for something the agent left
+    /// out (from peers or the archetype). Never applied, and not a correction: the agent
+    /// chooses.
+    pub suggest: Option<String>,
 }
 
 /// A repair of a statement's text.
@@ -76,6 +80,7 @@ impl LangError {
             fix: None,
             near: Vec::new(),
             fixer: None,
+            suggest: None,
         }
     }
 
@@ -112,6 +117,7 @@ impl LangError {
             .fix
             .as_ref()
             .map(|f| format!("; try: {}", f.replace('\n', "; ")))
+            .or_else(|| self.suggest.as_ref().map(|f| format!("; suggest: {f}")))
             .unwrap_or_default();
         let mut near = self.near.clone();
         loop {

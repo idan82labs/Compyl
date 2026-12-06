@@ -36,6 +36,16 @@ fn patches() -> Vec<String> {
 
 /// Nothing is half-applied: a failure injected after any statement leaves the world hash,
 /// the revision, the journal and the findings exactly as before.
+/// Sends a patch; a destructive one (selector drop, bulk set) is refused with its dry run
+/// first and applied when sent again unchanged.
+fn send(s: &mut LangSession, p: &str) -> forma_world::graph::session::GReply {
+    let r = s.call("world", p);
+    if r.text.starts_with("ERR CONFIRM") {
+        return s.call("world", p);
+    }
+    r
+}
+
 #[test]
 fn atomic_under_injected_failures() {
     let mut checked = 0;
@@ -59,7 +69,7 @@ fn atomic_under_injected_failures() {
             );
             // The same patch without the injection applies.
             s.inject_fail = None;
-            let r = s.call("world", &p);
+            let r = send(&mut s, &p);
             assert!(r.ok, "{p}\n{}", r.text);
             checked += 1;
         }
@@ -134,7 +144,7 @@ fn replay_reproduces_hashes() {
         .collect();
     let mut applied = 0;
     for p in patches() {
-        assert!(s.call("world", &p).ok);
+        assert!(send(&mut s, &p).ok);
         applied += 1;
     }
     for k in 0..30 {
@@ -327,6 +337,8 @@ fn expectation_hook_and_registered_heads() {
 fn bulk_and_procedural() {
     let mut s = world(10_000);
     let n0 = s.gs.g.len_alive();
+    let r = s.call("world", "set things where material=wood material=oak");
+    assert!(r.text.starts_with("ERR CONFIRM"), "{}", r.text);
     let r = s.call("world", "set things where material=wood material=oak");
     assert!(r.ok, "{}", r.text);
     assert!(r.tokens <= 300, "{}", r.text);
