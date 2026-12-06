@@ -191,6 +191,41 @@ pub fn query_cutoff(o1: &Placed, o2: &Placed, opt: &ConvexOptions, cutoff: f64) 
 }
 
 fn query_local(o1: &Placed, o2: &Placed, opt: &ConvexOptions, cutoff: f64) -> ConvexResult {
+    // a sphere against an analytic shape: the signed distance of its centre minus its radius,
+    // in closed form (exact also where the minimal translation is not unique, e.g. a sphere at
+    // the centre of a cylinder, which leaves EPA slow and its certificate wide)
+    for (sph, other, swap) in [(o1, o2, false), (o2, o1, true)] {
+        let Shape::Sphere { radius } = sph.shape else {
+            continue;
+        };
+        let lp = mul_mtv(&other.mat, &sub(&sph.pos, &other.pos));
+        let Some((sd, lq, ln)) = crate::shape::point_closest(other.shape, &lp) else {
+            continue;
+        };
+        let n = mul_mv(&other.mat, &ln);
+        let q = add(&mul_mv(&other.mat, &lq), &other.pos);
+        let s_pt = add_scl(&sph.pos, &n, -radius);
+        let scale = radius + other.shape.rbound() + norm(&sub(&sph.pos, &other.pos));
+        let (normal, p1, p2) = if swap {
+            (n, q, s_pt)
+        } else {
+            (scl(&n, -1.0), s_pt, q)
+        };
+        return ConvexResult {
+            dist: sd - radius,
+            normal,
+            p1,
+            p2,
+            // the ellipsoid's closest point is a bisection root: allow more rounding there
+            err: if matches!(other.shape, Shape::Ellipsoid { .. }) {
+                256.0
+            } else {
+                16.0
+            } * f64::EPSILON
+                * scale,
+            iterations: 0,
+        };
+    }
     let c1 = Core::new(*o1);
     let c2 = Core::new(*o2);
     let rsum = c1.radius + c2.radius;
@@ -795,8 +830,12 @@ fn epa_impl(
         cen = add(&cen, &q.w);
     }
     cen = scl(&cen, 1.0 / pts.len() as f64);
+    // The bipyramid on GJK's triangle is outward by construction (apexes are the supports
+    // along ±its normal) and may be non-convex (an apex projecting outside the triangle), where
+    // the centroid test below is wrong; the tetrahedron and the hexahedron are tested.
+    let bipyramid = init.len() == 3;
     for &(i, j, k) in tri_faces {
-        let (j, k) = if flip(pts, tri_faces, &cen) {
+        let (j, k) = if !bipyramid && flip(pts, tri_faces, &cen) {
             (k, j)
         } else {
             (j, k)

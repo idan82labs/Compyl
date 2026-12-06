@@ -292,6 +292,113 @@ pub fn point_distance(shape: &Shape, p: &V3) -> f64 {
     }
 }
 
+/// Signed distance of a point (shape frame) to an analytic shape's surface, the closest
+/// surface point and the outward unit normal there, in closed form (the ellipsoid by Eberly's
+/// bisection, exact to rounding). `None` for planes, meshes, polytopes, height fields and SDFs.
+/// At a centre of symmetry (several closest points) one of them is returned.
+pub fn point_closest(shape: &Shape, p: &V3) -> Option<(f64, V3, V3)> {
+    let unit = |v: &V3, fallback: V3| {
+        let l = norm(v);
+        if l > 0.0 {
+            [v[0] / l, v[1] / l, v[2] / l]
+        } else {
+            fallback
+        }
+    };
+    Some(match shape {
+        Shape::Sphere { radius } => {
+            let n = unit(p, [0.0, 0.0, 1.0]);
+            (
+                norm(p) - radius,
+                [n[0] * radius, n[1] * radius, n[2] * radius],
+                n,
+            )
+        }
+        Shape::Capsule {
+            radius,
+            half_length,
+        } => {
+            let z = p[2].clamp(-half_length, *half_length);
+            let d = [p[0], p[1], p[2] - z];
+            let n = unit(&d, [1.0, 0.0, 0.0]);
+            (
+                norm(&d) - radius,
+                [n[0] * radius, n[1] * radius, z + n[2] * radius],
+                n,
+            )
+        }
+        Shape::Box { half } => {
+            let q = [
+                p[0].clamp(-half[0], half[0]),
+                p[1].clamp(-half[1], half[1]),
+                p[2].clamp(-half[2], half[2]),
+            ];
+            if q != *p {
+                let d = [p[0] - q[0], p[1] - q[1], p[2] - q[2]];
+                (norm(&d), q, unit(&d, [0.0, 0.0, 1.0]))
+            } else {
+                // inside: the nearest face
+                let k = (0..3)
+                    .min_by(|&a, &b| (half[a] - p[a].abs()).total_cmp(&(half[b] - p[b].abs())))
+                    .unwrap_or(0);
+                let sg = if p[k] >= 0.0 { 1.0 } else { -1.0 };
+                let mut q = *p;
+                q[k] = sg * half[k];
+                let mut n = [0.0; 3];
+                n[k] = sg;
+                (-(half[k] - p[k].abs()), q, n)
+            }
+        }
+        Shape::Cylinder {
+            radius,
+            half_length,
+        } => {
+            let rho = sqrt(p[0] * p[0] + p[1] * p[1]);
+            let u = if rho > 0.0 {
+                [p[0] / rho, p[1] / rho]
+            } else {
+                [1.0, 0.0]
+            };
+            let (dr, dz) = (rho - radius, p[2].abs() - half_length);
+            let sg = if p[2] >= 0.0 { 1.0 } else { -1.0 };
+            if dr <= 0.0 && dz <= 0.0 {
+                if dr >= dz {
+                    (dr, [radius * u[0], radius * u[1], p[2]], [u[0], u[1], 0.0])
+                } else {
+                    (dz, [p[0], p[1], sg * half_length], [0.0, 0.0, sg])
+                }
+            } else {
+                let rr = rho.min(*radius);
+                let q = [rr * u[0], rr * u[1], p[2].clamp(-half_length, *half_length)];
+                let d = [p[0] - q[0], p[1] - q[1], p[2] - q[2]];
+                (norm(&d), q, unit(&d, [0.0, 0.0, sg]))
+            }
+        }
+        Shape::Ellipsoid { radii } => {
+            let mut idx = [0usize, 1, 2];
+            idx.sort_by(|&a, &b| radii[b].total_cmp(&radii[a]));
+            let e = [radii[idx[0]], radii[idx[1]], radii[idx[2]]];
+            let y = [p[idx[0]].abs(), p[idx[1]].abs(), p[idx[2]].abs()];
+            let inside =
+                (y[0] / e[0]).powi(2) + (y[1] / e[1]).powi(2) + (y[2] / e[2]).powi(2) <= 1.0;
+            let x = ellipsoid_closest(&e, &y);
+            let d = norm(&[y[0] - x[0], y[1] - x[1], y[2] - x[2]]);
+            let mut q = [0.0; 3];
+            for k in 0..3 {
+                let sg = if p[idx[k]] >= 0.0 { 1.0 } else { -1.0 };
+                q[idx[k]] = sg * x[k];
+            }
+            let g = [
+                q[0] / (radii[0] * radii[0]),
+                q[1] / (radii[1] * radii[1]),
+                q[2] / (radii[2] * radii[2]),
+            ];
+            (if inside { -d } else { d }, q, unit(&g, [0.0, 0.0, 1.0]))
+        }
+        _ => return None,
+    })
+}
+
 /// Signed distance from a point to an ellipsoid surface by Eberly's robust bisection on the
 /// closest-point parameter (exact to rounding; ~100 bisection steps).
 pub fn ellipsoid_distance(r: &V3, p: &V3) -> f64 {

@@ -29,6 +29,7 @@ use forma_collide::{CollideOptions, Collider, PreContact, Shape};
 use forma_dyn::{mjcf, Model};
 
 mod ccd;
+mod certfuzz;
 mod closed;
 mod coherence;
 mod decomp;
@@ -1176,6 +1177,10 @@ fn main() {
         "hfield" => hfield::gate(args.get(2).map_or(4_000, |a| a.parse().expect("shapes"))),
         "sdf" => sdf::gate(args.get(2).map_or(2_000, |a| a.parse().expect("poses"))),
         "decompose" => decomp::gate(),
+        "certfuzz" => certfuzz::run(
+            args.get(2).map_or(100_000, |a| a.parse().expect("pairs")),
+            args.get(3).map_or(1, |a| a.parse().expect("seed")),
+        ),
         "ccd" => ccd::gate(args.get(2).map_or(2_000, |a| a.parse().expect("bullets"))),
         "coherence" => coherence::gate(args.get(2).map_or(10_000, |a| a.parse().expect("steps"))),
         "convexstats" => convexstats(&args[2]),
