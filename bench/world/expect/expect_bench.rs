@@ -850,18 +850,131 @@ fn plant_own(mut w: Value, seed: u64) -> (Value, Vec<(String, String)>) {
         }
         truth.push((kind.to_string(), path));
     }
+    plant_rooms(&mut w, &mut r, &mut truth);
     (w, truth)
+}
+
+/// Room-level plants (for fitting the `roomtype` and `entry` confidences on worlds of this
+/// engine's own generator): a typed unit moved into a room of another type in its flat (moved
+/// by the offset between the two rooms' doors, re-parented), and a single-part unit grown
+/// until its two smaller sides exceed its room's door by 15 %.
+fn plant_rooms(w: &mut Value, r: &mut Mix, truth: &mut Vec<(String, String)>) {
+    let nodes = w["nodes"].as_array().cloned().unwrap_or_default();
+    let at = |p: &str| nodes.iter().position(|n| n["path"] == p);
+    let pos = |i: usize| [0, 1, 2].map(|k| nodes[i]["position"][k].as_f64().unwrap_or(0.0));
+    let parent = |p: &str| {
+        p.rsplit_once('/')
+            .map_or(String::new(), |x| x.0.to_string())
+    };
+    let name = |p: &str| p.rsplit('/').next().unwrap_or("").to_string();
+    let lib = |i: usize, k: &str, a: usize| {
+        let part = nodes[i]["part"].as_str().unwrap_or("");
+        at(part).map_or(0.0, |j| nodes[j][k][a].as_f64().unwrap_or(0.0))
+    };
+    // Rooms with a door: room path -> door index.
+    let doors: BTreeMap<String, usize> = nodes
+        .iter()
+        .enumerate()
+        .filter(|(_, n)| {
+            let p = n["path"].as_str().unwrap_or("");
+            !p.starts_with("lib/") && name(p) == "door"
+        })
+        .map(|(i, n)| (parent(n["path"].as_str().unwrap_or("")), i))
+        .collect();
+    let typed: Vec<usize> = (0..nodes.len())
+        .filter(|&i| {
+            let p = nodes[i]["path"].as_str().unwrap_or("");
+            nodes[i]["role"] == "dynamic"
+                && matches!(name(p).as_str(), "bed" | "sofa" | "fridge" | "table")
+                && doors.contains_key(&parent(p))
+        })
+        .collect();
+    if typed.is_empty() {
+        return;
+    }
+    let room_kind = |room: &str| {
+        name(room)
+            .trim_end_matches(|c: char| c.is_ascii_digit() || c == '_')
+            .to_string()
+    };
+    // wrong_room_type
+    for _ in 0..50 {
+        let i = typed[r.pick(typed.len())];
+        let p = nodes[i]["path"].as_str().unwrap_or("").to_string();
+        let room = parent(&p);
+        let flat = parent(&room);
+        let others: Vec<&String> = doors
+            .keys()
+            .filter(|q| parent(q) == flat && room_kind(q) != room_kind(&room))
+            .filter(|q| {
+                // the target room has no unit of this kind
+                !nodes.iter().any(|n| {
+                    let np = n["path"].as_str().unwrap_or("");
+                    parent(np) == **q && name(np) == name(&p)
+                })
+            })
+            .collect();
+        if others.is_empty() {
+            continue;
+        }
+        let tgt = others[r.pick(others.len())].clone();
+        let (a, b) = (pos(doors[&room]), pos(doors[&tgt]));
+        let newp = format!("{tgt}/{}", name(&p));
+        let Some(n) = w["nodes"]
+            .as_array_mut()
+            .and_then(|v| v.iter_mut().find(|n| n["path"] == p.as_str()))
+        else {
+            continue;
+        };
+        let q = pos(i);
+        n["position"] = json!([q[0] + b[0] - a[0], q[1] + b[1] - a[1], q[2] + b[2] - a[2]]);
+        n["path"] = json!(newp);
+        truth.push(("wrong_room_type".to_string(), newp));
+        break;
+    }
+    // too_big_for_door: a single-part unit of another room
+    let moved: Vec<String> = truth.iter().map(|t| t.1.clone()).collect();
+    for _ in 0..50 {
+        let i = typed[r.pick(typed.len())];
+        let p = nodes[i]["path"].as_str().unwrap_or("").to_string();
+        if moved.iter().any(|m| parent(m) == parent(&p) || *m == p) {
+            continue;
+        }
+        let d = doors[&parent(&p)];
+        let door_w = lib(d, "box_max", 0) - lib(d, "box_min", 0);
+        let mut ext = [0, 1, 2].map(|a| lib(i, "box_max", a) - lib(i, "box_min", a));
+        ext.sort_by(f64::total_cmp);
+        if ext[0] <= 1e-6 || door_w <= 0.0 {
+            continue;
+        }
+        let k = 1.15 * door_w / ext[0];
+        let Some(n) = w["nodes"]
+            .as_array_mut()
+            .and_then(|v| v.iter_mut().find(|n| n["path"] == p.as_str()))
+        else {
+            continue;
+        };
+        let sc = n["scale"].as_f64().unwrap_or(1.0);
+        n["scale"] = json!(sc * k.max(1.0));
+        truth.push(("too_big_for_door".to_string(), p));
+        break;
+    }
 }
 
 /// P/R of the reference on this engine's own generated worlds with planted defects (and on
 /// the clean worlds), scored by path and kind.
 fn own(n: usize) {
     let only = std::env::var("OWN_THEME").ok();
+    // OWN_SEEDS=3,4: other seeds (held out from the ones the confidences were fitted on).
+    let seeds: Vec<u64> = std::env::var("OWN_SEEDS")
+        .ok()
+        .map(|v| v.split(',').filter_map(|x| x.trim().parse().ok()).collect())
+        .unwrap_or_else(|| vec![1, 2]);
     for theme in forma_world::graph::gen::THEMES {
         if only.as_deref().is_some_and(|t| t != theme) {
             continue;
         }
-        for seed in [1u64, 2] {
+        for &seed in &seeds {
             let gw = generate(theme, n, seed, false).expect("theme");
             let mut gs = GraphSession::new(gw.graph, gw.rules);
             let clean = export_json(&mut gs);

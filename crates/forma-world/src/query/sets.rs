@@ -167,12 +167,24 @@ pub struct Outlier {
 /// Is `id` an object made of parts: a group whose children are all things, of at least two
 /// kinds (a seat, a back and legs; a row of books is a collection, not an object)?
 pub fn is_object(g: &Graph, id: NodeId) -> bool {
+    if !is_cluster(g, id) {
+        return false;
+    }
+    let n = g.node(id);
+    let first = kind_key(&g.node(n.children[0]).name);
+    n.children
+        .iter()
+        .any(|&c| kind_key(&g.node(c).name) != first)
+}
+
+/// A cluster: a group of two or more things and nothing else, none a slab of 2 m x 2 m or
+/// more (a floor, a wall: a room is not a cluster), their centres within 3.5 m of each other
+/// (a stack, a pile, an object). It moves as one.
+pub fn is_cluster(g: &Graph, id: NodeId) -> bool {
     let n = g.node(id);
     if is_thing(g, id) || n.children.len() < 2 || !n.children.iter().all(|&c| is_thing(g, c)) {
         return false;
     }
-    // A room is not an object: no part is a slab of 2 m x 2 m or more (a floor, a wall), and
-    // the parts' centres lie within 3.5 m of each other.
     if n.children
         .iter()
         .any(|&c| dims(g, c).is_some_and(|d| d[1] >= 2.0))
@@ -188,13 +200,7 @@ pub fn is_object(g: &Graph, id: NodeId) -> bool {
         (V3::splat(f64::INFINITY), V3::splat(f64::NEG_INFINITY)),
         |(l, h), p| (l.min(*p), h.max(*p)),
     );
-    if (hi - lo).max_element() > 3.5 {
-        return false;
-    }
-    let first = kind_key(&g.node(n.children[0]).name);
-    n.children
-        .iter()
-        .any(|&c| kind_key(&g.node(c).name) != first)
+    (hi - lo).max_element() <= 3.5
 }
 
 /// Rotation of a unit: a thing's own; an object's children's common rotation.
@@ -471,10 +477,32 @@ pub fn floorish(cx: &Cx, id: NodeId) -> bool {
 
 /// A room: a container with a floor among its own children (geometry), or one that declares
 /// a `room_type` (a hint).
+/// A wall-like thing: not dynamic, thinner than 0.35 m in its own frame, at least 0.8 m long
+/// and 1.8 m tall.
+pub fn wallish(cx: &Cx, id: NodeId) -> bool {
+    is_thing(cx.g, id)
+        && cx.g.node(id).params.role != Some(BodyKind::Dynamic)
+        && dims(cx.g, id).is_some_and(|d| d[0] < 0.35 && d[2] >= 0.8)
+        && cx.d.bounds(id).is_some_and(|(a, b)| b.z - a.z >= 1.8)
+}
+
+/// A room: a group with a `room_type` hint, a floor-like child, or three wall-like children.
 pub fn is_room(cx: &Cx, id: NodeId) -> bool {
     let n = cx.g.node(id);
     !is_thing(cx.g, id)
-        && (n.params.text.contains_key("room_type") || n.children.iter().any(|&c| floorish(cx, c)))
+        && (n.params.text.contains_key("room_type")
+            || n.children.iter().any(|&c| floorish(cx, c))
+            || n.children.iter().filter(|&&c| wallish(cx, c)).count() >= 3)
+}
+
+/// The things that bound a room's footprint: its floors, else its walls.
+fn room_shell(cx: &Cx, room: NodeId) -> Vec<NodeId> {
+    let ch = &cx.g.node(room).children;
+    let floors: Vec<NodeId> = ch.iter().copied().filter(|&c| floorish(cx, c)).collect();
+    if !floors.is_empty() {
+        return floors;
+    }
+    ch.iter().copied().filter(|&c| wallish(cx, c)).collect()
 }
 
 /// The type of a room: its `room_type` hint, else the kind of its name.
@@ -492,11 +520,9 @@ pub fn room_type(cx: &Cx, room: NodeId) -> String {
 pub fn room_of(cx: &Cx, id: NodeId) -> Option<(NodeId, Option<(V3, V3)>)> {
     let room = cx.g.ancestors(id).into_iter().find(|&a| is_room(cx, a))?;
     let mut fp: Option<(V3, V3)> = None;
-    for c in cx.g.node(room).children.iter().copied() {
-        if floorish(cx, c) {
-            if let Some((lo, hi)) = cx.d.bounds(c) {
-                fp = Some(fp.map_or((lo, hi), |(a, b)| (a.min(lo), b.max(hi))));
-            }
+    for c in room_shell(cx, room) {
+        if let Some((lo, hi)) = cx.d.bounds(c) {
+            fp = Some(fp.map_or((lo, hi), |(a, b)| (a.min(lo), b.max(hi))));
         }
     }
     Some((room, fp))
@@ -505,19 +531,24 @@ pub fn room_of(cx: &Cx, id: NodeId) -> Option<(NodeId, Option<(V3, V3)>)> {
 /// A room's own frame: the yaw of its largest floor about up (reduced to ±45°), and its floor
 /// footprint in that frame (`to_frame` coordinates). Turned buildings are judged square.
 pub fn room_frame(cx: &Cx, room: NodeId) -> Option<(f64, V3, V3)> {
-    let floors: Vec<NodeId> =
-        cx.g.node(room)
-            .children
-            .iter()
-            .copied()
-            .filter(|&c| floorish(cx, c))
-            .collect();
+    let floors = room_shell(cx, room);
     let big = floors.iter().copied().max_by(|&a, &b| {
-        let ar = |x: NodeId| frame(cx.g, x).map_or(0.0, |f| f.half.x * f.half.y);
+        let ar = |x: NodeId| {
+            frame(cx.g, x).map_or(0.0, |f| {
+                (f.half.x * f.half.y)
+                    .max(f.half.x * f.half.z)
+                    .max(f.half.y * f.half.z)
+            })
+        };
         ar(a).total_cmp(&ar(b))
     })?;
     let f = frame(cx.g, big)?;
-    let ax = cx.d.rules.to_up(f.axes[0]);
+    // A horizontal axis of the slab (a wall's may come second).
+    let ax = f
+        .axes
+        .iter()
+        .map(|&a| cx.d.rules.to_up(a))
+        .min_by(|a, b| a.z.abs().total_cmp(&b.z.abs()))?;
     let mut yaw = ax.y.atan2(ax.x);
     let q = std::f64::consts::FRAC_PI_2;
     yaw -= q * (yaw / q).round();
@@ -885,7 +916,15 @@ pub fn outliers(cx: &mut Cx, ids: &[NodeId], attrs: &[&str]) -> Vec<Outlier> {
         row_heading(cx, &mut c, &all);
     }
     if c.want("mirror") {
-        mirror(cx, &mut c, &all);
+        // Structure is left out of the peer checks but not out of symmetry: side-named posts
+        // are pairs too.
+        let mut sided = all.clone();
+        for &i in ids {
+            if is_thing(g, i) && structure(cx, i) && side_of(&g.node(i).name).is_some() {
+                sided.entry(group_key(g, i)).or_default().push(i);
+            }
+        }
+        mirror(cx, &mut c, &sided);
     }
     if c.want("duplicate") {
         duplicates(cx, &mut c, &things);
@@ -893,8 +932,8 @@ pub fn outliers(cx: &mut Cx, ids: &[NodeId], attrs: &[&str]) -> Vec<Outlier> {
     // Confidence: the attribute's fitted rate (see [`calibrated`]); notes halve it.
     for o in &mut c.out {
         // A swap read several ways keeps its share of the confidence.
-        // A reading marked weak where it was made (a negative confidence: may be empty) keeps
-        // its weak confidence.
+        // A negative confidence is final where it was made (a weak reading: may be empty; or
+        // a fitted bin of the family).
         if o.conf < 0.0 {
             o.conf = -o.conf;
             continue;
@@ -939,9 +978,15 @@ pub fn outliers(cx: &mut Cx, ids: &[NodeId], attrs: &[&str]) -> Vec<Outlier> {
 /// (Laplace, (right + 1)/(lines + 2)) on a fit set — this engine's six 10³ worlds with planted
 /// defects and the foreign development split's seed-21 worlds — checked on held-out worlds
 /// (seed 22, clean seed 29; table in `docs/world/expect.md` §11). Attributes with no fitted
-/// lines get 0.5. A line is worth acting on at ≥ 0.5.
+/// lines get 0.5. A line is worth acting on at ≥ 0.5. `roomtype+` (a kind with ≥ 10 members,
+/// ≥ 90 % in one room type) and `entry` (a single solid unit, short by ≥ 1 cm of a door or
+/// a walled opening) were fitted on this engine's own worlds with room plants, seeds 1-6 at
+/// 10² and 10³ (12/12 and 11/11 lines right), held out on seeds 7-10 (8/8, 6/6) and on the
+/// foreign split (weak room-type lines: 0/3).
 pub fn calibrated(attr: &str) -> f64 {
     match attr {
+        "roomtype+" => 0.93,
+        "entry" => 0.92,
         "tilt" => 0.95,
         "size" => 0.91,
         "mass" | "reach" | "units" => 0.9,
@@ -1163,7 +1208,10 @@ fn collapse(cx: &Cx, v: Vec<Outlier>) -> Vec<Outlier> {
     let g = cx.g;
     let mut by: BTreeMap<(NodeId, &'static str), Vec<usize>> = BTreeMap::new();
     for (k, o) in v.iter().enumerate() {
-        if let Some(p) = g.node(o.id).parent.filter(|&p| is_object(g, p)) {
+        // Objects for every attribute; a stack or pile only for its move out of a room (its
+        // members' masses stay theirs: an overload above them explains them).
+        let unit = |p: NodeId| is_object(g, p) || (o.attr == "room" && is_cluster(g, p));
+        if let Some(p) = g.node(o.id).parent.filter(|&p| unit(p)) {
             by.entry((p, o.attr)).or_default().push(k);
         }
     }
@@ -1576,11 +1624,16 @@ fn spacing(cx: &Cx, c: &mut Ctx, groups: &BTreeMap<String, Vec<NodeId>>) {
                 if !(1.6..4.4).contains(&r) || (r - r.round()).abs() > 0.4 {
                     continue;
                 }
-                // Only a regular row (its other gaps within 10 % of the pitch) misses members.
-                let regular = gaps
+                // Only a regular row misses members: its other gaps within 10 % of the pitch,
+                // or within four robust deviations where the row is laid by hand.
+                let rel: Vec<f64> = gaps
                     .iter()
                     .enumerate()
-                    .all(|(o, x)| o == j || (x / pitch - 1.0).abs() <= 0.1);
+                    .filter(|(o, _)| *o != j)
+                    .map(|(_, x)| x / pitch)
+                    .collect();
+                let tol = 0.1f64.max(4.0 * 1.4826 * robust(&rel).1);
+                let regular = rel.iter().all(|x| (x - 1.0).abs() <= tol) && r - 1.0 > 2.0 * tol;
                 if !regular {
                     continue;
                 }
@@ -1684,7 +1737,8 @@ fn rooms(cx: &Cx, c: &mut Ctx, things: &[NodeId]) {
                     c.push(i, "room", &kind_key(&g.node(r).name), 1, t, conf);
                     // Back inside the floor, its half size plus a margin from the edge (the
                     // whole object when it is a part of one, so its parts move together).
-                    let unit = g.node(i).parent.filter(|&p| is_object(g, p)).unwrap_or(i);
+                    // (a stack or pile moves as one too).
+                    let unit = g.node(i).parent.filter(|&p| is_cluster(g, p)).unwrap_or(i);
                     if let Some((lo, hi)) = unit_up_bounds(cx, unit) {
                         let uc = (lo + hi) * 0.5;
                         let u = to_frame(uc, yaw);
@@ -1751,11 +1805,10 @@ fn rooms(cx: &Cx, c: &mut Ctx, things: &[NodeId]) {
         let rare = |k: usize| k == 1 || (k as f64) <= 0.05 * n as f64;
         for (o, t) in &objs {
             if t != &maj && rare(cnt[t.as_str()]) {
-                let conf = if m as f64 >= 0.75 * n as f64 {
-                    confidence(n, 8.0)
-                } else {
-                    0.5
-                };
+                // Strong evidence (≥ 10 of the kind, ≥ 90 % in one type) has its own fitted
+                // rate; a negative confidence is final.
+                let strong = n >= 10 && m as f64 >= 0.9 * n as f64;
+                let conf = -calibrated(if strong { "roomtype+" } else { "roomtype" });
                 let txt = format!("a {kind} in a {t}; {m} of {n} are in a {maj}");
                 c.push(*o, "roomtype", &kind, n, txt, conf);
             }
