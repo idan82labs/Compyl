@@ -1,0 +1,9 @@
+T29 - Fifty local edits (engine measurement, no agent)
+
+For each theme and size, 50 seeded edits of single loose objects (cycling: nudge 2 mm,
+material=steel, mass=2kg, scale=1.01, rename) are applied through `world`. For each edit
+the harness records the nodes recomputed (local, group, aggregate memos), wall time, and
+the reply size in estimated tokens. A local edit must cost what its neighbourhood costs,
+not what the world costs: the curve of recomputed nodes against world size must be flat.
+
+Run:  graph_scale --sizes 100,1000,10000,100000 --out DIR   (results.jsonl: "edits")

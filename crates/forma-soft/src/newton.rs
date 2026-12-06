@@ -1,0 +1,1125 @@
+//! Global implicit solve (slice 2): backward Euler written as the minimisation of the
+//! incremental potential
+//!
+//! ```text
+//!   E(x) = Σ_i m_i |x_i − x̃_i|² / (2 h²) + Ψ(x),    x̃ = x_n + h v_n + h² g (+ explicit forces)
+//! ```
+//!
+//! over the dynamic particles, by Newton's method with a backtracking (Armijo) line search.
+//! Ψ is the sum of the element energies that the XPBD kernels use as constraints with
+//! compliance α (Ψ_e = Σ_k C_k² / (2 α_k)), so the two solvers share one model:
+//! orthotropic membranes, quadratic hinges, bilateral springs with α > 0, and St. Venant–
+//! Kirchhoff tets with the det F − 1 term. Element Hessians are Gauss–Newton (Σ ∇C ∇Cᵀ / α)
+//! plus the second-derivative terms that are positive semi-definite (stretch in tension), so
+//! the system matrix is symmetric positive definite and the step is a descent direction.
+//!
+//! Linear solves: sparse supernodal LLᵀ (faer) with an AMD ordering computed once per active
+//! set, run sequentially so results are identical at any thread count; or preconditioned
+//! conjugate gradients (block Jacobi) for comparison.
+#![allow(
+    clippy::needless_range_loop,
+    reason = "dense small-matrix kernels read clearer with indices"
+)]
+
+use crate::model::{dihedral, Dist, Membrane, Model, Tet, TriBend};
+use crate::real::{Real, V3};
+use dyn_stack::{MemBuffer, MemStack};
+use faer::linalg::cholesky::llt::factor::LltRegularization;
+use faer::sparse::linalg::cholesky::{
+    factorize_symbolic_cholesky, SymbolicCholesky, SymmetricOrdering,
+};
+use faer::sparse::{SparseColMatRef, SymbolicSparseColMatRef};
+use faer::{Conj, MatMut, Par, Side};
+
+/// Linear solver used inside each Newton iteration.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub enum Linear {
+    /// Sparse direct LLᵀ.
+    Cholesky,
+    /// Conjugate gradients with a 3×3 block-Jacobi preconditioner.
+    Pcg { max_iters: usize, rel_tol: f64 },
+}
+
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct NewtonOptions {
+    pub max_iters: usize,
+    /// Stop when the largest particle update of an iteration is below `tol · h` (m), i.e. the
+    /// velocity is converged to `tol` m/s.
+    pub tol: f64,
+    pub line_search: bool,
+    pub linear: Linear,
+    /// Exact membrane Hessians projected to positive semi-definite per element (projected
+    /// Newton) instead of Gauss–Newton. Measured on the Cusick drape: the same iteration
+    /// count at ~7× the assembly cost, so off by default.
+    pub projected: bool,
+}
+
+impl Default for NewtonOptions {
+    fn default() -> Self {
+        NewtonOptions {
+            max_iters: 50,
+            tol: 1e-9,
+            line_search: true,
+            linear: Linear::Cholesky,
+            projected: false,
+        }
+    }
+}
+
+/// What an element evaluation must produce.
+#[derive(Clone, Copy, PartialEq)]
+enum Want {
+    Energy,
+    GaussNewton,
+    Projected,
+}
+
+#[derive(Clone, Copy, Debug, Default)]
+pub struct NewtonStats {
+    pub solves: u64,
+    pub newton_iters: u64,
+    pub cg_iters: u64,
+    pub line_search_cuts: u64,
+    /// Solves that stopped at `max_iters` before reaching `tol`.
+    pub unconverged: u64,
+    /// Largest update of the last iteration of the last solve, as a velocity (m/s).
+    pub last_residual_v: f64,
+    pub symbolic_factorisations: u64,
+    /// Seconds spent assembling, factorising/solving and line-searching.
+    pub t_assemble: f64,
+    pub t_linear: f64,
+    pub t_line_search: f64,
+}
+
+/// Which bilateral springs the Newton solve owns (the rest stay with the XPBD passes).
+pub fn newton_owns_dist<R: Real>(d: &Dist<R>) -> bool {
+    !d.unilateral && d.alpha > R::ZERO
+}
+
+type V = [f64; 3];
+
+#[inline]
+fn v3<R: Real>(p: V3<R>) -> V {
+    [p.x.to_f64(), p.y.to_f64(), p.z.to_f64()]
+}
+#[inline]
+fn sub(a: V, b: V) -> V {
+    [a[0] - b[0], a[1] - b[1], a[2] - b[2]]
+}
+#[inline]
+fn add(a: V, b: V) -> V {
+    [a[0] + b[0], a[1] + b[1], a[2] + b[2]]
+}
+#[inline]
+fn scale(a: V, s: f64) -> V {
+    [a[0] * s, a[1] * s, a[2] * s]
+}
+#[inline]
+fn dot(a: V, b: V) -> f64 {
+    a[0] * b[0] + a[1] * b[1] + a[2] * b[2]
+}
+#[inline]
+fn cross(a: V, b: V) -> V {
+    [
+        a[1] * b[2] - a[2] * b[1],
+        a[2] * b[0] - a[0] * b[2],
+        a[0] * b[1] - a[1] * b[0],
+    ]
+}
+#[inline]
+fn norm(a: V) -> f64 {
+    dot(a, a).sqrt()
+}
+
+const MAXV: usize = 6;
+const S: usize = 3 * MAXV;
+
+/// Local element contribution: up to 6 vertices, gradient per vertex and a dense Hessian.
+struct Local {
+    hess: bool,
+    n: usize,
+    ids: [u32; MAXV],
+    e: f64,
+    g: [V; MAXV],
+    /// h[(3a + r) * S + 3b + c]
+    h: [f64; S * S],
+}
+
+impl Local {
+    fn new(ids: &[u32]) -> Local {
+        let mut l = Local {
+            hess: true,
+            n: ids.len(),
+            ids: [0; MAXV],
+            e: 0.0,
+            g: [[0.0; 3]; MAXV],
+            h: [0.0; S * S],
+        };
+        l.ids[..ids.len()].copy_from_slice(ids);
+        l
+    }
+    /// Adds s · u uᵀ for a per-vertex vector u (Gauss–Newton term of one constraint).
+    fn add_outer(&mut self, u: &[V], s: f64) {
+        if !self.hess {
+            return;
+        }
+        let n = self.n;
+        for a in 0..n {
+            for r in 0..3 {
+                let ua = u[a][r] * s;
+                if ua == 0.0 {
+                    continue;
+                }
+                for b in 0..n {
+                    for c in 0..3 {
+                        self.h[(3 * a + r) * S + 3 * b + c] += ua * u[b][c];
+                    }
+                }
+            }
+        }
+    }
+    /// Adds Σ_ab w_a w_b ⊗ P (P a 3×3 matrix, w per-vertex weights).
+    fn add_kron(&mut self, w: &[f64], p: &[[f64; 3]; 3]) {
+        if !self.hess {
+            return;
+        }
+        let n = self.n;
+        for a in 0..n {
+            for b in 0..n {
+                let s = w[a] * w[b];
+                if s == 0.0 {
+                    continue;
+                }
+                for r in 0..3 {
+                    for c in 0..3 {
+                        self.h[(3 * a + r) * S + 3 * b + c] += s * p[r][c];
+                    }
+                }
+            }
+        }
+    }
+    /// One constraint C with per-vertex gradient u and compliance α: energy, gradient and
+    /// Gauss–Newton Hessian.
+    fn constraint(&mut self, c: f64, u: &[V], alpha: f64) {
+        let k = 1.0 / alpha;
+        self.e += 0.5 * k * c * c;
+        for a in 0..self.n {
+            self.g[a] = add(self.g[a], scale(u[a], k * c));
+        }
+        self.add_outer(u, k);
+    }
+}
+
+fn mat_vec(m: &[[f64; 3]; 3], v: V) -> V {
+    [
+        m[0][0] * v[0] + m[0][1] * v[1] + m[0][2] * v[2],
+        m[1][0] * v[0] + m[1][1] * v[1] + m[1][2] * v[2],
+        m[2][0] * v[0] + m[2][1] * v[1] + m[2][2] * v[2],
+    ]
+}
+
+/// Replaces the symmetric n × n matrix `a` (row-major) by its projection onto the positive
+/// semi-definite cone (negative eigenvalues set to zero), by cyclic Jacobi rotations.
+fn psd_project(a: &mut [f64], n: usize) {
+    let mut v = vec![0.0; n * n];
+    for i in 0..n {
+        v[i * n + i] = 1.0;
+    }
+    let mut m = a.to_vec();
+    for _sweep in 0..30 {
+        let mut off = 0.0;
+        let mut diag = 0.0;
+        for i in 0..n {
+            diag += m[i * n + i] * m[i * n + i];
+            for j in i + 1..n {
+                off += m[i * n + j] * m[i * n + j];
+            }
+        }
+        if off <= 1e-30 * diag || off == 0.0 {
+            break;
+        }
+        for p in 0..n {
+            for q in p + 1..n {
+                let apq = m[p * n + q];
+                if apq == 0.0 {
+                    continue;
+                }
+                let theta = (m[q * n + q] - m[p * n + p]) / (2.0 * apq);
+                let t = theta.signum() / (theta.abs() + (theta * theta + 1.0).sqrt());
+                let t = if theta == 0.0 { 1.0 } else { t };
+                let c = 1.0 / (t * t + 1.0).sqrt();
+                let s = t * c;
+                for k in 0..n {
+                    let (mkp, mkq) = (m[k * n + p], m[k * n + q]);
+                    m[k * n + p] = c * mkp - s * mkq;
+                    m[k * n + q] = s * mkp + c * mkq;
+                }
+                for k in 0..n {
+                    let (mpk, mqk) = (m[p * n + k], m[q * n + k]);
+                    m[p * n + k] = c * mpk - s * mqk;
+                    m[q * n + k] = s * mpk + c * mqk;
+                }
+                for k in 0..n {
+                    let (vkp, vkq) = (v[k * n + p], v[k * n + q]);
+                    v[k * n + p] = c * vkp - s * vkq;
+                    v[k * n + q] = s * vkp + c * vkq;
+                }
+            }
+        }
+    }
+    // a = V max(Λ, 0) Vᵀ
+    for i in 0..n {
+        for j in 0..n {
+            let mut acc = 0.0;
+            for k in 0..n {
+                let lam = m[k * n + k];
+                if lam > 0.0 {
+                    acc += v[i * n + k] * lam * v[j * n + k];
+                }
+            }
+            a[i * n + j] = acc;
+        }
+    }
+}
+
+fn proj_perp(n: V, s: f64) -> [[f64; 3]; 3] {
+    let mut p = [[0.0; 3]; 3];
+    for r in 0..3 {
+        for c in 0..3 {
+            p[r][c] = s * ((if r == c { 1.0 } else { 0.0 }) - n[r] * n[c]);
+        }
+    }
+    p
+}
+
+fn membrane_local<R: Real>(m: &Membrane<R>, x: &[V], want: Want) -> Local {
+    membrane_local_opt(m, x, want, true)
+}
+
+fn membrane_local_opt<R: Real>(m: &Membrane<R>, x: &[V], want: Want, project: bool) -> Local {
+    let mut l = Local::new(&m.v);
+    l.hess = want != Want::Energy;
+    let p = [x[m.v[0] as usize], x[m.v[1] as usize], x[m.v[2] as usize]];
+    let c: [[f64; 2]; 3] = [
+        [m.c[0][0].to_f64(), m.c[0][1].to_f64()],
+        [m.c[1][0].to_f64(), m.c[1][1].to_f64()],
+        [m.c[2][0].to_f64(), m.c[2][1].to_f64()],
+    ];
+    let col = |k: usize| {
+        add(
+            add(scale(p[0], c[0][k]), scale(p[1], c[1][k])),
+            scale(p[2], c[2][k]),
+        )
+    };
+    let (f0, f1) = (col(0), col(1));
+    let (l0, l1) = (norm(f0), norm(f1));
+    if l0 <= 1e-300 || l1 <= 1e-300 {
+        return l;
+    }
+    let n0 = scale(f0, 1.0 / l0);
+    let n1 = scale(f1, 1.0 / l1);
+    let cr = dot(n0, n1);
+    let gs0 = scale(sub(n1, scale(n0, cr)), 1.0 / l0);
+    let gs1 = scale(sub(n0, scale(n1, cr)), 1.0 / l1);
+    let zero = [0.0; 3];
+    let parts = [(n0, zero), (zero, n1), (gs0, gs1)];
+    let vals = [l0 - 1.0, l1 - 1.0, cr];
+    for (k, (a, b)) in parts.iter().enumerate() {
+        let mut u = [[0.0; 3]; 4];
+        for i in 0..3 {
+            u[i] = add(scale(*a, c[i][0]), scale(*b, c[i][1]));
+        }
+        l.constraint(vals[k], &u, m.alpha[k].to_f64());
+    }
+    if want != Want::Projected {
+        // Gauss–Newton, plus the positive semi-definite stretch curvature in tension
+        for (k, (lk, nk)) in [(l0, n0), (l1, n1)].iter().enumerate() {
+            let ck = vals[k];
+            if ck > 0.0 {
+                let w = [c[0][k], c[1][k], c[2][k], 0.0];
+                let s = ck / m.alpha[k].to_f64() / lk;
+                l.add_kron(&w, &proj_perp(*nk, s));
+            }
+        }
+        return l;
+    }
+    // exact curvature terms Σ_k (C_k/α_k) ∇²C_k in F-space, then projected to positive
+    // semi-definite (projected Newton): stretch (I − n nᵀ)/|f|, shear from n0·n1
+    let p0 = proj_perp(n0, 1.0);
+    let p1 = proj_perp(n1, 1.0);
+    let s0 = vals[0] / m.alpha[0].to_f64();
+    let s1 = vals[1] / m.alpha[1].to_f64();
+    let s2 = vals[2] / m.alpha[2].to_f64();
+    // F-space blocks d²/df_a df_b (3×3 each)
+    let mut ff = [[[[0.0; 3]; 3]; 2]; 2];
+    let p0n1 = mat_vec(&p0, n1);
+    let p1n0 = mat_vec(&p1, n0);
+    for r in 0..3 {
+        for c in 0..3 {
+            ff[0][0][r][c] = s0 * p0[r][c] / l0
+                - s2 / (l0 * l0) * (cr * p0[r][c] + n0[r] * p0n1[c] + p0n1[r] * n0[c]);
+            ff[1][1][r][c] = s1 * p1[r][c] / l1
+                - s2 / (l1 * l1) * (cr * p1[r][c] + n1[r] * p1n0[c] + p1n0[r] * n1[c]);
+            let mut pp = 0.0;
+            for k in 0..3 {
+                pp += p0[r][k] * p1[k][c];
+            }
+            ff[0][1][r][c] = s2 * pp / (l0 * l1);
+            ff[1][0][c][r] = ff[0][1][r][c];
+        }
+    }
+    let mut extra = [0.0; 81];
+    for i in 0..3 {
+        for j in 0..3 {
+            for (a, ca) in [c[i][0], c[i][1]].iter().enumerate() {
+                for (b, cb) in [c[j][0], c[j][1]].iter().enumerate() {
+                    let w = ca * cb;
+                    if w == 0.0 {
+                        continue;
+                    }
+                    for r in 0..3 {
+                        for q in 0..3 {
+                            extra[(3 * i + r) * 9 + 3 * j + q] += w * ff[a][b][r][q];
+                        }
+                    }
+                }
+            }
+        }
+    }
+    // full local Hessian = GN part (already in l.h) + curvature; project the sum
+    let mut full = [0.0; 81];
+    for r in 0..9 {
+        for q in 0..9 {
+            full[r * 9 + q] = l.h[r * S + q] + extra[r * 9 + q];
+        }
+    }
+    if project {
+        psd_project(&mut full, 9);
+    }
+    for r in 0..9 {
+        for q in 0..9 {
+            l.h[r * S + q] = full[r * 9 + q];
+        }
+    }
+    l
+}
+
+/// `kin`: kinematic (pinned) flags. An edge whose neighbouring triangle is entirely pinned is a
+/// clamped edge: the mid-edge slope there is the rigid side's (C¹ continuity), so the jump counts
+/// twice (Morley / basic-plate-triangle clamped boundary); elsewhere the mid-edge slope is the
+/// average of the two sides.
+fn tribend_local<R: Real>(tb: &TriBend<R>, x: &[V], kin: &[bool], want: Want) -> Local {
+    // vertices: own 0..3, then the opposite vertices present (boundary edges skipped)
+    let mut ids = [0u32; MAXV];
+    ids[..3].copy_from_slice(&tb.v[..3]);
+    let mut slot = [usize::MAX; 3];
+    let mut n = 3;
+    for i in 0..3 {
+        if tb.v[3 + i] != u32::MAX {
+            ids[n] = tb.v[3 + i];
+            slot[i] = n;
+            n += 1;
+        }
+    }
+    let mut l = Local::new(&ids[..n]);
+    l.hess = want != Want::Energy;
+    let p = |i: u32| {
+        let q = x[i as usize];
+        V3::new(q[0], q[1], q[2])
+    };
+    let mut th = [0.0; 3];
+    let mut grad = [[[0.0; 3]; MAXV]; 3];
+    for i in 0..3 {
+        if slot[i] == usize::MAX {
+            continue;
+        }
+        let (a, b, c) = ((i + 1) % 3, (i + 2) % 3, i);
+        let (t, g) = dihedral(p(tb.v[a]), p(tb.v[b]), p(tb.v[c]), p(tb.v[3 + i]));
+        let clamped = kin[tb.v[a] as usize] && kin[tb.v[b] as usize] && kin[tb.v[3 + i] as usize];
+        let f = if clamped { 2.0 } else { 1.0 };
+        th[i] = f * (t - tb.rest[i].to_f64());
+        for (k, &loc) in [a, b, c, slot[i]].iter().enumerate() {
+            grad[i][loc] = [f * g[k].x, f * g[k].y, f * g[k].z];
+        }
+    }
+    let gm: [[f64; 3]; 3] = [
+        [
+            tb.g[0][0].to_f64(),
+            tb.g[0][1].to_f64(),
+            tb.g[0][2].to_f64(),
+        ],
+        [
+            tb.g[1][0].to_f64(),
+            tb.g[1][1].to_f64(),
+            tb.g[1][2].to_f64(),
+        ],
+        [
+            tb.g[2][0].to_f64(),
+            tb.g[2][1].to_f64(),
+            tb.g[2][2].to_f64(),
+        ],
+    ];
+    for i in 0..3 {
+        let gi: f64 = (0..3).map(|j| gm[i][j] * th[j]).sum();
+        l.e += 0.5 * th[i] * gi;
+        for a in 0..n {
+            l.g[a] = add(l.g[a], scale(grad[i][a], gi));
+        }
+    }
+    if !l.hess {
+        return l;
+    }
+    // Gauss–Newton: Σ_ij G_ij ∇θ_i ∇θ_jᵀ (positive semi-definite because G is)
+    for i in 0..3 {
+        for j in 0..3 {
+            let gij = gm[i][j];
+            if gij == 0.0 {
+                continue;
+            }
+            for a in 0..n {
+                for r in 0..3 {
+                    let ua = grad[i][a][r] * gij;
+                    if ua == 0.0 {
+                        continue;
+                    }
+                    for b in 0..n {
+                        for c in 0..3 {
+                            l.h[(3 * a + r) * S + 3 * b + c] += ua * grad[j][b][c];
+                        }
+                    }
+                }
+            }
+        }
+    }
+    l
+}
+
+fn dist_local<R: Real>(d: &Dist<R>, x: &[V], want: Want) -> Local {
+    let mut l = Local::new(&d.v);
+    l.hess = want != Want::Energy;
+    let e = sub(x[d.v[0] as usize], x[d.v[1] as usize]);
+    let len = norm(e);
+    if len <= 1e-300 {
+        return l;
+    }
+    let n = scale(e, 1.0 / len);
+    let c = len - d.rest.to_f64();
+    let alpha = d.alpha.to_f64();
+    let mut u = [[0.0; 3]; 4];
+    u[0] = n;
+    u[1] = scale(n, -1.0);
+    l.constraint(c, &u, alpha);
+    if c > 0.0 {
+        l.add_kron(&[1.0, -1.0, 0.0, 0.0], &proj_perp(n, c / alpha / len));
+    }
+    l
+}
+
+fn tet_local<R: Real>(t: &Tet<R>, x: &[V], want: Want) -> Local {
+    let mut l = Local::new(&t.v);
+    l.hess = want != Want::Energy;
+    let p = [
+        x[t.v[0] as usize],
+        x[t.v[1] as usize],
+        x[t.v[2] as usize],
+        x[t.v[3] as usize],
+    ];
+    let dm = [v3(t.dm_inv.r[0]), v3(t.dm_inv.r[1]), v3(t.dm_inv.r[2])];
+    let d = [sub(p[1], p[0]), sub(p[2], p[0]), sub(p[3], p[0])];
+    let mut f = [[0.0; 3]; 3];
+    for (j, fj) in f.iter_mut().enumerate() {
+        *fj = add(
+            add(scale(d[0], dm[0][j]), scale(d[1], dm[1][j])),
+            scale(d[2], dm[2][j]),
+        );
+    }
+    // vertex weights of column j: b[i][j] = ∂f_j/∂p_i (a scalar times the identity)
+    let mut b = [[0.0; 3]; 4];
+    for j in 0..3 {
+        for k in 0..3 {
+            b[k + 1][j] = dm[k][j];
+        }
+        b[0][j] = -(dm[0][j] + dm[1][j] + dm[2][j]);
+    }
+    let grads = |dc: [V; 3]| {
+        let mut u = [[0.0; 3]; 4];
+        for (i, ui) in u.iter_mut().enumerate() {
+            *ui = add(
+                add(scale(dc[0], b[i][0]), scale(dc[1], b[i][1])),
+                scale(dc[2], b[i][2]),
+            );
+        }
+        u
+    };
+    const PAIRS: [(usize, usize); 6] = [(0, 0), (1, 1), (2, 2), (0, 1), (0, 2), (1, 2)];
+    let alpha_d = t.alpha_d.to_f64();
+    for &(a, bb) in PAIRS.iter() {
+        let c = 0.5 * (dot(f[a], f[bb]) - if a == bb { 1.0 } else { 0.0 });
+        let mut dc = [[0.0; 3]; 3];
+        dc[a] = add(dc[a], scale(f[bb], 0.5));
+        dc[bb] = add(dc[bb], scale(f[a], 0.5));
+        let alpha = if a == bb { alpha_d } else { 0.5 * alpha_d };
+        l.constraint(c, &grads(dc), alpha);
+        if a == bb && c > 0.0 {
+            // ∂²(½|f_a|²)/∂f_a² = I, positive semi-definite in tension
+            let w = [b[0][a], b[1][a], b[2][a], b[3][a]];
+            let s = c / alpha;
+            l.add_kron(&w, &[[s, 0.0, 0.0], [0.0, s, 0.0], [0.0, 0.0, s]]);
+        }
+    }
+    let det = dot(f[0], cross(f[1], f[2]));
+    l.constraint(
+        det - 1.0,
+        &grads([cross(f[1], f[2]), cross(f[2], f[0]), cross(f[0], f[1])]),
+        t.alpha_h.to_f64(),
+    );
+    l
+}
+
+const NONE: u32 = u32::MAX;
+
+/// Newton solver state: active-set numbering, the fixed sparsity pattern of the upper
+/// triangle, the symbolic factorisation and scratch vectors (no allocation per solve once the
+/// active set is stable).
+#[derive(Default)]
+pub struct NewtonSolver {
+    pub options: NewtonOptions,
+    pub stats: NewtonStats,
+    dof: Vec<u32>,
+    part: Vec<u32>,
+    /// Upper-triangle CSC of the 3n × 3n matrix.
+    col_ptr: Vec<usize>,
+    row_idx: Vec<usize>,
+    vals: Vec<f64>,
+    /// For each dof column: the row dofs (≤ column, sorted; the last is the column itself).
+    cols: Vec<Vec<u32>>,
+    symbolic: Option<SymbolicCholesky<usize>>,
+    l_vals: Vec<f64>,
+    mem: Option<MemBuffer>,
+    x: Vec<V>,
+    xt: Vec<V>,
+    xtrial: Vec<V>,
+    grad: Vec<f64>,
+    step: Vec<f64>,
+    mass: Vec<f64>,
+    // PCG scratch
+    r: Vec<f64>,
+    z: Vec<f64>,
+    pv: Vec<f64>,
+    ap: Vec<f64>,
+    bj: Vec<[[f64; 3]; 3]>,
+    /// Element energies at the current iterate (same order as `elements`).
+    e_elem: Vec<f64>,
+}
+
+impl NewtonSolver {
+    pub fn new(options: NewtonOptions) -> NewtonSolver {
+        NewtonSolver {
+            options,
+            ..Default::default()
+        }
+    }
+
+    fn elements<R: Real>(model: &Model<R>, x: &[V], want: Want, mut f: impl FnMut(Local)) {
+        for m in &model.membranes.items {
+            f(membrane_local(m, x, want));
+        }
+        for t in &model.tribends {
+            f(tribend_local(t, x, &model.kinematic, want));
+        }
+        for d in &model.dists.items {
+            if newton_owns_dist(d) {
+                f(dist_local(d, x, want));
+            }
+        }
+        for t in &model.tets.items {
+            f(tet_local(t, x, want));
+        }
+    }
+
+    /// Rebuilds numbering and pattern when the set of dynamic particles changed.
+    fn prepare<R: Real>(&mut self, model: &Model<R>, w: &[R]) {
+        let n = w.len();
+        let same = self.dof.len() == n && (0..n).all(|i| (self.dof[i] != NONE) == (w[i] > R::ZERO));
+        if same && self.symbolic.is_some() {
+            return;
+        }
+        self.dof = vec![NONE; n];
+        self.part.clear();
+        for (i, wi) in w.iter().enumerate() {
+            if *wi > R::ZERO {
+                self.dof[i] = self.part.len() as u32;
+                self.part.push(i as u32);
+            }
+        }
+        let nd = self.part.len();
+        let mut cols: Vec<Vec<u32>> = vec![Vec::new(); nd];
+        let mut add_elem = |ids: &[u32]| {
+            for &a in ids {
+                for &b in ids {
+                    let (da, db) = (self.dof[a as usize], self.dof[b as usize]);
+                    if da == NONE || db == NONE || da > db {
+                        continue;
+                    }
+                    cols[db as usize].push(da);
+                }
+            }
+        };
+        for m in &model.membranes.items {
+            add_elem(&m.v);
+        }
+        for t in &model.tribends {
+            let ids: Vec<u32> = t.v.iter().copied().filter(|&v| v != u32::MAX).collect();
+            add_elem(&ids);
+        }
+        for d in &model.dists.items {
+            if newton_owns_dist(d) {
+                add_elem(&d.v);
+            }
+        }
+        for t in &model.tets.items {
+            add_elem(&t.v);
+        }
+        for (j, c) in cols.iter_mut().enumerate() {
+            c.push(j as u32);
+            c.sort_unstable();
+            c.dedup();
+        }
+        let mut col_ptr = Vec::with_capacity(3 * nd + 1);
+        let mut row_idx = Vec::new();
+        col_ptr.push(0);
+        for (j, c) in cols.iter().enumerate() {
+            for bcol in 0..3 {
+                for &i in c {
+                    if (i as usize) < j {
+                        for a in 0..3 {
+                            row_idx.push(3 * i as usize + a);
+                        }
+                    } else {
+                        for a in 0..=bcol {
+                            row_idx.push(3 * j + a);
+                        }
+                    }
+                }
+                col_ptr.push(row_idx.len());
+            }
+        }
+        self.cols = cols;
+        self.vals = vec![0.0; row_idx.len()];
+        let sym = SymbolicSparseColMatRef::new_checked(3 * nd, 3 * nd, &col_ptr, None, &row_idx);
+        let symbolic = factorize_symbolic_cholesky(
+            sym,
+            Side::Upper,
+            SymmetricOrdering::Amd,
+            Default::default(),
+        )
+        .expect("symbolic factorisation");
+        self.l_vals = vec![0.0; symbolic.len_val()];
+        let req = symbolic
+            .factorize_numeric_llt_scratch::<f64>(Par::Seq, Default::default())
+            .or(symbolic.solve_in_place_scratch::<f64>(1, Par::Seq));
+        self.mem = Some(MemBuffer::new(req));
+        self.symbolic = Some(symbolic);
+        self.col_ptr = col_ptr;
+        self.row_idx = row_idx;
+        self.stats.symbolic_factorisations += 1;
+        let m3 = 3 * nd;
+        self.x = vec![[0.0; 3]; n];
+        self.xt = vec![[0.0; 3]; n];
+        self.xtrial = vec![[0.0; 3]; n];
+        self.grad = vec![0.0; m3];
+        self.step = vec![0.0; m3];
+        self.mass = vec![0.0; nd];
+        self.r = vec![0.0; m3];
+        self.z = vec![0.0; m3];
+        self.pv = vec![0.0; m3];
+        self.ap = vec![0.0; m3];
+        self.bj = vec![[[0.0; 3]; 3]; nd];
+    }
+
+    /// Index into `vals` of entry (3i + a, 3j + b), i ≤ j (dof indices), a ≤ b when i = j.
+    #[inline]
+    fn slot(&self, i: u32, j: u32, a: usize, b: usize) -> usize {
+        let c = &self.cols[j as usize];
+        let base = self.col_ptr[3 * j as usize + b];
+        if i == j {
+            base + 3 * (c.len() - 1) + a
+        } else {
+            let pos = c.binary_search(&i).expect("pattern");
+            base + 3 * pos + a
+        }
+    }
+
+    fn scatter(&mut self, l: &Local) {
+        for p in 0..l.n {
+            let dp = self.dof[l.ids[p] as usize];
+            if dp == NONE {
+                continue;
+            }
+            for r in 0..3 {
+                self.grad[3 * dp as usize + r] += l.g[p][r];
+            }
+            for q in 0..l.n {
+                let dq = self.dof[l.ids[q] as usize];
+                if dq == NONE || dp > dq {
+                    continue;
+                }
+                for a in 0..3 {
+                    for b in 0..3 {
+                        if dp == dq && a > b {
+                            continue;
+                        }
+                        let s = self.slot(dp, dq, a, b);
+                        self.vals[s] += l.h[(3 * p + a) * S + 3 * q + b];
+                    }
+                }
+            }
+        }
+    }
+
+    /// E(x_new) − E(x) evaluated term by term (inertia in product form, elements against the
+    /// stored energies of the current iterate), so the difference is not lost to rounding
+    /// of the two totals.
+    fn energy_change<R: Real>(&self, model: &Model<R>, inv_h2: f64) -> f64 {
+        let mut de = 0.0;
+        for (d, &pi) in self.part.iter().enumerate() {
+            let (a, b, t) = (
+                self.xtrial[pi as usize],
+                self.x[pi as usize],
+                self.xt[pi as usize],
+            );
+            // |a − t|² − |b − t|² = (a − b)·(a + b − 2t)
+            de += 0.5 * self.mass[d] * inv_h2 * dot(sub(a, b), sub(add(a, b), scale(t, 2.0)));
+        }
+        let mut k = 0;
+        Self::elements(model, &self.xtrial, Want::Energy, |l| {
+            de += l.e - self.e_elem[k];
+            k += 1;
+        });
+        de
+    }
+
+    /// Minimises the incremental potential. The current positions must hold x̃ for dynamic
+    /// particles (the prediction, including `h² g`) and the prescribed positions for the
+    /// others; `w` holds inverse masses (0 = fixed). The iteration starts from x̃ − h² g (the
+    /// inertial guess without the gravity drop, which would otherwise pull every free particle
+    /// away from its fixed neighbours by h² g). Writes the minimiser back into `model.x`.
+    pub fn solve<R: Real>(&mut self, model: &Model<R>, w: &[R], h: f64, g: [f64; 3]) {
+        self.prepare(model, w);
+        if self.part.is_empty() {
+            return;
+        }
+        let n = w.len();
+        for i in 0..n {
+            self.x[i] = v3(model.x.get(i));
+        }
+        self.xt.copy_from_slice(&self.x);
+        let drop = scale(g, h * h);
+        for (d, &pi) in self.part.iter().enumerate() {
+            self.mass[d] = 1.0 / w[pi as usize].to_f64();
+            self.x[pi as usize] = sub(self.x[pi as usize], drop);
+        }
+        let inv_h2 = 1.0 / (h * h);
+        self.stats.solves += 1;
+        let mut converged = false;
+        let mut last = 0.0;
+        for _it in 0..self.options.max_iters {
+            self.stats.newton_iters += 1;
+            let ta = std::time::Instant::now();
+            // assemble gradient and Hessian
+            self.grad.iter_mut().for_each(|g| *g = 0.0);
+            self.vals.iter_mut().for_each(|v| *v = 0.0);
+            for (d, &pi) in self.part.iter().enumerate() {
+                let dx = sub(self.x[pi as usize], self.xt[pi as usize]);
+                let mh = self.mass[d] * inv_h2;
+                for (r, dxr) in dx.iter().enumerate() {
+                    self.grad[3 * d + r] += mh * dxr;
+                    let s = self.slot(d as u32, d as u32, r, r);
+                    self.vals[s] += mh;
+                }
+            }
+            let xs = std::mem::take(&mut self.x);
+            let mut ee = std::mem::take(&mut self.e_elem);
+            ee.clear();
+            let want = if self.options.projected {
+                Want::Projected
+            } else {
+                Want::GaussNewton
+            };
+            Self::elements(model, &xs, want, |l| {
+                ee.push(l.e);
+                self.scatter(&l)
+            });
+            self.e_elem = ee;
+            self.x = xs;
+            let tl = std::time::Instant::now();
+            self.stats.t_assemble += (tl - ta).as_secs_f64();
+            // solve H d = −g
+            for (s, g) in self.step.iter_mut().zip(self.grad.iter()) {
+                *s = -*g;
+            }
+            match self.options.linear {
+                Linear::Cholesky => self.solve_direct(),
+                Linear::Pcg { max_iters, rel_tol } => self.solve_pcg(max_iters, rel_tol),
+            }
+            let tls = std::time::Instant::now();
+            self.stats.t_linear += (tls - tl).as_secs_f64();
+            // line search on E
+            let gd: f64 = self
+                .grad
+                .iter()
+                .zip(self.step.iter())
+                .map(|(g, s)| g * s)
+                .sum();
+            let mut alpha = 1.0;
+            let mut accepted = false;
+            for _ls in 0..30 {
+                self.xtrial.copy_from_slice(&self.x);
+                for (d, &pi) in self.part.iter().enumerate() {
+                    let s = [self.step[3 * d], self.step[3 * d + 1], self.step[3 * d + 2]];
+                    self.xtrial[pi as usize] = add(self.x[pi as usize], scale(s, alpha));
+                }
+                if !self.options.line_search {
+                    accepted = true;
+                    break;
+                }
+                let de = self.energy_change(model, inv_h2);
+                // Armijo; a full step whose predicted decrease is at the rounding floor of the
+                // energy terms is taken as is (the gradient is then converged in practice)
+                let floor = 1e-14 * self.e_elem.iter().map(|e| e.abs()).sum::<f64>();
+                if de <= 1e-4 * alpha * gd || (alpha == 1.0 && -gd <= floor) {
+                    accepted = true;
+                    break;
+                }
+                alpha *= 0.5;
+                self.stats.line_search_cuts += 1;
+            }
+            self.stats.t_line_search += tls.elapsed().as_secs_f64();
+            let mut maxd: f64 = 0.0;
+            if accepted {
+                for d in 0..self.part.len() {
+                    let s = [self.step[3 * d], self.step[3 * d + 1], self.step[3 * d + 2]];
+                    maxd = maxd.max(alpha * norm(s));
+                }
+                std::mem::swap(&mut self.x, &mut self.xtrial);
+            }
+            last = maxd / h;
+            if std::env::var("NEWTON_TRACE").is_ok() && self.stats.solves <= 2 {
+                eprintln!(
+                    "solve {} it {_it}: alpha {alpha} step/h {last:.3e} gd {gd:.3e}",
+                    self.stats.solves
+                );
+            }
+            if !accepted || last <= self.options.tol {
+                converged = accepted || last <= self.options.tol;
+                break;
+            }
+        }
+        if !converged {
+            self.stats.unconverged += 1;
+        }
+        self.stats.last_residual_v = last;
+        for &pi in &self.part {
+            let p = self.x[pi as usize];
+            model.x.set(pi as usize, V3::from_f64([p[0], p[1], p[2]]));
+        }
+    }
+
+    fn solve_direct(&mut self) {
+        let nd3 = 3 * self.part.len();
+        let symbolic = self.symbolic.as_ref().expect("symbolic");
+        let sym =
+            SymbolicSparseColMatRef::new_checked(nd3, nd3, &self.col_ptr, None, &self.row_idx);
+        let a = SparseColMatRef::new(sym, &self.vals);
+        let mem = self.mem.as_mut().expect("workspace");
+        let stack = MemStack::new(mem);
+        let llt = symbolic
+            .factorize_numeric_llt::<f64>(
+                &mut self.l_vals,
+                a,
+                Side::Upper,
+                LltRegularization::default(),
+                Par::Seq,
+                stack,
+                Default::default(),
+            )
+            .expect("system matrix is positive definite");
+        let rhs = MatMut::from_column_major_slice_mut(&mut self.step, nd3, 1);
+        llt.solve_in_place_with_conj(Conj::No, rhs, Par::Seq, MemStack::new(mem));
+    }
+
+    /// y = A x with the upper-triangle storage.
+    fn matvec(col_ptr: &[usize], row_idx: &[usize], vals: &[f64], x: &[f64], y: &mut [f64]) {
+        y.iter_mut().for_each(|v| *v = 0.0);
+        for c in 0..x.len() {
+            for k in col_ptr[c]..col_ptr[c + 1] {
+                let r = row_idx[k];
+                let v = vals[k];
+                y[r] += v * x[c];
+                if r != c {
+                    y[c] += v * x[r];
+                }
+            }
+        }
+    }
+
+    fn solve_pcg(&mut self, max_iters: usize, rel_tol: f64) {
+        let nd = self.part.len();
+        // 3×3 diagonal blocks, inverted
+        for d in 0..nd {
+            let mut b = [[0.0; 3]; 3];
+            for (r, br) in b.iter_mut().enumerate() {
+                for (c, v) in br.iter_mut().enumerate() {
+                    let (a, bb) = if r <= c { (r, c) } else { (c, r) };
+                    *v = self.vals[self.slot(d as u32, d as u32, a, bb)];
+                }
+            }
+            self.bj[d] = inv3(&b);
+        }
+        let rhs = std::mem::take(&mut self.step);
+        let mut x = vec![0.0; rhs.len()];
+        self.r.copy_from_slice(&rhs);
+        let bnorm = rhs.iter().map(|v| v * v).sum::<f64>().sqrt();
+        if bnorm == 0.0 {
+            self.step = x;
+            return;
+        }
+        let apply = |bj: &[[[f64; 3]; 3]], r: &[f64], z: &mut [f64]| {
+            for (d, m) in bj.iter().enumerate() {
+                for i in 0..3 {
+                    z[3 * d + i] =
+                        m[i][0] * r[3 * d] + m[i][1] * r[3 * d + 1] + m[i][2] * r[3 * d + 2];
+                }
+            }
+        };
+        apply(&self.bj, &self.r, &mut self.z);
+        self.pv.copy_from_slice(&self.z);
+        let mut rz: f64 = self.r.iter().zip(&self.z).map(|(a, b)| a * b).sum();
+        for _ in 0..max_iters {
+            self.stats.cg_iters += 1;
+            Self::matvec(
+                &self.col_ptr,
+                &self.row_idx,
+                &self.vals,
+                &self.pv,
+                &mut self.ap,
+            );
+            let pap: f64 = self.pv.iter().zip(&self.ap).map(|(a, b)| a * b).sum();
+            if pap <= 0.0 {
+                break;
+            }
+            let a = rz / pap;
+            for i in 0..x.len() {
+                x[i] += a * self.pv[i];
+                self.r[i] -= a * self.ap[i];
+            }
+            let rn = self.r.iter().map(|v| v * v).sum::<f64>().sqrt();
+            if rn <= rel_tol * bnorm {
+                break;
+            }
+            apply(&self.bj, &self.r, &mut self.z);
+            let rz2: f64 = self.r.iter().zip(&self.z).map(|(a, b)| a * b).sum();
+            let beta = rz2 / rz;
+            rz = rz2;
+            for i in 0..x.len() {
+                self.pv[i] = self.z[i] + beta * self.pv[i];
+            }
+        }
+        self.step = x;
+    }
+}
+
+fn inv3(m: &[[f64; 3]; 3]) -> [[f64; 3]; 3] {
+    let c = |r: usize, s: usize| {
+        let (r1, r2) = ((r + 1) % 3, (r + 2) % 3);
+        let (s1, s2) = ((s + 1) % 3, (s + 2) % 3);
+        m[r1][s1] * m[r2][s2] - m[r1][s2] * m[r2][s1]
+    };
+    let det = m[0][0] * c(0, 0) + m[0][1] * c(0, 1) + m[0][2] * c(0, 2);
+    let mut o = [[0.0; 3]; 3];
+    for (r, orow) in o.iter_mut().enumerate() {
+        for (s, v) in orow.iter_mut().enumerate() {
+            *v = c(s, r) / det;
+        }
+    }
+    o
+}
+
+/// Total plate-bending energy of the model's [`TriBend`] elements at its current positions
+/// (diagnostics and derivation checks).
+pub fn tribend_energy<R: Real>(model: &Model<R>) -> f64 {
+    let x: Vec<V> = (0..model.n()).map(|i| v3(model.x.get(i))).collect();
+    model
+        .tribends
+        .iter()
+        .map(|t| tribend_local(t, &x, &model.kinematic, Want::Energy).e)
+        .sum()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// Finite-difference check of every element's gradient against its energy.
+    #[test]
+    fn element_gradients_match_finite_differences() {
+        use crate::material::{Fabric, Solid};
+        use crate::mesh::{ClothMesh, Frame, TetMesh};
+        use crate::model::{ClothOptions, SceneBuilder};
+        let mut b = SceneBuilder::new();
+        b.add_cloth(
+            &ClothMesh::grid(0.2, 0.2, 4, 4, Frame::horizontal([0.0, 0.0, 0.0])),
+            &Fabric::cotton(),
+            &ClothOptions::default(),
+        );
+        b.add_solid(
+            &TetMesh::block([0.0, 0.0, 1.0], [0.1, 0.1, 0.1], [1, 1, 1]),
+            &Solid::rubber(),
+            "s",
+        );
+        let model = b.build::<f64>();
+        let n = model.n();
+        // a deterministic deformation
+        let mut x: Vec<V> = (0..n)
+            .map(|i| {
+                let p = v3(model.x.get(i));
+                let t = i as f64;
+                [
+                    p[0] * 1.01 + 1e-3 * (t * 1.3).sin(),
+                    p[1] * 0.99 + 1e-3 * (t * 0.7).cos(),
+                    p[2] + 2e-3 * (t * 2.1).sin(),
+                ]
+            })
+            .collect();
+        let mut check = |name: &str, f: &dyn Fn(&[V]) -> Local| {
+            let l = f(&x);
+            for a in 0..l.n {
+                let vi = l.ids[a] as usize;
+                for r in 0..3 {
+                    let h = 1e-7;
+                    let x0 = x[vi][r];
+                    x[vi][r] = x0 + h;
+                    let ep = f(&x).e;
+                    x[vi][r] = x0 - h;
+                    let em = f(&x).e;
+                    x[vi][r] = x0;
+                    let fd = (ep - em) / (2.0 * h);
+                    let g = l.g[a][r];
+                    assert!(
+                        (fd - g).abs() <= 1e-5 * g.abs().max(1e-3 * l.e.abs().max(1e-12)) + 1e-9,
+                        "{name}: vertex {a} comp {r}: analytic {g:e}, finite difference {fd:e}"
+                    );
+                }
+            }
+        };
+        let m0 = model.membranes.items[3];
+        check("membrane", &|x| membrane_local(&m0, x, Want::GaussNewton));
+        let b0 = model.tribends[4];
+        let kin = vec![false; n];
+        check("tribend", &|x| {
+            tribend_local(&b0, x, &kin, Want::GaussNewton)
+        });
+        let t0 = model.tets.items[1];
+        check("tet", &|x| tet_local(&t0, x, Want::GaussNewton));
+    }
+}

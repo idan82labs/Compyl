@@ -9,12 +9,14 @@ pub mod cli; // CONTRACT CHANGE (studio)
 pub mod film;
 pub mod film_build;
 pub mod geom;
+pub mod graph;
 pub mod idyn;
 pub mod ingest;
 pub mod lint;
 pub mod mannequin;
 pub mod math;
 pub mod mcp;
+pub mod model; // CONTRACT CHANGE (model)
 pub mod motion;
 pub mod oracle;
 pub mod relations;

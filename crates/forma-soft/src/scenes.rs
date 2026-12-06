@@ -185,7 +185,10 @@ pub fn flag<R: Real>(nu: usize, fabric: &Fabric) -> Scene<R> {
 
 /// Hanging sign: a 0.6 × 0.4 × 0.02 m, 2 kg board hung from two hooks by two 0.5 m ropes.
 pub fn hanging_sign<R: Real>(segments: usize) -> Scene<R> {
-    let rope = Rope::polyester_10mm();
+    let mut rope = Rope::polyester_10mm();
+    if std::env::var("NOEI").is_ok() {
+        rope.ei = 0.0;
+    }
     let mut b = SceneBuilder::new();
     let hooks = [[-0.25, 0.0, 2.0], [0.25, 0.0, 2.0]];
     let mut ends = Vec::new();
@@ -283,6 +286,10 @@ pub fn box_on_held_cloth<R: Real>(n: usize, fabric: &Fabric) -> Scene<R> {
     for c in corners {
         b.pin(c as usize);
     }
+    b.tethers(
+        0,
+        1.0 + crate::model::LONG_RANGE_TENSION / fabric.stretch_u.min(fabric.stretch_v),
+    );
     let mut rigid = RigidSet::new();
     rigid.add(Body::cuboid(
         "box",
@@ -341,7 +348,10 @@ pub fn cloth_dragged<R: Real>(n: usize, fabric: &Fabric) -> Scene<R> {
 
 /// A rope whose top is pulled up at 0.2 m/s lifts a 1 kg box off the ground.
 pub fn rope_lifts_mass<R: Real>(segments: usize) -> Scene<R> {
-    let rope = Rope::polyester_10mm();
+    let mut rope = Rope::polyester_10mm();
+    if std::env::var("NOEI").is_ok() {
+        rope.ei = 0.0;
+    }
     let mut b = SceneBuilder::new();
     let base = b.add_rope(
         &rope_line([0.0, 0.0, 1.1], [0.0, 0.0, 0.1], segments),

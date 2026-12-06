@@ -197,6 +197,29 @@ impl Fabric {
         }
     }
 
+    /// Polyester plain weave, 90 g/m², 0.20 mm (HAPTEX sample 29, "woven outdoor leisure
+    /// wear fabric"; the engine's `polyester` covers flags and banners).
+    pub fn polyester() -> Fabric {
+        Fabric {
+            name: "polyester",
+            areal_density: 0.090,
+            stretch_u: kes::stretch_from_emt(1.977),
+            stretch_v: kes::stretch_from_emt(1.882),
+            shear: kes::shear_from_g(0.5 * (2.315 + 2.328)),
+            bend_u: kes::bend_from_b(0.027),
+            bend_v: kes::bend_from_b(0.046),
+            friction_kinetic: 0.5 * (0.145 + 0.142),
+            friction_static: 1.2 * 0.5 * (0.145 + 0.142),
+            thickness: 0.20e-3,
+            bend_damping_ratio: Fabric::bend_damping_ratio_from_kes(0.0365, 0.0235),
+            membrane_damping_ratio: 0.05,
+            source: "HAPTEX D3.1 sample 29 (KES-F): EMT 1.977/1.882 %, G 2.315/2.328, B 0.027/0.046, 2HB 0.015/0.032, MIU 0.145/0.142",
+            stretch_source: Source::Measured,
+            bend_source: Source::Measured,
+            friction_static_source: Source::Estimated,
+        }
+    }
+
     /// Natural-rubber sheet, 1 mm: small-strain Young's modulus 1.5 MPa and density 930 kg/m³
     /// (textbook values for unfilled natural rubber, e.g. A. N. Gent, *Engineering with Rubber*,
     /// 3rd ed., ch. 1 — not re-measured here). Plate rigidity E t³ / (12 (1 − ν²)) with ν = 0.5;
@@ -231,10 +254,12 @@ impl Fabric {
             Fabric::silk(),
             Fabric::wool(),
             Fabric::canvas(),
+            Fabric::polyester(),
             Fabric::rubber_sheet(),
         ]
     }
 
+    /// By the engine's material name (`world/soft_materials.rs`) or one of this table's.
     pub fn by_name(name: &str) -> Option<Fabric> {
         Fabric::all().into_iter().find(|f| f.name == name)
     }
@@ -291,6 +316,46 @@ impl Rope {
     }
 }
 
+impl Rope {
+    /// 10 mm three-strand nylon: average break load 2,400 kgf and ≈20 % stretch at 50 % of it
+    /// (Marlow 3-strand nylon 10 mm product page), 6.3 kg/100 m (Donaghys polyester & nylon
+    /// fact sheet, Feb 2024), so EA (secant) = 0.5 · 2400 · g / 0.20. The engine's
+    /// `nylon_rope`. Friction, EI, GJ, damping estimated as for polyester.
+    pub fn nylon_10mm() -> Rope {
+        Rope {
+            name: "nylon_rope",
+            linear_density: 0.063,
+            ea: 0.5 * 2400.0 * 9.80665 / 0.20,
+            ..Rope::polyester_10mm()
+        }
+    }
+
+    /// 10 mm three-strand manila (the engine's `hemp_rope`): 4 % elongation at 20 % of the
+    /// breaking strength (Langman Rope "Manila" product page), breaking force 6.23 kN and
+    /// 6.8 kg/100 m (Donaghys NZ manila fact sheet, Feb 2024; Langman weight table), so
+    /// EA = 0.2 · 6230 / 0.04. Friction, EI, GJ, damping estimated.
+    pub fn hemp_10mm() -> Rope {
+        Rope {
+            name: "hemp_rope",
+            linear_density: 0.068,
+            ea: 0.2 * 6230.0 / 0.04,
+            friction_kinetic: 0.3,
+            friction_static: 0.35,
+            ..Rope::polyester_10mm()
+        }
+    }
+
+    /// By name: `nylon_rope`, `hemp_rope`, or `rope` (polyester double braid).
+    pub fn by_name(name: &str) -> Option<Rope> {
+        match name {
+            "nylon_rope" => Some(Rope::nylon_10mm()),
+            "hemp_rope" => Some(Rope::hemp_10mm()),
+            "rope" | "polyester_rope" => Some(Rope::polyester_10mm()),
+            _ => None,
+        }
+    }
+}
+
 /// Isotropic solid for tetrahedral soft bodies.
 #[derive(Clone, Debug)]
 pub struct Solid {
@@ -306,17 +371,31 @@ pub struct Solid {
 }
 
 impl Solid {
-    /// Unfilled natural rubber (same textbook source as [`Fabric::rubber_sheet`]).
+    /// Rubber as the engine's table has it (`rubber`: 1100 kg/m³, E 1.5 MPa, ν 0.45; source
+    /// there: Engineering ToolBox), friction estimated.
     pub fn rubber() -> Solid {
         Solid {
             name: "rubber",
-            density: 930.0,
+            density: 1100.0,
             young: 1.5e6,
-            poisson: 0.49,
+            poisson: 0.45,
             friction_kinetic: 0.8,
             friction_static: 1.0,
             damping_ratio: 0.02,
-            source: "textbook unfilled natural rubber (Gent); friction estimated",
+            source: "engine table `rubber` (Engineering ToolBox); friction estimated",
+        }
+    }
+    /// Polyurethane foam as the engine's table has it (`foam`: 30 kg/m³, E 50 kPa, ν 0.3).
+    pub fn foam() -> Solid {
+        Solid {
+            name: "foam",
+            density: 30.0,
+            young: 5.0e4,
+            poisson: 0.3,
+            friction_kinetic: 0.6,
+            friction_static: 0.8,
+            damping_ratio: 0.1,
+            source: "engine table `foam` (Engineering ToolBox); friction and damping estimated",
         }
     }
     /// Lamé parameters.

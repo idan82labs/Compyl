@@ -1,0 +1,14 @@
+ 23:26:56 up  1:55,  0 user,  load average: 4.57, 3.91, 3.17
+frame 0 ms=214.10 vmax=0.3204 contacts=0 pairs=0 margin_use=0.00 self_x=-1
+frame 1 ms=210.34 vmax=0.6036 contacts=0 pairs=0 margin_use=0.00 self_x=-1
+frame 2 ms=212.80 vmax=0.8270 contacts=0 pairs=0 margin_use=0.00 self_x=-1
+summary scene=drape_sphere vertices=100489 frames=3 mean_ms=212.41 median_ms=212.80 max_ms=214.10 self_intersections=0 obstacle_penetrations=0 rigid_penetrations=0 vmax_end=0.82705 max_margin_use=0.00
+profile_pct predict=16.2 broad=0.0 membrane=40.8 bending=30.4 other=4.3 obstacles=7.1 rigid=0.0 self=0.0 velocity=1.3
+frame 0 ms=1002.01 vmax=0.3204 contacts=0 pairs=0 margin_use=0.00 self_x=-1
+frame 1 ms=926.58 vmax=0.6036 contacts=0 pairs=0 margin_use=0.00 self_x=-1
+frame 2 ms=1051.04 vmax=0.8270 contacts=0 pairs=0 margin_use=0.00 self_x=-1
+summary scene=drape_sphere vertices=100489 frames=3 mean_ms=993.21 median_ms=1002.01 max_ms=1051.04 self_intersections=0 obstacle_penetrations=0 rigid_penetrations=0 vmax_end=0.82705 max_margin_use=0.48
+profile_pct predict=3.5 broad=76.1 membrane=8.9 bending=7.8 other=1.1 obstacles=1.8 rigid=0.0 self=0.7 velocity=0.2
+summary scene=drape_sphere vertices=19881 frames=30 mean_ms=91.63 median_ms=94.68 max_ms=140.78 self_intersections=1795 obstacle_penetrations=204 rigid_penetrations=0 vmax_end=0.64072 max_margin_use=0.00
+profile_pct predict=9.8 broad=0.0 membrane=21.3 bending=44.5 other=7.8 obstacles=15.5 rigid=0.0 self=0.0 velocity=1.2
+ 23:27:03 up  1:55,  0 user,  load average: 4.10, 3.83, 3.15

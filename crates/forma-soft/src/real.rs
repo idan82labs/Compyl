@@ -456,7 +456,7 @@ impl<R: Real> Quat<R> {
         }
     }
     #[inline]
-    pub fn mul(self, o: Self) -> Self {
+    pub fn qmul(self, o: Self) -> Self {
         Quat {
             w: self.w * o.w - self.v.dot(o.v),
             v: o.v * self.w + self.v * o.w + self.v.cross(o.v),
@@ -501,7 +501,7 @@ impl<R: Real> Quat<R> {
     }
     /// Integrate an angular velocity `w` (world frame) over `h`: q ← q + ½ h [0,w] q, normalised.
     pub fn integrate(self, w: V3<R>, h: R) -> Self {
-        let dq = Quat { w: R::ZERO, v: w }.mul(self);
+        let dq = Quat { w: R::ZERO, v: w }.qmul(self);
         let s = h * R::f(0.5);
         Quat {
             w: self.w + dq.w * s,

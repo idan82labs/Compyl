@@ -49,6 +49,22 @@ pub struct Hinge<R> {
     pub beta: R,
 }
 
+/// Rotation-free plate-bending triangle (the "basic plate triangle" of Oñate & Zárate 2000):
+/// a constant curvature tensor per triangle, S = Σ_i θ_i |e_i| / (2 A) t_i t_iᵀ, from the
+/// dihedral angles θ_i at its three edges (t_i: in-plane unit normal of edge i at rest), with
+/// the orthotropic plate energy ½ A (D11 S_uu² + D22 S_vv² + 4 D66 S_uv²). Written as
+/// E = ½ (θ − θ̄)ᵀ G (θ − θ̄) with G constant. Used by the global (Newton) solve; consistent for
+/// plates (the per-edge hinge energy is not: it converges to a cantilever 25–30 % too soft).
+#[derive(Clone, Copy, Debug, Default)]
+pub struct TriBend<R> {
+    /// Own vertices (winding order), then the vertex opposite edge i (edge i = (v[i+1], v[i+2]))
+    /// in the neighbouring triangle, `u32::MAX` on a boundary edge.
+    pub v: [u32; 6],
+    pub g: [[R; 3]; 3],
+    /// Rest dihedral angles.
+    pub rest: [R; 3],
+}
+
 /// Distance constraint (rope segment, tether, spring).
 #[derive(Clone, Copy, Debug, Default)]
 pub struct Dist<R> {
@@ -60,15 +76,31 @@ pub struct Dist<R> {
     pub unilateral: bool,
 }
 
-/// Tetrahedron with stable neo-Hookean hydrostatic and deviatoric parts.
+/// A rope's chain of distance constraints, solved directly (tridiagonal) per substep.
+#[derive(Clone, Debug, Default)]
+pub struct Chain<R> {
+    /// First particle; the chain links `first + j` and `first + j + 1`.
+    pub first: u32,
+    pub rest: Vec<R>,
+    pub alpha: Vec<R>,
+    pub beta: R,
+}
+
+impl<R> Chain<R> {
+    pub fn links(&self) -> usize {
+        self.rest.len()
+    }
+}
+
+/// Tetrahedron: St. Venant–Kirchhoff Green-strain constraints plus a volume constraint.
 #[derive(Clone, Copy, Debug, Default)]
 pub struct Tet<R> {
     pub v: [u32; 4],
     pub dm_inv: M3<R>,
+    /// Compliance of det F − 1: 1/(λV).
     pub alpha_h: R,
+    /// Compliance of a normal Green-strain component: 1/(2μV) (shear components: half).
     pub alpha_d: R,
-    /// Rest value of det F that balances the deviatoric term: 1 + μ/λ.
-    pub gamma: R,
     pub beta: R,
 }
 
@@ -184,6 +216,7 @@ pub struct SceneBuilder {
     pub edges: Vec<[u32; 2]>,
     pub membranes: Vec<Membrane<f64>>,
     pub hinges: Vec<Hinge<f64>>,
+    pub tribends: Vec<TriBend<f64>>,
     pub dists: Vec<Dist<f64>>,
     pub tets: Vec<Tet<f64>>,
     pub quats: Vec<Quat<f64>>,
@@ -191,6 +224,9 @@ pub struct SceneBuilder {
     pub q_inertia: Vec<f64>,
     pub rod_ss: Vec<RodSS<f64>>,
     pub rod_bt: Vec<RodBT<f64>>,
+    pub chains: Vec<Chain<f64>>,
+    /// Tether of each particle: (pin, rest length) — set by [`SceneBuilder::tethers`].
+    pub tether: Vec<Option<(u32, f64)>>,
     pub aero: Aero,
 }
 
@@ -204,7 +240,14 @@ pub struct ClothOptions {
     pub aero: bool,
     /// Multiply the fabric's collision thickness (e.g. to make it visible at coarse meshes).
     pub thickness: Option<f64>,
+    /// Multi-scale long-range stretch limits (see [`SceneBuilder::long_range`]); `None` = off.
+    /// Default: on, at the strain the fabric reaches under [`LONG_RANGE_TENSION`].
+    pub long_range: Option<f64>,
 }
+
+/// Tension (N/m) at which the long-range stretch limits engage by default: ten times the
+/// largest membrane tension of the draping scenarios (≤ 5 N/m), so they bound only solver lag.
+pub const LONG_RANGE_TENSION: f64 = 50.0;
 
 impl Default for ClothOptions {
     fn default() -> Self {
@@ -213,6 +256,7 @@ impl Default for ClothOptions {
             bending: true,
             aero: true,
             thickness: None,
+            long_range: Some(0.0),
         }
     }
 }
@@ -296,6 +340,15 @@ impl SceneBuilder {
             self.edges.push([e[0] + base as u32, e[1] + base as u32]);
         }
         if opt.bending {
+            for tb in tri_bend_elements(&mesh.tris, &mesh.uv, &mesh.pos, fab) {
+                let mut tb = tb;
+                for v in &mut tb.v {
+                    if *v != u32::MAX {
+                        *v += base as u32;
+                    }
+                }
+                self.tribends.push(tb);
+            }
             for h in &hinges {
                 if let Some(hg) = hinge_element(&mesh.uv, h.v, fab, beta_b) {
                     let mut hg = hg;
@@ -313,7 +366,89 @@ impl SceneBuilder {
             tris: t0..self.tris.len(),
             edges: e0..self.edges.len(),
         });
+        if let Some(extra) = opt.long_range {
+            // default slack: the strain at LONG_RANGE_TENSION in the softer direction
+            let eps = if extra > 0.0 {
+                extra
+            } else {
+                LONG_RANGE_TENSION / fab.stretch_u.min(fab.stretch_v)
+            };
+            self.long_range(&mesh.uv, base, eps);
+        }
         base
+    }
+
+    /// Multi-scale long-range stretch limits on a flat panel: at spacings of 2, 4, 8, … mean
+    /// edge lengths, the vertex nearest each node of a coarse grid in rest (uv) coordinates is
+    /// linked to its coarse neighbours (axes and diagonals) by a unilateral distance limit at
+    /// the rest distance × (1 + `eps`). For a flat rest state the rest distance is the geodesic,
+    /// which no isometric or compressive deformation can exceed, so the limits remove only the
+    /// slow propagation of tension through Gauss–Seidel sweeps (O(N²) sweeps for N rows), not
+    /// any physical freedom below the strain `eps`.
+    pub fn long_range(&mut self, uv: &[[f64; 2]], base: usize, eps: f64) {
+        let n = uv.len();
+        if n < 9 {
+            return;
+        }
+        let (mut lo, mut hi) = ([f64::MAX; 2], [f64::MIN; 2]);
+        for p in uv {
+            for k in 0..2 {
+                lo[k] = lo[k].min(p[k]);
+                hi[k] = hi[k].max(p[k]);
+            }
+        }
+        let area = ((hi[0] - lo[0]) * (hi[1] - lo[1])).max(1e-12);
+        let h0 = (area / n as f64).sqrt();
+        let size = (hi[0] - lo[0]).max(hi[1] - lo[1]);
+        let mut s = 2.0 * h0;
+        while s < 0.75 * size {
+            let nx = ((hi[0] - lo[0]) / s).floor() as i64 + 1;
+            let ny = ((hi[1] - lo[1]) / s).floor() as i64 + 1;
+            // representative per coarse node: nearest vertex within s/2
+            let mut rep: Vec<Option<(f64, usize)>> = vec![None; (nx * ny) as usize];
+            for (i, p) in uv.iter().enumerate() {
+                let gx = ((p[0] - lo[0]) / s).round() as i64;
+                let gy = ((p[1] - lo[1]) / s).round() as i64;
+                if gx < 0 || gy < 0 || gx >= nx || gy >= ny {
+                    continue;
+                }
+                let cx = lo[0] + gx as f64 * s;
+                let cy = lo[1] + gy as f64 * s;
+                let d = (p[0] - cx).hypot(p[1] - cy);
+                if d > 0.5 * s {
+                    continue;
+                }
+                let slot = &mut rep[(gy * nx + gx) as usize];
+                if slot.is_none_or(|(bd, _)| d < bd) {
+                    *slot = Some((d, i));
+                }
+            }
+            for gy in 0..ny {
+                for gx in 0..nx {
+                    let Some((_, a)) = rep[(gy * nx + gx) as usize] else {
+                        continue;
+                    };
+                    for (dx, dy) in [(1, 0), (0, 1), (1, 1), (1, -1)] {
+                        let (bx, by) = (gx + dx, gy + dy);
+                        if bx < 0 || by < 0 || bx >= nx || by >= ny {
+                            continue;
+                        }
+                        let Some((_, b)) = rep[(by * nx + bx) as usize] else {
+                            continue;
+                        };
+                        let rest = (uv[a][0] - uv[b][0]).hypot(uv[a][1] - uv[b][1]);
+                        self.dists.push(Dist {
+                            v: [(base + a) as u32, (base + b) as u32],
+                            rest: rest * (1.0 + eps),
+                            alpha: 0.0,
+                            beta: 0.0,
+                            unilateral: true,
+                        });
+                    }
+                }
+            }
+            s *= 2.0;
+        }
     }
 
     /// Add a rope as a particle chain with distance (EA) and quadratic three-point bending (EI)
@@ -329,20 +464,22 @@ impl SceneBuilder {
         let e0 = self.edges.len();
         let n = pts.len();
         let omega = OMEGA_BEND;
+        let mut chain = Chain {
+            first: base as u32,
+            rest: Vec::new(),
+            alpha: Vec::new(),
+            beta: rayleigh(rope.damping_ratio, OMEGA_MEMBRANE),
+        };
         for i in 0..n - 1 {
             let l = dist(pts[i], pts[i + 1]);
             let m = rope.linear_density * l;
             self.mass[base + i] += 0.5 * m;
             self.mass[base + i + 1] += 0.5 * m;
-            self.dists.push(Dist {
-                v: [(base + i) as u32, (base + i + 1) as u32],
-                rest: l,
-                alpha: l / rope.ea,
-                beta: rayleigh(rope.damping_ratio, OMEGA_MEMBRANE),
-                unilateral: false,
-            });
+            chain.rest.push(l);
+            chain.alpha.push(l / rope.ea);
             self.edges.push([(base + i) as u32, (base + i + 1) as u32]);
         }
+        self.chains.push(chain);
         if rope.ei > 0.0 {
             for i in 1..n - 1 {
                 // c = (x0 - x1)/l0 - (x1 - x2)/l1 ... uniform form: curvature vector
@@ -431,7 +568,7 @@ impl SceneBuilder {
         for i in 0..n.saturating_sub(2) {
             let qa = self.quats[q0 + i];
             let qb = self.quats[q0 + i + 1];
-            let darb = qa.conj().mul(qb);
+            let darb = qa.conj().qmul(qb);
             let l = 0.5 * (dist(pts[i], pts[i + 1]) + dist(pts[i + 1], pts[i + 2]));
             // Ω ≈ (l/2) κ → energy ½ EI κ² l = ½ (4 EI / l) Ω²
             let kb = 4.0 * rope.ei / l;
@@ -472,8 +609,8 @@ impl SceneBuilder {
             .transpose(); // columns are edges
             let Some(inv) = dm.inverse() else { continue };
             let vol = signed_vol(&mesh.pos, t);
-            for k in 0..4 {
-                self.mass[base + t[k] as usize] += solid.density * vol / 4.0;
+            for &tk in t {
+                self.mass[base + tk as usize] += solid.density * vol / 4.0;
             }
             self.tets.push(Tet {
                 v: [
@@ -484,8 +621,7 @@ impl SceneBuilder {
                 ],
                 dm_inv: inv,
                 alpha_h: 1.0 / (la * vol),
-                alpha_d: 1.0 / (mu * vol),
-                gamma: 1.0 + mu / la,
+                alpha_d: 1.0 / (2.0 * mu * vol),
                 beta: rayleigh(solid.damping_ratio, OMEGA_MEMBRANE),
             });
         }
@@ -558,9 +694,9 @@ impl SceneBuilder {
     /// (Kim, Chentanez, Müller, "Long Range Attachments", SCA 2012). Only for cloth whose
     /// rest geodesics are straight lines in uv (flat panels).
     pub fn tethers(&mut self, obj: usize, slack: f64) {
-        let o = self.objects[obj].clone();
-        let pinned: Vec<usize> = o.particles.clone().filter(|&i| self.kinematic[i]).collect();
-        for i in o.particles.clone() {
+        let range = self.objects[obj].particles.clone();
+        let pinned: Vec<usize> = range.clone().filter(|&i| self.kinematic[i]).collect();
+        for i in range {
             if self.kinematic[i] {
                 continue;
             }
@@ -573,6 +709,10 @@ impl SceneBuilder {
                 }
             }
             if let Some((d, p)) = best {
+                if self.tether.len() < self.pos.len() {
+                    self.tether.resize(self.pos.len(), None);
+                }
+                self.tether[i] = Some((p as u32, d * slack));
                 self.dists.push(Dist {
                     v: [p as u32, i as u32],
                     rest: d * slack,
@@ -622,6 +762,15 @@ impl SceneBuilder {
                 beta: R::f(h.beta),
             })
             .collect();
+        let tribends: Vec<TriBend<R>> = self
+            .tribends
+            .iter()
+            .map(|t| TriBend {
+                v: t.v,
+                g: t.g.map(|r| r.map(R::f)),
+                rest: t.rest.map(R::f),
+            })
+            .collect();
         let dists: Vec<Dist<R>> = self
             .dists
             .iter()
@@ -643,7 +792,6 @@ impl SceneBuilder {
                 },
                 alpha_h: R::f(t.alpha_h),
                 alpha_d: R::f(t.alpha_d),
-                gamma: R::f(t.gamma),
                 beta: R::f(t.beta),
             })
             .collect();
@@ -666,6 +814,13 @@ impl SceneBuilder {
                 alpha: r.alpha.cast(),
             })
             .collect();
+        let kin = &self.kinematic;
+        let free = |v: &[u32]| {
+            let mut out: Vec<u32> = v.iter().copied().filter(|&i| !kin[i as usize]).collect();
+            out.sort_unstable();
+            out.dedup();
+            out
+        };
         let nq = self.quats.len();
         // stretch-shear touches 2 particles and one frame: frames are numbered after particles
         let rod_ss = color(rod_ss, n + nq, |r| vec![r.p[0], r.p[1], n as u32 + r.q]);
@@ -699,16 +854,13 @@ impl SceneBuilder {
             tris: self.tris.clone(),
             tri_aero: self.tri_aero.clone(),
             edges: self.edges.clone(),
-            membranes: color(memb, n, |m| m.v.to_vec()),
-            hinges: color(hinges, n, |h| {
-                let mut v = h.v.to_vec();
-                v.dedup();
-                v.sort_unstable();
-                v.dedup();
-                v
-            }),
-            dists: color(dists, n, |d| d.v.to_vec()),
-            tets: color(tets, n, |t| t.v.to_vec()),
+            // kinematic particles are never written, so they do not constrain the colouring
+            // (tethers all share their pin)
+            membranes: color(memb, n, |m| free(&m.v)),
+            hinges: color(hinges, n, |h| free(&h.v)),
+            tribends,
+            dists: color(dists, n, |d| free(&d.v)),
+            tets: color(tets, n, |t| free(&t.v)),
             q: quats.iter().map(|q| std::sync::Mutex::new(*q)).collect(),
             q_prev: quats.clone(),
             omega: vec![V3::zero(); nq],
@@ -720,6 +872,25 @@ impl SceneBuilder {
             q_inertia: self.q_inertia.iter().map(|&i| R::f(i)).collect(),
             rod_ss,
             rod_bt,
+            chains: self
+                .chains
+                .iter()
+                .map(|c| Chain {
+                    first: c.first,
+                    rest: c.rest.iter().map(|&v| R::f(v)).collect(),
+                    alpha: c.alpha.iter().map(|&v| R::f(v)).collect(),
+                    beta: R::f(c.beta),
+                })
+                .collect(),
+            tether: (0..n)
+                .map(|i| {
+                    self.tether
+                        .get(i)
+                        .copied()
+                        .flatten()
+                        .map(|(p, l)| (p, R::f(l)))
+                })
+                .collect(),
             rest: x,
             aero: self.aero,
         }
@@ -737,6 +908,104 @@ fn dist(a: [f64; 3], b: [f64; 3]) -> f64 {
 /// The constant is fixed by the plate energy ½ B κ² A of a sheet bent onto a cylinder
 /// (`tests/derivation.rs`): Bergou's 3/(A0+A1) weight approximates 3 ∫ H²dA in this
 /// normalisation.
+/// Signed dihedral angle at edge (a, b) between triangle (a, b, c) and its neighbour with
+/// opposite vertex d (0 when flat), and its gradient with respect to a, b, c, d
+/// (Bridson, Marino & Fedkiw 2003).
+pub fn dihedral(a: V3<f64>, b: V3<f64>, c: V3<f64>, d: V3<f64>) -> (f64, [V3<f64>; 4]) {
+    let e = b - a;
+    let el = e.norm();
+    let n1 = e.cross(c - a);
+    let n2 = (d - a).cross(e);
+    let (l1, l2) = (n1.norm2(), n2.norm2());
+    if el <= 1e-300 || l1 <= 1e-300 || l2 <= 1e-300 {
+        return (0.0, [V3::zero(); 4]);
+    }
+    let eh = e * (1.0 / el);
+    let (m1, m2) = (n1 * (1.0 / l1.sqrt()), n2 * (1.0 / l2.sqrt()));
+    let theta = m1.cross(m2).dot(eh).atan2(m1.dot(m2));
+    let u1 = n1 * (1.0 / l1);
+    let u2 = n2 * (1.0 / l2);
+    // signs for θ = atan2((m1 × m2)·ê, m1·m2) (checked against finite differences)
+    let gc = u1 * (-el);
+    let gd = u2 * (-el);
+    let ga = u1 * (-(c - b).dot(eh)) + u2 * (-(d - b).dot(eh));
+    let gb = u1 * ((c - a).dot(eh)) + u2 * ((d - a).dot(eh));
+    (theta, [ga, gb, gc, gd])
+}
+
+/// Plate-bending triangles of a cloth panel (see [`TriBend`]).
+pub fn tri_bend_elements(
+    tris: &[[u32; 3]],
+    uv: &[[f64; 2]],
+    pos: &[[f64; 3]],
+    fab: &Fabric,
+) -> Vec<TriBend<f64>> {
+    use std::collections::BTreeMap;
+    let mut opp: BTreeMap<(u32, u32), Vec<(usize, u32)>> = BTreeMap::new();
+    for (ti, t) in tris.iter().enumerate() {
+        for k in 0..3 {
+            let (a, b) = (t[(k + 1) % 3], t[(k + 2) % 3]);
+            opp.entry((a.min(b), a.max(b)))
+                .or_default()
+                .push((ti, t[k]));
+        }
+    }
+    let (d11, d22) = (fab.bend_u, fab.bend_v);
+    // Huber's approximation for an orthotropic plate with ν = 0: 2 D66 = √(D11 D22)
+    let d66 = 0.5 * (d11 * d22).sqrt();
+    let p3 = |i: u32| {
+        let q = pos[i as usize];
+        V3::new(q[0], q[1], q[2])
+    };
+    let mut out = Vec::with_capacity(tris.len());
+    for (ti, t) in tris.iter().enumerate() {
+        let q = |k: usize| uv[t[k] as usize];
+        let area = 0.5
+            * ((q(1)[0] - q(0)[0]) * (q(2)[1] - q(0)[1])
+                - (q(1)[1] - q(0)[1]) * (q(2)[0] - q(0)[0]))
+                .abs();
+        if area <= 0.0 {
+            continue;
+        }
+        let mut v = [u32::MAX; 6];
+        v[..3].copy_from_slice(t);
+        let mut m = [[0.0; 3]; 3]; // (uu, vv, uv) of t_i t_iᵀ scaled by s_i
+        let mut rest = [0.0; 3];
+        for i in 0..3 {
+            let (a, b) = (t[(i + 1) % 3], t[(i + 2) % 3]);
+            if let Some(list) = opp.get(&(a.min(b), a.max(b))) {
+                if let Some(&(_, d)) = list.iter().find(|(tj, _)| *tj != ti) {
+                    v[3 + i] = d;
+                    rest[i] = dihedral(p3(a), p3(b), p3(t[i]), p3(d)).0;
+                }
+            }
+            let (pa, pb) = (uv[a as usize], uv[b as usize]);
+            let ev = [pb[0] - pa[0], pb[1] - pa[1]];
+            let len = (ev[0] * ev[0] + ev[1] * ev[1]).sqrt();
+            let tn = [-ev[1] / len, ev[0] / len];
+            let s = len / (2.0 * area);
+            m[i] = [s * tn[0] * tn[0], s * tn[1] * tn[1], s * tn[0] * tn[1]];
+        }
+        let mut g = [[0.0; 3]; 3];
+        for i in 0..3 {
+            if v[3 + i] == u32::MAX {
+                continue;
+            }
+            for j in 0..3 {
+                if v[3 + j] == u32::MAX {
+                    continue;
+                }
+                g[i][j] = area
+                    * (d11 * m[i][0] * m[j][0]
+                        + d22 * m[i][1] * m[j][1]
+                        + 4.0 * d66 * m[i][2] * m[j][2]);
+            }
+        }
+        out.push(TriBend { v, g, rest });
+    }
+    out
+}
+
 fn hinge_element(uv: &[[f64; 2]], v: [u32; 4], fab: &Fabric, beta: f64) -> Option<Hinge<f64>> {
     let p = |i: u32| {
         let q = uv[i as usize];
@@ -798,6 +1067,8 @@ pub struct Model<R: Real> {
     pub edges: Vec<[u32; 2]>,
     pub membranes: Colored<Membrane<R>>,
     pub hinges: Colored<Hinge<R>>,
+    /// Plate-bending triangles (global solve only).
+    pub tribends: Vec<TriBend<R>>,
     pub dists: Colored<Dist<R>>,
     pub tets: Colored<Tet<R>>,
     /// Segment frames of Cosserat rods (behind a mutex each: written by the coloured passes).
@@ -808,6 +1079,10 @@ pub struct Model<R: Real> {
     pub q_inv_inertia: Vec<R>,
     pub rod_ss: Colored<RodSS<R>>,
     pub rod_bt: Colored<RodBT<R>>,
+    /// Ropes solved directly.
+    pub chains: Vec<Chain<R>>,
+    /// Tether of each particle (pin, rest length).
+    pub tether: Vec<Option<(u32, R)>>,
     /// Initial positions (rest placement).
     pub rest: Vec<V3<R>>,
     pub aero: Aero,

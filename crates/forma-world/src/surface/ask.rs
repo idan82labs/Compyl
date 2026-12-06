@@ -75,7 +75,19 @@ pub fn run(s: &mut Session, text: &str) -> (Out, bool) {
     if let Some(r) = crate::assets::surface::ask(s, text) {
         return r; // CONTRACT CHANGE (assets)
     }
+    // CONTRACT CHANGE (model): `look …` and `critique` on a model (.fp) session.
+    if crate::model::surface::is_model(s) {
+        if let Some(r) = crate::model::surface::ask(s, text) {
+            return r;
+        }
+    }
+    // Graph statements (`outline`, `find ...`, `@q3`, `brief`): budgeted by the graph.
+    if crate::graph::surface::is_graph_text(text) {
+        return (crate::graph::surface::ask(s, text), true);
+    }
+    let (text, budget) = crate::graph::tokens::split_budget(text);
     let mut out = Out::new("ask");
+    out.budget = budget;
     out.header = format!("ASK r{} seed={}", s.state.revision, s.seed());
     let calls = match parse_ask(text) {
         Ok(c) => c,
