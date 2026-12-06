@@ -331,6 +331,20 @@ fn atom(s: &str) -> Option<Unit> {
     })
 }
 
+impl Unit {
+    /// `x` in this unit, in SI. Sub-unit scales divide by their exact inverse
+    /// (`350g` → `350 / 1000` = 0.35 exactly, not `350 × 0.001`).
+    pub fn si(&self, x: f64) -> f64 {
+        if self.scale < 1.0 {
+            let inv = 1.0 / self.scale;
+            if (inv - inv.round()).abs() < 1e-9 * inv {
+                return x / inv.round();
+            }
+        }
+        x * self.scale
+    }
+}
+
 /// Parses a unit text (`cm`, `kg/m3`, `m/s2`, `N*m`, `deg/frame`, `%`).
 pub fn parse(s: &str) -> Option<Unit> {
     if s.is_empty() {

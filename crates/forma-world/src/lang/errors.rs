@@ -53,6 +53,8 @@ pub struct LangError {
     pub near: Vec<String>,
     /// Repair of the statement text that produced `fix` (internal).
     pub repair: Option<Repair>,
+    /// A textual repair when no column is known: replace the first `.0` with `.1` (internal).
+    pub subst: Option<(String, String)>,
 }
 
 impl LangError {
@@ -65,7 +67,13 @@ impl LangError {
             fix: None,
             near: Vec::new(),
             repair: None,
+            subst: None,
         }
+    }
+
+    pub fn subst(mut self, from: impl Into<String>, to: impl Into<String>) -> Self {
+        self.subst = Some((from.into(), to.into()));
+        self
     }
 
     pub fn repair(mut self, from: usize, to: usize, with: impl Into<String>) -> Self {
@@ -127,7 +135,48 @@ impl LangError {
     }
 }
 
-/// `name` if near ones exist: up to three nearest of `cands`.
+/// Optimal-string-alignment distance (Levenshtein plus adjacent transpositions), lower case.
+pub fn osa(a: &str, b: &str) -> usize {
+    let a: Vec<char> = a.to_lowercase().chars().collect();
+    let b: Vec<char> = b.to_lowercase().chars().collect();
+    let (n, m) = (a.len(), b.len());
+    let mut d = vec![vec![0usize; m + 1]; n + 1];
+    for (i, row) in d.iter_mut().enumerate() {
+        row[0] = i;
+    }
+    for j in 0..=m {
+        d[0][j] = j;
+    }
+    for i in 1..=n {
+        for j in 1..=m {
+            let c = usize::from(a[i - 1] != b[j - 1]);
+            d[i][j] = (d[i - 1][j] + 1).min(d[i][j - 1] + 1).min(d[i - 1][j - 1] + c);
+            if i > 1 && j > 1 && a[i - 1] == b[j - 2] && a[i - 2] == b[j - 1] {
+                d[i][j] = d[i][j].min(d[i - 2][j - 2] + 1);
+            }
+        }
+    }
+    d[n][m]
+}
+
+/// Up to three nearest words of a closed vocabulary (verbs, relations, keys, flags, units):
+/// edit distance with transpositions first (`ste` → `set`, `upt` → `put`), then a shared
+/// prefix; within `max(2, len/3)`.
 pub fn nearest<'a>(name: &str, cands: impl IntoIterator<Item = &'a str>) -> Vec<String> {
-    crate::surface::names::suggest(name, cands)
+    let limit = (name.chars().count() / 3).max(2);
+    let mut v: Vec<(usize, usize, usize, &str)> = cands
+        .into_iter()
+        .enumerate()
+        .filter_map(|(k, c)| {
+            let d = osa(name, c);
+            let pre = name
+                .chars()
+                .zip(c.chars())
+                .take_while(|(x, y)| x.eq_ignore_ascii_case(y))
+                .count();
+            (d <= limit).then_some((d, usize::MAX - pre, k, c))
+        })
+        .collect();
+    v.sort();
+    v.into_iter().take(3).map(|x| x.3.to_string()).collect()
 }

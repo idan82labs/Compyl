@@ -586,6 +586,21 @@ impl LangSession {
                     }
                 }
                 let ambiguous = m.why.contains("match");
+                let m = if ambiguous {
+                    m
+                } else {
+                    crate::graph::store::Miss {
+                        nearest: {
+                            let v = suggest_path(&self.gs.g, path);
+                            if v.is_empty() {
+                                m.nearest.clone()
+                            } else {
+                                v
+                            }
+                        },
+                        ..m
+                    }
+                };
                 let mut e = err(
                     if ambiguous { "AMBIGUOUS" } else { "UNKNOWN_NAME" },
                     head,
@@ -598,7 +613,13 @@ impl LangSession {
                 .near(m.nearest.iter().map(|n| self.short_path(n)).collect());
                 if let Some(n0) = m.nearest.first() {
                     if span.len > 0 && !ambiguous {
-                        e = e.repair(a, b, self.short_path(n0));
+                        // Keep the agent's own prefix when the suggestion extends it.
+                        let fix = if self.gs.g.resolve(n0).is_ok() && n0.contains('/') {
+                            n0.clone()
+                        } else {
+                            self.short_path(n0)
+                        };
+                        e = e.repair(a, b, fix);
                     }
                 }
                 Err(e)
@@ -680,6 +701,17 @@ impl LangSession {
         if !gconds.is_empty() {
             text.push_str(" where ");
             text.push_str(&gconds.join(" and "));
+        }
+        // Paths inside the selector resolve with suggestions in the agent's written form.
+        for p in s.scope.iter().chain(s.on.iter()) {
+            if self.gs.g.resolve(p).is_err() {
+                let near = suggest_path(&self.gs.g, p);
+                let mut e = err("UNKNOWN_NAME", head, format!("no node '{p}'")).near(near.clone());
+                if let Some(n0) = near.first() {
+                    e = e.subst(p.clone(), n0.clone());
+                }
+                return Err(e);
+            }
         }
         let gsel = select::parse(&text).map_err(|m| err("SELECTOR", head, m))?;
         // Handles: re-evaluate at this revision first.
@@ -854,17 +886,17 @@ impl LangSession {
     /// that keeps the value nearest `typical`.
     fn scalar(&self, a: &Assign, want: Dim, typical: f64, head: &str) -> LR<f64> {
         let at = a.span.col as usize - 1 + a.key.chars().count() + 1;
+        let end = (a.span.col as usize - 1 + a.span.len as usize).max(at);
         match &a.val {
             Value::Num(x) if want == Dim::NONE => Ok(*x),
             Value::Num(x) => {
                 let u = units::guess_unit(*x, want, Some(typical)).unwrap_or("m");
-                let txt = format!("{}{u}", units::num(*x));
                 Err(err(
                     "UNIT",
                     head,
                     format!("{} needs a {} unit ({})", a.key, want.word(), want.examples().join(" ")),
                 )
-                .repair(at, at + units::num(*x).chars().count(), txt))
+                .repair(end, end, u))
             }
             Value::Qty { n, unit } => {
                 let u = units::parse(unit).ok_or_else(|| err("UNIT", head, format!("unknown unit '{unit}'")))?;
@@ -875,12 +907,11 @@ impl LangSession {
                         format!("{} takes a {}, not a {} ({unit})", a.key, want.word(), u.dim.word()),
                     );
                     if let Some(g) = units::guess_unit(*n, want, Some(typical)) {
-                        let num = units::num(*n);
-                        e = e.repair(at, at + num.chars().count() + unit.chars().count(), format!("{num}{g}"));
+                        e = e.repair(end - unit.chars().count(), end, g);
                     }
                     return Err(e);
                 }
-                Ok(n * u.scale)
+                Ok(u.si(*n))
             }
             Value::Dist { .. } => Err(err(
                 "VALUE",
@@ -909,14 +940,13 @@ impl LangSession {
         }
         if d != want && !(d == Dim::NONE && v.iter().all(|x| *x == 0.0)) {
             if d == Dim::NONE {
-                let txt = a.val.print();
-                let at = a.span.col as usize - 1 + a.key.chars().count() + 1;
+                let end = a.span.col as usize - 1 + a.span.len as usize;
                 return Err(err(
                     "UNIT",
                     head,
                     format!("{} needs a {} unit, e.g. (1,2,0)m", a.key, want.word()),
                 )
-                .repair(at, at + txt.chars().count(), format!("{txt}m")));
+                .repair(end, end, "m"));
             }
             return Err(err("DIM", head, format!("{} takes a {}, not {}", a.key, want.word(), d.word())));
         }
@@ -2467,4 +2497,60 @@ pub fn group_changes(ch: &[Change]) -> BTreeMap<String, Vec<&Change>> {
         m.entry(c.key.clone()).or_default().push(c);
     }
     m
+}
+
+/// Nearest valid paths to a missed one, in the agent's own written form: the deepest
+/// prefix that resolves is kept as written and only the misspelt segments change
+/// (`apt_2/living/tabel` → `apt_2/living/table`, not some other flat's table).
+pub fn suggest_path(g: &Graph, path: &str) -> Vec<String> {
+    fn go(g: &Graph, path: &str, depth: usize) -> Vec<(String, NodeId)> {
+        if let Ok(id) = g.resolve(path) {
+            return vec![(path.to_string(), id)];
+        }
+        if depth > 6 {
+            return Vec::new();
+        }
+        let (dir, name) = split_path(path);
+        let dirs: Vec<(String, NodeId)> = if dir.is_empty() {
+            vec![(String::new(), g.root)]
+        } else {
+            go(g, dir, depth + 1)
+        };
+        let mut out = Vec::new();
+        for (dtxt, did) in dirs.iter().take(3) {
+            let kids: Vec<&str> = g
+                .node(*did)
+                .children
+                .iter()
+                .map(|&c| g.node(c).name.as_str())
+                .collect();
+            for n in crate::surface::names::suggest(name, kids.iter().copied()) {
+                if let Some(c) = g.child(*did, &n) {
+                    out.push((join(dtxt, &n), c));
+                }
+            }
+        }
+        if out.is_empty() && dir.is_empty() {
+            // A bare name: nearest unique names anywhere.
+            let mut names: Vec<&str> = g
+                .nodes
+                .iter()
+                .filter(|n| n.alive && n.parent.is_some())
+                .map(|n| n.name.as_str())
+                .collect();
+            names.sort_unstable();
+            names.dedup();
+            for n in crate::surface::names::suggest(name, names.iter().copied()) {
+                if let Ok(id) = g.resolve(&n) {
+                    out.push((n, id));
+                }
+            }
+        }
+        out
+    }
+    let v = go(g, path, 0);
+    if v.len() == 1 && v[0].0 == path {
+        return Vec::new();
+    }
+    v.into_iter().map(|x| x.0).take(3).collect()
 }

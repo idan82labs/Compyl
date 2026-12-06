@@ -341,6 +341,12 @@ impl<'a> P<'a> {
                 )
                 .repair(a + key.chars().count(), a + key.chars().count() + 1, "="));
         }
+        // The span covers `key=value` (repairs of the value need its end).
+        let end = self.t.get(self.i - 1).map_or(0, Self::b);
+        let span = Span {
+            len: (end - Self::a(kl)) as u32,
+            ..span
+        };
         Ok(Assign {
             key: key.clone(),
             dist,
@@ -492,8 +498,11 @@ impl<'a> P<'a> {
                 return Err(e);
             }
             self.i += 2;
-            if self.done() {
-                return Err(self.err("SELECTOR", format!("'{k}{op}' needs a value")));
+            if self.done() || (self.word().is_some() && (self.sym_at(1, "=") || self.sym_at(1, "~"))) {
+                return Err(self.err(
+                    "VALUE",
+                    format!("'{k}{op}' needs a value, e.g. {k}{op}{}", example_value(k)),
+                ));
             }
             let val = self.scalar()?;
             out.push(Cond::Cmp {
@@ -1031,10 +1040,16 @@ pub fn with_fix(
     let mut cur = e.clone();
     let mut t = text.to_string();
     for _ in 0..4 {
-        let Some(r) = cur.repair.clone() else {
+        if let Some(r) = cur.repair.clone() {
+            t = r.apply(&t);
+        } else if let Some((a, b)) = cur.subst.clone() {
+            if !t.contains(&a) {
+                return e;
+            }
+            t = t.replacen(&a, &b, 1);
+        } else {
             return e;
-        };
-        t = r.apply(&t);
+        }
         // Normalise spacing of the repaired text.
         t = t.split_whitespace().collect::<Vec<_>>().join(" ");
         match check(&t) {

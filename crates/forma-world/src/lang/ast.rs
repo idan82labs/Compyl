@@ -34,7 +34,7 @@ impl Value {
     pub fn si(&self) -> Option<(f64, Dim)> {
         match self {
             Value::Num(x) => Some((*x, Dim::NONE)),
-            Value::Qty { n, unit } => units::parse(unit).map(|u| (n * u.scale, u.dim)),
+            Value::Qty { n, unit } => units::parse(unit).map(|u| (u.si(*n), u.dim)),
             _ => None,
         }
     }
@@ -52,7 +52,7 @@ impl Value {
         let mut v = Vec::new();
         for it in items {
             let (x, d) = match (it, outer) {
-                (Value::Num(x), Some(u)) => (x * u.scale, u.dim),
+                (Value::Num(x), Some(u)) => (u.si(*x), u.dim),
                 (Value::Qty { .. }, Some(_)) => return None,
                 (i, None) => i.si()?,
                 _ => return None,

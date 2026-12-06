@@ -20,6 +20,7 @@ pub mod arch;
 pub mod ast;
 pub mod card;
 pub mod compat;
+pub mod corpus;
 pub mod diff;
 pub mod errors;
 pub mod keys;
