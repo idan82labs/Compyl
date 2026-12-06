@@ -825,7 +825,9 @@ fn trace_bench(dir: &Path, args: &[String]) -> Res<String> {
         .lights
         .iter()
         .find_map(|l| match l {
-            forma_world::film::Light::Sun { direction, .. } => Some(V3::from_arr(*direction).norm()),
+            forma_world::film::Light::Sun { direction, .. } => {
+                Some(V3::from_arr(*direction).norm())
+            }
             _ => None,
         })
         .unwrap_or(v3(0.3, -0.4, 0.8).norm());
@@ -835,7 +837,13 @@ fn trace_bench(dir: &Path, args: &[String]) -> Res<String> {
             for k in 0..4u32 {
                 let j = forma_render::rng::pcg_hash(y * w + x + k * 7919);
                 let (jx, jy) = ((j & 0xffff) as f32 / 65536.0, (j >> 16) as f32 / 65536.0);
-                let r = forma_render::scene::camera::camera_ray(&cam, w, h, x as f32 + jx, y as f32 + jy);
+                let r = forma_render::scene::camera::camera_ray(
+                    &cam,
+                    w,
+                    h,
+                    x as f32 + jx,
+                    y as f32 + jy,
+                );
                 rays.push((r.o, r.d, r.tmax));
             }
         }
@@ -887,7 +895,10 @@ fn trace_bench(dir: &Path, args: &[String]) -> Res<String> {
             let (t, b) = onb(n);
             let r = u1.sqrt();
             let ph = 6.283_185 * u2;
-            (p, (t * (r * ph.cos()) + b * (r * ph.sin()) + n * (1.0 - u1).max(0.0).sqrt()).norm())
+            (
+                p,
+                (t * (r * ph.cos()) + b * (r * ph.sin()) + n * (1.0 - u1).max(0.0).sqrt()).norm(),
+            )
         })
         .collect();
     let (tb, nb) = time(&|| {
@@ -896,6 +907,21 @@ fn trace_bench(dir: &Path, args: &[String]) -> Res<String> {
             .map(|&(p, d)| u64::from(geo.trace(p, d, f32::MAX, false).tri != NONE))
             .count() as u64
     });
+    if let Some(two) = prep.instancing().map(|i| &i.two) {
+        let mut st = forma_render::accel::tlas::TraceStats::default();
+        for &(p, d) in bounce.iter().take(100_000) {
+            two.trace_stats(p, d, f32::MAX, false, &mut st);
+        }
+        let n = bounce.len().min(100_000) as f64;
+        eprintln!(
+            "bounce per ray: inner nodes {:.1}, tlas leaves {:.1}, instances {:.1}, blas leaves {:.1}, tris {:.1}",
+            st.inner_nodes as f64 / n,
+            st.tlas_nodes as f64 / n,
+            st.instances as f64 / n,
+            st.blas_nodes as f64 / n,
+            st.tris as f64 / n
+        );
+    }
     Ok(format!(
         "{{\"mode\":\"{mode}\",\"primary_mrays\":{:.3},\"shadow_mrays\":{:.3},\"bounce_mrays\":{:.3},\"rays\":[{np},{ns},{nb}],\"threads\":{}}}",
         np as f64 / tp / 1e6,

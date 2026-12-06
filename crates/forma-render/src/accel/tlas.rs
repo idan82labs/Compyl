@@ -174,6 +174,8 @@ pub struct TwoLevel {
 /// Per-ray traversal counters (for tests and tools).
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub struct TraceStats {
+    /// 4-wide inner nodes tested (TLAS and BLAS).
+    pub inner_nodes: u64,
     pub tlas_nodes: u32,
     pub blas_nodes: u32,
     pub instances: u32,
@@ -304,41 +306,53 @@ impl TwoLevel {
         }
         let inv = safe_inv(d);
         let mut best_key = (NONE, NONE);
-        super::bvh4::traverse(&self.tlas4, o, inv, tmax, |first, count| {
-            st.tlas_nodes += 1;
-            for k in first..first + count {
-                let r = &self.insts[k as usize];
-                st.instances += 1;
-                let (lo, ld, linv) = if r.flags & INST_IDENTITY != 0 {
-                    (o, d, inv)
-                } else {
-                    let ld = r.inv.vector(d);
-                    (inv_point(&r.inv, o), ld, safe_inv(ld))
-                };
-                let b = &self.blas[r.blas as usize];
-                if trace_blas4(
-                    b,
-                    lo,
-                    ld,
-                    linv,
-                    tmax,
-                    any,
-                    (r.id, k),
-                    &mut best,
-                    &mut best_key,
-                    st,
-                ) && any
-                {
-                    return super::bvh4::Visit {
-                        bound: cull(best.t),
-                        stop: true,
+        let mut inner = 0u32;
+        // Per-thread traversal stacks: no per-ray initialisation of 2 × 768 bytes.
+        thread_local! {
+            static STACKS: std::cell::RefCell<Box<[[super::bvh4::Entry; super::bvh4::STACK]; 2]>> =
+                std::cell::RefCell::new(Box::new([[(0, 0, 0.0); super::bvh4::STACK]; 2]));
+        }
+        STACKS.with_borrow_mut(|stacks| {
+            let [sa, sb] = &mut **stacks;
+            let (_, tv) = super::bvh4::traverse(&self.tlas4, o, inv, tmax, sa, |first, count| {
+                st.tlas_nodes += 1;
+                for k in first..first + count {
+                    let r = &self.insts[k as usize];
+                    st.instances += 1;
+                    let (lo, ld, linv) = if r.flags & INST_IDENTITY != 0 {
+                        (o, d, inv)
+                    } else {
+                        let ld = r.inv.vector(d);
+                        (inv_point(&r.inv, o), ld, safe_inv(ld))
                     };
+                    let b = &self.blas[r.blas as usize];
+                    if trace_blas4(
+                        b,
+                        lo,
+                        ld,
+                        linv,
+                        tmax,
+                        any,
+                        (r.id, k),
+                        &mut best,
+                        &mut best_key,
+                        st,
+                        &mut inner,
+                        sb,
+                    ) && any
+                    {
+                        return super::bvh4::Visit {
+                            bound: cull(best.t),
+                            stop: true,
+                        };
+                    }
                 }
-            }
-            super::bvh4::Visit {
-                bound: cull(best.t),
-                stop: false,
-            }
+                super::bvh4::Visit {
+                    bound: cull(best.t),
+                    stop: false,
+                }
+            });
+            st.inner_nodes += u64::from(tv + inner);
         });
         best
     }
@@ -584,6 +598,8 @@ fn trace_blas4(
     best: &mut Hit,
     best_key: &mut (u32, u32),
     st: &mut TraceStats,
+    inner: &mut u32,
+    stack: &mut [super::bvh4::Entry; super::bvh4::STACK],
 ) -> bool {
     if b.tris.is_empty() {
         return false;
@@ -591,7 +607,7 @@ fn trace_blas4(
     let mut found = false;
     let ov = [f32x4::splat(o.x), f32x4::splat(o.y), f32x4::splat(o.z)];
     let dv = [f32x4::splat(d.x), f32x4::splat(d.y), f32x4::splat(d.z)];
-    super::bvh4::traverse(&b.nodes4, o, inv, cull(best.t), |pack, count| {
+    let (_, v) = super::bvh4::traverse(&b.nodes4, o, inv, cull(best.t), stack, |pack, count| {
         st.blas_nodes += 1;
         let p = &b.packs[pack as usize];
         let (ts, us, vs) = super::bvh4::tri_hit4(p, &ov, &dv);
@@ -623,6 +639,7 @@ fn trace_blas4(
             stop: false,
         }
     });
+    *inner += v;
     found
 }
 

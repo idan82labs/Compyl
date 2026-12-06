@@ -32,9 +32,11 @@ pub struct Node4 {
 }
 
 impl Node4 {
+    // Empty lanes hold a box at +∞ on every axis: both slab distances are ±∞ with the same sign
+    // (the inverse direction is finite and non-zero), so the lane always misses.
     const BLANK: Node4 = Node4 {
-        bmin: [[0.0; 4]; 3],
-        bmax: [[0.0; 4]; 3],
+        bmin: [[f32::INFINITY; 4]; 3],
+        bmax: [[f32::INFINITY; 4]; 3],
         child: [EMPTY; 4],
         count: [0; 4],
     };
@@ -100,29 +102,22 @@ pub fn collapse(nodes: &[Node]) -> Vec<Node4> {
     out
 }
 
-/// Box entry distances of a node's children (`f32::MAX` where missed or empty), exactly
-/// [`ray_aabb`](super::bvh::ray_aabb) per lane.
+/// Box entry distances of a node's children and the mask of lanes hit, exactly
+/// [`ray_aabb`](super::bvh::ray_aabb) per lane (empty lanes never hit).
 #[inline(always)]
-pub fn test(n: &Node4, o: &[f32x4; 3], inv: &[f32x4; 3], tmax: f32) -> [f32; 4] {
+pub fn test(n: &Node4, o: &[f32x4; 3], inv: &[f32x4; 3], tmax: f32) -> (u32, [f32; 4]) {
     let mut tn = f32x4::splat(0.0);
-    let mut tf = f32x4::splat(tmax);
+    // The caller's bound can be +∞ (`cull(f32::MAX)`); finite boxes never need more than
+    // `f32::MAX`, and empty lanes (+∞ entry) must stay misses.
+    let mut tf = f32x4::splat(tmax.min(f32::MAX));
     for a in 0..3 {
         let t1 = (f32x4::from(n.bmin[a]) - o[a]) * inv[a];
         let t2 = (f32x4::from(n.bmax[a]) - o[a]) * inv[a];
-        // Same association as the scalar test: max(max(max(x, y), z), 0) and the min chain;
-        // max/min are exact, so the order changes nothing.
+        // max/min are exact, so the association differs from the scalar chain harmlessly.
         tn = tn.fast_max(t1.fast_min(t2));
         tf = tf.fast_min(t1.fast_max(t2));
     }
-    let hit = tn.simd_le(tf).to_bitmask();
-    let tn = tn.to_array();
-    let mut out = [f32::MAX; 4];
-    for k in 0..4 {
-        if hit & (1 << k) != 0 && n.child[k] != EMPTY {
-            out[k] = tn[k];
-        }
-    }
-    out
+    (tn.simd_le(tf).to_bitmask(), tn.to_array())
 }
 
 /// What a leaf callback tells the traversal.
@@ -133,49 +128,54 @@ pub struct Visit {
     pub stop: bool,
 }
 
-const STACK: usize = 96;
+/// Traversal stack depth (entries); a 4-wide tree over 2³² primitives is 16 levels deep, each
+/// level pushes at most 3 siblings.
+pub const STACK: usize = 64;
+/// A stack entry: child, count, entry distance.
+pub type Entry = (u32, u32, f32);
 
 /// Traverse `nodes` with ray origin `o` and safe inverse direction `inv`, initial culling
 /// bound `bound`; `leaf(first, count)` intersects a primitive range and returns the new bound.
-/// Returns `true` when a callback stopped the traversal.
+/// `stack` is caller-owned scratch (not cleared: entries are written before they are read).
+/// Returns whether a callback stopped the traversal, and the number of inner nodes tested.
 #[inline(always)]
 pub fn traverse(
     nodes: &[Node4],
     o: V3,
     inv: V3,
     mut bound: f32,
+    stack: &mut [Entry; STACK],
     mut leaf: impl FnMut(u32, u32) -> Visit,
-) -> bool {
+) -> (bool, u32) {
     if nodes.is_empty() {
-        return false;
+        return (false, 0);
     }
+    let mut visits = 0u32;
     let ov = [f32x4::splat(o.x), f32x4::splat(o.y), f32x4::splat(o.z)];
     let iv = [
         f32x4::splat(inv.x),
         f32x4::splat(inv.y),
         f32x4::splat(inv.z),
     ];
-    // (child, count, entry distance)
-    let mut stack = [(0u32, 0u32, 0f32); STACK];
     let mut sp = 0usize;
     let mut node = 0u32;
     loop {
         let n = &nodes[node as usize];
-        let t = test(n, &ov, &iv, bound);
-        // Hit lanes, pushed far to near so the nearest is popped first; ties keep lane order.
+        visits += 1;
+        let (mut mask, t) = test(n, &ov, &iv, bound);
+        // Hit lanes, pushed far to near so the nearest is popped first.
         let mut lanes = [0usize; 4];
         let mut m = 0usize;
-        for k in 0..4 {
-            if t[k] != f32::MAX {
-                // Insertion by descending distance (stack top = nearest).
-                let mut j = m;
-                while j > 0 && t[lanes[j - 1]] < t[k] {
-                    lanes[j] = lanes[j - 1];
-                    j -= 1;
-                }
-                lanes[j] = k;
-                m += 1;
+        while mask != 0 {
+            let k = mask.trailing_zeros() as usize;
+            mask &= mask - 1;
+            let mut j = m;
+            while j > 0 && t[lanes[j - 1]] < t[k] {
+                lanes[j] = lanes[j - 1];
+                j -= 1;
             }
+            lanes[j] = k;
+            m += 1;
         }
         for &k in &lanes[..m] {
             if sp < STACK {
@@ -186,7 +186,7 @@ pub fn traverse(
         // Pop the nearest entry still inside the bound; run leaves until an inner node.
         loop {
             if sp == 0 {
-                return false;
+                return (false, visits);
             }
             sp -= 1;
             let (c, cnt, tn) = stack[sp];
@@ -199,7 +199,7 @@ pub fn traverse(
             }
             let v = leaf(c, cnt);
             if v.stop {
-                return true;
+                return (true, visits);
             }
             bound = v.bound;
         }
