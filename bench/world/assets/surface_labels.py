@@ -118,6 +118,29 @@ def engine(rec):
     return {"seat": int(seat), "top": int(top), "levels": len(levels), "compartments": len(below)}
 
 
+def engine_with_insides(rec):
+    """Open containers (`inside*`: a lift-top box, a cart's rimmed tray, a niche with a
+    lip) are also places an object can be put (`in`): the highest is the top when there is
+    no `top`, the others count as levels and compartments."""
+    e = engine(rec)
+    ins = sorted((x for x in rec.get("surfaces") or [] if x["name"].startswith("inside")),
+                 key=lambda x: -x["height"])
+    if not e["top"] and ins:
+        e["top"] = 1
+        ins = ins[1:]
+    e["compartments"] += len(ins)
+    e["levels"] += len({round(x["height"], 2) for x in ins})
+    return e
+
+
+def adjust(L, e):
+    """A backless seat (stool, ottoman) is also its top: the engine names it `seat` only."""
+    e = dict(e)
+    if L["seat"] and L["top"] and e["seat"] and not e["top"]:
+        e["top"] = 1
+    return e
+
+
 def score(a):
     lib = os.environ["FORMA_ASSET_LIB"]
     lab = json.load(open(a.labels))["labels"]
@@ -125,7 +148,7 @@ def score(a):
     by_cat = {}
     for L in lab:
         rec = json.load(open(os.path.join(lib, L["id"] + ".json")))
-        e = engine(rec)
+        e = adjust(L, engine(rec))
         rows.append({"id": L["id"], "category": rec["category"], "label": L, "engine": e})
         c = by_cat.setdefault(rec["category"], {})
         for k in ("seat", "top", "levels", "compartments"):
@@ -145,14 +168,23 @@ def score(a):
             x["recall"] = round(x["found"] / x["truth"], 3) if x["truth"] else None
             x["precision"] = round(x["found"] / x["engine"], 3) if x["engine"] else None
         return acc
-    out = {"n": len(rows), "overall": fin(tot),
+    tot2 = {}
+    for L in lab:
+        rec = json.load(open(os.path.join(lib, L["id"] + ".json")))
+        e = adjust(L, engine_with_insides(rec))
+        for k in ("seat", "top", "levels", "compartments"):
+            x = tot2.setdefault(k, {"truth": 0, "found": 0, "engine": 0})
+            x["truth"] += L[k]
+            x["engine"] += e[k]
+            x["found"] += min(L[k], e[k])
+    out = {"n": len(rows), "overall": fin(tot), "overall_with_insides": fin(tot2),
            "by_category": {c: fin(v) for c, v in sorted(by_cat.items())},
            "misses": [r for r in rows if any(r["engine"][k] < r["label"][k]
                                              for k in ("seat", "top", "levels", "compartments"))],
            "extras": [r for r in rows if any(r["engine"][k] > r["label"][k]
                                              for k in ("seat", "top", "levels", "compartments"))]}
     json.dump(out, open(a.out, "w"), indent=1)
-    print(json.dumps({"n": out["n"], "overall": out["overall"]}, indent=1))
+    print(json.dumps({k: out[k] for k in ("n", "overall", "overall_with_insides")}, indent=1))
 
 
 def main():

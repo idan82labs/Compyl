@@ -533,5 +533,120 @@ ratio that fits, not a claim that it was authored in feet).
 | 3 | Open-scan volume bound that bounds | done — verifier's test passes; 173 volumes now `unknown` with an interval |
 | 4 | Default poses that stand are stable | 7 of 8 fixed; MuJoCo agreement 37/40; picture frame on a 4 mm edge still unstable by rule |
 | 6 | Words and consistency: in-sample mass, door height, empty query, scaled asset sheet, referee relations and independent sizes, equal arm packages | done (§9.1, §9.3, §9.5, `asset_sheet_24.jpg`) |
-| 5 | Missing upholstered seats, cubbies, spurious surfaces and handles, search relevance | partly: `ph_modern_arm_chair_01` seat found (0.54 m, 0.31 m²), `abo_b07124wch8` seat still missing, bottom cubbies still missing; the round coffee table's 9 cm frame "shelf" and the cake pan's rim are gone, the gothic table's recessed top reads 1.52 m² (was 0.086); handle loops on furniture removed; search P@1 0.754 unchanged |
+| 5 | Missing upholstered seats, cubbies, spurious surfaces and handles, search relevance | partly: `ph_modern_arm_chair_01` seat found (0.54 m, 0.31 m²), `abo_b07124wch8` seat still missing, bottom cubbies still missing; the round coffee table's 9 cm frame "shelf" and the cake pan's rim are gone, the gothic table's recessed top reads 1.52 m² (was 0.086); handle loops on furniture removed; search P@1 0.754 then; this round see §13 (verifier 60: 0.877; fresh held-out 0.807) |
 
+
+## 13. Round 3: search on held-out queries, usable surfaces, front direction, scale recall
+
+Every number below comes from a command in this section; the evidence paths are under
+`docs/world/evidence/assets/`.
+
+### 13.1 Search (`search/rescore_r2/`, `search/fresh/`, `bench/world/assets/search_fresh/`)
+
+Held-out discipline: the verifier's 60 queries were split by `sha256(query)[0] % 2`; fixes
+were made on the dev half. The test half's misses had been read once before this round (to
+classify causes), so it is no longer fully clean. A **fresh set** of 60 queries was written
+and committed (`search_fresh/queries.txt`, commits a17ad69 and the next) before any change of
+this round was run, and its relevance pools (`pools.py`, rules on category, name and measured
+size) were committed before the search ran on it.
+
+| Set | Before (P@1 / P@5) | After ranking fixes | After size words + functional phrasing |
+|---|---|---|---|
+| verifier 60, dev half (31 scored) | 0.935 / 0.877 | 0.935 / 0.877 | 0.935 / 0.877 |
+| verifier 60, test half (26 scored) | 0.731 / 0.710 | 0.808 / 0.742 | 0.808 / 0.742 |
+| verifier 60, all | 0.842 / 0.801 | 0.877 / 0.816 | 0.877 / 0.816 |
+| builder 60 | 0.915 / 0.837 | 0.949 / 0.860 | 0.949 / 0.860 |
+| **fresh 60 (clean)** | 0.789 / 0.769 | **0.807 / 0.790** | 0.825 / 0.818 (not clean: causes read on this set) |
+
+The clean held-out number is **P@1 0.807, P@5 0.790**: below the 0.9 / 0.8 target.
+
+Changes (general rules, none keyed to a query): multi-word names rewritten before parsing
+("chest of drawers" → dresser, "bedside table" → nightstand); the head noun naming the
+entry's category ranks before modifier matches ("wooden chair" no longer returns wooden
+stools); query modifiers found in the entry's own name rank before modifiers found only in
+source tags (tags are loose: a lemon tagged "vegetable", a cloth sofa tagged "leather");
+dictionary sub-types tested on measured shape (wardrobe ≥ 1.5 m tall, nightstand ≤ 0.8 m,
+sideboard wider than tall, loveseat ≤ 1.9 m long …); a seat "for k people" ranked by seat
+length nearest 0.675 m × k (Neufert, 0.6–0.75 m per person); the relative cutoff taken from
+the best score in the list, not the first. Then: size words (small/large/tall/low) against
+the median of the entry's own category; "somewhere to put a lamp" read as put-on;
+"carry water" as a container that holds ≥ 0.5 l.
+
+Misses left on the fresh set, by cause (P@1 misses after the ranking fixes, 10 of 57
+scored): attribute within the right category 6 (kitchen table → a chest-like table, frying
+pan → cake pan, power drill → drill press, leather armchair, ceramic bowl, houseplant → an
+ice-plant ground cover); size words 2 (small box, low
+shelf; fixed afterwards); functional phrasing 2 (put a lamp on, carry water; the first fixed
+afterwards); answerless queries that return results 3 of 3 (alarm clock, glass vase, red
+chair: colour and material are not measured, so the engine cannot say "none").
+
+### 13.2 Usable surfaces on furniture (`surfaces/LABELS.md`, `surfaces/labels.json`, `surfaces/score.json`)
+
+All 148 assets of the 14 furniture categories, labelled from four views each
+(`surface_labels.py render`, id-only captions) with the convention written first. Scored
+after one general fix (counter and bar stool seats above 0.65 m were named `top`; seats now
+0.25–0.90 m on stools, ingest v15):
+
+| Kind | Truth | Found | Recall | Precision | Recall, open containers counted as places |
+|---|---|---|---|---|---|
+| seat | 65 | 56 | 0.862 (was 0.785) | 1.00 | 0.862 |
+| top | 100 | 97 | 0.970 | 0.758 | 1.000 |
+| shelf levels | 73 | 63 | 0.863 | 0.724 | 0.973 |
+| compartments (cubbies) | 79 | 68 | 0.861 | 0.607 | 0.962 |
+
+Shelving: 44/44 levels, 49/50 compartments. Misses: chair seats (5 of 26: barber chair,
+lounge chair, Chinese armchair, a mis-scaled 2.27 m wooden chair, an upholstered armchair
+whose seat is too domed); open boxes and rimmed trays named `inside` rather than as a level
+(lift-top coffee tables, nightstand niches with a lip, cart trays) — counted as places in
+the last column; benches of a picnic table (category dining_table names no seat).
+Precision is lower because arm and backrest tops of chairs and sofas are reported as `top`
+and the labels do not count them.
+
+### 13.3 Front direction (`front/labels2.json`, `front/v2_vs_labels.json`, `front_score.py`)
+
+v2 (shape + function cues: backrest/headboard, heel/toe, open side; categories without a
+front answer `none`) was frozen before the second 100 were labelled.
+
+| | dev 100 | held-out 100 | all 200 |
+|---|---|---|---|
+| v1 (shape only) exact | 48 | 46 | 94 |
+| **v2 exact** | 72 | **78** | **150** |
+| assets with a front: v1 / v2 right | 27 / 18 of 38 | 20 / 18 of 36 | 47 / 36 of 74 |
+| assets without a front: v2 says none | 54 of 62 | 60 of 64 | 114 of 126 |
+| v2 high confidence: right | 71 of 95 | 72 of 89 | 143 of 184 |
+| v2 low confidence (a flag): right | 1 of 5 | 6 of 11 | 7 of 16 |
+| v2 wrong direction at high confidence | 10 | 5 | 15 |
+
+v2's gain is in saying `none`; on assets that do have a front it is worse than v1 (36 vs
+47 of 74), mostly toys, figurines, boxed products and signs whose category is treated as
+frontless (21 of the 38 misses), and flat things (TVs, clocks, frames) where the more-open
+side is the back. `facing` should keep treating v2's direction as advisory.
+
+### 13.4 Scale (`scale/planted.json`, `scale/labels3.json`, `scale/gate_blind3.json`)
+
+Planted errors (every asset scaled by each factor, verdict re-run): share flagged
+`wrong_scale` (and with `suspect`), by category size:
+
+| Factor | thin (< 5 assets, n 28) | 5–14 assets (n 231) | 15+ assets (n 296) |
+|---|---|---|---|
+| ×0.001 | 0.96 / 0.96 | 0.98 / 1.00 | 0.98 / 1.00 |
+| ×0.01 | 0.96 / 0.96 | 0.97 / 0.99 | 0.95 / 0.98 |
+| ×0.1 | 0.75 / 0.86 | 0.86 / 0.95 | 0.62 / 0.75 |
+| ×1/2.54 | 0.43 / 0.46 | 0.30 / 0.42 | 0.18 / 0.24 |
+| ×2.54 | 0.61 / 0.64 | 0.41 / 0.58 | 0.33 / 0.38 |
+| ×10 | 0.86 / 0.89 | 0.87 / 0.96 | 0.59 / 0.70 |
+| ×25.4 | 0.82 / 0.89 | 0.96 / 1.00 | 0.77 / 0.84 |
+| ×100, ×1000 | 0.96 | 0.97–0.98 / 1.00 | 0.94–0.98 / 0.97–1.00 |
+
+Factor named and right when named: 1814 of 1983 (0.915). Thin categories are not the weak
+spot; the large mixed categories (electronics, toy, plant, outdoor props) are, at ×10 and
+×0.1, because their peer range spans orders of magnitude and only a noun or listing bounds
+them. Inch and foot factors (×2.54, ×0.3937, ×3.28, ×0.3048) are caught 18–61 %.
+
+Third blind sample (153 assets, `sha256(id)[0] % 4 == 0`, labelled on pictures before the
+frozen verdict was run): raw P 0.20 (1/5), R 1.0 (1/1). Every disagreement was re-checked
+against the measured size and a cited reference: three of the four "false flags" were
+labeller errors (a 4.49 m commode, 21.4 m shelving, a 0.45 m American football; the figure
+is out of frame on large assets), one is a real false flag (a pendant listing that
+includes its cord). Adjudicated: P 0.80 (4/5), R 1.0 (4/4). Picture labels miss what the
+labeller cannot see; the planted table is the clean recall measure.

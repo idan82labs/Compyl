@@ -172,12 +172,14 @@ pub const PHRASES: &[(&str, &str)] = &[
     ("tea table", "coffee table"),
 ];
 
+/// `(word, category, test on (length, width, height))`.
+pub type SubType = (&'static str, &'static str, fn([f64; 3]) -> bool);
+
 /// Sub-types defined by shape, from dictionary definitions and standard furniture sizes
 /// (Neufert): `(word, category, test)`. When the query names a sub-type its entries do not
 /// name themselves, the entries of that category whose measured shape fits the definition
 /// rank first. Test on (length, width, height) of the upright box.
-#[allow(clippy::type_complexity)]
-pub const SUBTYPES: &[(&str, &str, fn([f64; 3]) -> bool)] = &[
+pub const SUBTYPES: &[SubType] = &[
     // "a tall cupboard in which clothes may be hung"; 1.8-2.1 m tall.
     ("wardrobe", "cabinet", |d| d[2] >= 1.5),
     ("armoire", "cabinet", |d| d[2] >= 1.5),
@@ -405,6 +407,35 @@ impl Catalog {
                 .filter(|(k, a)| Some(*k) != head && a.iter().any(|w| name_words[i].contains(w)))
                 .count()
         };
+        // Size words ("small box", "tall cabinet"): against the median of the entry's own
+        // category (priors.json, measured on the library).
+        let size_words: Vec<(&str, bool)> = qtext
+            .iter()
+            .filter_map(|w| match w.as_str() {
+                "small" | "little" | "tiny" | "compact" => Some(("length", false)),
+                "large" | "big" | "huge" | "wide" => Some(("length", true)),
+                "tall" | "high" => Some(("height", true)),
+                "low" | "short" => Some(("height", false)),
+                _ => None,
+            })
+            .collect();
+        let size_fit = |i: usize| -> bool {
+            let e = &self.entries[i];
+            size_words.iter().all(|(dim, big)| {
+                let Some(m) = crate::assets::priors::category_prior(&e.category)
+                    .and_then(|c| c.dims_m.get(*dim))
+                    .map(|r| r.median)
+                else {
+                    return true;
+                };
+                let v = if *dim == "height" { e.obb[2] } else { e.obb[0] };
+                if *big {
+                    v >= m
+                } else {
+                    v <= m
+                }
+            })
+        };
         // Sub-types named by the query but not by the entry: the measured shape decides.
         let shape_fit = |i: usize| -> bool {
             let e = &self.entries[i];
@@ -450,13 +481,14 @@ impl Catalog {
             }
         }
         // Rank: the query's exact compound in the name; the head noun naming the entry's
-        // category; how many query words match; how many the entry's name carries; a
+        // category; size words; how many query words match; how many the name carries; a
         // fitting sub-type shape; then the text score.
         let compound_v: Vec<bool> = (0..self.entries.len()).map(compound).collect();
         hits.sort_by(|a, b| {
             compound_v[b.0]
                 .cmp(&compound_v[a.0])
                 .then(head_cat(b.0).cmp(&head_cat(a.0)))
+                .then(size_fit(b.0).cmp(&size_fit(a.0)))
                 .then(b.2.cmp(&a.2))
                 .then(name_matched(b.0).cmp(&name_matched(a.0)))
                 .then(shape_fit(b.0).cmp(&shape_fit(a.0)))

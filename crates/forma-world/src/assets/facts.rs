@@ -790,9 +790,16 @@ fn name_surfaces(s: &mut [SurfaceRec], category: &str, containers: &[ContainerRe
         }
     }
     if seating {
+        // Seat heights: 0.25-0.65 m; counter and bar stools to 0.90 m (bar seats 0.75-0.85 m,
+        // Neufert), whose round seats can be under 0.04 m² once domed edges are dropped.
+        let (hi, min_area) = if category == "stool" {
+            (0.90, 0.025)
+        } else {
+            (0.65, 0.04)
+        };
         if let Some(i) = (0..s.len())
             .filter(|&i| {
-                s[i].name.is_empty() && (0.25..=0.65).contains(&s[i].height) && s[i].area >= 0.04
+                s[i].name.is_empty() && (0.25..=hi).contains(&s[i].height) && s[i].area >= min_area
             })
             .max_by(|&a, &b| s[a].area.total_cmp(&s[b].area).then(b.cmp(&a)))
         {

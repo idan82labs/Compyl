@@ -347,23 +347,38 @@ pub fn interpret(text: &str) -> Option<Functional> {
         });
     } else if has(&["lie", "sleep"]) {
         f.needs.push(Need::Lie);
-    } else if has(&["put", "place", "set"]) && has(&["on"]) {
+    } else if has(&["put", "place", "set"])
+        && (has(&["on"]) || has(&["somewhere", "something", "where"]))
+    {
         f.needs.push(Need::PutOn);
-        // "put a lamp on": the lamp is what goes on it, not what is searched for.
-        if let (Some(a), Some(b)) = (
-            toks.iter()
-                .position(|t| matches!(t.as_str(), "put" | "place" | "set")),
-            toks.iter().rposition(|t| t == "on"),
-        ) {
-            if a < b {
-                used[a..=b].fill(true);
-            }
+        // "put a lamp on" / "somewhere to put a lamp": the lamp is what goes on it, not
+        // what is searched for.
+        if let Some(a) = toks
+            .iter()
+            .position(|t| matches!(t.as_str(), "put" | "place" | "set"))
+        {
+            let b = toks
+                .iter()
+                .rposition(|t| t == "on")
+                .filter(|&b| b > a)
+                .unwrap_or(toks.len() - 1);
+            used[a..=b].fill(true);
         }
     }
     if has(&["carry", "lift"]) {
         f.needs.push(Need::Carry {
             one_hand: has(&["hand"]),
         });
+        // "carry water": what is carried is a liquid, so the thing must hold some.
+        const LIQUID: &[&str] = &["water", "liquid", "milk", "juice", "oil", "fuel", "petrol"];
+        if has(LIQUID) {
+            f.needs.push(Need::Holds(0.5));
+            for (u, t) in used.iter_mut().zip(&toks) {
+                if LIQUID.contains(&t.as_str()) {
+                    *u = true;
+                }
+            }
+        }
     }
     f.note.extend(
         f.needs

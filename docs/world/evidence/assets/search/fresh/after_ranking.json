@@ -1,0 +1,987 @@
+{
+ "summary": {
+  "queries": 60,
+  "scored": 57,
+  "P@1": 0.807,
+  "P@5": 0.79,
+  "answerless": 3,
+  "answerless_returning_nothing": 0
+ },
+ "per_query": [
+  {
+   "q": 1,
+   "query": "armchair",
+   "results": [
+    "chair_13",
+    "chair_6",
+    "chair_8",
+    "chair_9"
+   ],
+   "hits": [
+    true,
+    true,
+    true,
+    true
+   ],
+   "pool": 12
+  },
+  {
+   "q": 2,
+   "query": "cupboard",
+   "results": [
+    "cabinet_17",
+    "rack_2",
+    "rack_1"
+   ],
+   "hits": [
+    true,
+    true,
+    true
+   ],
+   "pool": 19
+  },
+  {
+   "q": 3,
+   "query": "bookcase",
+   "results": [
+    "shelving_7",
+    "shelving_11",
+    "shelving_1",
+    "shelving_12",
+    "shelving_9"
+   ],
+   "hits": [
+    true,
+    true,
+    true,
+    true,
+    true
+   ],
+   "pool": 13
+  },
+  {
+   "q": 4,
+   "query": "couch",
+   "results": [
+    "sofa_12",
+    "sofa_11",
+    "sofa_10",
+    "sofa_13",
+    "sofa_9"
+   ],
+   "hits": [
+    true,
+    true,
+    true,
+    true,
+    true
+   ],
+   "pool": 13
+  },
+  {
+   "q": 5,
+   "query": "end table",
+   "results": [
+    "side_table_3",
+    "side_table_4",
+    "dining_table_7",
+    "dining_table_8",
+    "dining_table_6"
+   ],
+   "hits": [
+    true,
+    true,
+    true,
+    true,
+    true
+   ],
+   "pool": 10
+  },
+  {
+   "q": 6,
+   "query": "bedside table",
+   "results": [
+    "side_table_3",
+    "side_table_4",
+    "dining_table_7",
+    "dining_table_8",
+    "dining_table_6"
+   ],
+   "hits": [
+    true,
+    true,
+    true,
+    true,
+    true
+   ],
+   "pool": 7
+  },
+  {
+   "q": 7,
+   "query": "kitchen table",
+   "results": [
+    "dining_table_10",
+    "dining_table_15",
+    "dining_table_11",
+    "dining_table_12",
+    "dining_table_13"
+   ],
+   "hits": [
+    false,
+    true,
+    true,
+    true,
+    true
+   ],
+   "pool": 5
+  },
+  {
+   "q": 8,
+   "query": "writing desk",
+   "results": [
+    "desk_8",
+    "desk_7",
+    "desk_2",
+    "desk_3",
+    "desk_4"
+   ],
+   "hits": [
+    true,
+    true,
+    true,
+    true,
+    true
+   ],
+   "pool": 8
+  },
+  {
+   "q": 9,
+   "query": "footstool",
+   "results": [
+    "stool_14"
+   ],
+   "hits": [
+    true
+   ],
+   "pool": 7
+  },
+  {
+   "q": 10,
+   "query": "bar stool",
+   "results": [
+    "stool_1",
+    "stool_3",
+    "stool_2",
+    "stool_4",
+    "stool_6"
+   ],
+   "hits": [
+    true,
+    true,
+    true,
+    true,
+    true
+   ],
+   "pool": 8
+  },
+  {
+   "q": 11,
+   "query": "floor lamp",
+   "results": [
+    "lamp_4",
+    "lamp_7",
+    "lamp_9",
+    "lamp_6",
+    "lamp_2"
+   ],
+   "hits": [
+    true,
+    true,
+    false,
+    false,
+    false
+   ],
+   "pool": 2
+  },
+  {
+   "q": 12,
+   "query": "pendant light",
+   "results": [
+    "ceiling_light_1",
+    "ceiling_light_2",
+    "ceiling_light_3",
+    "ceiling_light_5",
+    "ceiling_light_6"
+   ],
+   "hits": [
+    true,
+    true,
+    true,
+    true,
+    true
+   ],
+   "pool": 12
+  },
+  {
+   "q": 13,
+   "query": "candle",
+   "results": [
+    "small_light_15",
+    "small_light_4",
+    "small_light_1",
+    "small_light_2",
+    "small_light_16"
+   ],
+   "hits": [
+    true,
+    false,
+    true,
+    true,
+    false
+   ],
+   "pool": 4
+  },
+  {
+   "q": 14,
+   "query": "flashlight",
+   "results": [
+    "small_light_11",
+    "small_light_13",
+    "small_light_9",
+    "small_light_8",
+    "small_light_12"
+   ],
+   "hits": [
+    true,
+    true,
+    true,
+    true,
+    true
+   ],
+   "pool": 5
+  },
+  {
+   "q": 15,
+   "query": "frying pan",
+   "results": [
+    "cookware_2",
+    "cookware_4",
+    "cookware_5",
+    "cookware_7",
+    "can_bottle_12"
+   ],
+   "hits": [
+    false,
+    false,
+    true,
+    false,
+    false
+   ],
+   "pool": 2
+  },
+  {
+   "q": 16,
+   "query": "cooking pot",
+   "results": [
+    "cookware_9",
+    "cookware_6",
+    "cookware_7",
+    "cookware_5"
+   ],
+   "hits": [
+    true,
+    true,
+    true,
+    false
+   ],
+   "pool": 4
+  },
+  {
+   "q": 17,
+   "query": "coffee mug",
+   "results": [
+    "tableware_1",
+    "tableware_19"
+   ],
+   "hits": [
+    true,
+    false
+   ],
+   "pool": 2
+  },
+  {
+   "q": 18,
+   "query": "dinner plate",
+   "results": [
+    "tableware_16"
+   ],
+   "hits": [
+    true
+   ],
+   "pool": 1
+  },
+  {
+   "q": 19,
+   "query": "wine bottle",
+   "results": [
+    "bottle_3",
+    "bottle_2",
+    "bottle_1"
+   ],
+   "hits": [
+    true,
+    false,
+    false
+   ],
+   "pool": 1
+  },
+  {
+   "q": 20,
+   "query": "fruit",
+   "results": [
+    "produce_9",
+    "produce_3",
+    "produce_5",
+    "produce_8",
+    "produce_6"
+   ],
+   "hits": [
+    true,
+    true,
+    true,
+    true,
+    true
+   ],
+   "pool": 9
+  },
+  {
+   "q": 21,
+   "query": "bread",
+   "results": [
+    "baked_food_3"
+   ],
+   "hits": [
+    true
+   ],
+   "pool": 2
+  },
+  {
+   "q": 22,
+   "query": "kettle",
+   "results": [
+    "appliance_8"
+   ],
+   "hits": [
+    true
+   ],
+   "pool": 1
+  },
+  {
+   "q": 23,
+   "query": "radio",
+   "results": [
+    "electronics_29",
+    "electronics_8"
+   ],
+   "hits": [
+    true,
+    true
+   ],
+   "pool": 2
+  },
+  {
+   "q": 24,
+   "query": "camera",
+   "results": [
+    "electronics_10",
+    "electronics_31"
+   ],
+   "hits": [
+    true,
+    true
+   ],
+   "pool": 2
+  },
+  {
+   "q": 25,
+   "query": "alarm clock",
+   "answerless": true,
+   "returned": 2
+  },
+  {
+   "q": 26,
+   "query": "hammer",
+   "results": [
+    "hand_tool_3",
+    "hand_tool_22",
+    "hand_tool_17"
+   ],
+   "hits": [
+    true,
+    true,
+    true
+   ],
+   "pool": 3
+  },
+  {
+   "q": 27,
+   "query": "screwdriver",
+   "results": [
+    "hand_tool_15",
+    "hand_tool_16",
+    "hand_tool_5"
+   ],
+   "hits": [
+    true,
+    true,
+    true
+   ],
+   "pool": 3
+  },
+  {
+   "q": 28,
+   "query": "power drill",
+   "results": [
+    "power_tool_3",
+    "power_tool_1",
+    "power_tool_2"
+   ],
+   "hits": [
+    false,
+    true,
+    false
+   ],
+   "pool": 1
+  },
+  {
+   "q": 29,
+   "query": "shovel",
+   "results": [
+    "garden_tool_7",
+    "garden_tool_8"
+   ],
+   "hits": [
+    true,
+    false
+   ],
+   "pool": 1
+  },
+  {
+   "q": 30,
+   "query": "flower pot",
+   "results": [
+    "planter_3",
+    "planter_2"
+   ],
+   "hits": [
+    true,
+    true
+   ],
+   "pool": 14
+  },
+  {
+   "q": 31,
+   "query": "houseplant",
+   "results": [
+    "potted_plant_3",
+    "potted_plant_5",
+    "potted_plant_6",
+    "potted_plant_7",
+    "potted_plant_4"
+   ],
+   "hits": [
+    false,
+    true,
+    true,
+    true,
+    false
+   ],
+   "pool": 4
+  },
+  {
+   "q": 32,
+   "query": "storage crate",
+   "results": [
+    "box_16",
+    "box_17",
+    "box_18",
+    "box_22",
+    "box_15"
+   ],
+   "hits": [
+    true,
+    true,
+    true,
+    true,
+    true
+   ],
+   "pool": 13
+  },
+  {
+   "q": 33,
+   "query": "trash can",
+   "results": [
+    "bin_1"
+   ],
+   "hits": [
+    true
+   ],
+   "pool": 3
+  },
+  {
+   "q": 34,
+   "query": "cushion",
+   "results": [
+    "pillow_4",
+    "pillow_2",
+    "pillow_3",
+    "pillow_1"
+   ],
+   "hits": [
+    true,
+    true,
+    true,
+    true
+   ],
+   "pool": 4
+  },
+  {
+   "q": 35,
+   "query": "carpet",
+   "results": [
+    "rug_1",
+    "rug_4",
+    "rug_3",
+    "rug_2"
+   ],
+   "hits": [
+    true,
+    true,
+    true,
+    true
+   ],
+   "pool": 4
+  },
+  {
+   "q": 36,
+   "query": "shoes",
+   "results": [
+    "shoe_11",
+    "shoe_8",
+    "shoe_9",
+    "shoe_1",
+    "shoe_2"
+   ],
+   "hits": [
+    true,
+    true,
+    true,
+    true,
+    true
+   ],
+   "pool": 15
+  },
+  {
+   "q": 37,
+   "query": "toy",
+   "results": [
+    "toy_21",
+    "toy_9",
+    "toy_23",
+    "toy_13",
+    "toy_16"
+   ],
+   "hits": [
+    true,
+    true,
+    true,
+    true,
+    true
+   ],
+   "pool": 23
+  },
+  {
+   "q": 38,
+   "query": "ball",
+   "results": [
+    "sports_2",
+    "sports_1",
+    "sports_5",
+    "sports_4"
+   ],
+   "hits": [
+    true,
+    true,
+    true,
+    true
+   ],
+   "pool": 4
+  },
+  {
+   "q": 39,
+   "query": "picture frame",
+   "results": [
+    "wall_decor_4",
+    "wall_decor_5",
+    "wall_decor_7",
+    "wall_decor_6",
+    "wall_decor_8"
+   ],
+   "hits": [
+    true,
+    true,
+    true,
+    true,
+    true
+   ],
+   "pool": 8
+  },
+  {
+   "q": 40,
+   "query": "statue",
+   "results": [
+    "figurine_10",
+    "figurine_6",
+    "figurine_8",
+    "figurine_2",
+    "figurine_3"
+   ],
+   "hits": [
+    true,
+    true,
+    true,
+    true,
+    true
+   ],
+   "pool": 12
+  },
+  {
+   "q": 41,
+   "query": "metal stool",
+   "results": [
+    "stool_10",
+    "stool_9",
+    "stool_11"
+   ],
+   "hits": [
+    true,
+    true,
+    true
+   ],
+   "pool": 3
+  },
+  {
+   "q": 42,
+   "query": "wooden table",
+   "results": [
+    "dining_table_15",
+    "dining_table_11",
+    "dining_table_12",
+    "dining_table_13",
+    "side_table_7"
+   ],
+   "hits": [
+    true,
+    true,
+    true,
+    true,
+    true
+   ],
+   "pool": 19
+  },
+  {
+   "q": 43,
+   "query": "glass vase",
+   "answerless": true,
+   "returned": 5
+  },
+  {
+   "q": 44,
+   "query": "red chair",
+   "answerless": true,
+   "returned": 5
+  },
+  {
+   "q": 45,
+   "query": "leather armchair",
+   "results": [
+    "chair_13",
+    "chair_6",
+    "chair_8",
+    "chair_9"
+   ],
+   "hits": [
+    false,
+    false,
+    false,
+    false
+   ],
+   "pool": 2
+  },
+  {
+   "q": 46,
+   "query": "round table",
+   "results": [
+    "dining_table_12",
+    "dining_table_13",
+    "coffee_table_2"
+   ],
+   "hits": [
+    true,
+    true,
+    true
+   ],
+   "pool": 4
+  },
+  {
+   "q": 47,
+   "query": "something to sit on",
+   "results": [
+    "chair_16",
+    "chair_5",
+    "chair_22",
+    "chair_14",
+    "chair_20"
+   ],
+   "hits": [
+    true,
+    true,
+    true,
+    true,
+    true
+   ],
+   "pool": 63
+  },
+  {
+   "q": 48,
+   "query": "somewhere to put a lamp",
+   "results": [
+    "lamp_9",
+    "lamp_6",
+    "lamp_2",
+    "lamp_4",
+    "lamp_3"
+   ],
+   "hits": [
+    false,
+    false,
+    false,
+    false,
+    false
+   ],
+   "pool": 51
+  },
+  {
+   "q": 49,
+   "query": "a chair for a child",
+   "results": [
+    "chair_24",
+    "chair_14",
+    "chair_16",
+    "chair_26",
+    "chair_11"
+   ],
+   "hits": [
+    true,
+    false,
+    false,
+    false,
+    false
+   ],
+   "pool": 1
+  },
+  {
+   "q": 50,
+   "query": "a bed for one person",
+   "results": [
+    "bed_6",
+    "bed_8",
+    "bed_7",
+    "bed_3",
+    "bed_1"
+   ],
+   "hits": [
+    false,
+    true,
+    true,
+    false,
+    true
+   ],
+   "pool": 4
+  },
+  {
+   "q": 51,
+   "query": "something to carry water",
+   "results": [
+    "outdoor_prop_22",
+    "barrel_2",
+    "garden_tool_3",
+    "outdoor_prop_15"
+   ],
+   "hits": [
+    false,
+    false,
+    false,
+    false
+   ],
+   "pool": 11
+  },
+  {
+   "q": 52,
+   "query": "a container that holds 5 litres",
+   "results": [
+    "basket_8",
+    "box_13",
+    "box_15",
+    "basket_9",
+    "barrel_3"
+   ],
+   "hits": [
+    true,
+    true,
+    true,
+    true,
+    false
+   ],
+   "pool": 10
+  },
+  {
+   "q": 53,
+   "query": "lamp where height>1.2m",
+   "results": [
+    "lamp_4",
+    "lamp_7"
+   ],
+   "hits": [
+    true,
+    true
+   ],
+   "pool": 2
+  },
+  {
+   "q": 54,
+   "query": "table where height<0.5m",
+   "results": [
+    "dining_table_10",
+    "coffee_table_1",
+    "coffee_table_6",
+    "coffee_table_7",
+    "coffee_table_2"
+   ],
+   "hits": [
+    true,
+    true,
+    true,
+    true,
+    true
+   ],
+   "pool": 7
+  },
+  {
+   "q": 55,
+   "query": "chair where mass<5kg",
+   "results": [
+    "chair_22"
+   ],
+   "hits": [
+    true
+   ],
+   "pool": 1
+  },
+  {
+   "q": 56,
+   "query": "small box",
+   "results": [
+    "box_11",
+    "box_10",
+    "box_4",
+    "box_3",
+    "box_15"
+   ],
+   "hits": [
+    false,
+    true,
+    true,
+    true,
+    false
+   ],
+   "pool": 10
+  },
+  {
+   "q": 57,
+   "query": "large plant",
+   "results": [
+    "potted_plant_5",
+    "potted_plant_6",
+    "potted_plant_7",
+    "potted_plant_3",
+    "potted_plant_4"
+   ],
+   "hits": [
+    true,
+    false,
+    false,
+    false,
+    true
+   ],
+   "pool": 11
+  },
+  {
+   "q": 58,
+   "query": "tall cabinet",
+   "results": [
+    "cabinet_17",
+    "cabinet_14",
+    "cabinet_16",
+    "cabinet_11",
+    "cabinet_12"
+   ],
+   "hits": [
+    true,
+    false,
+    true,
+    true,
+    true
+   ],
+   "pool": 8
+  },
+  {
+   "q": 59,
+   "query": "low shelf",
+   "results": [
+    "shelving_7",
+    "shelving_12",
+    "shelving_2",
+    "shelving_4",
+    "shelving_3"
+   ],
+   "hits": [
+    false,
+    false,
+    false,
+    true,
+    false
+   ],
+   "pool": 2
+  },
+  {
+   "q": 60,
+   "query": "ceramic bowl",
+   "results": [
+    "tableware_20",
+    "tableware_8",
+    "tableware_7",
+    "tableware_10",
+    "tableware_21"
+   ],
+   "hits": [
+    false,
+    true,
+    false,
+    true,
+    false
+   ],
+   "pool": 4
+  }
+ ]
+}

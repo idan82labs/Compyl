@@ -1,0 +1,1721 @@
+{
+ "n": 148,
+ "overall": {
+  "seat": {
+   "truth": 65,
+   "found": 56,
+   "engine": 56,
+   "assets": 65,
+   "assets_all_found": 56,
+   "recall": 0.862,
+   "precision": 1.0
+  },
+  "top": {
+   "truth": 100,
+   "found": 97,
+   "engine": 128,
+   "assets": 100,
+   "assets_all_found": 97,
+   "recall": 0.97,
+   "precision": 0.758
+  },
+  "levels": {
+   "truth": 73,
+   "found": 63,
+   "engine": 87,
+   "assets": 34,
+   "assets_all_found": 26,
+   "recall": 0.863,
+   "precision": 0.724
+  },
+  "compartments": {
+   "truth": 79,
+   "found": 68,
+   "engine": 112,
+   "assets": 34,
+   "assets_all_found": 25,
+   "recall": 0.861,
+   "precision": 0.607
+  }
+ },
+ "overall_with_insides": {
+  "seat": {
+   "truth": 65,
+   "found": 56,
+   "engine": 56,
+   "recall": 0.862,
+   "precision": 1.0
+  },
+  "top": {
+   "truth": 100,
+   "found": 100,
+   "engine": 131,
+   "recall": 1.0,
+   "precision": 0.763
+  },
+  "levels": {
+   "truth": 73,
+   "found": 71,
+   "engine": 99,
+   "recall": 0.973,
+   "precision": 0.717
+  },
+  "compartments": {
+   "truth": 79,
+   "found": 76,
+   "engine": 125,
+   "recall": 0.962,
+   "precision": 0.608
+  }
+ },
+ "by_category": {
+  "bed": {
+   "seat": {
+    "truth": 0,
+    "found": 0,
+    "engine": 0,
+    "assets": 0,
+    "assets_all_found": 0,
+    "recall": null,
+    "precision": null
+   },
+   "top": {
+    "truth": 8,
+    "found": 8,
+    "engine": 8,
+    "assets": 8,
+    "assets_all_found": 8,
+    "recall": 1.0,
+    "precision": 1.0
+   },
+   "levels": {
+    "truth": 0,
+    "found": 0,
+    "engine": 0,
+    "assets": 0,
+    "assets_all_found": 0,
+    "recall": null,
+    "precision": null
+   },
+   "compartments": {
+    "truth": 0,
+    "found": 0,
+    "engine": 0,
+    "assets": 0,
+    "assets_all_found": 0,
+    "recall": null,
+    "precision": null
+   }
+  },
+  "bench": {
+   "seat": {
+    "truth": 5,
+    "found": 4,
+    "engine": 4,
+    "assets": 5,
+    "assets_all_found": 4,
+    "recall": 0.8,
+    "precision": 1.0
+   },
+   "top": {
+    "truth": 4,
+    "found": 4,
+    "engine": 5,
+    "assets": 4,
+    "assets_all_found": 4,
+    "recall": 1.0,
+    "precision": 0.8
+   },
+   "levels": {
+    "truth": 1,
+    "found": 1,
+    "engine": 2,
+    "assets": 1,
+    "assets_all_found": 1,
+    "recall": 1.0,
+    "precision": 0.5
+   },
+   "compartments": {
+    "truth": 1,
+    "found": 1,
+    "engine": 10,
+    "assets": 1,
+    "assets_all_found": 1,
+    "recall": 1.0,
+    "precision": 0.1
+   }
+  },
+  "cabinet": {
+   "seat": {
+    "truth": 1,
+    "found": 0,
+    "engine": 0,
+    "assets": 1,
+    "assets_all_found": 0,
+    "recall": 0.0,
+    "precision": null
+   },
+   "top": {
+    "truth": 18,
+    "found": 18,
+    "engine": 19,
+    "assets": 18,
+    "assets_all_found": 18,
+    "recall": 1.0,
+    "precision": 0.947
+   },
+   "levels": {
+    "truth": 8,
+    "found": 8,
+    "engine": 12,
+    "assets": 4,
+    "assets_all_found": 4,
+    "recall": 1.0,
+    "precision": 0.667
+   },
+   "compartments": {
+    "truth": 8,
+    "found": 8,
+    "engine": 14,
+    "assets": 4,
+    "assets_all_found": 4,
+    "recall": 1.0,
+    "precision": 0.571
+   }
+  },
+  "cart": {
+   "seat": {
+    "truth": 0,
+    "found": 0,
+    "engine": 0,
+    "assets": 0,
+    "assets_all_found": 0,
+    "recall": null,
+    "precision": null
+   },
+   "top": {
+    "truth": 3,
+    "found": 1,
+    "engine": 1,
+    "assets": 3,
+    "assets_all_found": 1,
+    "recall": 0.333,
+    "precision": 1.0
+   },
+   "levels": {
+    "truth": 4,
+    "found": 0,
+    "engine": 0,
+    "assets": 3,
+    "assets_all_found": 0,
+    "recall": 0.0,
+    "precision": null
+   },
+   "compartments": {
+    "truth": 4,
+    "found": 0,
+    "engine": 0,
+    "assets": 3,
+    "assets_all_found": 0,
+    "recall": 0.0,
+    "precision": null
+   }
+  },
+  "chair": {
+   "seat": {
+    "truth": 26,
+    "found": 21,
+    "engine": 21,
+    "assets": 26,
+    "assets_all_found": 21,
+    "recall": 0.808,
+    "precision": 1.0
+   },
+   "top": {
+    "truth": 1,
+    "found": 1,
+    "engine": 18,
+    "assets": 1,
+    "assets_all_found": 1,
+    "recall": 1.0,
+    "precision": 0.056
+   },
+   "levels": {
+    "truth": 0,
+    "found": 0,
+    "engine": 10,
+    "assets": 0,
+    "assets_all_found": 0,
+    "recall": null,
+    "precision": 0.0
+   },
+   "compartments": {
+    "truth": 0,
+    "found": 0,
+    "engine": 17,
+    "assets": 0,
+    "assets_all_found": 0,
+    "recall": null,
+    "precision": 0.0
+   }
+  },
+  "coffee_table": {
+   "seat": {
+    "truth": 0,
+    "found": 0,
+    "engine": 0,
+    "assets": 0,
+    "assets_all_found": 0,
+    "recall": null,
+    "precision": null
+   },
+   "top": {
+    "truth": 8,
+    "found": 7,
+    "engine": 7,
+    "assets": 8,
+    "assets_all_found": 7,
+    "recall": 0.875,
+    "precision": 1.0
+   },
+   "levels": {
+    "truth": 0,
+    "found": 0,
+    "engine": 1,
+    "assets": 0,
+    "assets_all_found": 0,
+    "recall": null,
+    "precision": 0.0
+   },
+   "compartments": {
+    "truth": 0,
+    "found": 0,
+    "engine": 2,
+    "assets": 0,
+    "assets_all_found": 0,
+    "recall": null,
+    "precision": 0.0
+   }
+  },
+  "desk": {
+   "seat": {
+    "truth": 0,
+    "found": 0,
+    "engine": 0,
+    "assets": 0,
+    "assets_all_found": 0,
+    "recall": null,
+    "precision": null
+   },
+   "top": {
+    "truth": 8,
+    "found": 8,
+    "engine": 8,
+    "assets": 8,
+    "assets_all_found": 8,
+    "recall": 1.0,
+    "precision": 1.0
+   },
+   "levels": {
+    "truth": 4,
+    "found": 3,
+    "engine": 4,
+    "assets": 3,
+    "assets_all_found": 2,
+    "recall": 0.75,
+    "precision": 0.75
+   },
+   "compartments": {
+    "truth": 4,
+    "found": 3,
+    "engine": 4,
+    "assets": 3,
+    "assets_all_found": 2,
+    "recall": 0.75,
+    "precision": 0.75
+   }
+  },
+  "dining_table": {
+   "seat": {
+    "truth": 1,
+    "found": 0,
+    "engine": 0,
+    "assets": 1,
+    "assets_all_found": 0,
+    "recall": 0.0,
+    "precision": null
+   },
+   "top": {
+    "truth": 15,
+    "found": 15,
+    "engine": 15,
+    "assets": 15,
+    "assets_all_found": 15,
+    "recall": 1.0,
+    "precision": 1.0
+   },
+   "levels": {
+    "truth": 8,
+    "found": 3,
+    "engine": 4,
+    "assets": 7,
+    "assets_all_found": 3,
+    "recall": 0.375,
+    "precision": 0.75
+   },
+   "compartments": {
+    "truth": 8,
+    "found": 3,
+    "engine": 5,
+    "assets": 7,
+    "assets_all_found": 3,
+    "recall": 0.375,
+    "precision": 0.6
+   }
+  },
+  "ottoman": {
+   "seat": {
+    "truth": 5,
+    "found": 5,
+    "engine": 5,
+    "assets": 5,
+    "assets_all_found": 5,
+    "recall": 1.0,
+    "precision": 1.0
+   },
+   "top": {
+    "truth": 4,
+    "found": 4,
+    "engine": 5,
+    "assets": 4,
+    "assets_all_found": 4,
+    "recall": 1.0,
+    "precision": 0.8
+   },
+   "levels": {
+    "truth": 0,
+    "found": 0,
+    "engine": 0,
+    "assets": 0,
+    "assets_all_found": 0,
+    "recall": null,
+    "precision": null
+   },
+   "compartments": {
+    "truth": 0,
+    "found": 0,
+    "engine": 0,
+    "assets": 0,
+    "assets_all_found": 0,
+    "recall": null,
+    "precision": null
+   }
+  },
+  "rack": {
+   "seat": {
+    "truth": 0,
+    "found": 0,
+    "engine": 0,
+    "assets": 0,
+    "assets_all_found": 0,
+    "recall": null,
+    "precision": null
+   },
+   "top": {
+    "truth": 2,
+    "found": 2,
+    "engine": 2,
+    "assets": 2,
+    "assets_all_found": 2,
+    "recall": 1.0,
+    "precision": 1.0
+   },
+   "levels": {
+    "truth": 0,
+    "found": 0,
+    "engine": 0,
+    "assets": 0,
+    "assets_all_found": 0,
+    "recall": null,
+    "precision": null
+   },
+   "compartments": {
+    "truth": 0,
+    "found": 0,
+    "engine": 0,
+    "assets": 0,
+    "assets_all_found": 0,
+    "recall": null,
+    "precision": null
+   }
+  },
+  "shelving": {
+   "seat": {
+    "truth": 0,
+    "found": 0,
+    "engine": 0,
+    "assets": 0,
+    "assets_all_found": 0,
+    "recall": null,
+    "precision": null
+   },
+   "top": {
+    "truth": 13,
+    "found": 13,
+    "engine": 13,
+    "assets": 13,
+    "assets_all_found": 13,
+    "recall": 1.0,
+    "precision": 1.0
+   },
+   "levels": {
+    "truth": 44,
+    "found": 44,
+    "engine": 47,
+    "assets": 13,
+    "assets_all_found": 13,
+    "recall": 1.0,
+    "precision": 0.936
+   },
+   "compartments": {
+    "truth": 50,
+    "found": 49,
+    "engine": 53,
+    "assets": 13,
+    "assets_all_found": 12,
+    "recall": 0.98,
+    "precision": 0.925
+   }
+  },
+  "side_table": {
+   "seat": {
+    "truth": 0,
+    "found": 0,
+    "engine": 0,
+    "assets": 0,
+    "assets_all_found": 0,
+    "recall": null,
+    "precision": null
+   },
+   "top": {
+    "truth": 8,
+    "found": 8,
+    "engine": 8,
+    "assets": 8,
+    "assets_all_found": 8,
+    "recall": 1.0,
+    "precision": 1.0
+   },
+   "levels": {
+    "truth": 4,
+    "found": 4,
+    "engine": 5,
+    "assets": 3,
+    "assets_all_found": 3,
+    "recall": 1.0,
+    "precision": 0.8
+   },
+   "compartments": {
+    "truth": 4,
+    "found": 4,
+    "engine": 5,
+    "assets": 3,
+    "assets_all_found": 3,
+    "recall": 1.0,
+    "precision": 0.8
+   }
+  },
+  "sofa": {
+   "seat": {
+    "truth": 13,
+    "found": 13,
+    "engine": 13,
+    "assets": 13,
+    "assets_all_found": 13,
+    "recall": 1.0,
+    "precision": 1.0
+   },
+   "top": {
+    "truth": 0,
+    "found": 0,
+    "engine": 11,
+    "assets": 0,
+    "assets_all_found": 0,
+    "recall": null,
+    "precision": 0.0
+   },
+   "levels": {
+    "truth": 0,
+    "found": 0,
+    "engine": 2,
+    "assets": 0,
+    "assets_all_found": 0,
+    "recall": null,
+    "precision": 0.0
+   },
+   "compartments": {
+    "truth": 0,
+    "found": 0,
+    "engine": 2,
+    "assets": 0,
+    "assets_all_found": 0,
+    "recall": null,
+    "precision": 0.0
+   }
+  },
+  "stool": {
+   "seat": {
+    "truth": 14,
+    "found": 13,
+    "engine": 13,
+    "assets": 14,
+    "assets_all_found": 13,
+    "recall": 0.929,
+    "precision": 1.0
+   },
+   "top": {
+    "truth": 8,
+    "found": 8,
+    "engine": 8,
+    "assets": 8,
+    "assets_all_found": 8,
+    "recall": 1.0,
+    "precision": 1.0
+   },
+   "levels": {
+    "truth": 0,
+    "found": 0,
+    "engine": 0,
+    "assets": 0,
+    "assets_all_found": 0,
+    "recall": null,
+    "precision": null
+   },
+   "compartments": {
+    "truth": 0,
+    "found": 0,
+    "engine": 0,
+    "assets": 0,
+    "assets_all_found": 0,
+    "recall": null,
+    "precision": null
+   }
+  }
+ },
+ "misses": [
+  {
+   "id": "abo_b01lyeg73k",
+   "category": "cabinet",
+   "label": {
+    "id": "abo_b01lyeg73k",
+    "seat": 1,
+    "top": 0,
+    "levels": 0,
+    "compartments": 0,
+    "confidence": "high"
+   },
+   "engine": {
+    "seat": 0,
+    "top": 1,
+    "levels": 2,
+    "compartments": 3
+   }
+  },
+  {
+   "id": "abo_b01m5bdh0h",
+   "category": "dining_table",
+   "label": {
+    "id": "abo_b01m5bdh0h",
+    "seat": 0,
+    "top": 1,
+    "levels": 1,
+    "compartments": 1,
+    "confidence": "low",
+    "note": "lift-top raised: open storage box under the lifted top"
+   },
+   "engine": {
+    "seat": 0,
+    "top": 1,
+    "levels": 0,
+    "compartments": 0
+   }
+  },
+  {
+   "id": "abo_b01mdm0uws",
+   "category": "dining_table",
+   "label": {
+    "id": "abo_b01mdm0uws",
+    "seat": 0,
+    "top": 1,
+    "levels": 1,
+    "compartments": 1,
+    "confidence": "low",
+    "note": "lift-top raised: open box under the lifted top"
+   },
+   "engine": {
+    "seat": 0,
+    "top": 1,
+    "levels": 0,
+    "compartments": 0
+   }
+  },
+  {
+   "id": "abo_b01mt1nylh",
+   "category": "dining_table",
+   "label": {
+    "id": "abo_b01mt1nylh",
+    "seat": 0,
+    "top": 1,
+    "levels": 2,
+    "compartments": 2,
+    "confidence": "low",
+    "note": "lift-top raised: box under the lifted top and an open lower shelf"
+   },
+   "engine": {
+    "seat": 0,
+    "top": 1,
+    "levels": 0,
+    "compartments": 0
+   }
+  },
+  {
+   "id": "abo_b07124wch8",
+   "category": "chair",
+   "label": {
+    "id": "abo_b07124wch8",
+    "seat": 1,
+    "top": 0,
+    "levels": 0,
+    "compartments": 0,
+    "confidence": "high"
+   },
+   "engine": {
+    "seat": 0,
+    "top": 1,
+    "levels": 1,
+    "compartments": 2
+   }
+  },
+  {
+   "id": "abo_b0728ksp33",
+   "category": "dining_table",
+   "label": {
+    "id": "abo_b0728ksp33",
+    "seat": 0,
+    "top": 1,
+    "levels": 1,
+    "compartments": 1,
+    "confidence": "high"
+   },
+   "engine": {
+    "seat": 0,
+    "top": 1,
+    "levels": 0,
+    "compartments": 0
+   }
+  },
+  {
+   "id": "abo_b075z8629f",
+   "category": "desk",
+   "label": {
+    "id": "abo_b075z8629f",
+    "seat": 0,
+    "top": 1,
+    "levels": 2,
+    "compartments": 2,
+    "confidence": "moderate",
+    "note": "nesting tables: the two smaller tables are lower places"
+   },
+   "engine": {
+    "seat": 0,
+    "top": 1,
+    "levels": 1,
+    "compartments": 1
+   }
+  },
+  {
+   "id": "ph_barbershopchair_01",
+   "category": "chair",
+   "label": {
+    "id": "ph_barbershopchair_01",
+    "seat": 1,
+    "top": 0,
+    "levels": 0,
+    "compartments": 0,
+    "confidence": "high"
+   },
+   "engine": {
+    "seat": 0,
+    "top": 1,
+    "levels": 2,
+    "compartments": 2
+   }
+  },
+  {
+   "id": "ph_chinese_armchair",
+   "category": "chair",
+   "label": {
+    "id": "ph_chinese_armchair",
+    "seat": 1,
+    "top": 0,
+    "levels": 0,
+    "compartments": 0,
+    "confidence": "high"
+   },
+   "engine": {
+    "seat": 0,
+    "top": 1,
+    "levels": 0,
+    "compartments": 0
+   }
+  },
+  {
+   "id": "ph_coffeecart_01",
+   "category": "cart",
+   "label": {
+    "id": "ph_coffeecart_01",
+    "seat": 0,
+    "top": 1,
+    "levels": 2,
+    "compartments": 2,
+    "confidence": "low",
+    "note": "cart: open middle shelf and lower wire rack; top carries a coffee machine"
+   },
+   "engine": {
+    "seat": 0,
+    "top": 1,
+    "levels": 0,
+    "compartments": 0
+   }
+  },
+  {
+   "id": "ph_gothic_coffee_table",
+   "category": "coffee_table",
+   "label": {
+    "id": "ph_gothic_coffee_table",
+    "seat": 0,
+    "top": 1,
+    "levels": 0,
+    "compartments": 0,
+    "confidence": "high"
+   },
+   "engine": {
+    "seat": 0,
+    "top": 0,
+    "levels": 0,
+    "compartments": 0
+   }
+  },
+  {
+   "id": "ph_industrial_storage_cart",
+   "category": "cart",
+   "label": {
+    "id": "ph_industrial_storage_cart",
+    "seat": 0,
+    "top": 1,
+    "levels": 1,
+    "compartments": 1,
+    "confidence": "high"
+   },
+   "engine": {
+    "seat": 0,
+    "top": 0,
+    "levels": 0,
+    "compartments": 0
+   }
+  },
+  {
+   "id": "ph_mid_century_lounge_chair",
+   "category": "chair",
+   "label": {
+    "id": "ph_mid_century_lounge_chair",
+    "seat": 1,
+    "top": 0,
+    "levels": 0,
+    "compartments": 0,
+    "confidence": "high"
+   },
+   "engine": {
+    "seat": 0,
+    "top": 1,
+    "levels": 0,
+    "compartments": 0
+   }
+  },
+  {
+   "id": "ph_painted_wooden_bench",
+   "category": "bench",
+   "label": {
+    "id": "ph_painted_wooden_bench",
+    "seat": 1,
+    "top": 0,
+    "levels": 1,
+    "compartments": 1,
+    "confidence": "high"
+   },
+   "engine": {
+    "seat": 0,
+    "top": 1,
+    "levels": 1,
+    "compartments": 1
+   }
+  },
+  {
+   "id": "ph_steel_frame_shelves_03",
+   "category": "shelving",
+   "label": {
+    "id": "ph_steel_frame_shelves_03",
+    "seat": 0,
+    "top": 1,
+    "levels": 3,
+    "compartments": 5,
+    "confidence": "low",
+    "note": "two bays with shelves at different heights"
+   },
+   "engine": {
+    "seat": 0,
+    "top": 1,
+    "levels": 4,
+    "compartments": 4
+   }
+  },
+  {
+   "id": "ph_tool_cart",
+   "category": "cart",
+   "label": {
+    "id": "ph_tool_cart",
+    "seat": 0,
+    "top": 1,
+    "levels": 1,
+    "compartments": 1,
+    "confidence": "high"
+   },
+   "engine": {
+    "seat": 0,
+    "top": 0,
+    "levels": 0,
+    "compartments": 0
+   }
+  },
+  {
+   "id": "ph_wooden_picnic_table",
+   "category": "dining_table",
+   "label": {
+    "id": "ph_wooden_picnic_table",
+    "seat": 1,
+    "top": 1,
+    "levels": 0,
+    "compartments": 0,
+    "confidence": "high",
+    "note": "picnic table: benches are seats"
+   },
+   "engine": {
+    "seat": 0,
+    "top": 1,
+    "levels": 1,
+    "compartments": 2
+   }
+  },
+  {
+   "id": "ph_wooden_stool_02",
+   "category": "stool",
+   "label": {
+    "id": "ph_wooden_stool_02",
+    "seat": 1,
+    "top": 1,
+    "levels": 0,
+    "compartments": 0,
+    "confidence": "high"
+   },
+   "engine": {
+    "seat": 0,
+    "top": 1,
+    "levels": 0,
+    "compartments": 0
+   }
+  },
+  {
+   "id": "ph_woodenchair_01",
+   "category": "chair",
+   "label": {
+    "id": "ph_woodenchair_01",
+    "seat": 1,
+    "top": 0,
+    "levels": 0,
+    "compartments": 0,
+    "confidence": "high"
+   },
+   "engine": {
+    "seat": 0,
+    "top": 1,
+    "levels": 0,
+    "compartments": 0
+   }
+  }
+ ],
+ "extras": [
+  {
+   "id": "abo_b00ifhpveu",
+   "category": "chair",
+   "label": {
+    "id": "abo_b00ifhpveu",
+    "seat": 1,
+    "top": 0,
+    "levels": 0,
+    "compartments": 0,
+    "confidence": "high"
+   },
+   "engine": {
+    "seat": 1,
+    "top": 1,
+    "levels": 0,
+    "compartments": 0
+   }
+  },
+  {
+   "id": "abo_b01d7pg5eo",
+   "category": "chair",
+   "label": {
+    "id": "abo_b01d7pg5eo",
+    "seat": 1,
+    "top": 0,
+    "levels": 0,
+    "compartments": 0,
+    "confidence": "high"
+   },
+   "engine": {
+    "seat": 1,
+    "top": 1,
+    "levels": 0,
+    "compartments": 0
+   }
+  },
+  {
+   "id": "abo_b01lyeg73k",
+   "category": "cabinet",
+   "label": {
+    "id": "abo_b01lyeg73k",
+    "seat": 1,
+    "top": 0,
+    "levels": 0,
+    "compartments": 0,
+    "confidence": "high"
+   },
+   "engine": {
+    "seat": 0,
+    "top": 1,
+    "levels": 2,
+    "compartments": 3
+   }
+  },
+  {
+   "id": "abo_b07124wch8",
+   "category": "chair",
+   "label": {
+    "id": "abo_b07124wch8",
+    "seat": 1,
+    "top": 0,
+    "levels": 0,
+    "compartments": 0,
+    "confidence": "high"
+   },
+   "engine": {
+    "seat": 0,
+    "top": 1,
+    "levels": 1,
+    "compartments": 2
+   }
+  },
+  {
+   "id": "abo_b07124wcsf",
+   "category": "chair",
+   "label": {
+    "id": "abo_b07124wcsf",
+    "seat": 1,
+    "top": 0,
+    "levels": 0,
+    "compartments": 0,
+    "confidence": "high"
+   },
+   "engine": {
+    "seat": 1,
+    "top": 1,
+    "levels": 1,
+    "compartments": 2
+   }
+  },
+  {
+   "id": "abo_b07124wczy",
+   "category": "chair",
+   "label": {
+    "id": "abo_b07124wczy",
+    "seat": 1,
+    "top": 0,
+    "levels": 0,
+    "compartments": 0,
+    "confidence": "high"
+   },
+   "engine": {
+    "seat": 1,
+    "top": 1,
+    "levels": 0,
+    "compartments": 0
+   }
+  },
+  {
+   "id": "abo_b07124wmx5",
+   "category": "sofa",
+   "label": {
+    "id": "abo_b07124wmx5",
+    "seat": 1,
+    "top": 0,
+    "levels": 0,
+    "compartments": 0,
+    "confidence": "high"
+   },
+   "engine": {
+    "seat": 1,
+    "top": 1,
+    "levels": 0,
+    "compartments": 0
+   }
+  },
+  {
+   "id": "abo_b07124wqlw",
+   "category": "sofa",
+   "label": {
+    "id": "abo_b07124wqlw",
+    "seat": 1,
+    "top": 0,
+    "levels": 0,
+    "compartments": 0,
+    "confidence": "high"
+   },
+   "engine": {
+    "seat": 1,
+    "top": 1,
+    "levels": 1,
+    "compartments": 1
+   }
+  },
+  {
+   "id": "abo_b0714qglsd",
+   "category": "chair",
+   "label": {
+    "id": "abo_b0714qglsd",
+    "seat": 1,
+    "top": 0,
+    "levels": 0,
+    "compartments": 0,
+    "confidence": "high"
+   },
+   "engine": {
+    "seat": 1,
+    "top": 1,
+    "levels": 1,
+    "compartments": 2
+   }
+  },
+  {
+   "id": "abo_b0714qgrsl",
+   "category": "ottoman",
+   "label": {
+    "id": "abo_b0714qgrsl",
+    "seat": 1,
+    "top": 0,
+    "levels": 0,
+    "compartments": 0,
+    "confidence": "high"
+   },
+   "engine": {
+    "seat": 1,
+    "top": 1,
+    "levels": 0,
+    "compartments": 0
+   }
+  },
+  {
+   "id": "abo_b0717b4tlx",
+   "category": "sofa",
+   "label": {
+    "id": "abo_b0717b4tlx",
+    "seat": 1,
+    "top": 0,
+    "levels": 0,
+    "compartments": 0,
+    "confidence": "high"
+   },
+   "engine": {
+    "seat": 1,
+    "top": 1,
+    "levels": 0,
+    "compartments": 0
+   }
+  },
+  {
+   "id": "abo_b0717b4y3x",
+   "category": "chair",
+   "label": {
+    "id": "abo_b0717b4y3x",
+    "seat": 1,
+    "top": 0,
+    "levels": 0,
+    "compartments": 0,
+    "confidence": "high"
+   },
+   "engine": {
+    "seat": 1,
+    "top": 1,
+    "levels": 0,
+    "compartments": 0
+   }
+  },
+  {
+   "id": "abo_b0719wqh8n",
+   "category": "sofa",
+   "label": {
+    "id": "abo_b0719wqh8n",
+    "seat": 1,
+    "top": 0,
+    "levels": 0,
+    "compartments": 0,
+    "confidence": "high"
+   },
+   "engine": {
+    "seat": 1,
+    "top": 1,
+    "levels": 0,
+    "compartments": 0
+   }
+  },
+  {
+   "id": "abo_b071fmsmd4",
+   "category": "sofa",
+   "label": {
+    "id": "abo_b071fmsmd4",
+    "seat": 1,
+    "top": 0,
+    "levels": 0,
+    "compartments": 0,
+    "confidence": "high"
+   },
+   "engine": {
+    "seat": 1,
+    "top": 1,
+    "levels": 0,
+    "compartments": 0
+   }
+  },
+  {
+   "id": "abo_b071fmsmh4",
+   "category": "chair",
+   "label": {
+    "id": "abo_b071fmsmh4",
+    "seat": 1,
+    "top": 0,
+    "levels": 0,
+    "compartments": 0,
+    "confidence": "high"
+   },
+   "engine": {
+    "seat": 1,
+    "top": 1,
+    "levels": 1,
+    "compartments": 2
+   }
+  },
+  {
+   "id": "abo_b071fmsy5m",
+   "category": "sofa",
+   "label": {
+    "id": "abo_b071fmsy5m",
+    "seat": 1,
+    "top": 0,
+    "levels": 0,
+    "compartments": 0,
+    "confidence": "high"
+   },
+   "engine": {
+    "seat": 1,
+    "top": 1,
+    "levels": 0,
+    "compartments": 0
+   }
+  },
+  {
+   "id": "abo_b071fmsy5s",
+   "category": "sofa",
+   "label": {
+    "id": "abo_b071fmsy5s",
+    "seat": 1,
+    "top": 0,
+    "levels": 0,
+    "compartments": 0,
+    "confidence": "high"
+   },
+   "engine": {
+    "seat": 1,
+    "top": 1,
+    "levels": 0,
+    "compartments": 0
+   }
+  },
+  {
+   "id": "abo_b071j7q32j",
+   "category": "chair",
+   "label": {
+    "id": "abo_b071j7q32j",
+    "seat": 1,
+    "top": 0,
+    "levels": 0,
+    "compartments": 0,
+    "confidence": "high"
+   },
+   "engine": {
+    "seat": 1,
+    "top": 1,
+    "levels": 1,
+    "compartments": 2
+   }
+  },
+  {
+   "id": "abo_b071j7q3jm",
+   "category": "sofa",
+   "label": {
+    "id": "abo_b071j7q3jm",
+    "seat": 1,
+    "top": 0,
+    "levels": 0,
+    "compartments": 0,
+    "confidence": "high"
+   },
+   "engine": {
+    "seat": 1,
+    "top": 1,
+    "levels": 0,
+    "compartments": 0
+   }
+  },
+  {
+   "id": "abo_b075x25byc",
+   "category": "desk",
+   "label": {
+    "id": "abo_b075x25byc",
+    "seat": 0,
+    "top": 1,
+    "levels": 0,
+    "compartments": 0,
+    "confidence": "low",
+    "note": "small keyboard tray not counted"
+   },
+   "engine": {
+    "seat": 0,
+    "top": 1,
+    "levels": 1,
+    "compartments": 1
+   }
+  },
+  {
+   "id": "ph_barbershopchair_01",
+   "category": "chair",
+   "label": {
+    "id": "ph_barbershopchair_01",
+    "seat": 1,
+    "top": 0,
+    "levels": 0,
+    "compartments": 0,
+    "confidence": "high"
+   },
+   "engine": {
+    "seat": 0,
+    "top": 1,
+    "levels": 2,
+    "compartments": 2
+   }
+  },
+  {
+   "id": "ph_chinese_armchair",
+   "category": "chair",
+   "label": {
+    "id": "ph_chinese_armchair",
+    "seat": 1,
+    "top": 0,
+    "levels": 0,
+    "compartments": 0,
+    "confidence": "high"
+   },
+   "engine": {
+    "seat": 0,
+    "top": 1,
+    "levels": 0,
+    "compartments": 0
+   }
+  },
+  {
+   "id": "ph_chinese_console_table",
+   "category": "side_table",
+   "label": {
+    "id": "ph_chinese_console_table",
+    "seat": 0,
+    "top": 1,
+    "levels": 0,
+    "compartments": 0,
+    "confidence": "high"
+   },
+   "engine": {
+    "seat": 0,
+    "top": 1,
+    "levels": 1,
+    "compartments": 1
+   }
+  },
+  {
+   "id": "ph_dining_chair_02",
+   "category": "chair",
+   "label": {
+    "id": "ph_dining_chair_02",
+    "seat": 1,
+    "top": 0,
+    "levels": 0,
+    "compartments": 0,
+    "confidence": "high"
+   },
+   "engine": {
+    "seat": 1,
+    "top": 1,
+    "levels": 0,
+    "compartments": 0
+   }
+  },
+  {
+   "id": "ph_gallinera_chair",
+   "category": "chair",
+   "label": {
+    "id": "ph_gallinera_chair",
+    "seat": 1,
+    "top": 0,
+    "levels": 0,
+    "compartments": 0,
+    "confidence": "high"
+   },
+   "engine": {
+    "seat": 1,
+    "top": 1,
+    "levels": 1,
+    "compartments": 2
+   }
+  },
+  {
+   "id": "ph_gothiccabinet_01",
+   "category": "cabinet",
+   "label": {
+    "id": "ph_gothiccabinet_01",
+    "seat": 0,
+    "top": 1,
+    "levels": 0,
+    "compartments": 0,
+    "confidence": "high"
+   },
+   "engine": {
+    "seat": 0,
+    "top": 1,
+    "levels": 1,
+    "compartments": 2
+   }
+  },
+  {
+   "id": "ph_mid_century_lounge_chair",
+   "category": "chair",
+   "label": {
+    "id": "ph_mid_century_lounge_chair",
+    "seat": 1,
+    "top": 0,
+    "levels": 0,
+    "compartments": 0,
+    "confidence": "high"
+   },
+   "engine": {
+    "seat": 0,
+    "top": 1,
+    "levels": 0,
+    "compartments": 0
+   }
+  },
+  {
+   "id": "ph_modern_arm_chair_01",
+   "category": "chair",
+   "label": {
+    "id": "ph_modern_arm_chair_01",
+    "seat": 1,
+    "top": 0,
+    "levels": 0,
+    "compartments": 0,
+    "confidence": "high"
+   },
+   "engine": {
+    "seat": 1,
+    "top": 1,
+    "levels": 0,
+    "compartments": 0
+   }
+  },
+  {
+   "id": "ph_modern_coffee_table_01",
+   "category": "coffee_table",
+   "label": {
+    "id": "ph_modern_coffee_table_01",
+    "seat": 0,
+    "top": 1,
+    "levels": 0,
+    "compartments": 0,
+    "confidence": "high"
+   },
+   "engine": {
+    "seat": 0,
+    "top": 1,
+    "levels": 1,
+    "compartments": 2
+   }
+  },
+  {
+   "id": "ph_modular_street_seating",
+   "category": "bench",
+   "label": {
+    "id": "ph_modular_street_seating",
+    "seat": 1,
+    "top": 1,
+    "levels": 0,
+    "compartments": 0,
+    "confidence": "low",
+    "note": "modular benches, some backless"
+   },
+   "engine": {
+    "seat": 1,
+    "top": 1,
+    "levels": 1,
+    "compartments": 9
+   }
+  },
+  {
+   "id": "ph_outdoor_table_chair_set_01",
+   "category": "chair",
+   "label": {
+    "id": "ph_outdoor_table_chair_set_01",
+    "seat": 1,
+    "top": 1,
+    "levels": 0,
+    "compartments": 0,
+    "confidence": "high"
+   },
+   "engine": {
+    "seat": 1,
+    "top": 1,
+    "levels": 1,
+    "compartments": 1
+   }
+  },
+  {
+   "id": "ph_painted_wooden_bench",
+   "category": "bench",
+   "label": {
+    "id": "ph_painted_wooden_bench",
+    "seat": 1,
+    "top": 0,
+    "levels": 1,
+    "compartments": 1,
+    "confidence": "high"
+   },
+   "engine": {
+    "seat": 0,
+    "top": 1,
+    "levels": 1,
+    "compartments": 1
+   }
+  },
+  {
+   "id": "ph_painted_wooden_cabinet_02",
+   "category": "cabinet",
+   "label": {
+    "id": "ph_painted_wooden_cabinet_02",
+    "seat": 0,
+    "top": 1,
+    "levels": 3,
+    "compartments": 3,
+    "confidence": "moderate",
+    "note": "hutch: counter and two open shelves"
+   },
+   "engine": {
+    "seat": 0,
+    "top": 1,
+    "levels": 4,
+    "compartments": 4
+   }
+  },
+  {
+   "id": "ph_rockingchair_01",
+   "category": "chair",
+   "label": {
+    "id": "ph_rockingchair_01",
+    "seat": 1,
+    "top": 0,
+    "levels": 0,
+    "compartments": 0,
+    "confidence": "high"
+   },
+   "engine": {
+    "seat": 1,
+    "top": 1,
+    "levels": 1,
+    "compartments": 2
+   }
+  },
+  {
+   "id": "ph_shelf_01",
+   "category": "shelving",
+   "label": {
+    "id": "ph_shelf_01",
+    "seat": 0,
+    "top": 1,
+    "levels": 6,
+    "compartments": 6,
+    "confidence": "moderate",
+    "note": "about six open shelves under the top"
+   },
+   "engine": {
+    "seat": 0,
+    "top": 1,
+    "levels": 7,
+    "compartments": 7
+   }
+  },
+  {
+   "id": "ph_sofa_01",
+   "category": "sofa",
+   "label": {
+    "id": "ph_sofa_01",
+    "seat": 1,
+    "top": 0,
+    "levels": 0,
+    "compartments": 0,
+    "confidence": "high"
+   },
+   "engine": {
+    "seat": 1,
+    "top": 1,
+    "levels": 1,
+    "compartments": 1
+   }
+  },
+  {
+   "id": "ph_sofa_02",
+   "category": "sofa",
+   "label": {
+    "id": "ph_sofa_02",
+    "seat": 1,
+    "top": 0,
+    "levels": 0,
+    "compartments": 0,
+    "confidence": "high"
+   },
+   "engine": {
+    "seat": 1,
+    "top": 1,
+    "levels": 0,
+    "compartments": 0
+   }
+  },
+  {
+   "id": "ph_sofa_03",
+   "category": "sofa",
+   "label": {
+    "id": "ph_sofa_03",
+    "seat": 1,
+    "top": 0,
+    "levels": 0,
+    "compartments": 0,
+    "confidence": "high"
+   },
+   "engine": {
+    "seat": 1,
+    "top": 1,
+    "levels": 0,
+    "compartments": 0
+   }
+  },
+  {
+   "id": "ph_steel_frame_shelves_03",
+   "category": "shelving",
+   "label": {
+    "id": "ph_steel_frame_shelves_03",
+    "seat": 0,
+    "top": 1,
+    "levels": 3,
+    "compartments": 5,
+    "confidence": "low",
+    "note": "two bays with shelves at different heights"
+   },
+   "engine": {
+    "seat": 0,
+    "top": 1,
+    "levels": 4,
+    "compartments": 4
+   }
+  },
+  {
+   "id": "ph_wooden_display_shelves_01",
+   "category": "shelving",
+   "label": {
+    "id": "ph_wooden_display_shelves_01",
+    "seat": 0,
+    "top": 1,
+    "levels": 2,
+    "compartments": 6,
+    "confidence": "moderate",
+    "note": "cube organiser: two open rows of three; bottom row holds bins"
+   },
+   "engine": {
+    "seat": 0,
+    "top": 1,
+    "levels": 3,
+    "compartments": 9
+   }
+  },
+  {
+   "id": "ph_wooden_picnic_table",
+   "category": "dining_table",
+   "label": {
+    "id": "ph_wooden_picnic_table",
+    "seat": 1,
+    "top": 1,
+    "levels": 0,
+    "compartments": 0,
+    "confidence": "high",
+    "note": "picnic table: benches are seats"
+   },
+   "engine": {
+    "seat": 0,
+    "top": 1,
+    "levels": 1,
+    "compartments": 2
+   }
+  },
+  {
+   "id": "ph_woodenchair_01",
+   "category": "chair",
+   "label": {
+    "id": "ph_woodenchair_01",
+    "seat": 1,
+    "top": 0,
+    "levels": 0,
+    "compartments": 0,
+    "confidence": "high"
+   },
+   "engine": {
+    "seat": 0,
+    "top": 1,
+    "levels": 0,
+    "compartments": 0
+   }
+  }
+ ]
+}
