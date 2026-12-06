@@ -1,0 +1,7 @@
+# FOREIGN_Q='ask clearance s/box;ask distance s/box to s/point' expect_bench foreign repros/zero_size_clearance.json /dev/null
+> ask clearance s/box
+ASK r0
+ clearance box to far: gap 1.7 m exact at (-0.2,0,0.133) -> (-1.9,0,0.133)
+> ask distance s/box to s/point
+ASK r0
+ distance box to point: gap 0.5 m exact at (0.2,0,0.2) -> (0.7,0,0.2)

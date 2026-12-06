@@ -1,0 +1,10 @@
+# FOREIGN_Q='ask on s/desk;ask touching s/desk;ask on s/desk/top' expect_bench foreign repros/group_relations.json /dev/null
+> ask on s/desk
+ASK r0
+ nothing rests on desk
+> ask touching s/desk
+ASK r0
+ desk touches nothing (tol 2 mm)
+> ask on s/desk/top
+ASK r0
+ on top: mug (1)

@@ -1,0 +1,306 @@
+{
+ "summary": {
+  "agree": 250,
+  "false_on": 49,
+  "missed_on": 0,
+  "band": 1,
+  "max_gap_of_false_on_m": 0.1606,
+  "false_on_called_stable": 3
+ },
+ "disagreements": [
+  {
+   "case": 10,
+   "gap_m": 0.041,
+   "on": "on c10/table: c10/item (1)",
+   "supported": "c10/item 1 kg exact: stable, support margin 60.9 mm"
+  },
+  {
+   "case": 11,
+   "gap_m": 0.033,
+   "on": "on c11/table: c11/item (1)",
+   "supported": "c11/item 1 kg exact: NOT stable, support margin -59.7 mm"
+  },
+  {
+   "case": 35,
+   "gap_m": 0.0163,
+   "on": "on c35/table: c35/item (1)",
+   "supported": "c35/item 1 kg exact: NOT stable, support margin -70.9 mm"
+  },
+  {
+   "case": 43,
+   "gap_m": 0.067,
+   "on": "on c43/table: c43/item (1)",
+   "supported": "c43/item 1 kg exact: NOT stable, support margin -79.6 mm"
+  },
+  {
+   "case": 45,
+   "gap_m": 0.1242,
+   "on": "on c45/table: c45/item (1)",
+   "supported": "c45/item 1 kg exact: NOT stable, support margin -23 mm"
+  },
+  {
+   "case": 46,
+   "gap_m": 0.101,
+   "on": "on c46/table: c46/item (1)",
+   "supported": "c46/item 1 kg exact: NOT stable, support margin -29.1 mm"
+  },
+  {
+   "case": 57,
+   "gap_m": 0.0212,
+   "on": "on c57/table: c57/item (1)",
+   "supported": "c57/item 1 kg exact: NOT stable, support margin -50.1 mm"
+  },
+  {
+   "case": 60,
+   "gap_m": 0.1032,
+   "on": "on c60/table: c60/item (1)",
+   "supported": "c60/item 1 kg exact: NOT stable, support margin -63.2 mm"
+  },
+  {
+   "case": 61,
+   "gap_m": 0.0096,
+   "on": "on c61/table: c61/item (1)",
+   "supported": "c61/item 1 kg exact: NOT stable, support margin -59.7 mm"
+  },
+  {
+   "case": 62,
+   "gap_m": 0.1203,
+   "on": "on c62/table: c62/item (1)",
+   "supported": "c62/item 1 kg exact: NOT stable, support margin -77.2 mm"
+  },
+  {
+   "case": 70,
+   "gap_m": 0.1426,
+   "on": "on c70/table: c70/item (1)",
+   "supported": "c70/item 1 kg exact: NOT stable, support margin -0.214 m"
+  },
+  {
+   "case": 72,
+   "gap_m": 0.0295,
+   "on": "on c72/table: c72/item (1)",
+   "supported": "c72/item 1 kg exact: NOT stable, support margin -15.2 mm"
+  },
+  {
+   "case": 74,
+   "gap_m": 0.0154,
+   "on": "on c74/table: c74/item (1)",
+   "supported": "c74/item 1 kg exact: NOT stable, support margin -95.2 mm"
+  },
+  {
+   "case": 81,
+   "gap_m": 0.1514,
+   "on": "on c81/table: c81/item (1)",
+   "supported": "c81/item 1 kg exact: NOT stable, support margin -60.8 mm"
+  },
+  {
+   "case": 87,
+   "gap_m": 0.0226,
+   "on": "on c87/table: c87/item (1)",
+   "supported": "c87/item 1 kg exact: NOT stable, support margin -75.2 mm"
+  },
+  {
+   "case": 88,
+   "gap_m": 0.049,
+   "on": "on c88/table: c88/item (1)",
+   "supported": "c88/item 1 kg exact: NOT stable, support margin -42.7 mm"
+  },
+  {
+   "case": 93,
+   "gap_m": 0.1207,
+   "on": "on c93/table: c93/item (1)",
+   "supported": "c93/item 1 kg exact: NOT stable, support margin -0.101 m"
+  },
+  {
+   "case": 104,
+   "gap_m": 0.0707,
+   "on": "on c104/table: c104/item (1)",
+   "supported": "c104/item 1 kg exact: NOT stable, support margin -0.135 m"
+  },
+  {
+   "case": 105,
+   "gap_m": 0.0596,
+   "on": "on c105/table: c105/item (1)",
+   "supported": "c105/item 1 kg exact: NOT stable, support margin -0.152 m"
+  },
+  {
+   "case": 107,
+   "gap_m": 0.0598,
+   "on": "on c107/table: c107/item (1)",
+   "supported": "c107/item 1 kg exact: NOT stable, support margin -0.1 m"
+  },
+  {
+   "case": 108,
+   "gap_m": 0.1143,
+   "on": "on c108/table: c108/item (1)",
+   "supported": "c108/item 1 kg exact: NOT stable, support margin -0.162 m"
+  },
+  {
+   "case": 113,
+   "gap_m": 0.0729,
+   "on": "on c113/table: c113/item (1)",
+   "supported": "c113/item 1 kg exact: stable, support margin 2.2 mm"
+  },
+  {
+   "case": 116,
+   "gap_m": 0.1139,
+   "on": "on c116/table: c116/item (1)",
+   "supported": "c116/item 1 kg exact: NOT stable, support margin -53.6 mm"
+  },
+  {
+   "case": 129,
+   "gap_m": 0.0066,
+   "on": "on c129/table: c129/item (1)",
+   "supported": "c129/item 1 kg exact: NOT stable, support margin -0.142 m"
+  },
+  {
+   "case": 138,
+   "gap_m": 0.018,
+   "on": "on c138/table: c138/item (1)",
+   "supported": "c138/item 1 kg exact: NOT stable, support margin -48.4 mm"
+  },
+  {
+   "case": 141,
+   "gap_m": 0.0761,
+   "on": "on c141/table: c141/item (1)",
+   "supported": "c141/item 1 kg exact: NOT stable, support margin -0.166 m"
+  },
+  {
+   "case": 156,
+   "gap_m": 0.0358,
+   "on": "on c156/table: c156/item (1)",
+   "supported": "c156/item 1 kg exact: NOT stable, support margin -0.127 m"
+  },
+  {
+   "case": 161,
+   "gap_m": 0.1062,
+   "on": "on c161/table: c161/item (1)",
+   "supported": "c161/item 1 kg exact: NOT stable, support margin -98.6 mm"
+  },
+  {
+   "case": 168,
+   "gap_m": 0.0434,
+   "on": "on c168/table: c168/item (1)",
+   "supported": "c168/item 1 kg exact: NOT stable, support margin -75.1 mm"
+  },
+  {
+   "case": 170,
+   "gap_m": 0.0554,
+   "on": "on c170/table: c170/item (1)",
+   "supported": "c170/item 1 kg exact: NOT stable, support margin -0.113 m"
+  },
+  {
+   "case": 176,
+   "gap_m": 0.0087,
+   "on": "on c176/table: c176/item (1)",
+   "supported": "c176/item 1 kg exact: NOT stable, support margin -81.3 mm"
+  },
+  {
+   "case": 177,
+   "gap_m": 0.001,
+   "on": "on c177/table: c177/item (1)",
+   "supported": "c177/item 1 kg exact: NOT stable, support margin -64.4 mm"
+  },
+  {
+   "case": 198,
+   "gap_m": 0.093,
+   "on": "on c198/table: c198/item (1)",
+   "supported": "c198/item 1 kg exact: NOT stable, support margin -0.123 m"
+  },
+  {
+   "case": 203,
+   "gap_m": 0.0697,
+   "on": "on c203/table: c203/item (1)",
+   "supported": "c203/item 1 kg exact: NOT stable, support margin -80.5 mm"
+  },
+  {
+   "case": 204,
+   "gap_m": 0.1573,
+   "on": "on c204/table: c204/item (1)",
+   "supported": "c204/item 1 kg exact: NOT stable, support margin -41.4 mm"
+  },
+  {
+   "case": 207,
+   "gap_m": 0.1213,
+   "on": "on c207/table: c207/item (1)",
+   "supported": "c207/item 1 kg exact: NOT stable, support margin -51.7 mm"
+  },
+  {
+   "case": 213,
+   "gap_m": 0.0052,
+   "on": "on c213/table: c213/item (1)",
+   "supported": "c213/item 1 kg exact: NOT stable, support margin -72.7 mm"
+  },
+  {
+   "case": 214,
+   "gap_m": 0.024,
+   "on": "on c214/table: c214/item (1)",
+   "supported": "c214/item 1 kg exact: stable, support margin 8.3 mm"
+  },
+  {
+   "case": 226,
+   "gap_m": 0.048,
+   "on": "on c226/table: c226/item (1)",
+   "supported": "c226/item 1 kg exact: NOT stable, support margin -0.116 m"
+  },
+  {
+   "case": 227,
+   "gap_m": 0.0385,
+   "on": "on c227/table: c227/item (1)",
+   "supported": "c227/item 1 kg exact: NOT stable, support margin -0.168 m"
+  },
+  {
+   "case": 241,
+   "gap_m": 0.0821,
+   "on": "on c241/table: c241/item (1)",
+   "supported": "c241/item 1 kg exact: NOT stable, support margin -25.5 mm"
+  },
+  {
+   "case": 242,
+   "gap_m": 0.0888,
+   "on": "on c242/table: c242/item (1)",
+   "supported": "c242/item 1 kg exact: NOT stable, support margin -40.4 mm"
+  },
+  {
+   "case": 267,
+   "gap_m": 0.0905,
+   "on": "on c267/table: c267/item (1)",
+   "supported": "c267/item 1 kg exact: NOT stable, support margin -86.2 mm"
+  },
+  {
+   "case": 272,
+   "gap_m": 0.1017,
+   "on": "on c272/table: c272/item (1)",
+   "supported": "c272/item 1 kg exact: NOT stable, support margin -89.3 mm"
+  },
+  {
+   "case": 273,
+   "gap_m": 0.0343,
+   "on": "on c273/table: c273/item (1)",
+   "supported": "c273/item 1 kg exact: NOT stable, support margin -0.156 m"
+  },
+  {
+   "case": 278,
+   "gap_m": 0.0238,
+   "on": "on c278/table: c278/item (1)",
+   "supported": "c278/item 1 kg exact: NOT stable, support margin -39.7 mm"
+  },
+  {
+   "case": 284,
+   "gap_m": 0.0124,
+   "on": "on c284/table: c284/item (1)",
+   "supported": "c284/item 1 kg exact: NOT stable, support margin -46.6 mm"
+  },
+  {
+   "case": 289,
+   "gap_m": 0.0076,
+   "on": "on c289/table: c289/item (1)",
+   "supported": "c289/item 1 kg exact: NOT stable, support margin -85.3 mm"
+  },
+  {
+   "case": 293,
+   "gap_m": 0.1606,
+   "on": "on c293/table: c293/item (1)",
+   "supported": "c293/item 1 kg exact: NOT stable, support margin -79.8 mm"
+  }
+ ]
+}

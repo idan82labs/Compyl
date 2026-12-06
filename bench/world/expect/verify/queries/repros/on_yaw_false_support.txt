@@ -1,0 +1,11 @@
+# FOREIGN_Q='ask on site/c10/table;ask supported site/c10/item;ask distance site/c10/item to site/c10/table' expect_bench foreign repros/on_yaw_false_support.json /dev/null
+> ask on site/c10/table
+ASK r0
+ on c10/table: c10/item (1)
+> ask supported site/c10/item
+ASK r0
+ c10/item 1 kg exact: stable, support margin 60.9 mm
+ 1: c10/table 1 kg (100%) ground
+> ask distance site/c10/item to site/c10/table
+ASK r0
+ distance c10/item to c10/table: gap 41 mm exact at (49.472,-0.318,0.744) -> (49.511,-0.305,0.744)

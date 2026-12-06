@@ -1,0 +1,8 @@
+# FOREIGN_Q='ask inside s/cup;ask contents s/block' expect_bench foreign repros/resting_reads_inside.json /dev/null
+> ask inside s/cup
+ASK r0
+ cup is within s
+ inside block: 50% of its points
+> ask contents s/block
+ASK r0
+ inside block: nothing

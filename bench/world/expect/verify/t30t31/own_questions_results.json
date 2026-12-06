@@ -1,0 +1,377 @@
+{
+ "summary": {
+  "correct": 19,
+  "of": 20,
+  "no_verb": 1,
+  "calls": 21,
+  "tokens_o200k": 2197,
+  "wrong": [
+   [
+    8,
+    "behind",
+    [
+     "slab",
+     "sofa",
+     "sofa",
+     "wall_n",
+     "wall_n"
+    ],
+    null
+   ]
+  ]
+ },
+ "results": [
+  {
+   "id": 1,
+   "kind": "under",
+   "question": "What is directly under building_1/floor_2/apt_2/living/vase (what does it stand on)? (empty if nothing)",
+   "truth": [
+    "side_table"
+   ],
+   "answer": [
+    "side_table"
+   ],
+   "correct": true,
+   "calls": 1,
+   "verb": true,
+   "tokens_in": 16,
+   "tokens_out": 97,
+   "replies": [
+    "ASK r0\n floor_2/apt_2/living/vase 16.2 kg est (elastic foundation): stable, support margin 75 mm\n 1: floor_2/apt_2/living/side_table 16.2 kg (100%)\n 2: floor_2/slab 16.2 kg (100%)\n ...2 more lines -> ask supported building_1/floor_2/apt_2/living/vase budget=400"
+   ]
+  },
+  {
+   "id": 2,
+   "kind": "under",
+   "question": "What is directly under building_1/floor_2/apt_3/living/vase (what does it stand on)? (empty if nothing)",
+   "truth": [],
+   "answer": [],
+   "correct": true,
+   "calls": 1,
+   "verb": true,
+   "tokens_in": 16,
+   "tokens_out": 28,
+   "replies": [
+    "ASK r0\n floor_2/apt_3/living/vase 16.2 kg exact: NOT stable, rests on nothing"
+   ]
+  },
+  {
+   "id": 3,
+   "kind": "under",
+   "question": "What is directly under building_1/floor_2/apt_2/living/book_3 (what does it stand on)? (empty if nothing)",
+   "truth": [
+    "wall_shelf"
+   ],
+   "answer": [
+    "wall_shelf"
+   ],
+   "correct": true,
+   "calls": 1,
+   "verb": true,
+   "tokens_in": 17,
+   "tokens_out": 124,
+   "replies": [
+    "ASK r0\n floor_2/apt_2/living/book_3 1.6 kg est (elastic foundation): NOT stable, support margin 20 mm\n 1: floor_2/apt_2/living/wall_shelf 1.6 kg (100%)\n 2: floor_2/apt_2/living/wall_w 1.6 kg (100%)\n 3: floor_2/slab 1.6 kg (100%)\n ...2 more lines -> ask supported building_1/floor_2/apt_2/living/book_3 budget=400"
+   ]
+  },
+  {
+   "id": 4,
+   "kind": "under",
+   "question": "What is directly under workshop/machine_2/lid (what does it stand on)? (empty if nothing)",
+   "truth": [
+    "side_l",
+    "side_r"
+   ],
+   "answer": [
+    "side_l",
+    "side_r"
+   ],
+   "correct": true,
+   "calls": 1,
+   "verb": true,
+   "tokens_in": 8,
+   "tokens_out": 88,
+   "replies": [
+    "ASK r0\n machine_2/lid 150.72 kg est (elastic foundation): stable, support margin 0.4 m\n 1: machine_2/side_l 75.36 kg (50%), machine_2/side_r 75.36 kg (50%)\n 2: machine_2/base 150.72 kg (100%)\n 3: floor 150.72 kg (100%) ground"
+   ]
+  },
+  {
+   "id": 5,
+   "kind": "under",
+   "question": "What is directly under building_1/floor_2/apt_2/bedroom/lamp_l (what does it stand on)? (empty if nothing)",
+   "truth": [
+    "nightstand_l"
+   ],
+   "answer": [
+    "nightstand_l"
+   ],
+   "correct": true,
+   "calls": 1,
+   "verb": true,
+   "tokens_in": 18,
+   "tokens_out": 102,
+   "replies": [
+    "ASK r0\n floor_2/apt_2/bedroom/lamp_l 76.5 kg est (elastic foundation): stable, support margin 75 mm\n 1: floor_2/apt_2/bedroom/nightstand_l 76.5 kg (100%)\n 2: floor_2/slab 76.5 kg (100%)\n ...2 more lines -> ask supported building_1/floor_2/apt_2/bedroom/lamp_l budget=400"
+   ]
+  },
+  {
+   "id": 6,
+   "kind": "occlusion",
+   "question": "From camera cam_living, which thing hides the largest part of building_1/floor_2/apt_3/living/table?",
+   "truth": "chair_3",
+   "answer": "chair_3",
+   "correct": true,
+   "calls": 1,
+   "verb": true,
+   "tokens_in": 22,
+   "tokens_out": 89,
+   "replies": [
+    "ASK r0\n floor_2/apt_3/living/table in cams/cam_living: 5.4% of frame \u00b10.9%, in frame 100%, visible 30.4% (160x90 px)\n hidden by: floor_2/apt_3/living/chair_3 36.8%, floor_2/apt_3/living/chair_2 32.8%"
+   ]
+  },
+  {
+   "id": 7,
+   "kind": "occlusion",
+   "question": "What fraction of building_1/floor_2/apt_3/living/table is visible from cam_living (0-1)?",
+   "truth": 0.307,
+   "answer": 0.304,
+   "correct": true,
+   "calls": 1,
+   "verb": true,
+   "tokens_in": 21,
+   "tokens_out": 89,
+   "replies": [
+    "ASK r0\n floor_2/apt_3/living/table in cams/cam_living: 5.4% of frame \u00b10.9%, in frame 100%, visible 30.4% (160x90 px)\n hidden by: floor_2/apt_3/living/chair_3 36.8%, floor_2/apt_3/living/chair_2 32.8%"
+   ]
+  },
+  {
+   "id": 8,
+   "kind": "behind",
+   "question": "Seen from cam_living, which things lie behind building_1/floor_2/apt_3/living/table (farther away, on the table's visible pixels)?",
+   "truth": [
+    "slab",
+    "sofa",
+    "sofa",
+    "wall_n",
+    "wall_n"
+   ],
+   "answer": null,
+   "correct": false,
+   "calls": 0,
+   "verb": false,
+   "tokens_in": 0,
+   "tokens_out": 0,
+   "replies": []
+  },
+  {
+   "id": 9,
+   "kind": "under",
+   "question": "Which things stand on building_1/floor_2/apt_2/kitchen/counter?",
+   "truth": [
+    "jar_1",
+    "jar_2",
+    "jar_3",
+    "jar_4",
+    "jar_5"
+   ],
+   "answer": [
+    "jar_1",
+    "jar_2",
+    "jar_3",
+    "jar_4",
+    "jar_5"
+   ],
+   "correct": true,
+   "calls": 1,
+   "verb": true,
+   "tokens_in": 19,
+   "tokens_out": 89,
+   "replies": [
+    "ASK r0\n on floor_2/apt_2/kitchen/counter: floor_2/apt_2/kitchen/jar_1, floor_2/apt_2/kitchen/jar_2, floor_2/apt_2/kitchen/jar_3, floor_2/apt_2/kitchen/jar_4, floor_2/apt_2/kitchen/jar_5 (5)"
+   ]
+  },
+  {
+   "id": 10,
+   "kind": "blocks",
+   "question": "Which things would building_1/floor_2/apt_2/bedroom/door hit when it swings open 90 degrees either way (any hinge side)?",
+   "truth": [],
+   "answer": [],
+   "correct": true,
+   "calls": 1,
+   "verb": true,
+   "tokens_in": 19,
+   "tokens_out": 74,
+   "replies": [
+    "ASK r0\n floor_2/apt_2/bedroom/door leaf swing to 90deg (4 ways: hinge -/+ end, opens -/+ side): 4 clear, \u00b10.152 mm sampled\n hinge - opens -: clear\n hinge - opens +: clear\n hinge + opens -: clear\n hinge + opens +: clear"
+   ]
+  },
+  {
+   "id": 11,
+   "kind": "blocks",
+   "question": "Which things would building_1/floor_3/apt_1/living/door hit when it swings open 90 degrees either way (any hinge side)?",
+   "truth": [
+    "chair_4"
+   ],
+   "answer": [
+    "chair_4"
+   ],
+   "correct": true,
+   "calls": 1,
+   "verb": true,
+   "tokens_in": 18,
+   "tokens_out": 136,
+   "replies": [
+    "ASK r0\n floor_3/apt_1/living/door leaf swing to 90deg (4 ways: hinge -/+ end, opens -/+ side): 2 clear, \u00b10.152 mm sampled\n hinge - opens -: clear\n hinge - opens +: floor_3/apt_1/living/chair_4 0.339 m -> move by (0.2521,-0.227,0)\n hinge + opens -: clear\n hinge + opens +: floor_3/apt_1/living/chair_4 0.339 m -> move by (-0.2521,-0.227,0)"
+   ]
+  },
+  {
+   "id": 12,
+   "kind": "blocks",
+   "question": "Is a straight 0.9 m wide, 2 m high walkway from building_1/floor_2/apt_2/living/door to building_1/floor_2/apt_2/living/sofa blocked, and by what?",
+   "truth": [
+    "chair_2",
+    "chair_3",
+    "table"
+   ],
+   "answer": [
+    "chair_2",
+    "chair_3",
+    "table"
+   ],
+   "correct": true,
+   "calls": 1,
+   "verb": true,
+   "tokens_in": 43,
+   "tokens_out": 152,
+   "replies": [
+    "ASK r0\n corridor 0.9 m wide, 1 legs: 3 obstruction(s) exact\n floor_2/apt_2/living/table 0.73 m into it -> move floor_2/apt_2/living/table by (-1.155,0,0)\n floor_2/apt_2/living/chair_2 0.375 m into it -> move floor_2/apt_2/living/chair_2 by (-0.38,0,0)\n floor_2/apt_2/living/chair_3 0.375 m into it -> move floor_2/apt_2/living/chair_3 by (0.38,0,0)"
+   ]
+  },
+  {
+   "id": 13,
+   "kind": "fits",
+   "question": "Would building_1/floor_2/apt_2/kitchen/fridge fit, standing, in the free gap between building_1/floor_2/apt_2/kitchen/stool_3 and building_1/floor_2/apt_2/kitchen/wall_e?",
+   "truth": false,
+   "answer": false,
+   "correct": true,
+   "calls": 2,
+   "verb": true,
+   "tokens_in": 51,
+   "tokens_out": 143,
+   "replies": [
+    "ASK r0\n distance floor_2/apt_2/kitchen/stool_3 to floor_2/apt_2/kitchen/wall_e: gap 0.625 m exact at (23.275,3.712,3.526) -> (23.9,3.712,3.526)",
+    "ASK r0\n size floor_2/apt_2/kitchen/fridge: world box 0.7x0.7x1.8 m exact, from (21.15,1.65,3) to (21.85,2.35,4.8)\n own frame 0.7x0.7x1.8 m exact"
+   ]
+  },
+  {
+   "id": 14,
+   "kind": "near",
+   "question": "Which thing not touching building_1/floor_2/apt_2/living/table is nearest to it?",
+   "truth": "chair_1",
+   "answer": "chair_1",
+   "correct": true,
+   "calls": 1,
+   "verb": true,
+   "tokens_in": 16,
+   "tokens_out": 74,
+   "replies": [
+    "ASK r0\n clearance floor_2/apt_2/living/table to floor_2/apt_2/living/chair_1: gap 0.125 m exact at (13.819,2.1,3.409) -> (13.819,1.975,3.409)\n touching (excluded): floor_2/slab"
+   ]
+  },
+  {
+   "id": 15,
+   "kind": "between",
+   "question": "What lies between building_1/floor_2/apt_2/bedroom/bed and building_1/floor_2/apt_2/bedroom/wardrobe?",
+   "truth": [
+    "nightstand_l"
+   ],
+   "answer": [
+    "nightstand_l"
+   ],
+   "correct": true,
+   "calls": 1,
+   "verb": true,
+   "tokens_in": 38,
+   "tokens_out": 78,
+   "replies": [
+    "ASK r0\n between building_1/floor_2/apt_2/bedroom/bed and building_1/floor_2/apt_2/bedroom/wardrobe: 1 thing(s) exact (convex hull of both, depth > 5 mm)\n floor_2/apt_2/bedroom/nightstand_l 25.6 mm deep"
+   ]
+  },
+  {
+   "id": 16,
+   "kind": "reach",
+   "question": "Can a person standing in building_1/floor_2/apt_2/living/door (arm 0.7 m, shoulder 1.45 m) reach building_1/floor_2/apt_2/living/book_5?",
+   "truth": false,
+   "answer": false,
+   "correct": true,
+   "calls": 1,
+   "verb": true,
+   "tokens_in": 33,
+   "tokens_out": 73,
+   "replies": [
+    "ASK r0\n a person cannot reach floor_2/apt_2/living/book_5: margin -2.568 m exact (arm 0.7 m, shoulder 1.45 m)\n -> move floor_2/apt_2/living/book_5 by (1.3188,-2.2085,-0.063)"
+   ]
+  },
+  {
+   "id": 17,
+   "kind": "compare",
+   "question": "Which is taller, building_1/floor_2/apt_2/living/bookcase or building_1/floor_2/apt_2/bedroom/wardrobe?",
+   "truth": "bookcase",
+   "answer": "bookcase",
+   "correct": true,
+   "calls": 2,
+   "verb": true,
+   "tokens_in": 34,
+   "tokens_out": 154,
+   "replies": [
+    "ASK r0\n size floor_2/apt_2/living/bookcase: world box 0.9x0.35x2.3 m exact, from (15.8,4.545,3) to (16.7,4.895,5.3)\n own frame 0.9x0.35x2.3 m exact",
+    "ASK r0\n size floor_2/apt_2/bedroom/wardrobe: world box 1.2x0.6x2.2 m exact, from (17.15,0.15,3) to (18.35,0.75,5.2)\n own frame 1.2x0.6x2.2 m exact"
+   ]
+  },
+  {
+   "id": 18,
+   "kind": "occlusion",
+   "question": "From cam_workshop, which thing hides most of workshop/machine_3/can?",
+   "truth": null,
+   "answer": null,
+   "correct": true,
+   "calls": 1,
+   "verb": true,
+   "tokens_in": 15,
+   "tokens_out": 46,
+   "replies": [
+    "ASK r0\n machine_3/can in cams/cam_workshop: 0.2% of frame \u00b10.1%, in frame 100%, visible 100% (160x90 px)\n hidden by nothing"
+   ]
+  },
+  {
+   "id": 19,
+   "kind": "behind",
+   "question": "Seen from cam_workshop, is workshop/machine_3/can (partly) behind workshop/machine_3/side_l?",
+   "truth": false,
+   "answer": false,
+   "correct": true,
+   "calls": 1,
+   "verb": true,
+   "tokens_in": 15,
+   "tokens_out": 46,
+   "replies": [
+    "ASK r0\n machine_3/can in cams/cam_workshop: 0.2% of frame \u00b10.1%, in frame 100%, visible 100% (160x90 px)\n hidden by nothing"
+   ]
+  },
+  {
+   "id": 20,
+   "kind": "what-if",
+   "question": "If building_1/floor_2/apt_2/living/sofa were moved 0.5 m in -y, would it hit building_1/floor_2/apt_2/living/table?",
+   "truth": false,
+   "answer": false,
+   "correct": true,
+   "calls": 1,
+   "verb": true,
+   "tokens_in": 32,
+   "tokens_out": 64,
+   "replies": [
+    "ASK r0\n distance floor_2/apt_2/living/sofa to floor_2/apt_2/living/table: gap 1.09 m exact at (14.5,3.99,3.387) -> (14.5,2.9,3.387)"
+   ]
+  }
+ ]
+}
