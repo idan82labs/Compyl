@@ -14,17 +14,21 @@ world and camera, which are validated against our renderer):
   * moving instances: one object per instance sharing the mesh datablock; per frame their
     matrices are set from anim.bin and the frame re-rendered with persistent data.
 
-Measured (one JSON line): load_s (files -> Blender scene), ttfp_s (script start -> first
-1-spp image on disk), first_render_s, ms_per_spp (warm), noise_rel at --spp from two seeds
-(same metric as ours), per-frame animation times, peak RSS (VmHWM), instance and triangle
-counts from the evaluated depsgraph, and the moving-part coverage mask for the silhouette check.
+Measured (one JSON line), all render timings render-only (bpy.ops.render.render without
+writing a file, the image stays in memory as ours does): load_ms (files -> Blender scene),
+ttfp_ms (after the Python imports -> first 1-spp image in memory; `import bpy` is reported
+separately as import_ms and not counted), first_render_ms, ms_per_spp (warm), noise_rel at
+--spp from two seeds (same metric as ours; the images are read back untimed), per-frame
+animation times (setting the matrices + render-only), peak RSS (VmHWM), instance and triangle
+counts from the evaluated depsgraph, the moving-part coverage mask for the silhouette check,
+and with --ref-spp R a converged image (<img>_ref.pfm, seed 7) for the bias comparison.
 """
 import json
 import os
 import sys
 import time
 
-T0 = time.time()
+T_START = time.time()
 
 import bpy  # noqa: E402
 import numpy as np  # noqa: E402
@@ -33,6 +37,11 @@ from mathutils import Matrix  # noqa: E402
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(HERE, "..", "..", "..", "crates", "forma-render", "tools"))
 import cycles_ref as cr  # noqa: E402
+
+# Time to first pixel starts here: Python start-up and `import bpy` (≈ 0.4 s) are not the
+# renderer's work, and ours is a native binary with nothing comparable to import.
+T0 = time.time()
+IMPORT_MS = (T0 - T_START) * 1e3
 
 
 def arg(name, default=None, cast=str):
@@ -169,7 +178,15 @@ def settings(sc, spp, bounces, seed, threads):
     sc.render.image_settings.color_mode = "RGBA"
 
 
+def render_only(sc):
+    """Render into memory (no file); returns seconds."""
+    t = time.time()
+    bpy.ops.render.render(write_still=False)
+    return time.time() - t
+
+
 def render(sc, path, W, H):
+    """Render, write an EXR and read the pixels back (images only; never timed)."""
     sc.render.filepath = path
     t = time.time()
     bpy.ops.render.render(write_still=True)
@@ -224,33 +241,47 @@ def main():
     row["instances_expected"] = dense["instances"]
     row["instanced_triangles_expected"] = dense["instanced_triangles"]
     tmp = os.path.join(os.getcwd(), f"cyc_{os.getpid()}.exr")
+    row["import_ms"] = IMPORT_MS
     settings(sc, 1, bounces, 1, threads)
-    dt, first = render(sc, tmp, W, H)
+    dt = render_only(sc)
     row["ttfp_ms"] = (time.time() - T0) * 1e3
     row["first_render_ms"] = dt * 1e3
     settings(sc, spp, bounces, 1, threads)
-    ta, a = render(sc, tmp, W, H)
+    ta = render_only(sc)
     settings(sc, spp, bounces, 2, threads)
-    tb, b = render(sc, tmp, W, H)
+    tb = render_only(sc)
     row["spp"] = spp
     row["bounces"] = bounces
-    row["noise_rel"] = noise(a, b)
     row["render_ms"] = ta * 1e3
     row["ms_per_spp"] = 0.5 * (ta + tb) * 1e3 / spp
+    # Images for the noise metric, untimed (same seeds as the timed renders).
+    settings(sc, spp, bounces, 1, threads)
+    _, a = render(sc, tmp, W, H)
+    settings(sc, spp, bounces, 2, threads)
+    _, b = render(sc, tmp, W, H)
+    row["noise_rel"] = noise(a, b)
     if img:
         cr.write_pfm(img + ".pfm", a[:, :, :3])
+    ref_spp = arg("--ref-spp", 0, int)
+    if img and ref_spp:
+        settings(sc, ref_spp, bounces, 7, threads)
+        t = time.time()
+        _, ref = render(sc, tmp, W, H)
+        row["ref_spp"] = ref_spp
+        row["ref_render_ms"] = (time.time() - t) * 1e3
+        cr.write_pfm(img + "_ref.pfm", ref[:, :, :3])
     # Counts from the evaluated scene (instances and triangles Cycles renders).
     ci, ct = counts(sc)
     row["instances_counted"] = ci
     row["instanced_triangles_counted"] = ct
-    # Animation: move the moving parts, re-render with persistent data.
+    # Animation: move the moving parts, re-render with persistent data (into memory).
     times = []
     settings(sc, anim_spp, bounces, 3, threads)
     for f in range(min(nframes, len(anim))):
         t = time.time()
         for k, ob in enumerate(movers):
             ob.matrix_world = matrix(anim[f, k])
-        render(sc, tmp, W, H)
+        render_only(sc)
         times.append((time.time() - t) * 1e3)
     if times:
         st = sorted(times)

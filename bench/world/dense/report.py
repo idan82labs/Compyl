@@ -9,6 +9,16 @@ estimate of one image's relative per-pixel standard deviation; bias-free). The t
 Cycles' noise at its spp; each renderer needs spp_k = spp * (noise / target)^2 samples, and
 time = build/sync + spp_k * ms_per_spp, where build/sync is our build time and, for Cycles,
 its first 1-spp render minus one sample's time (scene sync + BVH build).
+
+Equal error (run.sh --ref-spp R: every renderer and mode also writes a converged image at R
+spp). Seed-to-seed noise ignores bias, so two further rows:
+* own reference: each renderer's 16-spp image against its own converged image; ours needs
+  n = 16·(e_ours / e_cycles)² spp to reach Cycles' 16-spp error;
+* common reference (Cycles' converged image): ours' error at n spp is
+  sqrt(σ²/n + bias² + r²) with σ its per-sample noise, bias the systematic difference of the
+  two converged images (their own residual noise removed) and r the reference's noise; n is
+  solved for Cycles' 16-spp error, or reported unreachable when the bias alone exceeds it.
+The converged images' mean ratio and per-quadrant ratios are reported for the bias.
 """
 import json
 import os
@@ -76,6 +86,66 @@ def main():
                 spp_k = r["spp"] * (r["noise_rel"] / target) ** 2
                 r["time_to_noise_ms"] = r["build_ms"] + spp_k * r["ms_per_spp"]
                 r["spp_to_noise"] = spp_k
+        # Equal error against converged references (own and common).
+        cref_p = os.path.join(work, "img", f"{s}_cycles_ref.pfm")
+        c16_p = os.path.join(work, "img", f"{s}_cycles.pfm")
+        if cyc and os.path.exists(cref_p) and os.path.exists(c16_p):
+            cref, c16 = pfm(cref_p).astype(np.float64), pfm(c16_p).astype(np.float64)
+            R = cyc["ref_spp"]
+            m = cref.mean()
+            rel = lambda a, b: float(np.sqrt(np.mean((a - b) ** 2)) / m)  # noqa: E731
+            sig_c = cyc["noise_rel"] * np.sqrt(cyc["spp"])
+            nref_c = sig_c / np.sqrt(R)
+            e_c = rel(c16, cref)
+            entry["cycles_err16_vs_own_ref"] = e_c
+            cyc_t = entry["cycles_time_to_noise_ms"]
+            refs = {}
+            for mode, r in ours.items():
+                o16_p = os.path.join(work, "img", f"{s}_{mode}.pfm")
+                oref_p = os.path.join(work, "img", f"{s}_{mode}_ref.pfm")
+                if "noise_rel" not in r or not (os.path.exists(o16_p) and os.path.exists(oref_p)):
+                    continue
+                o16, oref = pfm(o16_p).astype(np.float64), pfm(oref_p).astype(np.float64)
+                if np.mean((oref - cref[::-1]) ** 2) < np.mean((oref - cref) ** 2):
+                    raise SystemExit(f"{s}: image orientation differs between renderers")
+                refs[mode] = oref
+                sig_o = r["noise_rel"] * np.sqrt(r["spp"])
+                nref_o = sig_o / np.sqrt(r["ref_spp"])
+                e_o_own = rel(o16, oref)
+                n_own = r["spp"] * (e_o_own / e_c) ** 2
+                bias2 = max(rel(oref, cref) ** 2 - nref_c**2 - nref_o**2, 0.0)
+                room = e_c**2 - bias2 - nref_c**2
+                n_common = sig_o**2 / room if room > 0 else None
+                h, w = cref.shape[:2]
+                quads = {
+                    q: float(oref[sl].mean() / cref[sl].mean())
+                    for q, sl in [
+                        ("upper-left", np.s_[: h // 2, : w // 2]),
+                        ("upper-right", np.s_[: h // 2, w // 2:]),
+                        ("lower-left", np.s_[h // 2:, : w // 2]),
+                        ("lower-right", np.s_[h // 2:, w // 2:]),
+                    ]
+                }
+                r["converged_mean_ratio"] = float(oref.mean() / m)
+                r["converged_quadrant_ratio"] = quads
+                r["converged_rms_rel"] = rel(oref, cref)
+                r["bias_rms_rel"] = float(np.sqrt(bias2))
+                r["err16_vs_own_ref"] = e_o_own
+                r["spp_to_err_own"] = n_own
+                r["time_to_err_own_ms"] = r["build_ms"] + n_own * r["ms_per_spp"]
+                r["ratio_own"] = cyc_t / r["time_to_err_own_ms"]
+                r["spp_to_err_common"] = n_common
+                if n_common is not None:
+                    r["time_to_err_common_ms"] = r["build_ms"] + n_common * r["ms_per_spp"]
+                    r["ratio_common"] = cyc_t / r["time_to_err_common_ms"]
+            # LOD: noise-free error of the LOD image (independent converged images; flat and
+            # two-level converge to the same image, so their difference is the noise floor).
+            if all(k in refs for k in ("flat", "two", "lod")):
+                mse = lambda a, b: float(np.mean((a - b) ** 2))  # noqa: E731
+                floor = mse(refs["flat"], refs["two"])
+                lm = mse(refs["lod"], refs["two"])
+                entry["lod_converged_mse"] = max(lm - floor, 0.0)
+                entry["lod_converged_loss_db"] = float(10 * np.log10(lm / floor))
         # Silhouette: moving-part masks, ours two-level vs Cycles (16-spp alpha, 0.5 threshold).
         mo = os.path.join(work, "img", f"{s}_two_mask.pfm")
         mc = os.path.join(work, "img", f"{s}_cycles_mask.pfm")
@@ -119,6 +189,26 @@ def main():
         if c:
             lines.append(
                 f"| {s} | Cycles CPU | {f(c.get('load_ms'))} | {f(e.get('cycles_build_ms'))} (sync+BVH) | {f(c.get('peak_rss_mb'), 0)} | {f(c.get('ttfp_ms'))} | {f(c.get('ms_per_spp'))} | {f(c.get('noise_rel'), 4)} | {f(e.get('cycles_time_to_noise_ms'), 0)} | {f(c.get('anim_frame_ms_mean'))} | — |"
+            )
+    lines += [
+        "",
+        "Equal error against converged references (16 spp, Cycles' error as the target):",
+        "",
+        "| scene | ours mode | converged mean ratio ours/Cycles | systematic RMS (rel.) | spp to Cycles' error (own ref) | ratio (own ref) | spp to Cycles' error (Cycles ref) | ratio (Cycles ref) |",
+        "|---|---|---|---|---|---|---|---|",
+    ]
+    for s, e in summary.items():
+        for mode in ["flat", "two", "lod"]:
+            r = e["ours"].get(mode)
+            if not r or "converged_mean_ratio" not in r:
+                continue
+            nc = r.get("spp_to_err_common")
+            lines.append(
+                f"| {s} | {mode} | {r['converged_mean_ratio']:.4f} | {r['bias_rms_rel']:.4f} | {r['spp_to_err_own']:.1f} | {r['ratio_own']:.2f}× | {'unreachable (bias)' if nc is None else f'{nc:.1f}'} | {'—' if nc is None else format(r['ratio_common'], '.2f') + '×'} |"
+            )
+        if "lod_converged_loss_db" in e:
+            lines.append(
+                f"| {s} | lod (converged) | noise-free LOD MSE {e['lod_converged_mse']:.2e}, loss at the reference spp {e['lod_converged_loss_db']:.2f} dB | | | | | |"
             )
     open(os.path.join(ev, "summary.md"), "w").write("\n".join(lines) + "\n")
     print("\n".join(lines))

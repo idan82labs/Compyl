@@ -17,7 +17,7 @@ bin="$here/target/release/dense-bench"
 py="${FORMA_BLENDER_PY:?set FORMA_BLENDER_PY to a Python with bpy}"
 mkdir -p "$work/img"
 cd "$work"
-common=(--spp 16 --bounces 4 --frames 100 --anim-spp 1)
+common=(--spp 16 --bounces 4 --frames 100 --anim-spp 1 --ref-spp 1024)
 for s in "${scenes[@]}"; do
   "$bin" export "$s" "$work/exp_$s" --frames 100 >/dev/null
   for mode in flat two lod; do

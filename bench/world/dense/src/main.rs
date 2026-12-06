@@ -5,6 +5,7 @@
 //! dense-bench export <scene> <dir> [--w W --h H --seed S --frames F]
 //! dense-bench ours   <dir> --mode flat|two|lod [--spp N] [--bounces B] [--frames F]
 //!                    [--anim-spp K] [--out result.json] [--img prefix] [--lod-px P]
+//!                    [--ref-spp R]
 //! ```
 //!
 //! `export` writes the scene once (unique meshes + instances + per-frame transforms of the
@@ -473,6 +474,8 @@ fn ours(dir: &Path, args: &[String]) -> Res<String> {
     let anim_spp: u32 = arg(args, "--anim-spp", 1);
     let lod_px: f32 = arg(args, "--lod-px", 1.0);
     let img = arg_s(args, "--img");
+    // Converged image for the bias comparison (report.py), written as <img>_ref.pfm; untimed.
+    let ref_spp: u32 = arg(args, "--ref-spp", 0);
     let mut row = Row { fields: vec![] };
     row.s("renderer", "forma-render");
     row.s("mode", &mode);
@@ -638,6 +641,22 @@ fn ours(dir: &Path, args: &[String]) -> Res<String> {
             ids as f64 / f1.object_id.len() as f64,
         );
     }
+    if let (Some(p), true) = (&img, ref_spp > 0) {
+        // A distinct seed per mode, so flat and two-level references are independent.
+        let seed = match mode.as_str() {
+            "flat" => 7,
+            "two" => 8,
+            _ => 9,
+        };
+        let t = Instant::now();
+        let rf = r
+            .render(&prep, &settings(ref_spp, bounces, seed))
+            .map_err(|e| e.to_string())?;
+        row.raw("ref_spp", ref_spp.to_string());
+        row.num("ref_render_ms", ms(t));
+        rf.save_pfm(format!("{p}_ref.pfm"))
+            .map_err(|e| e.to_string())?;
+    }
     if let Some(p) = &img {
         a.save_png(format!("{p}.png")).map_err(|e| e.to_string())?;
         a.save_pfm(format!("{p}.pfm")).map_err(|e| e.to_string())?;
@@ -680,6 +699,9 @@ fn ours(dir: &Path, args: &[String]) -> Res<String> {
     // Animation: per frame, move the moving instances and render `anim_spp`.
     let mut accel = Vec::with_capacity(frames);
     let mut total = Vec::with_capacity(frames);
+    // Per-frame split: the renderer's own render time (diagnostics) vs the whole call.
+    let mut core = Vec::with_capacity(frames);
+    let mut call = Vec::with_capacity(frames);
     let mut flicker: Vec<f64> = Vec::new();
     let mut switches = 0usize;
     let level_state = |p: &forma_render::Prepared| -> Vec<u8> {
@@ -724,9 +746,12 @@ fn ours(dir: &Path, args: &[String]) -> Res<String> {
         let lv = level_state(&prep);
         switches += lv.iter().zip(&last_levels).filter(|(a, b)| a != b).count();
         last_levels = lv;
+        let tc = Instant::now();
         let o = r
             .render(&prep, &settings(anim_spp, bounces, 3))
             .map_err(|e| e.to_string())?;
+        call.push(ms(tc));
+        core.push(o.diagnostics.render_s * 1e3);
         accel.push(acc_ms);
         total.push(ms(t));
         if let Some(fp) = full.as_mut() {
@@ -770,6 +795,8 @@ fn ours(dir: &Path, args: &[String]) -> Res<String> {
         row.num("anim_frame_ms_median", sorted[sorted.len() / 2]);
         row.num("anim_accel_ms_mean", mean(&accel));
         row.num("anim_accel_share", mean(&accel) / mean(&total));
+        row.num("anim_render_call_ms_mean", mean(&call));
+        row.num("anim_render_core_ms_mean", mean(&core));
     }
     row.num("peak_rss_mb", peak_rss_mb());
     row.num("loadavg_end", loadavg());
