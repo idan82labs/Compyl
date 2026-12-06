@@ -157,7 +157,12 @@ the head and body by a BVH; tied styles gather around the head to a tie point an
 (ponytail) or coil (bun); a face region keeps fringes above the brows. Styles: bald, buzz,
 short, short_curly, medium, bob, long, long_curly, afro, ponytail, bun; beards stubble, short,
 full; brows and lashes. Colour by melanin and redness (Chiang et al. 2016, the model of
-Cycles' Principled Hair BSDF); greying from 35 y. Engine: ribbons; Blender: Curves with the
+Cycles' Principled Hair BSDF); greying from 35 y. **Density and silhouette:** each scalp guide
+carries child strands (2–5) offset across it and gathered toward its tip (clumps, not a cap),
+always on the outside of the guide; each strand has its own lightness (±15 %); ribbons face out
+of the hair mass at 1.2 × the strand radius. Scalp coverage from the front, side and back
+(`evidence/figures/hair.md`): loose styles show ≤ 1.6 % of the facing scalp (gate 2 %), afro
+3.0 %, tied styles 17–18 % at the front hairline — misses. Engine: ribbons; Blender: Curves with the
 melanin hair shader. `evidence/figures/hair.md`: 220–15,220 strands, 15–900 ms per style,
 ≤ 0.08 % of scalp and beard points inside the body.
 

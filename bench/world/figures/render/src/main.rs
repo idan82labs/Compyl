@@ -152,6 +152,13 @@ fn cam(eye: V3, target: V3, w: u32, h: u32, lens: f64) -> FilmCamera {
     c
 }
 
+/// Hair ribbons (1.2 × the strand radius: with child strands the hair closes without
+/// straw-wide ribbons) and their per-triangle shade buckets.
+fn rib3(h: &forma_figure::hair::Hair) -> (Vec<FV3>, Vec<[u32; 3]>, Vec<u8>) {
+    let (p, t) = forma_figure::hair::ribbons(h, 1.2);
+    (p, t, forma_figure::hair::ribbon_shades(h))
+}
+
 fn tris(f: &Figure) -> Vec<[u32; 3]> {
     f.tris()
 }
@@ -505,7 +512,7 @@ fn dressed_meshes(
     f: &Figure,
     pos: &[FV3],
     garments: &[(Vec<FV3>, Vec<[u32; 3]>, [f64; 3], f64)],
-    hair: &(Vec<FV3>, Vec<[u32; 3]>),
+    hair: &(Vec<FV3>, Vec<[u32; 3]>, Vec<u8>),
     hair_srgb: [f64; 3],
     hidden: &[bool],
     extras: &Extras,
@@ -557,9 +564,14 @@ fn dressed_meshes(
         meshes.push(mesh(&format!("cloth{id0}_{k}"), id0 + 1 + k as u32, p, tr, m));
     }
     if !hair.1.is_empty() {
+        // Three shades of the hair colour (per strand, ±15 %): hair is not one flat colour.
         let m = mats.len() as u32;
-        mats.push(mat(&format!("hair{id0}"), hair_srgb, 0.35));
-        meshes.push(mesh(&format!("hair{id0}"), id0 + 40, &hair.0, &hair.1, m));
+        for (k, x) in [0.85, 1.0, 1.15].iter().enumerate() {
+            let c = hair_srgb.map(|v| (v * x).min(1.0));
+            mats.push(mat(&format!("hair{id0}_{k}"), c, 0.35));
+        }
+        let tm: Vec<u32> = hair.2.iter().map(|&b| m + u32::from(b)).collect();
+        meshes.push(mesh_multi(&format!("hair{id0}"), id0 + 40, &hair.0, &hair.1, tm));
     }
 }
 
@@ -591,7 +603,7 @@ fn dressed(prep: &Prep, out: &Path) {
         }
         let hs = HairSpec::of(&f).expect("hair");
         let hr = hair::generate(&f, &hs).expect("hair");
-        let rib = hair::ribbons(&hr, 2.5);
+        let rib = rib3(&hr);
         let ex = extras(prep, &f);
         let gs: Vec<_> = worn
             .iter()
@@ -634,7 +646,7 @@ fn hair_styles(prep: &Prep, out: &Path) {
         hs.melanin = m;
         hs.redness = r;
         let hr = hair::generate(&f, &hs).expect("hair");
-        let rib = hair::ribbons(&hr, 2.5);
+        let rib = rib3(&hr);
         for (view, eye) in [
             ("front", V3::new(0.25, -0.8, h - 0.06)),
             ("back", V3::new(-0.45, 0.7, h - 0.04)),
@@ -673,7 +685,7 @@ fn faces(prep: &Prep, out: &Path) {
         let f = forma_figure::build(prep, &FigureSpec::parse(stmt).expect("spec")).expect("build");
         let hs = HairSpec::of(&f).expect("hair");
         let hr = hair::generate(&f, &hs).expect("hair");
-        let rib = hair::ribbons(&hr, 2.5);
+        let rib = rib3(&hr);
         let ex = extras(prep, &f);
         let hidden = vec![false; f.quads.len()];
         let h = f.anthro.stature;
@@ -714,7 +726,7 @@ fn expressions(prep: &Prep, out: &Path) {
         let f = forma_figure::build(prep, &FigureSpec::parse(stmt).expect("spec")).expect("build");
         let hs = HairSpec::of(&f).expect("hair");
         let hr = hair::generate(&f, &hs).expect("hair");
-        let rib = hair::ribbons(&hr, 2.5);
+        let rib = rib3(&hr);
         let ex0 = extras(prep, &f);
         let hidden = vec![false; f.quads.len()];
         let h = f.anthro.stature;
@@ -888,7 +900,7 @@ fn range(prep: &Prep, out: &Path) {
             .iter()
             .map(|w| (mv(&garment::pose(w, &m, &sp, &sn, &body)), w.mesh.tris(), w.drape.fabric.srgb, w.drape.fabric.roughness))
             .collect();
-        let (hp, ht) = hair::ribbons(&p.hair, 2.5);
+        let (hp, ht, hs3) = rib3(&p.hair);
         let head = f.skeleton.index("head").unwrap_or(0);
         let hp: Vec<FV3> = hp.iter().map(|q| m[head].apply(*q) + shift).collect();
         let parts: Vec<_> = [&p.eyes, &p.mouth]
@@ -896,7 +908,7 @@ fn range(prep: &Prep, out: &Path) {
             .map(|part| (mv(&skin::dqs(&part.mesh.pos, &part.mesh.weights, &m)), (*part).clone()))
             .collect();
         let ex = Extras { skin_looks: p.skin_looks(), region: p.regions.clone(), parts };
-        dressed_meshes(f, &mv(&sp), &gs, &(hp, ht), p.hair_spec.srgb(), &p.hidden, &ex, 1 + 100 * i as u32, &mut meshes, &mut mats);
+        dressed_meshes(f, &mv(&sp), &gs, &(hp, ht, hs3), p.hair_spec.srgb(), &p.hidden, &ex, 1 + 100 * i as u32, &mut meshes, &mut mats);
         println!("range {i}: {stmt}: {:.2} m {:.1} kg", f.anthro.stature, f.anthro.mass);
         x += gap + 0.25 * (f.anthro.mass / 70.0);
     }
@@ -1007,7 +1019,7 @@ fn person_panel(prep: &Prep, stmt: &str, k: Posed, view: &str, scale: u32, out: 
         .map(|w| (mv(&garment::pose(w, &m, &sp_world, &sn, &Bvh::new(&sp_world, &dfm_tris))), w.mesh.tris(), w.drape.fabric.srgb, w.drape.fabric.roughness))
         .collect();
     let _ = body;
-    let (hp, ht) = hair::ribbons(&p.hair, 2.5);
+    let (hp, ht, hs3) = rib3(&p.hair);
     let head = f.skeleton.index("head").unwrap_or(0);
     let hp: Vec<FV3> = hp.iter().map(|q| m[head].apply(*q) + shift).collect();
     let parts: Vec<_> = [&p.eyes, &p.mouth]
@@ -1020,7 +1032,7 @@ fn person_panel(prep: &Prep, stmt: &str, k: Posed, view: &str, scale: u32, out: 
         mat("skin", forma_figure::clothes::SKIN_SRGB, 0.45),
         mat("floor", [0.55, 0.55, 0.55], 0.8),
     ];
-    dressed_meshes(f, &sp, &gs, &(hp, ht), p.hair_spec.srgb(), &p.hidden, &ex, 1, &mut meshes, &mut mats);
+    dressed_meshes(f, &sp, &gs, &(hp, ht, hs3), p.hair_spec.srgb(), &p.hidden, &ex, 1, &mut meshes, &mut mats);
     meshes.push(floor(99, 3.0, 0.0));
     let h = f.anthro.stature;
     if k == Posed::Seated {

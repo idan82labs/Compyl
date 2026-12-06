@@ -1,22 +1,23 @@
-# Hair styles
+# Hair: styles, strands, points inside the body, scalp coverage
 
-`cargo run --release -p forma-figure --example hair -- <dir>` (2026-12-06), male 1.78 m (seed 41), one style at a time; brows (140 strands) and lashes (80) in every row. 'Inside' counts scalp and beard points inside the body (brows and lashes sit at the eye openings, where a parity test is undefined).
+Command: `cargo run --release -p forma-figure --example hair -- <dir>` (2026-12-06; one figure, male 1.78 m, seed 41).
+Scalp guides now carry child strands (2 for short styles, 3 for loose, 5 wider ones for tied styles) offset across the strand and gathered toward the tip (clumping 0.7), only on the outside of their guide; every strand has a lightness factor 0.85–1.15. Coverage: of the scalp skin facing each standard view (front, side, back; orthographic), the share visible through the hair ribbons at 1.2 × the strand radius. Gate ≤ 2 % for loose styles (stated before measuring); buzz cuts show the scalp by nature.
 
-| style | beard | strands | points | length m | ms | scalp/beard points inside body |
-|---|---|---|---|---|---|---|
-| bald | none | 220 | 660 | 2 | 15 | 0 (0.00 %) |
-| buzz | none | 9220 | 27596 | 59 | 89 | 2 (0.01 %) |
-| short | none | 6220 | 41943 | 307 | 141 | 29 (0.07 %) |
-| short_curly | none | 6220 | 65552 | 596 | 285 | 1 (0.00 %) |
-| medium | none | 5220 | 54399 | 720 | 229 | 10 (0.02 %) |
-| bob | none | 5220 | 54099 | 776 | 242 | 6 (0.01 %) |
-| long | none | 4720 | 76013 | 1620 | 400 | 3 (0.00 %) |
-| long_curly | none | 4720 | 110741 | 2145 | 900 | 0 (0.00 %) |
-| afro | none | 7220 | 173262 | 1995 | 734 | 8 (0.00 %) |
-| ponytail | none | 4720 | 98940 | 2013 | 311 | 0 (0.00 %) |
-| bun | none | 4720 | 85531 | 1559 | 190 | 0 (0.00 %) |
-| short | stubble | 15220 | 59943 | 324 | 266 | 46 (0.08 %) |
-| short | short | 12220 | 77943 | 376 | 286 | 34 (0.04 %) |
-| buzz | full | 15220 | 63596 | 255 | 249 | 2 (0.00 %) |
+ style | strands | ms | scalp/beard points inside body | scalp visible front / side / back (ribbons ×1.2; gate ≤ 2 %) 
+---|---|---|---|---
+ bald | 220 | 16 | 0 (0.00 %) | 0.0 / 0.0 / 0.0 % 
+ buzz | 9220 | 95 | 1 (0.00 %) | 35.5 / 36.5 / 48.6 % 
+ short | 18220 | 172 | 108 (0.09 %) | 1.6 / 0.8 / 0.3 % 
+ short_curly | 18220 | 306 | 233 (0.12 %) | 1.4 / 0.0 / 0.0 % 
+ medium | 20220 | 248 | 148 (0.07 %) | 0.5 / 0.0 / 0.0 % 
+ bob | 20220 | 290 | 127 (0.06 %) | 0.7 / 0.0 / 0.0 % 
+ long | 18220 | 421 | 225 (0.07 %) | 0.9 / 0.0 / 0.3 % 
+ long_curly | 18220 | 906 | 3877 (0.88 %) | 0.5 / 0.0 / 0.0 % 
+ afro | 28220 | 712 | 242 (0.03 %) | 3.0 / 0.0 / 0.0 % 
+ ponytail | 27220 | 345 | 217 (0.04 %) | 18.4 / 3.5 / 0.0 % 
+ bun | 27220 | 180 | 235 (0.05 %) | 17.5 / 3.5 / 0.3 % 
+ short | 27220 | 322 | 108 (0.08 %) | 1.6 / 0.8 / 0.3 % 
+ short | 24220 | 241 | 108 (0.07 %) | 1.6 / 0.8 / 0.3 % 
+ buzz | 15220 | 285 | 1 (0.00 %) | 35.5 / 36.5 / 48.6 % 
 
-Renders: `hair.png` (engine ribbons, front and back).
+Not met: afro front 3.0 %; ponytail and bun 17–18 % at the front hairline (hair pulled back over the scalp leaves lines between gathered strands); long curly 0.88 % of points inside the body (curls over the shoulders).

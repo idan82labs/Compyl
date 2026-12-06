@@ -262,6 +262,8 @@ pub struct Hair {
     pub strands: Vec<Vec<V3>>,
     /// Group of each strand: 0 scalp, 1 beard, 2 brows, 3 lashes.
     pub group: Vec<u8>,
+    /// Per-strand lightness factor (about 0.85–1.15): real hair is not one colour.
+    pub shade: Vec<f32>,
     pub root_radius: f64,
     pub tip_radius: f64,
 }
@@ -736,6 +738,63 @@ pub fn generate(f: &Figure, h: &HairSpec) -> Result<Hair> {
             let _ = k;
         }
     }
+    // Child strands: each scalp guide stands for a clump; children follow it at an offset
+    // in the plane across the strand that shrinks toward the tip (clumping 0.7), so the
+    // scalp closes between guides and tips gather into locks.
+    let (children, spread) = match h.style {
+        Style::Bald | Style::Buzz => (0, 0.0),
+        Style::Short | Style::ShortCurly => (2, 0.004),
+        // Tied styles are combed tight over the scalp: more, wider children close the lines
+        // between gathered guides.
+        Style::Ponytail | Style::Bun => (5, 0.007),
+        _ => (3, 0.004),
+    };
+    if children > 0 {
+        let guides: Vec<Vec<V3>> = hair
+            .strands
+            .iter()
+            .zip(&hair.group)
+            .filter(|(_, g)| **g == 0)
+            .map(|(s, _)| s.clone())
+            .collect();
+        for g in &guides {
+            if g.len() < 2 {
+                continue;
+            }
+            let t0 = (g[1] - g[0]).normalize_or(V3::Z);
+            let e1 = t0
+                .cross(if t0.x.abs() < 0.9 { V3::X } else { V3::Y })
+                .normalize_or(V3::X);
+            let e2 = t0.cross(e1);
+            for _ in 0..children {
+                let a = std::f64::consts::TAU * rng.uniform();
+                let r = spread * rng.uniform().sqrt();
+                let off = e1 * (r * a.cos()) + e2 * (r * a.sin());
+                let jit = V3::new(rng.normal(), rng.normal(), rng.normal()) * 0.0015;
+                let n = g.len() as f64 - 1.0;
+                let c: Vec<V3> = g
+                    .iter()
+                    .enumerate()
+                    .map(|(i, p)| {
+                        let u = i as f64 / n;
+                        // Only the part of the offset that points away from the head: a child
+                        // lies on the outside of its guide, never in the scalp.
+                        let o = off * (1.0 - 0.7 * u) + jit * u;
+                        // Out from the head above the chin; below it (hair over the shoulders
+                        // and back) out from the body's vertical axis.
+                        let rad = if p.z > head.chin {
+                            (*p - head.centre).normalize_or(V3::Z)
+                        } else {
+                            V3::new(p.x, p.y, 0.0).normalize_or(V3::Y)
+                        };
+                        *p + o - rad * o.dot(rad).min(0.0)
+                    })
+                    .collect();
+                hair.strands.push(c);
+                hair.group.push(0);
+            }
+        }
+    }
     // Beard.
     if h.beard != Beard::None {
         let (len, count) = match h.beard {
@@ -816,6 +875,9 @@ pub fn generate(f: &Figure, h: &HairSpec) -> Result<Hair> {
         }
     }
     let _ = head.top;
+    hair.shade = (0..hair.strands.len())
+        .map(|_| (0.85 + 0.3 * rng.uniform()) as f32)
+        .collect();
     Ok(hair)
 }
 
@@ -846,6 +908,19 @@ pub fn scalp_quads(f: &Figure, h: &HairSpec) -> Vec<bool> {
 pub fn ribbons(h: &Hair, width_scale: f64) -> (Vec<V3>, Vec<[u32; 3]>) {
     let mut pos = Vec::new();
     let mut tris = Vec::new();
+    // Head centre estimate: the mean of the scalp roots, lowered by a few centimetres.
+    let roots: Vec<V3> = h
+        .strands
+        .iter()
+        .zip(&h.group)
+        .filter(|(s, g)| **g == 0 && !s.is_empty())
+        .map(|(s, _)| s[0])
+        .collect();
+    let centre = if roots.is_empty() {
+        V3::ZERO
+    } else {
+        roots.iter().fold(V3::ZERO, |a, p| a + *p) / roots.len() as f64 - V3::Z * 0.04
+    };
     for (k, s) in h.strands.iter().enumerate() {
         if s.len() < 2 {
             continue;
@@ -864,7 +939,12 @@ pub fn ribbons(h: &Hair, width_scale: f64) -> (Vec<V3>, Vec<[u32; 3]>) {
                 s[i] - s[i - 1]
             };
             let t = t.normalize_or(V3::Z);
-            let side = t.cross(V3::Z).normalize_or(V3::X);
+            // The ribbon lies in the surface of the hair mass: its width across the strand and
+            // across the direction out from the head (a hanging strand's ribbon faces out, not
+            // edge-on).
+            let side = t
+                .cross(s[i] - centre)
+                .normalize_or(t.cross(V3::Z).normalize_or(V3::X));
             let u = i as f64 / (s.len() - 1) as f64;
             let w = width_scale * (h.root_radius + (h.tip_radius - h.root_radius) * u) * 2.0;
             pos.push(s[i] - side * w);
@@ -877,6 +957,71 @@ pub fn ribbons(h: &Hair, width_scale: f64) -> (Vec<V3>, Vec<[u32; 3]>) {
         }
     }
     (pos, tris)
+}
+
+/// Shade bucket (0 darker, 1, 2 lighter) of every ribbon triangle, in [`ribbons`]' order.
+pub fn ribbon_shades(h: &Hair) -> Vec<u8> {
+    let mut out = Vec::new();
+    for (k, s) in h.strands.iter().enumerate() {
+        if s.len() < 2 {
+            continue;
+        }
+        let x = h.shade.get(k).copied().unwrap_or(1.0);
+        let b = if x < 0.95 {
+            0
+        } else if x < 1.05 {
+            1
+        } else {
+            2
+        };
+        out.extend(std::iter::repeat_n(b, 2 * (s.len() - 1)));
+    }
+    out
+}
+
+/// Scalp coverage: of the scalp-region skin points facing each of three standard views
+/// (front, side, back; orthographic), the share whose line of sight to the camera is not
+/// blocked by hair ribbons of the given width. Returns the visible share per view.
+pub fn scalp_visible(f: &Figure, h: &Hair, spec: &HairSpec, width_scale: f64) -> [f64; 3] {
+    let scalp = scalp_quads(f, spec);
+    let (rp, rt) = ribbons(h, width_scale);
+    if rt.is_empty() {
+        return [1.0; 3];
+    }
+    let bvh = Bvh::new(&rp, &rt);
+    let normals = crate::skin::normals(&f.positions, &f.tris());
+    let views = [
+        V3::new(0.0, -1.0, 0.0),
+        V3::new(1.0, 0.0, 0.0),
+        V3::new(0.0, 1.0, 0.0),
+    ];
+    let mut out = [0.0; 3];
+    for (k, d) in views.iter().enumerate() {
+        let (mut seen, mut facing) = (0usize, 0usize);
+        for (qi, q) in f.quads.iter().enumerate() {
+            if !scalp[qi] {
+                continue;
+            }
+            let p = q.iter().fold(V3::ZERO, |a, &v| a + f.positions[v as usize]) / 4.0;
+            let n = q
+                .iter()
+                .fold(V3::ZERO, |a, &v| a + normals[v as usize])
+                .normalize_or(V3::Z);
+            if n.dot(*d) < 0.2 {
+                continue;
+            }
+            facing += 1;
+            if bvh.first_hit(p + n * 0.0005, *d, 1.0).is_none() {
+                seen += 1;
+            }
+        }
+        out[k] = if facing > 0 {
+            seen as f64 / facing as f64
+        } else {
+            0.0
+        };
+    }
+    out
 }
 
 /// Total strand length, metres (for reports).

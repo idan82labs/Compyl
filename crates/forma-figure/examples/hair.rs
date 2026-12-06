@@ -27,9 +27,9 @@ fn main() {
     .expect("build");
     let body = Bvh::new(&f.positions, &f.tris());
     println!(
-        "| style | beard | strands | points | length m | ms | scalp/beard points inside body |"
+        "| style | beard | strands | points | length m | ms | scalp/beard points inside body | scalp visible front / side / back (ribbons ×1.2; gate ≤ 2 %) |"
     );
-    println!("|---|---|---|---|---|---|---|");
+    println!("|---|---|---|---|---|---|---|---|");
     let mut cases: Vec<(Style, Beard)> = Style::ALL.iter().map(|s| (*s, Beard::None)).collect();
     cases.extend([
         (Style::Short, Beard::Stubble),
@@ -53,13 +53,17 @@ fn main() {
             .flat_map(|(x, _)| x.iter().skip(1))
             .filter(|p| body.inside(**p))
             .count();
+        let vis = hair::scalp_visible(&f, &hr, &h, 1.2);
         println!(
-            "| {} | {} | {} | {pts} | {:.0} | {ms:.0} | {inside} ({:.2} %) |",
+            "| {} | {} | {} | {pts} | {:.0} | {ms:.0} | {inside} ({:.2} %) | {:.1} / {:.1} / {:.1} % |",
             s.word(),
             b.word(),
             hr.strands.len(),
             hair::total_length(&hr),
-            100.0 * inside as f64 / pts.max(1) as f64
+            100.0 * inside as f64 / pts.max(1) as f64,
+            100.0 * vis[0],
+            100.0 * vis[1],
+            100.0 * vis[2]
         );
         let (p, t) = hair::ribbons(&hr, 1.0);
         let q: Vec<[u32; 4]> = t.iter().map(|t| [t[0], t[1], t[2], t[2]]).collect();
