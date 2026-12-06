@@ -1,0 +1,507 @@
+{
+ "convention": "LABELS.md",
+ "sample": "front_labels.py render --offset 3 (held-out; labelled after front_v2 was frozen, before it was run on these ids)",
+ "n": 100,
+ "labels": [
+  {
+   "id": "abo_b01m4oyboi",
+   "front": "none",
+   "confidence": "high"
+  },
+  {
+   "id": "abo_b07121zvvt",
+   "front": "none",
+   "confidence": "high"
+  },
+  {
+   "id": "abo_b07124wmx5",
+   "front": "-y",
+   "confidence": "high"
+  },
+  {
+   "id": "abo_b0714qglvp",
+   "front": "none",
+   "confidence": "high"
+  },
+  {
+   "id": "abo_b0718zkl8b",
+   "front": "-y",
+   "confidence": "high"
+  },
+  {
+   "id": "abo_b071fjr3s6",
+   "front": "-y",
+   "confidence": "high"
+  },
+  {
+   "id": "abo_b071fmsy5s",
+   "front": "-y",
+   "confidence": "high"
+  },
+  {
+   "id": "abo_b0728ksp2r",
+   "front": "-y",
+   "confidence": "high"
+  },
+  {
+   "id": "abo_b07374m818",
+   "front": "none",
+   "confidence": "high"
+  },
+  {
+   "id": "abo_b073751dml",
+   "front": "none",
+   "confidence": "high"
+  },
+  {
+   "id": "abo_b074kljqkv",
+   "front": "-y",
+   "confidence": "high"
+  },
+  {
+   "id": "abo_b075hr7dm7",
+   "front": "none",
+   "confidence": "high"
+  },
+  {
+   "id": "abo_b075hwbl9q",
+   "front": "none",
+   "confidence": "high"
+  },
+  {
+   "id": "abo_b075hxhkvf",
+   "front": "none",
+   "confidence": "high"
+  },
+  {
+   "id": "abo_b075z7hqhy",
+   "front": "-y",
+   "confidence": "high"
+  },
+  {
+   "id": "abo_b075zbw22k",
+   "front": "-y",
+   "confidence": "high"
+  },
+  {
+   "id": "abo_b07hk3ylg9",
+   "front": "none",
+   "confidence": "high"
+  },
+  {
+   "id": "gso_3d_dollhouse_sink",
+   "front": "-y",
+   "confidence": "high"
+  },
+  {
+   "id": "gso_ace_coffee_mug_kristen_16_oz_cup",
+   "front": "none",
+   "confidence": "high"
+  },
+  {
+   "id": "gso_animal_crossing_new_leaf_nintendo_3ds_game",
+   "front": "none",
+   "confidence": "high"
+  },
+  {
+   "id": "gso_asics_gelblur33_20_gs_flash_yellowhot_punchsilve",
+   "front": "-y",
+   "confidence": "high"
+  },
+  {
+   "id": "gso_asus_80211ac_dualband_gigabit_wireless_router_rt",
+   "front": "-y",
+   "confidence": "low"
+  },
+  {
+   "id": "gso_big_dot_aqua_pencil_case",
+   "front": "none",
+   "confidence": "high"
+  },
+  {
+   "id": "gso_bradshaw_international_11642_7_qt_mp_plastic_bow",
+   "front": "none",
+   "confidence": "high"
+  },
+  {
+   "id": "gso_cole_hardware_butter_dish_square_red",
+   "front": "none",
+   "confidence": "high"
+  },
+  {
+   "id": "gso_cootie_game",
+   "front": "none",
+   "confidence": "high"
+  },
+  {
+   "id": "gso_digital_camo_double_decker_lunch_bag",
+   "front": "none",
+   "confidence": "low"
+  },
+  {
+   "id": "gso_ecoforms_plant_container_b4_har",
+   "front": "none",
+   "confidence": "high"
+  },
+  {
+   "id": "gso_hefty_waste_basket_decorative_bronze_85_liter",
+   "front": "none",
+   "confidence": "high"
+  },
+  {
+   "id": "gso_jbl_charge_speaker_portable_wireless_wired_green",
+   "front": "none",
+   "confidence": "low"
+  },
+  {
+   "id": "gso_mens_billfish_slip_on_in_coffee_e8bpke9lfgo",
+   "front": "-x",
+   "confidence": "high"
+  },
+  {
+   "id": "gso_nordic_ware_original_bundt_pan",
+   "front": "none",
+   "confidence": "high"
+  },
+  {
+   "id": "ph_all_purpose_cleaner",
+   "front": "-y",
+   "confidence": "moderate"
+  },
+  {
+   "id": "ph_bananas",
+   "front": "none",
+   "confidence": "high"
+  },
+  {
+   "id": "ph_baseball_01",
+   "front": "none",
+   "confidence": "high"
+  },
+  {
+   "id": "ph_boombox",
+   "front": "-y",
+   "confidence": "high"
+  },
+  {
+   "id": "ph_brass_pot_01",
+   "front": "none",
+   "confidence": "high"
+  },
+  {
+   "id": "ph_bronze_ray_statue",
+   "front": "none",
+   "confidence": "low"
+  },
+  {
+   "id": "ph_calathea_orbifolia_01",
+   "front": "none",
+   "confidence": "high"
+  },
+  {
+   "id": "ph_carved_wooden_plate",
+   "front": "none",
+   "confidence": "high"
+  },
+  {
+   "id": "ph_ceramic_vase_01",
+   "front": "none",
+   "confidence": "high"
+  },
+  {
+   "id": "ph_chandelier_03",
+   "front": "none",
+   "confidence": "high"
+  },
+  {
+   "id": "ph_chinese_cabinet",
+   "front": "-y",
+   "confidence": "high"
+  },
+  {
+   "id": "ph_chinese_stool",
+   "front": "none",
+   "confidence": "high"
+  },
+  {
+   "id": "ph_classicconsole_01",
+   "front": "-y",
+   "confidence": "low"
+  },
+  {
+   "id": "ph_coffeetable_01",
+   "front": "-y",
+   "confidence": "moderate"
+  },
+  {
+   "id": "ph_concrete_road_barrier_02",
+   "front": "none",
+   "confidence": "high"
+  },
+  {
+   "id": "ph_dartboard",
+   "front": "-y",
+   "confidence": "high"
+  },
+  {
+   "id": "ph_drain_cleaner",
+   "front": "none",
+   "confidence": "low"
+  },
+  {
+   "id": "ph_fancy_picture_frame_01",
+   "front": "-y",
+   "confidence": "high"
+  },
+  {
+   "id": "ph_fire_alarm",
+   "front": "-y",
+   "confidence": "high"
+  },
+  {
+   "id": "ph_flower_gazania",
+   "front": "none",
+   "confidence": "high"
+  },
+  {
+   "id": "ph_food_avocado_01",
+   "front": "none",
+   "confidence": "high"
+  },
+  {
+   "id": "ph_food_pomegranate_01",
+   "front": "none",
+   "confidence": "high"
+  },
+  {
+   "id": "ph_garden_gnome",
+   "front": "-y",
+   "confidence": "high"
+  },
+  {
+   "id": "ph_gothicbed_01",
+   "front": "-y",
+   "confidence": "moderate"
+  },
+  {
+   "id": "ph_hand_truck",
+   "front": "none",
+   "confidence": "low"
+  },
+  {
+   "id": "ph_hatchet",
+   "front": "none",
+   "confidence": "high"
+  },
+  {
+   "id": "ph_industrial_pastic_container",
+   "front": "none",
+   "confidence": "high"
+  },
+  {
+   "id": "ph_katana_stand_01",
+   "front": "none",
+   "confidence": "low"
+  },
+  {
+   "id": "ph_large_castle_door",
+   "front": "none",
+   "confidence": "high"
+  },
+  {
+   "id": "ph_life_jacket",
+   "front": "-y",
+   "confidence": "moderate"
+  },
+  {
+   "id": "ph_lubricant_spray",
+   "front": "none",
+   "confidence": "high"
+  },
+  {
+   "id": "ph_megaphone_01",
+   "front": "-x",
+   "confidence": "moderate"
+  },
+  {
+   "id": "ph_metal_stool_01",
+   "front": "none",
+   "confidence": "high"
+  },
+  {
+   "id": "ph_modern_arm_chair_01",
+   "front": "-y",
+   "confidence": "high"
+  },
+  {
+   "id": "ph_modular_airduct_circular_01",
+   "front": "none",
+   "confidence": "high"
+  },
+  {
+   "id": "ph_modular_pipes_plastic_01",
+   "front": "none",
+   "confidence": "high"
+  },
+  {
+   "id": "ph_nettle_plant",
+   "front": "none",
+   "confidence": "high"
+  },
+  {
+   "id": "ph_old_gas_mask",
+   "front": "-y",
+   "confidence": "high"
+  },
+  {
+   "id": "ph_ottoman_01",
+   "front": "none",
+   "confidence": "high"
+  },
+  {
+   "id": "ph_painted_wooden_cabinet_02",
+   "front": "-y",
+   "confidence": "high"
+  },
+  {
+   "id": "ph_painted_wooden_stool",
+   "front": "none",
+   "confidence": "high"
+  },
+  {
+   "id": "ph_pine_sapling_small",
+   "front": "none",
+   "confidence": "high"
+  },
+  {
+   "id": "ph_plastic_broom",
+   "front": "none",
+   "confidence": "high"
+  },
+  {
+   "id": "ph_plastic_monobloc_chair_01",
+   "front": "-y",
+   "confidence": "high"
+  },
+  {
+   "id": "ph_portable_generator",
+   "front": "-y",
+   "confidence": "moderate"
+  },
+  {
+   "id": "ph_potted_plant_02",
+   "front": "none",
+   "confidence": "high"
+  },
+  {
+   "id": "ph_pull_chain_light_socket",
+   "front": "none",
+   "confidence": "high"
+  },
+  {
+   "id": "ph_rollershutter_window_03",
+   "front": "none",
+   "confidence": "high"
+  },
+  {
+   "id": "ph_rusted_hacksaw",
+   "front": "none",
+   "confidence": "high"
+  },
+  {
+   "id": "ph_schooldesk_01",
+   "front": "+y",
+   "confidence": "moderate"
+  },
+  {
+   "id": "ph_security_light",
+   "front": "none",
+   "confidence": "low"
+  },
+  {
+   "id": "ph_shrub_04",
+   "front": "none",
+   "confidence": "high"
+  },
+  {
+   "id": "ph_small_lpg_tank",
+   "front": "none",
+   "confidence": "high"
+  },
+  {
+   "id": "ph_sofa_03",
+   "front": "-y",
+   "confidence": "high"
+  },
+  {
+   "id": "ph_standing_picture_frame_02",
+   "front": "+x",
+   "confidence": "high"
+  },
+  {
+   "id": "ph_street_lamp_01",
+   "front": "none",
+   "confidence": "high"
+  },
+  {
+   "id": "ph_television_01",
+   "front": "-y",
+   "confidence": "high"
+  },
+  {
+   "id": "ph_trashbag",
+   "front": "none",
+   "confidence": "high"
+  },
+  {
+   "id": "ph_vintage_binocular",
+   "front": "-y",
+   "confidence": "moderate"
+  },
+  {
+   "id": "ph_vintage_lighter",
+   "front": "none",
+   "confidence": "high"
+  },
+  {
+   "id": "ph_vintage_spacecraft_instrument",
+   "front": "-y",
+   "confidence": "high"
+  },
+  {
+   "id": "ph_wall_clock",
+   "front": "-y",
+   "confidence": "high"
+  },
+  {
+   "id": "ph_wild_rooibos_bush",
+   "front": "none",
+   "confidence": "high"
+  },
+  {
+   "id": "ph_wooden_barrels_01",
+   "front": "none",
+   "confidence": "high"
+  },
+  {
+   "id": "ph_wooden_bucket_02",
+   "front": "none",
+   "confidence": "high"
+  },
+  {
+   "id": "ph_wooden_hammer_01",
+   "front": "none",
+   "confidence": "high"
+  },
+  {
+   "id": "ph_wooden_spoon",
+   "front": "none",
+   "confidence": "high"
+  },
+  {
+   "id": "ph_woodentable_02",
+   "front": "none",
+   "confidence": "high"
+  }
+ ]
+}

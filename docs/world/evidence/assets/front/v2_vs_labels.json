@@ -1,0 +1,1879 @@
+{
+ "labels.json": {
+  "n": 100,
+  "v1_exact": 48,
+  "v2_exact": 72,
+  "with_front": {
+   "n": 38,
+   "v1_right": 27,
+   "v2_right": 18,
+   "v2_opposite": 2
+  },
+  "no_front": {
+   "n": 62,
+   "v1_none": 21,
+   "v2_none": 54
+  },
+  "v2_high_conf": {
+   "n": 95,
+   "right": 71
+  },
+  "v2_flagged_low": {
+   "n": 5,
+   "right": 1
+  },
+  "v2_confident_wrong_direction": 10
+ },
+ "labels2.json": {
+  "n": 100,
+  "v1_exact": 46,
+  "v2_exact": 78,
+  "with_front": {
+   "n": 36,
+   "v1_right": 20,
+   "v2_right": 18,
+   "v2_opposite": 4
+  },
+  "no_front": {
+   "n": 64,
+   "v1_none": 26,
+   "v2_none": 60
+  },
+  "v2_high_conf": {
+   "n": 89,
+   "right": 72
+  },
+  "v2_flagged_low": {
+   "n": 11,
+   "right": 6
+  },
+  "v2_confident_wrong_direction": 5
+ },
+ "all": {
+  "n": 200,
+  "v1_exact": 94,
+  "v2_exact": 150,
+  "with_front": {
+   "n": 74,
+   "v1_right": 47,
+   "v2_right": 36,
+   "v2_opposite": 6
+  },
+  "no_front": {
+   "n": 126,
+   "v1_none": 47,
+   "v2_none": 114
+  },
+  "v2_high_conf": {
+   "n": 184,
+   "right": 143
+  },
+  "v2_flagged_low": {
+   "n": 16,
+   "right": 7
+  },
+  "v2_confident_wrong_direction": 15
+ },
+ "rows": [
+  {
+   "id": "abo_b00ifhpveu",
+   "label": "-y",
+   "label_conf": "high",
+   "v1": "-y",
+   "v2": "-y",
+   "conf": "high",
+   "how": "v1 -y | v2 -y high (function: backrest/headboard is the high part; front opposite)"
+  },
+  {
+   "id": "abo_b01mt1nylh",
+   "label": "-y",
+   "label_conf": "low",
+   "v1": "+y",
+   "v2": "none",
+   "conf": "high",
+   "how": "v1 +y | v2 none high (category dining_table has no front)"
+  },
+  {
+   "id": "abo_b07124wch8",
+   "label": "-y",
+   "label_conf": "high",
+   "v1": "-y",
+   "v2": "-y",
+   "conf": "high",
+   "how": "v1 -y | v2 -y high (function: backrest/headboard is the high part; front opposite)"
+  },
+  {
+   "id": "abo_b07124wqlw",
+   "label": "-y",
+   "label_conf": "high",
+   "v1": "-y",
+   "v2": "-y",
+   "conf": "high",
+   "how": "v1 -y | v2 -y high (function: backrest/headboard is the high part; front opposite)"
+  },
+  {
+   "id": "abo_b0717b4tlx",
+   "label": "-y",
+   "label_conf": "high",
+   "v1": "-y",
+   "v2": "-y",
+   "conf": "high",
+   "how": "v1 -y | v2 -y high (function: backrest/headboard is the high part; front opposite)"
+  },
+  {
+   "id": "abo_b0719snksy",
+   "label": "-y",
+   "label_conf": "high",
+   "v1": "-y",
+   "v2": "-y",
+   "conf": "high",
+   "how": "v1 -y | v2 -y high (function: backrest/headboard is the high part; front opposite)"
+  },
+  {
+   "id": "abo_b071fmsmd4",
+   "label": "-y",
+   "label_conf": "high",
+   "v1": "-x",
+   "v2": "-x",
+   "conf": "high",
+   "how": "v1 -x | v2 -x high (function: backrest/headboard is the high part; front opposite)"
+  },
+  {
+   "id": "abo_b071j7q32j",
+   "label": "-y",
+   "label_conf": "high",
+   "v1": "-y",
+   "v2": "-y",
+   "conf": "high",
+   "how": "v1 -y | v2 -y high (function: backrest/headboard is the high part; front opposite)"
+  },
+  {
+   "id": "abo_b072y2s76t",
+   "label": "-y",
+   "label_conf": "high",
+   "v1": "-y",
+   "v2": "-y",
+   "conf": "high",
+   "how": "v1 -y | v2 -y high (function: backrest/headboard is the high part; front opposite)"
+  },
+  {
+   "id": "abo_b07374sbfm",
+   "label": "none",
+   "label_conf": "high",
+   "v1": "none",
+   "v2": "none",
+   "conf": "high",
+   "how": "v1 none | v2 none high (category lamp has no front)"
+  },
+  {
+   "id": "abo_b073g947xm",
+   "label": "none",
+   "label_conf": "high",
+   "v1": "none",
+   "v2": "none",
+   "conf": "low",
+   "how": "v1 none | v2 none low (function: no backrest)"
+  },
+  {
+   "id": "abo_b074vc69p9",
+   "label": "none",
+   "label_conf": "high",
+   "v1": "none",
+   "v2": "none",
+   "conf": "high",
+   "how": "v1 none | v2 none high (category pillow has no front)"
+  },
+  {
+   "id": "abo_b075hr7ld2",
+   "label": "none",
+   "label_conf": "high",
+   "v1": "none",
+   "v2": "none",
+   "conf": "high",
+   "how": "v1 none | v2 none high (category small_light has no front)"
+  },
+  {
+   "id": "abo_b075hwdsc6",
+   "label": "none",
+   "label_conf": "high",
+   "v1": "none",
+   "v2": "none",
+   "conf": "high",
+   "how": "v1 none | v2 none high (category planter has no front)"
+  },
+  {
+   "id": "abo_b075yq8q3t",
+   "label": "-y",
+   "label_conf": "high",
+   "v1": "-y",
+   "v2": "-y",
+   "conf": "high",
+   "how": "v1 -y | v2 -y high (function: front on the short axis, more open side (doors, drawers, shelves, recessed screen))"
+  },
+  {
+   "id": "abo_b075z8628k",
+   "label": "-y",
+   "label_conf": "high",
+   "v1": "-y",
+   "v2": "-y",
+   "conf": "high",
+   "how": "v1 -y | v2 -y high (function: front on the short axis, more open side (doors, drawers, shelves, recessed screen))"
+  },
+  {
+   "id": "abo_b07b8nsy3z",
+   "label": "-y",
+   "label_conf": "high",
+   "v1": "-y",
+   "v2": "-y",
+   "conf": "high",
+   "how": "v1 -y | v2 -y high (function: front on the short axis, more open side (doors, drawers, shelves, recessed screen))"
+  },
+  {
+   "id": "gso_3d_dollhouse_happy_brother",
+   "label": "-y",
+   "label_conf": "high",
+   "v1": "-y",
+   "v2": "none",
+   "conf": "high",
+   "how": "v1 -y | v2 none high (category toy has no front)"
+  },
+  {
+   "id": "gso_3d_dollhouse_tablepurple",
+   "label": "none",
+   "label_conf": "high",
+   "v1": "-x",
+   "v2": "none",
+   "conf": "high",
+   "how": "v1 -x | v2 none high (category toy has no front)"
+  },
+  {
+   "id": "gso_android_figure_orange",
+   "label": "-y",
+   "label_conf": "low",
+   "v1": "none",
+   "v2": "none",
+   "conf": "high",
+   "how": "v1 none | v2 none high (category toy has no front)"
+  },
+  {
+   "id": "gso_asics_gel1140v_whiteroyalsilver",
+   "label": "-y",
+   "label_conf": "high",
+   "v1": "-y",
+   "v2": "-y",
+   "conf": "high",
+   "how": "v1 -y | v2 -y high (function: heel is the taller end; front is the toe)"
+  },
+  {
+   "id": "gso_asics_gellinksmaster_whitecoffeesand",
+   "label": "-y",
+   "label_conf": "high",
+   "v1": "-y",
+   "v2": "-y",
+   "conf": "high",
+   "how": "v1 -y | v2 -y high (function: heel is the taller end; front is the toe)"
+  },
+  {
+   "id": "gso_balderdash_game",
+   "label": "-y",
+   "label_conf": "high",
+   "v1": "-y",
+   "v2": "none",
+   "conf": "high",
+   "how": "v1 -y | v2 none high (category toy has no front)"
+  },
+  {
+   "id": "gso_black_decker_cm2035b_12cup_thermal_coffeemaker",
+   "label": "-y",
+   "label_conf": "high",
+   "v1": "+y",
+   "v2": "none",
+   "conf": "high",
+   "how": "v1 +y | v2 none high (category tableware has no front)"
+  },
+  {
+   "id": "gso_chefmate_8_frypan",
+   "label": "none",
+   "label_conf": "high",
+   "v1": "+x",
+   "v2": "none",
+   "conf": "high",
+   "how": "v1 +x | v2 none high (category cookware has no front)"
+  },
+  {
+   "id": "gso_cole_hardware_plant_saucer_brown_125",
+   "label": "none",
+   "label_conf": "high",
+   "v1": "-x",
+   "v2": "none",
+   "conf": "high",
+   "how": "v1 -x | v2 none high (category tableware has no front)"
+  },
+  {
+   "id": "gso_crayola_crayons_24_count",
+   "label": "-y",
+   "label_conf": "high",
+   "v1": "-y",
+   "v2": "none",
+   "conf": "high",
+   "how": "v1 -y | v2 none high (category stationery has no front)"
+  },
+  {
+   "id": "gso_ecoforms_plant_bowl_atlas_low",
+   "label": "none",
+   "label_conf": "high",
+   "v1": "none",
+   "v2": "none",
+   "conf": "high",
+   "how": "v1 none | v2 none high (category planter has no front)"
+  },
+  {
+   "id": "gso_ecoforms_plant_container_gp16amocha",
+   "label": "none",
+   "label_conf": "high",
+   "v1": "-x",
+   "v2": "none",
+   "conf": "high",
+   "how": "v1 -x | v2 none high (category planter has no front)"
+  },
+  {
+   "id": "gso_jarrosil_activated_silicon_5exdzhielap",
+   "label": "-y",
+   "label_conf": "high",
+   "v1": "none",
+   "v2": "none",
+   "conf": "high",
+   "how": "v1 none | v2 none high (category can_bottle has no front)"
+  },
+  {
+   "id": "gso_ks_chocolate_cube_box_assortment_by_neuhaus_2010",
+   "label": "none",
+   "label_conf": "high",
+   "v1": "-y",
+   "v2": "none",
+   "conf": "high",
+   "how": "v1 -y | v2 none high (category packaged_food has no front)"
+  },
+  {
+   "id": "gso_mens_mako_canoe_moc_2eye_boat_shoe_in_coffee_k9e",
+   "label": "-y",
+   "label_conf": "high",
+   "v1": "-y",
+   "v2": "none",
+   "conf": "high",
+   "how": "v1 -y | v2 none high (category packaged_food has no front)"
+  },
+  {
+   "id": "gso_spritz_easter_basket_plastic_teal",
+   "label": "none",
+   "label_conf": "high",
+   "v1": "none",
+   "v2": "none",
+   "conf": "high",
+   "how": "v1 none | v2 none high (category basket has no front)"
+  },
+  {
+   "id": "ph_anthurium_botany_01",
+   "label": "none",
+   "label_conf": "high",
+   "v1": "+y",
+   "v2": "none",
+   "conf": "high",
+   "how": "v1 +y | v2 none high (category plant has no front)"
+  },
+  {
+   "id": "ph_barrel_02",
+   "label": "none",
+   "label_conf": "high",
+   "v1": "none",
+   "v2": "none",
+   "conf": "high",
+   "how": "v1 none | v2 none high (category barrel has no front)"
+  },
+  {
+   "id": "ph_binoculars",
+   "label": "none",
+   "label_conf": "high",
+   "v1": "+y",
+   "v2": "+x",
+   "conf": "high",
+   "how": "v1 +y | v2 +x high (function: front on the short axis, more open side (doors, drawers, shelves, recessed screen))"
+  },
+  {
+   "id": "ph_brass_diya_lantern",
+   "label": "none",
+   "label_conf": "high",
+   "v1": "none",
+   "v2": "none",
+   "conf": "high",
+   "how": "v1 none | v2 none high (category small_light has no front)"
+  },
+  {
+   "id": "ph_brass_vase_02",
+   "label": "none",
+   "label_conf": "high",
+   "v1": "+x",
+   "v2": "none",
+   "conf": "high",
+   "how": "v1 +x | v2 none high (category vase has no front)"
+  },
+  {
+   "id": "ph_bull_head",
+   "label": "-y",
+   "label_conf": "high",
+   "v1": "-y",
+   "v2": "none",
+   "conf": "high",
+   "how": "v1 -y | v2 none high (category figurine has no front)"
+  },
+  {
+   "id": "ph_cardboard_box_01",
+   "label": "none",
+   "label_conf": "high",
+   "v1": "-y",
+   "v2": "none",
+   "conf": "high",
+   "how": "v1 -y | v2 none high (category box has no front)"
+  },
+  {
+   "id": "ph_celandine_01",
+   "label": "none",
+   "label_conf": "high",
+   "v1": "+x",
+   "v2": "none",
+   "conf": "high",
+   "how": "v1 +x | v2 none high (category plant has no front)"
+  },
+  {
+   "id": "ph_ceramic_vase_04",
+   "label": "none",
+   "label_conf": "high",
+   "v1": "none",
+   "v2": "none",
+   "conf": "high",
+   "how": "v1 none | v2 none high (category vase has no front)"
+  },
+  {
+   "id": "ph_chemistry_set",
+   "label": "none",
+   "label_conf": "high",
+   "v1": "+y",
+   "v2": "+y",
+   "conf": "high",
+   "how": "v1 +y | v2 +y high (function: front on the short axis, more open side (doors, drawers, shelves, recessed screen))"
+  },
+  {
+   "id": "ph_chinese_console_table",
+   "label": "none",
+   "label_conf": "high",
+   "v1": "none",
+   "v2": "+y",
+   "conf": "high",
+   "how": "v1 none | v2 +y high (function: front on the short axis, more open side (doors, drawers, shelves, recessed screen))"
+  },
+  {
+   "id": "ph_cigarette_pack",
+   "label": "-y",
+   "label_conf": "low",
+   "v1": "-y",
+   "v2": "none",
+   "conf": "high",
+   "how": "v1 -y | v2 none high (category personal_item has no front)"
+  },
+  {
+   "id": "ph_clipboard",
+   "label": "none",
+   "label_conf": "high",
+   "v1": "-y",
+   "v2": "none",
+   "conf": "high",
+   "how": "v1 -y | v2 none high (category stationery has no front)"
+  },
+  {
+   "id": "ph_compost_bags",
+   "label": "none",
+   "label_conf": "high",
+   "v1": "+x",
+   "v2": "none",
+   "conf": "high",
+   "how": "v1 +x | v2 none high (category bag has no front)"
+  },
+  {
+   "id": "ph_crowbar_01",
+   "label": "none",
+   "label_conf": "high",
+   "v1": "-y",
+   "v2": "none",
+   "conf": "high",
+   "how": "v1 -y | v2 none high (category hand_tool has no front)"
+  },
+  {
+   "id": "ph_dining_chair_02",
+   "label": "-y",
+   "label_conf": "high",
+   "v1": "-y",
+   "v2": "-y",
+   "conf": "high",
+   "how": "v1 -y | v2 -y high (function: backrest/headboard is the high part; front opposite)"
+  },
+  {
+   "id": "ph_drill_press_01",
+   "label": "-y",
+   "label_conf": "high",
+   "v1": "+x",
+   "v2": "none",
+   "conf": "high",
+   "how": "v1 +x | v2 none high (category power_tool has no front)"
+  },
+  {
+   "id": "ph_filmstrip_projector_8mm",
+   "label": "-y",
+   "label_conf": "low",
+   "v1": "+x",
+   "v2": "+x",
+   "conf": "high",
+   "how": "v1 +x | v2 +x high (function: front on the short axis, more open side (doors, drawers, shelves, recessed screen))"
+  },
+  {
+   "id": "ph_flathead_screwdriver",
+   "label": "none",
+   "label_conf": "high",
+   "v1": "none",
+   "v2": "none",
+   "conf": "high",
+   "how": "v1 none | v2 none high (category hand_tool has no front)"
+  },
+  {
+   "id": "ph_flower_ursinia",
+   "label": "none",
+   "label_conf": "high",
+   "v1": "+x",
+   "v2": "none",
+   "conf": "high",
+   "how": "v1 +x | v2 none high (category plant has no front)"
+  },
+  {
+   "id": "ph_food_lime_01",
+   "label": "none",
+   "label_conf": "high",
+   "v1": "none",
+   "v2": "none",
+   "conf": "high",
+   "how": "v1 none | v2 none high (category produce has no front)"
+  },
+  {
+   "id": "ph_gamepad",
+   "label": "none",
+   "label_conf": "high",
+   "v1": "+y",
+   "v2": "-x",
+   "conf": "high",
+   "how": "v1 +y | v2 -x high (function: front on the short axis, more open side (doors, drawers, shelves, recessed screen))"
+  },
+  {
+   "id": "ph_gate_latch_01",
+   "label": "none",
+   "label_conf": "high",
+   "v1": "+x",
+   "v2": "none",
+   "conf": "high",
+   "how": "v1 +x | v2 none high (category fence has no front)"
+  },
+  {
+   "id": "ph_greenchair_01",
+   "label": "-y",
+   "label_conf": "high",
+   "v1": "-y",
+   "v2": "-y",
+   "conf": "high",
+   "how": "v1 -y | v2 -y high (function: backrest/headboard is the high part; front opposite)"
+  },
+  {
+   "id": "ph_hanging_picture_frame_01",
+   "label": "-y",
+   "label_conf": "high",
+   "v1": "+y",
+   "v2": "+y",
+   "conf": "high",
+   "how": "v1 +y | v2 +y high (function: front on the short axis, more open side (doors, drawers, shelves, recessed screen))"
+  },
+  {
+   "id": "ph_industrial_caged_sconce",
+   "label": "none",
+   "label_conf": "high",
+   "v1": "-y",
+   "v2": "-y",
+   "conf": "high",
+   "how": "v1 -y | v2 -y high (function: front on the short axis, more open side (doors, drawers, shelves, recessed screen))"
+  },
+  {
+   "id": "ph_industrial_wall_lamp",
+   "label": "-y",
+   "label_conf": "high",
+   "v1": "-y",
+   "v2": "-y",
+   "conf": "high",
+   "how": "v1 -y | v2 -y high (function: front on the short axis, more open side (doors, drawers, shelves, recessed screen))"
+  },
+  {
+   "id": "ph_lambis_shell",
+   "label": "none",
+   "label_conf": "high",
+   "v1": "-y",
+   "v2": "none",
+   "conf": "high",
+   "how": "v1 -y | v2 none high (category figurine has no front)"
+  },
+  {
+   "id": "ph_leather_cleaner_can",
+   "label": "none",
+   "label_conf": "high",
+   "v1": "none",
+   "v2": "none",
+   "conf": "high",
+   "how": "v1 none | v2 none high (category can_bottle has no front)"
+  },
+  {
+   "id": "ph_lightbulb_led",
+   "label": "none",
+   "label_conf": "high",
+   "v1": "none",
+   "v2": "none",
+   "conf": "high",
+   "how": "v1 none | v2 none high (category small_light has no front)"
+  },
+  {
+   "id": "ph_measuring_tape_01",
+   "label": "none",
+   "label_conf": "high",
+   "v1": "+y",
+   "v2": "none",
+   "conf": "high",
+   "how": "v1 +y | v2 none high (category hand_tool has no front)"
+  },
+  {
+   "id": "ph_metal_jerrycan_green",
+   "label": "none",
+   "label_conf": "high",
+   "v1": "-x",
+   "v2": "none",
+   "conf": "high",
+   "how": "v1 -x | v2 none high (category can_bottle has no front)"
+  },
+  {
+   "id": "ph_metal_toolbox",
+   "label": "-y",
+   "label_conf": "low",
+   "v1": "-y",
+   "v2": "none",
+   "conf": "high",
+   "how": "v1 -y | v2 none high (category workshop has no front)"
+  },
+  {
+   "id": "ph_modern_coffee_table_02",
+   "label": "none",
+   "label_conf": "high",
+   "v1": "-x",
+   "v2": "none",
+   "conf": "high",
+   "how": "v1 -x | v2 none high (category coffee_table has no front)"
+  },
+  {
+   "id": "ph_modular_industrial_pipes_01",
+   "label": "none",
+   "label_conf": "high",
+   "v1": "-y",
+   "v2": "none",
+   "conf": "high",
+   "how": "v1 -y | v2 none high (category outdoor_prop has no front)"
+  },
+  {
+   "id": "ph_mousetrap",
+   "label": "none",
+   "label_conf": "high",
+   "v1": "-y",
+   "v2": "none",
+   "conf": "high",
+   "how": "v1 -y | v2 none high (category hand_tool has no front)"
+  },
+  {
+   "id": "ph_oil_tin",
+   "label": "none",
+   "label_conf": "high",
+   "v1": "+x",
+   "v2": "none",
+   "conf": "high",
+   "how": "v1 +x | v2 none high (category can_bottle has no front)"
+  },
+  {
+   "id": "ph_old_tyre",
+   "label": "none",
+   "label_conf": "high",
+   "v1": "+y",
+   "v2": "none",
+   "conf": "high",
+   "how": "v1 +y | v2 none high (category wheel has no front)"
+  },
+  {
+   "id": "ph_pachira_aquatica_01",
+   "label": "none",
+   "label_conf": "high",
+   "v1": "-x",
+   "v2": "none",
+   "conf": "high",
+   "how": "v1 -x | v2 none high (category plant has no front)"
+  },
+  {
+   "id": "ph_painted_wooden_nightstand",
+   "label": "-y",
+   "label_conf": "high",
+   "v1": "none",
+   "v2": "-x",
+   "conf": "low",
+   "how": "v1 none | v2 -x low (function: front on the short axis, more open side (doors, drawers, shelves, recessed screen))"
+  },
+  {
+   "id": "ph_periwinkle_plant",
+   "label": "none",
+   "label_conf": "high",
+   "v1": "-x",
+   "v2": "none",
+   "conf": "high",
+   "how": "v1 -x | v2 none high (category plant has no front)"
+  },
+  {
+   "id": "ph_planter_box_03",
+   "label": "none",
+   "label_conf": "high",
+   "v1": "-y",
+   "v2": "none",
+   "conf": "high",
+   "how": "v1 -y | v2 none high (category planter has no front)"
+  },
+  {
+   "id": "ph_plastic_crate_02",
+   "label": "none",
+   "label_conf": "high",
+   "v1": "none",
+   "v2": "none",
+   "conf": "high",
+   "how": "v1 none | v2 none high (category box has no front)"
+  },
+  {
+   "id": "ph_plunger",
+   "label": "none",
+   "label_conf": "high",
+   "v1": "+x",
+   "v2": "none",
+   "conf": "high",
+   "how": "v1 +x | v2 none high (category garden_tool has no front)"
+  },
+  {
+   "id": "ph_postcard_set_01",
+   "label": "-y",
+   "label_conf": "high",
+   "v1": "none",
+   "v2": "none",
+   "conf": "high",
+   "how": "v1 none | v2 none high (category book has no front)"
+  },
+  {
+   "id": "ph_propane_tank",
+   "label": "none",
+   "label_conf": "high",
+   "v1": "-y",
+   "v2": "none",
+   "conf": "high",
+   "how": "v1 -y | v2 none high (category can_bottle has no front)"
+  },
+  {
+   "id": "ph_rollershutter_door",
+   "label": "-y",
+   "label_conf": "low",
+   "v1": "-y",
+   "v2": "none",
+   "conf": "high",
+   "how": "v1 -y | v2 none high (category window has no front)"
+  },
+  {
+   "id": "ph_rubber_boots",
+   "label": "-y",
+   "label_conf": "moderate",
+   "v1": "-y",
+   "v2": "-y",
+   "conf": "high",
+   "how": "v1 -y | v2 -y high (function: front on the short axis, more open side (doors, drawers, shelves, recessed screen))"
+  },
+  {
+   "id": "ph_rusted_wheel_rim_02",
+   "label": "none",
+   "label_conf": "high",
+   "v1": "+y",
+   "v2": "none",
+   "conf": "high",
+   "how": "v1 +y | v2 none high (category wheel has no front)"
+  },
+  {
+   "id": "ph_seadogs_compass",
+   "label": "none",
+   "label_conf": "high",
+   "v1": "-y",
+   "v2": "none",
+   "conf": "high",
+   "how": "v1 -y | v2 none high (category personal_item has no front)"
+  },
+  {
+   "id": "ph_shrub_01",
+   "label": "none",
+   "label_conf": "high",
+   "v1": "none",
+   "v2": "none",
+   "conf": "high",
+   "how": "v1 none | v2 none high (category plant has no front)"
+  },
+  {
+   "id": "ph_side_table_tall_01",
+   "label": "none",
+   "label_conf": "high",
+   "v1": "none",
+   "v2": "+x",
+   "conf": "low",
+   "how": "v1 none | v2 +x low (function: front on the short axis, more open side (doors, drawers, shelves, recessed screen))"
+  },
+  {
+   "id": "ph_small_wooden_table_01",
+   "label": "none",
+   "label_conf": "high",
+   "v1": "none",
+   "v2": "+y",
+   "conf": "low",
+   "how": "v1 none | v2 +y low (function: front on the short axis, more open side (doors, drawers, shelves, recessed screen))"
+  },
+  {
+   "id": "ph_spray_paint_bottles_02",
+   "label": "none",
+   "label_conf": "high",
+   "v1": "+x",
+   "v2": "none",
+   "conf": "high",
+   "how": "v1 +x | v2 none high (category can_bottle has no front)"
+  },
+  {
+   "id": "ph_steel_frame_shelves_03",
+   "label": "none",
+   "label_conf": "high",
+   "v1": "+x",
+   "v2": "+y",
+   "conf": "high",
+   "how": "v1 +x | v2 +y high (function: front on the short axis, more open side (doors, drawers, shelves, recessed screen))"
+  },
+  {
+   "id": "ph_sungka_board_02",
+   "label": "none",
+   "label_conf": "high",
+   "v1": "+y",
+   "v2": "none",
+   "conf": "high",
+   "how": "v1 +y | v2 none high (category toy has no front)"
+  },
+  {
+   "id": "ph_tire_pump",
+   "label": "none",
+   "label_conf": "high",
+   "v1": "-y",
+   "v2": "none",
+   "conf": "high",
+   "how": "v1 -y | v2 none high (category workshop has no front)"
+  },
+  {
+   "id": "ph_ukulele_01",
+   "label": "-y",
+   "label_conf": "high",
+   "v1": "+y",
+   "v2": "+y",
+   "conf": "high",
+   "how": "v1 +y | v2 +y high (function: front on the short axis, more open side (doors, drawers, shelves, recessed screen))"
+  },
+  {
+   "id": "ph_vintage_day_bed",
+   "label": "-y",
+   "label_conf": "high",
+   "v1": "-y",
+   "v2": "-y",
+   "conf": "high",
+   "how": "v1 -y | v2 -y high (function: backrest/headboard is the high part; front opposite)"
+  },
+  {
+   "id": "ph_vintage_oil_lamp",
+   "label": "none",
+   "label_conf": "high",
+   "v1": "+y",
+   "v2": "none",
+   "conf": "high",
+   "how": "v1 +y | v2 none high (category small_light has no front)"
+  },
+  {
+   "id": "ph_vintage_telephone_wall_clock",
+   "label": "-y",
+   "label_conf": "high",
+   "v1": "-y",
+   "v2": "-y",
+   "conf": "high",
+   "how": "v1 -y | v2 -y high (function: front on the short axis, more open side (doors, drawers, shelves, recessed screen))"
+  },
+  {
+   "id": "ph_wheelchair_01",
+   "label": "-y",
+   "label_conf": "high",
+   "v1": "-y",
+   "v2": "none",
+   "conf": "low",
+   "how": "v1 -y | v2 none low (function: no backrest)"
+  },
+  {
+   "id": "ph_wooden_axe",
+   "label": "none",
+   "label_conf": "high",
+   "v1": "-y",
+   "v2": "none",
+   "conf": "high",
+   "how": "v1 -y | v2 none high (category hand_tool has no front)"
+  },
+  {
+   "id": "ph_wooden_bowl_02",
+   "label": "none",
+   "label_conf": "high",
+   "v1": "+y",
+   "v2": "none",
+   "conf": "high",
+   "how": "v1 +y | v2 none high (category tableware has no front)"
+  },
+  {
+   "id": "ph_wooden_crate_02",
+   "label": "none",
+   "label_conf": "high",
+   "v1": "none",
+   "v2": "none",
+   "conf": "high",
+   "how": "v1 none | v2 none high (category box has no front)"
+  },
+  {
+   "id": "ph_wooden_lantern_01",
+   "label": "none",
+   "label_conf": "high",
+   "v1": "-y",
+   "v2": "none",
+   "conf": "high",
+   "how": "v1 -y | v2 none high (category small_light has no front)"
+  },
+  {
+   "id": "ph_wooden_table_02",
+   "label": "none",
+   "label_conf": "high",
+   "v1": "none",
+   "v2": "none",
+   "conf": "high",
+   "how": "v1 none | v2 none high (category dining_table has no front)"
+  },
+  {
+   "id": "abo_b01m4oyboi",
+   "label": "none",
+   "label_conf": "high",
+   "v1": "+x",
+   "v2": "none",
+   "conf": "high",
+   "how": "v1 +x | v2 none high (category dining_table has no front)"
+  },
+  {
+   "id": "abo_b07121zvvt",
+   "label": "none",
+   "label_conf": "high",
+   "v1": "none",
+   "v2": "none",
+   "conf": "high",
+   "how": "v1 none | v2 none high (category rug has no front)"
+  },
+  {
+   "id": "abo_b07124wmx5",
+   "label": "-y",
+   "label_conf": "high",
+   "v1": "-y",
+   "v2": "-y",
+   "conf": "high",
+   "how": "v1 -y | v2 -y high (function: backrest/headboard is the high part; front opposite)"
+  },
+  {
+   "id": "abo_b0714qglvp",
+   "label": "none",
+   "label_conf": "high",
+   "v1": "none",
+   "v2": "none",
+   "conf": "high",
+   "how": "v1 none | v2 none high (category ottoman has no front)"
+  },
+  {
+   "id": "abo_b0718zkl8b",
+   "label": "-y",
+   "label_conf": "high",
+   "v1": "none",
+   "v2": "+y",
+   "conf": "low",
+   "how": "v1 none | v2 +y low (function: front on the short axis, more open side (doors, drawers, shelves, recessed screen))"
+  },
+  {
+   "id": "abo_b071fjr3s6",
+   "label": "-y",
+   "label_conf": "high",
+   "v1": "-y",
+   "v2": "-y",
+   "conf": "high",
+   "how": "v1 -y | v2 -y high (function: front on the short axis, more open side (doors, drawers, shelves, recessed screen))"
+  },
+  {
+   "id": "abo_b071fmsy5s",
+   "label": "-y",
+   "label_conf": "high",
+   "v1": "-y",
+   "v2": "-y",
+   "conf": "high",
+   "how": "v1 -y | v2 -y high (function: backrest/headboard is the high part; front opposite)"
+  },
+  {
+   "id": "abo_b0728ksp2r",
+   "label": "-y",
+   "label_conf": "high",
+   "v1": "-y",
+   "v2": "none",
+   "conf": "high",
+   "how": "v1 -y | v2 none high (category dining_table has no front)"
+  },
+  {
+   "id": "abo_b07374m818",
+   "label": "none",
+   "label_conf": "high",
+   "v1": "none",
+   "v2": "none",
+   "conf": "high",
+   "how": "v1 none | v2 none high (category lamp has no front)"
+  },
+  {
+   "id": "abo_b073751dml",
+   "label": "none",
+   "label_conf": "high",
+   "v1": "none",
+   "v2": "none",
+   "conf": "high",
+   "how": "v1 none | v2 none high (category lamp has no front)"
+  },
+  {
+   "id": "abo_b074kljqkv",
+   "label": "-y",
+   "label_conf": "high",
+   "v1": "none",
+   "v2": "-y",
+   "conf": "low",
+   "how": "v1 none | v2 -y low (function: front on the short axis, more open side (doors, drawers, shelves, recessed screen))"
+  },
+  {
+   "id": "abo_b075hr7dm7",
+   "label": "none",
+   "label_conf": "high",
+   "v1": "none",
+   "v2": "none",
+   "conf": "high",
+   "how": "v1 none | v2 none high (category vase has no front)"
+  },
+  {
+   "id": "abo_b075hwbl9q",
+   "label": "none",
+   "label_conf": "high",
+   "v1": "none",
+   "v2": "none",
+   "conf": "high",
+   "how": "v1 none | v2 none high (category box has no front)"
+  },
+  {
+   "id": "abo_b075hxhkvf",
+   "label": "none",
+   "label_conf": "high",
+   "v1": "none",
+   "v2": "none",
+   "conf": "high",
+   "how": "v1 none | v2 none high (category box has no front)"
+  },
+  {
+   "id": "abo_b075z7hqhy",
+   "label": "-y",
+   "label_conf": "high",
+   "v1": "-y",
+   "v2": "-y",
+   "conf": "high",
+   "how": "v1 -y | v2 -y high (function: front on the short axis, more open side (doors, drawers, shelves, recessed screen))"
+  },
+  {
+   "id": "abo_b075zbw22k",
+   "label": "-y",
+   "label_conf": "high",
+   "v1": "-y",
+   "v2": "-y",
+   "conf": "high",
+   "how": "v1 -y | v2 -y high (function: front on the short axis, more open side (doors, drawers, shelves, recessed screen))"
+  },
+  {
+   "id": "abo_b07hk3ylg9",
+   "label": "none",
+   "label_conf": "high",
+   "v1": "none",
+   "v2": "+x",
+   "conf": "low",
+   "how": "v1 none | v2 +x low (function: front on the short axis, more open side (doors, drawers, shelves, recessed screen))"
+  },
+  {
+   "id": "gso_3d_dollhouse_sink",
+   "label": "-y",
+   "label_conf": "high",
+   "v1": "-y",
+   "v2": "none",
+   "conf": "high",
+   "how": "v1 -y | v2 none high (category toy has no front)"
+  },
+  {
+   "id": "gso_ace_coffee_mug_kristen_16_oz_cup",
+   "label": "none",
+   "label_conf": "high",
+   "v1": "+x",
+   "v2": "none",
+   "conf": "high",
+   "how": "v1 +x | v2 none high (category tableware has no front)"
+  },
+  {
+   "id": "gso_animal_crossing_new_leaf_nintendo_3ds_game",
+   "label": "none",
+   "label_conf": "high",
+   "v1": "+x",
+   "v2": "none",
+   "conf": "high",
+   "how": "v1 +x | v2 none high (category toy has no front)"
+  },
+  {
+   "id": "gso_asics_gelblur33_20_gs_flash_yellowhot_punchsilve",
+   "label": "-y",
+   "label_conf": "high",
+   "v1": "-y",
+   "v2": "-y",
+   "conf": "high",
+   "how": "v1 -y | v2 -y high (function: heel is the taller end; front is the toe)"
+  },
+  {
+   "id": "gso_asus_80211ac_dualband_gigabit_wireless_router_rt",
+   "label": "-y",
+   "label_conf": "low",
+   "v1": "none",
+   "v2": "-y",
+   "conf": "low",
+   "how": "v1 none | v2 -y low (function: front on the short axis, more open side (doors, drawers, shelves, recessed screen))"
+  },
+  {
+   "id": "gso_big_dot_aqua_pencil_case",
+   "label": "none",
+   "label_conf": "high",
+   "v1": "-y",
+   "v2": "none",
+   "conf": "high",
+   "how": "v1 -y | v2 none high (category stationery has no front)"
+  },
+  {
+   "id": "gso_bradshaw_international_11642_7_qt_mp_plastic_bow",
+   "label": "none",
+   "label_conf": "high",
+   "v1": "none",
+   "v2": "none",
+   "conf": "high",
+   "how": "v1 none | v2 none high (category tableware has no front)"
+  },
+  {
+   "id": "gso_cole_hardware_butter_dish_square_red",
+   "label": "none",
+   "label_conf": "high",
+   "v1": "none",
+   "v2": "none",
+   "conf": "high",
+   "how": "v1 none | v2 none high (category tableware has no front)"
+  },
+  {
+   "id": "gso_cootie_game",
+   "label": "none",
+   "label_conf": "high",
+   "v1": "-y",
+   "v2": "none",
+   "conf": "high",
+   "how": "v1 -y | v2 none high (category toy has no front)"
+  },
+  {
+   "id": "gso_digital_camo_double_decker_lunch_bag",
+   "label": "none",
+   "label_conf": "low",
+   "v1": "none",
+   "v2": "none",
+   "conf": "high",
+   "how": "v1 none | v2 none high (category box has no front)"
+  },
+  {
+   "id": "gso_ecoforms_plant_container_b4_har",
+   "label": "none",
+   "label_conf": "high",
+   "v1": "none",
+   "v2": "none",
+   "conf": "high",
+   "how": "v1 none | v2 none high (category planter has no front)"
+  },
+  {
+   "id": "gso_hefty_waste_basket_decorative_bronze_85_liter",
+   "label": "none",
+   "label_conf": "high",
+   "v1": "-x",
+   "v2": "none",
+   "conf": "high",
+   "how": "v1 -x | v2 none high (category basket has no front)"
+  },
+  {
+   "id": "gso_jbl_charge_speaker_portable_wireless_wired_green",
+   "label": "none",
+   "label_conf": "low",
+   "v1": "none",
+   "v2": "-y",
+   "conf": "low",
+   "how": "v1 none | v2 -y low (function: front on the short axis, more open side (doors, drawers, shelves, recessed screen))"
+  },
+  {
+   "id": "gso_mens_billfish_slip_on_in_coffee_e8bpke9lfgo",
+   "label": "-x",
+   "label_conf": "high",
+   "v1": "-x",
+   "v2": "none",
+   "conf": "high",
+   "how": "v1 -x | v2 none high (category packaged_food has no front)"
+  },
+  {
+   "id": "gso_nordic_ware_original_bundt_pan",
+   "label": "none",
+   "label_conf": "high",
+   "v1": "-x",
+   "v2": "none",
+   "conf": "high",
+   "how": "v1 -x | v2 none high (category cookware has no front)"
+  },
+  {
+   "id": "ph_all_purpose_cleaner",
+   "label": "-y",
+   "label_conf": "moderate",
+   "v1": "+x",
+   "v2": "none",
+   "conf": "high",
+   "how": "v1 +x | v2 none high (category can_bottle has no front)"
+  },
+  {
+   "id": "ph_bananas",
+   "label": "none",
+   "label_conf": "high",
+   "v1": "-x",
+   "v2": "none",
+   "conf": "high",
+   "how": "v1 -x | v2 none high (category produce has no front)"
+  },
+  {
+   "id": "ph_baseball_01",
+   "label": "none",
+   "label_conf": "high",
+   "v1": "none",
+   "v2": "none",
+   "conf": "high",
+   "how": "v1 none | v2 none high (category sports has no front)"
+  },
+  {
+   "id": "ph_boombox",
+   "label": "-y",
+   "label_conf": "high",
+   "v1": "none",
+   "v2": "-y",
+   "conf": "low",
+   "how": "v1 none | v2 -y low (function: front on the short axis, more open side (doors, drawers, shelves, recessed screen))"
+  },
+  {
+   "id": "ph_brass_pot_01",
+   "label": "none",
+   "label_conf": "high",
+   "v1": "none",
+   "v2": "none",
+   "conf": "high",
+   "how": "v1 none | v2 none high (category cookware has no front)"
+  },
+  {
+   "id": "ph_bronze_ray_statue",
+   "label": "none",
+   "label_conf": "low",
+   "v1": "+x",
+   "v2": "none",
+   "conf": "high",
+   "how": "v1 +x | v2 none high (category figurine has no front)"
+  },
+  {
+   "id": "ph_calathea_orbifolia_01",
+   "label": "none",
+   "label_conf": "high",
+   "v1": "-y",
+   "v2": "none",
+   "conf": "high",
+   "how": "v1 -y | v2 none high (category plant has no front)"
+  },
+  {
+   "id": "ph_carved_wooden_plate",
+   "label": "none",
+   "label_conf": "high",
+   "v1": "+x",
+   "v2": "none",
+   "conf": "high",
+   "how": "v1 +x | v2 none high (category tableware has no front)"
+  },
+  {
+   "id": "ph_ceramic_vase_01",
+   "label": "none",
+   "label_conf": "high",
+   "v1": "none",
+   "v2": "none",
+   "conf": "high",
+   "how": "v1 none | v2 none high (category vase has no front)"
+  },
+  {
+   "id": "ph_chandelier_03",
+   "label": "none",
+   "label_conf": "high",
+   "v1": "none",
+   "v2": "none",
+   "conf": "high",
+   "how": "v1 none | v2 none high (category ceiling_light has no front)"
+  },
+  {
+   "id": "ph_chinese_cabinet",
+   "label": "-y",
+   "label_conf": "high",
+   "v1": "-y",
+   "v2": "-y",
+   "conf": "high",
+   "how": "v1 -y | v2 -y high (function: front on the short axis, more open side (doors, drawers, shelves, recessed screen))"
+  },
+  {
+   "id": "ph_chinese_stool",
+   "label": "none",
+   "label_conf": "high",
+   "v1": "none",
+   "v2": "none",
+   "conf": "low",
+   "how": "v1 none | v2 none low (function: no backrest)"
+  },
+  {
+   "id": "ph_classicconsole_01",
+   "label": "-y",
+   "label_conf": "low",
+   "v1": "+y",
+   "v2": "+y",
+   "conf": "high",
+   "how": "v1 +y | v2 +y high (function: front on the short axis, more open side (doors, drawers, shelves, recessed screen))"
+  },
+  {
+   "id": "ph_coffeetable_01",
+   "label": "-y",
+   "label_conf": "moderate",
+   "v1": "+y",
+   "v2": "none",
+   "conf": "high",
+   "how": "v1 +y | v2 none high (category coffee_table has no front)"
+  },
+  {
+   "id": "ph_concrete_road_barrier_02",
+   "label": "none",
+   "label_conf": "high",
+   "v1": "+y",
+   "v2": "none",
+   "conf": "high",
+   "how": "v1 +y | v2 none high (category outdoor_prop has no front)"
+  },
+  {
+   "id": "ph_dartboard",
+   "label": "-y",
+   "label_conf": "high",
+   "v1": "none",
+   "v2": "none",
+   "conf": "high",
+   "how": "v1 none | v2 none high (category toy has no front)"
+  },
+  {
+   "id": "ph_drain_cleaner",
+   "label": "none",
+   "label_conf": "low",
+   "v1": "+x",
+   "v2": "none",
+   "conf": "high",
+   "how": "v1 +x | v2 none high (category can_bottle has no front)"
+  },
+  {
+   "id": "ph_fancy_picture_frame_01",
+   "label": "-y",
+   "label_conf": "high",
+   "v1": "-y",
+   "v2": "-y",
+   "conf": "high",
+   "how": "v1 -y | v2 -y high (function: front on the short axis, more open side (doors, drawers, shelves, recessed screen))"
+  },
+  {
+   "id": "ph_fire_alarm",
+   "label": "-y",
+   "label_conf": "high",
+   "v1": "-y",
+   "v2": "none",
+   "conf": "high",
+   "how": "v1 -y | v2 none high (category outdoor_prop has no front)"
+  },
+  {
+   "id": "ph_flower_gazania",
+   "label": "none",
+   "label_conf": "high",
+   "v1": "-y",
+   "v2": "none",
+   "conf": "high",
+   "how": "v1 -y | v2 none high (category plant has no front)"
+  },
+  {
+   "id": "ph_food_avocado_01",
+   "label": "none",
+   "label_conf": "high",
+   "v1": "-x",
+   "v2": "none",
+   "conf": "high",
+   "how": "v1 -x | v2 none high (category produce has no front)"
+  },
+  {
+   "id": "ph_food_pomegranate_01",
+   "label": "none",
+   "label_conf": "high",
+   "v1": "none",
+   "v2": "none",
+   "conf": "high",
+   "how": "v1 none | v2 none high (category produce has no front)"
+  },
+  {
+   "id": "ph_garden_gnome",
+   "label": "-y",
+   "label_conf": "high",
+   "v1": "-y",
+   "v2": "none",
+   "conf": "high",
+   "how": "v1 -y | v2 none high (category figurine has no front)"
+  },
+  {
+   "id": "ph_gothicbed_01",
+   "label": "-y",
+   "label_conf": "moderate",
+   "v1": "-y",
+   "v2": "-y",
+   "conf": "high",
+   "how": "v1 -y | v2 -y high (function: backrest/headboard is the high part; front opposite)"
+  },
+  {
+   "id": "ph_hand_truck",
+   "label": "none",
+   "label_conf": "low",
+   "v1": "-y",
+   "v2": "none",
+   "conf": "high",
+   "how": "v1 -y | v2 none high (category cart has no front)"
+  },
+  {
+   "id": "ph_hatchet",
+   "label": "none",
+   "label_conf": "high",
+   "v1": "-y",
+   "v2": "none",
+   "conf": "high",
+   "how": "v1 -y | v2 none high (category hand_tool has no front)"
+  },
+  {
+   "id": "ph_industrial_pastic_container",
+   "label": "none",
+   "label_conf": "high",
+   "v1": "none",
+   "v2": "none",
+   "conf": "high",
+   "how": "v1 none | v2 none high (category box has no front)"
+  },
+  {
+   "id": "ph_katana_stand_01",
+   "label": "none",
+   "label_conf": "low",
+   "v1": "-y",
+   "v2": "none",
+   "conf": "high",
+   "how": "v1 -y | v2 none high (category figurine has no front)"
+  },
+  {
+   "id": "ph_large_castle_door",
+   "label": "none",
+   "label_conf": "high",
+   "v1": "-y",
+   "v2": "-y",
+   "conf": "high",
+   "how": "v1 -y | v2 -y high (function: front on the short axis, more open side (doors, drawers, shelves, recessed screen))"
+  },
+  {
+   "id": "ph_life_jacket",
+   "label": "-y",
+   "label_conf": "moderate",
+   "v1": "none",
+   "v2": "none",
+   "conf": "high",
+   "how": "v1 none | v2 none high (category personal_item has no front)"
+  },
+  {
+   "id": "ph_lubricant_spray",
+   "label": "none",
+   "label_conf": "high",
+   "v1": "+x",
+   "v2": "none",
+   "conf": "high",
+   "how": "v1 +x | v2 none high (category can_bottle has no front)"
+  },
+  {
+   "id": "ph_megaphone_01",
+   "label": "-x",
+   "label_conf": "moderate",
+   "v1": "+x",
+   "v2": "-y",
+   "conf": "high",
+   "how": "v1 +x | v2 -y high (function: front on the short axis, more open side (doors, drawers, shelves, recessed screen))"
+  },
+  {
+   "id": "ph_metal_stool_01",
+   "label": "none",
+   "label_conf": "high",
+   "v1": "none",
+   "v2": "none",
+   "conf": "low",
+   "how": "v1 none | v2 none low (function: no backrest)"
+  },
+  {
+   "id": "ph_modern_arm_chair_01",
+   "label": "-y",
+   "label_conf": "high",
+   "v1": "-y",
+   "v2": "-y",
+   "conf": "high",
+   "how": "v1 -y | v2 -y high (function: backrest/headboard is the high part; front opposite)"
+  },
+  {
+   "id": "ph_modular_airduct_circular_01",
+   "label": "none",
+   "label_conf": "high",
+   "v1": "-y",
+   "v2": "none",
+   "conf": "high",
+   "how": "v1 -y | v2 none high (category outdoor_prop has no front)"
+  },
+  {
+   "id": "ph_modular_pipes_plastic_01",
+   "label": "none",
+   "label_conf": "high",
+   "v1": "-y",
+   "v2": "none",
+   "conf": "high",
+   "how": "v1 -y | v2 none high (category outdoor_prop has no front)"
+  },
+  {
+   "id": "ph_nettle_plant",
+   "label": "none",
+   "label_conf": "high",
+   "v1": "+x",
+   "v2": "none",
+   "conf": "high",
+   "how": "v1 +x | v2 none high (category plant has no front)"
+  },
+  {
+   "id": "ph_old_gas_mask",
+   "label": "-y",
+   "label_conf": "high",
+   "v1": "+y",
+   "v2": "none",
+   "conf": "high",
+   "how": "v1 +y | v2 none high (category personal_item has no front)"
+  },
+  {
+   "id": "ph_ottoman_01",
+   "label": "none",
+   "label_conf": "high",
+   "v1": "none",
+   "v2": "none",
+   "conf": "high",
+   "how": "v1 none | v2 none high (category ottoman has no front)"
+  },
+  {
+   "id": "ph_painted_wooden_cabinet_02",
+   "label": "-y",
+   "label_conf": "high",
+   "v1": "-y",
+   "v2": "-y",
+   "conf": "high",
+   "how": "v1 -y | v2 -y high (function: front on the short axis, more open side (doors, drawers, shelves, recessed screen))"
+  },
+  {
+   "id": "ph_painted_wooden_stool",
+   "label": "none",
+   "label_conf": "high",
+   "v1": "none",
+   "v2": "none",
+   "conf": "low",
+   "how": "v1 none | v2 none low (function: no backrest)"
+  },
+  {
+   "id": "ph_pine_sapling_small",
+   "label": "none",
+   "label_conf": "high",
+   "v1": "+x",
+   "v2": "none",
+   "conf": "high",
+   "how": "v1 +x | v2 none high (category plant has no front)"
+  },
+  {
+   "id": "ph_plastic_broom",
+   "label": "none",
+   "label_conf": "high",
+   "v1": "+y",
+   "v2": "none",
+   "conf": "high",
+   "how": "v1 +y | v2 none high (category garden_tool has no front)"
+  },
+  {
+   "id": "ph_plastic_monobloc_chair_01",
+   "label": "-y",
+   "label_conf": "high",
+   "v1": "-y",
+   "v2": "-y",
+   "conf": "high",
+   "how": "v1 -y | v2 -y high (function: backrest/headboard is the high part; front opposite)"
+  },
+  {
+   "id": "ph_portable_generator",
+   "label": "-y",
+   "label_conf": "moderate",
+   "v1": "+y",
+   "v2": "none",
+   "conf": "high",
+   "how": "v1 +y | v2 none high (category outdoor_prop has no front)"
+  },
+  {
+   "id": "ph_potted_plant_02",
+   "label": "none",
+   "label_conf": "high",
+   "v1": "+y",
+   "v2": "none",
+   "conf": "high",
+   "how": "v1 +y | v2 none high (category potted_plant has no front)"
+  },
+  {
+   "id": "ph_pull_chain_light_socket",
+   "label": "none",
+   "label_conf": "high",
+   "v1": "+x",
+   "v2": "none",
+   "conf": "high",
+   "how": "v1 +x | v2 none high (category small_light has no front)"
+  },
+  {
+   "id": "ph_rollershutter_window_03",
+   "label": "none",
+   "label_conf": "high",
+   "v1": "-y",
+   "v2": "none",
+   "conf": "high",
+   "how": "v1 -y | v2 none high (category window has no front)"
+  },
+  {
+   "id": "ph_rusted_hacksaw",
+   "label": "none",
+   "label_conf": "high",
+   "v1": "+x",
+   "v2": "none",
+   "conf": "high",
+   "how": "v1 +x | v2 none high (category hand_tool has no front)"
+  },
+  {
+   "id": "ph_schooldesk_01",
+   "label": "+y",
+   "label_conf": "moderate",
+   "v1": "+y",
+   "v2": "+y",
+   "conf": "high",
+   "how": "v1 +y | v2 +y high (function: front on the short axis, more open side (doors, drawers, shelves, recessed screen))"
+  },
+  {
+   "id": "ph_security_light",
+   "label": "none",
+   "label_conf": "low",
+   "v1": "+y",
+   "v2": "none",
+   "conf": "high",
+   "how": "v1 +y | v2 none high (category street_light has no front)"
+  },
+  {
+   "id": "ph_shrub_04",
+   "label": "none",
+   "label_conf": "high",
+   "v1": "-x",
+   "v2": "none",
+   "conf": "high",
+   "how": "v1 -x | v2 none high (category plant has no front)"
+  },
+  {
+   "id": "ph_small_lpg_tank",
+   "label": "none",
+   "label_conf": "high",
+   "v1": "none",
+   "v2": "none",
+   "conf": "high",
+   "how": "v1 none | v2 none high (category can_bottle has no front)"
+  },
+  {
+   "id": "ph_sofa_03",
+   "label": "-y",
+   "label_conf": "high",
+   "v1": "-y",
+   "v2": "-y",
+   "conf": "high",
+   "how": "v1 -y | v2 -y high (function: backrest/headboard is the high part; front opposite)"
+  },
+  {
+   "id": "ph_standing_picture_frame_02",
+   "label": "+x",
+   "label_conf": "high",
+   "v1": "-x",
+   "v2": "none",
+   "conf": "high",
+   "how": "v1 -x | v2 none high (category figurine has no front)"
+  },
+  {
+   "id": "ph_street_lamp_01",
+   "label": "none",
+   "label_conf": "high",
+   "v1": "+x",
+   "v2": "none",
+   "conf": "high",
+   "how": "v1 +x | v2 none high (category street_light has no front)"
+  },
+  {
+   "id": "ph_television_01",
+   "label": "-y",
+   "label_conf": "high",
+   "v1": "+y",
+   "v2": "+y",
+   "conf": "high",
+   "how": "v1 +y | v2 +y high (function: front on the short axis, more open side (doors, drawers, shelves, recessed screen))"
+  },
+  {
+   "id": "ph_trashbag",
+   "label": "none",
+   "label_conf": "high",
+   "v1": "-x",
+   "v2": "none",
+   "conf": "high",
+   "how": "v1 -x | v2 none high (category bag has no front)"
+  },
+  {
+   "id": "ph_vintage_binocular",
+   "label": "-y",
+   "label_conf": "moderate",
+   "v1": "+y",
+   "v2": "+x",
+   "conf": "low",
+   "how": "v1 +y | v2 +x low (function: front on the short axis, more open side (doors, drawers, shelves, recessed screen))"
+  },
+  {
+   "id": "ph_vintage_lighter",
+   "label": "none",
+   "label_conf": "high",
+   "v1": "-x",
+   "v2": "none",
+   "conf": "high",
+   "how": "v1 -x | v2 none high (category personal_item has no front)"
+  },
+  {
+   "id": "ph_vintage_spacecraft_instrument",
+   "label": "-y",
+   "label_conf": "high",
+   "v1": "-y",
+   "v2": "-y",
+   "conf": "high",
+   "how": "v1 -y | v2 -y high (function: front on the short axis, more open side (doors, drawers, shelves, recessed screen))"
+  },
+  {
+   "id": "ph_wall_clock",
+   "label": "-y",
+   "label_conf": "high",
+   "v1": "+y",
+   "v2": "+y",
+   "conf": "high",
+   "how": "v1 +y | v2 +y high (function: front on the short axis, more open side (doors, drawers, shelves, recessed screen))"
+  },
+  {
+   "id": "ph_wild_rooibos_bush",
+   "label": "none",
+   "label_conf": "high",
+   "v1": "-x",
+   "v2": "none",
+   "conf": "high",
+   "how": "v1 -x | v2 none high (category plant has no front)"
+  },
+  {
+   "id": "ph_wooden_barrels_01",
+   "label": "none",
+   "label_conf": "high",
+   "v1": "-y",
+   "v2": "none",
+   "conf": "high",
+   "how": "v1 -y | v2 none high (category barrel has no front)"
+  },
+  {
+   "id": "ph_wooden_bucket_02",
+   "label": "none",
+   "label_conf": "high",
+   "v1": "none",
+   "v2": "none",
+   "conf": "high",
+   "how": "v1 none | v2 none high (category basket has no front)"
+  },
+  {
+   "id": "ph_wooden_hammer_01",
+   "label": "none",
+   "label_conf": "high",
+   "v1": "+x",
+   "v2": "none",
+   "conf": "high",
+   "how": "v1 +x | v2 none high (category hand_tool has no front)"
+  },
+  {
+   "id": "ph_wooden_spoon",
+   "label": "none",
+   "label_conf": "high",
+   "v1": "+y",
+   "v2": "none",
+   "conf": "high",
+   "how": "v1 +y | v2 none high (category utensil has no front)"
+  },
+  {
+   "id": "ph_woodentable_02",
+   "label": "none",
+   "label_conf": "high",
+   "v1": "none",
+   "v2": "+x",
+   "conf": "low",
+   "how": "v1 none | v2 +x low (function: front on the short axis, more open side (doors, drawers, shelves, recessed screen))"
+  }
+ ]
+}
