@@ -396,10 +396,7 @@ fn propose_eval(dir: &str) {
             &read(&format!("{base}.clean.json")),
             &decoys,
         );
-        println!(
-            "{}",
-            reliability(&base.rsplit('/').next().unwrap_or(""), &v)
-        );
+        println!("{}", reliability(base.rsplit('/').next().unwrap_or(""), &v));
         foreign.extend(v);
     }
     let mut own = Vec::new();

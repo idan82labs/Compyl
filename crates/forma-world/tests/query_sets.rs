@@ -150,7 +150,7 @@ fn outliers_find_planted() {
 
     let rs = rows(&clean);
     assert!(rs.len() >= 6, "{}", rs.len());
-    let mut v = clean.clone();
+    let mut v = clean;
     let pick = |k: usize, j: usize| rs[k][j].clone();
     let (up, units, mass, mat, dup) = (pick(0, 1), pick(1, 1), pick(2, 1), pick(3, 1), pick(4, 1));
     // The middle member of the longest row goes.
