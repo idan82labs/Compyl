@@ -1,0 +1,342 @@
+>>> world show
+ok=true
+WORLD r1 scene blender=5.3 fps=24 frames=1-48 g=(0,0,-9.81) bodies=6 (static 2, dynamic 4, guessed 1) chars=1
+ Armature rig=mixamo conf=1 H=1.75 m mass=67.4 kg [estimated] roles 15/15
+ Cube.001 dynamic assumed_default 8 kg [estimated] 0.2×0.2×0.2 m com (-1.5, 1, 0.1)
+ book dynamic paper 1.92 kg [estimated] 0.3×0.2×0.04 m com (0.63, -0.15, 0.77)
+ crate dynamic wood 38.4 kg [estimated] 0.4×0.4×0.4 m com (1.5, 0, 0.2)
+ floor static concrete 6×6×0 m com (0, 0, 0)
+ mug dynamic ceramic 1.54 kg [estimated] 0.08×0.08×0.1 m com (0.2, 0.1, 0.8)
+ table static wood 1.2×0.8×0.75 m com (0, 0, 0.375)
+
+>>> world show mug
+ok=true
+WORLD r1
+ mug: dynamic (inferred: default) · ceramic (table) 2400 kg/m³ μ 0.5 e 0.5 [estimated]
+ mass 1.54 kg [estimated] (inferred) · volume 0.00064 m³ (watertight) · com (0.2, 0.1, 0.8)
+ size 0.08×0.08×0.1 m (world box) · collider box · rests on table
+
+>>> world set gravity=1.62
+ok=true
+WORLD r2
+ FAIL TOPPLES book: COM is 3.0 cm outside its support on table (move ≥3.0 cm toward -X) -> world place book on(table)
+ set gravity=(0,0,-1.62) m/s² (was (0,0,-9.807))
+
+>>> world set gravity=(0,0,-3.7) fps=24 seed=7
+ok=true
+WORLD r2
+ FAIL TOPPLES book: COM is 3.0 cm outside its support on table (move ≥3.0 cm toward -X) -> world place book on(table)
+ set gravity=(0,0,-3.7) m/s² (was (0,0,-9.807))
+ set fps=24 (was 24)
+ set seed=7 (was 0)
+
+>>> world set mug.mass=0.35 mug.material=ceramic table.role=static crate.friction=0.6
+ok=true
+WORLD r2
+ FAIL TOPPLES book: COM is 3.0 cm outside its support on table (move ≥3.0 cm toward -X) -> world place book on(table)
+ set mug.mass=0.35 kg (was 1.54 kg [estimated])
+ set mug.material=ceramic (was ceramic)
+ set table.role=static (was static)
+ set crate.friction=0.6 (was 0.45)
+
+>>> world set mug.mass=auto
+ok=true
+WORLD r2
+ FAIL TOPPLES book: COM is 3.0 cm outside its support on table (move ≥3.0 cm toward -X) -> world place book on(table)
+ set mug.mass=auto (was 1.54 kg [estimated])
+
+>>> world set Armature.bone.LeftFoot=foot.L
+ok=true
+WORLD r2
+ FAIL TOPPLES book: COM is 3.0 cm outside its support on table (move ≥3.0 cm toward -X) -> world place book on(table)
+ set Armature.bone.LeftFoot=foot.L
+
+>>> world place mug on(table)
+ok=true
+WORLD r2
+ FAIL TOPPLES book: COM is 3.0 cm outside its support on table (move ≥3.0 cm toward -X) -> world place book on(table)
+ placed mug com (0, 0, 0.8) yaw 0° on table; 1/1 relations hold: on(table)
+ kept in the session only: manifest sources are not written back
+
+>>> world place mug on(table) near(crate, 0.1, 0.4) facing(book)
+ok=true
+WORLD r2
+ FAIL TOPPLES book: COM is 3.0 cm outside its support on table (move ≥3.0 cm toward -X) -> world place book on(table)
+ WARN REL_NEAR_UNMET mug: near(crate, 0.1, 0.4): distance to crate 0.75 m, want 0.10–0.40 -> move 0.35 m toward +X
+ placed mug com (0.593, 0.057, 0.8) yaw 10.2° on table; 2/3 relations hold: on(table) near(crate, 0.1, 0.4) facing(book)
+ kept in the session only: manifest sources are not written back
+
+>>> world check
+ok=true
+WORLD r1
+ FAIL TOPPLES book: COM is 3.0 cm outside its support on table (move ≥3.0 cm toward -X) -> world place book on(table)
+ check: 1 FAIL, 0 WARN (0/0 placed relations hold, 4 dynamic bodies)
+
+>>> world place book beside(crate, 0.05)
+ok=true
+WORLD r2
+ placed book com (1.834, 0.264, 0.02) yaw -90° on floor; 1/1 relations hold: beside(crate, 0.05)
+ kept in the session only: manifest sources are not written back
+
+>>> world place mug in(crate)
+ok=false
+WORLD r1
+ ERR PLACE_REFUSED mug in(crate): no pose met the hard rules in 1 samples;  -> ask fits(mug, crate)
+
+>>> world set Cube.001.mass=2
+ok=true
+WORLD r2
+ FAIL TOPPLES book: COM is 3.0 cm outside its support on table (move ≥3.0 cm toward -X) -> world place book on(table)
+ set Cube.001.mass=2 kg (was 8 kg [estimated])
+
+>>> world place Cube.001 on(table)
+ok=true
+WORLD r2
+ FAIL TOPPLES book: COM is 3.0 cm outside its support on table (move ≥3.0 cm toward -X) -> world place book on(table)
+ placed Cube.001 com (0, 0, 0.85) yaw 0° on table; 1/1 relations hold: on(table)
+ kept in the session only: manifest sources are not written back
+
+>>> world set mug.material=glass book.mass=0.5
+ok=true
+WORLD r2
+ FAIL TOPPLES book: COM is 3.0 cm outside its support on table (move ≥3.0 cm toward -X) -> world place book on(table)
+ set mug.material=glass (was ceramic)
+ set book.mass=0.5 kg (was 1.92 kg [estimated])
+
+>>> world plaec mug on(table)
+ok=false
+WORLD r1
+ ERR PARSE col 1: unknown verb 'plaec'; verbs: open show set place check
+  world plaec mug on(table)
+        ^
+  example: world place mug on(table)
+
+>>> world place mug on table
+ok=false
+WORLD r1
+ ERR PARSE col 14: expected '(' after 'on'
+  world place mug on table
+                     ^
+  example: world place mug on(table) near(lamp, 0.1, 0.5)
+
+>>> world set mug.mass=
+ok=false
+WORLD r1
+ ERR PARSE col 14: expected a value
+  world set mug.mass=
+                     ^
+  example: world set gravity=1.62 mug.mass=0.3
+
+>>> world set mug mass=0.3
+ok=false
+WORLD r1
+ ERR NOT_AVAILABLE expected a mass, got a number
+
+>>> world place mug
+ok=false
+WORLD r1
+ ERR PARSE col 10: place needs at least one relation, e.g. on(table)
+  world place mug
+                 ^
+  example: world place mug on(table) near(lamp, 0.1, 0.5)
+
+>>> world set gravity
+ok=false
+WORLD r1
+ ERR PARSE col 12: expected '=' after 'gravity'
+  world set gravity
+                   ^
+  example: world set gravity=1.62 mug.mass=0.3
+
+>>> world show nosuch
+ok=false
+WORLD r1
+ ERR UNKNOWN_NAME no body, character or camera named 'nosuch'
+
+>>> world set nosuch.mass=1
+ok=false
+WORLD r1
+ ERR UNKNOWN_NAME col 5: no body named 'nosuch'
+
+>>> world place nosuch on(table)
+ok=false
+WORLD r1
+ ERR UNKNOWN_NAME no body named 'nosuch'
+
+>>> world set mug.mass=abc
+ok=false
+WORLD r1
+ ERR BAD_VALUE col 5: mug.mass must be a mass in kg > 0, got abc
+
+>>> world place mug on(nosuch)
+ok=false
+WORLD r1
+ ERR UNKNOWN_NAME col 14: no body named 'nosuch'
+
+>>> world 
+ok=false
+WORLD r1
+ ERR PARSE col 1: empty command; verbs: open show set place check
+  world 
+        ^
+  example: world place mug on(table)
+
+>>> world    
+ok=false
+WORLD r1
+ ERR PARSE col 1: empty command; verbs: open show set place check
+  world    
+        ^
+  example: world place mug on(table)
+
+>>> world set
+ok=false
+WORLD r1
+ ERR PARSE col 4: set needs at least one key=value
+  world set
+           ^
+  example: world set gravity=1.62 mug.mass=0.3
+
+>>> world place
+ok=false
+WORLD r1
+ ERR PARSE col 6: expected the body to place
+  world place
+             ^
+  example: world place mug on(table) near(lamp, 0.1, 0.5)
+
+>>> world drop mug
+ok=false
+WORLD r1
+ ERR NOT_AVAILABLE 'drop' needs a world-graph session; on a .blend session use put, set mass/material/role/friction/restitution, or rule
+
+>>> world put mug
+ok=false
+WORLD r1
+ ERR PARSE col 1: unknown verb 'put'; verbs: open show set place check
+  world put mug
+        ^
+  example: world place mug on(table)
+
+>>> world put mug on
+ok=false
+WORLD r1
+ ERR PARSE col 1: unknown verb 'put'; verbs: open show set place check
+  world put mug on
+        ^
+  example: world place mug on(table)
+
+>>> world set mug.mass=0.3; place mug on(table)
+ok=true
+WORLD r3
+ FAIL TOPPLES book: COM is 3.0 cm outside its support on table (move ≥3.0 cm toward -X) -> world place book on(table)
+ set mug.mass=0.3 kg (was 1.54 kg [estimated])
+ placed mug com (0, 0, 0.8) yaw 0° on table; 1/1 relations hold: on(table)
+ kept in the session only: manifest sources are not written back
+
+>>> world place mug on(table) near(
+ok=false
+WORLD r1
+ ERR PARSE col 26: expected a value
+  world place mug on(table) near(
+                                 ^
+  example: world place mug on(table) near(lamp, 0.1, 0.5)
+
+>>> world set mug.material=ceramic,
+ok=true
+WORLD r2
+ FAIL TOPPLES book: COM is 3.0 cm outside its support on table (move ≥3.0 cm toward -X) -> world place book on(table)
+ set mug.material=ceramic (was ceramic)
+
+>>> world rule
+ok=false
+WORLD r1
+ ERR PARSE col 1: unknown verb 'rule'; verbs: open show set place check
+  world rule
+        ^
+  example: world place mug on(table)
+
+>>> world make mug : cup
+ok=false
+WORLD r1
+ ERR NOT_AVAILABLE 'make' needs a world-graph session; on a .blend session use put, set mass/material/role/friction/restitution, or rule
+
+>>> world set mug pos=(1,2,0)
+ok=false
+WORLD r1
+ ERR NOT_AVAILABLE set pos needs a world-graph session; on a .blend session: mass material role friction restitution
+
+>>> world put mug on table
+ok=true
+WORLD r2
+ FAIL TOPPLES book: COM is 3.0 cm outside its support on table (move ≥3.0 cm toward -X) -> world place book on(table)
+ placed mug com (0, 0, 0.8) yaw 0° on table; 1/1 relations hold: on(table)
+ kept in the session only: manifest sources are not written back
+
+>>> world set mug mass=350g
+ok=true
+WORLD r2
+ FAIL TOPPLES book: COM is 3.0 cm outside its support on table (move ≥3.0 cm toward -X) -> world place book on(table)
+ set mug.mass=0.35 kg (was 1.54 kg [estimated])
+
+>>> world rule gravity=1.62
+ok=false
+WORLD r1
+ ERR NOT_AVAILABLE expected a acceleration, got a number
+
+>>> world rule gravity=1.62m/s2
+ok=true
+WORLD r2
+ FAIL TOPPLES book: COM is 3.0 cm outside its support on table (move ≥3.0 cm toward -X) -> world place book on(table)
+ set gravity=(0,0,-1.62) m/s² (was (0,0,-9.807))
+
+>>> world set table role=static
+ok=true
+WORLD r2
+ FAIL TOPPLES book: COM is 3.0 cm outside its support on table (move ≥3.0 cm toward -X) -> world place book on(table)
+ set table.role=static (was static)
+
+>>> world put mug in crate
+ok=false
+WORLD r1
+ ERR PLACE_REFUSED mug in(crate): no pose met the hard rules in 1 samples;  -> ask fits(mug, crate)
+
+>>> world put mug on table gap=5cm
+ok=true
+WORLD r2
+ FAIL TOPPLES book: COM is 3.0 cm outside its support on table (move ≥3.0 cm toward -X) -> world place book on(table)
+ placed mug com (0, 0, 0.8) yaw 0° on table; 1/1 relations hold: on(table)
+ kept in the session only: manifest sources are not written back
+
+>>> world set mug mass=0.35kg material=ceramic friction=0.6
+ok=true
+WORLD r2
+ FAIL TOPPLES book: COM is 3.0 cm outside its support on table (move ≥3.0 cm toward -X) -> world place book on(table)
+ set mug.mass=0.35 kg (was 1.54 kg [estimated])
+ set mug.material=ceramic (was ceramic)
+ set mug.friction=0.6 (was 0.5)
+
+>>> world set mug height=10cm
+ok=false
+WORLD r1
+ ERR NOT_AVAILABLE set height needs a world-graph session; on a .blend session: mass material role friction restitution
+
+>>> world put mug against table
+ok=true
+WORLD r2
+ FAIL TOPPLES book: COM is 3.0 cm outside its support on table (move ≥3.0 cm toward -X) -> world place book on(table)
+ placed mug com (0.001, -0.441, 0.05) yaw 0° on floor; 1/1 relations hold: against(table)
+ kept in the session only: manifest sources are not written back
+
+>>> world set mug yaw=90deg
+ok=false
+WORLD r1
+ ERR NOT_AVAILABLE set yaw needs a world-graph session; on a .blend session: mass material role friction restitution
+
+>>> world rule seed=7 fps=24
+ok=true
+WORLD r2
+ FAIL TOPPLES book: COM is 3.0 cm outside its support on table (move ≥3.0 cm toward -X) -> world place book on(table)
+ set seed=7 (was 0)
+ set fps=24 (was 24)
+

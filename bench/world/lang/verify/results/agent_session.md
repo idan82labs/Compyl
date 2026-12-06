@@ -1,0 +1,339 @@
+# Card-only agent session (215 statements + 12 setup lines), one LangSession
+
+Written from the reference card alone before the parser was read (commit 9172615). Each line sent once; on an error with `try:` the suggestion was resent once.
+
+- SETUP `make kitchen : room 5m x 4m` -> ok
+- SETUP `make living : room 6m x 5m` -> ok
+- SETUP `make kitchen/table : table` -> ok
+- SETUP `make kitchen/chairs : chair count=4` -> ERR
+  - reply: `ERR NO_ROOM L1 make: only 0 chairs fit on kitchen; use count<=0`
+- SETUP `make kitchen/counter : counter 2.4m x 60cm x 90cm` -> ok
+- SETUP `make kitchen/fridge : fridge` -> ok
+- SETUP `make living/sofa : sofa` -> ok
+- SETUP `make living/shelf : shelf` -> ok
+- SETUP `make living/shelf/books : book count=12` -> ok
+- SETUP `make living/lamp : lamp` -> ok
+- SETUP `make living/rug : rug` -> ok
+- SETUP `make kitchen/cup : cup` -> ok
+- `make kitchen/stool : stool` -> ok
+- `make kitchen/stool2 : stool at=(1,0.5,0)m` -> ok
+- `make kitchen/island : island 1.8m x 90cm x 90cm oak` -> ERR
+  - reply: `ERR NO_ROOM L1 make: no free spot for island in kitchen; say where: at=(x,y,z)`
+- `make kitchen/vase : vase` -> ok
+- `make kitchen/jar : jar mass=300g` -> ok
+- `make living/desk : desk 1.4m x 70cm x 75cm walnut` -> ok
+- `make living/chair : chair` -> ok
+- `make living/plant : plant` -> ok
+- `make living/bench : bench static` -> ok
+- `make living/crate : crate 40cm x 30cm x 30cm dynamic` -> ok
+- `make bedroom : room 4m x 3.5m` -> ok
+- `make bedroom/bed : bed` -> ok
+- `make bedroom/nightstand : nightstand` -> ok
+- `make bedroom/wardrobe : wardrobe` -> ERR
+  - reply: `ERR NO_ROOM L1 make: no free spot for wardrobe in bedroom; say where: at=(x,y,z)`
+- `make bedroom/lamp : lamp` -> ok
+- `make bedroom/rug : rug 2m x 1.4m` -> ERR
+  - reply: `ERR NO_ROOM L1 make: no free spot for rug in bedroom; say where: at=(x,y,z)`
+- `make hall : room 3m x 2m` -> ok
+- `make hall/door : door` -> ERR
+  - reply: `ERR EXISTS L1 make: hall/door already exists; try: make hall/door_2 : door`
+  - resent `make hall/door_2 : door` -> applied: `r26 +door_2 · 8 nodes 0.03ms`
+- `make wall1 : wall 4m` -> ERR
+  - reply: `ERR NO_ROOM L1 make: no free spot for wall1 in world; say where: at=(x,y,z)`
+- `make floor_slab : slab 5m x 4m` -> ERR
+  - reply: `ERR NO_ROOM L1 make: no free spot for floor_slab in world; say where: at=(x,y,z)`
+- `make kitchen/box1 : box 40cm x 30cm x 20cm` -> ok
+- `make kitchen/box2 : box 20cm x 20cm x 20cm cardboard` -> ok
+- `make kitchen/bolt : M8` -> ERR
+  - reply: `ERR NO_ROOM L1 make: no free spot for bolt in kitchen; say where: at=(x,y,z)`
+- `make living/cabinet : cabinet` -> ok
+- `make living/bookcase : bookcase` -> ok
+- `make living/bookcase/books : books count=30 varied seed=7` -> ERR
+  - reply: `ERR NO_ROOM L1 make: 30 books do not fit on living/bookcase (room for 20 per row); use count≤20 or a longer support`
+- `make living/shelf/vases : vase count=3` -> ok
+- `make kitchen/table2 : like kitchen/table` -> ERR
+  - reply: `ERR NO_ROOM L1 make: no free spot for table2 in kitchen; say where: at=(x,y,z)`
+- `make kitchen/stools : stool count=3` -> ERR
+  - reply: `ERR NO_ROOM L1 make: only 0 stools fit on kitchen; use count<=0`
+- `make garden : group` -> ok
+- `make kitchen/lamp : lamp yaw=90deg` -> ok
+- `make kitchen/crate : crate mass=12kg` -> ok
+- `make living/table : table at=(2m,1m,0m)` -> ok
+- `make living/sidetable : table 50cm x 50cm x 55cm` -> ok
+- `make kitchen/cups : cups count=6` -> ERR
+  - reply: `ERR NO_ROOM L1 make: only 0 cups fit on kitchen; use count<=0`
+- `make each/island : island for each rooms where stem=kitchen and area>=12m2` -> ERR
+  - reply: `ERR NO_ROOM L1 make: no free spot for island in kitchen; say where: at=(x,y,z)`
+- `make office : room 4m x 3m` -> ok
+- `make office/desk : desk role=workstation` -> ERR
+  - reply: `ERR VALUE L1 make: role is static, dynamic or kinematic`
+- `make office/chair : chair dynamic` -> ok
+- `make office/shelf : shelf 80cm x 30cm x 180cm pine` -> ok
+- `make living/rug2 : rug 3m x 2m wool` -> ERR
+  - reply: `ERR NO_ROOM L1 make: no free spot for rug2 in living; say where: at=(x,y,z)`
+- `make kitchen/plant : plant at=(0.2,3.5,0)m` -> ok
+- `make kitchen/books : book count=5` -> ERR
+  - reply: `ERR NO_ROOM L1 make: only 0 books fit on kitchen; use count<=0`
+- `make bedroom/bookcase : bookcase static` -> ok
+- `make living/wall : wall 6m` -> ERR
+  - reply: `ERR NO_ROOM L1 make: wall does not fit in living; say where: at=(x,y,z)`
+- `make kitchen/bin : box 30cm x 30cm x 50cm` -> ok
+- `make living/door : door yaw=180deg` -> ERR
+  - reply: `ERR EXISTS L1 make: living/door already exists; try: make living/door_2 : door yaw=180deg`
+  - resent `make living/door_2 : door yaw=180deg` -> applied: `r43 +living/door_2 · 52 nodes 0.17ms`
+- `make office/lamp : lamp mass=1.5kg` -> ok
+- `make office/crates : crate count=4 seed=3` -> ERR
+  - reply: `ERR NO_ROOM L1 make: only 0 crates fit on office; use count<=0`
+- `make kitchen/sofa : sofa` -> ERR
+  - reply: `ERR NO_ROOM L1 make: no free spot for sofa in kitchen; say where: at=(x,y,z)`
+- `set kitchen/table material=oak` -> ok
+- `set kitchen/table height=75cm` -> ok
+- `set kitchen/table width=1.6m depth=90cm` -> ok
+- `set kitchen/table size=1.6m x 90cm x 75cm` -> ERR (does not parse)
+  - reply: `ERR SEPARATOR L1 set: 'x' needs '=' before its value; try: set kitchen/table size=1.6m x=90cm x=75cm`
+  - resent `set kitchen/table size=1.6m x=90cm x=75cm` -> refused: `ERR VALUE L1 set: size takes (x,y,z) with units, e.g. size=(80cm,60cm,75cm)`
+- `set kitchen/table pos=(1,2,0)m` -> ok
+- `set kitchen/table x=1.5m` -> ok
+- `set kitchen/table yaw=45deg` -> ok
+- `set kitchen/table mass=40kg` -> ok
+- `set kitchen/table friction=0.6` -> ok
+- `set kitchen/table restitution=0.1` -> ok
+- `set kitchen/table color=red` -> ok
+- `set kitchen/table finish=matte` -> ok
+- `set kitchen/table label="dining table"` -> ok
+- `set kitchen/table note="keep clear"` -> ok
+- `set kitchen/table scale=1.2` -> ok
+- `set kitchen/table density=700kg/m3` -> ok
+- `set kitchen/table height~normal(740mm,15mm)` -> ok
+- `set living/sofa material=leather` -> ok
+- `set living/sofa yaw=0.5turn` -> ok
+- `set living/sofa y=3m` -> ok
+- `set living/lamp z=0.5m` -> ok
+- `set living/lamp role=light` -> ERR
+  - reply: `ERR VALUE L1 set: role is static, dynamic or kinematic`
+- `set living/shelf height=2m` -> ok
+- `set chairs material=pine` -> ok
+- `set chairs in kitchen yaw=90deg` -> ERR
+  - reply: `ERR EMPTY L1 set: nothing matches 'chairs in kitchen'`
+- `set all where material=oak color=brown` -> ok
+- `set things where mass>20kg static` -> ERR (does not parse)
+  - reply: `ERR VALUE L1 set: 'static' needs a value, e.g. static=<value>`
+- `set things in kitchen where kind=chair material=steel` -> ERR
+  - reply: `ERR EMPTY L1 set: nothing matches 'things in kitchen where kind=chair'`
+- `set rooms where stem=kitchen floor=tile` -> ok
+- `set books mass=400g` -> ok
+- `set books in living/shelf color=blue` -> ok
+- `set living/shelf/books[3] color=green` -> ERR
+  - reply: `ERR UNKNOWN_NAME L1 set: no node 'living/shelf/books[3]'; try: set living/shelf/books color=green (near: books)`
+  - resent `set living/shelf/books color=green` -> applied: `r71 12 things color -> green (was blue) · 95 nodes 0.25ms`
+- `set kitchen/chairs[0] yaw=30deg` -> ERR
+  - reply: `ERR UNKNOWN_NAME L1 set: no node 'kitchen/chairs[0]' (near: lib/chair)`
+- `set kitchen/table yaw=1.57rad` -> ok
+- `set kitchen/fridge mass=80kg` -> ok
+- `set kitchen/fridge pos=(4.5m,0.4m,0m)` -> ok
+- `set kitchen/fridge material=steel` -> ok
+- `set kitchen/counter material=granite` -> ok
+- `set kitchen/counter height=92cm` -> ok
+- `set kitchen/cup mass=250g` -> ok
+- `set living/rug material=wool` -> ok
+- `set living/rug size=3m x 2m` -> ERR (does not parse)
+  - reply: `ERR SEPARATOR L1 set: 'x' needs '=' before its value; try: set living/rug size=3m x=2m`
+  - resent `set living/rug size=3m x=2m` -> refused: `ERR VALUE L1 set: size takes (x,y,z) with units, e.g. size=(80cm,60cm,75cm)`
+- `set kitchen hour=18` -> ERR
+  - reply: `ERR UNIT L1 set: hour needs a time unit (s ms); try: set kitchen hour=18s`
+  - resent `set kitchen hour=18s` -> applied: `r80 kitchen hour=0.005h · 3 nodes 0.02ms`
+- `set kitchen name=cookroom` -> ok
+- `set kitchen/table kind=desk` -> ok
+- `set things where height>2m height=2m` -> ERR
+  - reply: `ERR EMPTY L1 set: nothing matches 'things where height>2m'`
+- `set all where material=pine friction=0.5` -> ok
+- `set kitchen/jar mass~uniform(200g,400g)` -> ok
+- `set kitchen/cup material~choice(ceramic,glass)` -> ok
+- `set unsupported static` -> ERR (does not parse)
+  - reply: `ERR VALUE L1 set: 'static' needs a value, e.g. static=<value>`
+- `set floating mass=1kg` -> ok
+- `set living/shelf/books width=3cm` -> ERR
+  - reply: `ERR VALUE L1 set: books is a group; width applies to things (set its things: set books/* …)`
+- `set kitchen/table depth=0.9m` -> ok
+- `set living/lamp height=1.6m` -> ok
+- `set chairs where x>2m yaw=180deg` -> ok
+- `set kitchen/table pos=(100cm,200cm,0cm)` -> ok
+- `set kitchen/stools scale=0.9` -> ERR
+  - reply: `ERR UNKNOWN_NAME L1 set: no node 'kitchen/stools'; try: set kitchen/stool scale=0.9 (near: cookroom/stool, stool2)`
+  - resent `set kitchen/stool scale=0.9` -> applied: `r91 cookroom/stool scale 1->0.9 · 30 nodes 0.07ms`
+- `set table material=walnut` -> ERR
+  - reply: `ERR AMBIGUOUS L1 set: 3 nodes match 'table' (near: cookroom/table, lib/table, living/table)`
+- `set sofa color=grey` -> ERR
+  - reply: `ERR AMBIGUOUS L1 set: 2 nodes match 'sofa' (near: lib/sofa, living/sofa)`
+- `set fridge friction=0.8` -> ERR
+  - reply: `ERR AMBIGUOUS L1 set: 2 nodes match 'fridge' (near: cookroom/fridge, lib/fridge)`
+- `set kitchen/table x=3ft` -> ok
+- `set kitchen/table height=30in` -> ok
+- `set kitchen/crate mass=25lb` -> ok
+- `set kitchen/table yaw=-30deg` -> ok
+- `set parts where material=steel density=7850kg/m3` -> ERR
+  - reply: `ERR EMPTY L1 set: nothing matches 'parts where material=steel'`
+- `put kitchen/cup on kitchen/table` -> ok
+- `put kitchen/vase on kitchen/table` -> ok
+- `put kitchen/jar on kitchen/counter` -> ok
+- `put kitchen/table against kitchen` -> ok
+- `put living/sofa against living` -> ok
+- `put living/lamp beside living/sofa` -> ok
+- `put living/rug under living/sofa` -> ok
+- `put living/plant near living/sofa` -> ok
+- `put kitchen/chairs[0] facing kitchen/table` -> ERR
+  - reply: `ERR UNKNOWN_NAME L1 put: no node 'kitchen/chairs[0]' (near: lib/chair)`
+- `put living/shelf against living gap=5cm` -> ok
+- `put bedroom/nightstand beside bedroom/bed` -> ok
+- `put bedroom/lamp on bedroom/nightstand` -> ok
+- `put kitchen/table centred kitchen` -> ok
+- `put kitchen/island centred kitchen` -> ERR
+  - reply: `ERR UNKNOWN_NAME L1 put: no node 'kitchen/island'`
+- `put kitchen/box1 in kitchen/crate` -> ERR
+  - reply: `ERR VALUE L1 put: cookroom/crate is a thing; put … on cookroom/crate`
+- `put kitchen/box2 on kitchen/box1` -> ok
+- `put kitchen/books on kitchen/table` -> ERR
+  - reply: `ERR UNKNOWN_NAME L1 put: no node 'kitchen/books'; try: put living/shelf/books on kitchen/table (near: books, book, book_1)`
+  - resent `put living/shelf/books on kitchen/table` -> applied: `r109 books on cookroom/table · 113 nodes 0.28ms`
+- `put living/vase on living/shelf` -> ERR
+  - reply: `ERR UNKNOWN_NAME L1 put: no node 'living/vase' (near: lib/vase, vase_1, vase_2)`
+- `put kitchen/stool near kitchen/counter gap=10cm` -> ok
+- `put living/desk against living gap=2cm` -> ok
+- `put office/chair facing office/desk` -> ERR
+  - reply: `ERR UNKNOWN_NAME L1 put: no node 'office/desk' (near: lib/desk)`
+- `put office/lamp on office/desk` -> ERR
+  - reply: `ERR UNKNOWN_NAME L1 put: no node 'office/desk' (near: lib/desk)`
+- `put kitchen/cup in kitchen/jar` -> ERR
+  - reply: `ERR VALUE L1 put: cookroom/jar is a thing; put … on cookroom/jar`
+- `put living/crate under living/table` -> ok
+- `put kitchen/fridge against kitchen` -> ok
+- `put living/rug centred living` -> ok
+- `put kitchen/chairs beside kitchen/table` -> ERR
+  - reply: `ERR UNKNOWN_NAME L1 put: no node 'kitchen/chairs' (near: lib/chair)`
+- `put cup on table` -> ERR
+  - reply: `ERR AMBIGUOUS L1 put: 2 nodes match 'cup' (near: cookroom/cup, lib/cup)`
+- `put lamp on desk` -> ERR
+  - reply: `ERR AMBIGUOUS L1 put: 5 nodes match 'lamp' (near: cookroom/lamp, lib/lamp, living/lamp, bedroom/lamp)`
+- `put kitchen/stool facing kitchen/island` -> ERR
+  - reply: `ERR UNKNOWN_NAME L1 put: no node 'kitchen/island'`
+- `drop kitchen/cup` -> ok
+- `drop kitchen/vase` -> ok
+- `drop living/lamp` -> ok
+- `drop kitchen/chairs[2]` -> ERR
+  - reply: `ERR UNKNOWN_NAME L1 drop: no node 'kitchen/chairs[2]'; try: drop lib/chair (near: lib/chair)`
+  - resent `drop lib/chair` -> applied: `r118 -lib/chair · 4 nodes 0.02ms`
+- `drop living/shelf/books[0]` -> ERR
+  - reply: `ERR UNKNOWN_NAME L1 drop: no node 'living/shelf/books[0]'; try: drop living/shelf/books (near: books)`
+  - resent `drop living/shelf/books` -> applied: `r119 -books (+12 below) · 17 nodes 0.09ms`
+- `drop kitchen/stool2` -> ok
+- `drop living/plant` -> ok
+- `drop bedroom/rug` -> ERR
+  - reply: `ERR UNKNOWN_NAME L1 drop: no node 'bedroom/rug'; try: drop lib/rug (near: lib/rug, cup)`
+  - resent `drop lib/rug` -> applied: `r122 -lib/rug · 4 nodes 0.01ms`
+- `drop hall/door` -> ok
+- `drop office/crates` -> ERR
+  - reply: `ERR UNKNOWN_NAME L1 drop: no node 'office/crates'; try: drop lib/crate (near: lib/crate)`
+  - resent `drop lib/crate` -> applied: `r124 -lib/crate · 4 nodes 0.01ms`
+- `drop things where mass<100g` -> ERR
+  - reply: `ERR EMPTY L1 drop: nothing matches 'things where mass<100g'`
+- `drop floating` -> ok
+- `drop kitchen/box2` -> ok
+- `drop wall1` -> ERR
+  - reply: `ERR UNKNOWN_NAME L1 drop: no node 'wall1'; try: drop hall (near: hall)`
+  - resent `drop hall` -> applied: `r127 -hall (+7 below) · 20 nodes 0.05ms`
+- `drop living/sidetable` -> ok
+- `pattern kitchen/chairs around kitchen/table count=6` -> ERR
+  - reply: `ERR UNKNOWN_NAME L1 pattern: no node 'kitchen/chairs'; try: pattern living/chair around kitchen/table count=6 (near: living/chair)`
+  - resent `pattern living/chair around kitchen/table count=6` -> applied: `r129 +5 uses of lib/chair (6 total) · 58 nodes 0.29ms`
+- `pattern kitchen/chairs around kitchen/table count=6 r=90cm` -> ERR
+  - reply: `ERR UNKNOWN_NAME L1 pattern: no node 'kitchen/chairs'; try: pattern living/chair around kitchen/table count=6 r=90cm (near: living/chair, chair_1, chair_2)`
+  - resent `pattern living/chair around kitchen/table count=6 r=90cm` -> applied: `r130 +5 uses of lib/chair (6 total) · 58 nodes 0.33ms`
+- `pattern living/books along living/shelf count=5` -> ERR
+  - reply: `ERR UNKNOWN_NAME L1 pattern: no node 'living/books' (near: book)`
+- `pattern living/books along living/shelf count=5 step=4cm` -> ERR
+  - reply: `ERR UNKNOWN_NAME L1 pattern: no node 'living/books' (near: book)`
+- `pattern kitchen/bolt grid 4 x 3 step=50mm` -> ERR
+  - reply: `ERR UNKNOWN_NAME L1 pattern: no node 'kitchen/bolt'; try: pattern kitchen/box1 grid 4 x 3 step=50mm (near: box1)`
+  - resent `pattern kitchen/box1 grid 4 x 3 step=50mm` -> applied: `r131 +11 uses of box (12 total) · 56 nodes 0.5ms`
+- `pattern kitchen/bolt grid 4 x 3 x 2 step=50mm` -> ERR
+  - reply: `ERR UNKNOWN_NAME L1 pattern: no node 'kitchen/bolt'; try: pattern kitchen/box1 grid 4 x 3 x 2 step=50mm (near: box1)`
+  - resent `pattern kitchen/box1 grid 4 x 3 x 2 step=50mm` -> applied: `r132 +23 uses of box (24 total) · 102 nodes 1.65ms`
+- `pattern office/crates grid 2 x 2 step=50cm` -> ERR
+  - reply: `ERR UNKNOWN_NAME L1 pattern: no node 'office/crates'; try: pattern living/crate grid 2 x 2 step=50cm (near: living/crate)`
+  - resent `pattern living/crate grid 2 x 2 step=50cm` -> applied: `r133 +3 uses of lib/crate (4 total) · 114 nodes 1.14ms`
+- `pattern kitchen/stools along kitchen/counter count=3 step=60cm` -> ERR
+  - reply: `ERR UNKNOWN_NAME L1 pattern: no node 'kitchen/stools'; try: pattern kitchen/stool along kitchen/counter count=3 step=60cm (near: cookroom/stool)`
+  - resent `pattern kitchen/stool along kitchen/counter count=3 step=60cm` -> applied: `r134 +2 uses of lib/stool (3 total) · 122 nodes 1.09ms`
+- `pattern living/chair around living/table count=4 r=1m` -> ok
+- `pattern living/vases along living/shelf count=3` -> ERR
+  - reply: `ERR UNKNOWN_NAME L1 pattern: no node 'living/vases' (near: vases, vase)`
+- `fasten living/shelf to living/wall with 4 x M4` -> ERR
+  - reply: `ERR UNKNOWN_NAME L1 fasten: no node 'living/wall' (near: living/wall_n, living/wall_e, living/wall_w)`
+- `fasten living/shelf to living/wall with 4 x M4 on corners` -> ERR
+  - reply: `ERR UNKNOWN_NAME L1 fasten: no node 'living/wall' (near: living/wall_n, living/wall_e, living/wall_w)`
+- `fasten kitchen/counter to kitchen with 6 x M8 on edge` -> ok
+- `fasten office/shelf to office with 2 x M6 on line` -> ok
+- `fasten kitchen/box1 to kitchen/box2 with 4 x M4 on corners` -> ERR
+  - reply: `ERR UNKNOWN_NAME L1 fasten: no node 'kitchen/box2' (near: box1, kitchen/box_2, kitchen/box_1)`
+- `rule gravity=1.62m/s2` -> ok
+- `rule gravity=9.81m/s2 seed=7` -> ok
+- `rule reach=2.1m` -> ok
+- `rule door_clear=90cm` -> ok
+- `rule seed=42` -> ok
+- `ask defaults kitchen/table` -> ok
+- `ask outline` -> ok
+- `ask brief` -> ok
+- `ask find chairs where yaw>0deg` -> ERR
+  - reply: `ASK r142`
+- `ask changed` -> ok
+- `ask find things on kitchen/table` -> ok
+- `ask find floating` -> ok
+- `ask find rooms where area>=12m2` -> ERR
+  - reply: `ASK r142`
+- `ask defaults living/sofa` -> ok
+- `ask find things in kitchen where mass>10kg` -> ok
+- `@r3 set kitchen/table material=pine` -> ERR
+  - reply: `ERR STALE L1 patch: cookroom/table changed since r3; nothing applied; re-read, then resend with @r142`
+- `@r5 put kitchen/cup on kitchen/counter` -> ERR
+  - reply: `ERR UNKNOWN_NAME L1 put: no node 'kitchen/cup' (near: cup, rug)`
+- `set kitchen/table material=oak; set kitchen/chairs material=oak` -> ERR
+  - reply: `ERR UNKNOWN_NAME L1 set: no node 'kitchen/chairs'; try: set living/chair material=oak (near: living/chair, chair_1, chair_2)`
+  - resent `set living/chair material=oak` -> applied: `r143 living/chair material pine->oak · 118 nodes 1.13ms`
+- `make kitchen/mug : cup; put kitchen/mug on kitchen/table` -> ERR
+  - reply: `ERR UNKNOWN_NAME L1 put: no node 'kitchen/mug'; try: put living/rug on kitchen/table (near: mug, rug, M6)`
+  - resent `put living/rug on kitchen/table` -> applied: `r144 rug on cookroom/table · 92 nodes 0.87ms`
+- `set kitchen/table height=75cm budget=40` -> ok
+- `set kitchen/table height=75cm # standard height` -> ok
+- `drop kitchen/books; drop kitchen/table2` -> ERR
+  - reply: `ERR UNKNOWN_NAME L1 drop: no node 'kitchen/books'; try: drop lib/book (near: book)`
+  - resent `drop lib/book` -> applied: `r147 -book · 4 nodes 0.02ms`
+- `set chairs yaw=0deg; put chairs beside kitchen/table` -> ok
+- `make kitchen/teapot : jar mass=800g; put kitchen/teapot on kitchen/counter` -> ERR
+  - reply: `ERR UNKNOWN_NAME L1 put: no node 'kitchen/teapot' (near: teapot)`
+- `set kitchen/table material=oak budget=60` -> ok
+- `set things where finding=floating static` -> ERR (does not parse)
+  - reply: `ERR VALUE L1 set: 'static' needs a value, e.g. static=<value>`
+- `set things in kitchen where kind!=chair color=white` -> ok
+- `set all where z<0m z=0m` -> ok
+- `set chairs in kitchen where x>=1m and y<=2m yaw=90deg` -> ERR
+  - reply: `ERR EMPTY L1 set: nothing matches 'chairs in kitchen where x>=1m and y<=2m'`
+- `set living/shelf/books[0..5] color=red` -> ERR
+  - reply: `ERR UNKNOWN_NAME L1 set: no node 'living/shelf/books[0..5]'`
+- `set kitchen/table rotation=90deg` -> ERR
+  - reply: `ERR UNKNOWN_KEY L1 set: no parameter 'rotation'`
+- `set kitchen/table height 75cm` -> ERR (does not parse)
+  - reply: `ERR SEPARATOR L1 set: 'height' needs '=' before its value; try: set kitchen/table height=75cm`
+  - resent `set kitchen/table height=75cm` -> applied: `r152 cookroom/table height 75cm (unchanged) · 155 nodes 1.01ms`
+- `put the cup on the table` -> ERR (does not parse)
+  - reply: `ERR PARSE L1 put: no relation 'cup'; relations: on in against beside near facing centred under`
+- `move kitchen/cup to kitchen/counter` -> ERR (does not parse)
+  - reply: `WORLD r152`
+- `set kitchen/table material = oak` -> ok
+- `make kitchen/oven : oven` -> ERR
+  - reply: `ERR QUESTION L1 make: what is a 'oven'? give its size and material: make kitchen/oven : oven 40cm x 30cm x 20cm oak`
+- `set kitchen/table height=0.75` -> ERR
+  - reply: `ERR UNIT L1 set: height needs a length unit (mm cm m); try: set kitchen/table height=0.75m`
+  - resent `set kitchen/table height=0.75m` -> applied: `r154 cookroom/table height 75cm (unchanged) · 155 nodes 0.9ms`
+- `set kitchen/table color=(0.8,0.2,0.1)` -> ok
+- `make kitchen/plate : cup 25cm x 25cm x 2cm porcelain` -> ok
+- `put kitchen/table near kitchen/counter gap=1m` -> ok

@@ -1,0 +1,215 @@
+make kitchen/stool : stool
+make kitchen/stool2 : stool at=(1,0.5,0)m
+make kitchen/island : island 1.8m x 90cm x 90cm oak
+make kitchen/vase : vase
+make kitchen/jar : jar mass=300g
+make living/desk : desk 1.4m x 70cm x 75cm walnut
+make living/chair : chair
+make living/plant : plant
+make living/bench : bench static
+make living/crate : crate 40cm x 30cm x 30cm dynamic
+make bedroom : room 4m x 3.5m
+make bedroom/bed : bed
+make bedroom/nightstand : nightstand
+make bedroom/wardrobe : wardrobe
+make bedroom/lamp : lamp
+make bedroom/rug : rug 2m x 1.4m
+make hall : room 3m x 2m
+make hall/door : door
+make wall1 : wall 4m
+make floor_slab : slab 5m x 4m
+make kitchen/box1 : box 40cm x 30cm x 20cm
+make kitchen/box2 : box 20cm x 20cm x 20cm cardboard
+make kitchen/bolt : M8
+make living/cabinet : cabinet
+make living/bookcase : bookcase
+make living/bookcase/books : books count=30 varied seed=7
+make living/shelf/vases : vase count=3
+make kitchen/table2 : like kitchen/table
+make kitchen/stools : stool count=3
+make garden : group
+make kitchen/lamp : lamp yaw=90deg
+make kitchen/crate : crate mass=12kg
+make living/table : table at=(2m,1m,0m)
+make living/sidetable : table 50cm x 50cm x 55cm
+make kitchen/cups : cups count=6
+make each/island : island for each rooms where stem=kitchen and area>=12m2
+make office : room 4m x 3m
+make office/desk : desk role=workstation
+make office/chair : chair dynamic
+make office/shelf : shelf 80cm x 30cm x 180cm pine
+make living/rug2 : rug 3m x 2m wool
+make kitchen/plant : plant at=(0.2,3.5,0)m
+make kitchen/books : book count=5
+make bedroom/bookcase : bookcase static
+make living/wall : wall 6m
+make kitchen/bin : box 30cm x 30cm x 50cm
+make living/door : door yaw=180deg
+make office/lamp : lamp mass=1.5kg
+make office/crates : crate count=4 seed=3
+make kitchen/sofa : sofa
+set kitchen/table material=oak
+set kitchen/table height=75cm
+set kitchen/table width=1.6m depth=90cm
+set kitchen/table size=1.6m x 90cm x 75cm
+set kitchen/table pos=(1,2,0)m
+set kitchen/table x=1.5m
+set kitchen/table yaw=45deg
+set kitchen/table mass=40kg
+set kitchen/table friction=0.6
+set kitchen/table restitution=0.1
+set kitchen/table color=red
+set kitchen/table finish=matte
+set kitchen/table label="dining table"
+set kitchen/table note="keep clear"
+set kitchen/table scale=1.2
+set kitchen/table density=700kg/m3
+set kitchen/table height~normal(740mm,15mm)
+set living/sofa material=leather
+set living/sofa yaw=0.5turn
+set living/sofa y=3m
+set living/lamp z=0.5m
+set living/lamp role=light
+set living/shelf height=2m
+set chairs material=pine
+set chairs in kitchen yaw=90deg
+set all where material=oak color=brown
+set things where mass>20kg static
+set things in kitchen where kind=chair material=steel
+set rooms where stem=kitchen floor=tile
+set books mass=400g
+set books in living/shelf color=blue
+set living/shelf/books[3] color=green
+set kitchen/chairs[0] yaw=30deg
+set kitchen/table yaw=1.57rad
+set kitchen/fridge mass=80kg
+set kitchen/fridge pos=(4.5m,0.4m,0m)
+set kitchen/fridge material=steel
+set kitchen/counter material=granite
+set kitchen/counter height=92cm
+set kitchen/cup mass=250g
+set living/rug material=wool
+set living/rug size=3m x 2m
+set kitchen hour=18
+set kitchen name=cookroom
+set kitchen/table kind=desk
+set things where height>2m height=2m
+set all where material=pine friction=0.5
+set kitchen/jar mass~uniform(200g,400g)
+set kitchen/cup material~choice(ceramic,glass)
+set unsupported static
+set floating mass=1kg
+set living/shelf/books width=3cm
+set kitchen/table depth=0.9m
+set living/lamp height=1.6m
+set chairs where x>2m yaw=180deg
+set kitchen/table pos=(100cm,200cm,0cm)
+set kitchen/stools scale=0.9
+set table material=walnut
+set sofa color=grey
+set fridge friction=0.8
+set kitchen/table x=3ft
+set kitchen/table height=30in
+set kitchen/crate mass=25lb
+set kitchen/table yaw=-30deg
+set parts where material=steel density=7850kg/m3
+put kitchen/cup on kitchen/table
+put kitchen/vase on kitchen/table
+put kitchen/jar on kitchen/counter
+put kitchen/table against kitchen
+put living/sofa against living
+put living/lamp beside living/sofa
+put living/rug under living/sofa
+put living/plant near living/sofa
+put kitchen/chairs[0] facing kitchen/table
+put living/shelf against living gap=5cm
+put bedroom/nightstand beside bedroom/bed
+put bedroom/lamp on bedroom/nightstand
+put kitchen/table centred kitchen
+put kitchen/island centred kitchen
+put kitchen/box1 in kitchen/crate
+put kitchen/box2 on kitchen/box1
+put kitchen/books on kitchen/table
+put living/vase on living/shelf
+put kitchen/stool near kitchen/counter gap=10cm
+put living/desk against living gap=2cm
+put office/chair facing office/desk
+put office/lamp on office/desk
+put kitchen/cup in kitchen/jar
+put living/crate under living/table
+put kitchen/fridge against kitchen
+put living/rug centred living
+put kitchen/chairs beside kitchen/table
+put cup on table
+put lamp on desk
+put kitchen/stool facing kitchen/island
+drop kitchen/cup
+drop kitchen/vase
+drop living/lamp
+drop kitchen/chairs[2]
+drop living/shelf/books[0]
+drop kitchen/stool2
+drop living/plant
+drop bedroom/rug
+drop hall/door
+drop office/crates
+drop things where mass<100g
+drop floating
+drop kitchen/box2
+drop wall1
+drop living/sidetable
+pattern kitchen/chairs around kitchen/table count=6
+pattern kitchen/chairs around kitchen/table count=6 r=90cm
+pattern living/books along living/shelf count=5
+pattern living/books along living/shelf count=5 step=4cm
+pattern kitchen/bolt grid 4 x 3 step=50mm
+pattern kitchen/bolt grid 4 x 3 x 2 step=50mm
+pattern office/crates grid 2 x 2 step=50cm
+pattern kitchen/stools along kitchen/counter count=3 step=60cm
+pattern living/chair around living/table count=4 r=1m
+pattern living/vases along living/shelf count=3
+fasten living/shelf to living/wall with 4 x M4
+fasten living/shelf to living/wall with 4 x M4 on corners
+fasten kitchen/counter to kitchen with 6 x M8 on edge
+fasten office/shelf to office with 2 x M6 on line
+fasten kitchen/box1 to kitchen/box2 with 4 x M4 on corners
+rule gravity=1.62m/s2
+rule gravity=9.81m/s2 seed=7
+rule reach=2.1m
+rule door_clear=90cm
+rule seed=42
+ask defaults kitchen/table
+ask outline
+ask brief
+ask find chairs where yaw>0deg
+ask changed
+ask find things on kitchen/table
+ask find floating
+ask find rooms where area>=12m2
+ask defaults living/sofa
+ask find things in kitchen where mass>10kg
+@r3 set kitchen/table material=pine
+@r5 put kitchen/cup on kitchen/counter
+set kitchen/table material=oak; set kitchen/chairs material=oak
+make kitchen/mug : cup; put kitchen/mug on kitchen/table
+set kitchen/table height=75cm budget=40
+set kitchen/table height=75cm # standard height
+drop kitchen/books; drop kitchen/table2
+set chairs yaw=0deg; put chairs beside kitchen/table
+make kitchen/teapot : jar mass=800g; put kitchen/teapot on kitchen/counter
+set kitchen/table material=oak budget=60
+set things where finding=floating static
+set things in kitchen where kind!=chair color=white
+set all where z<0m z=0m
+set chairs in kitchen where x>=1m and y<=2m yaw=90deg
+set living/shelf/books[0..5] color=red
+set kitchen/table rotation=90deg
+set kitchen/table height 75cm
+put the cup on the table
+move kitchen/cup to kitchen/counter
+set kitchen/table material = oak
+make kitchen/oven : oven
+set kitchen/table height=0.75
+set kitchen/table color=(0.8,0.2,0.1)
+make kitchen/plate : cup 25cm x 25cm x 2cm porcelain
+put kitchen/table near kitchen/counter gap=1m

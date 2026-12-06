@@ -1,0 +1,13 @@
+# setup a world written from the card alone (one statement per line)
+make kitchen : room 5m x 4m
+make living : room 6m x 5m
+make kitchen/table : table
+make kitchen/chairs : chair count=4
+make kitchen/counter : counter 2.4m x 60cm x 90cm
+make kitchen/fridge : fridge
+make living/sofa : sofa
+make living/shelf : shelf
+make living/shelf/books : book count=12
+make living/lamp : lamp
+make living/rug : rug
+make kitchen/cup : cup

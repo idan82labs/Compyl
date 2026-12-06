@@ -1,0 +1,215 @@
+{"id": "agent000", "world": "agent", "text": "make kitchen/stool : stool"}
+{"id": "agent001", "world": "agent", "text": "make kitchen/stool2 : stool at=(1,0.5,0)m"}
+{"id": "agent002", "world": "agent", "text": "make kitchen/island : island 1.8m x 90cm x 90cm oak"}
+{"id": "agent003", "world": "agent", "text": "make kitchen/vase : vase"}
+{"id": "agent004", "world": "agent", "text": "make kitchen/jar : jar mass=300g"}
+{"id": "agent005", "world": "agent", "text": "make living/desk : desk 1.4m x 70cm x 75cm walnut"}
+{"id": "agent006", "world": "agent", "text": "make living/chair : chair"}
+{"id": "agent007", "world": "agent", "text": "make living/plant : plant"}
+{"id": "agent008", "world": "agent", "text": "make living/bench : bench static"}
+{"id": "agent009", "world": "agent", "text": "make living/crate : crate 40cm x 30cm x 30cm dynamic"}
+{"id": "agent010", "world": "agent", "text": "make bedroom : room 4m x 3.5m"}
+{"id": "agent011", "world": "agent", "text": "make bedroom/bed : bed"}
+{"id": "agent012", "world": "agent", "text": "make bedroom/nightstand : nightstand"}
+{"id": "agent013", "world": "agent", "text": "make bedroom/wardrobe : wardrobe"}
+{"id": "agent014", "world": "agent", "text": "make bedroom/lamp : lamp"}
+{"id": "agent015", "world": "agent", "text": "make bedroom/rug : rug 2m x 1.4m"}
+{"id": "agent016", "world": "agent", "text": "make hall : room 3m x 2m"}
+{"id": "agent017", "world": "agent", "text": "make hall/door : door"}
+{"id": "agent018", "world": "agent", "text": "make wall1 : wall 4m"}
+{"id": "agent019", "world": "agent", "text": "make floor_slab : slab 5m x 4m"}
+{"id": "agent020", "world": "agent", "text": "make kitchen/box1 : box 40cm x 30cm x 20cm"}
+{"id": "agent021", "world": "agent", "text": "make kitchen/box2 : box 20cm x 20cm x 20cm cardboard"}
+{"id": "agent022", "world": "agent", "text": "make kitchen/bolt : M8"}
+{"id": "agent023", "world": "agent", "text": "make living/cabinet : cabinet"}
+{"id": "agent024", "world": "agent", "text": "make living/bookcase : bookcase"}
+{"id": "agent025", "world": "agent", "text": "make living/bookcase/books : books count=30 varied seed=7"}
+{"id": "agent026", "world": "agent", "text": "make living/shelf/vases : vase count=3"}
+{"id": "agent027", "world": "agent", "text": "make kitchen/table2 : like kitchen/table"}
+{"id": "agent028", "world": "agent", "text": "make kitchen/stools : stool count=3"}
+{"id": "agent029", "world": "agent", "text": "make garden : group"}
+{"id": "agent030", "world": "agent", "text": "make kitchen/lamp : lamp yaw=90deg"}
+{"id": "agent031", "world": "agent", "text": "make kitchen/crate : crate mass=12kg"}
+{"id": "agent032", "world": "agent", "text": "make living/table : table at=(2m,1m,0m)"}
+{"id": "agent033", "world": "agent", "text": "make living/sidetable : table 50cm x 50cm x 55cm"}
+{"id": "agent034", "world": "agent", "text": "make kitchen/cups : cups count=6"}
+{"id": "agent035", "world": "agent", "text": "make each/island : island for each rooms where stem=kitchen and area>=12m2"}
+{"id": "agent036", "world": "agent", "text": "make office : room 4m x 3m"}
+{"id": "agent037", "world": "agent", "text": "make office/desk : desk role=workstation"}
+{"id": "agent038", "world": "agent", "text": "make office/chair : chair dynamic"}
+{"id": "agent039", "world": "agent", "text": "make office/shelf : shelf 80cm x 30cm x 180cm pine"}
+{"id": "agent040", "world": "agent", "text": "make living/rug2 : rug 3m x 2m wool"}
+{"id": "agent041", "world": "agent", "text": "make kitchen/plant : plant at=(0.2,3.5,0)m"}
+{"id": "agent042", "world": "agent", "text": "make kitchen/books : book count=5"}
+{"id": "agent043", "world": "agent", "text": "make bedroom/bookcase : bookcase static"}
+{"id": "agent044", "world": "agent", "text": "make living/wall : wall 6m"}
+{"id": "agent045", "world": "agent", "text": "make kitchen/bin : box 30cm x 30cm x 50cm"}
+{"id": "agent046", "world": "agent", "text": "make living/door : door yaw=180deg"}
+{"id": "agent047", "world": "agent", "text": "make office/lamp : lamp mass=1.5kg"}
+{"id": "agent048", "world": "agent", "text": "make office/crates : crate count=4 seed=3"}
+{"id": "agent049", "world": "agent", "text": "make kitchen/sofa : sofa"}
+{"id": "agent050", "world": "agent", "text": "set kitchen/table material=oak"}
+{"id": "agent051", "world": "agent", "text": "set kitchen/table height=75cm"}
+{"id": "agent052", "world": "agent", "text": "set kitchen/table width=1.6m depth=90cm"}
+{"id": "agent053", "world": "agent", "text": "set kitchen/table size=1.6m x 90cm x 75cm"}
+{"id": "agent054", "world": "agent", "text": "set kitchen/table pos=(1,2,0)m"}
+{"id": "agent055", "world": "agent", "text": "set kitchen/table x=1.5m"}
+{"id": "agent056", "world": "agent", "text": "set kitchen/table yaw=45deg"}
+{"id": "agent057", "world": "agent", "text": "set kitchen/table mass=40kg"}
+{"id": "agent058", "world": "agent", "text": "set kitchen/table friction=0.6"}
+{"id": "agent059", "world": "agent", "text": "set kitchen/table restitution=0.1"}
+{"id": "agent060", "world": "agent", "text": "set kitchen/table color=red"}
+{"id": "agent061", "world": "agent", "text": "set kitchen/table finish=matte"}
+{"id": "agent062", "world": "agent", "text": "set kitchen/table label=\"dining table\""}
+{"id": "agent063", "world": "agent", "text": "set kitchen/table note=\"keep clear\""}
+{"id": "agent064", "world": "agent", "text": "set kitchen/table scale=1.2"}
+{"id": "agent065", "world": "agent", "text": "set kitchen/table density=700kg/m3"}
+{"id": "agent066", "world": "agent", "text": "set kitchen/table height~normal(740mm,15mm)"}
+{"id": "agent067", "world": "agent", "text": "set living/sofa material=leather"}
+{"id": "agent068", "world": "agent", "text": "set living/sofa yaw=0.5turn"}
+{"id": "agent069", "world": "agent", "text": "set living/sofa y=3m"}
+{"id": "agent070", "world": "agent", "text": "set living/lamp z=0.5m"}
+{"id": "agent071", "world": "agent", "text": "set living/lamp role=light"}
+{"id": "agent072", "world": "agent", "text": "set living/shelf height=2m"}
+{"id": "agent073", "world": "agent", "text": "set chairs material=pine"}
+{"id": "agent074", "world": "agent", "text": "set chairs in kitchen yaw=90deg"}
+{"id": "agent075", "world": "agent", "text": "set all where material=oak color=brown"}
+{"id": "agent076", "world": "agent", "text": "set things where mass>20kg static"}
+{"id": "agent077", "world": "agent", "text": "set things in kitchen where kind=chair material=steel"}
+{"id": "agent078", "world": "agent", "text": "set rooms where stem=kitchen floor=tile"}
+{"id": "agent079", "world": "agent", "text": "set books mass=400g"}
+{"id": "agent080", "world": "agent", "text": "set books in living/shelf color=blue"}
+{"id": "agent081", "world": "agent", "text": "set living/shelf/books[3] color=green"}
+{"id": "agent082", "world": "agent", "text": "set kitchen/chairs[0] yaw=30deg"}
+{"id": "agent083", "world": "agent", "text": "set kitchen/table yaw=1.57rad"}
+{"id": "agent084", "world": "agent", "text": "set kitchen/fridge mass=80kg"}
+{"id": "agent085", "world": "agent", "text": "set kitchen/fridge pos=(4.5m,0.4m,0m)"}
+{"id": "agent086", "world": "agent", "text": "set kitchen/fridge material=steel"}
+{"id": "agent087", "world": "agent", "text": "set kitchen/counter material=granite"}
+{"id": "agent088", "world": "agent", "text": "set kitchen/counter height=92cm"}
+{"id": "agent089", "world": "agent", "text": "set kitchen/cup mass=250g"}
+{"id": "agent090", "world": "agent", "text": "set living/rug material=wool"}
+{"id": "agent091", "world": "agent", "text": "set living/rug size=3m x 2m"}
+{"id": "agent092", "world": "agent", "text": "set kitchen hour=18"}
+{"id": "agent093", "world": "agent", "text": "set kitchen name=cookroom"}
+{"id": "agent094", "world": "agent", "text": "set kitchen/table kind=desk"}
+{"id": "agent095", "world": "agent", "text": "set things where height>2m height=2m"}
+{"id": "agent096", "world": "agent", "text": "set all where material=pine friction=0.5"}
+{"id": "agent097", "world": "agent", "text": "set kitchen/jar mass~uniform(200g,400g)"}
+{"id": "agent098", "world": "agent", "text": "set kitchen/cup material~choice(ceramic,glass)"}
+{"id": "agent099", "world": "agent", "text": "set unsupported static"}
+{"id": "agent100", "world": "agent", "text": "set floating mass=1kg"}
+{"id": "agent101", "world": "agent", "text": "set living/shelf/books width=3cm"}
+{"id": "agent102", "world": "agent", "text": "set kitchen/table depth=0.9m"}
+{"id": "agent103", "world": "agent", "text": "set living/lamp height=1.6m"}
+{"id": "agent104", "world": "agent", "text": "set chairs where x>2m yaw=180deg"}
+{"id": "agent105", "world": "agent", "text": "set kitchen/table pos=(100cm,200cm,0cm)"}
+{"id": "agent106", "world": "agent", "text": "set kitchen/stools scale=0.9"}
+{"id": "agent107", "world": "agent", "text": "set table material=walnut"}
+{"id": "agent108", "world": "agent", "text": "set sofa color=grey"}
+{"id": "agent109", "world": "agent", "text": "set fridge friction=0.8"}
+{"id": "agent110", "world": "agent", "text": "set kitchen/table x=3ft"}
+{"id": "agent111", "world": "agent", "text": "set kitchen/table height=30in"}
+{"id": "agent112", "world": "agent", "text": "set kitchen/crate mass=25lb"}
+{"id": "agent113", "world": "agent", "text": "set kitchen/table yaw=-30deg"}
+{"id": "agent114", "world": "agent", "text": "set parts where material=steel density=7850kg/m3"}
+{"id": "agent115", "world": "agent", "text": "put kitchen/cup on kitchen/table"}
+{"id": "agent116", "world": "agent", "text": "put kitchen/vase on kitchen/table"}
+{"id": "agent117", "world": "agent", "text": "put kitchen/jar on kitchen/counter"}
+{"id": "agent118", "world": "agent", "text": "put kitchen/table against kitchen"}
+{"id": "agent119", "world": "agent", "text": "put living/sofa against living"}
+{"id": "agent120", "world": "agent", "text": "put living/lamp beside living/sofa"}
+{"id": "agent121", "world": "agent", "text": "put living/rug under living/sofa"}
+{"id": "agent122", "world": "agent", "text": "put living/plant near living/sofa"}
+{"id": "agent123", "world": "agent", "text": "put kitchen/chairs[0] facing kitchen/table"}
+{"id": "agent124", "world": "agent", "text": "put living/shelf against living gap=5cm"}
+{"id": "agent125", "world": "agent", "text": "put bedroom/nightstand beside bedroom/bed"}
+{"id": "agent126", "world": "agent", "text": "put bedroom/lamp on bedroom/nightstand"}
+{"id": "agent127", "world": "agent", "text": "put kitchen/table centred kitchen"}
+{"id": "agent128", "world": "agent", "text": "put kitchen/island centred kitchen"}
+{"id": "agent129", "world": "agent", "text": "put kitchen/box1 in kitchen/crate"}
+{"id": "agent130", "world": "agent", "text": "put kitchen/box2 on kitchen/box1"}
+{"id": "agent131", "world": "agent", "text": "put kitchen/books on kitchen/table"}
+{"id": "agent132", "world": "agent", "text": "put living/vase on living/shelf"}
+{"id": "agent133", "world": "agent", "text": "put kitchen/stool near kitchen/counter gap=10cm"}
+{"id": "agent134", "world": "agent", "text": "put living/desk against living gap=2cm"}
+{"id": "agent135", "world": "agent", "text": "put office/chair facing office/desk"}
+{"id": "agent136", "world": "agent", "text": "put office/lamp on office/desk"}
+{"id": "agent137", "world": "agent", "text": "put kitchen/cup in kitchen/jar"}
+{"id": "agent138", "world": "agent", "text": "put living/crate under living/table"}
+{"id": "agent139", "world": "agent", "text": "put kitchen/fridge against kitchen"}
+{"id": "agent140", "world": "agent", "text": "put living/rug centred living"}
+{"id": "agent141", "world": "agent", "text": "put kitchen/chairs beside kitchen/table"}
+{"id": "agent142", "world": "agent", "text": "put cup on table"}
+{"id": "agent143", "world": "agent", "text": "put lamp on desk"}
+{"id": "agent144", "world": "agent", "text": "put kitchen/stool facing kitchen/island"}
+{"id": "agent145", "world": "agent", "text": "drop kitchen/cup"}
+{"id": "agent146", "world": "agent", "text": "drop kitchen/vase"}
+{"id": "agent147", "world": "agent", "text": "drop living/lamp"}
+{"id": "agent148", "world": "agent", "text": "drop kitchen/chairs[2]"}
+{"id": "agent149", "world": "agent", "text": "drop living/shelf/books[0]"}
+{"id": "agent150", "world": "agent", "text": "drop kitchen/stool2"}
+{"id": "agent151", "world": "agent", "text": "drop living/plant"}
+{"id": "agent152", "world": "agent", "text": "drop bedroom/rug"}
+{"id": "agent153", "world": "agent", "text": "drop hall/door"}
+{"id": "agent154", "world": "agent", "text": "drop office/crates"}
+{"id": "agent155", "world": "agent", "text": "drop things where mass<100g"}
+{"id": "agent156", "world": "agent", "text": "drop floating"}
+{"id": "agent157", "world": "agent", "text": "drop kitchen/box2"}
+{"id": "agent158", "world": "agent", "text": "drop wall1"}
+{"id": "agent159", "world": "agent", "text": "drop living/sidetable"}
+{"id": "agent160", "world": "agent", "text": "pattern kitchen/chairs around kitchen/table count=6"}
+{"id": "agent161", "world": "agent", "text": "pattern kitchen/chairs around kitchen/table count=6 r=90cm"}
+{"id": "agent162", "world": "agent", "text": "pattern living/books along living/shelf count=5"}
+{"id": "agent163", "world": "agent", "text": "pattern living/books along living/shelf count=5 step=4cm"}
+{"id": "agent164", "world": "agent", "text": "pattern kitchen/bolt grid 4 x 3 step=50mm"}
+{"id": "agent165", "world": "agent", "text": "pattern kitchen/bolt grid 4 x 3 x 2 step=50mm"}
+{"id": "agent166", "world": "agent", "text": "pattern office/crates grid 2 x 2 step=50cm"}
+{"id": "agent167", "world": "agent", "text": "pattern kitchen/stools along kitchen/counter count=3 step=60cm"}
+{"id": "agent168", "world": "agent", "text": "pattern living/chair around living/table count=4 r=1m"}
+{"id": "agent169", "world": "agent", "text": "pattern living/vases along living/shelf count=3"}
+{"id": "agent170", "world": "agent", "text": "fasten living/shelf to living/wall with 4 x M4"}
+{"id": "agent171", "world": "agent", "text": "fasten living/shelf to living/wall with 4 x M4 on corners"}
+{"id": "agent172", "world": "agent", "text": "fasten kitchen/counter to kitchen with 6 x M8 on edge"}
+{"id": "agent173", "world": "agent", "text": "fasten office/shelf to office with 2 x M6 on line"}
+{"id": "agent174", "world": "agent", "text": "fasten kitchen/box1 to kitchen/box2 with 4 x M4 on corners"}
+{"id": "agent175", "world": "agent", "text": "rule gravity=1.62m/s2"}
+{"id": "agent176", "world": "agent", "text": "rule gravity=9.81m/s2 seed=7"}
+{"id": "agent177", "world": "agent", "text": "rule reach=2.1m"}
+{"id": "agent178", "world": "agent", "text": "rule door_clear=90cm"}
+{"id": "agent179", "world": "agent", "text": "rule seed=42"}
+{"id": "agent180", "world": "agent", "text": "ask defaults kitchen/table"}
+{"id": "agent181", "world": "agent", "text": "ask outline"}
+{"id": "agent182", "world": "agent", "text": "ask brief"}
+{"id": "agent183", "world": "agent", "text": "ask find chairs where yaw>0deg"}
+{"id": "agent184", "world": "agent", "text": "ask changed"}
+{"id": "agent185", "world": "agent", "text": "ask find things on kitchen/table"}
+{"id": "agent186", "world": "agent", "text": "ask find floating"}
+{"id": "agent187", "world": "agent", "text": "ask find rooms where area>=12m2"}
+{"id": "agent188", "world": "agent", "text": "ask defaults living/sofa"}
+{"id": "agent189", "world": "agent", "text": "ask find things in kitchen where mass>10kg"}
+{"id": "agent190", "world": "agent", "text": "@r3 set kitchen/table material=pine"}
+{"id": "agent191", "world": "agent", "text": "@r5 put kitchen/cup on kitchen/counter"}
+{"id": "agent192", "world": "agent", "text": "set kitchen/table material=oak; set kitchen/chairs material=oak"}
+{"id": "agent193", "world": "agent", "text": "make kitchen/mug : cup; put kitchen/mug on kitchen/table"}
+{"id": "agent194", "world": "agent", "text": "set kitchen/table height=75cm budget=40"}
+{"id": "agent195", "world": "agent", "text": "set kitchen/table height=75cm # standard height"}
+{"id": "agent196", "world": "agent", "text": "drop kitchen/books; drop kitchen/table2"}
+{"id": "agent197", "world": "agent", "text": "set chairs yaw=0deg; put chairs beside kitchen/table"}
+{"id": "agent198", "world": "agent", "text": "make kitchen/teapot : jar mass=800g; put kitchen/teapot on kitchen/counter"}
+{"id": "agent199", "world": "agent", "text": "set kitchen/table material=oak budget=60"}
+{"id": "agent200", "world": "agent", "text": "set things where finding=floating static"}
+{"id": "agent201", "world": "agent", "text": "set things in kitchen where kind!=chair color=white"}
+{"id": "agent202", "world": "agent", "text": "set all where z<0m z=0m"}
+{"id": "agent203", "world": "agent", "text": "set chairs in kitchen where x>=1m and y<=2m yaw=90deg"}
+{"id": "agent204", "world": "agent", "text": "set living/shelf/books[0..5] color=red"}
+{"id": "agent205", "world": "agent", "text": "set kitchen/table rotation=90deg"}
+{"id": "agent206", "world": "agent", "text": "set kitchen/table height 75cm"}
+{"id": "agent207", "world": "agent", "text": "put the cup on the table"}
+{"id": "agent208", "world": "agent", "text": "move kitchen/cup to kitchen/counter"}
+{"id": "agent209", "world": "agent", "text": "set kitchen/table material = oak"}
+{"id": "agent210", "world": "agent", "text": "make kitchen/oven : oven"}
+{"id": "agent211", "world": "agent", "text": "set kitchen/table height=0.75"}
+{"id": "agent212", "world": "agent", "text": "set kitchen/table color=(0.8,0.2,0.1)"}
+{"id": "agent213", "world": "agent", "text": "make kitchen/plate : cup 25cm x 25cm x 2cm porcelain"}
+{"id": "agent214", "world": "agent", "text": "put kitchen/table near kitchen/counter gap=1m"}
