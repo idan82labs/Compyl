@@ -773,16 +773,25 @@ pub fn uses(g: &Graph, id: NodeId) -> Vec<(NodeId, &'static str)> {
     v
 }
 
-/// `what depends on X`: what rests on it (transitively, the load it carries), uses of it, and
-/// nodes linking it.
+/// `what depends on X`: what rests on it directly ("rests on it") or through other things
+/// ("carried by it": the load it carries), uses of it, and nodes linking it.
 pub fn depends(x: &mut Geo, id: NodeId) -> Vec<(NodeId, &'static str)> {
     let mut v = uses(x.g, id);
-    let mut stack: Vec<NodeId> = things_of(x.g, id);
+    let own = things_of(x.g, id);
+    let mut stack: Vec<NodeId> = own.clone();
     let mut seen: HashSet<NodeId> = stack.iter().copied().collect();
     while let Some(n) = stack.pop() {
+        let direct = own.contains(&n);
         for o in on_top(x, n) {
             if seen.insert(o) {
-                v.push((o, "rests on it"));
+                v.push((
+                    o,
+                    if direct {
+                        "rests on it"
+                    } else {
+                        "carried by it"
+                    },
+                ));
                 stack.push(o);
             }
             if seen.len() > 10_000 {
