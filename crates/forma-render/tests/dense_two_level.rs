@@ -112,8 +112,9 @@ fn parallel_build_matches_sequential_build() {
 }
 
 /// Every built-in scene: two-level with one BLAS per mesh (identity instances) is bit-identical
-/// to the flat BVH; two-level with affine copies shared (the dedup path) agrees within the
-/// tolerance.
+/// to the flat BVH. With affine copies shared (the dedup path) rays are intersected in instance
+/// space, a different rounding; the strict tolerance (80 dB) is reported met or MISSED per
+/// scene and the statistical gate is [`two_level_converges_to_flat`].
 #[test]
 fn builtin_scenes_two_level_equal_flat() {
     let (w, h, spp) = size();
@@ -124,30 +125,37 @@ fn builtin_scenes_two_level_equal_flat() {
         let b = render_mode(&scene, AccelMode::TwoLevelUnique, &s);
         let same = a.color == b.color && a.object_id == b.object_id && a.depth == b.depth;
         let c = render_mode(&scene, AccelMode::TwoLevel, &s);
-        let (_, st) = InstancedScene::from_frame(&scene);
+        let (rec, st) = InstancedScene::from_frame(&scene);
+        let identity = rec.instances.iter().all(|i| i.transform.is_identity());
         let two = agreement(&a, &c);
-        let ctrl = agreement(&a, &render_mode(&shifted(&scene), AccelMode::Flat, &s));
-        let (strict, vs_ctrl) = gate(two, ctrl, a.color.len());
+        let strict = agrees(two.0, two.1, two.2, a.color.len());
         println!(
-            "two-level vs flat {name} {w}x{h} {spp} spp: unique BLASes bit-identical {same}; shared ({} meshes -> {} BLASes): PSNR {:.1} dB, {:.4}% px > 1e-3, {} id px; control flat(±1 ulp): {:.1} dB, {:.4}% px; strict {strict}, vs control {vs_ctrl} (loadavg {})",
+            "two-level vs flat {name} {w}x{h} {spp} spp: unique BLASes bit-identical {same}; shared ({} meshes -> {} BLASes, all identity {identity}): PSNR {:.1} dB, {:.4}% px > 1e-3, {} id px; strict 80 dB gate {} (loadavg {})",
             st.input_meshes,
             st.unique_meshes,
             two.0,
             100.0 * two.1,
             two.2,
-            ctrl.0,
-            100.0 * ctrl.1,
+            if strict { "met" } else { "MISSED" },
             loadavg()
         );
         assert!(
             same,
             "{name}: two-level with identity instances must equal flat"
         );
-        assert!(vs_ctrl, "{name}");
+        if identity {
+            assert!(
+                a.color == c.color && a.object_id == c.object_id,
+                "{name}: shared BLASes with identity transforms must equal flat"
+            );
+        }
     }
 }
 
-/// Three instanced scenes against their flattened oracle.
+/// Three instanced scenes against their flattened oracle. Direct lighting (0 bounces) must meet
+/// the strict tolerance. With 8 bounces the strict tolerance is reported met or MISSED: rays
+/// meet transformed copies in instance space, so a few rays per thousand round differently
+/// and their paths diverge (the statistical gate is [`two_level_converges_to_flat`]).
 #[test]
 fn instanced_scenes_equal_flattened_oracle() {
     let (w, h, spp) = size();
@@ -159,25 +167,21 @@ fn instanced_scenes_equal_flattened_oracle() {
     ];
     for (name, sc) in cases {
         let flat = sc.flatten();
-        // Direct lighting must meet the strict tolerance; with bounces the residual must be no
-        // larger than the flat renderer's own response to a ±1 ulp perturbation.
         for bounces in [0u32, 8] {
             let mut s = s.clone();
             s.max_bounces = bounces;
             let a = render_mode(&flat, AccelMode::Flat, &s);
             let b = render_inst(&sc, &s);
             let two = agreement(&a, &b);
-            let ctrl = agreement(&a, &render_mode(&shifted(&flat), AccelMode::Flat, &s));
-            let (strict, vs_ctrl) = gate(two, ctrl, a.color.len());
+            let strict = agrees(two.0, two.1, two.2, a.color.len());
             println!(
-                "instanced {name} ({} instances, {} instanced tris) {bounces} bounces: PSNR {:.1} dB, {:.4}% px > 1e-3, {} id px; control flat(±1 ulp) {:.1} dB, {:.4}% px; strict {strict}, vs control {vs_ctrl}; mean {:.4} vs {:.4}",
+                "instanced {name} ({} instances, {} instanced tris) {bounces} bounces: PSNR {:.1} dB, {:.4}% px > 1e-3, {} id px; strict 80 dB gate {}; mean {:.4} vs {:.4}",
                 sc.instances.len(),
                 sc.instanced_triangles(),
                 two.0,
                 100.0 * two.1,
                 two.2,
-                ctrl.0,
-                100.0 * ctrl.1,
+                if strict { "met" } else { "MISSED" },
                 forma_render::metrics::mean_lum(&a.color),
                 forma_render::metrics::mean_lum(&b.color)
             );
@@ -187,8 +191,182 @@ fn instanced_scenes_equal_flattened_oracle() {
                     "{name}: direct lighting must meet the strict tolerance"
                 );
             }
-            assert!(vs_ctrl, "{name}");
         }
+    }
+}
+
+/// Statistical gate for transformed instances (release builds; ~2 min). Per scene, three groups
+/// of 8 independent runs × 256 spp at 96×64, 8 bounces: flat F1, flat F2 and two-level T, all
+/// seeds distinct. Per pixel·channel Welch z between groups; F2 vs F1 is the null. Fixed before
+/// the results were seen:
+/// * global bias: |mean z| of T vs F1 and of T vs F2 below 5/√n (5σ under H0);
+/// * local bias: mean z² of T vs F within 5σ of the null's (σ = sd(z²)·√(2/n));
+/// * convergence: the RMS difference of the group means over 256…2048 spp falls with a log-log
+///   slope ≤ −0.4 (−0.5 if unbiased; a bias floor flattens it), and at 2048 spp it is at most
+///   1.25× the null's.
+#[cfg(not(debug_assertions))]
+#[test]
+fn two_level_converges_to_flat() {
+    let (w, h, k, n) = (96u32, 64u32, 8usize, 256u32);
+    let r = Renderer::new(Backend::Cpu).expect("cpu");
+    for (name, sc) in [
+        ("bolts", bolts(w, h, 150, 11)),
+        ("skewed", skewed(w, h, 12)),
+        ("scales", scales(w, h)),
+    ] {
+        let flat = instances::prepare_frame(&sc.flatten(), AccelMode::Flat).expect("flat");
+        let two = instances::prepare(&sc).expect("two");
+        let run = |p: &forma_render::scene::Prepared, seed: u32| {
+            r.render(p, &settings(n, 8, seed)).expect("render").color
+        };
+        let f1: Vec<_> = (0..k).map(|i| run(&flat, 1000 + i as u32)).collect();
+        let f2: Vec<_> = (0..k).map(|i| run(&flat, 2000 + i as u32)).collect();
+        let tt: Vec<_> = (0..k).map(|i| run(&two, 3000 + i as u32)).collect();
+        let null = zstats(&f2, &f1);
+        let z1 = zstats(&tt, &f1);
+        let z2 = zstats(&tt, &f2);
+        let lim_z = 5.0 / (null.n as f64).sqrt();
+        let lim_z2 = 5.0 * null.sd_z2 * (2.0 / null.n as f64).sqrt();
+        let mut series = vec![];
+        let mut kk = 1;
+        while kk <= k {
+            let (a1, a2, at) = (avg(&f1[..kk]), avg(&f2[..kk]), avg(&tt[..kk]));
+            series.push((kk, rms(&a2, &a1), 0.5 * (rms(&at, &a1) + rms(&at, &a2))));
+            kk *= 2;
+        }
+        let (first, last) = (series[0], series[series.len() - 1]);
+        let slope = |a: f64, b: f64| (b / a).ln() / (last.0 as f64 / first.0 as f64).ln();
+        let s_null = slope(first.1, last.1);
+        let s_two = slope(first.2, last.2);
+        let ratio = last.2 / last.1;
+        println!(
+            "converge {name}: null mean z {:+.4}, mean z² {:.4}, |z|>4 {:.3}%; T−F1 mean z {:+.4}, mean z² {:.4}, |z|>4 {:.3}%; T−F2 mean z {:+.4}, mean z² {:.4} (limits |mean z| {lim_z:.4}, |Δ mean z²| {lim_z2:.4}); RMS {}; slopes null {s_null:.3} two-level {s_two:.3}; ratio at {} spp {ratio:.3}",
+            null.mean_z,
+            null.mean_z2,
+            100.0 * null.frac4,
+            z1.mean_z,
+            z1.mean_z2,
+            100.0 * z1.frac4,
+            z2.mean_z,
+            z2.mean_z2,
+            series
+                .iter()
+                .map(|(kk, a, b)| format!("{}spp {a:.3e}/{b:.3e}", kk * n as usize))
+                .collect::<Vec<_>>()
+                .join(", "),
+            last.0 * n as usize
+        );
+        for z in [z1, z2] {
+            assert!(z.mean_z.abs() < lim_z, "{name}: global bias");
+            assert!(
+                (z.mean_z2 - null.mean_z2).abs() < lim_z2,
+                "{name}: local bias"
+            );
+        }
+        assert!(s_two <= -0.4, "{name}: RMS does not fall as 1/√N");
+        assert!(ratio <= 1.25, "{name}: RMS above the flat/flat null");
+    }
+}
+
+/// White furnace with 40 instanced balls and bolts (rotated, non-uniformly scaled, some
+/// mirrored or sheared) at the origin, scaled by 1e-3 and 1e3, and 10 km away: every object
+/// pixel converges to 1 in both paths, so two-level must neither gain nor lose energy. Gate: the
+/// object mean of two-level equals flat's within 5σ (σ from the pixels' spread).
+#[cfg(not(debug_assertions))]
+#[test]
+fn instanced_furnace_conserves_energy() {
+    let (w, h) = (96u32, 64u32);
+    let r = Renderer::new(Backend::Cpu).expect("cpu");
+    let s = settings(64, 64, 4);
+    let make = |k: f32, t: V3| {
+        let mut rr = Sm(77);
+        let eye = t + v3(0.0, -2.2, 0.4) * k;
+        let mut sc = InstancedScene {
+            frame: 0,
+            meshes: vec![
+                mesh_data("ball", &scenes::sphere(V3::ZERO, 0.2, 48, 24, true), 0),
+                mesh_data("bolt", &bolt(12), 0),
+            ],
+            instances: vec![],
+            bindings: vec![],
+            materials: vec![scenes::mat("white", [1.0, 1.0, 1.0], 0.0, 0.0)],
+            lights: vec![],
+            world: forma_world::film::WorldLight {
+                radiance: [1.0, 1.0, 1.0],
+            },
+            camera: scenes::camera(eye, t, 35.0, w, h),
+            notes: vec![],
+        };
+        sc.camera.clip = [0.01 * f64::from(k), 1000.0 * f64::from(k)];
+        for i in 0..40u32 {
+            let axis = v3(
+                rr.range(-1.0, 1.0),
+                rr.range(-1.0, 1.0),
+                rr.range(-1.0, 1.0),
+            );
+            let sc3 = v3(rr.range(0.3, 1.5), rr.range(0.3, 1.5), rr.range(0.3, 1.5)) * (0.6 * k);
+            let mut tf = Affine::trs(V3::ZERO, axis, rr.range(0.0, 6.283), sc3);
+            if i % 3 == 1 {
+                let mut f = Affine::IDENTITY;
+                f.m[(i % 2) as usize][(i % 2) as usize] = -1.0;
+                tf = tf.compose(&f);
+            }
+            if i % 5 == 2 {
+                let mut sh = Affine::IDENTITY;
+                sh.m[0][1] = rr.range(-0.8, 0.8);
+                sh.m[1][2] = rr.range(-0.8, 0.8);
+                tf = tf.compose(&sh);
+            }
+            let p = t + v3(
+                rr.range(-1.0, 1.0),
+                rr.range(-1.0, 1.0),
+                rr.range(-0.6, 0.6),
+            ) * k;
+            tf.m[0][3] = p.x;
+            tf.m[1][3] = p.y;
+            tf.m[2][3] = p.z;
+            sc.instances.push(forma_render::scene::instances::Instance {
+                mesh: i % 2,
+                transform: tf,
+                object_id: 1 + i,
+                binding: NONE,
+                visible: true,
+            });
+        }
+        sc
+    };
+    for (label, k, t) in [
+        ("origin", 1.0f32, V3::ZERO),
+        ("scale 1e-3", 1e-3, V3::ZERO),
+        ("scale 1e3", 1e3, V3::ZERO),
+        ("at 1e4 m", 1.0, v3(1e4, 1e4, 0.0)),
+    ] {
+        let sc = make(k, t);
+        let flat = instances::prepare_frame(&sc.flatten(), AccelMode::Flat).expect("flat");
+        let two = instances::prepare(&sc).expect("two");
+        let a = r.render(&flat, &s).expect("render");
+        let b = r.render(&two, &s).expect("render");
+        let stats = |o: &RenderOutput| {
+            let v: Vec<f64> = o
+                .color
+                .iter()
+                .zip(&a.object_id)
+                .filter(|(_, &id)| id != 0)
+                .map(|(p, _)| f64::from(p[0] + p[1] + p[2]) / 3.0)
+                .collect();
+            let m = v.iter().sum::<f64>() / v.len() as f64;
+            let var = v.iter().map(|x| (x - m).powi(2)).sum::<f64>() / (v.len() - 1) as f64;
+            (m, (var / v.len() as f64).sqrt(), v.len())
+        };
+        let (ma, sa, na) = stats(&a);
+        let (mb, sb, _) = stats(&b);
+        let lim = 5.0 * (sa * sa + sb * sb).sqrt();
+        println!(
+            "furnace {label}: {na} object px, mean flat {ma:.5} two-level {mb:.5}, |Δ| {:.2e} (limit {lim:.2e})",
+            (ma - mb).abs()
+        );
+        assert!(na > 500, "{label}: objects in view");
+        assert!((ma - mb).abs() <= lim, "{label}: energy differs");
     }
 }
 

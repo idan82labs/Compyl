@@ -320,13 +320,95 @@ pub fn shifted(scene: &forma_world::film::FrameScene) -> forma_world::film::Fram
     s
 }
 
-/// Gate decision. Met: the existing tolerance. Otherwise the residual must be no larger than
-/// the flat renderer's own response to a ±1 ulp perturbation of every vertex (`ctrl`): PSNR within 3 dB of the
-/// control and at most twice its fraction of pixels off (fixed before results were seen in
-/// this form; the 3 dB / 2× margin covers Poisson variation in the number of flipped samples).
-/// Returns (met_strict, met_vs_control).
-pub fn gate(two: (f64, f64, usize), ctrl: (f64, f64, usize), n: usize) -> (bool, bool) {
-    let strict = agrees(two.0, two.1, two.2, n);
-    let rel = two.0 >= ctrl.0.min(80.0) - 3.0 && two.1 <= 2.0 * ctrl.1 + 2.0 / n as f64;
-    (strict, strict || rel)
+/// Per pixel·channel mean and unbiased variance over independent runs.
+fn moments(runs: &[Vec<[f32; 3]>]) -> (Vec<f64>, Vec<f64>) {
+    let k = runs.len() as f64;
+    let n = runs[0].len() * 3;
+    let mut m = vec![0.0; n];
+    let mut v = vec![0.0; n];
+    for r in runs {
+        for (i, p) in r.iter().enumerate() {
+            for c in 0..3 {
+                m[3 * i + c] += f64::from(p[c]) / k;
+            }
+        }
+    }
+    for r in runs {
+        for (i, p) in r.iter().enumerate() {
+            for c in 0..3 {
+                v[3 * i + c] += (f64::from(p[c]) - m[3 * i + c]).powi(2) / (k - 1.0);
+            }
+        }
+    }
+    (m, v)
+}
+
+/// Welch statistics between two groups of independent runs (same count `k` each): per
+/// pixel·channel `z = (m_a − m_b) / √((s²_a + s²_b)/k)`.
+#[derive(Debug, Clone, Copy)]
+pub struct ZStats {
+    /// Mean of z: a global bias shifts it (sd under H0 ≈ 1/√n).
+    pub mean_z: f64,
+    /// Mean of z²: a bias confined to some pixels raises it.
+    pub mean_z2: f64,
+    /// Standard deviation of z² over pixel·channels.
+    pub sd_z2: f64,
+    /// Fraction with |z| > 4.
+    pub frac4: f64,
+    /// Number of pixel·channels with a defined z.
+    pub n: usize,
+}
+
+pub fn zstats(a: &[Vec<[f32; 3]>], b: &[Vec<[f32; 3]>]) -> ZStats {
+    let k = a.len() as f64;
+    let (ma, va) = moments(a);
+    let (mb, vb) = moments(b);
+    let mut zs = Vec::with_capacity(ma.len());
+    for i in 0..ma.len() {
+        let se = ((va[i] + vb[i]) / k).sqrt();
+        if se <= 0.0 {
+            if ma[i] != mb[i] {
+                zs.push(f64::INFINITY);
+            }
+            continue;
+        }
+        zs.push((ma[i] - mb[i]) / se);
+    }
+    let n = zs.len();
+    let mean_z = zs.iter().sum::<f64>() / n as f64;
+    let mean_z2 = zs.iter().map(|z| z * z).sum::<f64>() / n as f64;
+    let sd_z2 = (zs.iter().map(|z| (z * z - mean_z2).powi(2)).sum::<f64>() / n as f64).sqrt();
+    let frac4 = zs.iter().filter(|z| z.abs() > 4.0).count() as f64 / n as f64;
+    ZStats {
+        mean_z,
+        mean_z2,
+        sd_z2,
+        frac4,
+        n,
+    }
+}
+
+/// Average of runs.
+pub fn avg(runs: &[Vec<[f32; 3]>]) -> Vec<[f32; 3]> {
+    let k = runs.len() as f32;
+    let mut out = vec![[0.0f32; 3]; runs[0].len()];
+    for r in runs {
+        for (o, p) in out.iter_mut().zip(r) {
+            for c in 0..3 {
+                o[c] += p[c] / k;
+            }
+        }
+    }
+    out
+}
+
+/// RMS difference over pixel·channels.
+pub fn rms(a: &[[f32; 3]], b: &[[f32; 3]]) -> f64 {
+    let n = (a.len() * 3) as f64;
+    (a.iter()
+        .zip(b)
+        .map(|(x, y)| (0..3).map(|c| f64::from(x[c] - y[c]).powi(2)).sum::<f64>())
+        .sum::<f64>()
+        / n)
+        .sqrt()
 }
