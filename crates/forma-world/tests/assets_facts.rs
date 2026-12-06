@@ -63,7 +63,7 @@ fn open_cup_is_a_container_with_bounded_capacity() {
 }
 
 #[test]
-fn resting_poses_are_simulated_and_default_is_stable() {
+fn resting_poses_are_static_or_simulated_and_default_is_stable() {
     let f = ingested("facts_rest");
     let b = rec(&f, "syn_block");
     assert!(b.rest.default_stable);
@@ -77,8 +77,18 @@ fn resting_poses_are_simulated_and_default_is_stable() {
         (shares - 1.0).abs() <= rounding,
         "drop shares sum to {shares}"
     );
+    // Static test first: a box on a face is stable without simulation; drops are simulated.
+    assert!(
+        b.rest.poses[0].how.starts_with("static"),
+        "{}",
+        b.rest.poses[0].how
+    );
     for p in &b.rest.poses {
-        assert!(p.how.starts_with("simulated"), "{}", p.how);
+        assert!(
+            p.how.starts_with("static") || p.how.starts_with("simulated"),
+            "{}",
+            p.how
+        );
     }
 }
 

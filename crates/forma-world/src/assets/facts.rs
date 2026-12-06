@@ -291,7 +291,16 @@ pub fn parts(verts: &[V3], tris: &[[u32; 3]]) -> Vec<[f64; 6]> {
     }
     let mut out: Vec<[f64; 6]> = boxes.into_values().collect();
     let mx = |b: &[f64; 6]| (b[3] - b[0]).max(b[4] - b[1]).max(b[5] - b[2]);
-    out.sort_by(|a, b| mx(b).total_cmp(&mx(a)).then(a[0].total_cmp(&b[0])));
+    // Total order (largest first, then the box itself): identical legs must not tie.
+    out.sort_by(|a, b| {
+        mx(b).total_cmp(&mx(a)).then_with(|| {
+            a.iter()
+                .zip(b)
+                .fold(std::cmp::Ordering::Equal, |o, (x, y)| {
+                    o.then(x.total_cmp(y))
+                })
+        })
+    });
     out.truncate(8);
     out.into_iter().map(|b| b.map(|x| r(x, 5))).collect()
 }
