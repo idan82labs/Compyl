@@ -495,16 +495,13 @@ impl TwoLevel {
     }
 
     /// Error bound of a two-level hit point `p` ([`super::trace::plane_point`] on the world
-    /// record `tr`, bound `e`): transformed instances add [`TwoLevel::instance_error`] (the
-    /// rebuilt world record against the local plane, and the inverse transform of the spawned
-    /// origin). Re-hits of the instance's own triangle are rejected by the test's `t_err`.
+    /// record, bound `e`): the same as the flat path's.
     pub fn world_hit_point(&self, h: &Hit, p: V3, e: V3, tr: &TriRec) -> (V3, V3) {
-        let _ = tr;
-        let r = &self.insts[h.inst as usize];
-        if r.flags & INST_IDENTITY != 0 {
-            return (p, e);
-        }
-        (p, e + self.instance_error(h, p))
+        // No instance term: the transform's rounding (`instance_error`, which grows with the
+        // instance's size, |L|·|x_l|) only moves the point within the band that the local test's
+        // per-ray `t_err` already rejects (its |s| is measured in the same instance space).
+        let _ = (h, tr);
+        (p, e)
     }
 
     /// World-space record of triangle slot `slot` of the BLAS of instance record `r`.

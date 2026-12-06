@@ -113,20 +113,7 @@ fn absm(a: vec4f, b: vec4f, c: vec4f, v: vec3f) -> vec3f {
     return vec3f(dot(abs(a.xyz), v), dot(abs(b.xyz), v), dot(abs(c.xyz), v));
 }
 fn hit_point(h: Hit, tr: Tri, o: vec3f, d: vec3f) -> HitPoint {
-    var hp = plane_point(tr, o, d, h.t);
-    let r = insts[h.inst];
-    if ((r.flags & INST_IDENTITY) != 0u) { return hp; }
-    let bo = imeta[0] + 4u * r.blas;
-    let lt = tri_at(imeta[bo + 2u], imeta[bo + 1u] + h.tri);
-    let xl = abs(lt.v0) + abs(lt.e1 * h.u) + abs(lt.e2 * h.v);
-    let fo = imeta[2] + 12u * r.id;
-    let f0 = fwd_row(fo, 0u);
-    let f1 = fwd_row(fo, 1u);
-    let f2 = fwd_row(fo, 2u);
-    let g = gamma(3.0);
-    let fwd = (absm(f0, f1, f2, xl) + abs(vec3f(f0.w, f1.w, f2.w))) * g;
-    let loc = absm(r.r0, r.r1, r.r2, abs(hp.p - vec3f(r.r0.w, r.r1.w, r.r2.w))) * gamma(4.0);
-    let back = absm(f0, f1, f2, loc) * 2.0;
-    hp.e = hp.e + fwd + back;
-    return hp;
+    // As the flat path: the instance transform's rounding is covered by the local test's t_err
+    // (src/accel/tlas.rs `world_hit_point`).
+    return plane_point(tr, o, d, h.t);
 }
