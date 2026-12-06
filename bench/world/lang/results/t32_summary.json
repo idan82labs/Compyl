@@ -1,97 +1,97 @@
 {
   "build_est_in": 37962,
-  "build_est_out": 5389,
-  "build_ms": 623.07202,
+  "build_est_out": 5349,
+  "build_ms": 646.405094,
   "edits": [
     {
       "calls": 1,
       "edit": "make each/island : island for each rooms where stem=kitchen and area>=14m2",
       "est_in": 21,
       "est_out": 54,
-      "ms": 7.849046,
+      "ms": 8.265602000000001,
       "ok": true,
-      "reply": "r66 +house_1/kitchen/island · +house_4/kitchen/island +20 more · 403 nodes 7.7ms\nmade 22 × island (one per match)\nholds: no findings\n"
+      "reply": "r66 +house_1/kitchen/island · +house_4/kitchen/island +20 more · 403 nodes 8.11ms\nmade 22 × island (one per match)\nholds: no findings\n"
     },
     {
-      "calls": 1,
+      "calls": 2,
       "edit": "set chairs material=pine",
-      "est_in": 6,
-      "est_out": 32,
-      "ms": 7.151181,
+      "est_in": 9,
+      "est_out": 85,
+      "ms": 15.487852,
       "ok": true,
-      "reply": "r67 256 things material -> pine (was oak) · 1156 nodes 6.72ms\nholds: no findings\n"
+      "reply": "ERR CONFIRM L1 patch: set of 256 things, not applied; send confirm\nDRY r66 256 things material -> pine (was oak) · 1156 nodes 6.34ms\nholds: no findings\n\nr67 applied as in the dry run · 1156 nodes 5.31ms\nholds: no findings\n"
     },
     {
-      "calls": 1,
+      "calls": 2,
       "edit": "set tables height=76cm",
-      "est_in": 6,
-      "est_out": 35,
-      "ms": 5.653116,
+      "est_in": 9,
+      "est_out": 88,
+      "ms": 12.502111,
       "ok": true,
-      "reply": "r68 64 things height -> 76cm (was 75cm) · 1028 nodes 5.33ms\nholds: no findings\n"
+      "reply": "ERR CONFIRM L1 patch: set of 64 things, not applied; send confirm\nDRY r67 64 things height -> 76cm (was 75cm) · 1028 nodes 5.3ms\nholds: no findings\n\nr68 applied as in the dry run · 1028 nodes 4.24ms\nholds: no findings\n"
     },
     {
       "calls": 2,
       "edit": "set things in district where stem=jar material=ceramic",
       "est_in": 17,
       "est_out": 86,
-      "ms": 18.817177,
+      "ms": 17.938163,
       "ok": true,
-      "reply": "ERR CONFIRM L1 patch: set of 384 things, not applied; send confirm\nDRY r68 384 things material -> ceramic (was glass) · 1516 nodes 8.13ms\nholds: no findings\n\nr69 applied as in the dry run · 1516 nodes 5.61ms\nholds: no findings\n"
+      "reply": "ERR CONFIRM L1 patch: set of 384 things, not applied; send confirm\nDRY r68 384 things material -> ceramic (was glass) · 1516 nodes 7.09ms\nholds: no findings\n\nr69 applied as in the dry run · 1516 nodes 6.25ms\nholds: no findings\n"
     },
     {
       "calls": 1,
       "edit": "make each/rug : rug 160cm x 120cm for each rooms where stem=living",
       "est_in": 20,
       "est_out": 52,
-      "ms": 32.501812,
+      "ms": 27.547765,
       "ok": true,
-      "reply": "r70 +house_1/living/rug · +house_2/living/rug +62 more · 903 nodes 32.17ms\nmade 64 × rug (one per match)\nholds: no findings\n"
+      "reply": "r70 +house_1/living/rug · +house_2/living/rug +62 more · 903 nodes 27.01ms\nmade 64 × rug (one per match)\nholds: no findings\n"
     },
     {
-      "calls": 1,
+      "calls": 2,
       "edit": "set wardrobes material=walnut",
-      "est_in": 7,
-      "est_out": 31,
-      "ms": 4.407241,
+      "est_in": 10,
+      "est_out": 83,
+      "ms": 12.195357,
       "ok": true,
-      "reply": "r71 64 things material -> walnut (was wood) · 900 nodes 4.16ms\nholds: no findings\n"
+      "reply": "ERR CONFIRM L1 patch: set of 64 things, not applied; send confirm\nDRY r70 64 things material -> walnut (was wood) · 900 nodes 5.48ms\nholds: no findings\n\nr71 applied as in the dry run · 900 nodes 3.97ms\nholds: no findings\n"
     },
     {
       "calls": 2,
       "edit": "drop things on district/house_1/kitchen/counter",
       "est_in": 18,
       "est_out": 118,
-      "ms": 1.523738,
+      "ms": 2.226833,
       "ok": true,
-      "reply": "ERR CONFIRM L1 patch: drop of 6 selected things, not applied; send confirm\nDRY r71 -house_1/kitchen/counter/jars/jar_1 +5 more · 12 nodes 0.77ms\nhouse_1/kitchen/counter/jars mass 2.4->0kg (-100%)\nholds: no findings\n\nr72 applied as in the dry run · 12 nodes 0.51ms\nholds: no findings\n"
+      "reply": "ERR CONFIRM L1 patch: drop of 6 selected things, not applied; send confirm\nDRY r71 -house_1/kitchen/counter/jars/jar_1 +5 more · 12 nodes 1.12ms\nhouse_1/kitchen/counter/jars mass 2.4->0kg (-100%)\nholds: no findings\n\nr72 applied as in the dry run · 12 nodes 0.77ms\nholds: no findings\n"
     },
     {
-      "calls": 1,
+      "calls": 2,
       "edit": "set beds width=1.8m",
-      "est_in": 8,
-      "est_out": 34,
-      "ms": 4.9648069999999995,
+      "est_in": 11,
+      "est_out": 86,
+      "ms": 17.816319,
       "ok": true,
-      "reply": "r73 64 things width -> 180cm (was 160cm) · 900 nodes 4.56ms\nholds: no findings\n"
+      "reply": "ERR CONFIRM L1 patch: set of 64 things, not applied; send confirm\nDRY r72 64 things width -> 180cm (was 160cm) · 900 nodes 7.02ms\nholds: no findings\n\nr73 applied as in the dry run · 900 nodes 5.63ms\nholds: no findings\n"
     },
     {
-      "calls": 1,
+      "calls": 2,
       "edit": "set sofas material=leather",
-      "est_in": 7,
-      "est_out": 32,
-      "ms": 6.423316,
+      "est_in": 10,
+      "est_out": 84,
+      "ms": 12.720172,
       "ok": true,
-      "reply": "r74 64 things material -> leather (was fabric) · 772 nodes 6.19ms\nholds: no findings\n"
+      "reply": "ERR CONFIRM L1 patch: set of 64 things, not applied; send confirm\nDRY r73 64 things material -> leather (was fabric) · 772 nodes 5.55ms\nholds: no findings\n\nr74 applied as in the dry run · 772 nodes 4.09ms\nholds: no findings\n"
     },
     {
       "calls": 1,
       "edit": "rule reach=2.3m",
       "est_in": 7,
       "est_out": 26,
-      "ms": 31.040611,
+      "ms": 22.166802,
       "ok": true,
-      "reply": "r75 rule reach=2.3m · 0 nodes 30.95ms\nholds: no findings\n"
+      "reply": "r75 rule reach=2.3m · 0 nodes 22.05ms\nholds: no findings\n"
     }
   ],
   "final_things": 5200,

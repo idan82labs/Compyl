@@ -605,51 +605,89 @@ library parts). Median in+out tokens (o200k), truth-check passes:
 
 | class | column | tasks | ours ok | blender ok | json ok | ours | blender | json_patch | json_whole | blender/ours |
 |---|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
-| add | generated | 25 | 25 | 25 | 25 | 110 | 534 | 92198 | 184294 | 4.9 |
-| add | foreign | 24 | 24 | 24 | 24 | 122 | 491 | 89348 | 178601 | 4.0 |
-| bulk | generated | 25 | 25 | 25 | 25 | 109 | 219 | 92370 | 184222 | 2.0 |
-| bulk | foreign | 24 | 24 | 24 | 24 | 50 | 225 | 89366 | 178526 | 4.5 |
-| conditional | generated | 25 | 25 | 25 | 25 | 247 | 227 | 93404 | 184142 | 0.9 |
-| conditional | foreign | 24 | 24 | 24 | 24 | 55 | 238 | 89350 | 178526 | 4.3 |
-| move | generated | 25 | 25 | 25 | 25 | 78 | 277 | 92141 | 184222 | 3.6 |
-| move | foreign | 24 | 24 | 24 | 24 | 100 | 279 | 89330 | 178537 | 2.7 |
-| remove | generated | 25 | 25 | 25 | 25 | 105 | 258 | 92180 | 183704 | 2.5 |
-| remove | foreign | 24 | 24 | 24 | 24 | 142 | 257 | 89292 | 177521 | 2.0 |
-| replace | generated | 25 | 25 | 25 | 25 | 94 | 221 | 92133 | 184222 | 2.4 |
-| replace | foreign | 18 | 18 | 18 | 18 | 166 | 277 | 89927 | 179719 | 1.6 |
-| resize | generated | 25 | 25 | 25 | 25 | 54 | 158 | 92172 | 184254 | 2.9 |
-| resize | foreign | 24 | 24 | 24 | 24 | 76 | 155 | 89298 | 178534 | 2.3 |
-| retarget | generated | 25 | 25 | 25 | 25 | 186 | 422 | 92150 | 184230 | 2.3 |
-| retarget | foreign | 24 | 24 | 24 | 24 | 139 | 423 | 89302 | 178537 | 3.0 |
-| **all** | generated | 200 | 200 | 200 | 200 | 103 | 256 | 92150 | 184222 | 2.5 |
-| **all** | foreign | 186 | 186 | 186 | 186 | 99 | 259 | 89303 | 178526 | 3.3 |
+| add | generated | 25 | 25 | 25 | 25 | 114 | 534 | 92198 | 184294 | 4.7 |
+| add | foreign | 24 | 24 | 24 | 24 | 117 | 491 | 89348 | 178601 | 4.4 |
+| bulk | generated | 25 | 25 | 25 | 25 | 42 | 219 | 92370 | 184222 | 5.3 |
+| bulk | foreign | 24 | 24 | 24 | 24 | 46 | 225 | 89366 | 178526 | 4.9 |
+| conditional | generated | 25 | 25 | 25 | 25 | 91 | 227 | 93404 | 184142 | 2.5 |
+| conditional | foreign | 24 | 24 | 24 | 24 | 52 | 238 | 89350 | 178526 | 4.6 |
+| move | generated | 25 | 25 | 25 | 25 | 73 | 277 | 92141 | 184222 | 3.8 |
+| move | foreign | 24 | 24 | 24 | 24 | 92 | 279 | 89330 | 178537 | 3.2 |
+| remove | generated | 25 | 25 | 25 | 25 | 112 | 258 | 92180 | 183704 | 2.3 |
+| remove | foreign | 24 | 24 | 24 | 24 | 159 | 257 | 89292 | 177521 | 1.6 |
+| replace | generated | 25 | 25 | 25 | 25 | 45 | 221 | 92133 | 184222 | 4.9 |
+| replace | foreign | 18 | 18 | 18 | 18 | 109 | 277 | 89927 | 179719 | 2.6 |
+| resize | generated | 25 | 25 | 25 | 25 | 44 | 158 | 92172 | 184254 | 3.6 |
+| resize | foreign | 24 | 24 | 24 | 24 | 68 | 155 | 89298 | 178534 | 3.3 |
+| retarget | generated | 25 | 25 | 25 | 25 | 157 | 422 | 92150 | 184230 | 2.7 |
+| retarget | foreign | 24 | 24 | 24 | 24 | 108 | 423 | 89302 | 178537 | 4.0 |
+| **all** | generated | 200 | 200 | 200 | 200 | 91 | 256 | 92150 | 184222 | 3.9 |
+| **all** | foreign | 186 | 186 | 186 | 186 | 93 | 259 | 89303 | 178526 | 3.8 |
 
-generated: tasks where ours costs more tokens than the Blender script: 19/200
+generated: tasks where ours costs more tokens than the Blender script: 0/200
 
-foreign: tasks where ours costs more tokens than the Blender script: 5/186
+foreign: tasks where ours costs more tokens than the Blender script: 2/186
 
 **All four interfaces pass the truth checks on every task in both columns** (200 + 186).
-The full per-class × world-size tables are in `results/edit_suite.md` (generated) and
-`results/edit_suite_foreign.md` (foreign). Running on the foreign worlds found and fixed
-four engine defects, each now covered by a test or the suite: `put … on` dropped a thing
-onto whatever already stood on the support (now: nearest free spot on the top, else
-`NO_ROOM`); `make P : library/path/part` was mistaken for swapped arguments; `make` placed a
-library part whose origin is not its base centre at the wrong height; in `drop P; make P`
-the make re-resolved P's prefix after the drop (ambiguous in deep hierarchies). The Blender
-arm also needed two harness fixes (stale world matrices until a depsgraph update; objects
-without a material slot) — those were my reference scripts' bugs, not Blender's.
+Full tables: `results/edit_suite.md` (generated), `results/edit_suite_foreign.md` (foreign).
 
-Reading: these are **scripted minimum** costs, not agent runs. Ours: median 103 tokens
-(generated) and 99 (foreign), 1 call, nearly flat in world size. JSON grows with the file
-because the agent must read it to edit it. Blender Python is flat and a median 2.5×
-(generated) / 3.3× (foreign) ours: a correct script computes contacts, free spots and bounds
-itself, which our statements leave to the engine. Ours costs more than the Blender script on
-19/200 generated and 5/186 foreign tasks — mostly the conditional class on the generated
-worlds, where the reply lists the material findings that cleared (≈ 250 tokens): a
-consequence an agent may want, but tokens nonetheless. On the foreign worlds the engine's
-own checks are known to report many false findings (lead's measurement); they show up in our
-replies as appeared/cleared lines and inflate our read tokens there. Real agents add discovery and retries to every interface; those runs
-are the lead's (briefs provided).
+**Against the verifier's tighter baselines** (`bench/world/lang/verify/tight_baselines.py`,
+run unchanged on this run's tasks; `results/edit_suite_tight.md`): `blender_tight` is the
+Blender Python a competent user writes per class, `json_grep` a JSON agent that reads only the
+records it needs. The verifier's `ours+read` adds the position read that absolute `pos=`/`at=`
+statements needed; the statements now need none (`pos+=(dx,dy,0)m` for a move, `set X
+part=chair` for a replacement), so `ours+read` = `ours`. Destructive patches (selector drops,
+sets over > 20 things) are counted with their dry run and `confirm`: 40/200 generated and
+24/186 foreign tasks take 2 calls.
+
+| class | things | ours | ours+read | blender (builder) | blender tight (x ours+read) | json_grep (x) |
+|---|---:|---:|---:|---:|---:|---:|
+| add | 148 | 102 | 102 | - | 522 (5.1) | 2071 (20.3) |
+| add | 985 | 118 | 118 | - | 522 (4.4) | 2071 (17.6) |
+| add | 9850 | 131 | 131 | - | 517 (3.9) | 2071 (15.8) |
+| bulk | 148 | 42 | 42 | - | 93 (2.2) | 1311 (31.2) |
+| bulk | 985 | 41 | 41 | - | 91 (2.2) | 1727 (42.1) |
+| bulk | 9850 | 41 | 41 | - | 91 (2.2) | 1743 (42.5) |
+| conditional | 148 | 45 | 45 | - | 97 (2.2) | 1747 (38.8) |
+| conditional | 985 | 91 | 91 | - | 97 (1.1) | 10512 (115.5) |
+| conditional | 9850 | 91 | 91 | - | 97 (1.1) | 21202 (233.0) |
+| move | 148 | 70 | 70 | - | 243 (3.5) | 1923 (27.5) |
+| move | 985 | 78 | 78 | - | 243 (3.1) | 1919 (24.6) |
+| move | 9850 | 81 | 81 | - | 238 (2.9) | 1924 (23.8) |
+| remove | 148 | 110 | 110 | - | 226 (2.1) | 1914 (17.4) |
+| remove | 985 | 112 | 112 | - | 227 (2.0) | 1958 (17.5) |
+| remove | 9850 | 124 | 124 | - | 227 (1.8) | 1958 (15.8) |
+| replace | 148 | 42 | 42 | - | 51 (1.2) | 219 (5.2) |
+| replace | 985 | 46 | 46 | - | 51 (1.1) | 219 (4.8) |
+| replace | 9850 | 50 | 50 | - | 51 (1.0) | 220 (4.4) |
+| resize | 148 | 40 | 40 | - | 54 (1.4) | 258 (6.5) |
+| resize | 985 | 44 | 44 | - | 54 (1.2) | 263 (6.0) |
+| resize | 9850 | 48 | 48 | - | 54 (1.1) | 265 (5.5) |
+| retarget | 148 | 140 | 140 | - | 412 (2.9) | 1345 (9.6) |
+| retarget | 985 | 164 | 164 | - | 410 (2.5) | 2033 (12.4) |
+| retarget | 9850 | 177 | 177 | - | 412 (2.3) | 1344 (7.6) |
+| **all** | | 91 | 91 | - | 225 | 1727 |
+
+blender_tight truth ok: 200/200; json_grep (patch) truth ok: 200/200
+
+**Targets** (lead): ≥ 2× cheaper overall — **2.5× (225 vs 91 median)**; never more expensive
+on any class at any size — **no cell below 1.0× (replace at 9,850 things: 50 vs 51, 1.0×)**, and
+per task **0/200** generated tasks cost more than the tight Blender script (the verifier had
+measured 65/200 before). The foreign column has no tight baseline (the verifier's script
+handles the generated spec only); against the builder's Blender scripts **2/186** foreign tasks
+cost more (159 vs 156 and 275 vs 263 tokens: a resized bench leg and a removed box whose
+replies report findings the foreign worlds' checks raise — overlap of the leg with the top, a
+gap in a pattern row).
+
+What changed since the verifier's run: replies default to a 100-token budget (counts and the
+handle always, the top finding with its fix always, details on request); relative and
+in-place forms (`pos+=`, `part=`); `confirm` instead of resending, with a terse reply; a
+finding that continues on the same subject no longer shows as both appeared and cleared;
+the leaf name in single-subject headers.
+
+Reading: these are **scripted minimum** costs, not agent runs. JSON grows with the file; the
+verifier's `json_grep` grows with what must be read. Real agents add discovery and retries to
+every interface; those runs are the lead's (briefs in `briefs/`, regenerated for this run).
 
 ### 9.2 T32: a 5,000-object district and 10 global edits
 
@@ -663,24 +701,42 @@ from the exported worlds only (programme counts per house and room, each edit's 
 |---|---|
 | placed objects | **5,120** (5,200 after the edits) |
 | build: tokens written (o200k / cl100k) | 33,673 / 33,801 = **6.58 per placed object** |
-| build: reply tokens read | 16,785 = 3.28 per placed object |
-| build wall time | 228 ms (65 patches) |
+| build: reply tokens read | 4,610 = 0.90 per placed object (default budget 100) |
+| build wall time | 646 ms (65 patches) |
 | programme counts (64 houses × 22 kinds × rooms) | all as written |
-| findings after build / after the 10 edits (engine's collision, support, stability, door, reach checks) | 0 FAIL 0 WARN / 0 FAIL 0 WARN |
+| findings after build / after the 10 edits | 0 FAIL 0 WARN / 0 FAIL 0 WARN |
 | untouched objects changed by an edit | **0** in all 10 edits |
 
-| # | edit | objects addressed | in (o200k) | out (o200k) |
+| # | edit | objects addressed | in (o200k) | out (o200k, both replies) |
 |---:|---|---:|---:|---:|
-| 1 | `make each/island : island for each rooms where stem=kitchen and area>=14m2` | 22 islands | 19 | 45 |
-| 2 | `set chairs material=pine` | 256 | 5 | 235 |
-| 3 | `set tables height=76cm` | 64 | 6 | 32 |
-| 4 | `set things in district where stem=jar material=ceramic` | 384 | 12 | 227 |
+| 1 | `make each/island : island for each rooms where stem=kitchen and area>=14m2` | 22 islands | 19 | 47 |
+| 2 | `set chairs material=pine` + `confirm` | 256 | 5 (+1) | 73 |
+| 3 | `set tables height=76cm` + `confirm` | 64 | 6 (+1) | 77 |
+| 4 | `set things in district where stem=jar material=ceramic` + `confirm` | 384 | 12 (+1) | 73 |
 | 5 | `make each/rug : rug 160cm x 120cm for each rooms where stem=living` | 64 rugs | 20 | 47 |
-| 6 | `set wardrobes material=walnut` | 64 | 6 | 27 |
-| 7 | `drop things on district/house_1/kitchen/counter` | 6 | 12 | 54 |
-| 8 | `set beds width=1.8m` | 64 | 8 | 31 |
-| 9 | `set sofas material=leather` | 64 | 6 | 27 |
+| 6 | `set wardrobes material=walnut` + `confirm` | 64 | 6 (+1) | 71 |
+| 7 | `drop things on district/house_1/kitchen/counter` + `confirm` | 6 | 12 (+1) | 99 |
+| 8 | `set beds width=1.8m` + `confirm` | 64 | 8 (+1) | 75 |
+| 9 | `set sofas material=leather` + `confirm` | 64 | 6 (+1) | 71 |
 | 10 | `rule reach=2.3m` | rule | 7 | 24 |
+
+**The verifier's independent world** (`tests/lang_verify_t32.rs`, an office campus of 13 × 10
+offices, 5,070 objects, checked by `verify/t32v_check.py`): **13.87 tokens written per placed
+object** (unchanged: the build statements are the verifier's), **1.96 read** (was 6.91; the
+default budget), 0 FAIL after the build. Its `set desks height=72cm` now carries the 780 lamps
+on the desks (0 FAIL after it; before: 780 floating lamps). Its harness sends each edit once,
+so the edits over more than 20 things now stop at their dry run (`not done` in the check);
+with `confirm` they apply. Both numbers stand: 6.58 on this programme, 13.9 on the
+verifier's — tokens per object depend on the programme (the campus places desks and chairs
+one `pattern … grid` per office and states every lamp); the gap is not closed here.
+
+**Cold start** (`lang_bench coldstart`, `results/coldstart.json`): the T32 district is built
+beside the 9,850-thing apartments world and interrupted after 32 of 64 houses (12,410
+things). A scripted agent that knows only the programme sends `ask resume` and reads the
+reply — **440 o200k tokens** (≤ 500): revision and guard, goals, findings by kind, things by
+kind in the most recently changed top containers, and the last patches as written. From the
+highest house number in those patches it continues with the remaining 32 patches; the
+finished world has **the same content hash as the uninterrupted build**.
 
 Honest limits: the programme was written by this builder together with its reference script,
 and the layout numbers were adjusted twice while building it (a bedroom door clear zone, a
@@ -689,26 +745,34 @@ chair radius, books per shelf) — the final run is what is reported; no agent w
 
 ### 9.3 Latency of a one-node edit
 
-`lang_bench latency` (release; 60 single-node edits per size — `set` of material, height or
-mass on a table, sofa or bookcase by its shortest unique path; apartments seed 31; idle
-4-core machine, load average 0.9–1.9):
+`bench/world/lang/latency_repro.sh` (one command; release; 60 single-node edits per size —
+`set` of material, height or mass on a table, sofa or bookcase by its shortest unique path;
+apartments seed 31), through lang with its phases and through the graph session alone on the
+same kind of edits:
 
-| things | load ms | edit ms median | p90 | max | lower+apply | refresh+findings | reply | nodes recomputed (median) | reply tokens (median, est.) |
+## through lang
+| things | load ms | edit ms median | p90 | max | lower+apply | refresh+findings | reply | nodes median | reply tokens median |
 |---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
-| 148 | 1 | 0.06 | 0.07 | 0.13 | 0.01 | 0.04 | 0.01 | 20 | 33 |
-| 985 | 6 | 0.13 | 0.16 | 0.20 | 0.01 | 0.10 | 0.01 | 22 | 37 |
-| 9,850 | 87 | 0.42 | 0.47 | 0.55 | 0.05 | 0.34 | 0.01 | 22 | 42 |
-| 98,500 | 900 | 0.65 | 0.73 | 0.82 | 0.10 | 0.51 | 0.01 | 22 | 42 |
+| 148 | 1 | 0.06 | 0.09 | 0.16 | 0.01 | 0.04 | 0.01 | 20 | 27 |
+| 985 | 6 | 0.14 | 0.19 | 0.20 | 0.02 | 0.11 | 0.01 | 22 | 27 |
+| 9850 | 89 | 0.41 | 0.81 | 0.86 | 0.04 | 0.33 | 0.01 | 22 | 27 |
+| 98500 | 933 | 0.63 | 0.69 | 0.75 | 0.11 | 0.49 | 0.01 | 22 | 27 |
 
-**Gate (independent of size within 2×) not met**: 0.06 → 0.65 ms from 10² to 10⁵ (10.8×;
-10³ → 10⁵ 5×). The work is flat — 20–22 nodes recomputed at every size — and the lang
-phases are small (parse+lower+apply 0.01–0.10 ms, reply 0.01 ms); the growth is in the
-graph memo layer's re-derivation of those nodes (`refresh+findings`, 0.04 → 0.51 ms;
-callgrind of the run puts `Derived::compute_local`, its grid queries and `NodeId` sorts on
-top). An attempt to skip the root aggregate (refresh only the touched containers, keep
-running finding tallies) changed nothing measurable and was reverted. What would close it:
-a constant-cost local derivation in `graph/derive.rs` (another builder's file). In absolute
-terms a local edit stays under 1 ms at 10⁵ things.
+## graph session only
+| things | edit ms median (graph session only) | p90 | max |
+|---:|---:|---:|---:|
+| 148 | 0.05 | 0.07 | 0.10 |
+| 985 | 0.12 | 0.16 | 0.19 |
+| 9850 | 0.30 | 0.37 | 0.54 |
+| 98500 | 0.48 | 0.53 | 0.59 |
+
+**Gate (independent of size within 2×) not met**: 0.06 → 0.63 ms from 10² to 10⁵ through
+lang, 0.05 → 0.48 ms through the graph session alone. The work is flat — 20–22 nodes
+recomputed at every size — and the lang phases are small (lower+apply 0.01–0.11 ms, reply
+0.01 ms); the growth is in the graph memo layer's re-derivation (`refresh+findings`, 0.04 →
+0.49 ms), which the graph-only run shows by itself. What would close it: a constant-cost
+local derivation in `graph/derive.rs` (another builder's file; the reproducer is for them).
+A local edit stays under 1 ms at 10⁵ things.
 
 ### 9.4 Property and gate tests (`cargo test -p forma-world --test lang_*`)
 
