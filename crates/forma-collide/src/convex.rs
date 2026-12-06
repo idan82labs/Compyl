@@ -7,7 +7,7 @@
 //! GJK's lower bound `v·w/|v|` and upper bound `|v|`, EPA's face distance (lower) and support
 //! distance (upper); iteration stops when the bounds are within `tol`, which is reported.
 
-use crate::math::{add, add_scl, cross, dot, mul_mtv, mul_mv, norm, scl, sub, M3, V3};
+use crate::math::{add, add_scl, cross, dot, make_frame, mul_mtv, mul_mv, norm, scl, sub, M3, V3};
 use crate::mesh::ConvexHull;
 use crate::shape::{support_local, Shape};
 
@@ -186,6 +186,7 @@ pub fn query_cutoff(o1: &Placed, o2: &Placed, opt: &ConvexOptions, cutoff: f64) 
         mat: o2.mat,
     };
     let mut r = query_local(&l1, &l2, opt, cutoff);
+    polish(&l1, &l2, &mut r, opt);
     // rounding of the computation itself (support points, simplex, witness differences) on
     // the scale of the problem, added to the algorithm's certificate
     let c1 = Core::new(l1);
@@ -264,7 +265,7 @@ fn query_local(o1: &Placed, o2: &Placed, opt: &ConvexOptions, cutoff: f64) -> Co
         } else {
             [0.0, 0.0, 1.0]
         };
-        let res = ConvexResult {
+        let mut res = ConvexResult {
             dist: g.dist,
             normal: n,
             p1: g.a,
@@ -272,6 +273,23 @@ fn query_local(o1: &Placed, o2: &Placed, opt: &ConvexOptions, cutoff: f64) -> Co
             err: g.err,
             iterations: g.iters,
         };
+        // a wide interval after GJK stalled (face-aligned polytopes, very large shapes): the
+        // support plane along the simplex's face normal, the exact separating axis of aligned
+        // faces, may certify a much higher lower bound
+        if g.err > tol && g.dist > 0.0 {
+            let lb = lower_along(&f1, &f2, &n);
+            if lb > g.dist - g.err && lb <= g.dist {
+                res.err = g.dist - lb;
+            }
+        }
+        // box pairs: the separating axes of the boxes' faces and edges (SAT axes) bound it
+        if res.err > tol {
+            let lb = box_axes_lower(&f1, &f2);
+            if lb > res.dist - res.err && lb <= res.dist {
+                res.err = res.dist - lb;
+            }
+        }
+        let g = Gjk { err: res.err, ..g };
         // GJK stalled with an interval that contains 0 (contact undecided): EPA from its
         // simplex (certified only if the origin ends inside) and restarts from generic
         // directions; the narrowest certified interval wins
@@ -359,17 +377,29 @@ fn query_local(o1: &Placed, o2: &Placed, opt: &ConvexOptions, cutoff: f64) -> Co
         None => {
             let d = sub(&g.b, &g.a);
             let l = norm(&d);
+            let normal = if l > 0.0 {
+                scl(&d, 1.0 / l)
+            } else {
+                [0.0, 0.0, 1.0]
+            };
+            let mut err = g.err;
+            if err > tol {
+                // the support planes along the witness direction and the boxes' SAT axes
+                let mut lb = box_axes_lower(&f1, &f2);
+                if l > 0.0 {
+                    lb = lb.max(lower_along(&f1, &f2, &normal));
+                }
+                if lb > g.dist - err && lb <= g.dist {
+                    err = g.dist - lb;
+                }
+            }
             ConvexResult {
                 dist: g.dist,
-                normal: if l > 0.0 {
-                    scl(&d, 1.0 / l)
-                } else {
-                    [0.0, 0.0, 1.0]
-                },
+                normal,
                 p1: g.a,
                 p2: g.b,
-                err: g.err,
-                iterations: g.iters,
+                err,
+                iterations: iters,
             }
         }
     }
@@ -452,6 +482,206 @@ pub(crate) fn point_inside(obj: &Placed, p: &V3) -> bool {
 
 fn gjk(c1: &Core, c2: &Core, max_iter: usize, tol: f64, cutoff: f64, nesterov: bool) -> Gjk {
     gjk_from(c1, c2, max_iter, tol, cutoff, nesterov, None)
+}
+
+/// Certified lower bound on the signed distance from the support plane of the Minkowski
+/// difference normal to the unit direction `u` (shape 1 to shape 2), with its rounding.
+fn lower_along(c1: &Core, c2: &Core, u: &V3) -> f64 {
+    let a = c1.support(u, crate::mesh::NO_HINT).p;
+    let b = c2.support(&scl(u, -1.0), crate::mesh::NO_HINT).p;
+    let w = sub(&b, &a);
+    dot(u, &w) - 8.0 * f64::EPSILON * (norm(&a) + norm(&b) + norm(&w))
+}
+
+/// Narrow a wide interval of a non-penetrating estimate: the distance is at most the witness
+/// points' separation (they lie in the shapes) and at least the best support-plane bound over
+/// candidate normals (the witness direction, the boxes' SAT axes, the cylinders' axes, and the
+/// planes through a mesh's support vertex and pairs of its neighbours: faces of flat contacts,
+/// where a witness direction off by θ loses θ × the face size).
+fn polish(o1: &Placed, o2: &Placed, r: &mut ConvexResult, opt: &ConvexOptions) {
+    let (c1, c2) = (Core::full(*o1), Core::full(*o2));
+    let scale = scale_of(&c1, &c2);
+    let tol = opt.tol.max(16.0 * f64::EPSILON * scale);
+    if r.err.is_nan() || r.err <= tol.max(1e-7) || r.dist < 0.0 {
+        return;
+    }
+    let d = sub(&r.p2, &r.p1);
+    let hi = norm(&d) + 8.0 * f64::EPSILON * (norm(&r.p1) + norm(&r.p2));
+    let mut lb = box_axes_lower(&c1, &c2);
+    let mut best_u = r.normal;
+    let mut try_u = |u: &V3| {
+        let l = norm(u);
+        if l > 0.0 && l.is_finite() {
+            for u in [scl(u, 1.0 / l), scl(u, -1.0 / l)] {
+                let x = lower_along(&c1, &c2, &u);
+                if x > lb {
+                    lb = x;
+                    best_u = u;
+                }
+            }
+        }
+    };
+    try_u(&r.normal);
+    try_u(&d);
+    // curved contacts: the support-point iteration u <- (b(u) - a(u)) / |.| (the dual ascent of
+    // the separation), from the witness direction
+    let mut u = r.normal;
+    for _ in 0..32 {
+        let a = c1.support(&u, crate::mesh::NO_HINT).p;
+        let b = c2.support(&scl(&u, -1.0), crate::mesh::NO_HINT).p;
+        let w = sub(&b, &a);
+        let l = norm(&w);
+        if l.is_nan() || l <= 0.0 || dot(&w, &u) <= 0.0 {
+            break;
+        }
+        u = scl(&w, 1.0 / l);
+        try_u(&u);
+    }
+    // world edge directions at each mesh's support vertex (for edge–edge candidates)
+    let mut edges = [[[0.0f64; 3]; 16]; 2];
+    let mut ne = [0usize; 2];
+    for (k, c) in [&c1, &c2].into_iter().enumerate() {
+        let m = &c.obj.mat;
+        match c.obj.shape {
+            Shape::Cylinder { .. } => {
+                try_u(&[m[2], m[5], m[8]]);
+                edges[k][0] = [m[2], m[5], m[8]];
+                ne[k] = 1;
+            }
+            Shape::Box { .. } => {
+                for (j, e) in [[m[0], m[3], m[6]], [m[1], m[4], m[7]], [m[2], m[5], m[8]]]
+                    .into_iter()
+                    .enumerate()
+                {
+                    edges[k][j] = e;
+                }
+                ne[k] = 3;
+            }
+            Shape::Convex(h) => {
+                // the support vertex towards the other shape, in the hull's frame
+                let dir = if k == 0 {
+                    r.normal
+                } else {
+                    scl(&r.normal, -1.0)
+                };
+                let v = h.support_index(&mul_mtv(m, &dir), crate::mesh::NO_HINT);
+                let nb = &h.neighbors[v];
+                for i in 0..nb.len() {
+                    let ei = sub(&h.verts[nb[i] as usize], &h.verts[v]);
+                    if ne[k] < 16 {
+                        edges[k][ne[k]] = mul_mv(m, &ei);
+                        ne[k] += 1;
+                    }
+                    for j in i + 1..nb.len() {
+                        let ej = sub(&h.verts[nb[j] as usize], &h.verts[v]);
+                        try_u(&mul_mv(m, &cross(&ei, &ej)));
+                    }
+                }
+            }
+            _ => {}
+        }
+    }
+    for a in &edges[0][..ne[0]] {
+        for b in &edges[1][..ne[1]] {
+            try_u(&cross(a, b));
+        }
+    }
+    // pattern search on the direction around the best candidate (the bound is a maximum over
+    // directions; steps from 1e-2 down to 1e-13 rad in the two tangent directions)
+    if lb < hi - tol {
+        let mut f = [0.0; 9];
+        f[0..3].copy_from_slice(&best_u);
+        make_frame(&mut f);
+        let (mut t1, mut t2) = ([f[3], f[4], f[5]], [f[6], f[7], f[8]]);
+        let mut step = 1e-2;
+        while step > 1e-13 && lb < hi - tol {
+            let mut moved = false;
+            for (a, b) in [(1.0, 0.0), (-1.0, 0.0), (0.0, 1.0), (0.0, -1.0)] {
+                let u = add(&best_u, &add(&scl(&t1, a * step), &scl(&t2, b * step)));
+                let u = scl(&u, 1.0 / norm(&u));
+                let x = lower_along(&c1, &c2, &u);
+                if x > lb {
+                    lb = x;
+                    best_u = u;
+                    moved = true;
+                }
+            }
+            if moved {
+                f[0..3].copy_from_slice(&best_u);
+                f[3..6].copy_from_slice(&t1);
+                make_frame(&mut f);
+                (t1, t2) = ([f[3], f[4], f[5]], [f[6], f[7], f[8]]);
+            } else {
+                step *= 0.5;
+            }
+        }
+    }
+    // upper bound along the best normal: from shape 1's support point, the ray to shape 2
+    // (both ends lie in the shapes)
+    let mut hi = hi;
+    let mut ray_pts = None;
+    let a = c1.support(&best_u, crate::mesh::NO_HINT).p;
+    let reach = 4.0 * scale + 1.0;
+    if let Some((t, _)) = crate::query::ray_shape(o2.shape, &o2.pos, &o2.mat, &a, &best_u, reach) {
+        let h = t + 8.0 * f64::EPSILON * (norm(&a) + t);
+        if h < hi {
+            hi = h;
+            ray_pts = Some((a, add_scl(&a, &best_u, t)));
+        }
+    }
+    if lb > r.dist - r.err {
+        // both bounds are certified; rounding can cross them by a few ulps of the problem
+        let hi = hi.min(r.dist + r.err).max(lb);
+        r.dist = hi;
+        r.err = hi - lb + 64.0 * f64::EPSILON * scale;
+        if let Some((p1, p2)) = ray_pts {
+            r.p1 = p1;
+            r.p2 = p2;
+            r.normal = best_u;
+        }
+    }
+}
+
+/// Best certified lower bound over the separating-axis candidates of box shapes (face
+/// normals of either box, cross products of their edges); `-inf` if neither is a box.
+fn box_axes_lower(c1: &Core, c2: &Core) -> f64 {
+    let axes = |c: &Core| -> Option<[V3; 3]> {
+        match c.obj.shape {
+            Shape::Box { .. } => {
+                let m = &c.obj.mat;
+                Some([[m[0], m[3], m[6]], [m[1], m[4], m[7]], [m[2], m[5], m[8]]])
+            }
+            _ => None,
+        }
+    };
+    let (x1, x2) = (axes(c1), axes(c2));
+    let mut cand = [[0.0; 3]; 15];
+    let mut nc = 0;
+    for ax in [x1, x2].iter().flatten() {
+        for a in ax {
+            cand[nc] = *a;
+            nc += 1;
+        }
+    }
+    if let (Some(a1), Some(a2)) = (x1, x2) {
+        for a in &a1 {
+            for b in &a2 {
+                let c = cross(a, b);
+                let l = norm(&c);
+                if l > 1e-6 {
+                    cand[nc] = scl(&c, 1.0 / l);
+                    nc += 1;
+                }
+            }
+        }
+    }
+    let mut best = f64::NEG_INFINITY;
+    for u in &cand[..nc] {
+        best = best
+            .max(lower_along(c1, c2, u))
+            .max(lower_along(c1, c2, &scl(u, -1.0)));
+    }
+    best
 }
 
 /// Generic start directions for a restart (no two components equal, none aligned with an
