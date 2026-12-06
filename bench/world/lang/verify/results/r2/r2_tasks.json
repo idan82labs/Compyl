@@ -1,0 +1,2738 @@
+[
+{
+"id": "war000",
+"world": "warehouse_400_71",
+"things": 427,
+"class": "move",
+"spec": {
+"target": "zone_1/rack_1/bay_2/level_3/deck",
+"delta": [
+0.21,
+0.16,
+0
+]
+},
+"ours": [
+"set zone_1/rack_1/bay_2/level_3/deck pos+=(0.21,0.16,0)m"
+],
+"brief": "Move zone_1/rack_1/bay_2/level_3/deck by (0.21, 0.16, 0) m with what rests on it."
+},
+{
+"id": "war001",
+"world": "warehouse_400_71",
+"things": 427,
+"class": "move",
+"spec": {
+"target": "zone_1/rack_2/bay_1/level_3/deck",
+"delta": [
+0.22,
+-0.26,
+0
+]
+},
+"ours": [
+"set zone_1/rack_2/bay_1/level_3/deck pos+=(0.22,-0.26,0)m"
+],
+"brief": "Move zone_1/rack_2/bay_1/level_3/deck by (0.22, -0.26, 0) m with what rests on it."
+},
+{
+"id": "war002",
+"world": "warehouse_400_71",
+"things": 427,
+"class": "move",
+"spec": {
+"target": "zone_1/rack_2/bay_4/level_4/deck",
+"delta": [
+-0.15,
+-0.24,
+0
+]
+},
+"ours": [
+"set zone_1/rack_2/bay_4/level_4/deck pos+=(-0.15,-0.24,0)m"
+],
+"brief": "Move zone_1/rack_2/bay_4/level_4/deck by (-0.15, -0.24, 0) m with what rests on it."
+},
+{
+"id": "war003",
+"world": "warehouse_400_71",
+"things": 427,
+"class": "move",
+"spec": {
+"target": "zone_1/rack_1/bay_3/level_2/deck",
+"delta": [
+-0.07,
+-0.25,
+0
+]
+},
+"ours": [
+"set zone_1/rack_1/bay_3/level_2/deck pos+=(-0.07,-0.25,0)m"
+],
+"brief": "Move zone_1/rack_1/bay_3/level_2/deck by (-0.07, -0.25, 0) m with what rests on it."
+},
+{
+"id": "war004",
+"world": "warehouse_400_71",
+"things": 427,
+"class": "move",
+"spec": {
+"target": "zone_1/rack_2/bay_4/level_3/deck",
+"delta": [
+-0.14,
+-0.26,
+0
+]
+},
+"ours": [
+"set zone_1/rack_2/bay_4/level_3/deck pos+=(-0.14,-0.26,0)m"
+],
+"brief": "Move zone_1/rack_2/bay_4/level_3/deck by (-0.14, -0.26, 0) m with what rests on it."
+},
+{
+"id": "war005",
+"world": "warehouse_400_71",
+"things": 427,
+"class": "move",
+"spec": {
+"target": "zone_1/rack_1/bay_2/level_3/deck",
+"delta": [
+0.04,
+0.16,
+0
+]
+},
+"ours": [
+"set zone_1/rack_1/bay_2/level_3/deck pos+=(0.04,0.16,0)m"
+],
+"brief": "Move zone_1/rack_1/bay_2/level_3/deck by (0.04, 0.16, 0) m with what rests on it."
+},
+{
+"id": "war006",
+"world": "warehouse_400_71",
+"things": 427,
+"class": "move",
+"spec": {
+"target": "zone_1/rack_1/bay_3/level_2/deck",
+"delta": [
+-0.26,
+-0.16,
+0
+]
+},
+"ours": [
+"set zone_1/rack_1/bay_3/level_2/deck pos+=(-0.26,-0.16,0)m"
+],
+"brief": "Move zone_1/rack_1/bay_3/level_2/deck by (-0.26, -0.16, 0) m with what rests on it."
+},
+{
+"id": "war007",
+"world": "warehouse_400_71",
+"things": 427,
+"class": "move",
+"spec": {
+"target": "zone_1/rack_1/bay_2/level_1/deck",
+"delta": [
+-0.23,
+0.05,
+0
+]
+},
+"ours": [
+"set zone_1/rack_1/bay_2/level_1/deck pos+=(-0.23,0.05,0)m"
+],
+"brief": "Move zone_1/rack_1/bay_2/level_1/deck by (-0.23, 0.05, 0) m with what rests on it."
+},
+{
+"id": "war008",
+"world": "warehouse_400_71",
+"things": 427,
+"class": "retarget",
+"spec": {
+"target": "zone_1/rack_3/bay_1/level_1/box_2",
+"support": "zone_1/rack_3/bay_1/level_1/deck"
+},
+"ours": [
+"put zone_1/rack_3/bay_1/level_1/box_2 on zone_1/rack_3/bay_1/level_1/deck"
+],
+"brief": "Put zone_1/rack_3/bay_1/level_1/box_2 on zone_1/rack_3/bay_1/level_1/deck."
+},
+{
+"id": "war009",
+"world": "warehouse_400_71",
+"things": 427,
+"class": "retarget",
+"spec": {
+"target": "zone_1/rack_1/bay_4/level_4/box_2",
+"support": "zone_1/rack_1/bay_4/level_4/deck"
+},
+"ours": [
+"put zone_1/rack_1/bay_4/level_4/box_2 on zone_1/rack_1/bay_4/level_4/deck"
+],
+"brief": "Put zone_1/rack_1/bay_4/level_4/box_2 on zone_1/rack_1/bay_4/level_4/deck."
+},
+{
+"id": "war010",
+"world": "warehouse_400_71",
+"things": 427,
+"class": "retarget",
+"spec": {
+"target": "zone_1/rack_2/bay_1/level_1/box_4",
+"support": "zone_1/rack_2/bay_1/level_1/deck"
+},
+"ours": [
+"put zone_1/rack_2/bay_1/level_1/box_4 on zone_1/rack_2/bay_1/level_1/deck"
+],
+"brief": "Put zone_1/rack_2/bay_1/level_1/box_4 on zone_1/rack_2/bay_1/level_1/deck."
+},
+{
+"id": "war011",
+"world": "warehouse_400_71",
+"things": 427,
+"class": "retarget",
+"spec": {
+"target": "zone_1/rack_1/bay_2/level_2/box_2",
+"support": "zone_1/rack_1/bay_2/level_2/deck"
+},
+"ours": [
+"put zone_1/rack_1/bay_2/level_2/box_2 on zone_1/rack_1/bay_2/level_2/deck"
+],
+"brief": "Put zone_1/rack_1/bay_2/level_2/box_2 on zone_1/rack_1/bay_2/level_2/deck."
+},
+{
+"id": "war012",
+"world": "warehouse_400_71",
+"things": 427,
+"class": "retarget",
+"spec": {
+"target": "zone_1/rack_3/bay_1/level_2/box_3",
+"support": "zone_1/rack_3/bay_1/level_2/deck"
+},
+"ours": [
+"put zone_1/rack_3/bay_1/level_2/box_3 on zone_1/rack_3/bay_1/level_2/deck"
+],
+"brief": "Put zone_1/rack_3/bay_1/level_2/box_3 on zone_1/rack_3/bay_1/level_2/deck."
+},
+{
+"id": "war013",
+"world": "warehouse_400_71",
+"things": 427,
+"class": "retarget",
+"spec": {
+"target": "zone_1/rack_2/bay_4/level_2/box_1",
+"support": "zone_1/rack_2/bay_4/level_2/deck"
+},
+"ours": [
+"put zone_1/rack_2/bay_4/level_2/box_1 on zone_1/rack_2/bay_4/level_2/deck"
+],
+"brief": "Put zone_1/rack_2/bay_4/level_2/box_1 on zone_1/rack_2/bay_4/level_2/deck."
+},
+{
+"id": "war014",
+"world": "warehouse_400_71",
+"things": 427,
+"class": "retarget",
+"spec": {
+"target": "zone_1/rack_1/bay_1/level_3/box_3",
+"support": "zone_1/rack_1/bay_1/level_3/deck"
+},
+"ours": [
+"put zone_1/rack_1/bay_1/level_3/box_3 on zone_1/rack_1/bay_1/level_3/deck"
+],
+"brief": "Put zone_1/rack_1/bay_1/level_3/box_3 on zone_1/rack_1/bay_1/level_3/deck."
+},
+{
+"id": "war015",
+"world": "warehouse_400_71",
+"things": 427,
+"class": "retarget",
+"spec": {
+"target": "zone_1/rack_1/bay_2/level_2/box_1",
+"support": "zone_1/rack_1/bay_2/level_2/deck"
+},
+"ours": [
+"put zone_1/rack_1/bay_2/level_2/box_1 on zone_1/rack_1/bay_2/level_2/deck"
+],
+"brief": "Put zone_1/rack_1/bay_2/level_2/box_1 on zone_1/rack_1/bay_2/level_2/deck."
+},
+{
+"id": "war016",
+"world": "warehouse_400_71",
+"things": 427,
+"class": "resize",
+"spec": {
+"target": "zone_1/rack_1/bay_1/level_3/box_5",
+"height": 0.4
+},
+"ours": [
+"set zone_1/rack_1/bay_1/level_3/box_5 height=40cm"
+],
+"brief": "Make zone_1/rack_1/bay_1/level_3/box_5 40 cm tall."
+},
+{
+"id": "war017",
+"world": "warehouse_400_71",
+"things": 427,
+"class": "resize",
+"spec": {
+"target": "zone_1/rack_1/bay_3/level_2/deck",
+"height": 0.85
+},
+"ours": [
+"set zone_1/rack_1/bay_3/level_2/deck height=85cm"
+],
+"brief": "Make zone_1/rack_1/bay_3/level_2/deck 85 cm tall."
+},
+{
+"id": "war018",
+"world": "warehouse_400_71",
+"things": 427,
+"class": "resize",
+"spec": {
+"target": "zone_1/rack_3/bay_1/level_1/box_4",
+"height": 0.4
+},
+"ours": [
+"set zone_1/rack_3/bay_1/level_1/box_4 height=40cm"
+],
+"brief": "Make zone_1/rack_3/bay_1/level_1/box_4 40 cm tall."
+},
+{
+"id": "war019",
+"world": "warehouse_400_71",
+"things": 427,
+"class": "resize",
+"spec": {
+"target": "zone_1/rack_3/bay_2/level_3/deck",
+"height": 0.55
+},
+"ours": [
+"set zone_1/rack_3/bay_2/level_3/deck height=55cm"
+],
+"brief": "Make zone_1/rack_3/bay_2/level_3/deck 55 cm tall."
+},
+{
+"id": "war020",
+"world": "warehouse_400_71",
+"things": 427,
+"class": "resize",
+"spec": {
+"target": "zone_1/rack_3/bay_1/level_4/box_3",
+"height": 0.85
+},
+"ours": [
+"set zone_1/rack_3/bay_1/level_4/box_3 height=85cm"
+],
+"brief": "Make zone_1/rack_3/bay_1/level_4/box_3 85 cm tall."
+},
+{
+"id": "war021",
+"world": "warehouse_400_71",
+"things": 427,
+"class": "resize",
+"spec": {
+"target": "zone_1/rack_1/bay_1/level_1/box_4",
+"height": 0.4
+},
+"ours": [
+"set zone_1/rack_1/bay_1/level_1/box_4 height=40cm"
+],
+"brief": "Make zone_1/rack_1/bay_1/level_1/box_4 40 cm tall."
+},
+{
+"id": "war022",
+"world": "warehouse_400_71",
+"things": 427,
+"class": "resize",
+"spec": {
+"target": "zone_1/rack_3/bay_2/level_3/box_3",
+"height": 0.55
+},
+"ours": [
+"set zone_1/rack_3/bay_2/level_3/box_3 height=55cm"
+],
+"brief": "Make zone_1/rack_3/bay_2/level_3/box_3 55 cm tall."
+},
+{
+"id": "war023",
+"world": "warehouse_400_71",
+"things": 427,
+"class": "resize",
+"spec": {
+"target": "zone_1/rack_2/bay_2/level_3/deck",
+"height": 1.0
+},
+"ours": [
+"set zone_1/rack_2/bay_2/level_3/deck height=100cm"
+],
+"brief": "Make zone_1/rack_2/bay_2/level_3/deck 100 cm tall."
+},
+{
+"id": "war024",
+"world": "warehouse_400_71",
+"things": 427,
+"class": "replace",
+"spec": {
+"target": "zone_1/rack_2/bay_2/level_4/box_2",
+"part": "lib/beam"
+},
+"ours": [
+"set zone_1/rack_2/bay_2/level_4/box_2 part=beam"
+],
+"brief": "Replace zone_1/rack_2/bay_2/level_4/box_2 by lib/beam in place."
+},
+{
+"id": "war025",
+"world": "warehouse_400_71",
+"things": 427,
+"class": "replace",
+"spec": {
+"target": "zone_1/rack_2/bay_3/level_3/box_1",
+"part": "lib/cap"
+},
+"ours": [
+"set zone_1/rack_2/bay_3/level_3/box_1 part=cap"
+],
+"brief": "Replace zone_1/rack_2/bay_3/level_3/box_1 by lib/cap in place."
+},
+{
+"id": "war026",
+"world": "warehouse_400_71",
+"things": 427,
+"class": "replace",
+"spec": {
+"target": "zone_1/rack_3/bay_1/level_1/box_3",
+"part": "lib/dock_door"
+},
+"ours": [
+"set zone_1/rack_3/bay_1/level_1/box_3 part=dock_door"
+],
+"brief": "Replace zone_1/rack_3/bay_1/level_1/box_3 by lib/dock_door in place."
+},
+{
+"id": "war027",
+"world": "warehouse_400_71",
+"things": 427,
+"class": "replace",
+"spec": {
+"target": "zone_1/rack_2/bay_4/level_4/box_2",
+"part": "lib/deck"
+},
+"ours": [
+"set zone_1/rack_2/bay_4/level_4/box_2 part=deck"
+],
+"brief": "Replace zone_1/rack_2/bay_4/level_4/box_2 by lib/deck in place."
+},
+{
+"id": "war028",
+"world": "warehouse_400_71",
+"things": 427,
+"class": "replace",
+"spec": {
+"target": "zone_1/rack_3/bay_2/level_1/box_6",
+"part": "lib/cap"
+},
+"ours": [
+"set zone_1/rack_3/bay_2/level_1/box_6 part=cap"
+],
+"brief": "Replace zone_1/rack_3/bay_2/level_1/box_6 by lib/cap in place."
+},
+{
+"id": "war029",
+"world": "warehouse_400_71",
+"things": 427,
+"class": "replace",
+"spec": {
+"target": "zone_1/rack_3/bay_1/level_2/box_5",
+"part": "lib/beam"
+},
+"ours": [
+"set zone_1/rack_3/bay_1/level_2/box_5 part=beam"
+],
+"brief": "Replace zone_1/rack_3/bay_1/level_2/box_5 by lib/beam in place."
+},
+{
+"id": "war030",
+"world": "warehouse_400_71",
+"things": 427,
+"class": "replace",
+"spec": {
+"target": "zone_1/rack_2/bay_2/level_2/box_6",
+"part": "lib/dock_door"
+},
+"ours": [
+"set zone_1/rack_2/bay_2/level_2/box_6 part=dock_door"
+],
+"brief": "Replace zone_1/rack_2/bay_2/level_2/box_6 by lib/dock_door in place."
+},
+{
+"id": "war031",
+"world": "warehouse_400_71",
+"things": 427,
+"class": "replace",
+"spec": {
+"target": "zone_1/rack_1/bay_3/level_4/box_2",
+"part": "lib/beam"
+},
+"ours": [
+"set zone_1/rack_1/bay_3/level_4/box_2 part=beam"
+],
+"brief": "Replace zone_1/rack_1/bay_3/level_4/box_2 by lib/beam in place."
+},
+{
+"id": "war032",
+"world": "warehouse_400_71",
+"things": 427,
+"class": "bulk",
+"spec": {
+"scope": "zone_1/rack_2",
+"stem": "box",
+"material": "glass"
+},
+"ours": [
+"set boxes in zone_1/rack_2 material=glass"
+],
+"brief": "Make every box under zone_1/rack_2 glass."
+},
+{
+"id": "war033",
+"world": "warehouse_400_71",
+"things": 427,
+"class": "bulk",
+"spec": {
+"scope": "zone_1/rack_2/bay_4",
+"stem": "box",
+"material": "oak"
+},
+"ours": [
+"set boxes in zone_1/rack_2/bay_4 material=oak"
+],
+"brief": "Make every box under zone_1/rack_2/bay_4 oak."
+},
+{
+"id": "war034",
+"world": "warehouse_400_71",
+"things": 427,
+"class": "bulk",
+"spec": {
+"scope": "zone_1/rack_3",
+"stem": "deck",
+"material": "steel"
+},
+"ours": [
+"set decks in zone_1/rack_3 material=steel"
+],
+"brief": "Make every deck under zone_1/rack_3 steel."
+},
+{
+"id": "war035",
+"world": "warehouse_400_71",
+"things": 427,
+"class": "bulk",
+"spec": {
+"scope": "zone_1/rack_3/bay_2",
+"stem": "box",
+"material": "walnut"
+},
+"ours": [
+"set boxes in zone_1/rack_3/bay_2 material=walnut"
+],
+"brief": "Make every box under zone_1/rack_3/bay_2 walnut."
+},
+{
+"id": "war036",
+"world": "warehouse_400_71",
+"things": 427,
+"class": "bulk",
+"spec": {
+"scope": "zone_1/rack_3",
+"stem": "box",
+"material": "oak"
+},
+"ours": [
+"set boxes in zone_1/rack_3 material=oak"
+],
+"brief": "Make every box under zone_1/rack_3 oak."
+},
+{
+"id": "war037",
+"world": "warehouse_400_71",
+"things": 427,
+"class": "bulk",
+"spec": {
+"scope": "zone_1/rack_2/bay_3",
+"stem": "box",
+"material": "steel"
+},
+"ours": [
+"set boxes in zone_1/rack_2/bay_3 material=steel"
+],
+"brief": "Make every box under zone_1/rack_2/bay_3 steel."
+},
+{
+"id": "war038",
+"world": "warehouse_400_71",
+"things": 427,
+"class": "bulk",
+"spec": {
+"scope": "zone_1/rack_2/bay_3",
+"stem": "box",
+"material": "brass"
+},
+"ours": [
+"set boxes in zone_1/rack_2/bay_3 material=brass"
+],
+"brief": "Make every box under zone_1/rack_2/bay_3 brass."
+},
+{
+"id": "war039",
+"world": "warehouse_400_71",
+"things": 427,
+"class": "bulk",
+"spec": {
+"scope": "zone_1/rack_3",
+"stem": "box",
+"material": "brass"
+},
+"ours": [
+"set boxes in zone_1/rack_3 material=brass"
+],
+"brief": "Make every box under zone_1/rack_3 brass."
+},
+{
+"id": "war040",
+"world": "warehouse_400_71",
+"things": 427,
+"class": "conditional",
+"spec": {
+"scope": "zone_1/rack_2/bay_4",
+"stem": "box",
+"material": "pine",
+"zmin": 1.0
+},
+"ours": [
+"set boxes in zone_1/rack_2/bay_4 where elevation>1.0m material=pine"
+],
+"brief": "Under zone_1/rack_2/bay_4, every box whose bottom is higher than 1.0 m becomes pine."
+},
+{
+"id": "war041",
+"world": "warehouse_400_71",
+"things": 427,
+"class": "conditional",
+"spec": {
+"scope": "zone_1/rack_1",
+"stem": "deck",
+"material": "pine",
+"zmin": 0.3
+},
+"ours": [
+"set decks in zone_1/rack_1 where elevation>0.3m material=pine"
+],
+"brief": "Under zone_1/rack_1, every deck whose bottom is higher than 0.3 m becomes pine."
+},
+{
+"id": "war042",
+"world": "warehouse_400_71",
+"things": 427,
+"class": "conditional",
+"spec": {
+"scope": "zone_1/rack_2/bay_2",
+"stem": "box",
+"material": "pine",
+"zmin": 1.0
+},
+"ours": [
+"set boxes in zone_1/rack_2/bay_2 where elevation>1.0m material=pine"
+],
+"brief": "Under zone_1/rack_2/bay_2, every box whose bottom is higher than 1.0 m becomes pine."
+},
+{
+"id": "war043",
+"world": "warehouse_400_71",
+"things": 427,
+"class": "conditional",
+"spec": {
+"scope": "zone_1/rack_3/bay_1",
+"stem": "deck",
+"material": "glass",
+"zmin": 1.0
+},
+"ours": [
+"set decks in zone_1/rack_3/bay_1 where elevation>1.0m material=glass"
+],
+"brief": "Under zone_1/rack_3/bay_1, every deck whose bottom is higher than 1.0 m becomes glass."
+},
+{
+"id": "war044",
+"world": "warehouse_400_71",
+"things": 427,
+"class": "conditional",
+"spec": {
+"scope": "zone_1/rack_2/bay_2",
+"stem": "box",
+"material": "glass",
+"zmin": 1.5
+},
+"ours": [
+"set boxes in zone_1/rack_2/bay_2 where elevation>1.5m material=glass"
+],
+"brief": "Under zone_1/rack_2/bay_2, every box whose bottom is higher than 1.5 m becomes glass."
+},
+{
+"id": "war045",
+"world": "warehouse_400_71",
+"things": 427,
+"class": "conditional",
+"spec": {
+"scope": "zone_1/rack_2/bay_3",
+"stem": "deck",
+"material": "glass",
+"zmin": 0.3
+},
+"ours": [
+"set decks in zone_1/rack_2/bay_3 where elevation>0.3m material=glass"
+],
+"brief": "Under zone_1/rack_2/bay_3, every deck whose bottom is higher than 0.3 m becomes glass."
+},
+{
+"id": "war046",
+"world": "warehouse_400_71",
+"things": 427,
+"class": "conditional",
+"spec": {
+"scope": "zone_1/rack_2/bay_2",
+"stem": "deck",
+"material": "pine",
+"zmin": 0.8
+},
+"ours": [
+"set decks in zone_1/rack_2/bay_2 where elevation>0.8m material=pine"
+],
+"brief": "Under zone_1/rack_2/bay_2, every deck whose bottom is higher than 0.8 m becomes pine."
+},
+{
+"id": "war047",
+"world": "warehouse_400_71",
+"things": 427,
+"class": "conditional",
+"spec": {
+"scope": "zone_1/rack_2/bay_1",
+"stem": "deck",
+"material": "steel",
+"zmin": 1.5
+},
+"ours": [
+"set decks in zone_1/rack_2/bay_1 where elevation>1.5m material=steel"
+],
+"brief": "Under zone_1/rack_2/bay_1, every deck whose bottom is higher than 1.5 m becomes steel."
+},
+{
+"id": "war048",
+"world": "warehouse_400_71",
+"things": 427,
+"class": "remove",
+"spec": {
+"target": "zone_1/rack_1/bay_2/level_3/deck"
+},
+"ours": [
+"drop zone_1/rack_1/bay_2/level_3/deck; drop things above zone_1/rack_1/bay_2/level_3/deck"
+],
+"brief": "Remove zone_1/rack_1/bay_2/level_3/deck and everything resting on it."
+},
+{
+"id": "war049",
+"world": "warehouse_400_71",
+"things": 427,
+"class": "remove",
+"spec": {
+"target": "zone_1/rack_2/bay_1/level_4/deck"
+},
+"ours": [
+"drop zone_1/rack_2/bay_1/level_4/deck; drop things above zone_1/rack_2/bay_1/level_4/deck"
+],
+"brief": "Remove zone_1/rack_2/bay_1/level_4/deck and everything resting on it."
+},
+{
+"id": "war050",
+"world": "warehouse_400_71",
+"things": 427,
+"class": "remove",
+"spec": {
+"target": "zone_1/rack_3/bay_2/level_2/deck"
+},
+"ours": [
+"drop zone_1/rack_3/bay_2/level_2/deck; drop things above zone_1/rack_3/bay_2/level_2/deck"
+],
+"brief": "Remove zone_1/rack_3/bay_2/level_2/deck and everything resting on it."
+},
+{
+"id": "war051",
+"world": "warehouse_400_71",
+"things": 427,
+"class": "remove",
+"spec": {
+"target": "zone_1/rack_2/bay_4/level_3/deck"
+},
+"ours": [
+"drop zone_1/rack_2/bay_4/level_3/deck; drop things above zone_1/rack_2/bay_4/level_3/deck"
+],
+"brief": "Remove zone_1/rack_2/bay_4/level_3/deck and everything resting on it."
+},
+{
+"id": "war052",
+"world": "warehouse_400_71",
+"things": 427,
+"class": "remove",
+"spec": {
+"target": "zone_1/rack_1/bay_3/level_1/deck"
+},
+"ours": [
+"drop zone_1/rack_1/bay_3/level_1/deck; drop things above zone_1/rack_1/bay_3/level_1/deck"
+],
+"brief": "Remove zone_1/rack_1/bay_3/level_1/deck and everything resting on it."
+},
+{
+"id": "war053",
+"world": "warehouse_400_71",
+"things": 427,
+"class": "remove",
+"spec": {
+"target": "zone_1/rack_3/bay_2/level_2/deck"
+},
+"ours": [
+"drop zone_1/rack_3/bay_2/level_2/deck; drop things above zone_1/rack_3/bay_2/level_2/deck"
+],
+"brief": "Remove zone_1/rack_3/bay_2/level_2/deck and everything resting on it."
+},
+{
+"id": "war054",
+"world": "warehouse_400_71",
+"things": 427,
+"class": "remove",
+"spec": {
+"target": "zone_1/rack_2/bay_3/level_3/deck"
+},
+"ours": [
+"drop zone_1/rack_2/bay_3/level_3/deck; drop things above zone_1/rack_2/bay_3/level_3/deck"
+],
+"brief": "Remove zone_1/rack_2/bay_3/level_3/deck and everything resting on it."
+},
+{
+"id": "war055",
+"world": "warehouse_400_71",
+"things": 427,
+"class": "remove",
+"spec": {
+"target": "zone_1/rack_1/bay_1/level_3/deck"
+},
+"ours": [
+"drop zone_1/rack_1/bay_1/level_3/deck; drop things above zone_1/rack_1/bay_1/level_3/deck"
+],
+"brief": "Remove zone_1/rack_1/bay_1/level_3/deck and everything resting on it."
+},
+{
+"id": "fac056",
+"world": "factory_1000_72",
+"things": 1042,
+"class": "move",
+"spec": {
+"target": "hall_2/line_1/machine_5/bench",
+"delta": [
+-0.08,
+0.0,
+0
+]
+},
+"ours": [
+"set hall_2/line_1/machine_5/bench pos+=(-0.08,0.0,0)m"
+],
+"brief": "Move hall_2/line_1/machine_5/bench by (-0.08, 0.0, 0) m with what rests on it."
+},
+{
+"id": "fac057",
+"world": "factory_1000_72",
+"things": 1042,
+"class": "move",
+"spec": {
+"target": "hall_1/line_1/machine_3/bench",
+"delta": [
+-0.07,
+0.28,
+0
+]
+},
+"ours": [
+"set hall_1/line_1/machine_3/bench pos+=(-0.07,0.28,0)m"
+],
+"brief": "Move hall_1/line_1/machine_3/bench by (-0.07, 0.28, 0) m with what rests on it."
+},
+{
+"id": "fac058",
+"world": "factory_1000_72",
+"things": 1042,
+"class": "move",
+"spec": {
+"target": "hall_2/line_2/machine_3/bench",
+"delta": [
+0.15,
+-0.05,
+0
+]
+},
+"ours": [
+"set hall_2/line_2/machine_3/bench pos+=(0.15,-0.05,0)m"
+],
+"brief": "Move hall_2/line_2/machine_3/bench by (0.15, -0.05, 0) m with what rests on it."
+},
+{
+"id": "fac059",
+"world": "factory_1000_72",
+"things": 1042,
+"class": "move",
+"spec": {
+"target": "hall_3/line_1/machine_4/bench",
+"delta": [
+-0.19,
+-0.12,
+0
+]
+},
+"ours": [
+"set hall_3/line_1/machine_4/bench pos+=(-0.19,-0.12,0)m"
+],
+"brief": "Move hall_3/line_1/machine_4/bench by (-0.19, -0.12, 0) m with what rests on it."
+},
+{
+"id": "fac060",
+"world": "factory_1000_72",
+"things": 1042,
+"class": "move",
+"spec": {
+"target": "hall_3/line_2/machine_1/bench",
+"delta": [
+-0.26,
+-0.07,
+0
+]
+},
+"ours": [
+"set hall_3/line_2/machine_1/bench pos+=(-0.26,-0.07,0)m"
+],
+"brief": "Move hall_3/line_2/machine_1/bench by (-0.26, -0.07, 0) m with what rests on it."
+},
+{
+"id": "fac061",
+"world": "factory_1000_72",
+"things": 1042,
+"class": "move",
+"spec": {
+"target": "hall_1/line_2/machine_5/bench",
+"delta": [
+0.24,
+0.21,
+0
+]
+},
+"ours": [
+"set hall_1/line_2/machine_5/bench pos+=(0.24,0.21,0)m"
+],
+"brief": "Move hall_1/line_2/machine_5/bench by (0.24, 0.21, 0) m with what rests on it."
+},
+{
+"id": "fac062",
+"world": "factory_1000_72",
+"things": 1042,
+"class": "move",
+"spec": {
+"target": "hall_1/line_1/machine_4/bench",
+"delta": [
+-0.29,
+-0.16,
+0
+]
+},
+"ours": [
+"set hall_1/line_1/machine_4/bench pos+=(-0.29,-0.16,0)m"
+],
+"brief": "Move hall_1/line_1/machine_4/bench by (-0.29, -0.16, 0) m with what rests on it."
+},
+{
+"id": "fac063",
+"world": "factory_1000_72",
+"things": 1042,
+"class": "move",
+"spec": {
+"target": "hall_1/line_1/machine_4/bench",
+"delta": [
+0.02,
+-0.28,
+0
+]
+},
+"ours": [
+"set hall_1/line_1/machine_4/bench pos+=(0.02,-0.28,0)m"
+],
+"brief": "Move hall_1/line_1/machine_4/bench by (0.02, -0.28, 0) m with what rests on it."
+},
+{
+"id": "fac064",
+"world": "factory_1000_72",
+"things": 1042,
+"class": "retarget",
+"spec": {
+"target": "hall_2/line_1/machine_3/workpiece_2",
+"support": "hall_3/line_1/machine_3/bench"
+},
+"ours": [
+"put hall_2/line_1/machine_3/workpiece_2 on hall_3/line_1/machine_3/bench"
+],
+"brief": "Put hall_2/line_1/machine_3/workpiece_2 on hall_3/line_1/machine_3/bench."
+},
+{
+"id": "fac065",
+"world": "factory_1000_72",
+"things": 1042,
+"class": "retarget",
+"spec": {
+"target": "hall_1/line_1/machine_5/workpiece_3",
+"support": "hall_2/line_2/machine_3/bench"
+},
+"ours": [
+"put hall_1/line_1/machine_5/workpiece_3 on hall_2/line_2/machine_3/bench"
+],
+"brief": "Put hall_1/line_1/machine_5/workpiece_3 on hall_2/line_2/machine_3/bench."
+},
+{
+"id": "fac066",
+"world": "factory_1000_72",
+"things": 1042,
+"class": "retarget",
+"spec": {
+"target": "hall_2/line_2/machine_3/workpiece_2",
+"support": "hall_1/line_2/machine_6/bench"
+},
+"ours": [
+"put hall_2/line_2/machine_3/workpiece_2 on hall_1/line_2/machine_6/bench"
+],
+"brief": "Put hall_2/line_2/machine_3/workpiece_2 on hall_1/line_2/machine_6/bench."
+},
+{
+"id": "fac067",
+"world": "factory_1000_72",
+"things": 1042,
+"class": "retarget",
+"spec": {
+"target": "hall_1/line_1/machine_4/workpiece_1",
+"support": "hall_4/line_1/machine_2/bench"
+},
+"ours": [
+"put hall_1/line_1/machine_4/workpiece_1 on hall_4/line_1/machine_2/bench"
+],
+"brief": "Put hall_1/line_1/machine_4/workpiece_1 on hall_4/line_1/machine_2/bench."
+},
+{
+"id": "fac068",
+"world": "factory_1000_72",
+"things": 1042,
+"class": "retarget",
+"spec": {
+"target": "hall_2/line_1/machine_2/workpiece_1",
+"support": "hall_3/line_1/machine_1/bench"
+},
+"ours": [
+"put hall_2/line_1/machine_2/workpiece_1 on hall_3/line_1/machine_1/bench"
+],
+"brief": "Put hall_2/line_1/machine_2/workpiece_1 on hall_3/line_1/machine_1/bench."
+},
+{
+"id": "fac069",
+"world": "factory_1000_72",
+"things": 1042,
+"class": "retarget",
+"spec": {
+"target": "hall_2/line_2/machine_6/workpiece_4",
+"support": "hall_3/line_2/machine_4/bench"
+},
+"ours": [
+"put hall_2/line_2/machine_6/workpiece_4 on hall_3/line_2/machine_4/bench"
+],
+"brief": "Put hall_2/line_2/machine_6/workpiece_4 on hall_3/line_2/machine_4/bench."
+},
+{
+"id": "fac070",
+"world": "factory_1000_72",
+"things": 1042,
+"class": "retarget",
+"spec": {
+"target": "hall_1/line_1/machine_4/workpiece_4",
+"support": "hall_3/line_2/machine_4/bench"
+},
+"ours": [
+"put hall_1/line_1/machine_4/workpiece_4 on hall_3/line_2/machine_4/bench"
+],
+"brief": "Put hall_1/line_1/machine_4/workpiece_4 on hall_3/line_2/machine_4/bench."
+},
+{
+"id": "fac071",
+"world": "factory_1000_72",
+"things": 1042,
+"class": "retarget",
+"spec": {
+"target": "hall_1/line_2/machine_6/workpiece_1",
+"support": "hall_3/line_1/machine_1/bench"
+},
+"ours": [
+"put hall_1/line_2/machine_6/workpiece_1 on hall_3/line_1/machine_1/bench"
+],
+"brief": "Put hall_1/line_2/machine_6/workpiece_1 on hall_3/line_1/machine_1/bench."
+},
+{
+"id": "fac072",
+"world": "factory_1000_72",
+"things": 1042,
+"class": "resize",
+"spec": {
+"target": "hall_2/line_2/machine_4/bench",
+"height": 0.85
+},
+"ours": [
+"set hall_2/line_2/machine_4/bench height=85cm"
+],
+"brief": "Make hall_2/line_2/machine_4/bench 85 cm tall."
+},
+{
+"id": "fac073",
+"world": "factory_1000_72",
+"things": 1042,
+"class": "resize",
+"spec": {
+"target": "hall_2/line_2/machine_6/bench",
+"height": 0.7
+},
+"ours": [
+"set hall_2/line_2/machine_6/bench height=70cm"
+],
+"brief": "Make hall_2/line_2/machine_6/bench 70 cm tall."
+},
+{
+"id": "fac074",
+"world": "factory_1000_72",
+"things": 1042,
+"class": "resize",
+"spec": {
+"target": "hall_1/line_1/machine_2/panel",
+"height": 0.85
+},
+"ours": [
+"set hall_1/line_1/machine_2/panel height=85cm"
+],
+"brief": "Make hall_1/line_1/machine_2/panel 85 cm tall."
+},
+{
+"id": "fac075",
+"world": "factory_1000_72",
+"things": 1042,
+"class": "resize",
+"spec": {
+"target": "hall_3/line_2/machine_4/panel",
+"height": 1.0
+},
+"ours": [
+"set hall_3/line_2/machine_4/panel height=100cm"
+],
+"brief": "Make hall_3/line_2/machine_4/panel 100 cm tall."
+},
+{
+"id": "fac076",
+"world": "factory_1000_72",
+"things": 1042,
+"class": "resize",
+"spec": {
+"target": "hall_2/line_1/machine_5/panel",
+"height": 0.7
+},
+"ours": [
+"set hall_2/line_1/machine_5/panel height=70cm"
+],
+"brief": "Make hall_2/line_1/machine_5/panel 70 cm tall."
+},
+{
+"id": "fac077",
+"world": "factory_1000_72",
+"things": 1042,
+"class": "resize",
+"spec": {
+"target": "hall_2/line_2/machine_2/panel",
+"height": 1.0
+},
+"ours": [
+"set hall_2/line_2/machine_2/panel height=100cm"
+],
+"brief": "Make hall_2/line_2/machine_2/panel 100 cm tall."
+},
+{
+"id": "fac078",
+"world": "factory_1000_72",
+"things": 1042,
+"class": "resize",
+"spec": {
+"target": "hall_3/line_2/machine_2/bench",
+"height": 0.85
+},
+"ours": [
+"set hall_3/line_2/machine_2/bench height=85cm"
+],
+"brief": "Make hall_3/line_2/machine_2/bench 85 cm tall."
+},
+{
+"id": "fac079",
+"world": "factory_1000_72",
+"things": 1042,
+"class": "resize",
+"spec": {
+"target": "hall_1/line_2/machine_5/panel",
+"height": 0.4
+},
+"ours": [
+"set hall_1/line_2/machine_5/panel height=40cm"
+],
+"brief": "Make hall_1/line_2/machine_5/panel 40 cm tall."
+},
+{
+"id": "fac080",
+"world": "factory_1000_72",
+"things": 1042,
+"class": "replace",
+"spec": {
+"target": "hall_1/line_2/machine_3/workpiece_1",
+"part": "lib/bolt"
+},
+"ours": [
+"set hall_1/line_2/machine_3/workpiece_1 part=bolt"
+],
+"brief": "Replace hall_1/line_2/machine_3/workpiece_1 by lib/bolt in place."
+},
+{
+"id": "fac081",
+"world": "factory_1000_72",
+"things": 1042,
+"class": "replace",
+"spec": {
+"target": "hall_1/line_2/machine_5/workpiece_4",
+"part": "lib/door"
+},
+"ours": [
+"set hall_1/line_2/machine_5/workpiece_4 part=door"
+],
+"brief": "Replace hall_1/line_2/machine_5/workpiece_4 by lib/door in place."
+},
+{
+"id": "fac082",
+"world": "factory_1000_72",
+"things": 1042,
+"class": "replace",
+"spec": {
+"target": "hall_2/line_1/machine_1/workpiece_2",
+"part": "lib/fan"
+},
+"ours": [
+"set hall_2/line_1/machine_1/workpiece_2 part=fan"
+],
+"brief": "Replace hall_2/line_1/machine_1/workpiece_2 by lib/fan in place."
+},
+{
+"id": "fac083",
+"world": "factory_1000_72",
+"things": 1042,
+"class": "replace",
+"spec": {
+"target": "hall_1/line_2/machine_4/workpiece_1",
+"part": "lib/housing"
+},
+"ours": [
+"set hall_1/line_2/machine_4/workpiece_1 part=housing"
+],
+"brief": "Replace hall_1/line_2/machine_4/workpiece_1 by lib/housing in place."
+},
+{
+"id": "fac084",
+"world": "factory_1000_72",
+"things": 1042,
+"class": "replace",
+"spec": {
+"target": "hall_1/line_1/machine_6/bench",
+"part": "lib/panel"
+},
+"ours": [
+"set hall_1/line_1/machine_6/bench part=panel"
+],
+"brief": "Replace hall_1/line_1/machine_6/bench by lib/panel in place."
+},
+{
+"id": "fac085",
+"world": "factory_1000_72",
+"things": 1042,
+"class": "replace",
+"spec": {
+"target": "hall_2/line_2/machine_1/workpiece_2",
+"part": "lib/bolt"
+},
+"ours": [
+"set hall_2/line_2/machine_1/workpiece_2 part=bolt"
+],
+"brief": "Replace hall_2/line_2/machine_1/workpiece_2 by lib/bolt in place."
+},
+{
+"id": "fac086",
+"world": "factory_1000_72",
+"things": 1042,
+"class": "replace",
+"spec": {
+"target": "hall_2/line_2/machine_4/workpiece_3",
+"part": "lib/door"
+},
+"ours": [
+"set hall_2/line_2/machine_4/workpiece_3 part=door"
+],
+"brief": "Replace hall_2/line_2/machine_4/workpiece_3 by lib/door in place."
+},
+{
+"id": "fac087",
+"world": "factory_1000_72",
+"things": 1042,
+"class": "replace",
+"spec": {
+"target": "hall_1/line_1/machine_4/workpiece_1",
+"part": "lib/panel"
+},
+"ours": [
+"set hall_1/line_1/machine_4/workpiece_1 part=panel"
+],
+"brief": "Replace hall_1/line_1/machine_4/workpiece_1 by lib/panel in place."
+},
+{
+"id": "fac088",
+"world": "factory_1000_72",
+"things": 1042,
+"class": "bulk",
+"spec": {
+"scope": "hall_2/line_1",
+"stem": "fan",
+"material": "oak"
+},
+"ours": [
+"set fans in hall_2/line_1 material=oak"
+],
+"brief": "Make every fan under hall_2/line_1 oak."
+},
+{
+"id": "fac089",
+"world": "factory_1000_72",
+"things": 1042,
+"class": "bulk",
+"spec": {
+"scope": "hall_2/line_2",
+"stem": "bench",
+"material": "oak"
+},
+"ours": [
+"set benches in hall_2/line_2 material=oak"
+],
+"brief": "Make every bench under hall_2/line_2 oak."
+},
+{
+"id": "fac090",
+"world": "factory_1000_72",
+"things": 1042,
+"class": "bulk",
+"spec": {
+"scope": "hall_2/line_2",
+"stem": "workpiece",
+"material": "steel"
+},
+"ours": [
+"set workpieces in hall_2/line_2 material=steel"
+],
+"brief": "Make every workpiece under hall_2/line_2 steel."
+},
+{
+"id": "fac091",
+"world": "factory_1000_72",
+"things": 1042,
+"class": "bulk",
+"spec": {
+"scope": "hall_2/line_1",
+"stem": "bench",
+"material": "walnut"
+},
+"ours": [
+"set benches in hall_2/line_1 material=walnut"
+],
+"brief": "Make every bench under hall_2/line_1 walnut."
+},
+{
+"id": "fac092",
+"world": "factory_1000_72",
+"things": 1042,
+"class": "bulk",
+"spec": {
+"scope": "hall_4/line_1",
+"stem": "bench",
+"material": "oak"
+},
+"ours": [
+"set benches in hall_4/line_1 material=oak"
+],
+"brief": "Make every bench under hall_4/line_1 oak."
+},
+{
+"id": "fac093",
+"world": "factory_1000_72",
+"things": 1042,
+"class": "bulk",
+"spec": {
+"scope": "hall_2/line_1",
+"stem": "workpiece",
+"material": "walnut"
+},
+"ours": [
+"set workpieces in hall_2/line_1 material=walnut"
+],
+"brief": "Make every workpiece under hall_2/line_1 walnut."
+},
+{
+"id": "fac094",
+"world": "factory_1000_72",
+"things": 1042,
+"class": "bulk",
+"spec": {
+"scope": "hall_2/line_1",
+"stem": "workpiece",
+"material": "walnut"
+},
+"ours": [
+"set workpieces in hall_2/line_1 material=walnut"
+],
+"brief": "Make every workpiece under hall_2/line_1 walnut."
+},
+{
+"id": "fac095",
+"world": "factory_1000_72",
+"things": 1042,
+"class": "bulk",
+"spec": {
+"scope": "hall_3/line_1",
+"stem": "panel",
+"material": "glass"
+},
+"ours": [
+"set panels in hall_3/line_1 material=glass"
+],
+"brief": "Make every panel under hall_3/line_1 glass."
+},
+{
+"id": "fac096",
+"world": "factory_1000_72",
+"things": 1042,
+"class": "conditional",
+"spec": {
+"scope": "hall_2/line_1",
+"stem": "bolt",
+"material": "steel",
+"zmin": 1.5
+},
+"ours": [
+"set bolts in hall_2/line_1 where elevation>1.5m material=steel"
+],
+"brief": "Under hall_2/line_1, every bolt whose bottom is higher than 1.5 m becomes steel."
+},
+{
+"id": "fac097",
+"world": "factory_1000_72",
+"things": 1042,
+"class": "conditional",
+"spec": {
+"scope": "hall_1/line_2",
+"stem": "fan",
+"material": "pine",
+"zmin": 1.0
+},
+"ours": [
+"set fans in hall_1/line_2 where elevation>1.0m material=pine"
+],
+"brief": "Under hall_1/line_2, every fan whose bottom is higher than 1.0 m becomes pine."
+},
+{
+"id": "fac098",
+"world": "factory_1000_72",
+"things": 1042,
+"class": "conditional",
+"spec": {
+"scope": "hall_1/line_2",
+"stem": "panel",
+"material": "steel",
+"zmin": 1.5
+},
+"ours": [
+"set panels in hall_1/line_2 where elevation>1.5m material=steel"
+],
+"brief": "Under hall_1/line_2, every panel whose bottom is higher than 1.5 m becomes steel."
+},
+{
+"id": "fac099",
+"world": "factory_1000_72",
+"things": 1042,
+"class": "conditional",
+"spec": {
+"scope": "hall_3/line_1",
+"stem": "bolt",
+"material": "pine",
+"zmin": 0.8
+},
+"ours": [
+"set bolts in hall_3/line_1 where elevation>0.8m material=pine"
+],
+"brief": "Under hall_3/line_1, every bolt whose bottom is higher than 0.8 m becomes pine."
+},
+{
+"id": "fac100",
+"world": "factory_1000_72",
+"things": 1042,
+"class": "conditional",
+"spec": {
+"scope": "hall_2/line_1",
+"stem": "bolt",
+"material": "pine",
+"zmin": 1.0
+},
+"ours": [
+"set bolts in hall_2/line_1 where elevation>1.0m material=pine"
+],
+"brief": "Under hall_2/line_1, every bolt whose bottom is higher than 1.0 m becomes pine."
+},
+{
+"id": "fac101",
+"world": "factory_1000_72",
+"things": 1042,
+"class": "conditional",
+"spec": {
+"scope": "hall_3/line_2",
+"stem": "fan",
+"material": "pine",
+"zmin": 0.3
+},
+"ours": [
+"set fans in hall_3/line_2 where elevation>0.3m material=pine"
+],
+"brief": "Under hall_3/line_2, every fan whose bottom is higher than 0.3 m becomes pine."
+},
+{
+"id": "fac102",
+"world": "factory_1000_72",
+"things": 1042,
+"class": "conditional",
+"spec": {
+"scope": "hall_2/line_2",
+"stem": "bolt",
+"material": "glass",
+"zmin": 1.5
+},
+"ours": [
+"set bolts in hall_2/line_2 where elevation>1.5m material=glass"
+],
+"brief": "Under hall_2/line_2, every bolt whose bottom is higher than 1.5 m becomes glass."
+},
+{
+"id": "fac103",
+"world": "factory_1000_72",
+"things": 1042,
+"class": "conditional",
+"spec": {
+"scope": "hall_1/line_2",
+"stem": "workpiece",
+"material": "pine",
+"zmin": 0.3
+},
+"ours": [
+"set workpieces in hall_1/line_2 where elevation>0.3m material=pine"
+],
+"brief": "Under hall_1/line_2, every workpiece whose bottom is higher than 0.3 m becomes pine."
+},
+{
+"id": "fac104",
+"world": "factory_1000_72",
+"things": 1042,
+"class": "add",
+"spec": {
+"path": "hall_3/line_1/machine_6/fan_new_104",
+"part": "lib/fan",
+"support": "hall_3/line_1/machine_6/bench"
+},
+"ours": [
+"make hall_3/line_1/machine_6/fan_new_104 : fan; put hall_3/line_1/machine_6/fan_new_104 on hall_3/line_1/machine_6/bench"
+],
+"brief": "Add a lib/fan named hall_3/line_1/machine_6/fan_new_104 on hall_3/line_1/machine_6/bench."
+},
+{
+"id": "fac105",
+"world": "factory_1000_72",
+"things": 1042,
+"class": "add",
+"spec": {
+"path": "hall_4/line_1/machine_1/fan_new_105",
+"part": "lib/fan",
+"support": "hall_4/line_1/machine_1/bench"
+},
+"ours": [
+"make hall_4/line_1/machine_1/fan_new_105 : fan; put hall_4/line_1/machine_1/fan_new_105 on hall_4/line_1/machine_1/bench"
+],
+"brief": "Add a lib/fan named hall_4/line_1/machine_1/fan_new_105 on hall_4/line_1/machine_1/bench."
+},
+{
+"id": "fac106",
+"world": "factory_1000_72",
+"things": 1042,
+"class": "add",
+"spec": {
+"path": "hall_3/line_1/machine_2/workpiece_new_106",
+"part": "lib/workpiece",
+"support": "hall_3/line_1/machine_2/bench"
+},
+"ours": [
+"make hall_3/line_1/machine_2/workpiece_new_106 : workpiece; put hall_3/line_1/machine_2/workpiece_new_106 on hall_3/line_1/machine_2/bench"
+],
+"brief": "Add a lib/workpiece named hall_3/line_1/machine_2/workpiece_new_106 on hall_3/line_1/machine_2/bench."
+},
+{
+"id": "fac107",
+"world": "factory_1000_72",
+"things": 1042,
+"class": "add",
+"spec": {
+"path": "hall_2/line_1/machine_3/fan_new_107",
+"part": "lib/fan",
+"support": "hall_2/line_1/machine_3/bench"
+},
+"ours": [
+"make hall_2/line_1/machine_3/fan_new_107 : fan; put hall_2/line_1/machine_3/fan_new_107 on hall_2/line_1/machine_3/bench"
+],
+"brief": "Add a lib/fan named hall_2/line_1/machine_3/fan_new_107 on hall_2/line_1/machine_3/bench."
+},
+{
+"id": "fac108",
+"world": "factory_1000_72",
+"things": 1042,
+"class": "add",
+"spec": {
+"path": "hall_2/line_1/machine_5/workpiece_new_108",
+"part": "lib/workpiece",
+"support": "hall_2/line_1/machine_5/bench"
+},
+"ours": [
+"make hall_2/line_1/machine_5/workpiece_new_108 : workpiece; put hall_2/line_1/machine_5/workpiece_new_108 on hall_2/line_1/machine_5/bench"
+],
+"brief": "Add a lib/workpiece named hall_2/line_1/machine_5/workpiece_new_108 on hall_2/line_1/machine_5/bench."
+},
+{
+"id": "fac109",
+"world": "factory_1000_72",
+"things": 1042,
+"class": "add",
+"spec": {
+"path": "hall_1/line_2/machine_2/workpiece_new_109",
+"part": "lib/workpiece",
+"support": "hall_1/line_2/machine_2/bench"
+},
+"ours": [
+"make hall_1/line_2/machine_2/workpiece_new_109 : workpiece; put hall_1/line_2/machine_2/workpiece_new_109 on hall_1/line_2/machine_2/bench"
+],
+"brief": "Add a lib/workpiece named hall_1/line_2/machine_2/workpiece_new_109 on hall_1/line_2/machine_2/bench."
+},
+{
+"id": "fac110",
+"world": "factory_1000_72",
+"things": 1042,
+"class": "add",
+"spec": {
+"path": "hall_3/line_2/machine_6/workpiece_new_110",
+"part": "lib/workpiece",
+"support": "hall_3/line_2/machine_6/bench"
+},
+"ours": [
+"make hall_3/line_2/machine_6/workpiece_new_110 : workpiece; put hall_3/line_2/machine_6/workpiece_new_110 on hall_3/line_2/machine_6/bench"
+],
+"brief": "Add a lib/workpiece named hall_3/line_2/machine_6/workpiece_new_110 on hall_3/line_2/machine_6/bench."
+},
+{
+"id": "fac111",
+"world": "factory_1000_72",
+"things": 1042,
+"class": "add",
+"spec": {
+"path": "hall_2/line_2/machine_4/workpiece_new_111",
+"part": "lib/workpiece",
+"support": "hall_2/line_2/machine_4/bench"
+},
+"ours": [
+"make hall_2/line_2/machine_4/workpiece_new_111 : workpiece; put hall_2/line_2/machine_4/workpiece_new_111 on hall_2/line_2/machine_4/bench"
+],
+"brief": "Add a lib/workpiece named hall_2/line_2/machine_4/workpiece_new_111 on hall_2/line_2/machine_4/bench."
+},
+{
+"id": "fac112",
+"world": "factory_1000_72",
+"things": 1042,
+"class": "remove",
+"spec": {
+"target": "hall_2/line_1/machine_2/bench"
+},
+"ours": [
+"drop hall_2/line_1/machine_2/bench; drop things above hall_2/line_1/machine_2/bench"
+],
+"brief": "Remove hall_2/line_1/machine_2/bench and everything resting on it."
+},
+{
+"id": "fac113",
+"world": "factory_1000_72",
+"things": 1042,
+"class": "remove",
+"spec": {
+"target": "hall_1/line_2/machine_3/bench"
+},
+"ours": [
+"drop hall_1/line_2/machine_3/bench; drop things above hall_1/line_2/machine_3/bench"
+],
+"brief": "Remove hall_1/line_2/machine_3/bench and everything resting on it."
+},
+{
+"id": "fac114",
+"world": "factory_1000_72",
+"things": 1042,
+"class": "remove",
+"spec": {
+"target": "hall_4/line_1/machine_3/bench"
+},
+"ours": [
+"drop hall_4/line_1/machine_3/bench; drop things above hall_4/line_1/machine_3/bench"
+],
+"brief": "Remove hall_4/line_1/machine_3/bench and everything resting on it."
+},
+{
+"id": "fac115",
+"world": "factory_1000_72",
+"things": 1042,
+"class": "remove",
+"spec": {
+"target": "hall_2/line_1/machine_3/bench"
+},
+"ours": [
+"drop hall_2/line_1/machine_3/bench; drop things above hall_2/line_1/machine_3/bench"
+],
+"brief": "Remove hall_2/line_1/machine_3/bench and everything resting on it."
+},
+{
+"id": "fac116",
+"world": "factory_1000_72",
+"things": 1042,
+"class": "remove",
+"spec": {
+"target": "hall_1/line_2/machine_1/bench"
+},
+"ours": [
+"drop hall_1/line_2/machine_1/bench; drop things above hall_1/line_2/machine_1/bench"
+],
+"brief": "Remove hall_1/line_2/machine_1/bench and everything resting on it."
+},
+{
+"id": "fac117",
+"world": "factory_1000_72",
+"things": 1042,
+"class": "remove",
+"spec": {
+"target": "hall_3/line_2/machine_3/bench"
+},
+"ours": [
+"drop hall_3/line_2/machine_3/bench; drop things above hall_3/line_2/machine_3/bench"
+],
+"brief": "Remove hall_3/line_2/machine_3/bench and everything resting on it."
+},
+{
+"id": "fac118",
+"world": "factory_1000_72",
+"things": 1042,
+"class": "remove",
+"spec": {
+"target": "hall_3/line_1/machine_2/bench"
+},
+"ours": [
+"drop hall_3/line_1/machine_2/bench; drop things above hall_3/line_1/machine_2/bench"
+],
+"brief": "Remove hall_3/line_1/machine_2/bench and everything resting on it."
+},
+{
+"id": "fac119",
+"world": "factory_1000_72",
+"things": 1042,
+"class": "remove",
+"spec": {
+"target": "hall_2/line_1/machine_2/bench"
+},
+"ours": [
+"drop hall_2/line_1/machine_2/bench; drop things above hall_2/line_1/machine_2/bench"
+],
+"brief": "Remove hall_2/line_1/machine_2/bench and everything resting on it."
+},
+{
+"id": "apa120",
+"world": "apartments_3000_73",
+"things": 2955,
+"class": "move",
+"spec": {
+"target": "building_2/floor_1/apt_2/living/wall_shelf",
+"delta": [
+0.29,
+-0.23,
+0
+]
+},
+"ours": [
+"set building_2/floor_1/apt_2/living/wall_shelf pos+=(0.29,-0.23,0)m"
+],
+"brief": "Move building_2/floor_1/apt_2/living/wall_shelf by (0.29, -0.23, 0) m with what rests on it."
+},
+{
+"id": "apa121",
+"world": "apartments_3000_73",
+"things": 2955,
+"class": "move",
+"spec": {
+"target": "building_2/floor_3/apt_4/kitchen/counter",
+"delta": [
+0.08,
+0.07,
+0
+]
+},
+"ours": [
+"set building_2/floor_3/apt_4/kitchen/counter pos+=(0.08,0.07,0)m"
+],
+"brief": "Move building_2/floor_3/apt_4/kitchen/counter by (0.08, 0.07, 0) m with what rests on it."
+},
+{
+"id": "apa122",
+"world": "apartments_3000_73",
+"things": 2955,
+"class": "move",
+"spec": {
+"target": "building_1/floor_3/apt_1/kitchen/counter",
+"delta": [
+-0.22,
+0.05,
+0
+]
+},
+"ours": [
+"set building_1/floor_3/apt_1/kitchen/counter pos+=(-0.22,0.05,0)m"
+],
+"brief": "Move building_1/floor_3/apt_1/kitchen/counter by (-0.22, 0.05, 0) m with what rests on it."
+},
+{
+"id": "apa123",
+"world": "apartments_3000_73",
+"things": 2955,
+"class": "move",
+"spec": {
+"target": "building_1/floor_4/apt_2/kitchen/counter",
+"delta": [
+0.0,
+0.07,
+0
+]
+},
+"ours": [
+"set building_1/floor_4/apt_2/kitchen/counter pos+=(0.0,0.07,0)m"
+],
+"brief": "Move building_1/floor_4/apt_2/kitchen/counter by (0.0, 0.07, 0) m with what rests on it."
+},
+{
+"id": "apa124",
+"world": "apartments_3000_73",
+"things": 2955,
+"class": "move",
+"spec": {
+"target": "building_2/floor_3/apt_3/living/wall_shelf",
+"delta": [
+-0.28,
+0.23,
+0
+]
+},
+"ours": [
+"set building_2/floor_3/apt_3/living/wall_shelf pos+=(-0.28,0.23,0)m"
+],
+"brief": "Move building_2/floor_3/apt_3/living/wall_shelf by (-0.28, 0.23, 0) m with what rests on it."
+},
+{
+"id": "apa125",
+"world": "apartments_3000_73",
+"things": 2955,
+"class": "move",
+"spec": {
+"target": "building_1/floor_10/apt_4/living/wall_shelf",
+"delta": [
+0.06,
+-0.05,
+0
+]
+},
+"ours": [
+"set building_1/floor_10/apt_4/living/wall_shelf pos+=(0.06,-0.05,0)m"
+],
+"brief": "Move building_1/floor_10/apt_4/living/wall_shelf by (0.06, -0.05, 0) m with what rests on it."
+},
+{
+"id": "apa126",
+"world": "apartments_3000_73",
+"things": 2955,
+"class": "move",
+"spec": {
+"target": "building_1/floor_3/apt_4/kitchen/counter",
+"delta": [
+-0.05,
+0.05,
+0
+]
+},
+"ours": [
+"set building_1/floor_3/apt_4/kitchen/counter pos+=(-0.05,0.05,0)m"
+],
+"brief": "Move building_1/floor_3/apt_4/kitchen/counter by (-0.05, 0.05, 0) m with what rests on it."
+},
+{
+"id": "apa127",
+"world": "apartments_3000_73",
+"things": 2955,
+"class": "move",
+"spec": {
+"target": "building_2/floor_5/apt_3/kitchen/counter",
+"delta": [
+0.02,
+-0.13,
+0
+]
+},
+"ours": [
+"set building_2/floor_5/apt_3/kitchen/counter pos+=(0.02,-0.13,0)m"
+],
+"brief": "Move building_2/floor_5/apt_3/kitchen/counter by (0.02, -0.13, 0) m with what rests on it."
+},
+{
+"id": "apa128",
+"world": "apartments_3000_73",
+"things": 2955,
+"class": "retarget",
+"spec": {
+"target": "building_1/floor_3/apt_1/kitchen/jar_3",
+"support": "building_1/floor_10/apt_4/bedroom/bed"
+},
+"ours": [
+"put building_1/floor_3/apt_1/kitchen/jar_3 on building_1/floor_10/apt_4/bedroom/bed"
+],
+"brief": "Put building_1/floor_3/apt_1/kitchen/jar_3 on building_1/floor_10/apt_4/bedroom/bed."
+},
+{
+"id": "apa129",
+"world": "apartments_3000_73",
+"things": 2955,
+"class": "retarget",
+"spec": {
+"target": "building_1/floor_1/apt_3/living/book_1",
+"support": "building_1/floor_8/apt_4/kitchen/counter"
+},
+"ours": [
+"put building_1/floor_1/apt_3/living/book_1 on building_1/floor_8/apt_4/kitchen/counter"
+],
+"brief": "Put building_1/floor_1/apt_3/living/book_1 on building_1/floor_8/apt_4/kitchen/counter."
+},
+{
+"id": "apa130",
+"world": "apartments_3000_73",
+"things": 2955,
+"class": "retarget",
+"spec": {
+"target": "building_2/floor_3/apt_2/kitchen/jar_3",
+"support": "building_1/floor_1/apt_4/kitchen/counter"
+},
+"ours": [
+"put building_2/floor_3/apt_2/kitchen/jar_3 on building_1/floor_1/apt_4/kitchen/counter"
+],
+"brief": "Put building_2/floor_3/apt_2/kitchen/jar_3 on building_1/floor_1/apt_4/kitchen/counter."
+},
+{
+"id": "apa131",
+"world": "apartments_3000_73",
+"things": 2955,
+"class": "retarget",
+"spec": {
+"target": "building_1/floor_1/apt_4/living/book_1",
+"support": "building_1/floor_10/apt_1/bedroom/bed"
+},
+"ours": [
+"put building_1/floor_1/apt_4/living/book_1 on building_1/floor_10/apt_1/bedroom/bed"
+],
+"brief": "Put building_1/floor_1/apt_4/living/book_1 on building_1/floor_10/apt_1/bedroom/bed."
+},
+{
+"id": "apa132",
+"world": "apartments_3000_73",
+"things": 2955,
+"class": "retarget",
+"spec": {
+"target": "building_1/floor_10/apt_4/kitchen/jar_2",
+"support": "building_1/floor_9/apt_4/bedroom/bed"
+},
+"ours": [
+"put building_1/floor_10/apt_4/kitchen/jar_2 on building_1/floor_9/apt_4/bedroom/bed"
+],
+"brief": "Put building_1/floor_10/apt_4/kitchen/jar_2 on building_1/floor_9/apt_4/bedroom/bed."
+},
+{
+"id": "apa133",
+"world": "apartments_3000_73",
+"things": 2955,
+"class": "retarget",
+"spec": {
+"target": "building_1/floor_3/apt_3/kitchen/jar_4",
+"support": "building_2/floor_4/apt_3/living/table"
+},
+"ours": [
+"put building_1/floor_3/apt_3/kitchen/jar_4 on building_2/floor_4/apt_3/living/table"
+],
+"brief": "Put building_1/floor_3/apt_3/kitchen/jar_4 on building_2/floor_4/apt_3/living/table."
+},
+{
+"id": "apa134",
+"world": "apartments_3000_73",
+"things": 2955,
+"class": "retarget",
+"spec": {
+"target": "building_1/floor_6/apt_2/living/book_5",
+"support": "building_1/floor_9/apt_4/kitchen/counter"
+},
+"ours": [
+"put building_1/floor_6/apt_2/living/book_5 on building_1/floor_9/apt_4/kitchen/counter"
+],
+"brief": "Put building_1/floor_6/apt_2/living/book_5 on building_1/floor_9/apt_4/kitchen/counter."
+},
+{
+"id": "apa135",
+"world": "apartments_3000_73",
+"things": 2955,
+"class": "retarget",
+"spec": {
+"target": "building_1/floor_3/apt_3/kitchen/jar_2",
+"support": "building_2/floor_1/apt_4/living/table"
+},
+"ours": [
+"put building_1/floor_3/apt_3/kitchen/jar_2 on building_2/floor_1/apt_4/living/table"
+],
+"brief": "Put building_1/floor_3/apt_3/kitchen/jar_2 on building_2/floor_1/apt_4/living/table."
+},
+{
+"id": "apa136",
+"world": "apartments_3000_73",
+"things": 2955,
+"class": "resize",
+"spec": {
+"target": "building_2/floor_3/apt_1/living/chair_3",
+"height": 0.4
+},
+"ours": [
+"set building_2/floor_3/apt_1/living/chair_3 height=40cm"
+],
+"brief": "Make building_2/floor_3/apt_1/living/chair_3 40 cm tall."
+},
+{
+"id": "apa137",
+"world": "apartments_3000_73",
+"things": 2955,
+"class": "resize",
+"spec": {
+"target": "building_2/floor_3/apt_4/living/chair_4",
+"height": 0.4
+},
+"ours": [
+"set building_2/floor_3/apt_4/living/chair_4 height=40cm"
+],
+"brief": "Make building_2/floor_3/apt_4/living/chair_4 40 cm tall."
+},
+{
+"id": "apa138",
+"world": "apartments_3000_73",
+"things": 2955,
+"class": "resize",
+"spec": {
+"target": "building_2/floor_4/apt_4/kitchen/stool_2",
+"height": 1.0
+},
+"ours": [
+"set building_2/floor_4/apt_4/kitchen/stool_2 height=100cm"
+],
+"brief": "Make building_2/floor_4/apt_4/kitchen/stool_2 100 cm tall."
+},
+{
+"id": "apa139",
+"world": "apartments_3000_73",
+"things": 2955,
+"class": "resize",
+"spec": {
+"target": "building_1/floor_3/apt_4/living/chair_1",
+"height": 0.7
+},
+"ours": [
+"set building_1/floor_3/apt_4/living/chair_1 height=70cm"
+],
+"brief": "Make building_1/floor_3/apt_4/living/chair_1 70 cm tall."
+},
+{
+"id": "apa140",
+"world": "apartments_3000_73",
+"things": 2955,
+"class": "resize",
+"spec": {
+"target": "building_2/floor_3/apt_1/kitchen/stool_3",
+"height": 0.55
+},
+"ours": [
+"set building_2/floor_3/apt_1/kitchen/stool_3 height=55cm"
+],
+"brief": "Make building_2/floor_3/apt_1/kitchen/stool_3 55 cm tall."
+},
+{
+"id": "apa141",
+"world": "apartments_3000_73",
+"things": 2955,
+"class": "resize",
+"spec": {
+"target": "building_1/floor_6/apt_2/living/chair_4",
+"height": 1.0
+},
+"ours": [
+"set building_1/floor_6/apt_2/living/chair_4 height=100cm"
+],
+"brief": "Make building_1/floor_6/apt_2/living/chair_4 100 cm tall."
+},
+{
+"id": "apa142",
+"world": "apartments_3000_73",
+"things": 2955,
+"class": "resize",
+"spec": {
+"target": "building_2/floor_3/apt_3/living/chair_4",
+"height": 0.4
+},
+"ours": [
+"set building_2/floor_3/apt_3/living/chair_4 height=40cm"
+],
+"brief": "Make building_2/floor_3/apt_3/living/chair_4 40 cm tall."
+},
+{
+"id": "apa143",
+"world": "apartments_3000_73",
+"things": 2955,
+"class": "resize",
+"spec": {
+"target": "building_1/floor_8/apt_4/living/chair_2",
+"height": 0.55
+},
+"ours": [
+"set building_1/floor_8/apt_4/living/chair_2 height=55cm"
+],
+"brief": "Make building_1/floor_8/apt_4/living/chair_2 55 cm tall."
+},
+{
+"id": "apa144",
+"world": "apartments_3000_73",
+"things": 2955,
+"class": "replace",
+"spec": {
+"target": "building_2/floor_3/apt_3/kitchen/counter",
+"part": "lib/door"
+},
+"ours": [
+"set building_2/floor_3/apt_3/kitchen/counter part=door"
+],
+"brief": "Replace building_2/floor_3/apt_3/kitchen/counter by lib/door in place."
+},
+{
+"id": "apa145",
+"world": "apartments_3000_73",
+"things": 2955,
+"class": "replace",
+"spec": {
+"target": "building_2/floor_5/apt_4/living/book_5",
+"part": "lib/bed"
+},
+"ours": [
+"set building_2/floor_5/apt_4/living/book_5 part=bed"
+],
+"brief": "Replace building_2/floor_5/apt_4/living/book_5 by lib/bed in place."
+},
+{
+"id": "apa146",
+"world": "apartments_3000_73",
+"things": 2955,
+"class": "replace",
+"spec": {
+"target": "building_2/floor_4/apt_3/living/book_3",
+"part": "lib/sofa"
+},
+"ours": [
+"set building_2/floor_4/apt_3/living/book_3 part=sofa"
+],
+"brief": "Replace building_2/floor_4/apt_3/living/book_3 by lib/sofa in place."
+},
+{
+"id": "apa147",
+"world": "apartments_3000_73",
+"things": 2955,
+"class": "replace",
+"spec": {
+"target": "building_1/floor_9/apt_1/bedroom/bed",
+"part": "lib/door"
+},
+"ours": [
+"set building_1/floor_9/apt_1/bedroom/bed part=door"
+],
+"brief": "Replace building_1/floor_9/apt_1/bedroom/bed by lib/door in place."
+},
+{
+"id": "apa148",
+"world": "apartments_3000_73",
+"things": 2955,
+"class": "replace",
+"spec": {
+"target": "building_1/floor_9/apt_1/living/vase",
+"part": "lib/book"
+},
+"ours": [
+"set building_1/floor_9/apt_1/living/vase part=book"
+],
+"brief": "Replace building_1/floor_9/apt_1/living/vase by lib/book in place."
+},
+{
+"id": "apa149",
+"world": "apartments_3000_73",
+"things": 2955,
+"class": "replace",
+"spec": {
+"target": "building_1/floor_6/apt_2/kitchen/jar_1",
+"part": "lib/counter"
+},
+"ours": [
+"set building_1/floor_6/apt_2/kitchen/jar_1 part=counter"
+],
+"brief": "Replace building_1/floor_6/apt_2/kitchen/jar_1 by lib/counter in place."
+},
+{
+"id": "apa150",
+"world": "apartments_3000_73",
+"things": 2955,
+"class": "replace",
+"spec": {
+"target": "building_1/floor_7/apt_2/kitchen/jar_4",
+"part": "lib/chair"
+},
+"ours": [
+"set building_1/floor_7/apt_2/kitchen/jar_4 part=chair"
+],
+"brief": "Replace building_1/floor_7/apt_2/kitchen/jar_4 by lib/chair in place."
+},
+{
+"id": "apa151",
+"world": "apartments_3000_73",
+"things": 2955,
+"class": "replace",
+"spec": {
+"target": "building_1/floor_3/apt_2/kitchen/jar_2",
+"part": "lib/counter"
+},
+"ours": [
+"set building_1/floor_3/apt_2/kitchen/jar_2 part=counter"
+],
+"brief": "Replace building_1/floor_3/apt_2/kitchen/jar_2 by lib/counter in place."
+},
+{
+"id": "apa152",
+"world": "apartments_3000_73",
+"things": 2955,
+"class": "bulk",
+"spec": {
+"scope": "building_1/floor_8/apt_3",
+"stem": "book",
+"material": "steel"
+},
+"ours": [
+"set books in building_1/floor_8/apt_3 material=steel"
+],
+"brief": "Make every book under building_1/floor_8/apt_3 steel."
+},
+{
+"id": "apa153",
+"world": "apartments_3000_73",
+"things": 2955,
+"class": "bulk",
+"spec": {
+"scope": "building_2/floor_1/apt_2",
+"stem": "chair",
+"material": "steel"
+},
+"ours": [
+"set chairs in building_2/floor_1/apt_2 material=steel"
+],
+"brief": "Make every chair under building_2/floor_1/apt_2 steel."
+},
+{
+"id": "apa154",
+"world": "apartments_3000_73",
+"things": 2955,
+"class": "bulk",
+"spec": {
+"scope": "building_2/floor_1/apt_3",
+"stem": "book",
+"material": "glass"
+},
+"ours": [
+"set books in building_2/floor_1/apt_3 material=glass"
+],
+"brief": "Make every book under building_2/floor_1/apt_3 glass."
+},
+{
+"id": "apa155",
+"world": "apartments_3000_73",
+"things": 2955,
+"class": "bulk",
+"spec": {
+"scope": "building_2/floor_3/apt_1",
+"stem": "jar",
+"material": "oak"
+},
+"ours": [
+"set jars in building_2/floor_3/apt_1 material=oak"
+],
+"brief": "Make every jar under building_2/floor_3/apt_1 oak."
+},
+{
+"id": "apa156",
+"world": "apartments_3000_73",
+"things": 2955,
+"class": "bulk",
+"spec": {
+"scope": "building_1/floor_4/apt_4",
+"stem": "book",
+"material": "walnut"
+},
+"ours": [
+"set books in building_1/floor_4/apt_4 material=walnut"
+],
+"brief": "Make every book under building_1/floor_4/apt_4 walnut."
+},
+{
+"id": "apa157",
+"world": "apartments_3000_73",
+"things": 2955,
+"class": "bulk",
+"spec": {
+"scope": "building_1/floor_9/apt_2",
+"stem": "chair",
+"material": "oak"
+},
+"ours": [
+"set chairs in building_1/floor_9/apt_2 material=oak"
+],
+"brief": "Make every chair under building_1/floor_9/apt_2 oak."
+},
+{
+"id": "apa158",
+"world": "apartments_3000_73",
+"things": 2955,
+"class": "bulk",
+"spec": {
+"scope": "building_2/floor_1/apt_3",
+"stem": "chair",
+"material": "glass"
+},
+"ours": [
+"set chairs in building_2/floor_1/apt_3 material=glass"
+],
+"brief": "Make every chair under building_2/floor_1/apt_3 glass."
+},
+{
+"id": "apa159",
+"world": "apartments_3000_73",
+"things": 2955,
+"class": "bulk",
+"spec": {
+"scope": "building_1/floor_4/apt_1",
+"stem": "stool",
+"material": "oak"
+},
+"ours": [
+"set stools in building_1/floor_4/apt_1 material=oak"
+],
+"brief": "Make every stool under building_1/floor_4/apt_1 oak."
+},
+{
+"id": "apa160",
+"world": "apartments_3000_73",
+"things": 2955,
+"class": "conditional",
+"spec": {
+"scope": "building_1/floor_3/apt_4",
+"stem": "chair",
+"material": "steel",
+"zmin": 0.3
+},
+"ours": [
+"set chairs in building_1/floor_3/apt_4 where elevation>0.3m material=steel"
+],
+"brief": "Under building_1/floor_3/apt_4, every chair whose bottom is higher than 0.3 m becomes steel."
+},
+{
+"id": "apa161",
+"world": "apartments_3000_73",
+"things": 2955,
+"class": "conditional",
+"spec": {
+"scope": "building_1/floor_10/apt_3",
+"stem": "book",
+"material": "glass",
+"zmin": 1.0
+},
+"ours": [
+"set books in building_1/floor_10/apt_3 where elevation>1.0m material=glass"
+],
+"brief": "Under building_1/floor_10/apt_3, every book whose bottom is higher than 1.0 m becomes glass."
+},
+{
+"id": "apa162",
+"world": "apartments_3000_73",
+"things": 2955,
+"class": "conditional",
+"spec": {
+"scope": "building_1/floor_6/apt_3",
+"stem": "stool",
+"material": "glass",
+"zmin": 0.8
+},
+"ours": [
+"set stools in building_1/floor_6/apt_3 where elevation>0.8m material=glass"
+],
+"brief": "Under building_1/floor_6/apt_3, every stool whose bottom is higher than 0.8 m becomes glass."
+},
+{
+"id": "apa163",
+"world": "apartments_3000_73",
+"things": 2955,
+"class": "conditional",
+"spec": {
+"scope": "building_1/floor_10/apt_4",
+"stem": "chair",
+"material": "steel",
+"zmin": 1.5
+},
+"ours": [
+"set chairs in building_1/floor_10/apt_4 where elevation>1.5m material=steel"
+],
+"brief": "Under building_1/floor_10/apt_4, every chair whose bottom is higher than 1.5 m becomes steel."
+},
+{
+"id": "apa164",
+"world": "apartments_3000_73",
+"things": 2955,
+"class": "conditional",
+"spec": {
+"scope": "building_1/floor_1/apt_2",
+"stem": "book",
+"material": "glass",
+"zmin": 0.3
+},
+"ours": [
+"set books in building_1/floor_1/apt_2 where elevation>0.3m material=glass"
+],
+"brief": "Under building_1/floor_1/apt_2, every book whose bottom is higher than 0.3 m becomes glass."
+},
+{
+"id": "apa165",
+"world": "apartments_3000_73",
+"things": 2955,
+"class": "conditional",
+"spec": {
+"scope": "building_2/floor_2/apt_1",
+"stem": "jar",
+"material": "pine",
+"zmin": 1.5
+},
+"ours": [
+"set jars in building_2/floor_2/apt_1 where elevation>1.5m material=pine"
+],
+"brief": "Under building_2/floor_2/apt_1, every jar whose bottom is higher than 1.5 m becomes pine."
+},
+{
+"id": "apa166",
+"world": "apartments_3000_73",
+"things": 2955,
+"class": "conditional",
+"spec": {
+"scope": "building_1/floor_5/apt_3",
+"stem": "book",
+"material": "steel",
+"zmin": 1.0
+},
+"ours": [
+"set books in building_1/floor_5/apt_3 where elevation>1.0m material=steel"
+],
+"brief": "Under building_1/floor_5/apt_3, every book whose bottom is higher than 1.0 m becomes steel."
+},
+{
+"id": "apa167",
+"world": "apartments_3000_73",
+"things": 2955,
+"class": "conditional",
+"spec": {
+"scope": "building_2/floor_4/apt_3",
+"stem": "book",
+"material": "glass",
+"zmin": 0.3
+},
+"ours": [
+"set books in building_2/floor_4/apt_3 where elevation>0.3m material=glass"
+],
+"brief": "Under building_2/floor_4/apt_3, every book whose bottom is higher than 0.3 m becomes glass."
+},
+{
+"id": "apa168",
+"world": "apartments_3000_73",
+"things": 2955,
+"class": "add",
+"spec": {
+"path": "building_2/floor_3/apt_3/living/lamp_new_168",
+"part": "lib/lamp",
+"support": "building_2/floor_3/apt_3/living/table"
+},
+"ours": [
+"make building_2/floor_3/apt_3/living/lamp_new_168 : lamp; put building_2/floor_3/apt_3/living/lamp_new_168 on building_2/floor_3/apt_3/living/table"
+],
+"brief": "Add a lib/lamp named building_2/floor_3/apt_3/living/lamp_new_168 on building_2/floor_3/apt_3/living/table."
+},
+{
+"id": "apa169",
+"world": "apartments_3000_73",
+"things": 2955,
+"class": "add",
+"spec": {
+"path": "building_1/floor_4/apt_1/kitchen/book_new_169",
+"part": "lib/book",
+"support": "building_1/floor_4/apt_1/kitchen/counter"
+},
+"ours": [
+"make building_1/floor_4/apt_1/kitchen/book_new_169 : book; put building_1/floor_4/apt_1/kitchen/book_new_169 on building_1/floor_4/apt_1/kitchen/counter"
+],
+"brief": "Add a lib/book named building_1/floor_4/apt_1/kitchen/book_new_169 on building_1/floor_4/apt_1/kitchen/counter."
+},
+{
+"id": "apa170",
+"world": "apartments_3000_73",
+"things": 2955,
+"class": "add",
+"spec": {
+"path": "building_1/floor_7/apt_1/kitchen/jar_new_170",
+"part": "lib/jar",
+"support": "building_1/floor_7/apt_1/kitchen/counter"
+},
+"ours": [
+"make building_1/floor_7/apt_1/kitchen/jar_new_170 : jar; put building_1/floor_7/apt_1/kitchen/jar_new_170 on building_1/floor_7/apt_1/kitchen/counter"
+],
+"brief": "Add a lib/jar named building_1/floor_7/apt_1/kitchen/jar_new_170 on building_1/floor_7/apt_1/kitchen/counter."
+},
+{
+"id": "apa171",
+"world": "apartments_3000_73",
+"things": 2955,
+"class": "add",
+"spec": {
+"path": "building_2/floor_1/apt_1/bedroom/jar_new_171",
+"part": "lib/jar",
+"support": "building_2/floor_1/apt_1/bedroom/bed"
+},
+"ours": [
+"make building_2/floor_1/apt_1/bedroom/jar_new_171 : jar; put building_2/floor_1/apt_1/bedroom/jar_new_171 on building_2/floor_1/apt_1/bedroom/bed"
+],
+"brief": "Add a lib/jar named building_2/floor_1/apt_1/bedroom/jar_new_171 on building_2/floor_1/apt_1/bedroom/bed."
+},
+{
+"id": "apa172",
+"world": "apartments_3000_73",
+"things": 2955,
+"class": "add",
+"spec": {
+"path": "building_1/floor_3/apt_3/living/jar_new_172",
+"part": "lib/jar",
+"support": "building_1/floor_3/apt_3/living/table"
+},
+"ours": [
+"make building_1/floor_3/apt_3/living/jar_new_172 : jar; put building_1/floor_3/apt_3/living/jar_new_172 on building_1/floor_3/apt_3/living/table"
+],
+"brief": "Add a lib/jar named building_1/floor_3/apt_3/living/jar_new_172 on building_1/floor_3/apt_3/living/table."
+},
+{
+"id": "apa173",
+"world": "apartments_3000_73",
+"things": 2955,
+"class": "add",
+"spec": {
+"path": "building_2/floor_3/apt_2/kitchen/book_new_173",
+"part": "lib/book",
+"support": "building_2/floor_3/apt_2/kitchen/counter"
+},
+"ours": [
+"make building_2/floor_3/apt_2/kitchen/book_new_173 : book; put building_2/floor_3/apt_2/kitchen/book_new_173 on building_2/floor_3/apt_2/kitchen/counter"
+],
+"brief": "Add a lib/book named building_2/floor_3/apt_2/kitchen/book_new_173 on building_2/floor_3/apt_2/kitchen/counter."
+},
+{
+"id": "apa174",
+"world": "apartments_3000_73",
+"things": 2955,
+"class": "add",
+"spec": {
+"path": "building_1/floor_8/apt_4/living/vase_new_174",
+"part": "lib/vase",
+"support": "building_1/floor_8/apt_4/living/table"
+},
+"ours": [
+"make building_1/floor_8/apt_4/living/vase_new_174 : vase; put building_1/floor_8/apt_4/living/vase_new_174 on building_1/floor_8/apt_4/living/table"
+],
+"brief": "Add a lib/vase named building_1/floor_8/apt_4/living/vase_new_174 on building_1/floor_8/apt_4/living/table."
+},
+{
+"id": "apa175",
+"world": "apartments_3000_73",
+"things": 2955,
+"class": "add",
+"spec": {
+"path": "building_1/floor_9/apt_2/kitchen/book_new_175",
+"part": "lib/book",
+"support": "building_1/floor_9/apt_2/kitchen/counter"
+},
+"ours": [
+"make building_1/floor_9/apt_2/kitchen/book_new_175 : book; put building_1/floor_9/apt_2/kitchen/book_new_175 on building_1/floor_9/apt_2/kitchen/counter"
+],
+"brief": "Add a lib/book named building_1/floor_9/apt_2/kitchen/book_new_175 on building_1/floor_9/apt_2/kitchen/counter."
+},
+{
+"id": "apa176",
+"world": "apartments_3000_73",
+"things": 2955,
+"class": "remove",
+"spec": {
+"target": "building_2/floor_1/apt_4/living/wall_shelf"
+},
+"ours": [
+"drop building_2/floor_1/apt_4/living/wall_shelf; drop things above building_2/floor_1/apt_4/living/wall_shelf"
+],
+"brief": "Remove building_2/floor_1/apt_4/living/wall_shelf and everything resting on it."
+},
+{
+"id": "apa177",
+"world": "apartments_3000_73",
+"things": 2955,
+"class": "remove",
+"spec": {
+"target": "building_1/floor_4/apt_4/living/wall_shelf"
+},
+"ours": [
+"drop building_1/floor_4/apt_4/living/wall_shelf; drop things above building_1/floor_4/apt_4/living/wall_shelf"
+],
+"brief": "Remove building_1/floor_4/apt_4/living/wall_shelf and everything resting on it."
+},
+{
+"id": "apa178",
+"world": "apartments_3000_73",
+"things": 2955,
+"class": "remove",
+"spec": {
+"target": "building_2/floor_1/apt_2/living/wall_shelf"
+},
+"ours": [
+"drop building_2/floor_1/apt_2/living/wall_shelf; drop things above building_2/floor_1/apt_2/living/wall_shelf"
+],
+"brief": "Remove building_2/floor_1/apt_2/living/wall_shelf and everything resting on it."
+},
+{
+"id": "apa179",
+"world": "apartments_3000_73",
+"things": 2955,
+"class": "remove",
+"spec": {
+"target": "building_2/floor_1/apt_4/living/wall_shelf"
+},
+"ours": [
+"drop building_2/floor_1/apt_4/living/wall_shelf; drop things above building_2/floor_1/apt_4/living/wall_shelf"
+],
+"brief": "Remove building_2/floor_1/apt_4/living/wall_shelf and everything resting on it."
+},
+{
+"id": "apa180",
+"world": "apartments_3000_73",
+"things": 2955,
+"class": "remove",
+"spec": {
+"target": "building_2/floor_1/apt_3/living/wall_shelf"
+},
+"ours": [
+"drop building_2/floor_1/apt_3/living/wall_shelf; drop things above building_2/floor_1/apt_3/living/wall_shelf"
+],
+"brief": "Remove building_2/floor_1/apt_3/living/wall_shelf and everything resting on it."
+},
+{
+"id": "apa181",
+"world": "apartments_3000_73",
+"things": 2955,
+"class": "remove",
+"spec": {
+"target": "building_2/floor_3/apt_3/living/wall_shelf"
+},
+"ours": [
+"drop building_2/floor_3/apt_3/living/wall_shelf; drop things above building_2/floor_3/apt_3/living/wall_shelf"
+],
+"brief": "Remove building_2/floor_3/apt_3/living/wall_shelf and everything resting on it."
+},
+{
+"id": "apa182",
+"world": "apartments_3000_73",
+"things": 2955,
+"class": "remove",
+"spec": {
+"target": "building_2/floor_3/apt_2/kitchen/counter"
+},
+"ours": [
+"drop building_2/floor_3/apt_2/kitchen/counter; drop things above building_2/floor_3/apt_2/kitchen/counter"
+],
+"brief": "Remove building_2/floor_3/apt_2/kitchen/counter and everything resting on it."
+},
+{
+"id": "apa183",
+"world": "apartments_3000_73",
+"things": 2955,
+"class": "remove",
+"spec": {
+"target": "building_1/floor_10/apt_4/living/wall_shelf"
+},
+"ours": [
+"drop building_1/floor_10/apt_4/living/wall_shelf; drop things above building_1/floor_10/apt_4/living/wall_shelf"
+],
+"brief": "Remove building_1/floor_10/apt_4/living/wall_shelf and everything resting on it."
+}
+]

@@ -1,0 +1,200 @@
+rule gravity=9.81m/s2 seed=7 reach=2.1m door_clear=90cm
+make hallway : room 1.5m x 6m at=(0,0,0)m
+make kitchen : room 4m x 3.5m at=(2.75,-1.25,0)m
+make living : room 5m x 4.5m at=(3.25,2.75,0)m
+make bedroom : room 4m x 4m at=(-2.75,0,0)m
+make hallway/door_kitchen : door at=(0.75,-1.25,0)m yaw=90; make hallway/door_living : door at=(0.75,2,0)m yaw=90
+make hallway/door_bedroom : door at=(-0.75,0,0)m yaw=90; make hallway/door_front : door at=(0,-3,0)m
+ask outline
+make kitchen/counter : counter 240x60x90cm oak static at=(2.6,-2.7,0)m role=worktop
+make kitchen/jars : jar 10x10x15cm glass count=4 seed=2 varied
+put kitchen/jars on kitchen/counter
+make kitchen/fridge : fridge 70x70x185cm steel static at=(4.35,-2.6,0)m mass=80kg
+make kitchen/table : table 140x80x75cm oak at=(2.6,-0.6,0)m
+make kitchen/chairs : chair 45x50x90cm beech count=4
+pattern kitchen/chairs around kitchen/table count=4 r=70cm
+make kitchen/stools : stool 35x35x65cm steel count=2
+put kitchen/stools beside kitchen/counter gap=10cm
+make kitchen/wall_cabinet : cabinet 80x35x70cm oak at=(1.5,-2.82,1.5)m
+make kitchen/cup : cup 8x8x10cm ceramic; put kitchen/cup on kitchen/table
+make kitchen/vase : vase 15x15x30cm ceramic; put kitchen/vase centred kitchen/table
+make living/sofa : sofa 220x90x85cm fabric at=(3.25,4.45,0)m mass=60kg
+make living/rug : rug 240x170x1cm wool at=(3.25,2.9,0)m
+make living/coffee_table : table 110x60x45cm walnut
+put living/coffee_table on living/rug
+make living/bookcase : bookcase 100x35x200cm pine static at=(5.55,2.5,0)m yaw=90
+make living/books : book 3x20x25cm count=12 seed=4 varied
+put living/books in living/bookcase
+make living/floor_lamp : lamp 40x40x160cm brass at=(1.3,4.6,0)m
+make living/side_table : table 45x45x55cm walnut; put living/side_table beside living/sofa gap=5cm
+make living/table_lamp : lamp 25x25x45cm ceramic; put living/table_lamp on living/side_table
+make living/plant_big : plant 45x45x130cm at=(5.4,4.7,0)m
+make living/plant_small : plant 25x25x50cm; put living/plant_small on living/coffee_table
+make living/tv_cabinet : cabinet 160x40x50cm oak at=(3.25,0.75,0)m yaw=180
+make living/armchair : chair 80x80x90cm fabric at=(1.6,2.9,0)m yaw=90
+make bedroom/bed : bed 160x200x50cm oak at=(-2.75,0.9,0)m mass=70kg
+make bedroom/nightstand_l : nightstand 45x40x55cm oak at=(-3.9,1.7,0)m
+make bedroom/nightstand_r : like bedroom/nightstand_l at=(-1.6,1.7,0)m
+make bedroom/lamp_l : lamp 20x20x40cm ceramic; put bedroom/lamp_l on bedroom/nightstand_l
+make bedroom/lamp_r : like bedroom/lamp_l; put bedroom/lamp_r on bedroom/nightstand_r
+make bedroom/wardrobe : wardrobe 150x60x210cm oak static at=(-2.75,-1.65,0)m mass=90kg
+make bedroom/wall_w : wall 4m at=(-4.75,0,0)m yaw=90
+make bedroom/shelf : shelf 80x25x3cm pine at=(-4.62,0.6,1.4)m yaw=90
+fasten bedroom/shelf to bedroom/wall_w with 4 x M4 on corners
+make bedroom/rug : rug 200x140x1cm wool; put bedroom/rug under bedroom/bed
+make hallway/bench : bench 100x35x45cm oak at=(-0.5,-2,0)m yaw=90
+make hallway/crates : crate 40x30x30cm pine count=12
+pattern hallway/crates grid 3 x 4 step=45cm
+make hallway/plant : plant 30x30x80cm at=(0.5,2.7,0)m
+make hallway/shoe_cabinet : cabinet 80x30x50cm oak at=(-0.55,1.2,0)m yaw=90
+ask brief
+ask defaults kitchen/table
+set kitchen/table x=2.8m
+set kitchen/table pos+=(0,0.2,0)m
+set kitchen/table yaw=90
+set kitchen/table height=78cm
+set kitchen/table width=160cm; pattern kitchen/chairs around kitchen/table count=4 r=80cm
+set kitchen/fridge color=white finish=matte
+set kitchen/fridge mass=95kg
+put kitchen/fridge against kitchen/counter
+set kitchen/jars material=ceramic
+set kitchen/jars[2] label="Sugar"; set kitchen/jars[3] label="Coffee"
+set kitchen/jars x+=30cm
+set kitchen/counter material=granite
+set kitchen/counter pos+=(0.1,0,0)m
+set kitchen/counter x+=-5cm carry=no
+set kitchen/stools height=75cm
+set kitchen/stools[1] part=chair
+drop kitchen/stools[2]
+set chairs in kitchen color=red
+set chairs in kitchen where material=beech material=walnut
+set kitchen/chairs height~normal(90cm,1cm)
+ask find chairs where height>91cm
+set kitchen/vase part=plant
+put kitchen/cup on kitchen/counter
+drop kitchen/cup
+make each/island : island for each rooms where stem=kitchen and area>=12m2
+world? set island size=120x70x90cm
+set island size=120x70x90cm material=oak
+put island centred kitchen
+ask changed
+set living/sofa x=3.5m
+set living/sofa y+=-10cm
+set living/sofa material=leather color=brown
+set living/sofa width=240cm
+put living/coffee_table facing living/sofa gap=45cm
+set living/coffee_table height=40cm
+set living/coffee_table material=glass mass=18kg
+set living/rug size=300x200x1cm color=beige
+put living/rug under living/coffee_table
+set living/bookcase y+=50cm
+set living/bookcase height=220cm
+set living/books color=blue
+set books in living where height>24cm color=green
+pattern living/books along living/bookcase count=12 step=3cm
+make living/books_extra : book count=6 varied seed=9; put living/books_extra in living/bookcase
+drop living/books_extra[6]
+set living/floor_lamp x+=20cm yaw=45
+set living/floor_lamp height=170cm color=black
+set living/table_lamp part=vase
+set living/plant_big scale=1.2
+put living/plant_big beside living/bookcase gap=10cm
+drop living/plant_small
+set living/armchair yaw+=15
+put living/armchair beside living/sofa gap=20cm
+set living/tv_cabinet material=walnut width=180cm
+set living/side_table name=end_table
+put living/end_table beside living/armchair gap=5cm
+set living/end_table density=700kg/m3
+ask find things on living/coffee_table
+set things on living/bookcase mass=400g
+set things above living/rug friction=0.7
+ask find floating
+ask find unsupported
+set bedroom/bed x+=-20cm
+set bedroom/bed size=180x200x50cm
+set bedroom/bed material=walnut color=natural
+set bedroom/nightstand_l x+=-30cm; set bedroom/nightstand_r x+=-10cm
+set bedroom/lamp_l color=yellow; set bedroom/lamp_r color=yellow
+set lamps in bedroom height=50cm
+set bedroom/wardrobe yaw=180
+set bedroom/wardrobe x+=50cm
+set bedroom/wardrobe mass=110kg material=pine
+set bedroom/wardrobe depth=65cm
+make bedroom/books : book count=5 varied seed=11
+pattern bedroom/books along bedroom/shelf count=5 step=6cm
+set bedroom/shelf width=100cm
+fasten bedroom/shelf to bedroom/wall_w with 6 x M4 on line
+set bedroom/shelf z+=10cm
+make bedroom/vase : vase 12x12x25cm glass; put bedroom/vase on bedroom/shelf
+set bedroom/rug color=grey
+drop bedroom/vase
+make bedroom/desk : desk 120x60x75cm oak at=(-4.2,-0.3,0)m yaw=90
+make bedroom/desk_chair : chair 45x50x90cm fabric; put bedroom/desk_chair facing bedroom/desk gap=10cm
+set bedroom/desk_chair part=stool
+set hallway/crates material=birch
+set hallway/crates mass=4kg
+pattern hallway/crates grid 3 x 2 x 2 step=42cm
+set hallway/crates pos+=(0,1,0)m
+drop crates where elevation>30cm
+confirm
+set hallway/bench x+=10cm yaw=90
+put hallway/plant beside hallway/bench gap=10cm
+set hallway floor=tile
+set kitchen floor=tile; set living floor=oak; set bedroom floor=oak
+set hallway/door_front width=100cm
+set hallway/door_kitchen note="keep clear"
+set all where material=oak finish=matte
+set all where elevation<1cm friction=0.6
+confirm
+set things in kitchen where mass>50kg role=appliance
+set lamps where height<50cm color=white
+set plants scale=0.9
+set things in living where stem=book and height>24cm material=paper
+set all where stem=chair and elevation=0m restitution=0.1
+set uses where part=chair color=black
+ask find all where material=glass
+set @q5 finish=frosted
+rule reach=1.9m
+rule gravity=1.62m/s2
+world? drop living/bookcase
+rule gravity=9.81m/s2
+@r60 set kitchen/table x=2.7m
+@r80 set living/sofa material=velvet; set living/sofa color=green
+set all where stem=book color=red; budget=30
+make hallway/stack : crate 40x30x30cm count=8; pattern hallway/stack grid 2 x 2 x 2 step=42cm; budget=40
+ask changed
+set books mass~normal(450g,80g)
+set kitchen/jars height~normal(15cm,2cm)
+set crates where elevation<1cm mass~normal(5kg,1kg)
+drop hallway/stack
+drop books in bedroom
+confirm
+drop jars where material=ceramic
+confirm
+set hallway/bench part=cabinet
+set living/end_table part=nightstand
+set island yaw=90
+set island x+=-20cm
+put kitchen/vase on island
+set kitchen/wall_cabinet height=80cm z+=5cm
+set kitchen/counter depth=65cm
+make kitchen/bar_stools : stool 35x35x75cm count=3; put kitchen/bar_stools beside island gap=5cm
+set kitchen/bar_stools color=black material=steel
+set living/floor_lamp note="dimmable"
+set living/bookcase label="Library"
+set living/rug x+=30cm carry=no
+set living/coffee_table y+=15cm
+ask find warning
+ask find failing
+set crates where finding=door_clear x+=-20cm
+ask brief
+@r150 drop living/armchair
+set living/sofa pos=(3.25,4.4,0)m
+set living/plant_big size=50x50x140cm
+set living/floor_lamp yaw=0
+pattern kitchen/chairs around kitchen/table count=6 r=85cm
+ask defaults bedroom/shelf
+set bedroom/shelf material=oak mass=3kg
+ask outline
+ask changed

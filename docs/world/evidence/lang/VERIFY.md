@@ -398,3 +398,195 @@ Holding as claimed: card size and token counts, round-trip identity (0 / 5,000 o
 generator), hash/journal atomicity (299/300; replay 40/40), byte-identical old SPEC replies,
 T32 byte-identity of untouched objects (reproduced on a second world), the latency gate miss and
 its cause.
+
+---
+
+# Round 2 (`claude/world-lang` @ 8e0fdf5, merged into this branch without rebase)
+
+Machine: same 4-core container (rebooted; load ≤ 1.5 except where noted). Tokenizer:
+tiktoken `o200k_base`. All material below is **new**: a new card-only writer, a new error
+corpus on new worlds (warehouse 300 seed 5, factory 300 seed 6), new edit tasks on three new
+worlds (warehouse 400 seed 71, factory 1,000 seed 72, apartments 3,000 seed 73), and new
+probes. Round-1 tests: all pass unedited on 8e0fdf5 (defects 17/17, oom, bounds, roundtrip,
+atomic; builder's `lang_*` tests pass) — confirmed.
+
+New files: `bench/world/lang/verify/{agent200_r2.txt, make_corpus_r2.py, analyse_r2.py,
+r2_tasks.py, r2_bench.py}`, `crates/forma-world/tests/lang_verify_r2_{session,defects,budget,
+bounds,bench,cold}.rs`, results in `bench/world/lang/verify/results/r2/`. Failing tests for
+what does not hold: **R1–R11, R14** (`lang_verify_r2_defects.rs`), the patch-size hang
+(`lang_verify_r2_bounds.rs`), the `move … by` budget leak (`lang_verify_r2_budget.rs`), R13
+(`lang_verify_r2_cold.rs`).
+
+## R2.1 Confident-wrong repairs and destructive statements — DOES NOT HOLD
+
+Fresh corpus (`make_corpus_r2.py`, 340 cases, 9 classes: new-syntax slips `pos +=`/`x+=10`/
+`carry=false`/`part=fna`, path shapes (`\`, `.`, ` / `, quotes, missing `_`), numbering
+(`fan_0`, `fan_02`, `fan-2`, `fan2`, `fans[3]`, out of range), units (`75 cm`, `75CM`, `40KG`,
+`90°`, `90 degrees`, `88lbs`), relations (`on top of`, `ontop`, `onto`, `next to`, `atop`,
+`besides`, `upon`, `by`), plurals, destructive statements an agent might write, guards
+(`@r 1`, `@R1`, stale support), natural phrasing). Builder's claim on my round-1 corpus (243/249,
+0 wrong) not re-checked as a claim — that corpus is known to the builder.
+
+| class | n | fixed | accepted | wrong fix | silent other | destructive applied w/o dry run | fix refused | no fix | correct refusal |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| destructive | 40 | 0 | 0 | 0 | 0 | **24** | 0 | 0 | 16 |
+| guards | 30 | 0 | 6 | 0 | 0 | 0 | 0 | 12 | 12 |
+| natural | 40 | 10 | 0 | 0 | 0 | 0 | 10 | 10 | 10 |
+| new_syntax | 40 | 0 | 20 | **5** | 0 | 0 | 0 | 10 | 5 |
+| numbering | 40 | 10 | 5 | 0 | 0 | 0 | 0 | 5 | 20 |
+| path_shape | 40 | 5 | 10 | 0 | 0 | 0 | 5 | 15 | 5 |
+| plural | 30 | 0 | 15 | 0 | **5** | 0 | 0 | 10 | 0 |
+| relations | 40 | 25 | 0 | **5** | 0 | 0 | 0 | 10 | 0 |
+| units | 40 | 20 | 8 | 0 | 0 | 0 | 0 | 12 | 0 |
+| **total** | **340** | **70** | **64** | **10** | **5** | **24** | **15** | **84** | **68** |
+
+* Share fixed or accepted, of the 233 cases with an inferable intent: **134 / 233 = 57.5 %**.
+* **Wrong fixes: 10 (must be 0)**: `x+=10` → `try: … x+=10m` (a ten-metre move; ×5) and
+  `put a by b` → `try: put a on b` (×5) (R3).
+* **Silent other: 5**: `set fan material=steel` in the factory (things are `fan_1…4`) edits
+  the library part `lib/fan` with no dry run (R2).
+* **Destructive without a dry run: 24 / 40**: an exact path to a container is exempt, so
+  `drop zone_1` (338 things), `drop hall_1/line_2` (162), `drop …/machine_4` (26),
+  `set zone_1 material=steel` (301 things), `set hall_1/line_1 mass=1kg` (156 things) apply in
+  one call. The doc says a set "over containers" needs the dry run (R1). The 16 selector
+  drops (`drop boxes`, `drop all`, `drop things in …`, `set all mass=1kg`) did stop at a dry run.
+* Misses worth fixing without risk: `75CM`/`40KG` (case), `90 degrees`, `ontop`, `next to`,
+  `carry=false`, `"quoted/path"`, `line2/machine3` (missing `_`), `@r 1`/`@R1`, `rotate`/
+  `turn` (no `try:` although the intent is one statement). Reply size: first line median 27,
+  max 49 o200k.
+
+**Friction (reasonable statements stalled).** In the fresh card-only session (§R2.6), 8 of 180
+world statements stopped at a dry run; **6 of the 8 were non-destructive edits of ≤ 20 things**
+stalled only because the selection contained the group node a `count=` made (`set chairs in
+kitchen color=red` → "set of 1 containers") or library parts (`set all where …`, `set @q5 …`,
+`set all where stem=book …`). In the fresh edit benchmark (§R2.5), **38 of 179 tasks needed a
+second call** (every remove — `drop things above …` is a selector drop — and bulk edits over
+> 20 things); 0 of my 233 intended corpus statements needed one.
+
+## R2.2 Budget honesty — HOLDS for lang statements; the delegated `move … by` leaks
+
+`lang_verify_r2_budget.rs`: 400 random FAIL-making edits (support removed, lifts, moves into
+walls/doors, scale, sideways gravity, small reach, bulk `z+=` with confirm, dry runs) at
+budgets 1–400; 356 applied replies. **Every lang reply that followed new FAILs named them**
+(`+FAIL` or a `findings:` count), "no findings" never appeared with findings present, the
+last line was always `findings:`/`holds:`. **All 40 violations come from `move … by (…)`**, the
+old graph form that the same `world` tool still accepts: at budgets 1–60 the reply is
+`WORLD r1 move sofa … …cut to budget` with no FAIL and no `findings:` line while a FAIL
+appeared (19 hidden FAILs; R10).
+
+## R2.3 Semantics — `height`/`elevation`/`on`/carry hold in `world`; next ambiguous words found
+
+Hold: `height` = size in `world` selectors; `elevation` = bottom; `put … on` = direct support;
+`set … height=` carries what rests on top (counter 90→40 cm: jars follow, 0 FAIL).
+
+Do not hold:
+* **`height` in `ask find` is still the bottom's elevation**, and `ask find` rejects the card's
+  `elevation`, `width`, `area` keys: `ask find things in apt_1/living where height>1m` lists
+  the 5 books on the wall shelf, the same selector in `world` the 7 tall things (R4).
+* **`z`**: `set sofa z=1m` sets the base; `where z=1m` compares the centre (1.4 m): no match (R5).
+* **plural vs a `count=` group**: after `make k/jars : jar count=4`, `jars where material=…`
+  matches nothing while `drop jars` drops the group by exact path, no dry run (R6).
+* **`jars[2]`** (the card's `bolts[7]`) does not reach members of a `count=` group (R7).
+* **plurals use the name stem, not the kind**: `lamp_l`, `floor_lamp` made `: lamp` are not
+  `lamps` (R8) — the card-only writer hit this twice.
+* **`above`** returns nothing where `on` returns the wall shelf (R9).
+* **`scale`** does not carry what rests on top (`height` does): `set counter scale=0.5` → 5
+  floating jars (R11).
+
+## R2.4 Bounds and robustness — DOES NOT HOLD (one hang)
+
+Own inputs: **ten `pattern … grid 44 x 45` (1,980 each, under the 2,000 cap) in one patch did
+not return in 120 s** (3 in one patch: 9.3 s; the cap is per statement, not per patch;
+`lang_verify_r2_bounds.rs`). Returned promptly: a 200,000-character name (accepted, 0.33 s),
+20,000 statements in one patch (0.31 s; header "1000 things height …" for one table),
+`room 1000km x 1000km` (accepted, 2.9 ms), `fasten … with 2000 x M4` (4,027 nodes, 0.46 s),
+`gravity=(1e300,0,0)` → RANGE, `scale=1e9` → refused, `width=1e12m` → RANGE, `make each/x :
+crate for each things` → NO_ROOM, `**/*/**` globs fine.
+
+## R2.5 Benchmarks re-derived on fresh tasks — the builder's headline does not reproduce
+
+My tasks (`r2_tasks.py`, 184 = 8 classes × 8 × 3 worlds, warehouse `add` impossible; 5
+conditional tasks addressed nothing and are dropped for every arm → **179**), my statements
+written from the card (`set … pos+=`, `put … on`, `set … height=`, `set … part=`, plural
+selectors with `in` and `where elevation>`, `make …; put … on`, `drop x; drop things above
+x`), sent by a scripted agent that answers a dry run with `confirm` and an error with its
+`try:` once; **every call's text and reply counted**. Blender: my tight scripts (one call). JSON:
+grep-reading arm. All graded by the builder's unchanged `truth.py`.
+
+| class | ours tokens (median) | ours calls/task | Blender tight | JSON-grep |
+|---|---:|---:|---:|---:|
+| add | 129 | 1.00 | 514 | ~2,000 |
+| bulk | 87 | 1.46 | 95 | ~2,600 |
+| conditional | 92 | 1.16 | 105 | ~1,800 |
+| move | 167 | 1.00 | 235 | ~1,650 |
+| remove | 145 | **2.00** | 227 | ~1,960 |
+| replace | 163 | 1.00 | **50** | ~235 |
+| resize | 48 | 1.00 | 54 | ~260 |
+| retarget | 166 | 1.00 | 412 | ~1,690 |
+
+(per class and world: `results/r2/r2_bench.md`.)
+
+* Truth: **ours 170 / 179**, Blender 179 / 179, JSON 179 / 179. Ours failed 6 `replace` (R14:
+  `part=panel`/`deck`/`housing` refused although `lib/panel` exists; `part=counter` made a new
+  `lib/counter_2000x600x900`) and 3 cross-hall `retarget` (NO_ROOM where a free spot exists).
+* Both correct (170): median **ours 123 vs Blender 164.5** tokens; median per-task ratio
+  Blender/ours **1.44**; totals 19,401 vs 34,354 (1.77×). **Ours costs more than tight Blender on
+  31 / 170 tasks** (replace on all sizes; bulk/resize on the smallest world).
+* Calls: ours **1.21 per task** (38 tasks need `confirm`), Blender 1, JSON 2.1.
+* The card (898 o200k) is a one-time session cost: with it, ours per task is 1,021 in a
+  one-task session, 213 over 10 tasks, 141 over 50; tight Blender (≈ 50-token naming brief)
+  166–214. **Break-even ≈ 20 tasks per session.**
+
+**Fair headline:** on fresh tasks, ours is ~1.4× cheaper than a competent Blender user per task
+at the median and 1.8× in total, with 1.2 calls per task and 95 % first-script success (vs 100 %),
+once the 898-token card is paid; it is not cheaper on in-place replacement or small-world bulk
+edits, and not cheaper at all in sessions of fewer than ~20 edits. The builder's "91 vs 225,
+0/200 tasks costlier" does not reproduce (123 vs 164.5; 31/170).
+
+## R2.6 Card ≤ 900 and first-time apply — HOLDS WITH LIMITS
+
+Card: **898 o200k / 900 cl100k** (≤ 900, with 2 tokens to spare). A fresh writer (a separate
+agent given only the card, no tools, 200 lines from an empty world; `agent200_r2.txt`) —
+sent in order (`lang_verify_r2_session.rs`):
+
+| measure | value |
+|---|---:|
+| world statements (excluding `ask` and `confirm`) | 180 |
+| parse | 175 (97.2 %) |
+| **applied first time** | **127 (70.6 %)** (round 1: 61.4 %, different writer and scenario) |
+| stopped at a dry run | 8 (6 non-destructive, see R2.1) |
+| `try:` offered / resend applied | 1 / 1 (`wall_w` exists → `wall_w_2`, a duplicate wall) |
+
+Main causes of the 53 not applied: cascades from one refused `role=worktop` (7), `pattern`
+on a `count=` group ("not a thing", 6), `size=120x70x90cm` on `set` (5, the card shows the
+compact size only on `make`), `put … in <bookcase>` (2), member index on a group (R7),
+plurals by stem (R8), dry-run stalls (8).
+
+## R2.7 Cold start — HOLDS (reproduced; one world defect found on the way)
+
+Reproduced: `lang_bench coldstart` → `ask resume` **440 o200k**, same hash as uninterrupted.
+On my world (campus offices beside the 9,850-thing apartments, interrupted at office 40):
+493 estimated tokens, the last office readable; after three further global edits still
+readable (the reply keeps the last 5 short patches); at 98,500 things 495 estimated tokens
+(`+46 more top containers`). Not broken. But building lang rooms in a generated world leaves
+every wall and door **FAIL UNSUPPORTED** (24 FAIL for 3 offices; the builder's own cold-start
+world shows the same: 853 FAIL, UNSUPPORTED 800, in `results/coldstart.json`) (R13).
+
+## Round-2 verdicts
+
+| item | verdict |
+|---|---|
+| 1 confident-wrong repairs / destructive | **DOES NOT HOLD** (10 wrong fixes, 5 silent library edits, 24 destructive container statements without dry run) |
+| 2 budget honesty | **HOLDS** for lang statements; the delegated `move … by` hides FAILs |
+| 3 semantics | **HOLDS WITH LIMITS** (`height`/`elevation`/`on`/carry in `world`; `ask` height, `z`, plurals, `above`, `scale` do not) |
+| 4 bounds | **DOES NOT HOLD** (per-patch hang) |
+| 5 benchmarks | **HOLDS WITH LIMITS**: ours cheaper at the median (1.44× per task) but 31/170 tasks costlier, 1.21 calls, 95 % success, break-even ≈ 20 tasks with the card; the builder's 2.5× / 0-costlier claim does not reproduce |
+| 6 card / first-time apply | **HOLDS WITH LIMITS**: 898 ≤ 900; 70.6 % first-time apply |
+| 7 cold start | **HOLDS** |
+
+**Recommendation (round 2): merge with conditions** — before agents use it: no `try:` that
+changes the meaning (R3), container paths and library parts behind the dry run (R1, R2), a
+per-patch size cap (bounds), `ask` selectors with the card's meanings (R4), one meaning for
+`z` (R5), plurals/groups/`[k]`/`above` as the card states (R6–R9), `part=` with the world's
+parts (R14), lang rooms supported in generated worlds (R13), `move … by` through the lang reply
+or refused (R10); and the doc's benchmark headline restated as above.

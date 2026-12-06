@@ -69,6 +69,23 @@ fn fresh(world: &str) -> LangSession {
             .expect("gen");
             LangSession::new(w.graph, w.rules)
         }
+        // `wh<N>@<seed>` / `fac<N>@<seed>`: warehouse / factory worlds (round 2).
+        other if (other.starts_with("wh") || other.starts_with("fac")) && other.contains('@') => {
+            let (theme, rest) = if let Some(r) = other.strip_prefix("wh") {
+                ("warehouse", r)
+            } else {
+                ("factory", &other[3..])
+            };
+            let (n, seed) = rest.split_once('@').expect("<N>@<seed>");
+            let w = gen::generate(
+                theme,
+                n.parse().expect("n"),
+                seed.parse().expect("seed"),
+                false,
+            )
+            .expect("gen");
+            LangSession::new(w.graph, w.rules)
+        }
         other => panic!("unknown world {other}"),
     }
 }
@@ -93,7 +110,81 @@ pub fn try_of(reply: &str) -> Option<String> {
     Some(rest[..end].trim_end_matches('…').to_string())
 }
 
+/// Round 2: sends, and when the reply is a CONFIRM dry run sends `confirm` once.
+/// Returns (ok, reply, confirms sent, reply of the first call).
+fn send_c(s: &mut LangSession, text: &str) -> (bool, String, u32, String) {
+    let (ok, t) = send(s, text);
+    if !ok && t.starts_with("ERR CONFIRM") {
+        let (ok2, t2) = send(s, "confirm");
+        return (ok2, t2, 1, t);
+    }
+    (ok, t.clone(), 0, t)
+}
+
+/// Round-2 job (`"r2": true`): the broken text is sent once (a CONFIRM dry run counts as
+/// stalled and is then confirmed into `confirmed_hash`); the intended statement and the
+/// resent `try:` are confirmed when asked, counting the extra calls.
+fn run_job_r2(j: &Value) -> Value {
+    let world = j["world"].as_str().unwrap_or("apt150");
+    let text = j["text"].as_str().expect("text");
+    let pre: Vec<String> = j["pre"]
+        .as_array()
+        .map(|a| {
+            a.iter()
+                .filter_map(|x| x.as_str().map(str::to_string))
+                .collect()
+        })
+        .unwrap_or_default();
+    let mk = || {
+        let mut s = fresh(world);
+        for p in &pre {
+            let (ok, t, _, _) = send_c(&mut s, p);
+            assert!(ok, "pre failed: {p}\n{t}");
+        }
+        s
+    };
+    let mut s = mk();
+    let h0 = s.gs.g.content_hash();
+    let (ok, reply) = send(&mut s, text);
+    let h1 = s.gs.g.content_hash();
+    let mut out = json!({"id": j["id"], "text": text, "ok": ok, "reply": reply,
+        "changed": h1 != h0, "hash": format!("{h1:016x}"), "base_hash": format!("{h0:016x}"),
+        "stalled": !ok && reply.starts_with("ERR CONFIRM")});
+    if !ok && reply.starts_with("ERR CONFIRM") {
+        let (cok, crep) = send(&mut s, "confirm");
+        out["confirmed_ok"] = json!(cok);
+        out["confirmed_reply"] = json!(crep);
+        out["confirmed_hash"] = json!(format!("{:016x}", s.gs.g.content_hash()));
+    }
+    if let Some(intended) = j["intended"].as_str() {
+        let mut si = mk();
+        let (iok, irep, ic, _) = send_c(&mut si, intended);
+        out["intended_ok"] = json!(iok);
+        out["intended_reply"] = json!(irep);
+        out["intended_confirms"] = json!(ic);
+        out["intended_hash"] = json!(format!("{:016x}", si.gs.g.content_hash()));
+    }
+    if !ok {
+        if let Some(t) = try_of(&reply) {
+            let mut s2 = mk();
+            let (tok, trep, tc, _) = send_c(&mut s2, &t);
+            out["try"] = json!(t);
+            out["try_ok"] = json!(tok);
+            out["try_reply"] = json!(trep);
+            out["try_confirms"] = json!(tc);
+            out["try_hash"] = json!(format!("{:016x}", s2.gs.g.content_hash()));
+        }
+        if let Some(i) = reply.find("suggest: ") {
+            out["suggest"] = json!(reply[i + 9..].lines().next().unwrap_or(""));
+        }
+    }
+    out
+}
+
 fn run_job(j: &Value) -> Value {
+    if j["r2"].as_bool() == Some(true) {
+        return run_job_r2(j);
+    }
     let world = j["world"].as_str().unwrap_or("apt150");
     let text = j["text"].as_str().expect("text");
     let pre: Vec<String> = j["pre"]
@@ -270,7 +361,8 @@ fn agent_session_sequence() {
 /// generator `bench/world/lang/verify/make_corpus.py`).
 #[test]
 fn dump_apt150() {
-    let s = fresh("apt150");
+    let w = std::env::var("LANG_VERIFY_DUMP").unwrap_or_else(|_| "apt150".into());
+    let s = fresh(&w);
     let g = &s.gs.g;
     let mut out = String::new();
     for i in 0..g.nodes.len() as u32 {
@@ -289,5 +381,9 @@ fn dump_apt150() {
     }
     let out_dir = root().join("target/lang_verify");
     std::fs::create_dir_all(&out_dir).expect("dir");
-    std::fs::write(out_dir.join("apt150_paths.tsv"), out).expect("write");
+    std::fs::write(
+        out_dir.join(format!("{}_paths.tsv", w.replace('@', "_"))),
+        out,
+    )
+    .expect("write");
 }
