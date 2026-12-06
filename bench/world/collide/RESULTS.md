@@ -523,3 +523,13 @@ cylinder–box 21.4 / 21.4, capsule–box 30.6 / 30.6; level poses equal or bett
 tilted poses the reference-mode manifolds (one or two points, as MuJoCo's) do **not** meet "CoP
 error ≤ MuJoCo's" on box–box, mesh–mesh and mesh–plane (p95 and max); patch mode, which passes
 the wrench gate, is the remedy and is not yet cheap enough to be the default.
+
+Rerun with the closed-form default (`6a19201`, `collide-verify narrow` now uses `Auto`; same
+poses, ours / MuJoCo, CoP error p95 (max)): box–box 46.7 / 49.8 mm (65.6 / 79.0) — **now ≤
+MuJoCo**; mesh–plane 43.9 / 44.5 (53.5 / 53.5) — **now ≤ MuJoCo**; mesh–box 48.9 / 39.6
+(69.2 / 53.5) — **worse than MuJoCo and than the reference mode (39.6)**; mesh–mesh 44.6 / 37.5
+(100.2 / 49.3), cylinder–box and capsule–box unchanged (no closed form; reference manifold);
+level poses unchanged. The study weights each contact by its own penetration (a penalty-solver
+proxy): the closed forms' boundary points have depth 0 there (exactly: the patch boundary), so
+they carry no weight in this metric although they carry load under rigid or MuJoCo-style soft
+constraints (the wrench gate, S2-B2). Mesh–box is reported as failing this study.
