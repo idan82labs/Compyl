@@ -1,7 +1,9 @@
 //! `FrameScene` → flat buffers: triangle soup, BVH, materials, lights and camera.
 
 pub mod camera;
+pub mod hints;
 pub mod pack;
+pub mod textures;
 
 use std::time::Instant;
 
@@ -25,6 +27,10 @@ pub(crate) struct Soup {
     pub tri_smooth: Vec<bool>,
     /// `(topology_key, vertex count, triangle count)` per mesh.
     pub topo: Vec<(u64, usize, usize)>,
+    /// film/2 corner UVs (render UV map) and tangents per triangle; empty when no mesh
+    /// carries surface attributes.
+    pub tri_uv: Vec<[[f32; 2]; 3]>,
+    pub tri_tan: Vec<Option<[[f32; 4]; 3]>>,
 }
 
 impl Soup {
@@ -56,6 +62,15 @@ pub struct Prepared {
     pub(crate) lights: Vec<LightRec>,
     pub(crate) ltris: Vec<LightTri>,
     pub(crate) env: V3,
+    /// film/2 render hints of the scene (Cycles integrator settings), and the pixel-filter
+    /// table they call for (`None` = one-pixel box).
+    pub(crate) hints: Option<forma_world::film::RenderHints>,
+    pub(crate) filter: Option<Vec<f32>>,
+    /// film/2 textures / HDRI (`None`: constant materials and world, v1 behaviour), the
+    /// key it was built from, and the per-triangle texture records in BVH order.
+    pub(crate) tex: Option<std::sync::Arc<textures::TexStatic>>,
+    pub(crate) tex_key: u64,
+    pub(crate) tex_tri: Vec<u32>,
     pub(crate) cam: CamPack,
     pub(crate) width: u32,
     pub(crate) height: u32,
@@ -124,6 +139,10 @@ impl Prepared {
 const REFIT_SAH_LIMIT: f32 = 1.6;
 
 fn gather(scene: &FrameScene, notes: &mut Vec<String>) -> Result<(Soup, Vec<MatRec>), RenderError> {
+    let want_surface = scene
+        .materials
+        .iter()
+        .any(|m| m.inputs.as_ref().is_some_and(|i| i.is_textured()));
     let mut mats: Vec<MatRec> = scene
         .materials
         .iter()
@@ -213,6 +232,20 @@ fn gather(scene: &FrameScene, notes: &mut Vec<String>) -> Result<(Soup, Vec<MatR
             soup.tri_mat.push(m);
             soup.tri_obj.push(mesh.object_id);
             soup.tri_smooth.push(smooth);
+            if want_surface {
+                let sf = mesh.surface.as_deref();
+                let uv = sf
+                    .and_then(|s| s.uv_sets.first())
+                    .filter(|u| u.uv.len() == 3 * nt);
+                soup.tri_uv.push(uv.map_or([[0.0; 2]; 3], |u| {
+                    [u.uv[3 * k], u.uv[3 * k + 1], u.uv[3 * k + 2]]
+                }));
+                let tan = sf
+                    .and_then(|s| s.tangents.as_deref())
+                    .filter(|t| t.len() == 3 * nt);
+                soup.tri_tan
+                    .push(tan.map(|t| [t[3 * k], t[3 * k + 1], t[3 * k + 2]]));
+            }
         }
         soup.topo.push((mesh.topology_key, nv, nt));
     }
@@ -298,6 +331,29 @@ fn pack_tris(soup: &Soup, bvh: &Bvh, mats: &[MatRec]) -> (Vec<TriRec>, Vec<Light
     (tris, ltris)
 }
 
+/// Key of everything [`textures::pack_static`] reads.
+fn static_key(scene: &FrameScene) -> u64 {
+    let mut h = std::collections::hash_map::DefaultHasher::new();
+    use std::hash::{Hash, Hasher};
+    for i in &scene.images {
+        i.content_hash.hash(&mut h);
+    }
+    for m in &scene.materials {
+        format!("{:?}", m.inputs).hash(&mut h);
+    }
+    format!("{:?}", scene.environment).hash(&mut h);
+    h.finish()
+}
+
+fn tri_records(soup: &Soup, bvh: &Bvh, tex: Option<&textures::TexStatic>) -> Vec<u32> {
+    match tex {
+        Some(t) if t.textured && soup.tri_uv.len() == soup.tris.len() => {
+            textures::pack_tri_records(&bvh.prim_idx, &soup.tri_uv, &soup.tri_tan)
+        }
+        _ => Vec::new(),
+    }
+}
+
 fn ms(t: Instant) -> f64 {
     t.elapsed().as_secs_f64() * 1e3
 }
@@ -316,6 +372,9 @@ pub(crate) fn prepare(scene: &FrameScene) -> Result<Prepared, RenderError> {
     let t1 = Instant::now();
     let (tris, ltris) = pack_tris(&soup, &bvh, &mats);
     let lights = pack_lights(&scene.lights, &mut notes);
+    let tex_key = static_key(scene);
+    let tex = textures::pack_static(scene, mats.len(), &mut notes).map(std::sync::Arc::new);
+    let tex_tri = tri_records(&soup, &bvh, tex.as_deref());
     let pack_ms = ms(t1);
     let sah = bvh.sah_cost();
     let cam = camera::pack_camera(&scene.camera);
@@ -328,6 +387,11 @@ pub(crate) fn prepare(scene: &FrameScene) -> Result<Prepared, RenderError> {
         lights,
         ltris,
         env: V3::from_arr(scene.world.radiance).max(V3::ZERO),
+        hints: scene.render_hints,
+        filter: hints::scene_filter(scene.render_hints.as_ref()),
+        tex,
+        tex_key,
+        tex_tri,
         cam,
         width: scene.camera.resolution[0].max(1),
         height: scene.camera.resolution[1].max(1),
@@ -388,9 +452,19 @@ pub(crate) fn update(prep: &mut Prepared, scene: &FrameScene) -> Result<(), Rend
     prep.tris = tris;
     prep.ltris = ltris;
     prep.lights = lights;
+    let key = static_key(scene);
+    if key != prep.tex_key {
+        prep.tex = textures::pack_static(scene, mats.len(), &mut notes).map(std::sync::Arc::new);
+        prep.tex_key = key;
+    }
+    prep.tex_tri = tri_records(&soup, &prep.bvh, prep.tex.as_deref());
     prep.mats = mats;
     prep.soup = soup;
     prep.env = V3::from_arr(scene.world.radiance).max(V3::ZERO);
+    if prep.hints != scene.render_hints {
+        prep.hints = scene.render_hints;
+        prep.filter = hints::scene_filter(scene.render_hints.as_ref());
+    }
     prep.cam = camera::pack_camera(&scene.camera);
     prep.width = scene.camera.resolution[0].max(1);
     prep.height = scene.camera.resolution[1].max(1);

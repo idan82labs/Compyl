@@ -129,6 +129,131 @@ pub(crate) fn topology_key(n_verts: usize, tris: &[[u32; 3]]) -> u64 {
     h
 }
 
+/// film/2 per-corner attributes of one rigid object, in the loader's mesh-local frame
+/// (object matrix `K` applied, corners permuted like the triangles of mirrored objects), plus
+/// the world-space copy at the rest pose (materials track).
+#[expect(
+    clippy::rc_buffer,
+    reason = "shared with `film::MeshSurface`, whose fields are `Arc<Vec<_>>`"
+)]
+#[derive(Clone, Debug)]
+pub(crate) struct CornerSurface {
+    uv_sets: Vec<crate::film::UvSet>,
+    local_tangents: Option<Vec<[f32; 4]>>,
+    colors: Option<Arc<Vec<[f32; 4]>>>,
+    rest: Arc<crate::film::MeshSurface>,
+}
+
+impl CornerSurface {
+    /// `uv_names`: the scene's UV map order ([`crate::bridge::materials::SurfaceDump`]).
+    /// Returns the surface and machine codes for anything approximated.
+    pub fn new(
+        c: &crate::bridge::materials::CornerDump,
+        obj: Option<&crate::bridge::materials::ObjectSurface>,
+        uv_names: &[String],
+        rest: &crate::math::Pose,
+    ) -> (Self, Vec<String>) {
+        let mut codes = c.codes.clone();
+        let mirrored = obj.is_some_and(|o| o.mirrored);
+        let perm = |i: usize| -> usize {
+            if mirrored {
+                let (t, k) = (i / 3, i % 3);
+                3 * t + [0, 2, 1][k]
+            } else {
+                i
+            }
+        };
+        let permute =
+            |v: &[[f32; 2]]| -> Vec<[f32; 2]> { (0..v.len()).map(|i| v[perm(i)]).collect() };
+        let mut uv_sets = Vec::with_capacity(uv_names.len());
+        for (i, name) in uv_names.iter().enumerate() {
+            let src = if i == 0 {
+                c.uv.first()
+            } else {
+                c.uv.iter().find(|(n, _)| n == name)
+            };
+            let src = match src {
+                Some(s) => s,
+                None => {
+                    if !c.uv.is_empty() {
+                        codes.push(format!("UV_MAP_MISSING:{name}"));
+                    }
+                    match c.uv.first() {
+                        Some(s) => s,
+                        None => continue,
+                    }
+                }
+            };
+            uv_sets.push(crate::film::UvSet {
+                name: src.0.clone(),
+                uv: Arc::new(permute(&src.1)),
+            });
+        }
+        let k = obj.map_or([[1.0, 0.0, 0.0], [0.0, 1.0, 0.0], [0.0, 0.0, 1.0]], |o| o.k);
+        let local_tangents = c.tangents.as_ref().map(|t| {
+            (0..t.len())
+                .map(|i| {
+                    let a = t[perm(i)];
+                    let v = V3::new(f64::from(a[0]), f64::from(a[1]), f64::from(a[2]));
+                    // Cycles: object_dir_transform (the full matrix; here K, the rotation is
+                    // applied per frame), then normalise; the sign flips for mirrored objects.
+                    let kv = V3::new(
+                        k[0][0] * v.x + k[0][1] * v.y + k[0][2] * v.z,
+                        k[1][1] * v.y + k[1][2] * v.z,
+                        k[2][2] * v.z,
+                    )
+                    .normalize_or_zero();
+                    let w = if mirrored { -a[3] } else { a[3] };
+                    [kv.x as f32, kv.y as f32, kv.z as f32, w]
+                })
+                .collect::<Vec<_>>()
+        });
+        let colors = c.colors.as_ref().map(|col| {
+            if mirrored {
+                Arc::new((0..col.len()).map(|i| col[perm(i)]).collect())
+            } else {
+                Arc::clone(col)
+            }
+        });
+        let mut out = Self {
+            uv_sets,
+            local_tangents,
+            colors,
+            rest: Arc::new(crate::film::MeshSurface {
+                uv_sets: Vec::new(),
+                tangents: None,
+                colors: None,
+            }),
+        };
+        out.rest = out.world(rest);
+        (out, codes)
+    }
+
+    /// World-space copy at `pose`.
+    pub fn world(&self, pose: &crate::math::Pose) -> Arc<crate::film::MeshSurface> {
+        Arc::new(crate::film::MeshSurface {
+            uv_sets: self.uv_sets.clone(),
+            tangents: self.local_tangents.as_ref().map(|t| {
+                Arc::new(
+                    t.iter()
+                        .map(|a| {
+                            let r = pose.rotation
+                                * V3::new(f64::from(a[0]), f64::from(a[1]), f64::from(a[2]));
+                            [r.x as f32, r.y as f32, r.z as f32, a[3]]
+                        })
+                        .collect(),
+                )
+            }),
+            colors: self.colors.as_ref().map(Arc::clone),
+        })
+    }
+
+    /// The rest-pose copy (shared by every frame that leaves the object there).
+    pub fn rest(&self) -> Arc<crate::film::MeshSurface> {
+        Arc::clone(&self.rest)
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

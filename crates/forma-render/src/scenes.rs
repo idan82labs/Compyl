@@ -187,6 +187,7 @@ pub fn mat(name: &str, base: [f32; 3], metallic: f32, roughness: f32) -> Surface
         roughness,
         emission: [0.0; 3],
         how: Provenance::Exact,
+        inputs: None,
     }
 }
 
@@ -199,6 +200,7 @@ pub fn emitter(name: &str, radiance: [f32; 3]) -> SurfaceMaterial {
         roughness: 1.0,
         emission: radiance,
         how: Provenance::Exact,
+        inputs: None,
     }
 }
 
@@ -213,6 +215,9 @@ impl Builder {
                 world: WorldLight { radiance: [0.0; 3] },
                 camera,
                 notes: vec![],
+                images: vec![],
+                environment: None,
+                render_hints: None,
             },
         }
     }
@@ -235,6 +240,7 @@ impl Builder {
             tri_material: Arc::new(vec![mat]),
             topology_key: 0x5eed_0000 + k as u64,
             deforming: false,
+            surface: None,
         });
         k
     }

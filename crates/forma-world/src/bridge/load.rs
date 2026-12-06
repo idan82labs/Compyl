@@ -308,6 +308,8 @@ pub struct LoadedScene {
     pub materials: Vec<MaterialDump>,
     /// The scene world, when the scene has one and the pull exported it.
     pub world: Option<WorldDump>,
+    /// film/2 surface data (materials track): textures, UVs, tangents, HDRI, render hints.
+    pub surface: Option<Arc<super::materials::SurfaceDump>>,
 }
 
 impl LoadedScene {
@@ -352,7 +354,9 @@ pub fn load_scene(path: &Path) -> Result<LoadedScene> {
     // to `forma.scene/1`; they are read from the raw JSON so older pulls still load.
     let raw: serde_json::Value = serde_json::from_slice(&text)?;
     let bufs = Buffers::load(&dir.join("buffers"), &m.buffers)?;
-    build(&m, &raw, &bufs)
+    let mut scene = build(&m, &raw, &bufs)?;
+    scene.surface = super::materials::read(&raw, &bufs, dir)?.map(Arc::new); // materials
+    Ok(scene)
 }
 
 fn build(m: &SceneManifest, raw: &serde_json::Value, bufs: &Buffers) -> Result<LoadedScene> {
@@ -702,6 +706,7 @@ fn build(m: &SceneManifest, raw: &serde_json::Value, bufs: &Buffers) -> Result<L
         warnings,
         materials: extra.materials,
         world: extra.world,
+        surface: None,
     })
 }
 

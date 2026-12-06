@@ -307,6 +307,7 @@ fn big_scene(n: u32) -> FrameScene {
         tri_material: Arc::new(vec![0; nt]),
         topology_key: 0xb16,
         deforming: false,
+        surface: None, // film/2 (materials)
     });
     s
 }

@@ -138,6 +138,46 @@ pub struct Params {
     /// Triangle count (0 = empty scene: every ray misses).
     pub n_tris: u32,
     pub _pad1: u32,
+    // ---- render hints (film/2; `crate::scene::hints`). Neutral values reproduce v1. ----
+    /// Offset (in floats) of the pixel-filter importance table in the table buffer, and its
+    /// size; size 0 = box filter of one pixel (the jitter is used as it is).
+    pub filter_off: u32,
+    pub filter_n: u32,
+    /// Cycles' per-type limits **plus one** (a path whose diffuse / glossy bounce count
+    /// reaches it collects emission at the next surface and stops); `u32::MAX` = no limit.
+    pub max_diffuse: u32,
+    pub max_glossy: u32,
+    /// Per-contribution clamp on `|r| + |g| + |b|` (Cycles: 3 × the UI value); `f32::MAX` = off.
+    pub clamp_direct: f32,
+    pub clamp_indirect: f32,
+    /// Cycles `filter_glossy` = 1 / "Filter Glossy"; 0 = off.
+    pub filter_glossy: f32,
+    pub _pad2: u32,
+    // ---- textures and HDRI (film/2, materials; `crate::scene::textures`). 0 = off. ----
+    /// Bit 0: per-triangle texture records present; bit 1: some material has opacity < 1;
+    /// bit 2: Principled v2 materials (records and `ggx_tab` present).
+    pub tex_flags: u32,
+    /// Word offsets of the material and image tables in the texture buffer.
+    pub tex_mat_tab: u32,
+    pub tex_img_tab: u32,
+    /// Added to the ray-cone level of detail (−1 = half the footprint).
+    pub tex_lod_bias: f32,
+    /// Image header and CDF offsets of the HDRI (`env_hdr == u32::MAX`: constant world).
+    pub env_hdr: u32,
+    pub env_cdf: u32,
+    pub env_w: u32,
+    pub env_h: u32,
+    /// Rows of the world → lookup rotation; `.w` of each row = strength (r, g, b).
+    pub env_r0: V3,
+    pub env_s0: f32,
+    pub env_r1: V3,
+    pub env_s1: f32,
+    pub env_r2: V3,
+    pub env_s2: f32,
+    /// Word offset of the Principled v2 tables (`crate::shading::principled`) in the
+    /// texture buffer; `u32::MAX` when no film/2 material is present.
+    pub ggx_tab: u32,
+    pub _pad3: [u32; 3],
 }
 
 /// Maximum analytic lights sampled one by one at every vertex; above this one is picked.
@@ -149,4 +189,4 @@ const _: () = assert!(std::mem::size_of::<MatRec>() == 32);
 const _: () = assert!(std::mem::size_of::<LightRec>() == 64);
 const _: () = assert!(std::mem::size_of::<LightTri>() == 16);
 const _: () = assert!(std::mem::size_of::<CamPack>() == 80);
-const _: () = assert!(std::mem::size_of::<Params>() == 160);
+const _: () = assert!(std::mem::size_of::<Params>() == 288);
