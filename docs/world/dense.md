@@ -459,13 +459,39 @@ flattened oracle (skewed 63.6): those scenes are at the origin, so the cause is 
 magnitude but instance-space arithmetic; a bit-exact match would need world-space records built
 with `flatten`'s arithmetic (+24 B per triangle). Reported as missed.
 
-**Offsets and T-G1.** With the offset at twice the CPU's rounding bound, CPU and GPU decided
-near-corner rays differently (T-G1 Cornell 80.8 dB, gate 80). The bound now covers the GPU's
-arithmetic too (Vulkan/WGSL: 2.5 ulp division, contraction; γ at 4u): offset 8·|ng|·err.
-Cornell **105.3 dB**, spot 98.1 dB (0.077 % px); verifier regressions pass. Raw-path leaks at
-1 km: flat 775 px / 2.61e-4, two-level 916 / 2.66e-4 (exact seams).
+**Offsets, re-done after re-verification.** The verifier found that small parts lost their
+shadows on large or sliver ground triangles (22 % of 2–30 mm parts on a 2 km two-triangle
+ground, 59 % at 20 km; sliver fans 6 % / 99.9 %): the spawn offset carried bounds over the whole
+triangle (`mt_bound`, the projection's normal tilt) and, for instances, `instance_error`, all
+growing with the triangle's or instance's size. Now (PBR §3.9.6) Möller–Trumbore accepts a hit
+only beyond its own `t` error for that ray, `t_err = 2γ6·Σ|e2|·(|s| ⊗ |e1|)·|1/det|` with the
+actual `s = o − v0` — re-hits of the triangle a ray leaves, or of a coplanar neighbour, are
+rejected by the test, surfaces a millimetre away are kept — and the spawn offset is only the hit
+point's own rounding, `8·|ng|·(γ9·|n·k| + γ1·|p|)` on both paths (the 8 covers the GPU's
+arithmetic: 2.5-ulp division, contraction). Scalar, SIMD-4 and WGSL compute `t_err` with the
+same operations in the same order (the WGSL constant is checked bit for bit). Results: verifier
+regressions 6/6 (large ground 1121 / 1121 dark pixels, slivers 1120 / 1121); instanced ground
+×200 at the origin 0.0 % lost (was 2.3 %), at 10 km around the camera 0.7 % (flat 4.5 %, limited by
+its `f32` world vertices; raw world coordinates 29.6 %); T-G1 Cornell 108.3 dB on seed 1 and
+**102.2–116.9 dB on seeds 1–5** (gated on all five), light kinds 93.7–141.2 dB on seeds 3–5.
 
-**The warehouse bias against Cycles is resolved.** Reduced exports rendered by both, per
+**Against the flattened oracle with bounces**, restated: the oracle in `f64` and in `f32` differ
+by 82–88 dB (verifier), two-level differs from both more: bolts 72.9, skewed 60.8, character
+(shared) 74.0 dB at 8 bounces — two-level's own arithmetic (the test in instance space against
+the oracle's world-space triangles), not coordinate magnitude. A match would need world-space
+re-intersection with the oracle's vertex arithmetic (per-BLAS original vertices, +24 B per
+triangle); not done. The **gate of record is the convergence test**: bolts / skewed / scales
+ratio 1.003 / 1.006 / 1.068 at 2,048 spp, slopes −0.491 / −0.482 / −0.506, z within 5σ: met.
+
+**GPU ray query** is now also compared with the software GPU kernel (same shading, same `mt_hit`
+on every candidate; only the driver's watertight test chooses the candidates): strict tolerance
+at direct light, asserted (bolts 92.3, skewed 106.3 dB); with 4 bounces skewed 112.6 dB, bolts
+**76.3 dB (missed**: a ray grazing an edge meets the neighbouring triangle the driver proposes;
+exact agreement needs procedural BLASes decided wholly in the shader). Against the CPU at 4
+bounces: skewed 79.4 dB (was 63.5), bolts 72.8 dB. The GPU tests now fail when a kernel does not
+compile (they reported it as "SKIP: no adapter"; `tests/gpu.rs`, the GPU track's, still does).
+
+**The warehouse bias against Cycles is resolved.** The verifier's third referee (Mitsuba 3 visibility with our BSDF re-implemented) found our warehouse image right and Cycles under-lit (racks ours/referee 1.017 / 1.001, Cycles 0.958 / 0.865); the warehouse rows against Cycles below are re-based on that. Reduced exports rendered by both, per
 object class (sky only, direct light, 256 spp): one rack 1.0009, two racks 1.0017, all twenty
 **2.44** — the racks overlapped: 10 m racks were placed 5.4 m apart, so shelf faces of
 neighbouring racks coincided exactly; Cycles shadows a shelf by its coincident duplicate (black
