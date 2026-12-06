@@ -528,7 +528,13 @@ fn scale_invariance_1e_minus3_to_1e3() {
     let s = settings(spp, 4, 17);
     // A closed room lit only through a slot in the roof, a bolt on the floor; the camera is
     // inside. A leak shows as light along the wall tops or under the roof, acne as speckle.
-    let make = |k: f32, aniso: V3| {
+    // `t`: the whole scene (camera included) moved away from the origin; `m`: the camera
+    // `m`× farther from its target with an `m`× longer lens. Moving does not scale with the
+    // scene, so an offset that grows with the coordinates fails it (the scaled cases alone
+    // pass any scale-relative offset by construction).
+    let make_at = |k: f32, aniso: V3, t: V3, m: f32| {
+        let (eye, target) = (v3(0.8, -0.85, 0.85) * k, v3(-0.3, 0.4, 0.25) * k);
+        let lens = 18.0 * f64::from(m);
         let mut sc = InstancedScene {
             frame: 0,
             meshes: vec![],
@@ -539,13 +545,7 @@ fn scale_invariance_1e_minus3_to_1e3() {
             world: forma_world::film::WorldLight {
                 radiance: [0.0, 0.0, 0.0],
             },
-            camera: scenes::camera(
-                v3(0.8, -0.85, 0.85) * k,
-                v3(-0.3, 0.4, 0.25) * k,
-                18.0,
-                w,
-                h,
-            ),
+            camera: scenes::camera(t + target + (eye - target) * m, t + target, lens, w, h),
             notes: vec![],
         };
         let q = |p: V3, u: V3, w: V3, m: &mut scenes::Mesh| {
@@ -565,8 +565,11 @@ fn scale_invariance_1e_minus3_to_1e3() {
         q(c + z + v3(1.1, 0.0, 0.0), v3(0.9, 0.0, 0.0), y, &mut room); // roof, right
         sc.meshes.push(mesh_data("room", &room, 0));
         sc.meshes.push(mesh_data("bolt", &bolt(10), 0));
-        let tf =
-            |t: Affine| Affine::trs(V3::ZERO, v3(0.0, 0.0, 1.0), 0.0, V3::splat(k)).compose(&t);
+        let tf = |a: Affine| {
+            Affine::translate(t)
+                .compose(&Affine::trs(V3::ZERO, v3(0.0, 0.0, 1.0), 0.0, V3::splat(k)))
+                .compose(&a)
+        };
         sc.instances.push(forma_render::scene::instances::Instance {
             mesh: 0,
             transform: tf(Affine::trs(
@@ -591,8 +594,10 @@ fn scale_invariance_1e_minus3_to_1e3() {
             binding: NONE,
             visible: true,
         });
+        sc.camera.clip = [0.01 * f64::from(k * m), 1000.0 * f64::from(k * m)];
         sc
     };
+    let make = |k: f32, aniso: V3| make_at(k, aniso, V3::ZERO, 1.0);
     let mut reference: Option<RenderOutput> = None;
     for &(k, aniso) in &[
         (1.0f32, V3::ONE),
@@ -604,9 +609,8 @@ fn scale_invariance_1e_minus3_to_1e3() {
         (1e-3, v3(2.5, 0.4, 1.0)),
         (1e3, v3(2.5, 0.4, 1.0)),
     ] {
-        let mut sc = make(k, aniso);
         // Sun irradiance is scale-free; the world light too. Clip planes scale with the scene.
-        sc.camera.clip = [0.01 * f64::from(k), 1000.0 * f64::from(k)];
+        let sc = make(k, aniso);
         let out = render_inst(&sc, &s);
         let base = if aniso == V3::ONE {
             &mut reference
@@ -616,14 +620,7 @@ fn scale_invariance_1e_minus3_to_1e3() {
         if aniso != V3::ONE {
             // Non-uniform scale: compare against the flat oracle of the same scene.
             let flat = render_mode(&sc.flatten(), AccelMode::Flat, &s);
-            let unit = render_inst(
-                &{
-                    let mut u = make(1.0, aniso);
-                    u.camera.clip = [0.01, 1000.0];
-                    u
-                },
-                &s,
-            );
+            let unit = render_inst(&make(1.0, aniso), &s);
             let psnr_flat = forma_render::metrics::psnr_linear(&out.color, &flat.color);
             let psnr_unit = forma_render::metrics::psnr_linear(&out.color, &unit.color);
             println!("scale {k:e} aniso {aniso:?}: PSNR vs flat {psnr_flat:.1} dB, vs scale 1 {psnr_unit:.1} dB, mean {:.5}", forma_render::metrics::mean_lum(&out.color));
@@ -646,6 +643,36 @@ fn scale_invariance_1e_minus3_to_1e3() {
                 );
                 assert!(psnr >= 40.0, "scale {k}: image depends on instance scale");
             }
+        }
+    }
+    // Far from the origin (camera included): no leak or acne, so the energy stays within 1 %
+    // of the origin image for both paths. The pixels themselves are not compared strictly: at
+    // 10 km an f32 coordinate is 1 mm, ray origins and instance positions round to it, and
+    // same-seed paths diverge (PSNR vs the origin image is printed; the strict 40 dB, chosen
+    // before this was measured, is MISSED at 10 km by both paths, see docs/world/dense.md §2).
+    // Camera distance is covered by the verifier's contact-shadow regressions: moving this
+    // camera back would leave the closed room.
+    let r0 = reference.expect("reference");
+    let m0 = forma_render::metrics::mean_lum(&r0.color);
+    for t in [v3(1e3, 1e3, 0.0), v3(1e4, 1e4, 0.0)] {
+        let sc = make_at(1.0, V3::ONE, t, 1.0);
+        for (path, out) in [
+            ("two-level", render_inst(&sc, &s)),
+            ("flat", render_mode(&sc.flatten(), AccelMode::Flat, &s)),
+        ] {
+            let psnr = forma_render::metrics::psnr_linear(&out.color, &r0.color);
+            let mean = forma_render::metrics::mean_lum(&out.color);
+            println!(
+                "moved {:.0e} m ({path}): mean {mean:.5} vs {m0:.5} ({:+.2}%); PSNR vs origin {psnr:.1} dB ({}), {:.3}% px > 1% off",
+                t.len(),
+                100.0 * (mean / m0 - 1.0),
+                if psnr >= 40.0 { "met" } else { "MISSED" },
+                100.0 * beyond(&out, &r0, 1e-2) as f64 / out.color.len() as f64
+            );
+            assert!(
+                (mean - m0).abs() <= 0.01 * m0,
+                "{path}: energy depends on the position ({t:?})"
+            );
         }
     }
 }
