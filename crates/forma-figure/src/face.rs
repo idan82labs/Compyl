@@ -238,6 +238,62 @@ pub fn targets(male: bool, stature: f64, seed: u64) -> [f64; 5] {
     })
 }
 
+/// The face report of a finished figure: its targets, the measured dimensions and the
+/// weights it was built with.
+pub fn report_of(prep: &Prep, all: &[V3], t: &crate::spec::Targets, seed: u64) -> FaceReport {
+    let male = t.sex == crate::spec::Sex::Male;
+    let mut solved = [0.0; 5];
+    for (k, list) in SOLVED.iter().enumerate() {
+        let (p, lo, hi) = list[0];
+        for (name, w) in &t.face {
+            if *name == format!("{p}-{hi}") {
+                solved[k] = *w;
+            } else if *name == format!("{p}-{lo}") {
+                solved[k] = -*w;
+            }
+        }
+    }
+    let solved_names: Vec<String> = SOLVED
+        .iter()
+        .flat_map(|l| {
+            l.iter()
+                .flat_map(|(p, lo, hi)| [format!("{p}-{lo}"), format!("{p}-{hi}")])
+        })
+        .collect();
+    FaceReport {
+        target: targets(male, t.stature, seed),
+        got: measure(prep, all),
+        solved,
+        varied: t
+            .face
+            .iter()
+            .filter(|(n, _)| !solved_names.contains(n))
+            .cloned()
+            .collect(),
+        solved_by_survey: t.age >= 18.0,
+    }
+}
+
+/// The face's target weights for a full morphed mesh: the sampled variety and the five
+/// solved dimensions. The caller adds them to the body's targets (so the body solve sees the
+/// head's volume) and measures the result with [`measure`].
+pub fn weights(
+    prep: &Prep,
+    all: &[V3],
+    male: bool,
+    age: f64,
+    stature: f64,
+    seed: u64,
+) -> (Vec<(String, f64)>, FaceReport) {
+    let mut p = all.to_vec();
+    let r = apply(prep, &mut p, male, age, stature, seed);
+    let mut w = r.varied.clone();
+    for (k, list) in SOLVED.iter().enumerate() {
+        weights_of(list, r.solved[k], &mut w);
+    }
+    (w, r)
+}
+
 /// Morph the face of a full mesh in place: sample the variety, solve the five dimensions.
 pub fn apply(
     prep: &Prep,

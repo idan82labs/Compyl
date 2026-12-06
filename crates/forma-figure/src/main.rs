@@ -157,7 +157,12 @@ fn main() -> ExitCode {
                 Ok(p) => {
                     let made = t.elapsed().as_secs_f64() * 1e3;
                     let t2 = std::time::Instant::now();
-                    match forma_figure::export::write_person(std::path::Path::new(&args[1]), &p, &args[2], size) {
+                    match forma_figure::export::write_person(
+                        std::path::Path::new(&args[1]),
+                        &p,
+                        &args[2],
+                        size,
+                    ) {
                         Ok(files) => {
                             println!(
                                 "OK person {:.0} ms (body {:.0}, garments {:.0}, hair {:.0}, rest {:.0}); export {:.0} ms; {} garments, {} hair strands, skin melanin {:.3}, iris {}",

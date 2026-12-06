@@ -3,8 +3,12 @@
 //!
 //! ```text
 //! world make ann : person female age=34 height=1.68m mass=62kg
+//! world make ann : person female wearing "jeans, t-shirt, sneakers" hair=short_curly
 //! ask ann
 //! ```
+//!
+//! A person is clothed by default (underwear, socks, t-shirt, trousers, sneakers);
+//! `wearing=none` is the explicit opt-in to no garments.
 //!
 //! The session keeps only the canonical statement (`<session>/figures/<name>.spec`); a figure
 //! is rebuilt from it on demand (deterministic: same statement → identical figure).
@@ -70,13 +74,16 @@ pub fn make(s: &mut Session, text: &str) -> Out {
             return out;
         }
     };
-    let fig = match forma_figure::build(&prep, &spec) {
-        Ok(f) => f,
+    let person = match forma_figure::person::Person::make(&prep, &spec) {
+        Ok(p) => p,
         Err(e) => {
             err(&mut out, "SPEC", e.to_string());
             return out;
         }
     };
+    let fig = &person.figure;
+    let wears: Vec<&str> = person.worn.iter().map(|w| w.mesh.name.as_str()).collect();
+    let made_ms: f64 = person.timing.iter().sum();
     let p = spec_path(&s.dir, name);
     if let Some(parent) = p.parent() {
         if let Err(e) = fs::create_dir_all(parent) {
@@ -99,16 +106,22 @@ pub fn make(s: &mut Session, text: &str) -> Out {
         .fold(0.0, f64::max);
     out.answer(Answer::one(
         format!(
-            " MADE {name} person {} {:.0}y {:.3}m {:.1}kg worst target {:.2}% rig {} bones {:.0}ms -> ask {name}",
+            " MADE {name} person {} {:.0}y {:.3}m {:.1}kg worst target {:.2}% rig {} bones; wears {}; hair {}{}; {:.0}ms -> ask {name}",
             fig.targets.sex.word(),
             fig.targets.age,
             a.stature,
             a.mass,
             100.0 * worst,
             fig.skeleton.bones.len(),
-            fig.build_ms
+            if wears.is_empty() { "nothing".to_string() } else { wears.join(" ") },
+            person.hair_spec.style.word(),
+            match person.hair_spec.beard {
+                forma_figure::hair::Beard::None => String::new(),
+                b => format!(" {}_beard", b.word()),
+            },
+            made_ms
         ),
-        json!({"made": name, "statement": spec.statement(), "stature_m": a.stature, "mass_kg": a.mass}),
+        json!({"made": name, "statement": spec.statement(), "stature_m": a.stature, "mass_kg": a.mass, "wearing": wears, "hair": person.hair_spec.style.word()}),
     ));
     out
 }

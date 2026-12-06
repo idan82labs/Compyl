@@ -362,7 +362,7 @@ pub fn build(prep: &Prep, spec: &FigureSpec) -> Result<Figure> {
             eprintln!("  {what}: {:.1} ms", t0.elapsed().as_secs_f64() * 1e3);
         }
     };
-    let targets = spec.resolve()?;
+    let mut targets = spec.resolve()?;
     let th0 = start(prep, &targets);
     let lung = measure::lung_gas(targets.stature, targets.age, targets.sex.gender());
     // Mass model from the starting body's segment fractions; refreshed from the solved body
@@ -372,8 +372,21 @@ pub fn build(prep: &Prep, spec: &FigureSpec) -> Result<Figure> {
     let rep0 = measure::mass_report(&prep.view(&body0), VOXEL * 2.0, lung);
     lap("coarse voxels");
     let mm = measure::mass_model(&segment_volumes(&rep0), lung);
-    let (mut rep, mut body1, _) = solve::solve(prep, &targets, &mm, th0);
+    let (mut rep, _, _) = solve::solve(prep, &targets, &mm, th0);
     lap("solve");
+    // Face: sampled variety and five dimensions solved to the survey on the coarse body; its
+    // weights then morph with the body, so the fine mass solve below includes the head.
+    let (face_w, _) = crate::face::weights(
+        prep,
+        &solve::morph_all(prep, &rep.params, &targets),
+        targets.sex == crate::spec::Sex::Male,
+        targets.age,
+        targets.stature,
+        spec.seed,
+    );
+    targets.face = face_w;
+    let mut body1 = solve::evaluate(prep, &rep.params, &targets).0;
+    lap("face");
     // The last fine report always belongs to the final solved body.
     let mut tries = 0;
     let mut fine = loop {
@@ -389,18 +402,9 @@ pub fn build(prep: &Prep, spec: &FigureSpec) -> Result<Figure> {
         rep = r2;
         body1 = b2;
     };
-    let mut all = solve::morph_all(prep, &rep.params, &targets);
+    let all = solve::morph_all(prep, &rep.params, &targets);
     let (mac, meas) = solve::to_model(&rep.params, &targets);
-    // Face: sampled variety, five dimensions solved to the survey (head only; the body's
-    // measures do not change).
-    let face = crate::face::apply(
-        prep,
-        &mut all,
-        targets.sex == crate::spec::Sex::Male,
-        targets.age,
-        targets.stature,
-        spec.seed,
-    );
+    let face = crate::face::report_of(prep, &all, &targets, spec.seed);
 
     // Place: soles at z = 0, pelvis (root head) over the origin.
     let body = prep.body_positions(&all);

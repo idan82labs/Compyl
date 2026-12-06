@@ -291,17 +291,23 @@ pub fn regions(f: &Figure, wet: &[bool], scalp: &[bool]) -> Vec<Region> {
     let eye_l = head("eye.L");
     let eye_r = head("eye.R");
     let eye_z = 0.5 * (eye_l.z + eye_r.z);
-    let lips: Vec<V3> = ["oris01", "oris02", "oris05", "oris06"]
-        .iter()
-        .map(|b| head(b))
-        .collect();
-    let mouth = lips.iter().fold(V3::ZERO, |s, p| s + *p) / 4.0;
-    let corner = (head("oris07.L") - head("oris07.R")).length().max(0.03) * 0.5 + 0.004;
-    let lip_h = (lips.iter().map(|p| p.z).fold(f64::MIN, f64::max)
-        - lips.iter().map(|p| p.z).fold(f64::MAX, f64::min))
-    .max(0.012)
-        * 0.5
-        + 0.004;
+    // Lips from their skin landmarks: the vertices most weighted to the upper-lip (oris05)
+    // and lower-lip (oris01) bones, and the mouth corners (levator05).
+    let top_vertex = |name: &str| -> Option<V3> {
+        let b = sk.index(name)?;
+        (0..f.positions.len())
+            .filter_map(|v| f.weights.of(v).find(|x| x.0 == b).map(|x| (v, x.1)))
+            .max_by(|a, c| a.1.total_cmp(&c.1).then(c.0.cmp(&a.0)))
+            .map(|x| f.positions[x.0])
+    };
+    let up = top_vertex("oris05").unwrap_or(head("oris05"));
+    let low = top_vertex("oris01").unwrap_or(head("oris01"));
+    let mouth = (up + low) * 0.5;
+    let corner = top_vertex("levator05.L")
+        .map(|c| c.x.abs() + 0.002)
+        .unwrap_or(0.024)
+        .clamp(0.018, 0.035);
+    let lip_h = (up.z - low.z).abs() * 0.5 + 0.005;
     let face_front = 0.5 * (eye_l.y + eye_r.y) + 0.035;
     // Palm normals per hand (pointing out of the palm).
     let palm = |s: &str, sign: f64| {

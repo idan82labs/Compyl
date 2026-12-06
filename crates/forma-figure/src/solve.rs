@@ -109,13 +109,17 @@ pub fn to_model(theta: &[f64; N], t: &Targets) -> (Macro, [f64; NMOD]) {
 /// Morph the whole base mesh for a parameter vector.
 pub fn morph_all(prep: &Prep, theta: &[f64; N], t: &Targets) -> Vec<crate::math::V3> {
     let (mac, m) = to_model(theta, t);
-    model::morph(&prep.assets, &model::target_weights(&mac, &m))
+    let mut w = model::target_weights(&mac, &m);
+    w.extend(t.face.iter().cloned());
+    model::morph(&prep.assets, &w)
 }
 
 /// Morph the body and measure.
 pub fn evaluate(prep: &Prep, theta: &[f64; N], t: &Targets) -> (Vec<crate::math::V3>, Core) {
     let (mac, m) = to_model(theta, t);
-    let body = prep.morph_body(&model::target_weights(&mac, &m));
+    let mut w = model::target_weights(&mac, &m);
+    w.extend(t.face.iter().cloned());
+    let body = prep.morph_body(&w);
     let c = measure::core(&prep.view(&body));
     (body, c)
 }

@@ -21,6 +21,7 @@ pub mod face;
 pub mod features;
 pub mod figure;
 pub mod garment;
+pub mod grasp;
 pub mod hair;
 pub mod math;
 pub mod measure;

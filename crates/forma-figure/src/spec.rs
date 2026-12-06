@@ -156,6 +156,8 @@ pub struct Targets {
     /// Which targets were stated (true) or followed the survey (false), in the order
     /// stature, mass, shoulders, hips, legs, arms, feet.
     pub stated: [bool; 7],
+    /// Fixed extra target weights morphed with the body (the face; see `face::weights`).
+    pub face: Vec<(String, f64)>,
 }
 
 /// ANSUR II summary (2012 survey, public 2017): stature mean and SD (m); ln(mass) | stature
@@ -278,6 +280,7 @@ impl FigureSpec {
                 self.arms.is_some(),
                 self.feet.is_some(),
             ],
+            face: Vec::new(),
         };
         if !(1.2..=2.3).contains(&t.stature) {
             return Err(FigError::Spec(format!(
@@ -307,7 +310,21 @@ impl FigureSpec {
     pub fn parse(text: &str) -> Result<FigureSpec> {
         let mut s = FigureSpec::default();
         let mut sex_set = false;
-        for tok in split_top(text) {
+        // `wearing "jeans, t-shirt"` and `hair short_curly` read as `key=value`.
+        let mut toks: Vec<String> = Vec::new();
+        let raw = split_top(text);
+        let mut i = 0;
+        while i < raw.len() {
+            let t = raw[i].trim();
+            if ["wearing", "hair", "skin", "eyes"].contains(&t) && i + 1 < raw.len() {
+                toks.push(format!("{t}={}", raw[i + 1].trim()));
+                i += 2;
+                continue;
+            }
+            toks.push(t.to_string());
+            i += 1;
+        }
+        for tok in toks {
             let t = tok.trim();
             if t.is_empty() || t == "person" || t == ":" {
                 continue;
@@ -622,6 +639,11 @@ mod tests {
         .expect("parse");
         assert_eq!(s.outfit().len(), 4);
         assert_eq!(s.hair.as_deref(), Some("short_curly"));
+        let bare = FigureSpec::parse(
+            "female wearing \"jeans, t-shirt, sneakers\" hair short_curly seed=2",
+        )
+        .expect("bare keys");
+        assert_eq!(bare, s);
         assert_eq!(FigureSpec::parse(&s.statement()).expect("again"), s);
         assert!(FigureSpec::parse("male wearing=none")
             .expect("none")

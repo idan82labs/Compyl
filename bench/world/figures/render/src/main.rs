@@ -183,6 +183,10 @@ fn main() {
             expressions(&prep, &out);
             return;
         }
+        Some("grasp") => {
+            grasps(&prep, &out);
+            return;
+        }
         Some("hair") => {
             hair_styles(&prep, &out);
             return;
@@ -722,5 +726,96 @@ fn expressions(prep: &Prep, out: &Path) {
             );
         }
         println!("expressions {k}: {stmt}");
+    }
+}
+
+/// Triangle mesh of a grasp shape in armature space.
+fn shape_mesh(g: &forma_figure::grasp::Grasp) -> (Vec<FV3>, Vec<[u32; 3]>) {
+    use forma_figure::grasp::Shape;
+    let mut p = Vec::new();
+    let mut t = Vec::new();
+    let tf = |q: FV3| g.object_pos + g.object_rot.rotate(q);
+    match g.shape {
+        Shape::Sphere { radius } => {
+            let (nu, nv) = (32u32, 16u32);
+            for j in 0..=nv {
+                let th = std::f64::consts::PI * j as f64 / nv as f64;
+                for i in 0..nu {
+                    let ph = std::f64::consts::TAU * i as f64 / nu as f64;
+                    p.push(tf(FV3::new(th.sin() * ph.cos(), th.sin() * ph.sin(), th.cos()) * radius));
+                }
+            }
+            for j in 0..nv {
+                for i in 0..nu {
+                    let a = j * nu + i;
+                    let b = j * nu + (i + 1) % nu;
+                    t.push([a, b, b + nu]);
+                    t.push([a, b + nu, a + nu]);
+                }
+            }
+        }
+        Shape::Cylinder { radius, length } => {
+            let n = 32u32;
+            for e in [-0.5, 0.5] {
+                for i in 0..n {
+                    let ph = std::f64::consts::TAU * i as f64 / n as f64;
+                    p.push(tf(FV3::new(e * length, radius * ph.cos(), radius * ph.sin())));
+                }
+            }
+            for i in 0..n {
+                let j = (i + 1) % n;
+                t.push([i, j, j + n]);
+                t.push([i, j + n, i + n]);
+            }
+        }
+        Shape::Box { half } => {
+            for k in 0..8 {
+                p.push(tf(FV3::new(
+                    if k & 1 == 0 { -half[0] } else { half[0] },
+                    if k & 2 == 0 { -half[1] } else { half[1] },
+                    if k & 4 == 0 { -half[2] } else { half[2] },
+                )));
+            }
+            for q in [[0, 2, 3, 1], [4, 5, 7, 6], [0, 1, 5, 4], [2, 6, 7, 3], [0, 4, 6, 2], [1, 3, 7, 5]] {
+                t.push([q[0], q[1], q[2]]);
+                t.push([q[0], q[2], q[3]]);
+            }
+        }
+    }
+    (p, t)
+}
+
+/// Grasps of the three shapes, hand close-ups from two sides.
+fn grasps(prep: &Prep, out: &Path) {
+    use forma_figure::grasp::{self, Shape};
+    let f = forma_figure::build(prep, &FigureSpec::parse("male age=40 height=1.85m seed=52").expect("spec")).expect("build");
+    let t = tris(&f);
+    for (name, s) in [
+        ("cyl20", Shape::Cylinder { radius: 0.02, length: 0.14 }),
+        ("cyl35", Shape::Cylinder { radius: 0.035, length: 0.22 }),
+        ("box", Shape::Box { half: [0.03, 0.05, 0.015] }),
+        ("sphere", Shape::Sphere { radius: 0.04 }),
+    ] {
+        let g = grasp::grasp(&f, s, "L").expect("grasp");
+        let pose = g.pose(&f);
+        let mats = skin::matrices(&f.skeleton, &pose);
+        let p = skin::dqs(&f.positions, &f.weights, &mats);
+        let (sp, st) = shape_mesh(&g);
+        let c = g.object_pos;
+        let tg = V3::new(c.x, c.y, c.z);
+        for (view, d) in [("a", V3::new(0.25, -0.3, 0.1)), ("b", V3::new(-0.3, -0.05, -0.25))] {
+            render_with(
+                vec![mesh("body", 1, &p, &t, 0), mesh("obj", 2, &sp, &st, 2)],
+                vec![
+                    mat("skin", forma_figure::clothes::SKIN_SRGB, 0.45),
+                    mat("floor", [0.55, 0.55, 0.55], 0.8),
+                    mat("object", [0.2, 0.45, 0.8], 0.4),
+                ],
+                cam(tg + d, tg, 360, 360, 50.0),
+                &out.join(format!("grasp_{name}_{view}.png")),
+                24,
+            );
+        }
+        println!("grasp {name}: pen {:.2} mm touching {:?}", g.penetration * 1e3, g.touching);
     }
 }

@@ -188,7 +188,11 @@ pub fn pose_json(f: &Figure, pose: &crate::skin::Pose) -> Value {
 
 /// The exchange document of a whole person; `maps` names the baked skin map files (relative
 /// to the document) and their size.
-pub fn person_exchange(p: &crate::person::Person, name: &str, maps: Option<(&str, usize)>) -> Value {
+pub fn person_exchange(
+    p: &crate::person::Person,
+    name: &str,
+    maps: Option<(&str, usize)>,
+) -> Value {
     use crate::face::{self, Expression};
     let f = &p.figure;
     let mut doc = exchange(f, name);
@@ -196,14 +200,31 @@ pub fn person_exchange(p: &crate::person::Person, name: &str, maps: Option<(&str
     let region_index: Vec<usize> = p
         .regions
         .iter()
-        .map(|r| crate::dermis::Region::ALL.iter().position(|x| x == r).unwrap_or(0))
+        .map(|r| {
+            crate::dermis::Region::ALL
+                .iter()
+                .position(|x| x == r)
+                .unwrap_or(0)
+        })
         .collect();
     let o = doc.as_object_mut().expect("object");
     o.insert("format".into(), json!(FORMAT2));
     // Skin replaces the single skin material: one material per region.
-    o.insert("materials".into(), Value::Array(skin.iter().map(look_json).collect()));
+    o.insert(
+        "materials".into(),
+        Value::Array(skin.iter().map(look_json).collect()),
+    );
     o.insert("face_material".into(), json!(region_index));
-    o.insert("hidden_faces".into(), json!(p.hidden.iter().enumerate().filter(|x| *x.1).map(|x| x.0).collect::<Vec<_>>()));
+    o.insert(
+        "hidden_faces".into(),
+        json!(p
+            .hidden
+            .iter()
+            .enumerate()
+            .filter(|x| *x.1)
+            .map(|x| x.0)
+            .collect::<Vec<_>>()),
+    );
     o.insert(
         "skin".into(),
         json!({
@@ -219,7 +240,11 @@ pub fn person_exchange(p: &crate::person::Person, name: &str, maps: Option<(&str
             })),
         }),
     );
-    let part = |name: &str, g: &crate::clothes::Garment, fm: &[u8], looks: &[crate::features::Look], extra: Option<Value>| {
+    let part = |name: &str,
+                g: &crate::clothes::Garment,
+                fm: &[u8],
+                looks: &[crate::features::Look],
+                extra: Option<Value>| {
         let mut v = json!({
             "name": name,
             "vertices": g.pos.iter().map(|p| v3(*p)).collect::<Vec<_>>(),
@@ -234,8 +259,20 @@ pub fn person_exchange(p: &crate::person::Person, name: &str, maps: Option<(&str
         v
     };
     let mut parts = vec![
-        part("eyes", &p.eyes.mesh, &p.eyes.face_material, &p.eyes.looks, None),
-        part("mouth", &p.mouth.mesh, &p.mouth.face_material, &p.mouth.looks, None),
+        part(
+            "eyes",
+            &p.eyes.mesh,
+            &p.eyes.face_material,
+            &p.eyes.looks,
+            None,
+        ),
+        part(
+            "mouth",
+            &p.mouth.mesh,
+            &p.mouth.face_material,
+            &p.mouth.looks,
+            None,
+        ),
     ];
     for w in &p.worn {
         let d = &w.drape;
@@ -278,7 +315,8 @@ pub fn person_exchange(p: &crate::person::Person, name: &str, maps: Option<(&str
     );
     // Expression poses, with skinned check vertices (every 37th head vertex) for verification.
     let mut poses = Vec::new();
-    let mut cases: Vec<(String, Vec<(Expression, f64)>, (f64, f64))> = Expression::ALL
+    type Case = (String, Vec<(Expression, f64)>, (f64, f64));
+    let mut cases: Vec<Case> = Expression::ALL
         .iter()
         .map(|e| (e.word().to_string(), vec![(*e, 1.0)], (0.0, 0.0)))
         .collect();
@@ -286,10 +324,9 @@ pub fn person_exchange(p: &crate::person::Person, name: &str, maps: Option<(&str
     cases.push(("gaze_up".into(), vec![], (0.0, 20.0)));
     let head_v: Vec<usize> = (0..f.positions.len())
         .filter(|&v| {
-            f.weights
-                .of(v)
-                .next()
-                .is_some_and(|(b, _)| f.skeleton.bones[b].segment == crate::segments::Segment::HeadNeck)
+            f.weights.of(v).next().is_some_and(|(b, _)| {
+                f.skeleton.bones[b].segment == crate::segments::Segment::HeadNeck
+            })
         })
         .step_by(37)
         .collect();
@@ -321,12 +358,21 @@ pub fn person_exchange(p: &crate::person::Person, name: &str, maps: Option<(&str
 
 /// Write a person: `<dir>/<name>.json` plus the baked skin maps (`map_size`² texels; 0 for
 /// none). Returns the files written.
-pub fn write_person(dir: &Path, p: &crate::person::Person, name: &str, map_size: usize) -> Result<Vec<std::path::PathBuf>> {
+pub fn write_person(
+    dir: &Path,
+    p: &crate::person::Person,
+    name: &str,
+    map_size: usize,
+) -> Result<Vec<std::path::PathBuf>> {
     fs::create_dir_all(dir).map_err(|e| FigError::Io(format!("{}: {e}", dir.display())))?;
     let mut out = Vec::new();
     let maps = if map_size > 0 {
         let m = crate::dermis::bake(&p.figure, &p.skin, &p.regions, map_size);
-        for (kind, data, ch) in [("albedo", &m.albedo, 3), ("roughness", &m.roughness, 1), ("height", &m.height, 1)] {
+        for (kind, data, ch) in [
+            ("albedo", &m.albedo, 3),
+            ("roughness", &m.roughness, 1),
+            ("height", &m.height, 1),
+        ] {
             let path = dir.join(format!("{name}_{kind}.png"));
             fs::write(&path, crate::dermis::png(m.size, m.size, ch, data))
                 .map_err(|e| FigError::Io(format!("{}: {e}", path.display())))?;
@@ -337,7 +383,8 @@ pub fn write_person(dir: &Path, p: &crate::person::Person, name: &str, map_size:
         None
     };
     let path = dir.join(format!("{name}.json"));
-    let text = serde_json::to_string(&person_exchange(p, name, maps)).map_err(|e| FigError::Io(e.to_string()))?;
+    let text = serde_json::to_string(&person_exchange(p, name, maps))
+        .map_err(|e| FigError::Io(e.to_string()))?;
     fs::write(&path, text).map_err(|e| FigError::Io(format!("{}: {e}", path.display())))?;
     out.push(path);
     Ok(out)
