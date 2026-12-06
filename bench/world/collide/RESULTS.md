@@ -135,7 +135,7 @@ Geom poses and mesh vertices are MuJoCo's (so both engines collide identical geo
 | Robot | configs | contacts ref / ours | pairs in one set only | analytic mismatches (count, pos, frame, dist) | parameters | convex pairs: ours vs `mj_geomDistance` | own path |
 |---|---|---|---|---|---|---|---|
 | humanoid | 205 | 984 / 984 | 0 | 0, 0, 0, 0 | 0 | — | poses 1.0e-15, sets equal |
-| G1 | 202 | 4,368 / 3,447 | 0 | 0, 0, 0, 0 | 0 | 4.9e-5 (1 miss; reference outside our ±0 certificate) | 1.1e-15, sets equal |
+| G1 | 202 | 4,368 / 4,021 (rerun at `4983fac`, reference manifolds; 3,447 at the first report) | 0 | 0, 0, 0, 0 | 0 | 4.9e-5 (1 miss; reference outside our ±6.6e-15 certificate) | 1.1e-15, sets equal |
 | Go2 | 202 | 1,588 / 1,588 | 0 | 0, 0, 0, 0 | 0 | 2.1e-6 (1 miss; reference outside ±5e-13) | 7.8e-16, sets equal |
 | ANYmal C | 201 | 2,149 / 2,149 | 0 | 0, 0, 0, 0 | 0 | 9.8e-7 | 1.0e-15, sets equal |
 | Panda | 202 | 1,377 / 1,367 | 0 | 0, 0, 0, 0 | 0 | 5.6e-17 | 1.6e-15, sets equal |
@@ -271,13 +271,25 @@ buffers, the fast mode. Instruction counts (callgrind, per pass, ours incl. pose
 MuJoCo incl. kinematics): G1 578 k vs 536 k, ANYmal 260 k vs 155 k; EPA ≈ 39 k instructions
 per call, our gather (filters + SAP + midphase) ≈ 56 k per ANYmal pass.
 
-Not yet tried (from the literature, cited from memory, not re-fetched): Nesterov-accelerated
-GJK and EPA warm starts (Montaut, Le Lidec, Petrik, Sivic, Carpentier, "Collision Detection
-Accelerated: An Optimization Perspective", RSS 2022); per-pair cached simplices / separating
-axes across steps (frame coherence, Cameron, ICRA 1997); closed forms for cylinder pairs;
-uniform-grid hashing for the 10⁴ scene (Teschner et al., VMV 2003) or incremental SAP
-(Tracy, Buss, Woods, IEEE VR 2009); Ericson, *Real-Time Collision Detection* (2005) ch. 7 for
-both.
+#### The four techniques, each measured on its own (sources re-fetched)
+
+Load during these runs: 3.5–4.2 on 4 cores (a verifier fuzz run held 3 cores); instruction
+counts (callgrind) are given where load matters.
+
+| technique | source | where measured | result |
+|---|---|---|---|
+| Uniform grid (spatial hashing), cell = 2 × mean box extent; boxes over 64 cells tested against all | Teschner, Heidelberger, Müller, Pomeranets, Gross, "Optimized Spatial Hashing for Collision Detection of Deformable Objects", VMV 2003, pp. 47–54 | 10⁴ / 10³ mixed primitives, `COLLIDE_GRID_MIN` | 10⁴: box tests 2,642,688 → 131,496; broadphase + filters 10.7 → 6.3 ms; pass 41.0 → 36.7 ms (best of 7, 3 runs each). 10³: sweep faster (404 vs 473 µs). **Kept from 4,096 boxes** (commit `44eb0bc`). |
+| Nesterov-accelerated GJK (Alg. 7, normalized directions of Alg. 8, duality-gap switch) | Montaut, Le Lidec, Petrik, Sivic, Carpentier, "Collision Detection Accelerated: An Optimization Perspective", RSS XVIII 2022, arXiv:2205.09663 (reports 1.5–2× fewer iterations in close proximity, worse when distant) | `collide convexstats` on the 1,000-pose pair sets | not a gain: ellipsoid–cylinder 51.6 → 54.8 iterations (penetrating), 8.87 → 11.12 µs; capsule–cylinder 30.7 → 36.5, 4.68 → 4.98 µs (1e-12); same sign at 1e-9. Penetrating pairs are EPA-bound. **Option, off** (`a96eae9`). |
+| Per-pair simplex / separating-axis caching across steps | Cameron, "Enhancing GJK: computing minimum and penetration distances between convex polyhedra", ICRA 1997, pp. 3112–3117 | not implemented | the bound on its gain, measured: separated pairs already converge in 2.3–2.9 GJK iterations (convexstats, all six curved pair sets); penetrating pairs are EPA (22–52 iterations at 1e-12), whose certified lower bound needs the polytope rebuilt each step. The timing sets are independent random configurations, where a cache cannot hit. |
+| Cylinder closed forms | — | cylinder–box in ANYmal / Go2 (95 % of their narrow phase) | no certified closed form for cylinder–box penetration: the depth is a minimum over the cylinder's rim × box edge/vertex patches of the Minkowski difference (a 2-D problem on the vertex–rim patch), so EPA stays. What is closed-form now is the cylinder's *contact patch* on a plane (S2-B2). Ours: cylinder–box 3.5–4.3 µs per call (ANYmal: 15.4 µs per pass over 4.4 calls). MuJoCo's whole narrow phase on ANYmal is 11.9 µs per pass over 8.4 calls (its per-type split is not measured). |
+
+Also measured: EPA bookkeeping dominates penetrating convex queries (callgrind on 1,000
+ellipsoid–cylinder poses: EPA 84 % of instructions, support functions 9 %). Storing each
+vertex's rounding pad once cut instructions 333.9 M → 307.5 M (−8 %, `084eff8`); replacing
+the lazy heap by a scan over live faces made it 432 M (reverted). At the reference's own
+tolerance (`COLLIDE_TOL=1e-6`) we are still 1.24–1.55× MuJoCo (ANYmal 20.5 vs 13.2 µs, Go2
+12.4 vs 10.0, G1 96.2 vs 68.1): the gap is per-iteration EPA cost and the gather (ANYmal
+broadphase + filters 5.7 µs vs MuJoCo's broadphase 1.4 µs), not the tolerance alone.
 
 ### S2-B. Wrench equivalence of manifolds
 
@@ -364,6 +376,49 @@ frame) above `10·b + 1e-9 m`, `b` the largest material-point displacement of th
 The 26 count changes are the reference box–box manifold gaining/losing a clipped vertex while
 the top box yaws; patch mode keeps those reference points (they are polytope corners of the
 patch), so it inherits the count changes, without a position jump.
+
+### S2-B2. Closed-form patch manifolds, the default (`ManifoldMode::Auto`, `src/exact.rs`)
+
+Box and convex mesh on a plane: vertices below the plane plus edge crossings (exact). Capsule
+and cylinder on a plane: the patch's support points along 16 world-fixed in-plane directions,
+in closed form (exact points on the patch boundary; the reference contacts are kept). Box–box
+and box–mesh: vertices of the intersection polytope (clipping, GJK for corners, triangle BVH
+and silhouette filter on meshes), their 2-D hull with the exact local overlap. Every other
+pair keeps MuJoCo's manifold. Commit `4983fac`.
+
+Wrench gate (same referee and gate as S2-B; `collide wrench`), auto mode, poses beyond the
+gate, worst (point-load coverage, random-pressure coverage, soundness):
+
+| pair | shallow poses | auto beyond (worst) | deep poses | auto beyond (worst) | MuJoCo beyond shallow / deep |
+|---|---|---|---|---|---|
+| plane–box | 300 | **0** (0.000, 0.000, 0.000) | 846 | **0** (0.000, 0.000, 0.000) | 297 / 607 |
+| plane–cylinder | 300 | **0** (0.041, 0.010, 0.000) | 872 | **0** (0.037, 0.002, 0.000) | 290 / 519 |
+| plane–capsule | 300 | **0** (0.024, 0.000, 0.000) | 816 | **0** (0.031, 0.000, 0.000) | 299 / 765 |
+| plane–mesh | 300 | **0** (0.000, 0.000, 0.000) | 737 | **0** (0.044, 0.000, 0.000) | 294 / 694 |
+| box–box | 300 | **0** (0.000, 0.000, 0.000) | 585 | **0** (0.000, 0.000, 0.000) | 295 / 454 |
+| box–mesh | 298 | **0** (0.000, 0.000, 0.000) | 408 | **0** (0.000, 0.000, 0.000) | 277 / 402 |
+
+Coherence gate (S2-B protocol, 10⁴ steps): auto mode 0 flicker steps on all six interfaces
+(resting and sliding; plane–box 8 points, box–box 4), max jump / limit ≤ 0.100.
+
+**Cost gate (≤ 2× the reference manifold): met for plane–mesh only.** Narrow phase per pose,
+shapes built beforehand, 20 repetitions, minimum of 5 timings, µs (shallow set / deep set):
+
+| pair | reference | auto | auto / reference |
+|---|---|---|---|
+| plane–box | 0.030 / 0.036 | 0.092 / 0.101 | 3.11 / 2.76 |
+| plane–cylinder | 0.014 / 0.025 | 0.368 / 0.411 | 26.6 / 16.7 |
+| plane–capsule | 0.013 / 0.014 | 0.208 / 0.187 | 16.0 / 13.8 |
+| plane–mesh | 0.078 / 0.414 | 0.134 / 0.694 | **1.71 / 1.68** |
+| box–box | 0.166 / 0.120 | 0.725 / 0.863 | 4.36 / 7.21 |
+| box–mesh | 1.968 / 1.417 | 4.479 / 3.029 | 2.28 / 2.14 |
+
+The primitive references cost 13–36 ns (one or two contacts written); a patch writes 8–17
+contacts. Whole collision passes, reference / auto manifolds, µs (robots on a plane and four
+boxes, the D4 random configurations; load ≈ 3.7): humanoid 4.63 / 5.59, H1 5.71 / 6.23, Go2
+14.97 / 16.93, ANYmal 26.63 / 30.37, Panda 8.23 / 18.27, G1 88.77 / 188.61, Spot 14.76 / 44.40.
+The mesh robots' extra cost is box–mesh pairs in configurations that bury links deep in the
+floor boxes (hundreds of intersection vertices per pair).
 
 ### S2-C. Beyond the reference: CCD, height fields, SDFs, triangle meshes, decomposition
 

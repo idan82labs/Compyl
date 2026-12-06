@@ -123,9 +123,26 @@ plane or sphere, meshes):
   match the hull of MuJoCo's processed vertices to 2e-8 m in support function (MuJoCo stores
   vertices in float32).
 
-## 5b. Patch manifolds (opt-in: `CollideOptions::manifold = ManifoldMode::Patch`)
+## 5b. Patch manifolds (default: `ManifoldMode::Auto`; general: `ManifoldMode::Patch`)
 
-MuJoCo's manifolds — reproduced exactly by the default `ManifoldMode::Reference` — are one
+**Default since slice 2 (`4983fac`): `ManifoldMode::Auto`** — closed-form patches
+(`src/exact.rs`) for box, capsule, cylinder and convex mesh on a plane and for box–box and
+box–mesh; MuJoCo's manifold for every other pair. `CollideOptions::reference()` restores
+MuJoCo's manifolds everywhere (the MuJoCo-matching gates use it). Polytope cases are exact
+(vertices below the plane and edge crossings; vertices of the intersection polytope with their
+local overlap); capsule and cylinder on a plane give the patch's support points along 16
+world-fixed directions, each in closed form (a concave 1-D maximisation for the capsule; for
+the cylinder the best of the caps' support points, their chords on the plane and the side's
+elliptic cross-section). Gates (RESULTS, S2-B2): wrench 0 poses beyond 5 % on all six types,
+shallow and deep; coherence 0 flicker steps. **Cost gate not met** except plane–mesh: auto
+costs 1.7–2.3× the reference on mesh pairs, 2.8–7.2× on plane–box and box–box, 14–27× on
+plane–capsule/cylinder (references of 13–25 ns; 0.19–0.41 µs absolute); whole passes +10–20 %
+on primitive robots, 2.1–3.0× on the mesh robots' random configurations.
+
+The general construction below applies to any pair (`ManifoldMode::Patch`) and is Auto's
+fallback where a closed form does not apply.
+
+MuJoCo's manifolds — reproduced exactly by `ManifoldMode::Reference` — are one
 point for smooth contacts and features (vertices, clipped faces) for polytopes. Under rigid
 contact, normal forces at a point set produce exactly the centres of pressure inside its convex
 hull, so a one-point manifold cannot carry the tilting moments the real patch carries: in our
@@ -154,9 +171,8 @@ way back to the centre. Everything is a continuous function of the pose (no eige
 feature choice), which is what the temporal-coherence gate checks: 0 flicker steps on resting
 and sliding three-box stacks over 10⁴ noisy steps. Cost: 25–125 µs per penetrating pair
 (≈ 2,000 ray casts) against 0.1–5 µs for the reference manifold, so it is for pairs whose
-moments matter (feet, grasps, stacking), not a default; per-type closed forms (plane–polytope:
-edge–plane intersections; box–box: polygon clipping of the face intersection) would cut it to
-microseconds and are the next step. At most 8 + 16 points per pair (`MAX_CONTACT_PAIR` = 24;
+moments matter (feet, grasps, stacking); the closed forms above replace it by default where
+they exist. At most 8 + 16 points per pair (`MAX_CONTACT_PAIR` = 24;
 MuJoCo's bound is 50); no allocation per pass (tested over 24 moving poses, every pass
 counted).
 
@@ -220,6 +236,15 @@ mode certified to 1e-9 m (`CollideOptions::fast()`). Accurate / fast against MuJ
 0.94 / 0.94, H1 1.08 / 0.91, Spot 1.06 / 1.08, Panda 1.18 / 1.25, G1 1.24 / 1.20, Go2
 1.40 / 1.25, ANYmal 1.44 / 1.26, 10³ and 10⁴ primitives 2.1–2.5 / 1.7–1.9. Parity is not met
 on five of seven robots.
+
+Slice 2, speed items each measured on its own (RESULTS, S2-A): a uniform-grid broadphase
+(Teschner et al., VMV 2003) from 4,096 boxes (10⁴ bodies: 41.0 → 36.7 ms per pass; slower at
+10³, hence the threshold); Nesterov-accelerated GJK (Montaut et al., RSS 2022) measured no gain
+(penetrating pairs are EPA-bound) and is an option, off; per-pair caching across steps (Cameron,
+ICRA 1997) not implemented (separated pairs already take 2.3–2.9 GJK iterations; EPA's
+certificate does not carry over between steps); no certified closed form for cylinder–box
+penetration. At the reference's own tolerance (1e-6) we remain 1.24–1.55× MuJoCo on ANYmal,
+Go2 and G1: EPA per-iteration cost and our gather, not the tolerance.
 
 ## 8b. Beyond the reference (slice 2)
 
