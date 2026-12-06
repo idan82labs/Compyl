@@ -129,15 +129,18 @@ pub fn mt_bound(tr: &TriRec) -> f32 {
 }
 
 /// Spawn a secondary-ray origin from hit point `p` with per-component error bound `err`:
-/// offset along the geometric normal `ng` (facing the side the new ray leaves from) by twice
-/// `|ng|·err` (`err` includes [`mt_bound`], the intersection test's own error; the factor 2
-/// absorbs the second-order terms: rounding of `d` itself and `s` growing by the offset), then round every moved component away from `p`
-/// (PBR §3.9.5, `OffsetRayOrigin`). No term depends on the camera or on the ray's origin, so
-/// contact shadows do not change with camera distance; components that are exact (a floor at
-/// z = 0) get no offset. `shaders/pt_common.wgsl` (`offset_by`) is identical.
+/// offset along the geometric normal `ng` (facing the side the new ray leaves from) by
+/// `8·|ng|·err`, then round every moved component away from `p` (PBR §3.9.5,
+/// `OffsetRayOrigin`). `err` includes [`mt_bound`], the intersection test's own error. The
+/// factor: 2 absorbs the second-order terms (rounding of `d` itself, `s` growing by the
+/// offset), and 4 covers the GPU's arithmetic, which the same bound must hold for —
+/// Vulkan/WGSL allow 2.5 ulp for division and fused multiply-adds, so its γ terms are taken at
+/// 4u. With 2 the CPU and GPU decided near-corner rays differently (T-G1 Cornell 80.8 dB);
+/// with 8, 105.3 dB. No term depends on the camera or on the ray's origin; components that are
+/// exact (a floor at z = 0) get no offset. `shaders/pt_common.wgsl` (`offset_by`) is identical.
 #[inline(always)]
 pub fn offset_by(p: V3, ng: V3, err: V3) -> V3 {
-    let d = 2.0 * (ng.x.abs() * err.x + ng.y.abs() * err.y + ng.z.abs() * err.z);
+    let d = 8.0 * (ng.x.abs() * err.x + ng.y.abs() * err.y + ng.z.abs() * err.z);
     let off = ng * d;
     let mut po = p + off;
     let r = |x: f32, o: f32| {

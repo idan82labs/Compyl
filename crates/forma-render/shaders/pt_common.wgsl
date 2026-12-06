@@ -176,8 +176,9 @@ fn plane_point(tr: Tri, o: vec3f, d: vec3f, t: f32) -> HitPoint {
     let tilt = gamma(2.0) * length(w) * length(big_n) / sqrt(nn);
     return HitPoint(p, vec3f(tilt) + abs(corr) * gamma(9.0) + abs(p) * gamma(1.0));
 }
+// 8·|ng|·err: see src/accel/trace.rs `offset_by` for the factor.
 fn offset_by(p: vec3f, ng: vec3f, err: vec3f) -> vec3f {
-    let d = 2.0 * dot(abs(ng), err);
+    let d = 8.0 * dot(abs(ng), err);
     let off = ng * d;
     var po = p + off;
     if (off.x > 0.0) { po.x = next_up(po.x); } else if (off.x < 0.0) { po.x = next_down(po.x); }
