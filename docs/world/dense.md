@@ -554,3 +554,23 @@ warehouse with the referee at 4× resolution box-averaged 4×4: bolts **1.022 / 
 0.9993, floor 0.9999 / 0.9999. Our instance normal transform and shading-normal policy match the
 referee; Cycles over-lights smooth-shaded rotated instances (Geometry Nodes or plain duplicates).
 
+### 9.2 LOD on the machine: the normal criterion
+
+The 3.55 dB converged loss came from one mesh: 288 nuts dropped to a level whose area-weighted
+mean shading-normal deviation (1.1°) passed the 2° budget but moved their glossy highlights. The
+pixel budget made no difference (0.25–1 px gave the same levels). Measured on the machine at
+480×270 against 1,024-spp references (noise-free LOD MSE from independent flat/two-level/LOD
+references):
+
+| selection | instanced triangles kept | converged loss |
+|---|---|---|
+| mean normal deviation ≤ 2° (before) | 86.2 % | 3.55 dB |
+| mean ≤ 1° (**new default**) | 92.3 % | 0.07 dB |
+| largest deviation (`Deviation::normal_max`, new) ≤ 2° | 100 % | 0.06 dB (noise floor) |
+
+The default is now 1°, chosen on the machine's numbers (disclosed). `dense_lod` at 320×180:
+machine 952,332 → 878,604 triangles, loss at 1,024 spp −0.05 dB (met; was 2.01 dB); warehouse
+1.04e9 → 1.28e8, 0.86 dB at 1,024 spp (met; projected 2.7 dB at 4,096 spp). Glossy, near
+geometry saves little: appearance-preserving simplification of these parts (attribute-weighted
+QEM keeping highlight normals) is what would buy more.
+

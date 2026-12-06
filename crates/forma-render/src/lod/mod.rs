@@ -9,7 +9,7 @@
 //!   `ε · s_max / (dist · pixel_angle) ≤ pixel_error`, where `s_max` is the largest scale of
 //!   the instance transform and `dist` the distance from the camera to the nearest point of the
 //!   instance's world bounds (0 inside → full detail); and, unless the instance projects to at
-//!   most `small_px` pixels, whose mean shading-normal deviation is at most `normal_error`
+//!   most `small_px` pixels, whose largest shading-normal deviation is at most `normal_error`
 //!   radians (facets that turn change reflections even when the surface moves < 1 px). One level per instance per frame is used
 //!   by every ray, so primary and secondary rays see the same surface (no cross-level
 //!   self-intersection), and nothing is coarsened for lying outside the view frustum.
@@ -66,7 +66,10 @@ impl Default for LodOptions {
             min_triangles: 32,
             min_mesh_triangles: 256,
             max_levels: 8,
-            normal_error: 0.035,
+            // 1° (was 2°): measured on the machine against 1,024-spp references — mean ≤ 2°
+            // saved 13.8 % of instanced triangles at 3.55 dB, ≤ 1° saves 7.7 % at 0.07 dB; bounding
+            // the largest deviation instead (`Deviation::normal_max`) at 2° saves nothing.
+            normal_error: 0.0175,
             small_px: 4.0,
         }
     }
@@ -128,6 +131,7 @@ pub fn build_chain(m: &MeshData, opts: &LodOptions) -> Chain {
         let dev = Deviation {
             distance: a.distance.max(b.distance),
             normal_mean: a.normal_mean.max(b.normal_mean),
+            normal_max: a.normal_max.max(b.normal_max),
         };
         out.push((s.mesh.clone(), dev, s.open_edges));
         cur = s.mesh;

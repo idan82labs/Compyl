@@ -501,6 +501,9 @@ pub struct Deviation {
     /// and `b`'s shading normal (interpolated when smooth, else the face normal) at the
     /// closest point.
     pub normal_mean: f32,
+    /// Largest angle (radians) between `a`'s shading normal at a triangle centroid and `b`'s
+    /// at the closest point: glossy highlights move with the worst facet, not the average.
+    pub normal_max: f32,
 }
 
 fn shading_normal(m: &MeshData, t: usize, p: V3) -> V3 {
@@ -536,6 +539,7 @@ pub fn deviation(a: &MeshData, b: &MeshData) -> Deviation {
         return Deviation {
             distance: f32::INFINITY,
             normal_mean: std::f32::consts::PI,
+            normal_max: std::f32::consts::PI,
         };
     }
     let (bounds, cents): (Vec<Aabb>, Vec<V3>) = b
@@ -599,7 +603,7 @@ pub fn deviation(a: &MeshData, b: &MeshData) -> Deviation {
         },
         &to_tri,
     );
-    let per_tri = |ti: usize| -> (f32, f64, f64) {
+    let per_tri = |ti: usize| -> (f32, f64, f64, f64) {
         let t = a.tris[ti];
         let (p0, p1, p2) = (ap[t[0] as usize], ap[t[1] as usize], ap[t[2] as usize]);
         let c = (p0 + p1 + p2) * (1.0 / 3.0);
@@ -609,22 +613,24 @@ pub fn deviation(a: &MeshData, b: &MeshData) -> Deviation {
         let nb = shading_normal(b, bt, q);
         // Orientation-free: two-sided shading.
         let ang = f64::from(na.dot(nb).abs().clamp(0.0, 1.0)).acos();
-        (d, area * ang, area)
+        (d, area * ang, area, ang)
     };
-    let (dmax, wsum, asum) = {
+    let (dmax, wsum, asum, amax) = {
         #[cfg(feature = "cpu")]
         {
             use rayon::prelude::*;
             (0..a.tris.len()).into_par_iter().map(per_tri).reduce(
-                || (0.0, 0.0, 0.0),
-                |x, y| (x.0.max(y.0), x.1 + y.1, x.2 + y.2),
+                || (0.0, 0.0, 0.0, 0.0),
+                |x, y| (x.0.max(y.0), x.1 + y.1, x.2 + y.2, x.3.max(y.3)),
             )
         }
         #[cfg(not(feature = "cpu"))]
         {
             (0..a.tris.len())
                 .map(per_tri)
-                .fold((0.0, 0.0, 0.0), |x, y| (x.0.max(y.0), x.1 + y.1, x.2 + y.2))
+                .fold((0.0, 0.0, 0.0, 0.0), |x, y| {
+                    (x.0.max(y.0), x.1 + y.1, x.2 + y.2, x.3.max(y.3))
+                })
         }
     };
     Deviation {
@@ -634,6 +640,7 @@ pub fn deviation(a: &MeshData, b: &MeshData) -> Deviation {
         } else {
             0.0
         },
+        normal_max: amax as f32,
     }
 }
 

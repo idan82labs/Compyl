@@ -473,6 +473,11 @@ fn ours(dir: &Path, args: &[String]) -> Res<String> {
     let frames: usize = arg(args, "--frames", 100);
     let anim_spp: u32 = arg(args, "--anim-spp", 1);
     let lod_px: f32 = arg(args, "--lod-px", 1.0);
+    let lod_normal: f32 = arg(
+        args,
+        "--lod-normal",
+        forma_render::lod::LodOptions::default().normal_error,
+    );
     let img = arg_s(args, "--img");
     // Converged image for the bias comparison (report.py), written as <img>_ref.pfm; untimed.
     let ref_spp: u32 = arg(args, "--ref-spp", 0);
@@ -534,6 +539,7 @@ fn ours(dir: &Path, args: &[String]) -> Res<String> {
             &mut prep,
             &forma_render::lod::LodOptions {
                 pixel_error: lod_px,
+                normal_error: lod_normal,
                 ..Default::default()
             },
         )
