@@ -61,6 +61,8 @@ pub const KEYS: &[Key] = &[
     k("height", Takes::Scalar(Dim::LENGTH), 0.9, "75cm", "set"),
     // `carry=no`: pos/height changes move the thing alone (the old `set pos`).
     k("carry", Takes::OneOf(YES_NO), 0.0, "no", "set"),
+    // `part=chair`: the use instantiates another part, standing where it stood.
+    k("part", Takes::Word, 0.0, "chair", "set"),
     k(
         "size",
         Takes::Vector(Dim::LENGTH),

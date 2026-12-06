@@ -93,6 +93,10 @@ pub struct LangSession {
     /// The destructive patch whose dry run was shown, at its revision: sending it again
     /// unchanged at that revision applies it.
     confirmed: Option<(String, u64)>,
+    /// The text of the destructive patch whose dry run was shown (for `confirm`).
+    confirm_text: Option<String>,
+    /// The text of the patch being run.
+    cur_text: String,
     /// The memo layer before a patch that changes rules: a rollback restores it exactly
     /// (rebuilding it from scratch could find what the incremental state had not).
     snapshot: Option<Box<Derived>>,
@@ -162,6 +166,8 @@ impl LangSession {
             no_carry: false,
             destructive: Default::default(),
             confirmed: None,
+            confirm_text: None,
+            cur_text: String::new(),
             snapshot: None,
             phase_ms: [0.0; 3],
         }
@@ -415,6 +421,18 @@ impl LangSession {
             }
             return r;
         }
+        // `confirm`: apply the destructive patch whose dry run was just shown, if nothing
+        // changed since.
+        if text.trim() == "confirm" {
+            return match (self.confirm_text.clone(), &self.confirmed) {
+                (Some(t), Some((_, r))) if *r == self.rev() => self.patch(&t, dry),
+                _ => self.reply(
+                    vec!["ERR CONFIRM L1 confirm: no dry run to confirm at this revision; nothing applied".into()],
+                    false,
+                ),
+            };
+        }
+        self.cur_text = text.to_string();
         let (mut p, errs) = parse::parse_patch(text);
         p.dry = dry;
         let budget = p
@@ -619,6 +637,17 @@ impl LangSession {
                             }
                         }
                     }
+                    // Every drop's nodes, as they are before any drop applies (a jar is not
+                    // "floating" because its counter went first in the same patch).
+                    for (_, l) in &drop_low {
+                        for op in &l.ops {
+                            if let Ok(id) = self.gs.g.resolve(op.path()) {
+                                if id.ix() < n_nodes0 {
+                                    before.snap(&self.gs.g, &mut self.gs.d, id);
+                                }
+                            }
+                        }
+                    }
                 }
                 match drop_low.iter().position(|x| x.0 == i) {
                     Some(p) => std::mem::take(&mut drop_low[p].1),
@@ -717,8 +746,11 @@ impl LangSession {
             !dry && !why.is_empty() && self.confirmed.as_ref() != Some(&(key.clone(), self.rev()));
         let user_dry = dry;
         let dry = dry || need_confirm;
+        // A confirmed destructive patch: its details were in the dry run.
+        let confirmed_now = !dry && !why.is_empty();
         if !why.is_empty() {
             self.confirmed = (user_dry || need_confirm).then(|| (key.clone(), self.rev()));
+            self.confirm_text = self.confirmed.as_ref().map(|_| self.cur_text.clone());
         }
         if all.ops.is_empty() {
             self.rollback(undos);
@@ -796,7 +828,14 @@ impl LangSession {
             threshold: self.threshold,
         };
         let t_ref = t0.elapsed().as_secs_f64() * 1000.0;
-        let (lines, app, clr) = diff::render(&self.gs.g, &mut self.gs.d, &d, budget);
+        let (mut lines, app, clr) = diff::render(&self.gs.g, &mut self.gs.d, &d, budget);
+        if confirmed_now && lines.len() > 2 {
+            // Header and the mandatory findings line; the rest was in the dry run.
+            let last = lines.pop().unwrap_or_default();
+            lines.truncate(1);
+            lines[0].push_str(" · as in the dry run");
+            lines.push(last);
+        }
         self.phase_ms = [
             t_apply,
             t_ref - t_apply,
@@ -806,7 +845,7 @@ impl LangSession {
             self.rollback(undos);
             if need_confirm {
                 let mut l = vec![format!(
-                    "ERR CONFIRM L1 patch: {}; nothing applied; resend the same patch to apply",
+                    "ERR CONFIRM L1 patch: {}; nothing applied; send confirm (or the same patch) to apply",
                     why.join(", ")
                 )];
                 l.extend(lines);
@@ -1930,6 +1969,91 @@ impl LangSession {
                 if !matches!(a.val.word(), Some("yes" | "no")) {
                     return Err(err("VALUE", head, "carry takes yes or no"));
                 }
+            }
+            // A replacement in place: the use now instantiates another part (a library part
+            // by path or name, or an archetype), with the same name, bottom centre, yaw and
+            // role; material and mass are the new part's.
+            "part" => {
+                need_thing("part")?;
+                let w = a
+                    .val
+                    .word()
+                    .ok_or_else(|| err("VALUE", head, "part takes a part, e.g. part=chair"))?
+                    .to_string();
+                let old_part = n.params.part;
+                let role = n.params.role;
+                let yaw_rot = n.params.pose.rotation;
+                let mut tmp = Lowered::default();
+                let lib_hit = self
+                    .gs
+                    .g
+                    .resolve(&w)
+                    .ok()
+                    .filter(|&q| self.is_lib(q) && self.gs.g.node(q).params.geom.is_some());
+                let (pp, material, mass) = if let Some(q) = lib_hit {
+                    let m = self.gs.g.node(q).params.material.clone();
+                    let mass = arch::get(stem(&self.gs.g.node(q).name)).and_then(|a| {
+                        let ge = self.gs.g.node(q).params.geom.as_ref()?;
+                        let d = ge.dims();
+                        let v0 = a.size[0] * a.size[1] * a.size[2];
+                        arch::typical_mass(a.name).map(|m0| {
+                            if v0 > 0.0 { m0 * d.x * d.y * d.z / v0 } else { m0 }
+                        })
+                    });
+                    (self.gs.g.path(q), m, mass)
+                } else if let Some(ar) = arch::get(&w).filter(|ar| ar.size.iter().all(|x| *x > 0.0)) {
+                    let size = V3::new(ar.size[0], ar.size[1], ar.size[2]);
+                    let pp = self.lib_part(&mut tmp, ar.name, size, ar.material);
+                    (pp, Some(ar.material.to_string()), arch::typical_mass(ar.name))
+                } else {
+                    let near = super::errors::nearest(&w, arch::words().iter().copied());
+                    return Err(err(
+                        "UNKNOWN_NAME",
+                        head,
+                        format!("no part '{w}' (a library part or an archetype with a size)"),
+                    )
+                    .near(near));
+                };
+                if old_part.is_some_and(|op| self.gs.g.path(op) == pp) {
+                    return Err(err("NOTHING", head, format!("{subj} is already a {w}")));
+                }
+                let (lo, hi) = place::bounds(&self.gs.g, &mut self.gs.d, id)
+                    .ok_or_else(|| err("VALUE", head, format!("{subj} has no geometry")))?;
+                let base = self.gs.d.rules.from_up(V3::new(
+                    (lo.x + hi.x) * 0.5,
+                    (lo.y + hi.y) * 0.5,
+                    lo.z,
+                ));
+                let mut pose = crate::math::Pose::from_translation(base);
+                pose.rotation = yaw_rot;
+                if let Some(ge) = self
+                    .gs
+                    .g
+                    .resolve(&pp)
+                    .ok()
+                    .and_then(|q| self.gs.g.node(q).params.geom.clone())
+                {
+                    let off = V3::new((ge.lo.x + ge.hi.x) * 0.5, (ge.lo.y + ge.hi.y) * 0.5, ge.lo.z);
+                    pose.translation = base - pose.rotation * off;
+                }
+                let old_txt = old_part.map_or_else(|| "-".to_string(), |q| self.gs.g.path(q));
+                chs.push(ch("part", old_txt, pp.clone()));
+                out.extend(tmp.ops);
+                out.push(LOp::G {
+                    op: Op::Remove { path: path.clone() },
+                });
+                out.push(LOp::Add {
+                    path: path.clone(),
+                    kind: "use".into(),
+                    spec: Box::new(Spec {
+                        pose: pose_arr(&pose),
+                        part: Some(pp),
+                        material,
+                        mass: mass.map(|m| (m * 100.0).round().max(1.0) / 100.0),
+                        role: role.map(|r| format!("{r:?}").to_ascii_lowercase()),
+                        ..Spec::default()
+                    }),
+                });
             }
             "material" => {
                 let w = a.val.word().ok_or_else(|| {

@@ -169,7 +169,7 @@ fn task(
                     with,
                     with
                 ),
-                format!("drop {p0}; make {p0} : {with}", p0 = short(g, t)),
+                format!("set {} part={with}", short(g, t)),
                 json!({"target": full(t), "part": format!("lib/{with}")}),
             ))
         }
@@ -536,7 +536,7 @@ fn ftask(
                     "Replace {} by a use of library part {} with the same bottom centre ({}, {}, {}) m, under the same name.",
                     full(u), g.path(q), r3(b[0]), r3(b[1]), r3(b[2])
                 ),
-                format!("drop {p0}; make {p0} : {}", g.path(q), p0 = short(g, u)),
+                format!("set {} part={}", short(g, u), g.path(q)),
                 json!({"target": full(u), "part": g.path(q), "base": b}),
             ))
         }

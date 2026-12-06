@@ -145,11 +145,19 @@ fn header_items(g: &Graph, d: &Diff) -> Vec<String> {
         }
         by.entry(k).or_default().push(c);
     }
+    // One subject and nothing made or dropped: the agent named it; its leaf name suffices.
+    let one = d.made.is_empty()
+        && d.dropped.is_empty()
+        && d.changes.windows(2).all(|w| w[0].subject == w[1].subject);
     for k in order {
         let v = &by[&k];
         let (key, new) = k;
         if v.len() == 1 {
-            let c = v[0];
+            let mut c = v[0].clone();
+            if one {
+                c.subject = c.subject.rsplit('/').next().unwrap_or(&c.subject).to_string();
+            }
+            let c = &c;
             let item = if c.old.is_empty() {
                 format!("{} {key} {new}", c.subject)
             } else if c.old == "-" {
