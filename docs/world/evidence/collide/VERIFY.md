@@ -85,3 +85,36 @@ ANYmal 37.4/19.8, Panda 13.2/9.4, H1 8.8/9.0, Spot 23.5/18.0, 10³ 4,470/2,185, 
 
 **Untested:** dynamic standing (no contact consumer exists); mocap bodies and `sleep` (forma-dyn
 rejects them loudly); MSH/STL against MuJoCo's own readers beyond malformed-input rejection.
+
+## Re-verification of head 2d15764 (builder's fixes and slice-2 additions)
+
+Merged the builder's head into this branch first; harness unchanged except new families and
+tests. All 9 original failing tests now pass. Then fresh seeds and new input families
+(exact concentric, size ratios 1e3–1e6, thin shapes 1e-3, exact quarter-turn alignment, 1e5 m
+from the origin), so the result does not rest on cases the builder has seen.
+
+| Item | New adversarial evidence | Verdict |
+|---|---|---|
+| Certificate | 2 × 50,000 fresh pairs (seed 21 old families, seed 22 new families): **0 violations** (was 5.3 %). Width p50 1e-12 m, p90 1e-10 / 9e-9 m, p99 4e-5 / 1.2e-2 m, max 1.1e3 / **5.9e5 m**; > 1 mm: 0.5 % / 1.5 %; interval straddles a 1 mm margin while the truth decides: 0.40 % / 0.54 % (at 0 margin 2.1 % / 2.2 %) | honest, but in the tail it is honest by being wide: the point estimate still says ≈ 0 m on ~0.9 % of penetrating pairs (207/21,449; 204/24,062) |
+| Collision pass on those poses | 36 poses (seed 24, MuJoCo's own poses): **17 get no contact where MuJoCo reports 1–4** (depth 0.27 mm to 80 m: box–cylinder 6.8 mm, mesh–cylinder 0.28 mm, capsule–cylinder 0.97 m, ellipsoid–box 81 m) | **does not hold** — new failing test `collision_pass_misses_contacts_fresh_seed` (data `tests/data/missed_contacts.txt`) |
+| Time of impact | rotating plate turning into a 100–2000 m/s ball (new family), grazing to 1e-5 rad: first contact never passed | **holds** (the bound is sound: fixed separating plane) |
+| Level manifolds | fresh seed: level mesh–mesh p95 17 mm (MuJoCo 31), outside support 1/23 | **holds** |
+| Tilted manifolds, static equilibrium (LP, μ = 1) | bodies that truly rest but whose contact set cannot hold them: ours 16 / 19 / 23 / 14 / 11 / 31 vs MuJoCo 13 / 17 / 18 / 11 / 11 / 31 (box–box, mesh–box, mesh–mesh, mesh–plane, cylinder–box, capsule–box; ~70–100 true rests each); false holds 0 for both | gap real but small relative to MuJoCo's own; not material for level feet, a little more rocking on tilted contacts |
+| Model flags | 600/600 random scenes from the model alone; `contact`/`constraint` disabled → 0 contacts | **holds** |
+| Allocations | replays of 100 moving poses: 0 on 5 scenes; 0–2 on unseen poses (capacity growth) | **holds** |
+| OBJ vertices | unreferenced vertex kept, contact found | **holds** |
+| Closed forms / bit-identity | 13 types × 1000 fresh poses, 40 digits: analytic ≤ 1e-12×size; box–box deep exact now. **Box–box is no longer bit-identical to MuJoCo by default** (91/1000 poses differ in count); with `box_face_override` 0 differences on 12 × 1000 fresh poses | holds, if the claim names the switch |
+| Speed | old vs new head, same machine, interleaved: G1 108 / 109, Spot 16.3 / 16.3, Go2 14.7 / **17.1**, ANYmal 27.0 / **31.8**, 10³ 3,180 / **3,778** µs. Against MuJoCo (new): humanoid 0.93, H1 0.99, Spot 1.28, Panda 1.37, G1 1.42, Go2 1.61, ANYmal 2.29, 10³ 2.5, 10⁴ 2.5 | fixes cost 17–19 % on convex-heavy scenes; the docs' ANYmal 1.44 / Go2 1.40 do not reproduce |
+| Robots | 7 robots, track harness at the new head: pairs equal, analytic identical; counts closer to MuJoCo (G1 4,021 / 4,368) | **holds** |
+| `ContactSource` | harness builds against `forma_dyn::contact` | **holds** |
+| Batch (C–E) | 37 environments × 41 geoms, threads 1/2/3/4/7/16: identical bytes | **holds** |
+| SDF | 300 poses each vs closed forms: sphere–sphere 8.9e-16, sphere–torus 3.3e-16, box–sphere 1.0e-13 | **holds** |
+| Triangle mesh | non-convex L-prism, 20,000 points: signed distance exact, 0 sign errors | **holds** |
+| Decomposition | L-prism (two boxes): axis-aligned → fails loudly ("degenerate piece") at every setting; rotated → certificate honest (measured excess 3.8e-2 ≤ bound 4.0e-2, 0 uncovered of 50,000) but not converged: 33–256 hulls, bound 4–8 cm | certificate holds; quality poor outside the torus gate |
+| Height fields; CCD at 89.99° / 2,000 m/s; BVH mesh–mesh | not reached | untested |
+
+**Updated recommendation: merge with conditions.** Filters, flags, analytic colliders, mixing,
+rays, TOI, allocations, determinism, batch, SDF and triangle-mesh distance hold under new inputs.
+Blocking: the collision pass must not drop a contact whose certified interval reaches below the
+margin (the new failing test passes). Also: restate the speed table at this head, and scope the
+box–box bit-identity claim to `box_face_override`.

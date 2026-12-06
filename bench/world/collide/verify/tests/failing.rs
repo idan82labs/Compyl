@@ -182,3 +182,47 @@ fn level_mesh_foot_on_mesh_gets_one_point() {
     }
     assert!(counts.iter().all(|&n| n >= 3), "contacts per level foot: {counts:?} (MuJoCo: 4 each)");
 }
+
+/// Re-verification (head 2d15764), fresh fuzz seed 24 with new families: penetrating pairs on
+/// MuJoCo 4.1's own poses (tests/data/missed_contacts.txt; truth by the certified referee,
+/// 1e-6 m wide; depths 0.27 mm to 80 m) where MuJoCo reports 1–4 contacts and the collision
+/// pass reports none. The convex query returns ~1e-14 m with a wide interval, so the
+/// certificate is honest but the pass still drops the contact.
+#[test]
+fn collision_pass_misses_contacts_fresh_seed() {
+    let text = std::fs::read_to_string(concat!(env!("CARGO_MANIFEST_DIR"), "/tests/data/missed_contacts.txt"))
+        .expect("data");
+    let mut missed = Vec::new();
+    for (i, line) in text.lines().filter(|l| !l.trim().is_empty()).enumerate() {
+        let v: Vec<f64> = line.split_whitespace().map(|x| x.parse().expect("num")).collect();
+        let mut k = 0;
+        let mut geo = || {
+            let t = v[k] as usize;
+            let size = [v[k + 1], v[k + 2], v[k + 3]];
+            let pos = [v[k + 4], v[k + 5], v[k + 6]];
+            let mut mat = [0.0; 9];
+            mat.copy_from_slice(&v[k + 7..k + 16]);
+            let np = v[k + 16] as usize;
+            let pts: Vec<[f64; 3]> = (0..np).map(|i| [v[k + 17 + 3 * i], v[k + 18 + 3 * i], v[k + 19 + 3 * i]]).collect();
+            k += 17 + 3 * np;
+            let s = match t {
+                2 => Shape::Sphere { radius: size[0] },
+                3 => Shape::Capsule { radius: size[0], half_length: size[1] },
+                4 => Shape::Ellipsoid { radii: size },
+                5 => Shape::Cylinder { radius: size[0], half_length: size[1] },
+                6 => Shape::Box { half: size },
+                _ => Shape::Convex(std::sync::Arc::new(forma_collide::mesh::ConvexHull::new(&pts).expect("hull"))),
+            };
+            (t, pos, mat, s)
+        };
+        let a = geo();
+        let b = geo();
+        let (a, b) = if a.0 > b.0 { (b, a) } else { (a, b) };
+        let mut c = [PreContact::default(); MAX_CONTACT_PAIR];
+        let n = narrow_shapes(&mut c, 0.0, &a.3, &a.1, &a.2, &b.3, &b.1, &b.2, &CollideOptions::default()).expect("narrow");
+        if n == 0 {
+            missed.push(i);
+        }
+    }
+    assert!(missed.is_empty(), "no contact on poses {missed:?} (MuJoCo: at least one each)");
+}

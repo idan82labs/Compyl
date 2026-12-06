@@ -204,7 +204,12 @@ fn read_lines(path: &str) -> Vec<String> {
 /// Ours on every pose: collision-pass contacts (narrow_shapes at the record's margin) and, for
 /// non-plane pairs, the convex query (dist, normal, err).
 fn narrow(path: &str) {
-    let opts = CollideOptions::default();
+    // MJ_BOX=1: MuJoCo's box–box face preference (the reference's behaviour; off by default
+    // since the builder's re-work)
+    let opts = CollideOptions {
+        box_face_override: std::env::var("MJ_BOX").is_ok(),
+        ..CollideOptions::default()
+    };
     for line in read_lines(path) {
         let Some((a0, b0, margin)) = parse_line(&line) else { continue };
         // the collision table wants type order; the convex query takes either
@@ -298,6 +303,7 @@ fn main() {
         "alloc" => robots::alloc(arg(2), arg(3).parse().expect("n"), arg(4).parse().expect("seed")),
         "dump" => robots::dump(arg(2), arg(3).parse().expect("n"), arg(4).parse().expect("seed")),
         "toi" => toi::run(),
+        "toirot" => toi::rotating(),
         "loaders" => robots::loaders(&a[2..]),
         "rays" => robots::rays(arg(2), arg(3)),
         "mix" => robots::mix(arg(2), arg(3).parse().expect("solmix"), arg(4).parse().expect("fricmix")),
