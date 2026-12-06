@@ -466,9 +466,13 @@ fn q_clearance(cx: &mut Cx, ws: &Words, distance: bool) -> QR<Vec<String>> {
         let mut s = HashSet::new();
         for &i in &a {
             let tol = cx.d.rules.contact_tol;
+            let pen = cx.d.rules.pen_tol;
             let mut geo = cx.geo();
-            for (t, _) in relate::touching(&mut geo, i, tol) {
-                s.insert(t);
+            for (t, dd) in relate::touching(&mut geo, i, tol) {
+                // Resting contact, not an overlap: overlaps are what the agent asks about.
+                if dd >= -pen {
+                    s.insert(t);
+                }
             }
         }
         s

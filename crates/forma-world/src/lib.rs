@@ -5,6 +5,7 @@
 
 pub mod bridge;
 pub mod cli; // CONTRACT CHANGE (studio)
+pub mod expect; // track expect
 pub mod film;
 pub mod film_build;
 pub mod geom;
@@ -18,6 +19,7 @@ pub mod mcp;
 pub mod motion;
 pub mod oracle;
 pub mod query; // track expect
+
 pub mod relations;
 pub mod rig;
 pub mod rng;

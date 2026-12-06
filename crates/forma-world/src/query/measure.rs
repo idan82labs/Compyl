@@ -71,7 +71,7 @@ pub fn clearance(
             }
             cand.sort_by(|p, q| p.0.total_cmp(&q.0).then(p.1.cmp(&q.1)).then(p.2.cmp(&q.2)));
             for (lb, i, j) in cand {
-                if best.is_some_and(|c| lb > c.sep.dist) {
+                if best.is_some_and(|c| lb > c.sep.dist.max(0.0)) {
                     break;
                 }
                 let s = sep(&sa[i], &sb[j]);
@@ -93,7 +93,7 @@ pub fn clearance(
                 let mut r: f64 = 0.25;
                 loop {
                     let bound = best.map_or(f64::INFINITY, |c| c.sep.dist);
-                    let rr = r.min(bound.max(0.0) + 1e-6);
+                    let rr = r.min(bound.max(0.0) + 1e-6).max(1e-6);
                     let mut cand: Vec<(f64, NodeId)> = near_box(x.d, ab.0, ab.1, rr)
                         .into_iter()
                         .filter(|i| {
@@ -105,7 +105,7 @@ pub fn clearance(
                         .collect();
                     cand.sort_by(|p, q| p.0.total_cmp(&q.0).then(p.1.cmp(&q.1)));
                     for (lb, i) in cand {
-                        if best.is_some_and(|c| lb > c.sep.dist) {
+                        if best.is_some_and(|c| lb > c.sep.dist.max(0.0)) {
                             break;
                         }
                         let Some(o) = x.solid(i) else { continue };

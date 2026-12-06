@@ -330,7 +330,18 @@ pub struct Vis {
 pub fn visibility(x: &mut Geo, c: &FilmCamera, subject: NodeId) -> Vis {
     let ids = things_of(x.g, subject);
     let set: std::collections::HashSet<NodeId> = ids.iter().copied().collect();
-    let full = render(x, c, None);
+    // Only things between the eye and the subject can cover it: those meeting the box of
+    // the eye and the subject's bounds (exact culling, not an approximation).
+    let mut lo = c.world_from_camera.translation;
+    let mut hi = lo;
+    for &i in &ids {
+        if let Some((a, b)) = super::shape::world_bounds(x.d, i) {
+            lo = lo.min(a);
+            hi = hi.max(b);
+        }
+    }
+    let cand = super::shape::near_box(x.d, lo, hi, 1e-6);
+    let full = render(x, c, Some(&cand));
     let alone = render(x, c, Some(&ids));
     let wide = render(x, &widened(c, 3), Some(&ids));
     let tot = full.total() as f64;

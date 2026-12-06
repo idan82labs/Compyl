@@ -25,6 +25,8 @@ pub struct Facts {
     pub stems: BTreeMap<String, u64>,
     pub geom: Option<u64>,
     pub children: Vec<String>,
+    /// Descendants by relative path: own hash and position (containers, ≤ 5,000).
+    pub desc: BTreeMap<String, (u64, V3)>,
 }
 
 pub fn facts(g: &Graph, d: &mut Derived, id: NodeId) -> Facts {
@@ -49,6 +51,21 @@ pub fn facts(g: &Graph, d: &mut Derived, id: NodeId) -> Facts {
             .filter(|&&c| g.node(c).alive)
             .map(|&c| g.node(c).name.clone())
             .collect(),
+        desc: if n.kind.is_container() {
+            let base = g.path(id);
+            g.descendants(id)
+                .into_iter()
+                .filter(|&x| g.node(x).alive)
+                .take(5000)
+                .map(|x| {
+                    let p = g.path(x);
+                    let rel = p.strip_prefix(&base).unwrap_or(&p).trim_start_matches('/').to_string();
+                    (rel, (g.node(x).own_hash, g.node(x).params.pose.translation))
+                })
+                .collect()
+        } else {
+            BTreeMap::new()
+        },
     }
 }
 
@@ -124,6 +141,26 @@ pub fn diff(a: &Facts, b: &Facts, same_place: bool) -> Vec<String> {
         .collect();
     if !sd.is_empty() && a.dims.is_none() {
         v.push(format!("kinds {}", sd.join(", ")));
+    }
+    if same_place && !a.desc.is_empty() {
+        let mut ch: Vec<String> = Vec::new();
+        for (p, (h, pos)) in &a.desc {
+            if let Some((h2, pos2)) = b.desc.get(p) {
+                if h != h2 {
+                    let d = *pos2 - *pos;
+                    ch.push(if d.length() > 1e-9 {
+                        format!("{p} moved ({},{},{})", trim(d.x, 4), trim(d.y, 4), trim(d.z, 4))
+                    } else {
+                        format!("{p} params")
+                    });
+                }
+            }
+        }
+        if !ch.is_empty() {
+            let n = ch.len();
+            ch.truncate(6);
+            v.push(format!("changed {n}: {}", ch.join(", ")));
+        }
     }
     if same_place {
         let only_a: Vec<&String> = a.children.iter().filter(|c| !b.children.contains(c)).collect();
