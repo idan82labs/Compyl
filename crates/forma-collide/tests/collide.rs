@@ -650,13 +650,23 @@ fn deterministic_bytes() {
 
 mod alloc_count {
     use std::alloc::{GlobalAlloc, Layout, System};
-    use std::sync::atomic::{AtomicUsize, Ordering};
-    pub static ALLOCS: AtomicUsize = AtomicUsize::new(0);
+    use std::cell::Cell;
+    thread_local! {
+        // per thread: tests run concurrently, each counts only its own allocations
+        static ALLOCS: Cell<usize> = const { Cell::new(0) };
+    }
+    pub fn count() -> usize {
+        ALLOCS.with(Cell::get)
+    }
+    fn bump() {
+        // `try_with`: the slot may be gone while a thread is torn down
+        let _ = ALLOCS.try_with(|c| c.set(c.get() + 1));
+    }
     pub struct Counting;
     // SAFETY: forwards every call to the system allocator unchanged; only counts calls.
     unsafe impl GlobalAlloc for Counting {
         unsafe fn alloc(&self, l: Layout) -> *mut u8 {
-            ALLOCS.fetch_add(1, Ordering::Relaxed);
+            bump();
             // SAFETY: same contract as the caller's.
             unsafe { System.alloc(l) }
         }
@@ -665,7 +675,7 @@ mod alloc_count {
             unsafe { System.dealloc(p, l) }
         }
         unsafe fn realloc(&self, p: *mut u8, l: Layout, n: usize) -> *mut u8 {
-            ALLOCS.fetch_add(1, Ordering::Relaxed);
+            bump();
             // SAFETY: same contract as the caller's.
             unsafe { System.realloc(p, l, n) }
         }
@@ -676,19 +686,21 @@ static GLOBAL: alloc_count::Counting = alloc_count::Counting;
 
 #[test]
 fn no_allocation_per_pass_after_warm_up() {
+    // the counter sees this thread's allocations
+    let before = alloc_count::count();
+    let v: Vec<u64> = std::hint::black_box(Vec::with_capacity(16));
+    assert!(alloc_count::count() > before && v.capacity() >= 16);
     let (m, d) = scene();
     let mut c = Collider::new(&m, CollideOptions::default()).expect("collider");
     let mut out = Vec::new();
     for _ in 0..3 {
         c.contacts(&m, &d, &mut out).expect("warm up");
     }
-    // other tests run concurrently on other threads; count only this thread's window by
-    // repeating until a window shows zero growth from our own calls
     let mut best = usize::MAX;
     for _ in 0..20 {
-        let before = alloc_count::ALLOCS.load(std::sync::atomic::Ordering::SeqCst);
+        let before = alloc_count::count();
         c.contacts(&m, &d, &mut out).expect("pass");
-        let after = alloc_count::ALLOCS.load(std::sync::atomic::Ordering::SeqCst);
+        let after = alloc_count::count();
         best = best.min(after - before);
     }
     assert_eq!(best, 0, "a collision pass allocated");
@@ -887,4 +899,87 @@ fn bullet_through_plate() {
     )
     .is_none());
     let _ = sub;
+}
+
+// ------------------------------------------------------------------------ patch manifolds
+
+fn patch_pair(s1: &Shape, p1: V3, m1: M3, s2: &Shape, p2: V3, m2: M3) -> Vec<PreContact> {
+    let mut con = vec![PreContact::default(); forma_collide::collider::MAX_CONTACT_PAIR];
+    let opts = CollideOptions {
+        manifold: forma_collide::patch::ManifoldMode::Patch,
+        ..CollideOptions::default()
+    };
+    let n = narrow_shapes(&mut con, 0.0, s1, &p1, &m1, s2, &p2, &m2, &opts).expect("narrow");
+    con.truncate(n);
+    con
+}
+
+#[test]
+fn patch_of_sphere_on_plane_is_the_contact_circle() {
+    let (r, d) = (0.5, 1e-3);
+    let con = patch_pair(
+        &Shape::Plane,
+        [0.0; 3],
+        IDENTITY,
+        &Shape::Sphere { radius: r },
+        [0.3, -0.2, r - d],
+        IDENTITY,
+    );
+    assert_eq!(con.len(), 1 + forma_collide::patch::PATCH_POINTS);
+    let a = (2.0 * r * d - d * d).sqrt();
+    for c in &con[1..] {
+        let rho = ((c.pos[0] - 0.3).powi(2) + (c.pos[1] + 0.2).powi(2)).sqrt();
+        assert!((rho - a).abs() < 1e-6 * a, "rim radius {rho} vs {a}");
+        assert!(c.dist < 0.0 && c.dist > -d);
+        assert_eq!(c.normal, [0.0, 0.0, 1.0]);
+    }
+}
+
+#[test]
+fn patch_of_resting_box_spans_its_footprint() {
+    let h = [0.2, 0.1, 0.05];
+    let con = patch_pair(
+        &Shape::Plane,
+        [0.0; 3],
+        IDENTITY,
+        &Shape::Box { half: h },
+        [0.0, 0.0, h[2] - 1e-4],
+        rot([0.0, 0.0, 1.0], 0.3),
+    );
+    // every point lies in the footprint; the extreme points reach its corners' support
+    let m = rot([0.0, 0.0, 1.0], 0.3);
+    let mut ext = [0.0f64; 2];
+    for c in &con {
+        let l = forma_collide::math::mul_mtv(&m, &c.pos);
+        assert!(l[0].abs() <= h[0] * (1.0 + 1e-9) && l[1].abs() <= h[1] * (1.0 + 1e-9));
+        ext[0] = ext[0].max(l[0].abs());
+        ext[1] = ext[1].max(l[1].abs());
+    }
+    assert!(
+        ext[0] > h[0] * (1.0 - 1e-6) && ext[1] > h[1] * (1.0 - 1e-6),
+        "{ext:?}"
+    );
+}
+
+#[test]
+fn patch_mode_does_not_allocate_per_pass() {
+    let (m, d) = scene();
+    let opts = CollideOptions {
+        manifold: forma_collide::patch::ManifoldMode::Patch,
+        ..CollideOptions::default()
+    };
+    let mut c = Collider::new(&m, opts).expect("collider");
+    let mut out = Vec::new();
+    for _ in 0..3 {
+        c.contacts(&m, &d, &mut out).expect("warm up");
+    }
+    assert!(!out.is_empty());
+    let mut best = usize::MAX;
+    for _ in 0..20 {
+        let before = alloc_count::count();
+        c.contacts(&m, &d, &mut out).expect("pass");
+        let after = alloc_count::count();
+        best = best.min(after - before);
+    }
+    assert_eq!(best, 0, "a collision pass allocated");
 }

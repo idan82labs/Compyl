@@ -117,6 +117,42 @@ plane or sphere, meshes):
   match the hull of MuJoCo's processed vertices to 2e-8 m in support function (MuJoCo stores
   vertices in float32).
 
+## 5b. Patch manifolds (opt-in: `CollideOptions::manifold = ManifoldMode::Patch`)
+
+MuJoCo's manifolds — reproduced exactly by the default `ManifoldMode::Reference` — are one
+point for smooth contacts and features (vertices, clipped faces) for polytopes. Under rigid
+contact, normal forces at a point set produce exactly the centres of pressure inside its convex
+hull, so a one-point manifold cannot carry the tilting moments the real patch carries: in our
+wrench gate (RESULTS, S2-B) MuJoCo's manifolds miss the 5 % gate on ~97 % of penetrating poses.
+
+`patch::patch_manifold` (`src/patch.rs`) keeps the reference points that lie in the patch and
+adds 16 points on the patch boundary. The patch is the projection of the intersection of the
+two solids onto the contact plane: the set where the overlap length of the line along the
+normal is positive, a super-level set of a concave function, so every ray from an interior
+point crosses its boundary once. Construction:
+
+1. an interior start: the reference manifold's centroid, else the deepest contact, else steps
+   from a contact towards each shape's centre (a solid lies in its tangent cone at a vertex);
+2. three placement passes of 8 rays (1e-6 relative): from the start, then from the area
+   centroid of the previous ray polygon; from the third pass on the rays are `C^(1/2) e_j`
+   with `C` the second moment of the previous boundary points, i.e. uniform in coordinates where
+   the patch is round, so the tips of sliver patches are reached;
+3. a final pass of 16 rays to 1e-7 relative. Roots by false position with the Illinois
+   modification where both lines meet their solids, bisection where one misses; line
+   intervals from ray casts started on each shape's bounding sphere (starting far away loses
+   digits in the ray quadratics).
+
+Each point sits midway between the surfaces on its line (taken 1e-3 of the way back from the
+rim, where a line can leave a solid through a side face); its `dist` is minus the overlap half
+way back to the centre. Everything is a continuous function of the pose (no eigenvector or
+feature choice), which is what the temporal-coherence gate checks: 0 flicker steps on resting
+and sliding three-box stacks over 10⁴ noisy steps. Cost: 25–125 µs per penetrating pair
+(≈ 2,000 ray casts) against 0.1–5 µs for the reference manifold, so it is for pairs whose
+moments matter (feet, grasps, stacking), not a default; per-type closed forms (plane–polytope:
+edge–plane intersections; box–box: polygon clipping of the face intersection) would cut it to
+microseconds and are the next step. At most 8 + 16 points per pair (`MAX_CONTACT_PAIR` = 24;
+MuJoCo's bound is 50); no allocation per pass (tested).
+
 ## 6. Accuracy of the convex solver against the reference
 
 The reference's convex solver (`nativeccd`, `ccd_tolerance` = 1e-6) is graded against two
@@ -190,9 +226,9 @@ pairs, a uniform grid or BVH broadphase for large scenes, and SIMD for the box t
 * Convex manifolds can choose different features from MuJoCo near the 5.1° alignment
   thresholds and then differ in point count and placement (deepest point and solver distance
   agree as stated in §6).
-* Normals of separated pairs whose closest features are vertex/edge (no Minkowski face) carry
-  ~1e-16/d relative error at core distance `d`: 1 pose in 10⁴ misses the 1e-12 gate at
-  d ≈ 1e-3 m (capsule–box, 3.3e-12; box–box 1.1e-12 at another seed).
+* The two normal misses of the 1e-12 gate seen in slice 1 (capsule–box 3.3e-12, box–box
+  1.1e-12) were the harness's double-precision closed form: a 40-digit referee
+  (`bench/world/collide/normal_referee.py`) puts ours at 5.2e-16 and 7.8e-17.
 * Speed targets are not met on mesh- and cylinder-heavy robots (§8).
 * Time of impact: conservative advancement bounds the approach speed by `|Δv| + |ω₁|r₁ +
   |ω₂|r₂` (never tunnels; slower than speculative contacts for grazing motion).

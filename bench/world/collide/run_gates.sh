@@ -56,6 +56,16 @@ for a in $T; do j=0; for b in $T; do
     "$B" pairs "$a-$b.dat" || true
   fi; j=$((j+1)); done; i=$((i+1)); done
 
+echo "== S2-B wrench equivalence (shallow resting poses and the D4 pose sets) and temporal coherence"
+mkdir -p "$S/out/shallow"; cd "$S/out/shallow"
+for pr in plane-box plane-cylinder plane-capsule plane-mesh plane-ellipsoid box-box capsule-box sphere-box \
+  cylinder-box box-mesh mesh-mesh cylinder-cylinder capsule-capsule ellipsoid-box; do
+  $P pairs "${pr%-*}" "${pr#*-}" 300 21 "$pr.dat" 0.005 > /dev/null
+  "$B" wrench "$pr.dat" || true
+  "$B" wrench "$S/out/pairs/$pr.dat" || true
+done
+"$B" coherence 10000 || true
+
 echo "== D4/D5 robots on a plane and four boxes (keyframes, qpos0, 200 random configurations)"
 cd "$S/out/robots"
 for x in $ROBOTS; do

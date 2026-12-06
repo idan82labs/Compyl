@@ -215,3 +215,108 @@ closed forms for cylinder pairs, a grid or BVH broadphase for 10⁴ bodies.
   certified as in the convex table; ray casts against every shape (unit tests).
 * `ContactSource` trait (defined here: the dynamics core's branch had not published one when this
   was written), implemented by `Collider`.
+
+## Slice 2
+
+### S2-0. Worst reference error, reproduced with a third referee
+
+`worst_case.py` (in this directory; pose in `cases/ellipsoid_worst.json`) maximises the
+support-function separation of the two ellipsoids at 50 digits (Newton on the sphere,
+certificate `|p1 - p2 + sd n|` = 4.3e-50, gradient 1.8e-53):
+
+| | signed distance (m) |
+|---|---|
+| referee (50 digits) | −94.36083721061281663 |
+| ours (`collide worstcase`), certified interval | −94.3608372106119759 in [−94.3608372106128286, −94.3608372106119759] |
+| MuJoCo 4.1.0 `mj_geomDistance` and contact `dist` | −93.9715992713286 (error 0.389 m) |
+
+Normal misses of the 1e-12 gate (`normal_referee.py`, 40 digits, `cases/normal_misses.jsonl`):
+capsule–box at core distance 1.04e-3 m — |ours − exact| = 5.2e-16, |harness f64 closed form −
+exact| = 3.3e-12; box–box at 2.1e-4 m — 7.8e-17 vs 1.1e-12. **Verdict: both misses were the
+harness's double-precision closed form, not ours.**
+
+### S2-B. Wrench equivalence of manifolds
+
+`collide wrench FILE` (`examples/collide/wrench.rs`). Dense reference: the contact patch is
+the projection of the intersection of the two solids onto the contact plane (normal and point
+of the first contact); it is sampled on a 64×64 grid refined three times to the bounding box of
+the samples found (plus the contact point and one cell), and every manifold point whose normal
+line meets both solids with overlapping intervals (or does 1e-6 patch diameters inwards) is
+added. Under rigid contact, non-negative normal forces at the manifold points produce exactly
+the centres of pressure in the convex hull of the points, so per pose we report, relative to
+the patch diameter: **random-pressure coverage** — the farthest centre of pressure of 200
+random positive pressure fields `depth·max(0, 1 + g·x)` (|g| ≤ 8/diameter) from the manifold
+hull (a moment the patch carries and the manifold cannot); **soundness** — the farthest
+manifold point from the patch (a moment the manifold allows and the patch cannot).
+**Gate: both ≤ 0.05 of the patch diameter.** Columns: poses beyond the gate (worst coverage,
+worst soundness); cost per pose including shape set-up, µs; mean points.
+
+Shallow resting contacts (`oracle.py pairs T1 T2 300 21 FILE 0.005`: body 2 moved until
+MuJoCo's signed distance is −0.005 × the smaller bounding radius):
+
+| pair | poses | MuJoCo beyond (cov, sound) | reference mode beyond | **patch mode** beyond (cov, sound) | cost ref / patch µs | points ref / patch |
+|---|---|---|---|---|---|---|
+| plane–box | 300 | 297 (0.559, 0.000) | 297 | **1** (0.126, 0.000) | 0.20 / 27.7 | 1.0 / 17.0 |
+| plane–cylinder | 300 | 290 (0.406, 0.000) | 290 | **0** (0.000, 0.000) | 0.18 / 24.8 | 1.0 / 17.0 |
+| plane–capsule | 300 | 299 (0.382, 0.000) | 299 | **0** (0.000, 0.000) | 0.14 / 30.0 | 1.0 / 17.0 |
+| plane–ellipsoid | 300 | 300 (0.239, 0.000) | 300 | **0** (0.000, 0.000) | 0.18 / 32.3 | 1.0 / 17.0 |
+| plane–mesh | 300 | 294 (0.622, 0.000) | 294 | **0** (0.000, 0.000) | 0.35 / 67.0 | 1.0 / 17.0 |
+| sphere–box | 300 | 300 (0.478, 0.000) | 300 | **0** (0.013, 0.000) | 0.18 / 46.1 | 1.0 / 17.0 |
+| capsule–capsule | 300 | 300 (0.504, 0.000) | 300 | **0** (0.000, 0.000) | 0.21 / 52.2 | 1.0 / 17.0 |
+| capsule–box | 300 | 298 (0.452, 0.000) | 298 | **0** (0.000, 0.000) | 0.61 / 47.9 | 1.1 / 17.1 |
+| box–box | 300 | 295 (0.566, 0.000) | 295 | **0** (0.042, 0.000) | 0.33 / 44.5 | 1.0 / 17.0 |
+| cylinder–box | 299 | 295 (0.498, 0.000) | 295 | **0** (0.000, 0.000) | 3.92 / 45.5 | 1.1 / 17.0 |
+| cylinder–cylinder | 300 | 296 (0.424, 0.000) | 296 | **0** (0.000, 0.000) | 5.26 / 51.4 | 1.0 / 17.0 |
+| ellipsoid–box | 300 | 299 (0.485, 0.000) | 299 | **0** (0.048, 0.000) | 5.15 / 55.2 | 1.0 / 17.0 |
+| box–mesh | 298 | 277 (0.591, 0.008) | 278 | **1** (0.113, 0.000) | 2.66 / 84.6 | 1.2 / 17.2 |
+| mesh–mesh | 298 | 281 (0.611, 0.096) | 282 | **3** (0.613, 0.087) | 3.52 / 124.4 | 1.4 / 17.3 |
+
+Deep random poses (the D4 pose sets, 1,000 per type, penetrating ones): patch mode **0 poses
+beyond the gate on all 14 types (8,842 poses)**; MuJoCo's manifolds (and our reference mode,
+within ±3 poses) fail on 450–810 per type, with soundness up to 1.33 patch diameters
+(capsule–box: points off the patch):
+
+| pair | poses | MuJoCo beyond (cov, sound) | **patch** beyond (cov, sound) | cost ref / patch µs | points ref / patch |
+|---|---|---|---|---|---|
+| plane–box | 846 | 609 (0.594, 0.000) | **0** (0.034, 0.000) | 0.26 / 37.2 | 2.8 / 16.3 |
+| plane–cylinder | 872 | 518 (0.513, 0.000) | **0** (0.000, 0.000) | 0.23 / 32.2 | 2.4 / 16.4 |
+| plane–capsule | 816 | 769 (0.432, 0.000) | **0** (0.000, 0.000) | 0.17 / 31.5 | 1.4 / 14.4 |
+| plane–ellipsoid | 810 | 810 (0.562, 0.000) | **0** (0.000, 0.000) | 0.16 / 35.0 | 0.8 / 13.8 |
+| plane–mesh | 737 | 693 (0.577, 0.000) | **0** (0.000, 0.000) | 0.54 / 74.1 | 1.9 / 13.7 |
+| box–box | 585 | 450 (0.603, 0.069) | **0** (0.014, 0.000) | 0.30 / 40.4 | 1.6 / 10.9 |
+| capsule–box | 518 | 513 (0.594, 1.333) | **0** (0.000, 0.000) | 0.67 / 34.6 | 0.9 / 9.2 |
+| sphere–box | 680 | 680 (0.600, 0.000) | **0** (0.000, 0.000) | 0.16 / 43.0 | 0.7 / 11.6 |
+| cylinder–box | 570 | 567 (0.603, 0.013) | **0** (0.000, 0.000) | 3.08 / 36.3 | 0.6 / 9.7 |
+| box–mesh | 408 | 403 (0.668, 0.138) | **0** (0.012, 0.000) | 1.67 / 42.8 | 0.6 / 7.1 |
+| mesh–mesh | 305 | 302 (0.659, 0.169) | **0** (0.008, 0.000) | 2.23 / 51.3 | 0.5 / 5.3 |
+| cylinder–cylinder | 617 | 617 (0.688, 0.060) | **0** (0.000, 0.000) | 4.81 / 39.1 | 0.7 / 10.5 |
+| capsule–capsule | 498 | 498 (0.565, 0.000) | **0** (0.000, 0.000) | 0.20 / 33.8 | 0.5 / 8.5 |
+| ellipsoid–box | 580 | 580 (0.716, 0.424) | **0** (0.000, 0.000) | 4.45 / 43.2 | 0.6 / 9.9 |
+
+(Mean points include the separated poses of each set, which have no or one contact.)
+
+The 5 shallow failures of patch mode: 4 are sliver patches (aspect > 20) whose corner falls
+between rays (coverage 0.11–0.13); 1 mesh–mesh pose falls back to the reference manifold
+because no interior point of the patch was found (coverage 0.61) — that pose's reference point
+itself lies 0.087 patch diameters off the patch.
+
+### S2-B. Temporal coherence (`collide coherence 10000`, `examples/collide/coherence.rs`)
+
+Three boxes (half sizes 0.2×0.15×0.05, 0.12×0.1×0.04, 0.08×0.06×0.03) on a plane, 1e-4 m
+penetration per interface, posed kinematically for 10⁴ steps of 1 ms with per-step noise
+(translation σ 1e-6 m, rotation σ 1e-5 rad). Sliding: bottom box at 1 m/s, middle box ±3 cm at
+0.5 Hz on it, top box one full yaw turn. Flicker: Hausdorff jump of the point set (lower body's
+frame) above `10·b + 1e-9 m`, `b` the largest material-point displacement of the relative pose.
+
+| scenario | interface | reference: flicker / count changes / max jump ÷ limit | patch: flicker / count changes / max jump ÷ limit |
+|---|---|---|---|
+| resting | plane–box0 | 0 / 0 / 0.099 | **0** / 0 / 0.109 |
+| resting | box0–box1 | 0 / 0 / 0.092 | **0** / 0 / 0.176 |
+| resting | box1–box2 | 0 / 0 / 0.093 | **0** / 0 / 0.116 |
+| sliding | plane–box0 | 0 / 0 / 0.100 | **0** / 0 / 0.100 |
+| sliding | box0–box1 | 0 / 0 / 0.100 | **0** / 0 / 0.106 |
+| sliding | box1–box2 | 0 / 26 / 0.041 | **0** / 26 / 0.347 |
+
+The 26 count changes are the reference box–box manifold gaining/losing a clipped vertex while
+the top box yaws; patch mode keeps those reference points (they are polytope corners of the
+patch), so it inherits the count changes, without a position jump.

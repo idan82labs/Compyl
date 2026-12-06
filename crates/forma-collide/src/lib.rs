@@ -26,6 +26,7 @@ pub mod manifold;
 pub mod math;
 pub mod mesh;
 pub mod params;
+pub mod patch;
 pub mod primitive;
 pub mod query;
 pub mod shape;

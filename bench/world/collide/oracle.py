@@ -28,7 +28,9 @@ Commands
     meshes XML OUT
         MuJoCo's processed mesh vertices (float32, re-centred frame) per mesh, and per geom
         MuJoCo's geom_pos/geom_quat (to place them).
-    pairs T1 T2 N SEED OUT
+    pairs T1 T2 N SEED OUT [SHALLOW]
+        (SHALLOW > 0: body 2 is then moved so that MuJoCo's signed distance is
+        -SHALLOW x the smaller bounding radius: a resting-contact pose for manifold gates.)
         N random poses of one geom of type T1 and one of type T2 (each on its own free body;
         T1 = plane is static), random sizes with ratios from 1e-3 to 1e3 in a fraction of the
         draws, centre distance around the sum of bounding radii; every contact. Mesh geoms are
@@ -266,7 +268,7 @@ def rbound(t, size, mv=None):
     return 0.0
 
 
-def pairs_cmd(t1, t2, n, seed, out):
+def pairs_cmd(t1, t2, n, seed, out, shallow=0.0):
     rng = np.random.default_rng(seed)
     recs = {k: [] for k in ["size1", "size2", "xpos1", "xmat1", "xpos2", "xmat2", "ncon", "geomdist"]}
     cons = {}
@@ -316,6 +318,25 @@ def pairs_cmd(t1, t2, n, seed, out):
             q[7:10] = dirv * (r1 + r2) * rng.uniform(0.2, 1.05)
             q[10:14] = rand_rot(rng)
         mujoco.mj_forward(m, d)
+        if shallow > 0 and t1 != "plane":
+            # move body 2 along the separating direction until the signed distance is
+            # -shallow x (smaller bounding radius): a resting-contact configuration
+            ft = np.zeros(6)
+            target = -shallow * min(r1, r2)
+            for _ in range(6):
+                dd = mujoco.mj_geomDistance(m, d, 0, m.ngeom - 1, 10.0 * (r1 + r2) + 1.0, ft)
+                u = ft[3:] - ft[:3]
+                nu = np.linalg.norm(u)
+                if nu < 1e-12:
+                    break
+                u = u / nu if dd >= 0 else -u / nu
+                d.qpos[7:10] += (target - dd) * u
+                mujoco.mj_forward(m, d)
+        elif shallow > 0:
+            # plane: lowest support point at -shallow x radius
+            dd = mujoco.mj_geomDistance(m, d, 0, m.ngeom - 1, 10.0 * r2 + 1.0, None)
+            d.qpos[2] += -shallow * r2 - dd
+            mujoco.mj_forward(m, d)
         g1 = 0
         recs["size1"].append(m.geom_size[g1])
         recs["size2"].append(m.geom_size[g2])
@@ -705,7 +726,7 @@ if __name__ == "__main__":
     elif cmd == "meshes":
         meshes_cmd(a[0], a[1])
     elif cmd == "pairs":
-        pairs_cmd(a[0], a[1], int(a[2]), int(a[3]), a[4])
+        pairs_cmd(a[0], a[1], int(a[2]), int(a[3]), a[4], float(a[5]) if len(a) > 5 else 0.0)
     elif cmd == "scene":
         scene_cmd(int(a[0]), int(a[1]), a[2])
     elif cmd == "mixing":

@@ -27,6 +27,8 @@ pub struct CollideOptions {
     /// MuJoCo's `multiccd` (default on): multi-point manifolds for convex pairs with faces.
     pub multiccd: bool,
     pub convex: ConvexOptions,
+    /// Manifold construction (default: MuJoCo's).
+    pub manifold: crate::patch::ManifoldMode,
 }
 
 impl CollideOptions {
@@ -47,6 +49,7 @@ impl Default for CollideOptions {
             fricmix: FricMix::Max,
             multiccd: true,
             convex: ConvexOptions::default(),
+            manifold: crate::patch::ManifoldMode::Reference,
         }
     }
 }
@@ -896,7 +899,7 @@ pub fn narrow_shapes(
         ));
     }
     let mo = manifold::Ctx { opts };
-    Ok(match (r1, r2) {
+    let n = match (r1, r2) {
         (0, 0) => 0,
         (0, 2) => primitive::plane_sphere(con, margin, f1, f2),
         (0, 3) => primitive::plane_capsule(con, margin, f1, f2),
@@ -911,12 +914,19 @@ pub fn narrow_shapes(
         (3, 6) => boxes::capsule_box(con, margin, f1, f2),
         (6, 6) => boxes::box_box(con, margin, f1, f2),
         _ => mo.convex(con, margin, s1, f1, s2, f2, 0.0),
+    };
+    Ok(match opts.manifold {
+        crate::patch::ManifoldMode::Reference => n,
+        crate::patch::ManifoldMode::Patch => {
+            crate::patch::patch_manifold(con, n, s1, pos1, mat1, s2, pos2, mat2)
+        }
     })
 }
 
-/// Largest number of contacts any pair produces (MuJoCo's `mjMAXCONPAIR` bound; box–box
-/// produces at most 8).
-pub const MAX_CONTACT_PAIR: usize = 8;
+/// Largest number of contacts any pair produces: 8 in the reference mode (box–box), up to
+/// 8 reference points plus [`crate::patch::PATCH_POINTS`] in patch mode (MuJoCo's own bound,
+/// `mjMAXCONPAIR`, is 50).
+pub const MAX_CONTACT_PAIR: usize = 24;
 
 fn abs_rot(m: &M3, h: &V3) -> V3 {
     [
