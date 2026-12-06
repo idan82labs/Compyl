@@ -545,9 +545,12 @@ effect of the referee). Coincident faces in the overlap: racks k and k+2 on the 
 4.6 m along the aisle; there their shelf boxes coincide exactly (top faces z = 0.13 + 0.5 s, bottom
 faces, front and back faces x = ±2.0 / ±2.8) and each rack's end posts stand inside its
 neighbour's shelves. Lifting bins or separating bin walls (the verifier's probes) does not touch
-these faces, which is why they changed nothing. Bolts: flat-shaded, ours 0.941 and Cycles 0.940
-of the referee; smooth-shaded, ours **0.37** and Cycles 0.62 of a referee that implements our own
-documented shading-normal policy — our smooth-normal path on these instanced metal bolts does not
-reproduce its documented model; **not resolved** (the shading code is the materials track's and
-is being replaced; next probe: per-pixel ns/ng/wi on bolt pixels).
+these faces, which is why they changed nothing. Bolts — **resolved: ours is right, Cycles is not.** The 0.37 was the referee's pixel-centre
+sample on bolts whose threads are smaller than a pixel. Minimal fixture
+(`bench/world/dense/fixtures`, one bolt ×25 in front of the camera, delta sun): unrotated, ours /
+Cycles against the referee 1.0007 / 1.0007; rotated as in the warehouse, **1.0005 / 1.5843**. Full
+warehouse with the referee at 4× resolution box-averaged 4×4: bolts **1.022 / 1.604**, racks 1.0009 /
+1.0017 (the 1.047 above was the same pixel-centre effect), bins 1.0016 / 1.0013, crates 0.9994 /
+0.9993, floor 0.9999 / 0.9999. Our instance normal transform and shading-normal policy match the
+referee; Cycles over-lights smooth-shaded rotated instances (Geometry Nodes or plain duplicates).
 
