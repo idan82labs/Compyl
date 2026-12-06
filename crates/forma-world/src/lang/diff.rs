@@ -308,16 +308,44 @@ pub fn render(
     let root = dv.agg(g, g.root).clone();
     let open_f = root.fails.saturating_sub(appeared.iter().filter(|f| f.sev == Severity::Fail).count() as u64);
     let open_w = root.warns.saturating_sub(appeared.iter().filter(|f| f.sev != Severity::Fail).count() as u64);
-    let mut holds = format!("holds: {open_f} FAIL {open_w} WARN");
+    let mut holds = if open_f == 0 && open_w == 0 {
+        "holds: no findings".to_string()
+    } else {
+        format!("holds: {open_f} FAIL {open_w} WARN")
+    };
     if d.ex.holding > 0 || d.ex.rechecked > 0 {
         holds.push_str(&format!(" · {} expects", d.ex.holding));
     }
-    let mut lines = vec![head];
     let body_lines: Vec<String> = body.into_iter().map(|x| x.1).collect();
-    let used = estimate(&lines[0]) + estimate(&holds) + 2;
-    let rest = budget.saturating_sub(used);
-    lines.extend(crate::graph::project::fit(body_lines, rest.max(8), "ask changed budget=1000"));
-    lines.push(holds);
+    // Tiny budgets: drop the counters, then the holds line, then shorten the header.
+    let cost = |v: &[String]| -> usize { v.iter().map(|l| estimate(l) + 1).sum() };
+    let mut head = head;
+    let mut holds = Some(holds);
+    let fixed = |h: &str, o: &Option<String>| estimate(h) + 1 + o.as_ref().map_or(0, |x| estimate(x) + 1);
+    if fixed(&head, &holds) > budget {
+        if let Some(i) = head.rfind(" · ") {
+            head.truncate(i);
+        }
+    }
+    if fixed(&head, &holds) > budget {
+        holds = None;
+    }
+    while fixed(&head, &holds) > budget && head.contains(' ') {
+        let i = head.rfind(' ').unwrap_or(0);
+        head.truncate(i);
+    }
+    let rest = budget.saturating_sub(fixed(&head, &holds));
+    let mut lines = vec![head];
+    let body_fit = if rest >= 8 {
+        crate::graph::project::fit(body_lines, rest, "ask changed budget=1000")
+    } else {
+        Vec::new()
+    };
+    lines.extend(body_fit);
+    if let Some(h) = holds {
+        lines.push(h);
+    }
+    debug_assert!(cost(&lines) <= budget.max(estimate(&lines[0]) + 1));
     let app = appeared
         .iter()
         .map(|f| format!("{} {} {}", sev(f), f.code, name_of(f.subject)))

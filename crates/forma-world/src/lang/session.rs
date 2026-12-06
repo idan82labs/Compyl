@@ -284,8 +284,25 @@ impl LangSession {
                 Stmt::Drop { .. } => (8, 0),
             }
         };
+        // `drop P; make P : …` in one patch is a replacement: that drop goes first.
+        let made: Vec<&str> = stmts
+            .iter()
+            .filter_map(|s| match &s.stmt {
+                Stmt::Make { path, .. } => Some(path.as_str()),
+                _ => None,
+            })
+            .collect();
+        let key2 = |s: &Stmt| -> (u8, usize) {
+            match s {
+                Stmt::Drop { target } if target.path().is_some_and(|p| made.contains(&p)) => (0, 0),
+                o => {
+                    let (a, b) = key(o);
+                    (a + 1, b)
+                }
+            }
+        };
         let mut idx: Vec<usize> = (0..stmts.len()).collect();
-        idx.sort_by_key(|&i| (key(&stmts[i].stmt), i));
+        idx.sort_by_key(|&i| (key2(&stmts[i].stmt), i));
         // `put a on b` after any `put b …` in the same patch.
         let puts: Vec<usize> = idx
             .iter()
@@ -673,6 +690,34 @@ impl LangSession {
         }
         let rooms = s.source == "rooms";
         let mut source = s.source.clone();
+        // `apt_1/living/chair_*`: a glob under a suffix path resolves the prefix first.
+        if source.contains(['*', '?']) && source.contains('/') && !source.contains("//") && !source.starts_with('/') {
+            let segs: Vec<&str> = source.split('/').collect();
+            let k = segs.iter().position(|x| x.contains(['*', '?'])).unwrap_or(0);
+            if k > 0 {
+                let prefix = segs[..k].join("/");
+                match self.gs.g.resolve(&prefix) {
+                    Ok(id) => {
+                        let full = self.gs.g.path(id);
+                        source = format!("{full}/{}", segs[k..].join("/"));
+                    }
+                    Err(m) => {
+                        let ambiguous = m.why.contains("match");
+                        let near = if ambiguous { m.nearest.clone() } else { suggest_path(&self.gs.g, &prefix) };
+                        let mut e = err(
+                            if ambiguous { "AMBIGUOUS" } else { "UNKNOWN_NAME" },
+                            head,
+                            if ambiguous { format!("{} '{prefix}'", m.why) } else { format!("no node '{prefix}'") },
+                        )
+                        .near(near.clone());
+                        if let (Some(n0), false) = (near.first(), ambiguous) {
+                            e = e.subst(format!("{prefix}/"), format!("{n0}/"));
+                        }
+                        return Err(e);
+                    }
+                }
+            }
+        }
         // `chairs where …`: a plural that names no node and no kind means things of that stem.
         let plain = !source.contains(['/', '*', '?', '@', '[']);
         if plain
@@ -1204,9 +1249,12 @@ impl LangSession {
                     v
                 };
                 if thing {
-                    pose.translation = newp;
+                    // What rests on it moves along (a table keeps its cups).
                     chs.push(ch(&a.key, vec_text(old), vec_text(newp)));
-                    out.push(LOp::G { op: Op::SetPose { path, pose: pose_arr(&pose) } });
+                    let _ = (&mut pose, &path);
+                    for o in place::move_ops(&self.gs.g, &mut self.gs.d, &[id], newp - old) {
+                        out.push(LOp::G { op: o });
+                    }
                 } else {
                     // A container moves its things by the change of its base centre.
                     let (lo, hi) = place::bounds(&self.gs.g, &mut self.gs.d, id)
