@@ -341,6 +341,18 @@ pub fn person_exchange(
             "check": head_v.iter().map(|&v| json!([v, v3(posed[v])])).collect::<Vec<_>>(),
         }));
     }
+    // The standing posture by age (identity for young adults).
+    {
+        let pose = crate::posture::stance(f);
+        let mats = crate::skin::matrices(&f.skeleton, &pose);
+        let posed = crate::skin::dqs(&f.positions, &f.weights, &mats);
+        poses.push(json!({
+            "name": "stance",
+            "frame": poses.len() + 1,
+            "bones": pose_json(f, &pose),
+            "check": head_v.iter().map(|&v| json!([v, v3(posed[v])])).collect::<Vec<_>>(),
+        }));
+    }
     o.insert("poses".into(), Value::Array(poses));
     o.insert(
         "person".into(),

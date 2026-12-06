@@ -232,6 +232,10 @@ pub struct Figure {
     /// Wall-clock milliseconds of the build (asset loading excluded).
     pub build_ms: f64,
     pub face: crate::face::FaceReport,
+    /// Bones beyond a limb difference (kept for the engine's roles, no skin).
+    pub absent: Vec<usize>,
+    /// Mass of the part a limb difference removes, kg (0 without one).
+    pub limb_removed: f64,
 }
 
 impl Figure {
@@ -248,6 +252,11 @@ impl Figure {
     /// Rig validity check (see [`rig::check_rig`]).
     pub fn defects(&self) -> Vec<rig::Defect> {
         let tris = self.tris();
+        let absent: Vec<&str> = self
+            .absent
+            .iter()
+            .map(|&b| self.skeleton.bones[b].name.as_str())
+            .collect();
         rig::check_rig(&rig::RigView {
             positions: &self.positions,
             tris: &tris,
@@ -255,6 +264,14 @@ impl Figure {
             weights: &self.weights,
             limits: &self.limits,
         })
+        .into_iter()
+        // Joints of an absent limb are outside the skin by construction.
+        .filter(|d| {
+            !absent
+                .iter()
+                .any(|n| d.message.contains(&format!("{n} ")) || d.message.ends_with(n))
+        })
+        .collect()
     }
 }
 
@@ -343,6 +360,7 @@ fn start(prep: &Prep, t: &Targets) -> [f64; solve::N] {
         0.5,
         0.5,
         t.build.muscle(),
+        0.0,
         0.0,
         0.0,
         0.0,
@@ -472,6 +490,27 @@ pub fn build(prep: &Prep, spec: &FigureSpec) -> Result<Figure> {
         .zip(&prep.bone_names)
         .all(|(b, n)| b.name == *n));
 
+    // Limb difference: fold the skin beyond the cut onto the stump, then measure that body.
+    let limb = spec.limb.as_deref().and_then(crate::limb::Limb::parse);
+    let mut ext_pos = ext_pos;
+    let mut positions = positions;
+    let mut all = all;
+    let mut limb_removed = 0.0;
+    if let Some(l) = limb {
+        let intact = fine.mass;
+        l.apply(&mut positions, &prep.seg, &skeleton)?;
+        ext_pos[..positions.len()].copy_from_slice(&positions);
+        for (k, &bi) in prep.body.iter().enumerate() {
+            all[bi as usize] = positions[k];
+        }
+        fine = measure::mass_report(&prep.view(&ext_pos), VOXEL, lung);
+        limb_removed = intact - fine.mass;
+        for sgm in &mut fine.segments {
+            sgm.com -= shift;
+        }
+        fine.com -= shift;
+    }
+    let absent = limb.map(|l| l.absent_bones(&skeleton)).unwrap_or_default();
     let view = prep.view(&ext_pos);
     // Same mesh as the last fine report, moved by `shift`: move its centres.
     for sgm in &mut fine.segments {
@@ -498,8 +537,10 @@ pub fn build(prep: &Prep, spec: &FigureSpec) -> Result<Figure> {
     lap("final voxels");
     let anthro = measure::full(&view, &joints(prep, &all, &skeleton), &mass);
     // Report the solve residual against the final measured mass.
+    // (With a limb difference the statement's mass is the intact body's: the removed part
+    // is reported, and the residual compares the intact mass.)
     if let Some(r) = rep.residuals.iter_mut().find(|r| r.name == "mass") {
-        r.got = anthro.mass;
+        r.got = anthro.mass + limb_removed;
     }
     let _ = MassModel::mass;
     let n = positions.len();
@@ -516,6 +557,8 @@ pub fn build(prep: &Prep, spec: &FigureSpec) -> Result<Figure> {
         materials: vec!["skin".into()],
         base_positions: all,
         face,
+        absent,
+        limb_removed,
         skeleton,
         weights: prep.weights.clone(),
         limits: rig::joint_limits(),

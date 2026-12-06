@@ -22,7 +22,8 @@ All produced on this machine (4 CPUs, no GPU) from the commands named in each fi
 | `expressions.md` | slice 2: expressions and gaze measured on 20 faces | `--example expressions` |
 | `grasp.md` | slice 2: grasps, penetration, contacts | `--example grasp` |
 | `blender.md` (slice 2 section) | whole person through `forma-figure/2` and the bridge, poses checked | `forma-figure person …`; `bench/world/figures/person_roundtrip.py` |
-| `sheet_*.png` | slice 2 picture sheets (engine path tracer, 2×) | `bench/world/figures/render` modes `dressed`, `faces`, `grasp`; `compose_sheets.py` |
+| `range.md` | slice 2 D: children vs CDC medians, silhouettes vs survey girths, elderly stance, limb difference, the ratite through the engine | `--example children`, `silhouette`, `elderly`; `forma-figure make "… limb=…"`; `cargo run --release -p forma-world --example figure_creature` |
+| `sheet_*.png` | slice 2 picture sheets (engine path tracer, 2×) | `bench/world/figures/render` modes `dressed`, `faces`, `grasp`, `range`; `compose_sheets.py` |
 
 Baseline package for the Blender-agent trials: `bench/world/figures/baseline/briefs.md` (eight
 people, variants with and without MPFB) and `bench/world/figures/check_blend.py` (any .blend).

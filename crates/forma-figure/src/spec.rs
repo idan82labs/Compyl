@@ -120,6 +120,8 @@ pub struct FigureSpec {
     pub skin: Option<String>,
     /// Iris colour word (`None` = sampled from skin tone and seed).
     pub eyes: Option<String>,
+    /// Limb difference (`below_elbow_left`, …; `None` = none).
+    pub limb: Option<String>,
     /// 0 = unstated dimensions at their conditional mean; 1 = plus a survey residual.
     pub vary: f64,
     pub seed: u64,
@@ -142,6 +144,7 @@ impl Default for FigureSpec {
             hair: None,
             skin: None,
             eyes: None,
+            limb: None,
             vary: 0.0,
             seed: 0,
         }
@@ -166,8 +169,12 @@ pub struct Targets {
     pub stated: [bool; 7],
     /// Fixed extra target weights morphed with the body (the face; see `face::weights`).
     pub face: Vec<(String, f64)>,
-    /// Targets not solved (children: the adult survey's dimensions), same order as `stated`.
-    pub free: [bool; 7],
+    /// Chest, waist (at the navel) and buttock girths, metres (survey regression on
+    /// stature and mass; solved softly so fat sits where the population carries it).
+    pub girths: [f64; 3],
+    /// Targets not solved (children: the adult survey's dimensions), in the solver's order:
+    /// stature, mass, shoulders, hips, legs, arms, feet, chest, waist, buttock girths.
+    pub free: [bool; 10],
 }
 
 /// ANSUR II summary (2012 survey, public 2017): stature mean and SD (m); ln(mass) | stature
@@ -178,6 +185,9 @@ pub struct Survey {
     pub stature: (f64, f64),
     pub ln_mass: (f64, f64, f64),
     pub dims: [(f64, f64, f64, f64); 5],
+    /// Chest (nipple height), waist (omphalion) and buttock circumference: intercept,
+    /// stature slope, mass slope (per kg), residual SD (m) — fitted on the public files.
+    pub girths: [(f64, f64, f64, f64); 3],
 }
 
 pub const SURVEY_MALE: Survey = Survey {
@@ -190,6 +200,11 @@ pub const SURVEY_MALE: Survey = Survey {
         (-0.01456, 0.19553, 0.00007, 0.01056),
         (0.04493, 0.12038, 0.00017, 0.00886),
     ],
+    girths: [
+        (1.036434, -0.290944, 0.006235, 0.0323),
+        (1.024906, -0.435768, 0.007962, 0.0440),
+        (0.808411, -0.140143, 0.005346, 0.0263),
+    ],
 };
 
 pub const SURVEY_FEMALE: Survey = Survey {
@@ -201,6 +216,11 @@ pub const SURVEY_FEMALE: Survey = Survey {
         (-0.20528, 0.61992, -0.00032, 0.02340),
         (-0.01853, 0.19451, 0.00019, 0.01031),
         (0.03785, 0.11804, 0.00024, 0.00831),
+    ],
+    girths: [
+        (0.990341, -0.329162, 0.007269, 0.0426),
+        (1.014124, -0.471719, 0.009076, 0.0485),
+        (0.846892, -0.178405, 0.006861, 0.0295),
     ],
 };
 
@@ -275,9 +295,9 @@ impl FigureSpec {
             self.arms.is_some(),
             self.feet.is_some(),
         ];
-        let mut free = [false; 7];
-        for k in 2..7 {
-            free[k] = !stated[k];
+        let mut free = [true; 10];
+        for k in 0..7 {
+            free[k] = !stated[k] && k >= 2;
         }
         let t = Targets {
             sex: self.sex,
@@ -292,6 +312,7 @@ impl FigureSpec {
             feet,
             stated,
             face: Vec::new(),
+            girths: [0.0; 3],
             free,
         };
         if !(0.6..=2.1).contains(&t.stature) {
@@ -378,7 +399,22 @@ impl FigureSpec {
                 self.feet.is_some(),
             ],
             face: Vec::new(),
-            free: [false; 7],
+            // Conditional mean on the (possibly sampled) stature and mass: an independent
+            // girth draw would contradict the mass.
+            girths: std::array::from_fn(|k| {
+                let (a, b, c, _) = sv.girths[k];
+                a + b * stature + c * mass
+            }),
+            // Girths act only outside the typical build (BMI < 18.5 or ≥ 30), where mass
+            // alone leaves the shape to the asset's extrapolated weight targets; inside it the
+            // asset's own blend is already within about 1 survey SD (silhouette evidence).
+            free: {
+                let bmi = mass / (stature * stature);
+                let soft = !(18.5..30.0).contains(&bmi);
+                [
+                    false, false, false, false, false, false, false, !soft, !soft, !soft,
+                ]
+            },
         };
         if !(1.2..=2.3).contains(&t.stature) {
             return Err(FigError::Spec(format!(
@@ -495,6 +531,16 @@ impl FigureSpec {
                     }
                     s.skin = Some(w);
                 }
+                "limb" => {
+                    let w = v.trim_matches('"').to_ascii_lowercase();
+                    if crate::limb::Limb::parse(&w).is_none() {
+                        return Err(FigError::Spec(format!(
+                            "limb '{w}' unknown; limb: {}",
+                            crate::limb::WORDS.join(" ")
+                        )));
+                    }
+                    s.limb = Some(w);
+                }
                 "eyes" => {
                     let w = v.trim_matches('"').to_ascii_lowercase();
                     if crate::features::iris(Some(&w), 0.0, 0).is_none() {
@@ -517,7 +563,7 @@ impl FigureSpec {
                 }
                 _ => {
                     return Err(FigError::Spec(format!(
-                        "unknown key '{k}'; keys: age height mass build shoulders hips legs arms feet wearing hair skin eyes vary seed"
+                        "unknown key '{k}'; keys: age height mass build shoulders hips legs arms feet wearing hair skin eyes limb vary seed"
                     )))
                 }
             }
@@ -568,6 +614,9 @@ impl FigureSpec {
         }
         if let Some(e) = &self.eyes {
             out.push(format!("eyes={e}"));
+        }
+        if let Some(l) = &self.limb {
+            out.push(format!("limb={l}"));
         }
         if self.vary != 0.0 {
             out.push(format!("vary={}", self.vary));

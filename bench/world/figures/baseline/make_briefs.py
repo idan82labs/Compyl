@@ -27,6 +27,11 @@ for k, r in enumerate(rows):
           f"upper-arm (acromion-radiale) length {100 * f('arms_req'):.1f} cm, foot length "
           f"{100 * f('feet_req'):.1f} cm. Rigged for walking: spine, neck, head, arms with hands "
           f"and five fingers, legs with feet and toes; every vertex weighted; joint limits "
-          f"anatomical. Neutral standing pose, arms relaxed.\n")
+          f"anatomical. Neutral standing pose, arms relaxed. Dressed (slice 2): t-shirt, "
+          f"trousers and sneakers over underwear and socks, cloth not passing through skin in "
+          f"the standard poses; {'short' if sex == 'man' else 'long'} hair; eyes with iris and "
+          f"cornea, teeth and tongue; the face posable to neutral, smile, blink and jaw open "
+          f"(one keyframe each, named by timeline markers).\n")
     print(f"Engine statement: `world make person_{k} : person {'male' if r['sex'] == 'm' else 'female'} "
-          f"vary=1 seed={r['seed']}`\n")
+          f"vary=1 seed={r['seed']} wearing \"t-shirt, trousers, sneakers\" "
+          f"hair={'short' if r['sex'] == 'm' else 'long'}`\n")

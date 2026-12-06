@@ -296,6 +296,12 @@ pub struct Core {
     /// Mean of both sides.
     pub foot_length: f64,
     pub sole_z: f64,
+    /// Girths (convex-hull perimeter, as a tape): chest at the survey's nipple height
+    /// (0.727 × stature), waist at its omphalion height (0.6015 × stature), buttock the widest
+    /// section of the hip band.
+    pub chest_girth: f64,
+    pub waist_girth: f64,
+    pub buttock_girth: f64,
 }
 
 /// Measure the core quantities.
@@ -338,10 +344,14 @@ pub fn core(b: &BodyView) -> Core {
             })
             .collect();
     let mut hip = 0.0f64;
+    let mut buttock = 0.0f64;
     let steps = 28;
     for s in 0..=steps {
         let z = z0 + (z1 - z0) * s as f64 / steps as f64;
         let pts = slice(b.pos, &band, z);
+        if s % 4 == 0 {
+            buttock = buttock.max(hull_perimeter(&pts));
+        }
         if let (Some(mn), Some(mx)) = (
             pts.iter().map(|p| p.0).min_by(f64::total_cmp),
             pts.iter().map(|p| p.0).max_by(f64::total_cmp),
@@ -391,6 +401,9 @@ pub fn core(b: &BodyView) -> Core {
         hip_breadth: hip,
         acromion_radiale,
         sole_z: lo,
+        chest_girth: hull_perimeter(&slice(b.pos, &b.lm.trunk_tris, lo + 0.727 * stature)),
+        waist_girth: hull_perimeter(&slice(b.pos, &b.lm.trunk_tris, lo + 0.6015 * stature)),
+        buttock_girth: buttock,
     }
 }
 

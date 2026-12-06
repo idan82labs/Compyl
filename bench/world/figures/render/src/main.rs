@@ -187,6 +187,10 @@ fn main() {
             grasps(&prep, &out);
             return;
         }
+        Some("range") => {
+            range(&prep, &out);
+            return;
+        }
         Some("hair") => {
             hair_styles(&prep, &out);
             return;
@@ -818,4 +822,76 @@ fn grasps(prep: &Prep, out: &Path) {
         }
         println!("grasp {name}: pen {:.2} mm touching {:?}", g.penetration * 1e3, g.touching);
     }
+}
+
+/// The range of people side by side: children, thin and very heavy adults, an elderly stance,
+/// a limb difference, and the non-human biped; dressed and haired by default.
+fn range(prep: &Prep, out: &Path) {
+    use forma_figure::bvh::Bvh;
+    use forma_figure::garment;
+    use forma_figure::hair;
+    use forma_figure::person::Person;
+    let people = [
+        "female age=2 seed=401",
+        "male age=6 seed=402",
+        "female age=11 seed=403",
+        "male age=15 seed=404",
+        "female height=1.68m mass=46kg seed=405",
+        "male height=1.75m mass=140kg seed=406",
+        "female age=82 seed=407 hair=\"bun grey\"",
+        "male age=35 limb=below_elbow_left wearing=\"t-shirt, shorts, sneakers\" seed=408",
+    ];
+    let mut meshes = Vec::new();
+    let mut mats = vec![
+        mat("skin", forma_figure::clothes::SKIN_SRGB, 0.45),
+        mat("floor", [0.55, 0.55, 0.55], 0.8),
+    ];
+    let mut x = 0.0;
+    let gap = 0.75;
+    for (i, stmt) in people.iter().enumerate() {
+        let p = Person::make(prep, &FigureSpec::parse(stmt).expect("spec")).expect("person");
+        let f = &p.figure;
+        let pose = forma_figure::posture::stance(f);
+        let m = skin::matrices(&f.skeleton, &pose);
+        let sp = skin::dqs(&f.positions, &f.weights, &m);
+        let dfm_tris = f.tris();
+        let nb = forma_figure::contact::neighbours(sp.len(), &dfm_tris);
+        let sn = garment::smooth_normals(&sp, &dfm_tris, &nb);
+        let body = Bvh::new(&sp, &dfm_tris);
+        let shift = FV3::new(x, 0.0, 0.0);
+        let mv = |v: &[FV3]| v.iter().map(|q| *q + shift).collect::<Vec<_>>();
+        let gs: Vec<_> = p
+            .worn
+            .iter()
+            .map(|w| (mv(&garment::pose(w, &m, &sp, &sn, &body)), w.mesh.tris(), w.drape.fabric.srgb, w.drape.fabric.roughness))
+            .collect();
+        let (hp, ht) = hair::ribbons(&p.hair, 2.5);
+        let head = f.skeleton.index("head").unwrap_or(0);
+        let hp: Vec<FV3> = hp.iter().map(|q| m[head].apply(*q) + shift).collect();
+        let parts: Vec<_> = [&p.eyes, &p.mouth]
+            .iter()
+            .map(|part| (mv(&skin::dqs(&part.mesh.pos, &part.mesh.weights, &m)), (*part).clone()))
+            .collect();
+        let ex = Extras { skin_looks: p.skin_looks(), region: p.regions.clone(), parts };
+        dressed_meshes(f, &mv(&sp), &gs, &(hp, ht), p.hair_spec.srgb(), &p.hidden, &ex, 1 + 100 * i as u32, &mut meshes, &mut mats);
+        println!("range {i}: {stmt}: {:.2} m {:.1} kg", f.anthro.stature, f.anthro.mass);
+        x += gap + 0.25 * (f.anthro.mass / 70.0);
+    }
+    // The ratite.
+    let c = forma_figure::creature::ratite(2.1, 105.0).expect("ratite");
+    let shift = FV3::new(x + 0.4, 0.0, 0.0);
+    let cp: Vec<FV3> = c.positions.iter().map(|q| *q + shift).collect();
+    let ct: Vec<[u32; 3]> = c.quads.iter().flat_map(|q| [[q[0], q[1], q[2]], [q[0], q[2], q[3]]]).collect();
+    let cm = mats.len() as u32;
+    mats.push(mat("ratite", [0.32, 0.27, 0.22], 0.7));
+    meshes.push(mesh("ratite", 9000, &cp, &ct, cm));
+    let w = x + 0.8;
+    meshes.push(floor(9999, (w as f32) + 2.0, (w / 2.0) as f32));
+    render_with(
+        meshes,
+        mats,
+        cam(V3::new(w / 2.0, -11.0, 1.3), V3::new(w / 2.0, 0.0, 1.0), 2400, 720, 40.0),
+        &out.join("range.png"),
+        64,
+    );
 }

@@ -9,20 +9,23 @@ use crate::spec::Targets;
 
 /// Unknowns: macro height, weight, muscle; measure modifiers shoulder distance, hip girth,
 /// leg length (upper and lower leg together), upper-arm length.
-pub const N: usize = 10;
+pub const N: usize = 11;
 pub const NAMES: [&str; N] = [
     "height", "weight", "muscle", "shoulder", "hips", "legs", "arms", "girth", "belly", "feet",
+    "chest",
 ];
 /// Bounds: the asset's range, except weight (to 1.15) and shoulder, hips, arms, girth, belly
 /// and feet (to ±1.3), which may extrapolate linearly (flagged in the report when used).
-pub const LO: [f64; N] = [0.0, 0.0, 0.0, -1.3, -1.3, -1.0, -1.0, -1.0, 0.0, -1.0];
-pub const HI: [f64; N] = [1.0, 1.15, 1.0, 1.0, 1.0, 1.0, 1.3, 1.3, 1.3, 1.3];
+pub const LO: [f64; N] = [0.0, 0.0, 0.0, -1.3, -1.3, -1.0, -1.0, -1.0, 0.0, -1.0, -1.3];
+pub const HI: [f64; N] = [1.0, 1.15, 1.0, 1.0, 1.0, 1.0, 1.3, 1.3, 1.3, 1.3, 1.3];
 /// The asset's own range, for the extrapolation flag.
-const ASSET_LO: [f64; N] = [0.0, 0.0, 0.0, -1.0, -1.0, -1.0, -1.0, -1.0, 0.0, -1.0];
+const ASSET_LO: [f64; N] = [0.0, 0.0, 0.0, -1.0, -1.0, -1.0, -1.0, -1.0, 0.0, -1.0, -1.0];
 const ASSET_HI: [f64; N] = [1.0; N];
 
 /// Targets driven, with the tolerance one residual unit stands for.
-pub const NT: usize = 7;
+pub const NT: usize = 10;
+/// The first `NHARD` targets are gated; the rest (girths) are soft.
+pub const NHARD: usize = 7;
 pub const TARGETS: [(&str, f64); NT] = [
     ("stature", 0.001),
     ("mass", 0.2),
@@ -31,6 +34,10 @@ pub const TARGETS: [(&str, f64); NT] = [
     ("legs", 0.002),
     ("arms", 0.002),
     ("feet", 0.002),
+    // Soft: one unit = 2 cm (the survey's residual SDs are 3–5 cm).
+    ("chest girth", 0.02),
+    ("waist girth", 0.02),
+    ("buttock girth", 0.02),
 ];
 
 #[derive(Clone, Debug)]
@@ -52,6 +59,8 @@ pub struct SolveReport {
     pub evaluations: usize,
     pub params: [f64; N],
     pub residuals: Vec<Residual>,
+    /// Soft targets (chest, waist, buttock girths from the survey), not gated.
+    pub soft: Vec<Residual>,
     /// Parameters that ended on a bound (a target may be out of the model's range).
     pub at_bound: Vec<&'static str>,
     /// Parameters beyond the asset's own range (targets extrapolated linearly).
@@ -88,16 +97,19 @@ pub fn to_model(theta: &[f64; N], t: &Targets) -> (Macro, [f64; NMOD]) {
     set(&mut m, "upperleg-height", theta[5]);
     set(&mut m, "lowerleg-height", theta[5]);
     set(&mut m, "upperarm-length", theta[6]);
-    // Girth: soft-tissue girths together (waist, bust, thigh, calf, upper arm, neck).
+    // Girth: soft-tissue girths together (waist, thigh, calf, upper arm, neck); the chest
+    // has its own lever, so fat can sit where the survey's girths put it.
     for k in [
         "waist-circ",
-        "bust-circ",
+        "thigh-circ",
         "calf-circ",
         "upperarm-circ",
         "neck-circ",
     ] {
         set(&mut m, k, theta[7]);
     }
+    set(&mut m, "bust-circ", theta[10]);
+    set(&mut m, "underbust-circ", theta[10]);
     // Belly: abdominal depth (torso depth and abdomen together).
     set(&mut m, "torso-scale-depth", theta[8]);
     set(&mut m, "stomach-pregnant", theta[8]);
@@ -133,6 +145,9 @@ fn residuals(c: &Core, mm: &MassModel, t: &Targets) -> [f64; NT] {
         c.crotch_height,
         c.acromion_radiale,
         c.foot_length,
+        c.chest_girth,
+        c.waist_girth,
+        c.buttock_girth,
     ];
     let want = [
         t.stature,
@@ -142,6 +157,9 @@ fn residuals(c: &Core, mm: &MassModel, t: &Targets) -> [f64; NT] {
         t.legs,
         t.arms,
         t.feet,
+        t.girths[0],
+        t.girths[1],
+        t.girths[2],
     ];
     let mut r = [0.0; NT];
     for k in 0..NT {
@@ -209,6 +227,7 @@ fn prior(t: &Targets) -> ([f64; N], [f64; N]) {
         0.0,
         0.0,
         0.0,
+        0.0,
     ];
     // Weight 1/σ: muscle is held near the build (σ = 0.15); the measure modifiers are mildly
     // held at zero (σ = 0.6); height and weight are free (σ = 10).
@@ -223,6 +242,7 @@ fn prior(t: &Targets) -> ([f64; N], [f64; N]) {
         1.0 / 0.5,
         1.0 / 0.4,
         1.0 / 0.6,
+        1.0 / 0.5,
     ];
     (c, w)
 }
@@ -350,6 +370,9 @@ pub fn solve(
         c.crotch_height,
         c.acromion_radiale,
         c.foot_length,
+        c.chest_girth,
+        c.waist_girth,
+        c.buttock_girth,
     ];
     let want = [
         t.stature,
@@ -359,16 +382,19 @@ pub fn solve(
         t.legs,
         t.arms,
         t.feet,
+        t.girths[0],
+        t.girths[1],
+        t.girths[2],
     ];
-    // Free targets (children: the adult survey's dimensions) are not reported as misses.
-    let residuals = (0..NT)
-        .filter(|&k| !t.free[k])
-        .map(|k| Residual {
-            name: TARGETS[k].0,
-            target: want[k],
-            got: got[k],
-        })
-        .collect();
+    // Free targets (children: the adult survey's dimensions) are not reported as misses;
+    // the girths are soft targets (where the fat sits), reported apart from the gated ones.
+    let mk = |k: usize| Residual {
+        name: TARGETS[k].0,
+        target: want[k],
+        got: got[k],
+    };
+    let residuals = (0..NHARD).filter(|&k| !t.free[k]).map(mk).collect();
+    let soft = (NHARD..NT).filter(|&k| !t.free[k]).map(mk).collect();
     let at_bound = (0..N)
         .filter(|&i| theta[i] <= LO[i] + 1e-9 || theta[i] >= HI[i] - 1e-9)
         .map(|i| NAMES[i])
@@ -379,6 +405,7 @@ pub fn solve(
             evaluations: evals,
             params: theta,
             residuals,
+            soft,
             at_bound,
             extrapolated: (0..N)
                 .filter(|&i| theta[i] < ASSET_LO[i] - 1e-9 || theta[i] > ASSET_HI[i] + 1e-9)

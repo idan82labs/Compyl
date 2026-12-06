@@ -1,4 +1,4 @@
-# Figures: people created by the engine (slice 2)
+# Figures: people created by the engine (slice 2, A–F)
 
 Status 2026-12-06. Track "figures" (brief: `docs/world/briefs/figures.md`). Every number here
 comes from a command listed next to it; the tables are in `docs/world/evidence/figures/`.
@@ -38,12 +38,14 @@ identical bytes), `#![forbid(unsafe_code)]`.
 ## 2. The statement and the solve
 
 `FigureSpec` (`spec.rs`): `female|male age= height= mass= build=slim|average|athletic|heavy
-shoulders= hips= legs= arms= feet= wearing= hair= skin= eyes= vary= seed=`; any number may
+shoulders= hips= legs= arms= feet= wearing= hair= skin= eyes= limb= vary= seed=`; any number may
 be a distribution. `wearing "…"` and `hair …` also read without `=`.
 
 **Adults** (18–90 y): unstated dimensions follow ANSUR II regressions on stature and mass
-(`vary=1` adds the survey residual). Levenberg–Marquardt with Broyden updates over 10 bounded
-levers; residuals in mm/kg; mass from the fine voxel model; every residual reported.
+(`vary=1` adds the survey residual). Levenberg–Marquardt with Broyden updates over 11 bounded
+levers; residuals in mm/kg; mass from the fine voxel model; every residual reported. Outside
+the typical build (BMI < 18.5 or ≥ 30) the survey's chest, waist and buttock girths are added
+as soft targets (§7).
 Extrapolated levers (weight to 1.15, others to ±1.3) are flagged `EXTRAPOLATED` — kept, as
 decided.
 
@@ -86,18 +88,19 @@ alone reaches 37 mm at the same poses.
 
 Upper arm cut by an anatomical acromion–axilla plane, every segment cut at joint-centre
 planes; Dempster densities, lung gas at FRC (ERS 1993). Against de Leva (1996), mean fraction
-over 200 figures (`t35.md`): head 0.98–0.99, forearm 0.82–0.95, hand (male) 0.99, shank
-1.04–1.18, foot 0.82–0.96 — within ±15 % or close; **misses**: upper arm 1.35 (the
+over 200 figures (`t35.md`): head 0.98–0.99, forearm 0.82–0.95, hand (male) 1.00, shank
+1.04–1.18, foot 0.82–0.96, thigh (female) 0.90 — within ±15 % or close; **misses**: upper arm
+1.26–1.29 (the
 acromion–axilla cut leaves the deltoid's lateral bulk on the arm; de Leva cut at the
-glenohumeral joint centre with the deltoid in the trunk), thigh 0.76–0.83 (our hip-joint plane
-leaves the buttock in the trunk; de Leva's thigh includes it), trunk 1.09–1.10 (the
-complement), female hand 0.68 (the asset's female hand is small for its forearm).
+glenohumeral joint centre with the deltoid in the trunk), male thigh 0.78 (our hip-joint plane
+leaves the buttock in the trunk; de Leva's thigh includes it), trunk 1.07–1.10 (the
+complement), female hand 0.69 (the asset's female hand is small for its forearm).
 
-Build time (single thread, 200 figures, `t35.md`): **median 142 ms, p95 219 ms, max 265 ms —
+Build time (single thread, 200 figures, `t35.md`): **median 151 ms, p95 224 ms, max 259 ms —
 the 200 ms p95 gate is missed**. Before the face it was 132 ms p95. The face itself costs
 about 6 ms twice (one Jacobian, then Gauss–Newton steps), but re-solving it on the solved
 body moves the head's volume, and in about one figure in ten the fine mass check then needs a
-second 6 mm voxel pass (≈ 40 ms) and a solve. Solving the face only once on the starting
+second 6 mm voxel pass (≈ 40 ms) and a solve; the chest lever adds a Jacobian column. Solving the face only once on the starting
 body met the gate (p95 158 ms) at the price of head dimensions off by 2–6 mm on average;
 accuracy was kept.
 
@@ -185,10 +188,30 @@ kinematic reference.
 
 ## 7. Range of people
 
-Ages 1–90 (children from the growth charts above; baby, child, young, old asset targets).
-Very heavy and very thin adults reach BMI 50 / 13 through the extrapolated weight lever and the
-girth and belly levers (flagged). Elderly posture, a native fat lever, limb difference and a
-non-human biped: next part of this slice (§11).
+Evidence: `evidence/figures/range.md`, picture `sheet_range.png`.
+
+- **Children 1–17 y**: stature and weight from the CDC 2000 growth charts (§2); the asset's
+  baby, child and young targets give the proportions. All 20 sampled ages/sexes match the CDC
+  medians (worst solved residual 0.42 %), 0 rig defects.
+- **Very thin and very heavy adults — a better fat lever**: mass alone leaves the shape to
+  the asset's extrapolated weight targets, which put fat in the wrong places at the extremes
+  (chest/waist/buttock +2.2 to +4.9 survey SD). The solve now has a separate chest lever and,
+  for BMI < 18.5 or ≥ 30, the survey's chest, navel-waist and buttock girths (ANSUR II
+  regressions on stature and mass) as soft targets. Silhouette check, 9 figures BMI 16–49: 8
+  within 2 SD; the miss is the average woman's chest (+2.3 SD, the asset's own bust in the
+  typical range, where girths are not solved).
+- **Elderly posture** (`posture.rs`): thoracic kyphosis 26° + 0.33°/y after 30 (Fon et al. 1980
+  [estimated fit]) as a stance pose (exported as `stance`): at 70–88 y height −15 to −34 mm,
+  head forward 78–121 mm, gaze within 4° of level.
+- **Limb difference** (`limb.rs`, `limb=below_elbow_left|right|above_knee_left|right`): skin
+  beyond the cut folded onto a rounded stump (all indices stay valid), body re-voxelised;
+  below-elbow removes 1.0 kg, above-knee 7.1 kg (de Leva ≈ 1.2 / 8.5 kg); bones beyond kept
+  for the engine's roles and reported absent; 0 defects.
+- **Non-human biped** (`creature.rs`, `forma-world/src/figure/creature.rs`): a procedural
+  ratite (digitigrade legs, wings in the arm roles, long neck), height and mass solved
+  (2.100 m, 105.0 kg), through the same imported-rig path: all 20 roles accepted. **The walk
+  planner does not walk it** (pelvis to 31 % of rest, the clip diverges): the planner assumes
+  plantigrade human gait; reported to the motion owner.
 
 ## 8. Grasp
 
@@ -228,20 +251,41 @@ within **4.4e-7 m** of the engine (gate 1e-4).
 
 ## 10. Results and what is not met
 
-Met: anthropometry over 200 survey figures (stature max 0.28 %, mass max 0.50 %, others max
-2.4 %; gates 1 / 3 / 3 %); 0 rig defects; contact skinning 99.8 % of 4,400 pose samples; garment
+Met: anthropometry over 200 survey figures (stature max 0.64 %, mass max 0.49 %, others max
+2.6 %; gates 1 / 3 / 3 %); 0 rig defects; contact skinning 99.8 % of 4,400 pose samples; garment
 poke-through 0 of 264 cases; 11 hair styles + beards, ≤ 0.08 % of points inside; skin tones
 across the ITA categories; five face dimensions solved (means 0.05–2.5 mm); expressions
 measured; 12 garment kinds with mass and drape data; grasp ≤ 1.66 mm; person exchange to
-Blender within 4.4e-7 m; statement 21 tokens; children 1–17 from the growth charts.
+Blender within 4.4e-7 m; statement 21 tokens; children 1–17 at the CDC medians; 8 of 9
+extreme silhouettes within 2 survey SD; elderly stance; limb difference; a non-human biped
+through the engine's rig path.
 
-Not met / open: build time p95 219 ms (§4); 8 of 4,400 deformation samples (§3); upper arm,
+Not met / open: build time p95 224 ms (§4); the ratite does not walk with the human planner
+(§7); average female chest +2.3 SD (§7); `tests/figure_walk.rs` fails again on the short
+(1.52 m) figure climbing stairs — the planner's pelvis collapse of slice 1, re-triggered by this
+slice's change of body shape (it passed at 25c6a77); the test is left as it is; 8 of 4,400 deformation samples (§3); upper arm,
 thigh and female hand segment masses (§4); face maxima in the tails and bizygomatic breadth
 (§5); smile shape (§5); hair up to 0.9 s for long curly styles (the person build is outside the
 body's 200 ms gate); walking — the planner collapses the pelvis for some imported figures
 (outside this track; reported to the motion owner).
 
-## 11. Next (D–F of slice 2)
+## 11. Pictures and critique (F)
 
-Elderly posture (kyphosis by age), a native subcutaneous-fat lever with silhouette checks
-against survey girths, a limb-difference case and a non-human biped, evidence sheets at 2×.
+Sheets in `evidence/figures/` (engine path tracer, CPU, 2× panel size): `sheet_dressed.png`
+(six people, front and three-quarter), `sheet_heads.png`, `sheet_faces.png` (six skin tones,
+front and back), `sheet_expressions.png` (two faces × eight poses), `sheet_hair.png` (11 styles,
+front and back), `sheet_grasp.png`, `sheet_range.png` (children, thin, very heavy, elderly,
+limb difference, ratite). Honest critique: people now read as dressed individuals with hair
+and faces rather than mannequins, but not as photographs. Skin looks glossy and rubbery in
+our renderer (no subsurface scattering and no textures there; Blender gets the maps). Hair
+ribbons read as straw at close range and partings show a light stripe. Beards are blocks.
+The lip region still runs slightly toward the chin on some faces. The smile pulls the lip
+more than it lifts the corners. A loose t-shirt hem leaves a dark band over the waistband
+that reads as a hole at this resolution. Garments are kinematic shells (no folds until the
+cloth track simulates them). The ratite is capsules.
+
+## 12. Next
+
+Cloth simulation on the `Drape` interface (cloth track); a planner that walks non-plantigrade
+legs (motion track); upper-arm and thigh cuts on de Leva's planes; build time back under
+200 ms (a faster fine voxel pass); textures in our renderer (render track).
