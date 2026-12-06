@@ -89,31 +89,37 @@ fn two_level_gpu_passes_t_g1() {
     let (w, h, spp) = if full { (320, 180, 256) } else { (160, 90, 32) };
     let scene = scenes::cornell(w, h);
     let p = instances::prepare_frame(&scene, AccelMode::TwoLevelUnique).expect("prepare");
-    let s = settings(spp, 16, 1);
-    check(
-        "T-G1 cornell",
-        &c.render(&p, &s).expect("cpu"),
-        &g.render(&p, &s).expect("gpu"),
-        "gpu",
-    );
-    let s = settings(8, 8, 3);
-    for name in [
-        "sun",
-        "point",
-        "spot",
-        "area",
-        "ellipse",
-        "world",
-        "character",
-    ] {
-        let scene = scenes::by_name(name, 96, 54).expect("scene");
-        let p = instances::prepare_frame(&scene, AccelMode::TwoLevelUnique).expect("prepare");
+    // Several seeds: one seed's PSNR is set by the few paths that diverge (a firefly), so a
+    // single seed says little about the margin.
+    for seed in [1u32, 2, 3, 4, 5] {
+        let s = settings(spp, 16, seed);
         check(
-            &format!("T-G1 {name}"),
+            &format!("T-G1 cornell seed {seed}"),
             &c.render(&p, &s).expect("cpu"),
             &g.render(&p, &s).expect("gpu"),
             "gpu",
         );
+    }
+    for seed in [3u32, 4, 5] {
+        let s = settings(8, 8, seed);
+        for name in [
+            "sun",
+            "point",
+            "spot",
+            "area",
+            "ellipse",
+            "world",
+            "character",
+        ] {
+            let scene = scenes::by_name(name, 96, 54).expect("scene");
+            let p = instances::prepare_frame(&scene, AccelMode::TwoLevelUnique).expect("prepare");
+            check(
+                &format!("T-G1 {name} seed {seed}"),
+                &c.render(&p, &s).expect("cpu"),
+                &g.render(&p, &s).expect("gpu"),
+                "gpu",
+            );
+        }
     }
 }
 
@@ -275,6 +281,7 @@ fn two_level_ray_query_matches_cpu() {
     let Some(g) = gpu("two-level ray query", Backend::GpuRayQuery, None) else {
         return;
     };
+    let sw = gpu("two-level software (reference)", Backend::Gpu, None).expect("software kernel");
     let c = Renderer::new(Backend::Cpu).expect("cpu");
     let (w, h, spp) = size();
     for bounces in [0u32, 4] {
@@ -297,6 +304,23 @@ fn two_level_ray_query_matches_cpu() {
                 100.0 * frac,
                 agrees(psnr, frac, ids, a.color.len())
             );
+            // Against the software GPU kernel (the T-G3 comparison): same shading arithmetic and
+            // the same test (`mt_hit`) on every candidate, but the driver's watertight triangle
+            // test chooses which candidates exist, so a ray grazing an edge can meet the
+            // neighbouring triangle. Strict tolerance at direct light (asserted); with bounces
+            // it was fixed beforehand too and is MISSED (bolts 76.3 dB): matching it exactly
+            // needs procedural (box) BLASes decided wholly in the shader.
+            let r = sw.render(&p, &s).expect("sw");
+            let (ps, fs, is) = agreement(&r, &b);
+            let met = agrees(ps, fs, is, r.color.len());
+            println!(
+                "{name} {bounces} bounces: ray query vs software GPU kernel: PSNR {ps:.1} dB, {:.4}% px > 1e-3, {is} id px; strict gate {}",
+                100.0 * fs,
+                if met { "met" } else { "MISSED" }
+            );
+            if bounces == 0 {
+                assert!(met, "{name} direct light");
+            }
             if bounces == 0 {
                 assert!(psnr >= 60.0, "{name}");
             }
