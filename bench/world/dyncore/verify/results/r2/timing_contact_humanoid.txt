@@ -1,0 +1,32 @@
+MuJoCo 4.1.0 C API contact timing mujoco/model/humanoid/humanoid.xml (nv 27, pyramidal cone, integrator 0, sensors off, 200 states after 0.2 s: mean 9.5 contacts, 40.8 rows), us, best of 7; load 0.43 0.24 0.09 -> 0.43 0.24 0.09
+  mj_step (minus state copy)                         23.288
+  mj_forward (minus state copy)                      21.980
+  mj_collision                                        4.959
+  mj_step minus mj_collision                         18.329
+  mj_fwdConstraint (solver alone)                     8.254
+  Newton iterations, mean                              1.54 (max 4)
+MuJoCo 4.1.0 C API contact timing mujoco/model/humanoid/humanoid.xml (nv 27, pyramidal cone, integrator 0, sensors off, 200 states after 0.2 s: mean 9.5 contacts, 40.8 rows), us, best of 7; load 0.97 0.77 0.52 -> 0.97 0.78 0.52
+  mj_step (minus state copy)                         23.234
+  mj_forward (minus state copy)                      21.922
+  mj_collision                                        4.821
+  mj_step minus mj_collision                         18.413
+  mj_fwdConstraint (solver alone)                     8.030
+  Newton iterations, mean                              1.54 (max 4)
+contact timing mujoco/model/humanoid/humanoid.xml (MuJoCo profile, nv 27, Pyramidal cone, Euler, 200 MuJoCo states; mean rows ours 40.8 / MuJoCo 40.8), µs, best of 7; load 0.97 0.78 0.52 → 0.97 0.78 0.52
+  step, replayed contacts (minus state copy)         25.691
+  forward, replayed contacts (minus state copy)      23.977
+  solver alone (assemble + Newton)                   18.968
+  Newton iterations, mean                              1.53 (max 4; MuJoCo 1.54)
+  convex solves per step, mean                         1.00 (max 1)
+  line-search evaluations per step, mean               3.75
+  step, reference narrowphase (minus state copy)     29.164
+  reference narrowphase alone                         4.450
+contact timing mujoco/model/humanoid/humanoid.xml (Forma profile, nv 27, Pyramidal cone, Euler, 200 MuJoCo states; mean rows ours 32.5 / MuJoCo 40.8), µs, best of 7; load 0.97 0.78 0.52 → 0.98 0.79 0.53
+  step, replayed contacts (minus state copy)         72.975
+  forward, replayed contacts (minus state copy)      71.898
+  solver alone (assemble + Newton)                   43.535
+  Newton iterations, mean                              7.83 (max 34; MuJoCo 1.54)
+  convex solves per step, mean                         3.47 (max 11)
+  line-search evaluations per step, mean              61.70
+  step, reference narrowphase (minus state copy)     82.428
+  reference narrowphase alone                         3.751

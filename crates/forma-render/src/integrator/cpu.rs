@@ -5,6 +5,7 @@ use super::path::{centre_aov, radiance, SceneView};
 use crate::math::V3;
 use crate::rng::Rng;
 use crate::scene::camera::camera_ray;
+use crate::scene::hints::table_read;
 use crate::scene::pack::CamPack;
 
 /// Per-pixel accumulator (sums over samples; depth/id from the first sample's centre ray).
@@ -40,7 +41,11 @@ pub fn render_pass(view: &SceneView, cam: &CamPack, acc: &mut [PixAcc], s0: u32,
                     px.rays += 1.0;
                 }
                 let mut rng = Rng::new(pix, sidx, seed);
-                let (jx, jy) = (rng.f(), rng.f());
+                let (mut jx, mut jy) = (rng.f(), rng.f());
+                if !view.filter.is_empty() {
+                    jx = table_read(view.filter, jx);
+                    jy = table_read(view.filter, jy);
+                }
                 let r = camera_ray(cam, w, h, x as f32 + jx, y as f32 + jy);
                 let o = radiance(view, r.o, r.d, r.tmax, &mut rng);
                 let l = if o.l.is_finite() { o.l } else { V3::ZERO };

@@ -1,0 +1,73 @@
+{
+ "date": "2026-12-05",
+ "spp": 1024,
+ "reference": "Cycles 1024 spp seed 1; floor = Cycles seed 2",
+ "timings": {
+  "sweep_hdri": {
+   "cycles": {
+    "tag": "cycles",
+    "toggles": [],
+    "seconds": 231.48604481000075,
+    "load": 8.703125,
+    "samples": 1024,
+    "seed": 1
+   }
+  },
+  "sweep_area": {
+   "cycles": {
+    "tag": "cycles",
+    "toggles": [],
+    "seconds": 207.68629967099696,
+    "load": 22.0751953125,
+    "samples": 1024,
+    "seed": 1
+   }
+  },
+  "cc0_hdri": {
+   "cycles": {
+    "tag": "cycles",
+    "toggles": [],
+    "seconds": 372.46965227700275,
+    "load": 15.51025390625,
+    "samples": 1024,
+    "seed": 1
+   }
+  }
+ },
+ "sweep_hdri": {
+  "mean_flip": 0.04119738245693346,
+  "median_flip": 0.025553581304848194,
+  "max_flip": 0.21721242368221283,
+  "mean_lum_ratio": 0.9852116245930582,
+  "frame_lum_ratio": 0.9903962512929086,
+  "mean_flip_floor": 0.015850757209894557
+ },
+ "sweep_area": {
+  "mean_flip": 0.030050231299052637,
+  "median_flip": 0.014069098979234695,
+  "max_flip": 0.19952557981014252,
+  "mean_lum_ratio": 0.9905237304720723,
+  "frame_lum_ratio": 0.9954818052264797,
+  "mean_flip_floor": 0.01042783068260178
+ },
+ "cc0_hdri": {
+  "mean_flip": 0.024630323451544558,
+  "median_flip": 0.02765426691621542,
+  "max_flip": 0.03084718994796276,
+  "mean_lum_ratio": 1.002302561326578,
+  "frame_lum_ratio": 1.0015776467040822,
+  "mean_flip_floor": 0.013987375955496515
+ },
+ "bench": {
+  "tex_scene": {
+   "lum": 1.0624,
+   "flip_raw": 0.0896,
+   "psnr": 26.02
+  },
+  "bake_scene_baked": {
+   "lum": 1.08,
+   "flip_raw": 0.0751,
+   "psnr": 24.66
+  }
+ }
+}

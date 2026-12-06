@@ -144,6 +144,15 @@ pub struct RenderSettings {
     pub denoise: Denoise,
     /// Display exposure in stops, applied by the PNG writers only (linear passes are not scaled).
     pub exposure: f32,
+    /// Follow the scene's film/2 render hints (Cycles bounce limits per type, clamping, filter
+    /// glossy, pixel filter) when it carries them. Default `true`; `max_bounces` stays an
+    /// upper bound on the total.
+    pub scene_hints: bool,
+    /// Ray-cone level-of-detail bias for textures (film/2): `0` = a footprint of one pixel,
+    /// `−1` = half; `f32::NEG_INFINITY` = always level 0 (Cycles without a texture cache).
+    /// Final: level 0 (converges to Cycles' image; mips measured FLIP 0.0305 → 0.0246 worse
+    /// on the CC0 corpus); Proof / Preview: ray cones at −1 (less aliasing at few samples).
+    pub texture_lod_bias: f32,
 }
 
 impl RenderSettings {
@@ -161,6 +170,12 @@ impl RenderSettings {
             time_budget: None,
             denoise: Denoise::Auto,
             exposure: 0.0,
+            scene_hints: true,
+            texture_lod_bias: if tier == Tier::Final {
+                f32::NEG_INFINITY
+            } else {
+                -1.0
+            },
         }
     }
 }
@@ -324,7 +339,12 @@ impl Renderer {
         } else {
             1
         };
-        let params = Params {
+        let hints = if s.scene_hints {
+            prep.hints.as_ref()
+        } else {
+            None
+        };
+        let mut params = Params {
             w: prep.width,
             h: prep.height,
             sample_index: 0,
@@ -348,7 +368,20 @@ impl Renderer {
             p_tri: if prep.ltris.is_empty() { 0.0 } else { 1.0 },
             n_tris: prep.tris.len() as u32,
             _pad1: 0,
+            ..Default::default()
         };
+        let total = crate::scene::hints::apply(&mut params, hints, s.max_bounces);
+        params.max_depth = total.saturating_add(1);
+        if let (Some(_), Some(f)) = (hints, prep.filter.as_ref()) {
+            params.filter_off = 4 * (params.ltri_off + prep.ltris.len() as u32);
+            params.filter_n = f.len() as u32;
+        }
+        crate::scene::textures::apply_params(
+            &mut params,
+            prep.tex.as_deref(),
+            &prep.tex_tri,
+            s.texture_lod_bias,
+        );
         let spp = s.spp.max(1);
         let deadline = s.time_budget.map(|b| Instant::now() + b);
         let mut diag = Diagnostics::start(&self.info, prep, s);
@@ -406,6 +439,13 @@ fn cpu_render(
         mats: &prep.mats,
         lights: &prep.lights,
         ltris: &prep.ltris,
+        filter: if params.filter_n > 0 {
+            prep.filter.as_deref().unwrap_or(&[])
+        } else {
+            &[]
+        },
+        tex: prep.tex.as_ref().map_or(&[], |t| t.data.as_slice()),
+        tex_tri: &prep.tex_tri,
         p: params,
     };
     let mut acc = vec![PixAcc::default(); (prep.width * prep.height) as usize];

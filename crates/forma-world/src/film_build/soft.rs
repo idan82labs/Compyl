@@ -67,6 +67,7 @@ pub fn soft_mesh(o: &SoftObjectInfo, x: &[V3], object_id: u32, material: u32) ->
         tri_material: Arc::new(vec![material]),
         topology_key: key,
         deforming: true,
+        surface: None,
     }
 }
 
@@ -84,6 +85,7 @@ pub fn append(scene: &mut FrameScene, objects: &[SoftObjectInfo], frame: &[Vec<V
             how: Provenance::Estimated {
                 reason: "default look of the soft material table".into(),
             },
+            inputs: None,
         });
         scene
             .meshes

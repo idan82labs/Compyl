@@ -14,6 +14,7 @@ pub mod assembly;
 pub mod bake;
 pub mod buffers;
 pub mod load;
+pub mod materials;
 pub mod model; // CONTRACT CHANGE (model): payload for model.build / model.render
 pub mod schema;
 pub mod sha256;
