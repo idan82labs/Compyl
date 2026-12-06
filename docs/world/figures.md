@@ -209,13 +209,19 @@ kept); mass from area × areal density (+ soles). Clothed by default
 (underwear, socks, t-shirt, trousers, sneakers); **nudity is the explicit opt-in
 `wearing=none`**.
 
-**Bridging (in progress, next slice's first item).** Each garment section now wraps the convex
-hull of the body section under it (1 cm sections, horizontal on the trunk between waist and
-armpits, normal to the axis on the limbs), tops hang from the bust and shoulder blades, offsets
-ride on normals smoothed over ~3 cm, and a constrained Laplacian pass stands in for fabric
-bending. Diagnostic (`garment::hollow_depth`, the deepest point of a garment inside its own
-section hull; gate 3 mm): jeans 2.6 mm, underwear 6.0 mm, t-shirt **22.8 mm** in the cleavage —
-the garment still follows the bust; not met.
+**Bridging.** Garments were offset shells that followed the chest wall, the cleavage, the
+navel and the grooves between muscles. Now: tops hang from the bust and shoulder blades (trunk
+fit 1); offsets ride on skin normals smoothed over ~3 cm (in a crease they point out of it,
+not across); each garment section wraps the convex hull of the body section under it (1 cm
+sections, horizontal on the trunk from the hip joints to the armpits, normal to the axis on the
+limbs; the sleeve root, within 13 cm of the shoulder, is a concave seam by nature and is left);
+a Taubin pass stands in for bending (removes relief finer than a few centimetres without
+shrinking the ease); then the garment's own sections are wrapped onto their own hulls, the tents
+rounded, and shallow dents filled; underwear bridges the gluteal cleft. Gate: the deepest
+point of a garment inside its own section hull ≤ 3 mm (`garment::hollow_depth`): 11 of 12
+outfits ≤ 0.4 mm, the slim woman's t-shirt 7.1 mm — **one miss**. Still visible
+(`sheet_garments_bridging.jpg`): soft tents over the nipples, shoes that read as toe socks,
+trouser legs slightly full at the knee.
 
 Poke-through (visible skin through the outfit, 3 bodies × 4 outfits × 22 poses with contact
 skinning, `evidence/figures/outfits.md`): **0 of 264 cases above 3 mm** (gate 3 mm). Garment

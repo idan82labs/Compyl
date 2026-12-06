@@ -1,20 +1,18 @@
-# Garments: poke-through over the standard poses
+# Outfits: poke-through at 22 standard poses and the deepest hollow at rest
 
-`cargo run --release -p forma-figure --example outfit -- <dir>` (2026-12-06): three bodies (slim female 1.70 m, average male 1.78 m, heavy male 1.74 m 112 kg) × four outfits, 22 standard poses each with contact skinning; garments re-posed from their attachment at each pose. Poke = a hidden skin vertex whose outward ray (two of three jittered) escapes past every garment and all other skin; depth = distance to the nearest garment. Gate 3 mm.
+Command: `cargo run --release -p forma-figure --example outfit -- <dir>` (2026-12-06). Poke-through: visible skin through the outfit, gate 3 mm. Hollow: the deepest point of a garment inside the convex hull of its own section (1 cm sections; trunk from the hip joints to the armpits, limbs normal to their axes, sleeve roots within 13 cm of the shoulder excluded), gate 3 mm.
 
-| body | outfit | garments (mass g) | hidden skin quads | poses | worst poke mm (pose) | poke > 3 mm |
-|---|---|---|---|---|---|---|
-| slim | casual | underwear 15, socks 51, t-shirt 101, jeans 398, sneakers 816 | 6178 | 22 | 0.0 (-) | 0 | dress 132 ms
-| slim | office | underwear 15, socks 51, shirt 103, trousers 290, jacket 306, shoes 816 | 7926 | 22 | 0.0 (-) | 0 | dress 147 ms
-| slim | dress | underwear 15, dress 69, shoes 816 | 2733 | 22 | 0.0 (-) | 0 | dress 81 ms
-| slim | summer | underwear 15, t-shirt 101, shorts 84, skirt 89, sneakers 816 | 3000 | 22 | 0.0 (-) | 0 | dress 96 ms
-| average | casual | underwear 17, socks 56, t-shirt 124, jeans 426, sneakers 856 | 6221 | 22 | 0.0 (-) | 0 | dress 119 ms
-| average | office | underwear 17, socks 56, shirt 129, trousers 309, jacket 387, shoes 856 | 8151 | 22 | 0.0 (-) | 0 | dress 191 ms
-| average | dress | underwear 17, dress 87, shoes 856 | 2705 | 22 | 0.0 (-) | 0 | dress 68 ms
-| average | summer | underwear 17, t-shirt 124, shorts 89, skirt 93, sneakers 856 | 2963 | 22 | 0.0 (-) | 0 | dress 97 ms
-| heavy | casual | underwear 19, socks 54, t-shirt 163, jeans 469, sneakers 847 | 5801 | 22 | 0.0 (-) | 0 | dress 110 ms
-| heavy | office | underwear 19, socks 54, shirt 172, trousers 332, jacket 546, shoes 847 | 6907 | 22 | 0.0 (-) | 0 | dress 141 ms
-| heavy | dress | underwear 19, dress 110, shoes 847 | 2579 | 22 | 0.0 (-) | 0 | dress 70 ms
-| heavy | summer | underwear 19, t-shirt 163, shorts 99, skirt 106, sneakers 847 | 2684 | 22 | 0.0 (-) | 0 | dress 96 ms
-
-Result: no skin shows through any outfit in any pose (0 of 264 body × outfit × pose cases above 3 mm). History: a loose t-shirt cuff once showed the skin just inside it (17 mm); culling now keeps skin within 3 × the hem's stand-off + 1 cm of every hem.
+| body | outfit | garments (mass g) | hidden skin quads | poses | worst poke mm (pose) | poke > 3 mm | deepest hollow mm (garment; gate 3) |
+|---|---|---|---|---|---|---|---|
+| slim | casual | underwear 16, socks 51, t-shirt 108, jeans 424, sneakers 801 | 5991 | 22 | 0.0 (-) | 0 | 7.1 (t-shirt) | dress 124 ms
+| slim | office | underwear 16, socks 51, shirt 107, trousers 311, jacket 315, shoes 801 | 7134 | 22 | 0.0 (-) | 0 | 0.4 (jacket) | dress 168 ms
+| slim | dress | underwear 16, dress 73, shoes 801 | 2553 | 22 | 0.0 (-) | 0 | 0.3 (underwear) | dress 82 ms
+| slim | summer | underwear 16, t-shirt 108, shorts 90, skirt 91, sneakers 801 | 2865 | 22 | 0.0 (-) | 0 | 7.1 (t-shirt) | dress 130 ms
+| average | casual | underwear 19, socks 56, t-shirt 129, jeans 465, sneakers 839 | 6000 | 22 | 2.1 (hip_flex 0°, 1 vertices) | 0 | 0.1 (underwear) | dress 126 ms
+| average | office | underwear 19, socks 56, shirt 131, trousers 355, jacket 383, shoes 839 | 7131 | 22 | 0.0 (-) | 0 | 0.1 (underwear) | dress 168 ms
+| average | dress | underwear 19, dress 88, shoes 839 | 2571 | 22 | 0.0 (-) | 0 | 0.1 (underwear) | dress 73 ms
+| average | summer | underwear 19, t-shirt 129, shorts 99, skirt 98, sneakers 839 | 2850 | 22 | 0.0 (-) | 0 | 0.1 (underwear) | dress 104 ms
+| heavy | casual | underwear 17, socks 58, t-shirt 146, jeans 512, sneakers 841 | 5737 | 22 | 0.0 (-) | 0 | 0.1 (t-shirt) | dress 146 ms
+| heavy | office | underwear 17, socks 58, shirt 147, trousers 392, jacket 450, shoes 841 | 6321 | 22 | 0.0 (-) | 0 | 0.1 (shirt) | dress 182 ms
+| heavy | dress | underwear 17, dress 102, shoes 841 | 2438 | 22 | 0.0 (-) | 0 | 0.1 (dress) | dress 83 ms
+| heavy | summer | underwear 17, t-shirt 146, shorts 104, skirt 106, sneakers 841 | 2632 | 22 | 0.0 (-) | 0 | 0.1 (t-shirt) | dress 103 ms

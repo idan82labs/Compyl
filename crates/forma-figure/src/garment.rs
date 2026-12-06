@@ -550,7 +550,7 @@ fn ray_hull(h: &[(f64, f64)], c: (f64, f64), d: (f64, f64)) -> f64 {
 /// into the cleavage, the navel or the grooves between muscles. Per section — horizontal
 /// on the trunk, normal to the limb's axis on arms and legs — each garment vertex gets the
 /// extra offset that puts it on the convex hull of the body section under the garment
-/// (divided by how squarely its normal faces outward, at most 3 cm). Sections are 1 cm.
+/// (divided by how squarely its normal faces outward, at most 6 cm). Sections are 1 cm.
 fn hull_offsets(f: &Figure, c: &Coords, ids: &[u32], normals: &[V3]) -> Vec<f64> {
     section_deficits(f, c, ids, &f.positions, Some(normals))
 }
@@ -558,7 +558,7 @@ fn hull_offsets(f: &Figure, c: &Coords, ids: &[u32], normals: &[V3]) -> Vec<f64>
 /// Per vertex `i` of a set laid over body vertices `ids[i]` at positions `at[ids[i]]` (body)
 /// or `at[i]` (a garment, when `at.len() == ids.len()` and `normals` is `None`): how far
 /// inside the convex hull of its section it lies (along the section's radial direction;
-/// with `normals`, divided by how squarely the normal faces out, capped at 3 cm).
+/// with `normals`, divided by how squarely the normal faces out, capped at 6 cm).
 fn section_deficits(
     f: &Figure,
     c: &Coords,
@@ -587,6 +587,12 @@ fn section_deficits(
             let u = (u0 - ax * u0.dot(ax)).normalize_or(V3::X);
             let w = ax.cross(u);
             let t = (p - pa).dot(ax);
+            // The sleeve's root (within 13 cm of the shoulder joint: the armpit of a heavy
+            // body) meets the bodice in a seam that is concave by nature: neither wrapped nor
+            // judged.
+            if (ch == 5 || ch == 7) && t < 0.13 {
+                return (99, 0, V3::ZERO, V3::X, V3::Y);
+            }
             (ch, (t / BIN).floor() as i64, pa + ax * t, u, w)
         };
         match c.seg[v] {
@@ -608,10 +614,11 @@ fn section_deficits(
             _ => (99, 0, V3::ZERO, V3::X, V3::Y),
         }
     };
+    // Sections by the skin vertex under each point (a garment point lifted along the normal
+    // stays in its skin's section).
     let fr: Vec<_> = ids
         .iter()
-        .enumerate()
-        .map(|(i, &b)| frame(b as usize, pos_of(i)))
+        .map(|&b| frame(b as usize, f.positions[b as usize]))
         .collect();
     let mut sect: std::collections::BTreeMap<(usize, i64), Vec<(f64, f64)>> = Default::default();
     for (i, &(ch, k, o, u, w)) in fr.iter().enumerate() {
@@ -642,10 +649,10 @@ fn section_deficits(
             let Some((h, cen)) = hulls.get(&(ch, k)) else {
                 return 0.0;
             };
-            // Trunk: between the waist and the armpits only (a garment goes between the legs
+            // Trunk: from the hip joints to the armpits (a garment goes between the legs
             // and under the arms, it does not bridge them).
             let z = f.positions[b as usize].z;
-            if ch == 0 && (z < c.hip_z + 0.05 || z > arm_z) {
+            if ch == 0 && (z < c.hip_z || z > arm_z) {
                 return 0.0;
             }
             let d3 = pos_of(i) - o;
@@ -661,7 +668,7 @@ fn section_deficits(
                 Some(nr) => {
                     let n = nr[b as usize];
                     let facing = (n.dot(u) * dn.0 + n.dot(w) * dn.1).max(0.3);
-                    (deficit / facing).min(0.03)
+                    (deficit / facing).min(0.06)
                 }
                 None => deficit,
             }
@@ -831,8 +838,10 @@ pub fn dress(f: &Figure, kinds: &[Kind]) -> Result<Vec<Worn>> {
                 .collect();
             let gnb = crate::contact::neighbours(ids.len(), &gt);
             let on_hem: std::collections::BTreeSet<u32> = hems.iter().flatten().copied().collect();
-            let passes = if matches!(k, Kind::TShirt) { 60 } else { 80 };
-            for _ in 0..passes {
+            // Taubin λ|μ smoothing (no shrinkage, unlike plain Laplacian: the ease stays).
+            let passes = 40;
+            for pass in 0..2 * passes {
+                let lam = if pass % 2 == 0 { 0.5 } else { -0.53 };
                 let prev = pos.clone();
                 for i in 0..ids.len() {
                     if on_hem.contains(&(i as u32)) || gnb[i].is_empty() {
@@ -842,8 +851,9 @@ pub fn dress(f: &Figure, kinds: &[Kind]) -> Result<Vec<Worn>> {
                         / gnb[i].len() as f64;
                     let b = ids[i] as usize;
                     let (sk, n) = (f.positions[b], normals[b]);
-                    let min = attach[i].map_or(0.0, |a| a.1);
-                    let q = prev[i] * 0.4 + avg * 0.6;
+                    // Never into the layer below or onto the skin.
+                    let min = shell[b] + LAYER_GAP + fabric.thickness;
+                    let q = prev[i] + (avg - prev[i]) * lam;
                     let d = (q - sk).dot(n);
                     pos[i] = if d < min { q + n * (min - d) } else { q };
                 }
@@ -852,12 +862,98 @@ pub fn dress(f: &Figure, kinds: &[Kind]) -> Result<Vec<Worn>> {
                 let b = ids[i] as usize;
                 let d = (pos[i] - f.positions[b]).dot(normals[b]);
                 if let Some(a) = attach[i].as_mut() {
-                    a.1 = a.1.max(d);
+                    a.1 = d.max(shell[b] + LAYER_GAP + fabric.thickness);
                 }
                 pos[i] = f.positions[b] + normals[b] * attach[i].map_or(0.0, |a| a.1);
             }
         }
+        // Hems smoothed along their loops first; the wraps below keep them on the hulls.
         smooth_hems(&mut pos, &hems, &body, LAYER_GAP + fabric.thickness);
+        for i in 0..ids.len() {
+            let b = ids[i] as usize;
+            if let Some(a) = attach[i].as_mut() {
+                a.1 = a.1.max((pos[i] - f.positions[b]).dot(normals[b]));
+            }
+        }
+        // Underwear bridges the gluteal cleft (its own sections onto their hulls, no more).
+        if k == Kind::Underwear {
+            for _ in 0..3 {
+                let def = section_deficits(f, &c, &ids, &pos, None);
+                for i in 0..ids.len() {
+                    let b = ids[i] as usize;
+                    if let Some(a) = attach[i].as_mut() {
+                        a.1 += def[i].clamp(0.0, 0.03);
+                        pos[i] = f.positions[b] + normals[b] * a.1;
+                    }
+                }
+            }
+        }
+        // Finally the garment's own sections onto their own hulls (the bust's offset grows
+        // with the hang, so the body's hull is not enough): three passes along the normals.
+        if !matches!(
+            k,
+            Kind::Underwear | Kind::Socks | Kind::Shoes | Kind::Sneakers
+        ) {
+            for _ in 0..3 {
+                let def = section_deficits(f, &c, &ids, &pos, None);
+                for i in 0..ids.len() {
+                    if def[i] <= 0.0 {
+                        continue;
+                    }
+                    let b = ids[i] as usize;
+                    if let Some(a) = attach[i].as_mut() {
+                        a.1 += def[i].min(0.06);
+                        pos[i] = f.positions[b] + normals[b] * a.1;
+                    }
+                }
+            }
+            // Round the tents over small points (nipples) the wrap leaves: a short Taubin
+            // pass, stored back as offsets.
+            let gt: Vec<[u32; 3]> = quads
+                .iter()
+                .flat_map(|q| [[q[0], q[1], q[2]], [q[0], q[2], q[3]]])
+                .collect();
+            let gnb = crate::contact::neighbours(ids.len(), &gt);
+            let on_hem: std::collections::BTreeSet<u32> = hems.iter().flatten().copied().collect();
+            for pass in 0..30 {
+                let lam = if pass % 2 == 0 { 0.5 } else { -0.53 };
+                let prev = pos.clone();
+                for i in 0..ids.len() {
+                    if on_hem.contains(&(i as u32)) || gnb[i].is_empty() {
+                        continue;
+                    }
+                    let avg = gnb[i].iter().fold(V3::ZERO, |a, &j| a + prev[j as usize])
+                        / gnb[i].len() as f64;
+                    let b = ids[i] as usize;
+                    let (sk, n) = (f.positions[b], normals[b]);
+                    let min = shell[b] + LAYER_GAP + fabric.thickness;
+                    let q = prev[i] + (avg - prev[i]) * lam;
+                    let d = (q - sk).dot(n);
+                    pos[i] = if d < min { q + n * (min - d) } else { q };
+                }
+            }
+            for i in 0..ids.len() {
+                let b = ids[i] as usize;
+                if let Some(a) = attach[i].as_mut() {
+                    a.1 = (pos[i] - f.positions[b])
+                        .dot(normals[b])
+                        .max(shell[b] + LAYER_GAP + fabric.thickness);
+                    pos[i] = f.positions[b] + normals[b] * a.1;
+                }
+            }
+            // The rounding reopens shallow dents (navel, cleavage, gluteal cleft): fill them, at
+            // most 5 mm each pass, so the tents stay round.
+            for _ in 0..4 {
+                let def = section_deficits(f, &c, &ids, &pos, None);
+                for i in 0..ids.len() {
+                    let b = ids[i] as usize;
+                    if let Some(a) = attach[i].as_mut() {
+                        a.1 += def[i].clamp(0.0, 0.005);
+                        pos[i] = f.positions[b] + normals[b] * a.1;
+                    }
+                }
+            }
+        }
         for &b in &ids {
             let i = map[b as usize] as usize;
             if let Some((_, off)) = attach[i] {
