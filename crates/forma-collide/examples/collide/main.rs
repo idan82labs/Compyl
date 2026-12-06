@@ -125,9 +125,16 @@ pub fn opts_from_flags(_flags: f64) -> CollideOptions {
     if let Ok(t) = std::env::var("COLLIDE_TOL") {
         convex.tol = t.parse().expect("COLLIDE_TOL");
     }
+    // MuJoCo's manifolds unless COLLIDE_MANIFOLD selects another mode (timing)
+    let manifold = match std::env::var("COLLIDE_MANIFOLD").as_deref() {
+        Ok("auto") => forma_collide::patch::ManifoldMode::Auto,
+        Ok("patch") => forma_collide::patch::ManifoldMode::Patch,
+        _ => forma_collide::patch::ManifoldMode::Reference,
+    };
     CollideOptions {
         convex,
         box_face_override: true,
+        manifold,
         ..CollideOptions::default()
     }
 }
@@ -298,7 +305,7 @@ pub fn run_pair(
     m2: &M3,
     margin: f64,
 ) -> PairOut {
-    run_pair_opts(s1, p1, m1, s2, p2, m2, margin, &CollideOptions::default())
+    run_pair_opts(s1, p1, m1, s2, p2, m2, margin, &CollideOptions::reference())
 }
 
 #[expect(
@@ -397,7 +404,7 @@ fn pairs(path: &str) -> usize {
         // bit-identity with MuJoCo: its box–box face preference on (the default is exact depth)
         let mj_opts = CollideOptions {
             box_face_override: true,
-            ..CollideOptions::default()
+            ..CollideOptions::reference()
         };
         let out = run_pair_opts(
             &s1,
@@ -772,6 +779,73 @@ fn convexstats(path: &str) -> usize {
     0
 }
 
+/// Narrow phase alone on a pose set in one manifold mode (`reference`, `patch`, `auto`),
+/// for profiling.
+fn narrowbench(path: &str, mode: &str, reps: usize) -> usize {
+    let f = read_dyno(path);
+    let (t1, t2, n) = (
+        f["meta"][0] as usize,
+        f["meta"][1] as usize,
+        f["meta"][2] as usize,
+    );
+    let mut hulls: BTreeMap<(usize, usize), Arc<ConvexHull>> = BTreeMap::new();
+    let mi = &f["mesh_index"];
+    let mv = &f["mesh_verts"];
+    let mut off = 0;
+    for k in 0..mi.len() / 3 {
+        let (it, side, nv) = (
+            mi[3 * k] as usize,
+            mi[3 * k + 1] as usize,
+            mi[3 * k + 2] as usize,
+        );
+        let pts: Vec<V3> = (0..nv).map(|j| v3(&mv[3 * off..], j)).collect();
+        off += nv;
+        hulls.insert((it, side), Arc::new(ConvexHull::new(&pts).expect("hull")));
+    }
+    let opts = CollideOptions {
+        manifold: match mode {
+            "reference" => forma_collide::patch::ManifoldMode::Reference,
+            "patch" => forma_collide::patch::ManifoldMode::Patch,
+            _ => forma_collide::patch::ManifoldMode::Auto,
+        },
+        ..CollideOptions::default()
+    };
+    let shapes: Vec<(Shape, V3, M3, Shape, V3, M3)> = (0..n)
+        .map(|i| {
+            (
+                shape_of(
+                    t1,
+                    &f["size1"][3 * i..3 * i + 3],
+                    hulls.get(&(i, 0)).cloned(),
+                ),
+                v3(&f["xpos1"], i),
+                m3(&f["xmat1"], i),
+                shape_of(
+                    t2,
+                    &f["size2"][3 * i..3 * i + 3],
+                    hulls.get(&(i, 1)).cloned(),
+                ),
+                v3(&f["xpos2"], i),
+                m3(&f["xmat2"], i),
+            )
+        })
+        .collect();
+    let mut con = [PreContact::default(); MAX_CONTACT_PAIR];
+    let mut pts = 0;
+    let t0 = std::time::Instant::now();
+    for _ in 0..reps {
+        for (s1, p1, mm1, s2, p2, mm2) in &shapes {
+            pts += narrow_shapes(&mut con, 0.0, s1, p1, mm1, s2, p2, mm2, &opts).expect("narrow");
+        }
+    }
+    println!(
+        "{mode}: {:.3} us per pose, {:.2} points",
+        t0.elapsed().as_secs_f64() / (reps * n) as f64 * 1e6,
+        pts as f64 / (reps * n) as f64
+    );
+    0
+}
+
 /// Wrench equivalence of ours and the reference's manifolds against a dense patch.
 fn wrench_gate(path: &str) -> usize {
     let f = read_dyno(path);
@@ -798,10 +872,16 @@ fn wrench_gate(path: &str) -> usize {
     let ncon = &f["ncon"];
     let mut cbase = 0usize;
     let mut seed = 0x1234_5678_9abc_def1u64;
-    let (mut ours, mut refm, mut pat) = ([0.0f64; 3], [0.0f64; 3], [0.0f64; 3]);
-    let (mut fail_ours, mut fail_ref, mut fail_pat, mut tested) = (0usize, 0usize, 0usize, 0usize);
+    let (mut ours, mut refm, mut pat, mut aut) =
+        ([0.0f64; 3], [0.0f64; 3], [0.0f64; 3], [0.0f64; 3]);
+    let (mut fail_ours, mut fail_ref, mut fail_pat, mut fail_aut, mut tested) =
+        (0usize, 0usize, 0usize, 0usize, 0usize);
     let popts = CollideOptions {
         manifold: forma_collide::patch::ManifoldMode::Patch,
+        ..CollideOptions::default()
+    };
+    let aopts = CollideOptions {
+        manifold: forma_collide::patch::ManifoldMode::Auto,
         ..CollideOptions::default()
     };
     let tol = 0.05;
@@ -841,10 +921,12 @@ fn wrench_gate(path: &str) -> usize {
                 tested += 1;
                 let rp: Vec<V3> = (0..nr).map(|k| v3(&f["con_pos"], cbase + k)).collect();
                 let po = run_pair_opts(&s1, &p1, &mm1, &s2, &p2, &mm2, 0.0, &popts);
+                let ao = run_pair_opts(&s1, &p1, &mm1, &s2, &p2, &mm2, 0.0, &aopts);
                 for set in [
                     out.con.iter().map(|c| c.pos).collect::<Vec<_>>(),
                     rp.clone(),
                     po.con.iter().map(|c| c.pos).collect(),
+                    ao.con.iter().map(|c| c.pos).collect(),
                 ] {
                     wrench::augment(&mut pt, &s1, &p1, &mm1, &s2, &p2, &mm2, &set);
                 }
@@ -859,7 +941,35 @@ fn wrench_gate(path: &str) -> usize {
                     &po.con.iter().map(|c| c.pos).collect::<Vec<_>>(),
                     &mut seed,
                 );
-                for (acc, m) in [(&mut ours, &a), (&mut refm, &b), (&mut pat, &c)] {
+                let d = wrench::compare(
+                    &pt,
+                    &ao.con.iter().map(|c| c.pos).collect::<Vec<_>>(),
+                    &mut seed,
+                );
+                if d.coverage_random > tol || d.soundness > tol {
+                    fail_aut += 1;
+                    if std::env::var("WRENCH_SHOW").is_ok() {
+                        eprintln!(
+                            "auto fail pose {i}: cov {:.3} sound {:.3} points {}",
+                            d.coverage_random,
+                            d.soundness,
+                            ao.con.len()
+                        );
+                        for c in &out.con {
+                            eprintln!("  ref  {:?} {:.3e} n {:?}", c.pos, c.dist, c.normal);
+                        }
+                        for c in &ao.con {
+                            eprintln!("  auto {:?} {:.3e}", c.pos, c.dist);
+                        }
+                        eprintln!("  shapes {s1:?} {p1:?} {mm1:?} | {p2:?} {mm2:?}");
+                    }
+                }
+                for (acc, m) in [
+                    (&mut ours, &a),
+                    (&mut refm, &b),
+                    (&mut pat, &c),
+                    (&mut aut, &d),
+                ] {
                     acc[0] = acc[0].max(m.coverage_point);
                     acc[1] = acc[1].max(m.coverage_random);
                     acc[2] = acc[2].max(m.soundness);
@@ -877,48 +987,70 @@ fn wrench_gate(path: &str) -> usize {
         }
         cbase += nr;
     }
-    // cost of the two modes on the same poses (narrow phase only, 20 repetitions)
-    let mut t_ref = 0.0;
-    let mut t_pat = 0.0;
-    let mut npts = [0usize; 2];
-    for (mode, acc) in [(CollideOptions::default(), &mut t_ref), (popts, &mut t_pat)] {
-        let t0 = std::time::Instant::now();
-        for _ in 0..20 {
-            for i in 0..n {
-                let s1 = shape_of(
+    // cost of the modes on the same poses: narrow phase only (shapes built beforehand),
+    // 20 repetitions per timing, minimum of 5 timings
+    let shapes: Vec<(Shape, V3, M3, Shape, V3, M3)> = (0..n)
+        .map(|i| {
+            (
+                shape_of(
                     t1,
                     &f["size1"][3 * i..3 * i + 3],
                     hulls.get(&(i, 0)).cloned(),
-                );
-                let s2 = shape_of(
+                ),
+                v3(&f["xpos1"], i),
+                m3(&f["xmat1"], i),
+                shape_of(
                     t2,
                     &f["size2"][3 * i..3 * i + 3],
                     hulls.get(&(i, 1)).cloned(),
-                );
-                let (p1, mm1, p2, mm2) = (
-                    v3(&f["xpos1"], i),
-                    m3(&f["xmat1"], i),
-                    v3(&f["xpos2"], i),
-                    m3(&f["xmat2"], i),
-                );
-                let o = run_pair_opts(&s1, &p1, &mm1, &s2, &p2, &mm2, 0.0, &mode);
-                npts[usize::from(
-                    mode.manifold != forma_collide::patch::ManifoldMode::Reference,
-                )] += o.con.len();
+                ),
+                v3(&f["xpos2"], i),
+                m3(&f["xmat2"], i),
+            )
+        })
+        .collect();
+    let mut cost = [0.0f64; 3];
+    let mut npts = [0usize; 3];
+    let mut con = [forma_collide::PreContact::default(); forma_collide::collider::MAX_CONTACT_PAIR];
+    for (k, mode) in [CollideOptions::reference(), popts, aopts]
+        .iter()
+        .enumerate()
+    {
+        let mut best = f64::INFINITY;
+        for rep in 0..5 {
+            let mut pts = 0;
+            let t0 = std::time::Instant::now();
+            for _ in 0..20 {
+                for (s1, p1, mm1, s2, p2, mm2) in &shapes {
+                    pts += forma_collide::collider::narrow_shapes(
+                        &mut con, 0.0, s1, p1, mm1, s2, p2, mm2, mode,
+                    )
+                    .expect("narrow");
+                }
+            }
+            best = best.min(t0.elapsed().as_secs_f64());
+            if rep == 0 {
+                npts[k] = pts;
             }
         }
-        *acc = t0.elapsed().as_secs_f64() / (20 * n) as f64 * 1e6;
+        cost[k] = best / (20 * n) as f64 * 1e6;
     }
+    let per = |k: usize| npts[k] as f64 / (20 * n) as f64;
     println!(
-        "wrench {label}: cost per pose (incl. shape set-up) reference {t_ref:.2} us ({:.1} points), patch {t_pat:.2} us ({:.1} points)",
-        npts[0] as f64 / (20 * n) as f64,
-        npts[1] as f64 / (20 * n) as f64
+        "wrench {label}: narrow-phase cost per pose (min of 5) reference {:.3} us ({:.1} points), patch {:.3} us ({:.1}), auto {:.3} us ({:.1}); auto/reference {:.2}",
+        cost[0],
+        per(0),
+        cost[1],
+        per(1),
+        cost[2],
+        per(2),
+        cost[2] / cost[0]
     );
     println!(
-        "wrench {label}: {tested} penetrating poses (point-load coverage, random-pressure coverage, soundness; poses beyond {tol}) reference mode {:.3} {:.3} {:.3} {fail_ours}; MuJoCo {:.3} {:.3} {:.3} {fail_ref}; patch mode {:.3} {:.3} {:.3} {fail_pat}",
-        ours[0], ours[1], ours[2], refm[0], refm[1], refm[2], pat[0], pat[1], pat[2]
+        "wrench {label}: {tested} penetrating poses (point-load coverage, random-pressure coverage, soundness; poses beyond {tol}) reference mode {:.3} {:.3} {:.3} {fail_ours}; MuJoCo {:.3} {:.3} {:.3} {fail_ref}; patch mode {:.3} {:.3} {:.3} {fail_pat}; auto mode {:.3} {:.3} {:.3} {fail_aut}",
+        ours[0], ours[1], ours[2], refm[0], refm[1], refm[2], pat[0], pat[1], pat[2], aut[0], aut[1], aut[2]
     );
-    usize::from(fail_pat > 0)
+    usize::from(fail_pat > 0 || fail_aut > 0)
 }
 
 /// Our answer on the worst reference case (`bench/world/collide/worst_case.py` has the referee).
@@ -1185,6 +1317,7 @@ fn main() {
         "ccd" => ccd::gate(args.get(2).map_or(2_000, |a| a.parse().expect("bullets"))),
         "coherence" => coherence::gate(args.get(2).map_or(10_000, |a| a.parse().expect("steps"))),
         "convexstats" => convexstats(&args[2]),
+        "narrowbench" => narrowbench(&args[2], &args[3], args[4].parse().expect("reps")),
         "closed" => closed::run(args[2].parse().expect("N"), args[3].parse().expect("SEED")),
         "robot" => robot::run(&args[2], &args[3], &args[4]),
         "timing" => robot::timing(&args[2], &args[3], &args[4]),

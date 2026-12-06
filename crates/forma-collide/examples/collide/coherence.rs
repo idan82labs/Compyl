@@ -154,7 +154,11 @@ pub fn run(sliding: bool, mode: ManifoldMode, steps: usize) -> [Stats; 3] {
 pub fn gate(steps: usize) -> usize {
     let mut fails = 0;
     for sliding in [false, true] {
-        for mode in [ManifoldMode::Reference, ManifoldMode::Patch] {
+        for mode in [
+            ManifoldMode::Reference,
+            ManifoldMode::Patch,
+            ManifoldMode::Auto,
+        ] {
             let st = run(sliding, mode, steps);
             for (j, s) in st.iter().enumerate() {
                 let name = ["plane-box0", "box0-box1", "box1-box2"][j];
@@ -169,7 +173,7 @@ pub fn gate(steps: usize) -> usize {
                     s.max_jump,
                     s.max_ratio
                 );
-                if mode == ManifoldMode::Patch && s.flicker > 0 {
+                if mode != ManifoldMode::Reference && s.flicker > 0 {
                     fails += 1;
                 }
             }

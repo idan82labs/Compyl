@@ -27,7 +27,8 @@ pub struct CollideOptions {
     /// MuJoCo's `multiccd` (default on): multi-point manifolds for convex pairs with faces.
     pub multiccd: bool,
     pub convex: ConvexOptions,
-    /// Manifold construction (default: MuJoCo's).
+    /// Manifold construction (default: [`crate::patch::ManifoldMode::Auto`], closed-form
+    /// patches where they exist; `Reference` reproduces MuJoCo's manifolds exactly).
     pub manifold: crate::patch::ManifoldMode,
     /// MuJoCo's box–box face preference (see [`crate::boxes::box_box`]): `true` is
     /// bit-identical to MuJoCo, `false` (default) reports the exact separating-axis depth.
@@ -35,6 +36,13 @@ pub struct CollideOptions {
 }
 
 impl CollideOptions {
+    /// MuJoCo's manifolds, reproduced exactly (every other option at its default).
+    pub fn reference() -> Self {
+        CollideOptions {
+            manifold: crate::patch::ManifoldMode::Reference,
+            ..Self::default()
+        }
+    }
     /// Fast mode: convex pairs certified to 1e-9 m instead of 1e-12 m.
     pub fn fast() -> Self {
         CollideOptions {
@@ -52,7 +60,7 @@ impl Default for CollideOptions {
             fricmix: FricMix::Max,
             multiccd: true,
             convex: ConvexOptions::default(),
-            manifold: crate::patch::ManifoldMode::Reference,
+            manifold: crate::patch::ManifoldMode::Auto,
             box_face_override: false,
         }
     }
@@ -969,6 +977,18 @@ pub fn narrow_shapes(
         };
     }
     let mo = manifold::Ctx { opts };
+    // default mode, box or mesh on a plane: the closed form replaces the reference manifold
+    // where the solid penetrates the plane
+    if opts.manifold == crate::patch::ManifoldMode::Auto
+        && matches!(
+            (s1, s2),
+            (Shape::Plane, Shape::Box { .. } | Shape::Convex(_))
+        )
+    {
+        if let Some(k) = crate::exact::plane_polytope(con, margin, pos1, mat1, s2, pos2, mat2) {
+            return Ok(k);
+        }
+    }
     let n = match (r1, r2) {
         (0, 0) => 0,
         (0, 2) => primitive::plane_sphere(con, margin, f1, f2),
@@ -989,6 +1009,27 @@ pub fn narrow_shapes(
         crate::patch::ManifoldMode::Reference => n,
         crate::patch::ManifoldMode::Patch => {
             crate::patch::patch_manifold(con, n, s1, pos1, mat1, s2, pos2, mat2)
+        }
+        crate::patch::ManifoldMode::Auto => {
+            let closed = matches!(
+                (s1, s2),
+                (
+                    Shape::Plane,
+                    Shape::Capsule { .. }
+                        | Shape::Cylinder { .. }
+                        | Shape::Box { .. }
+                        | Shape::Convex(_)
+                ) | (Shape::Box { .. }, Shape::Box { .. } | Shape::Convex(_))
+            );
+            if !closed {
+                n
+            } else {
+                match crate::exact::exact_manifold(con, n, s1, pos1, mat1, s2, pos2, mat2) {
+                    Some(k) => k,
+                    // beyond the closed forms' scratch sizes: the general construction
+                    None => crate::patch::patch_manifold(con, n, s1, pos1, mat1, s2, pos2, mat2),
+                }
+            }
         }
     })
 }

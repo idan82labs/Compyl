@@ -6,7 +6,7 @@
 //! [`ConvexHull::new`] computes the hull with a deterministic quickhull and merges coplanar
 //! triangles into polygons (used by the multi-point manifolds).
 
-use crate::math::{add, cross, dot, norm, scl, sub, V3};
+use crate::math::{add, cross, dot, norm, scl, sub, M3, V3};
 use crate::CollideError;
 use std::path::Path;
 
@@ -244,6 +244,139 @@ pub struct ConvexHull {
     /// Support vertex for each cell of a cube map of directions (6 faces × 8 × 8): the
     /// starting point of the hill climb.
     pub cube: Vec<u32>,
+    /// Bounding-volume hierarchy over the triangles (local queries on large hulls).
+    pub tri_bvh: TriBvh,
+}
+
+/// Axis-aligned bounding-volume hierarchy over a triangle list (median splits, leaves of at
+/// most [`TriBvh::LEAF`] triangles).
+#[derive(Clone, Debug, Default)]
+pub struct TriBvh {
+    /// Nodes: bounds, first index into `order`, count (0: inner node, children at
+    /// `first` and `first + 1` in `nodes`).
+    nodes: Vec<([V3; 2], u32, u32)>,
+    order: Vec<u32>,
+}
+
+impl TriBvh {
+    pub const LEAF: usize = 4;
+
+    pub fn new(verts: &[V3], tris: &[[u32; 3]]) -> TriBvh {
+        let mut t = TriBvh {
+            nodes: Vec::new(),
+            order: (0..tris.len() as u32).collect(),
+        };
+        if tris.is_empty() {
+            return t;
+        }
+        let bounds: Vec<[V3; 2]> = tris
+            .iter()
+            .map(|tr| {
+                let mut lo = verts[tr[0] as usize];
+                let mut hi = lo;
+                for &i in &tr[1..] {
+                    for k in 0..3 {
+                        lo[k] = lo[k].min(verts[i as usize][k]);
+                        hi[k] = hi[k].max(verts[i as usize][k]);
+                    }
+                }
+                [lo, hi]
+            })
+            .collect();
+        t.nodes.push(([[0.0; 3]; 2], 0, 0));
+        // (node, start, end) to build
+        let mut work = vec![(0usize, 0usize, tris.len())];
+        while let Some((node, a, b)) = work.pop() {
+            let mut lo = [f64::INFINITY; 3];
+            let mut hi = [f64::NEG_INFINITY; 3];
+            for &i in &t.order[a..b] {
+                for k in 0..3 {
+                    lo[k] = lo[k].min(bounds[i as usize][0][k]);
+                    hi[k] = hi[k].max(bounds[i as usize][1][k]);
+                }
+            }
+            if b - a <= Self::LEAF {
+                t.nodes[node] = ([lo, hi], a as u32, (b - a) as u32);
+                continue;
+            }
+            let ax = (0..3)
+                .max_by(|&x, &y| (hi[x] - lo[x]).total_cmp(&(hi[y] - lo[y])))
+                .unwrap_or(0);
+            let mid = (a + b) / 2;
+            let key = |i: u32| bounds[i as usize][0][ax] + bounds[i as usize][1][ax];
+            t.order[a..b].sort_unstable_by(|&x, &y| key(x).total_cmp(&key(y)).then(x.cmp(&y)));
+            let c = t.nodes.len();
+            t.nodes.push(([[0.0; 3]; 2], 0, 0));
+            t.nodes.push(([[0.0; 3]; 2], 0, 0));
+            t.nodes[node] = ([lo, hi], c as u32, 0);
+            work.push((c, a, mid));
+            work.push((c + 1, mid, b));
+        }
+        t
+    }
+
+    /// Triangles whose bounds may overlap the oriented box with centre `c`, axes the rows of
+    /// `axes` and half-sizes `half` (separating-axis test on the six face axes: conservative),
+    /// appended to `out`; `stack` is scratch.
+    pub fn overlapping(
+        &self,
+        c: &V3,
+        axes: &M3,
+        half: &V3,
+        out: &mut Vec<u32>,
+        stack: &mut Vec<u32>,
+    ) {
+        if self.nodes.is_empty() {
+            return;
+        }
+        let row = |k: usize| [axes[3 * k], axes[3 * k + 1], axes[3 * k + 2]];
+        // the box's extent along each world axis
+        let ext = [
+            half[0] * axes[0].abs() + half[1] * axes[3].abs() + half[2] * axes[6].abs(),
+            half[0] * axes[1].abs() + half[1] * axes[4].abs() + half[2] * axes[7].abs(),
+            half[0] * axes[2].abs() + half[1] * axes[5].abs() + half[2] * axes[8].abs(),
+        ];
+        let hit = |b: &[V3; 2]| {
+            for k in 0..3 {
+                if c[k] - ext[k] > b[1][k] || c[k] + ext[k] < b[0][k] {
+                    return false;
+                }
+            }
+            let m = [
+                0.5 * (b[0][0] + b[1][0]),
+                0.5 * (b[0][1] + b[1][1]),
+                0.5 * (b[0][2] + b[1][2]),
+            ];
+            let h = [
+                0.5 * (b[1][0] - b[0][0]),
+                0.5 * (b[1][1] - b[0][1]),
+                0.5 * (b[1][2] - b[0][2]),
+            ];
+            let d = sub(&m, c);
+            for k in 0..3 {
+                let u = row(k);
+                let r = h[0] * u[0].abs() + h[1] * u[1].abs() + h[2] * u[2].abs();
+                if dot(&d, &u).abs() > r + half[k] {
+                    return false;
+                }
+            }
+            true
+        };
+        stack.clear();
+        stack.push(0);
+        while let Some(n) = stack.pop() {
+            let (b, first, count) = &self.nodes[n as usize];
+            if !hit(b) {
+                continue;
+            }
+            if *count > 0 {
+                out.extend_from_slice(&self.order[*first as usize..(*first + *count) as usize]);
+            } else {
+                stack.push(*first + 1);
+                stack.push(*first);
+            }
+        }
+    }
 }
 
 const CUBE_RES: usize = 8;
@@ -524,7 +657,9 @@ impl ConvexHull {
             }
             *slot = best as u32;
         }
+        let tri_bvh = TriBvh::new(&verts, &tris);
         ConvexHull {
+            tri_bvh,
             cube,
             starts,
             verts,

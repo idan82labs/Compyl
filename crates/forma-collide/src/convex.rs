@@ -343,6 +343,21 @@ struct Gjk {
     n: usize,
 }
 
+/// Whether `p` lies inside a placed shape: GJK between the point and the shape ends with the
+/// origin inside their difference. Points within rounding of the surface may go either way.
+pub(crate) fn point_inside(obj: &Placed, p: &V3) -> bool {
+    let pt = Shape::Sphere { radius: 0.0 };
+    let ident = [1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0];
+    let c1 = Core::new(Placed {
+        shape: &pt,
+        pos: *p,
+        mat: ident,
+    });
+    let c2 = Core::full(*obj);
+    let tol = 16.0 * f64::EPSILON * scale_of(&c1, &c2);
+    gjk(&c1, &c2, 200, tol, 0.0, false).inside
+}
+
 fn gjk(c1: &Core, c2: &Core, max_iter: usize, tol: f64, cutoff: f64, nesterov: bool) -> Gjk {
     let wide = scale_of(c1, c2);
     let mut s = [SV::default(); 4];

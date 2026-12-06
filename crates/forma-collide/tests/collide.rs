@@ -14,6 +14,7 @@ use forma_collide::shape::point_distance;
 use forma_collide::{CollideOptions, Collider, ContactSource, PreContact, Shape};
 use std::sync::Arc;
 
+/// The reference (MuJoCo) manifold of a pair.
 fn pair(s1: &Shape, p1: V3, m1: M3, s2: &Shape, p2: V3, m2: M3, margin: f64) -> Vec<PreContact> {
     let mut con = vec![PreContact::default(); 8];
     let n = narrow_shapes(
@@ -25,7 +26,7 @@ fn pair(s1: &Shape, p1: V3, m1: M3, s2: &Shape, p2: V3, m2: M3, margin: f64) -> 
         s2,
         &p2,
         &m2,
-        &CollideOptions::default(),
+        &CollideOptions::reference(),
     )
     .expect("narrow");
     con.truncate(n);
@@ -1377,4 +1378,274 @@ fn grid_and_sweep_find_the_same_pairs() {
             b.len()
         );
     }
+}
+
+// ---- closed-form patch manifolds (the default manifold mode) ----
+
+fn auto_pair(s1: &Shape, p1: V3, m1: M3, s2: &Shape, p2: V3, m2: M3) -> Vec<PreContact> {
+    let mut con = vec![PreContact::default(); forma_collide::collider::MAX_CONTACT_PAIR];
+    let n = narrow_shapes(
+        &mut con,
+        0.0,
+        s1,
+        &p1,
+        &m1,
+        s2,
+        &p2,
+        &m2,
+        &CollideOptions::default(),
+    )
+    .expect("narrow");
+    con.truncate(n);
+    con
+}
+
+/// Footprint corners of a box with half sizes `h` yawed by `yaw` about +z, centred at `c`.
+fn footprint(h: [f64; 2], yaw: f64, c: [f64; 2]) -> Vec<[f64; 2]> {
+    let (cs, sn) = (yaw.cos(), yaw.sin());
+    [[-1.0, -1.0], [1.0, -1.0], [1.0, 1.0], [-1.0, 1.0]]
+        .iter()
+        .map(|s| {
+            let (x, y) = (s[0] * h[0], s[1] * h[1]);
+            [c[0] + cs * x - sn * y, c[1] + sn * x + cs * y]
+        })
+        .collect()
+}
+
+fn near_any(q: [f64; 2], set: &[[f64; 2]], tol: f64) -> bool {
+    set.iter()
+        .any(|p| (p[0] - q[0]).abs() <= tol && (p[1] - q[1]).abs() <= tol)
+}
+
+#[test]
+fn auto_box_on_plane_spans_the_footprint() {
+    // a level box 1 mm into the plane: its four bottom corners (1 mm deep) and the crossings
+    // of its four vertical edges with the plane (on it)
+    let (yaw, d) = (0.3, 1e-3);
+    let bx = Shape::Box {
+        half: [0.3, 0.2, 0.1],
+    };
+    let pos = [0.1, -0.2, 0.1 - d];
+    let con = auto_pair(
+        &Shape::Plane,
+        [0.0; 3],
+        IDENTITY,
+        &bx,
+        pos,
+        rot([0.0, 0.0, 1.0], yaw),
+    );
+    assert_eq!(con.len(), 8);
+    let fp = footprint([0.3, 0.2], yaw, [0.1, -0.2]);
+    let deep = con.iter().filter(|c| (c.dist + d).abs() < 1e-12).count();
+    let on = con.iter().filter(|c| c.dist.abs() < 1e-12).count();
+    assert_eq!((deep, on), (4, 4));
+    for c in &con {
+        assert!(
+            near_any([c.pos[0], c.pos[1]], &fp, 1e-12),
+            "{:?} off the footprint corners",
+            c.pos
+        );
+    }
+    // the reference manifold: the four corners only
+    let r = pair(
+        &Shape::Plane,
+        [0.0; 3],
+        IDENTITY,
+        &bx,
+        pos,
+        rot([0.0, 0.0, 1.0], yaw),
+        0.0,
+    );
+    assert_eq!(r.len(), 4);
+}
+
+#[test]
+fn auto_capsule_and_cylinder_on_plane_lie_on_the_patch_boundary() {
+    let (r, hl, d): (f64, f64, f64) = (0.1, 0.3, 2e-3);
+    let w = (r * r - (r - d) * (r - d)).sqrt();
+    // capsule lying along x: the patch is the stadium at distance w around the axis segment
+    let cap = Shape::Capsule {
+        radius: r,
+        half_length: hl,
+    };
+    let lying = rot([0.0, 1.0, 0.0], std::f64::consts::FRAC_PI_2);
+    let con = auto_pair(
+        &Shape::Plane,
+        [0.0; 3],
+        IDENTITY,
+        &cap,
+        [0.0, 0.0, r - d],
+        lying,
+    );
+    let bnd: Vec<_> = con.iter().filter(|c| c.dist == 0.0).collect();
+    assert_eq!(bnd.len(), 16);
+    for c in &bnd {
+        let dx = (c.pos[0].abs() - hl).max(0.0);
+        let e = (dx * dx + c.pos[1] * c.pos[1]).sqrt();
+        assert!(
+            (e - w).abs() < 1e-12 && c.pos[2].abs() < 1e-15,
+            "{:?}: {e} vs {w}",
+            c.pos
+        );
+    }
+    let reach = bnd.iter().map(|c| c.pos[0]).fold(f64::MIN, f64::max);
+    assert!(
+        reach > hl + 0.9 * w,
+        "the stadium's end is reached: {reach}"
+    );
+    // cylinder standing on its cap: the cap disc, radius r
+    let cyl = Shape::Cylinder {
+        radius: r,
+        half_length: hl,
+    };
+    let con = auto_pair(
+        &Shape::Plane,
+        [0.0; 3],
+        IDENTITY,
+        &cyl,
+        [0.2, 0.1, hl - d],
+        IDENTITY,
+    );
+    let bnd: Vec<_> = con.iter().filter(|c| c.dist == 0.0).collect();
+    assert_eq!(bnd.len(), 16);
+    for c in &bnd {
+        let e = ((c.pos[0] - 0.2).powi(2) + (c.pos[1] - 0.1).powi(2)).sqrt();
+        assert!((e - r).abs() < 1e-12, "{:?}", c.pos);
+    }
+    // cylinder lying along x: the rectangle |x| <= hl, |y| <= w, both ends reached
+    let con = auto_pair(
+        &Shape::Plane,
+        [0.0; 3],
+        IDENTITY,
+        &cyl,
+        [0.0, 0.0, r - d],
+        lying,
+    );
+    let bnd: Vec<_> = con.iter().filter(|c| c.dist == 0.0).collect();
+    assert_eq!(bnd.len(), 16);
+    for c in &bnd {
+        assert!(
+            c.pos[0].abs() <= hl + 1e-12 && c.pos[1].abs() <= w + 1e-12,
+            "{:?}",
+            c.pos
+        );
+    }
+    let xs: Vec<f64> = bnd.iter().map(|c| c.pos[0]).collect();
+    let ys: Vec<f64> = bnd.iter().map(|c| c.pos[1]).collect();
+    assert!((xs.iter().cloned().fold(f64::MIN, f64::max) - hl).abs() < 1e-12);
+    assert!((xs.iter().cloned().fold(f64::MAX, f64::min) + hl).abs() < 1e-12);
+    assert!((ys.iter().cloned().fold(f64::MIN, f64::max) - w).abs() < 1e-12);
+}
+
+#[test]
+fn auto_box_on_box_and_on_mesh_spans_the_footprint() {
+    // a small yawed box resting 1 mm deep on a large one, and on the same box as a mesh
+    let (yaw, d) = (0.4, 1e-3);
+    let lower = Shape::Box {
+        half: [0.5, 0.5, 0.1],
+    };
+    let upper_h = [0.2, 0.1, 0.05];
+    let upper = Shape::Box { half: upper_h };
+    let pos = [0.05, -0.03, 0.1 + upper_h[2] - d];
+    let m = rot([0.0, 0.0, 1.0], yaw);
+    let fp = footprint([0.2, 0.1], yaw, [0.05, -0.03]);
+    let check = |con: &[PreContact]| {
+        let mut hit = [false; 4];
+        for c in con {
+            let q = [c.pos[0], c.pos[1]];
+            assert!(
+                near_any(q, &fp, 1e-9),
+                "{:?} off the footprint corners",
+                c.pos
+            );
+            for (k, p) in fp.iter().enumerate() {
+                hit[k] |= (p[0] - q[0]).abs() <= 1e-9 && (p[1] - q[1]).abs() <= 1e-9;
+            }
+            assert!((c.dist + d).abs() < 1e-9, "depth {}", c.dist);
+        }
+        assert!(
+            hit.iter().all(|&h| h),
+            "every corner of the footprint is a contact"
+        );
+    };
+    check(&auto_pair(&lower, [0.0; 3], IDENTITY, &upper, pos, m));
+    let corners: Vec<V3> = (0..8)
+        .map(|i| {
+            [
+                if i & 1 != 0 { upper_h[0] } else { -upper_h[0] },
+                if i & 2 != 0 { upper_h[1] } else { -upper_h[1] },
+                if i & 4 != 0 { upper_h[2] } else { -upper_h[2] },
+            ]
+        })
+        .collect();
+    let mesh = Shape::Convex(Arc::new(ConvexHull::new(&corners).expect("hull")));
+    check(&auto_pair(&lower, [0.0; 3], IDENTITY, &mesh, pos, m));
+}
+
+#[test]
+fn no_allocation_per_pass_with_mesh_patches() {
+    // a 32-sided prism mesh on the plane and on a box: the closed-form patches of
+    // plane–mesh (edge walk) and box–mesh (triangle hierarchy) run every pass
+    let sides = 32;
+    let (r, h) = (0.2f64, 0.15f64);
+    let mut obj = String::new();
+    for z in [-h, h] {
+        for k in 0..sides {
+            let a = 2.0 * std::f64::consts::PI * k as f64 / sides as f64;
+            obj += &format!("v {} {} {}\n", r * a.cos(), r * a.sin(), z);
+        }
+    }
+    for k in 0..sides {
+        // OBJ indices: bottom ring a, b; top ring at + sides
+        let (a, b) = (k + 1, (k + 1) % sides + 1);
+        let (ta, tb) = (a + sides, b + sides);
+        obj += &format!("f {a} {b} {tb}\nf {a} {tb} {ta}\n");
+        if k > 0 && k + 1 < sides {
+            obj += &format!("f 1 {b} {a}\nf {} {ta} {tb}\n", sides + 1);
+        }
+    }
+    let path = tmp("prism32.obj");
+    std::fs::write(&path, obj).expect("obj");
+    let xml = format!(
+        r#"<mujoco><asset><mesh name="m" file="{}"/></asset><worldbody>
+        <geom type="plane" size="5 5 0.1"/>
+        <geom type="box" size="0.5 0.5 0.1" pos="2 0 0.1"/>
+        <body pos="0 0 0.15"><freejoint/><inertial pos="0 0 0" mass="1" diaginertia="1 1 1"/><geom type="mesh" mesh="m"/></body>
+        <body pos="2 0 0.35"><freejoint/><inertial pos="0 0 0" mass="1" diaginertia="1 1 1"/><geom type="mesh" mesh="m"/></body>
+        </worldbody></mujoco>"#,
+        path.display()
+    );
+    let m = forma_dyn::mjcf::load_str(&xml).expect("model");
+    let d0 = forma_dyn::Data::new(&m);
+    let states: Vec<forma_dyn::Data> = (0..24)
+        .map(|k| {
+            let mut d = d0.clone();
+            for b in 0..2 {
+                let q = 7 * b;
+                d.qpos[q + 2] -= 0.001 * (1 + k % 5) as f64;
+                let a = 0.02 * k as f64 + 0.1 * b as f64;
+                d.qpos[q + 3] = (0.5 * a).cos();
+                d.qpos[q + 4] = (0.5 * a).sin();
+            }
+            forma_dyn::smooth::kinematics(&m, &mut d);
+            d
+        })
+        .collect();
+    let mut c = Collider::new(&m, CollideOptions::default()).expect("collider");
+    let mut out = Vec::new();
+    for d in &states {
+        c.contacts(&m, d, &mut out).expect("warm up");
+    }
+    let before = alloc_count::count();
+    let mut ncon = 0;
+    for _ in 0..3 {
+        for d in &states {
+            c.contacts(&m, d, &mut out).expect("pass");
+            ncon += out.len();
+        }
+    }
+    let n = alloc_count::count() - before;
+    // more than the reference's (at most 4 per pair): the patches are in use
+    assert!(ncon > 3 * 24 * 8, "{ncon} contacts");
+    assert_eq!(n, 0, "{n} allocations in 72 passes");
 }

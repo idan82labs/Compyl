@@ -26,11 +26,15 @@ use crate::shape::{support_local, Shape};
 /// How a pair's contact set is built.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub enum ManifoldMode {
-    /// MuJoCo 4.1's manifolds, reproduced exactly (default).
-    #[default]
+    /// MuJoCo 4.1's manifolds, reproduced exactly.
     Reference,
     /// Points spanning the contact patch of penetrating pairs (see the module docs).
     Patch,
+    /// Closed-form patch manifolds ([`crate::exact`]) for boxes, capsules, cylinders and
+    /// convex meshes on planes and for box–box and box–mesh pairs; the reference manifold for
+    /// every other pair (default).
+    #[default]
+    Auto,
 }
 
 /// Number of boundary points of a patch manifold.

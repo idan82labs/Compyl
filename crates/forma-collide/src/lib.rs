@@ -24,6 +24,7 @@ pub mod collider;
 pub mod contact;
 pub mod convex;
 pub mod decompose;
+pub mod exact;
 pub mod hfield;
 pub mod manifold;
 pub mod math;
