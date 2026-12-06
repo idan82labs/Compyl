@@ -352,23 +352,18 @@ fn deepen_digits(prep: &Prep, pos: &[V3], sk: &mut Skeleton) {
             continue;
         }
         let side = usize::from(name.ends_with(".R"));
-        let set = if base.starts_with("toe") {
-            &prep.lm.foot[side]
+        // The side's hand or foot skin (precomputed in `Prep`).
+        let tris: &[[u32; 3]] = if base.starts_with("toe") {
+            &prep.foot_tris[side]
         } else {
-            &prep.lm.hand[side]
+            &prep.hand_tris[side]
         };
-        let tris: Vec<[u32; 3]> = prep
-            .tris
-            .iter()
-            .copied()
-            .filter(|t| t.iter().all(|v| set.binary_search(v).is_ok()))
-            .collect();
         let head = sk.bones[i].head;
         let mut moved = head;
         for _ in 0..4 {
             // Nearest triangle: distance, outward normal, and the side `moved` is on.
             let mut best = (f64::INFINITY, V3::ZERO, 0.0);
-            for t in &tris {
+            for t in tris {
                 let (a, b, c) = (pos[t[0] as usize], pos[t[1] as usize], pos[t[2] as usize]);
                 let d = crate::quality::point_tri_dist(moved, a, b, c);
                 if d < best.0 {
@@ -613,8 +608,10 @@ pub fn build(prep: &Prep, spec: &FigureSpec) -> Result<Figure> {
         body1 = b2;
     };
     let all = solve::morph_all(prep, &rep.params, &targets);
+    lap("morph all");
     let (mac, meas) = solve::to_model(&rep.params, &targets);
     let face = crate::face::report_of(prep, &all, &targets, spec.seed);
+    lap("face report");
 
     // Place: soles at z = 0, pelvis (root head) over the origin.
     let body = prep.body_positions(&all);
@@ -625,9 +622,11 @@ pub fn build(prep: &Prep, spec: &FigureSpec) -> Result<Figure> {
     let mut ext_pos = prep.body_positions(&all);
     prep.leg_contact(&mut ext_pos);
     let mut skeleton = rig::build_skeleton(&prep.assets, &all);
+    lap("skeleton");
     toe_clefts(prep, &mut ext_pos, &skeleton);
     let positions: Vec<V3> = ext_pos[..prep.body.len()].to_vec();
     deepen_digits(prep, &positions, &mut skeleton);
+    lap("digits");
     debug_assert!(skeleton
         .bones
         .iter()

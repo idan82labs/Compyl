@@ -139,14 +139,15 @@ glenohumeral joint centre with the deltoid in the trunk), male thigh 0.78 (our h
 leaves the buttock in the trunk; de Leva's thigh includes it), trunk 1.07–1.10 (the
 complement), female hand 0.69 (the asset's female hand is small for its forearm).
 
-Build time (one thread, 100 sampled survey figures, `evidence/figures/build_time.md`):
-**median 188 ms, p95 256 ms, max 270 ms — the 200 ms p95 gate is missed** (224 ms p95 before
-this slice). Changes made toward it: the face's second solve starts from the first (its levers
-and Jacobian; no new Jacobian), the mass is corrected before the single fine voxel pass (coarse
-model, mesh volume, one secant step) so a second voxel pass is rare, and the solver stops once
-the gated targets are within one unit and a step gains under 2 %. Added cost: three more
-levers (14), five soft girths for every adult, and eyes plus skin regions on every build
-(about 10 ms).
+Build time (100 sampled survey figures in one process, `evidence/figures/build_time.md`):
+**median 153 ms, p95 197 ms, max 209 ms with the solver's Jacobian columns evaluated on the
+machine's 4 cores — the 200 ms p95 gate is met, by 3 ms**; on one thread p95 is 277–304 ms
+(noisy machine). Other changes toward it: the face's second solve starts from the first (no
+new Jacobian), the mass is corrected before the single fine voxel pass (a second voxel pass is
+rare), the solver stops once the gated targets are within one unit and a step gains under 2 %,
+and the digit-depth step uses the cached hand and foot triangles (28 → 5 ms). Added cost since
+slice 1: three more levers (14), five soft girths for every adult, eyes and skin regions on
+every build (~17 ms).
 
 ## 5. Head: hair, skin, eyes, mouth, faces, expressions
 
@@ -348,7 +349,7 @@ skinning; local joint volume at knee, hip, wrist; garments 0 poke-through at res
 skin, eyes, faces, expressions; grasp ≤ 1.66 mm; person exchange to Blender 4.4e-7 m;
 statement 21 tokens.
 
-Not met / open: build time p95 256 ms (§4); local volume at elbow 140° and shoulder 100° and
+Not met / open: local volume at elbow 140° and shoulder 100° and
 flipped triangles at deep bends (§3); women's shoulder landmark (above); sitting height
 (above); **no walking claim** — `tests/figure_walk.rs` fails and is left as it is, the planner
 collapses the pelvis for some imported figures (`evidence/figures/walk.md`; reported to the

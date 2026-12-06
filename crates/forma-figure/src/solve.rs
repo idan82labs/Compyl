@@ -318,17 +318,35 @@ pub fn solve(
         iters += 1;
         if fresh_in == 0 {
             fresh_in = 4;
-            for i in 0..N {
-                let h = 1e-3;
-                let mut tp = theta;
-                // Muscle: a backward difference. The asset blends its min/average/max-muscle
-                // targets piecewise-linearly, so volume has a kink at each; seen from above,
-                // more muscle "adds mass" and heavy bodies turn muscular instead of fat.
-                let step = if i == 2 || tp[i] + h > HI[i] { -h } else { h };
-                tp[i] += step;
-                let (_, cp) = evaluate(prep, &tp, t);
+            // Forward differences, the columns evaluated in parallel (each is an independent,
+            // deterministic mesh evaluation: same result on any number of threads).
+            let threads = std::thread::available_parallelism().map_or(1, |x| x.get()).min(N);
+            let cols: Vec<(usize, f64, [f64; NT])> = std::thread::scope(|sc| {
+                let hs: Vec<_> = (0..threads)
+                    .map(|k| {
+                        let theta = &theta;
+                        sc.spawn(move || {
+                            let mut out = Vec::new();
+                            for i in (k..N).step_by(threads) {
+                                let h = 1e-3;
+                                let mut tp = *theta;
+                                // Muscle: a backward difference. The asset blends its
+                                // min/average/max-muscle targets piecewise-linearly, so volume
+                                // has a kink at each; seen from above, more muscle "adds mass"
+                                // and heavy bodies turn muscular instead of fat.
+                                let step = if i == 2 || tp[i] + h > HI[i] { -h } else { h };
+                                tp[i] += step;
+                                let (_, cp) = evaluate(prep, &tp, t);
+                                out.push((i, step, residuals(&cp, mm, t)));
+                            }
+                            out
+                        })
+                    })
+                    .collect();
+                hs.into_iter().flat_map(|h| h.join().expect("jacobian thread")).collect()
+            });
+            for (i, step, rp) in cols {
                 evals += 1;
-                let rp = residuals(&cp, mm, t);
                 for k in 0..NT {
                     jac[k][i] = (rp[k] - r[k]) / step;
                 }
