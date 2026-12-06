@@ -85,7 +85,13 @@ pub struct ExpectSession {
     /// Wall time of the last re-check (change set, re-evaluation, report), ms.
     pub last_ms: f64,
     mirror: Vec<Option<(V3, V3)>>,
+    /// Reply lines cut by a budget, kept for `ask more pN` (id, lines, next line shown).
+    pages: Vec<(u32, Vec<String>, usize)>,
+    next_page: u32,
 }
+
+/// Marks a reply line that a budget may not cut (a truth change, a FAIL).
+const KEEP: char = '\u{1}';
 
 fn err_line(code: &str, msg: impl AsRef<str>) -> String {
     format!("ERR {code} {}", msg.as_ref())
@@ -106,6 +112,8 @@ impl ExpectSession {
             last: ExpectCounters::default(),
             last_ms: 0.0,
             mirror: Vec::new(),
+            pages: Vec::new(),
+            next_page: 1,
         };
         s.refresh_mirror_all();
         s
@@ -148,46 +156,66 @@ impl ExpectSession {
     }
 
     /// Runs one tool text (`ask` or `world`), several statements separated by `;` or lines.
+    ///
+    /// Budgets: each statement's lines are fitted once, to its own budget (stated, or in a
+    /// batch an even share of the batch's). Lines marked [`KEEP`] (truth changes) are never
+    /// cut; the others are cut at the budget into a page and a line `...N more lines -> ask
+    /// more pK budget=B` that lists them.
     pub fn call(&mut self, tool: &str, text: &str) -> GReply {
         let stmts = crate::surface::parse::statements(text);
         let mut out: Vec<String> = Vec::new();
         let mut ok = true;
         let mut header: Option<String> = None;
-        let mut first_budget: Option<usize> = None;
-        // A batch of questions shares one budget: the largest stated (or 500 per question, at
-        // most 4,000), split evenly over the questions that state none; each answer is
-        // labelled with its question.
         let batch = tool == "ask" && stmts.len() > 1;
-        let stated: Vec<Option<usize>> = stmts
+        let mut stated: Vec<Option<usize>> = stmts
             .iter()
             .map(|(_, st)| query::words(st).budget)
             .collect();
+        let default = |st: &str| -> usize {
+            if tool == "world" {
+                300
+            } else if query::is_query(st) {
+                query::BUDGET
+            } else if st.trim_start().starts_with("expects") {
+                BUDGET_EXPECTS
+            } else {
+                500
+            }
+        };
+        // A batch shares the largest stated budget (or the defaults summed, at most 4,000),
+        // split evenly over the questions that state none, after their labels.
         let total = stated
             .iter()
             .flatten()
             .copied()
             .max()
-            .unwrap_or(500 * stmts.len())
-            .clamp(24, 4000);
-        let free = stated.iter().filter(|b| b.is_none()).count().max(1);
-        let share = (total.saturating_sub(
-            stated
-                .iter()
-                .flatten()
-                .filter(|&&b| b < total)
-                .sum::<usize>(),
-        ) / free)
-            .max(24);
-        for ((_, st), own) in stmts.iter().zip(&stated) {
-            if first_budget.is_none() {
-                first_budget = *own;
+            .unwrap_or_else(|| stmts.iter().map(|(_, st)| default(st)).sum::<usize>())
+            .clamp(24, 64_000);
+        // `a; b; c budget=N`: the largest stated budget is the batch's, shared by all.
+        if batch {
+            for b in &mut stated {
+                if *b == Some(total) {
+                    *b = None;
+                }
             }
-            let text = match (batch, own) {
-                (true, None) => format!("{st} budget={share}"),
-                _ => st.clone(),
+        }
+        let labels: usize = if batch { 8 * stmts.len() } else { 0 };
+        let free = stated.iter().filter(|b| b.is_none()).count().max(1);
+        let fixed: usize = stated.iter().flatten().filter(|&&b| b < total).sum();
+        let share = (total.saturating_sub(fixed + labels + 6) / free).max(24);
+        for ((_, st), own) in stmts.iter().zip(&stated) {
+            let budget = match (batch, own) {
+                (true, None) => share,
+                (_, Some(b)) => (*b).clamp(24, 64_000),
+                (false, None) => default(st),
             };
-            let (h, lines, good) = self.one(tool, &text);
+            let (h, lines, good) = self.one(tool, st);
             ok &= good;
+            let hc = if header.is_none() {
+                estimate(&h) + 1
+            } else {
+                0
+            };
             if header.is_none() {
                 header = Some(h);
             }
@@ -198,10 +226,8 @@ impl ExpectSession {
                 }
                 out.push(format!("> {q}"));
             }
-            out.extend(lines);
-        }
-        if batch {
-            first_budget = Some(total);
+            let room = budget.saturating_sub(hc).max(12);
+            out.extend(self.fit_paged(lines, room, None));
         }
         if stmts.is_empty() {
             ok = false;
@@ -209,24 +235,97 @@ impl ExpectSession {
         }
         let head =
             header.unwrap_or_else(|| format!("{} r{}", tool.to_ascii_uppercase(), self.gs.rev()));
-        let budget = first_budget
-            .unwrap_or(if tool == "ask" { 500 } else { 300 })
-            .clamp(24, 4000);
-        let more = if tool == "world" {
-            "ask changed budget=1000"
-        } else {
-            "ask expects budget=1000"
-        };
-        let body = fit(out, budget.saturating_sub(estimate(&head) + 1), more);
         let mut text = head;
         text.push('\n');
-        for l in body {
+        for l in out {
             text.push(' ');
-            text.push_str(&l);
+            text.push_str(l.trim_start_matches(KEEP));
             text.push('\n');
         }
         let tokens = estimate(&text);
         GReply { text, ok, tokens }
+    }
+
+    /// Fits lines to a budget: [`KEEP`] lines always, the others in order while they fit
+    /// with room for the cut line; the rest go to a page (a new one, or `page` continued).
+    fn fit_paged(&mut self, lines: Vec<String>, budget: usize, page: Option<u32>) -> Vec<String> {
+        let marker =
+            |n: usize, id: u32, b: usize| format!("...{n} more lines -> ask more p{id} budget={b}");
+        let mcost = estimate(&marker(9999, 9999, 99999)) + 1;
+        let keep_cost: usize = lines
+            .iter()
+            .filter(|l| l.starts_with(KEEP))
+            .map(|l| estimate(l) + 1)
+            .sum();
+        let total_cost: usize = lines.iter().map(|l| estimate(l) + 1).sum();
+        if total_cost <= budget {
+            if let Some(id) = page {
+                self.pages.retain(|p| p.0 != id);
+            }
+            return lines;
+        }
+        let mut used = keep_cost + mcost;
+        let mut out = Vec::new();
+        let mut rest = Vec::new();
+        let mut cutting = false;
+        for l in lines {
+            if l.starts_with(KEEP) {
+                out.push(l);
+                continue;
+            }
+            let c = estimate(&l) + 1;
+            if !cutting && used + c <= budget {
+                used += c;
+                out.push(l);
+            } else {
+                cutting = true;
+                rest.push(l);
+            }
+        }
+        if rest.is_empty() {
+            return out;
+        }
+        let id = page.unwrap_or_else(|| {
+            let id = self.next_page;
+            self.next_page += 1;
+            id
+        });
+        let n = rest.len();
+        self.pages.retain(|p| p.0 != id);
+        self.pages.push((id, rest, 0));
+        if self.pages.len() > 64 {
+            self.pages.remove(0);
+        }
+        out.push(marker(n, id, (2 * budget).max(1000)));
+        out
+    }
+
+    /// `ask more pN`: the next lines of a cut reply.
+    fn more(&mut self, t: &str, budget: usize) -> (Vec<String>, bool) {
+        let id: Option<u32> = t
+            .split_whitespace()
+            .nth(1)
+            .and_then(|w| w.strip_prefix('p'))
+            .and_then(|n| n.parse().ok());
+        let Some(id) = id else {
+            return (
+                vec![err_line("BAD_ARG", "ask more pN (from a cut line)")],
+                false,
+            );
+        };
+        let Some(k) = self.pages.iter().position(|p| p.0 == id) else {
+            return (
+                vec![err_line(
+                    "UNKNOWN_PAGE",
+                    format!("p{id} is gone; ask the question again"),
+                )],
+                false,
+            );
+        };
+        let (_, lines, _) = self.pages.remove(k);
+        let mut v = vec![format!("p{id}: {} lines", lines.len())];
+        v.extend(self.fit_paged(lines, budget.saturating_sub(8), Some(id)));
+        (v, true)
     }
 
     /// One statement: (header, lines, ok).
@@ -260,14 +359,18 @@ impl ExpectSession {
                         query::CARD.lines().map(str::to_string).collect(),
                         true,
                     ),
+                    "more" => {
+                        let b = ws.budget.unwrap_or(1000).clamp(24, 64_000);
+                        let (l, ok) = self.more(t, b);
+                        (head(self, "ASK"), l, ok)
+                    }
                     "brief" => {
                         let b = ws.budget.unwrap_or(500).clamp(24, 4000);
                         (head(self, "ASK"), self.brief(b.saturating_sub(4)), true)
                     }
                     "expects" => {
-                        let b = ws.budget.unwrap_or(BUDGET_EXPECTS).clamp(24, 4000);
                         let filt = ws.w[1..].join(" ");
-                        (head(self, "ASK"), self.expects(&filt, b), true)
+                        (head(self, "ASK"), self.expects(&filt), true)
                     }
                     "goals" => {
                         let mut l: Vec<String> = self
@@ -343,24 +446,45 @@ impl ExpectSession {
                 let n_ok = lines.iter().filter(|x| x.text.starts_with("ok ")).count();
                 // Truth changes in full while they fit in 60 % of the budget; the rest by id
                 // in one line, so no truth change is ever dropped by the budget.
-                let budget = query::words(t).budget.unwrap_or(300).clamp(24, 4000);
+                let budget = query::words(t).budget.unwrap_or(300).clamp(24, 64_000);
                 let cap = budget * 3 / 5;
                 let mut v: Vec<String> = Vec::new();
                 let mut used = estimate(&h) + 1;
-                let mut rest: Vec<String> = Vec::new();
+                let mut rest: Vec<(String, String)> = Vec::new();
+                let mut rest_lines: Vec<String> = Vec::new();
                 for x in &lines {
                     let c = estimate(&x.text) + 1;
                     if rest.is_empty() && used + c <= cap {
                         used += c;
-                        v.push(x.text.clone());
+                        v.push(format!("{KEEP}{}", x.text));
                     } else {
-                        let id = x.text.split_whitespace().nth(1).unwrap_or("");
-                        let tag = x.text.split_whitespace().next().unwrap_or("");
-                        rest.push(format!("{tag} {id}"));
+                        let id = x.text.split_whitespace().nth(1).unwrap_or("").to_string();
+                        let tag = x.text.split_whitespace().next().unwrap_or("").to_string();
+                        rest.push((tag, id));
+                        rest_lines.push(x.text.clone());
                     }
                 }
                 if !rest.is_empty() {
-                    v.push(format!("also {} -> ask expects failing", rest.join(", ")));
+                    // Every truth change stays visible: by id, grouped by what it became; the
+                    // full lines in a page.
+                    let mut by: std::collections::BTreeMap<String, Vec<String>> =
+                        Default::default();
+                    for (tag, id) in &rest {
+                        by.entry(tag.clone()).or_default().push(id.clone());
+                    }
+                    let groups: Vec<String> = by
+                        .iter()
+                        .map(|(tag, ids)| format!("{tag} {}", id_ranges(ids)))
+                        .collect();
+                    let pid = self.next_page;
+                    self.next_page += 1;
+                    let n = rest_lines.len();
+                    self.pages.push((pid, rest_lines, 0));
+                    v.push(format!(
+                        "{KEEP}also {} ({n} more truth changes; lines: ask more p{pid} budget={})",
+                        groups.join("; "),
+                        (2 * budget).max(1000)
+                    ));
                 }
                 if hold > n_ok {
                     v.push(format!("{} other expects hold", hold - n_ok));
@@ -552,7 +676,7 @@ impl ExpectSession {
         (vec![line], ok)
     }
 
-    fn expects(&mut self, filt: &str, budget: usize) -> Vec<String> {
+    fn expects(&mut self, filt: &str) -> Vec<String> {
         let f = filt.trim();
         let about = f.strip_prefix("about ").map(str::trim).map(str::to_string);
         let about_ids: Option<BTreeSet<NodeId>> = about.as_ref().and_then(|p| {
@@ -606,7 +730,8 @@ impl ExpectSession {
         let lines: Vec<String> =
             self.with(|cx, ex, _| idx.iter().map(|&e| ex.line(cx, e)).collect());
         v.extend(lines);
-        fit(v, budget, "ask expects budget=1000")
+        // The caller fits (and pages) the list.
+        v
     }
 
     fn propose(&mut self, n: usize, scope: Option<NodeId>) -> Vec<String> {
@@ -881,6 +1006,35 @@ pub fn parse_picks(s: &str, n: usize) -> Result<Vec<usize>, String> {
 }
 
 /// Splits a graph reply into its header and body lines.
+/// `e3, e5-e9, e12` from ids like `e5`.
+fn id_ranges(ids: &[String]) -> String {
+    let mut nums: Vec<u64> = ids
+        .iter()
+        .filter_map(|i| i.trim_start_matches('e').trim_end_matches(':').parse().ok())
+        .collect();
+    nums.sort_unstable();
+    nums.dedup();
+    let mut out: Vec<String> = Vec::new();
+    let mut k = 0;
+    while k < nums.len() {
+        let mut j = k;
+        while j + 1 < nums.len() && nums[j + 1] == nums[j] + 1 {
+            j += 1;
+        }
+        out.push(if j > k {
+            format!("e{}-e{}", nums[k], nums[j])
+        } else {
+            format!("e{}", nums[k])
+        });
+        k = j + 1;
+    }
+    if out.is_empty() {
+        ids.join(", ")
+    } else {
+        out.join(", ")
+    }
+}
+
 fn split_reply(text: &str) -> (String, Vec<String>) {
     let mut it = text.lines();
     let h = it.next().unwrap_or_default().to_string();

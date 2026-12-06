@@ -42,7 +42,7 @@ use self::measure::{align, clearance, frame, mass_props, sizes, thickness, Geo};
 use self::motion::{Hinge, Motion, Motions, Slide};
 use self::shape::{things_of, ShapeCache};
 use crate::graph::derive::{is_thing, Derived};
-use crate::graph::project::{fit, short, NoSalience};
+use crate::graph::project::{short, NoSalience};
 use crate::graph::select;
 use crate::graph::store::{Graph, Kind, NodeId};
 use crate::graph::tokens::estimate;
@@ -303,13 +303,13 @@ pub fn is_query(text: &str) -> bool {
     VERBS.contains(&w) && !(w == "in" && it.next() != Some("way"))
 }
 
-/// Answers one query statement; lines fit `budget` (default [`BUDGET`]).
+/// Answers one query statement: every line (the session fits them to the budget and pages
+/// the rest).
 pub fn answer(cx: &mut Cx, text: &str) -> QR<Vec<String>> {
     let mut ws = words(text);
     if matches!(ws.w.first().map(String::as_str), Some("what" | "is")) {
         ws.w.remove(0);
     }
-    let budget = ws.budget.unwrap_or(BUDGET).clamp(24, 4000);
     let verb = ws.w.first().cloned().unwrap_or_default();
     let lines = match verb.as_str() {
         "distance" | "clearance" => q_clearance(cx, &ws, verb == "distance")?,
@@ -342,11 +342,8 @@ pub fn answer(cx: &mut Cx, text: &str) -> QR<Vec<String>> {
             )
         }
     };
-    Ok(fit(
-        lines,
-        budget,
-        &format!("ask {} budget={}", text.trim(), budget * 2),
-    ))
+    // The session fits (and pages) the lines to the statement's budget.
+    Ok(lines)
 }
 
 fn rest(ws: &Words, from: usize, stops: &[&str]) -> QR<(String, usize)> {
