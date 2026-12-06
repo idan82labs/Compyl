@@ -406,7 +406,7 @@ compact BLAS layout and wider nodes for the byte targets; Morton presplit for th
 
 | File | Edit | Why |
 |---|---|---|
-| `src/scene/mod.rs` | `pub mod instances;`; `Prepared.inst: Option<Box<InstState>>`; `triangle_count()` counts instanced triangles; `instancing()`; `geo()` passes the two-level structure; `prepare` → `instances::prepare_frame(.., Auto)` and the old body renamed `prepare_flat`; `update` delegates to `instances::update_frame` for two-level scenes | the hook that makes repeated parts arrive as instances |
+| `src/scene/mod.rs` | `pub mod instances;`; `Prepared.inst: Option<Box<InstState>>`; `Prepared.origin` + `origin()`, `prepare` → `prepare_frame_at_camera`, the flat `update` rebases the incoming frame; `triangle_count()` counts instanced triangles; `instancing()`; `geo()` passes the two-level structure; `prepare` → `instances::prepare_frame(.., Auto)` and the old body renamed `prepare_flat`; `update` delegates to `instances::update_frame` for two-level scenes | the hook that makes repeated parts arrive as instances |
 | `src/renderer.rs` | `cpu_render` builds its `SceneView` from `prep.geo()` | two-level scenes on the CPU |
 | `src/integrator/path.rs` | `s.geo.hit_tri(&hit)` (2 sites), `s.geo.light_tri(lt.tri)`; `let (pos, perr) = s.geo.hit_point(&hit, tr, o, d)`; `offset_by(pos, ng, perr)` instead of `pos + ng * RAY_EPS` | world-space hit records for instances; error-bounded offsets |
 | `shaders/pt_common.wgsl` | `Hit.inst`; `hit_tri(hit)` (2 sites), `light_tri(lt.tri)`; `gamma`, `next_up`/`next_down`, `HitPoint`, `plane_point`, `mt_bound`, `mt_hit` (shared Möller–Trumbore), `offset_by`, `cull`; `hit_point(hit, tr, o, d)` and `offset_by` at the spawn; `T_MIN = 0` | the same, on the GPU |
@@ -416,6 +416,7 @@ compact BLAS layout and wider nodes for the byte targets; Morton presplit for th
 | `src/gpu/mod.rs` | `GpuContext.tl` field + init | cache of the two-level kernel and buffers |
 | `src/diag.rs` | `triangles: prep.triangle_count()` | diagnostics count instanced triangles |
 | `src/lib.rs` | `pub mod lod;` | new module |
+| `Cargo.toml` (forma-render) | `wide = "1.7"` | 4-lane SIMD (SSE2/NEON) for the wide BVH; already in the lockfile |
 | `tests/core.rs` | `Hit { …, inst: NONE }` in two literals | the struct gained a field |
 
 Proposed engine hook (`forma-world/src/film_build/**`, being edited by the other builder; not
@@ -424,3 +425,61 @@ applied): rigid entries already hold `local` vertices and a pose per frame. Shar
 `layout.topology_key` + a content hash) and exposing `FrameBuilder::rigid_parts(frame) ->
 Vec<(object_id, Arc<local positions>, Pose)>` would let the renderer skip the per-frame fit
 (O(vertices)) and take transforms directly — about 30 lines in `film_build/mod.rs`.
+
+## 9. Slice 2 (2026-12-06): wide traversal, large worlds, the warehouse bias
+
+**Wide traversal** (`src/accel/bvh4.rs`, CPU two-level path). The binary SAH trees are
+collapsed 4-wide (128-byte nodes, children's boxes structure-of-arrays) and tested with 4-lane
+SIMD through `wide::f32x4` — SSE2 on x86-64, NEON on aarch64, both baseline, so no runtime
+detection and no `unsafe`. Leaves are packed four triangles to a pack for a 4-lane
+Möller–Trumbore whose per-lane operations are the scalar test's in the same order (no fused
+multiply-add), so hits are **bit-identical**: `wide_traversal_matches_binary_bit_for_bit`,
+201,638 closest-hit and 120,000 any-hit rays (random and secondary, sheared/mirrored/scaled and
+duplicated instances), 0 differ. Traversal stacks are per-thread scratch (the per-call
+zero-initialisation was 3.6 % of all instructions). Traversal-only rates (`dense-bench trace`,
+4 threads, Mrays/s primary/shadow/bounce), binary → wide: machine 5.65/10.0/5.47 →
+10.8–11.3/21.0–21.2/11.3–11.5; warehouse 10.5/12.1/4.9 → 17.7/23.4/8.0; street 5.7/7.6/3.2 →
+11.1–12.2/11.9–13.7/5.5–5.8. Full render ms per sample (T36 exports, 16 spp): machine 126 → 69,
+warehouse 87 → 50, street 357 → 218 (Cycles CPU in the same session: 74–82, 95, 234). Not
+done: wider nodes (8 lanes need AVX2 behind runtime detection), quantised nodes, spatial
+splits, ray packets; the flat (single-mesh) path still traverses the binary tree.
+
+**Large worlds** (`instances::render_origin` and friends). Frames whose camera is ≥ 1 km from
+the world origin are rendered around an `f64` origin at the camera (rounded to metres):
+instance translations, vertex positions, camera and lights are moved in `f64` and rounded once.
+`Renderer::prepare` does this; `prepare_at_camera_f64` / `set_transforms_f64` take `f64`
+instance translations. Slot room moved 1 km / 10 km, PSNR against the origin image: `f64` path
+**∞ / ∞ dB (bit-identical)**; from `f32` world inputs rendered around the camera 58.8 / 37.3 dB
+(two-level), 50.0 / 34.8 (flat); raw world coordinates 40.3 / 29.6, 43.7 / 30.9. Closed room lit
+from outside, lit pixels at origin / 1 km / 10 km: `f64` path 0 / 0 / 0, raw 0 / 21 / 149. What
+remains is input precision: `FrameMesh` positions and `Instance` translations are `f32` world
+coordinates; the engine path needs the frame contract to carry an `f64` origin or rigid poses
+(the `forma-world` hook in §8). Transformed instances at 8 bounces still miss 80 dB against the
+flattened oracle (skewed 63.6): those scenes are at the origin, so the cause is not coordinate
+magnitude but instance-space arithmetic; a bit-exact match would need world-space records built
+with `flatten`'s arithmetic (+24 B per triangle). Reported as missed.
+
+**Offsets and T-G1.** With the offset at twice the CPU's rounding bound, CPU and GPU decided
+near-corner rays differently (T-G1 Cornell 80.8 dB, gate 80). The bound now covers the GPU's
+arithmetic too (Vulkan/WGSL: 2.5 ulp division, contraction; γ at 4u): offset 8·|ng|·err.
+Cornell **105.3 dB**, spot 98.1 dB (0.077 % px); verifier regressions pass. Raw-path leaks at
+1 km: flat 775 px / 2.61e-4, two-level 916 / 2.66e-4 (exact seams).
+
+**The warehouse bias against Cycles is resolved.** Reduced exports rendered by both, per
+object class (sky only, direct light, 256 spp): one rack 1.0009, two racks 1.0017, all twenty
+**2.44** — the racks overlapped: 10 m racks were placed 5.4 m apart, so shelf faces of
+neighbouring racks coincided exactly; Cycles shadows a shelf by its coincident duplicate (black
+shelf tops), ours clears the duplicate plane. A scene bug; racks are now 10.8 m apart. Full
+warehouse, direct light, after the fix: racks 1.0015, bins 0.9993, crates 0.9999, floor 1.0000.
+What remains is the bolts (−25 % direct, −39 % with bounces, and −8 % on the bins they light):
+smooth metal 0.65, smooth dielectric 0.92, **flat-shaded metal 0.985** — the renderers treat
+shading normals that tilt far from the geometric normal differently for glossy lobes (Cycles
+adjusts the shading normal so the specular reflection stays above the surface). That is the
+shading model (materials track); reported with this evidence, not changed here. White furnace,
+rack alone: 0.8791 vs 0.8786.
+
+**LOD on the machine** (2.0–3.6 dB converged) remains a miss: selection already uses the
+conservative Hausdorff bound against the 1-px budget; the loss is shading on glossy parts, and
+tightening the thresholds on that one scene would be tuning to the gate. An image-space
+shading-error estimate per material is the next step.
+
