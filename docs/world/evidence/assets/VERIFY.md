@@ -385,7 +385,8 @@ facing and row). New failing tests: `assets_verify_scale.rs` (2), `assets_verify
    (max 47.3 mm), impossible cases 9/10. It includes the builder's statement
    `add ph_metal_jug as bowl on tbl` in scene 12, which in the builder's own evidence took
    **1,265 s** and was accepted with `WARN MOVED 47.3 mm, 43.7 deg` (the jug tipped onto its side);
-   my run spent ~21 min on it too (the whole bench took ~45 min instead of ~13). A single
+   my run spent ~21 min on it too (the whole seed-1 bench took 1,649 s; seed 7, without such a
+   statement, 783 s). A single
    statement taking 21 minutes is a liveness defect for an agent tool.
 2. **Fresh, independent.**
    * `place_bench.py --seed 7` (31 scenes the builder never ran): **509 items**; engine re-check 0
