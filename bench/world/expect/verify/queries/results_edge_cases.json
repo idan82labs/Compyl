@@ -1,0 +1,18 @@
+{
+ "resting_reported_inside": 100,
+ "resting_reported_inside_example": "ASK r0\n c0/cup is within c0\n inside c0/block: 50% of its points",
+ "zero_nearest_found": 0,
+ "zero_nearest_cases": 100,
+ "zero_example": "ASK r0\n clearance c0/box to c0/far: gap 1.567 m exact at (-0.228,0,0.139) -> (-1.794,0,0.139)",
+ "moved_chair_says_room_b": 50,
+ "moved_chair_says_room_a": 0,
+ "moved_chair_cases": 50,
+ "moved_chair_example": "ASK r0\n c0/room_a/chair is within no walled place\n inside c0/room_b/floor: 50% of its points",
+ "on_group_finds_mug": 0,
+ "on_group_cases": 50,
+ "touching_group_finds_floor_or_mug": 0,
+ "group_example": "ASK r0\n nothing rests on desk_0 || ASK r0\n desk_0 touches nothing (tol 2 mm)",
+ "huge_distance_cases": 100,
+ "huge_distance_beyond_print_tol": 0,
+ "huge_distance_worst_excess_m": -4.544121666311238e-06
+}

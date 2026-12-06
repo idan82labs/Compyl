@@ -1,0 +1,8 @@
+# FOREIGN_Q='ask distance s/c65/box to s/c65/wall;ask clearance s/c65/box' expect_bench foreign repros/yaw_distance_overestimate.json /dev/null
+# reference (bounded least squares): 0.712893 m, witnesses [96.1519, 59.2371, 0.789] -> [96.1519, 59.95, 0.789]
+> ask distance s/c65/box to s/c65/wall
+ASK r0
+ distance box to wall: gap 1.198 m exact at (96.152,59.237,0.63) -> (96.152,59.95,0.63)
+> ask clearance s/c65/box
+ASK r0
+ clearance box to wall: gap 1.198 m exact at (96.152,59.237,0.63) -> (96.152,59.95,0.63)

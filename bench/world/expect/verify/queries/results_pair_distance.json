@@ -1,0 +1,83 @@
+{
+ "summary": {
+  "cases": 400,
+  "agree": 347,
+  "overlap_ref": 45,
+  "wrong_value": 8,
+  "witness_inconsistent": 8,
+  "by_kind_wrong": [
+   0,
+   8,
+   0,
+   0
+  ],
+  "worst_abs_err_m": 0.8992399999999999,
+  "engine_larger_than_ref": 8
+ },
+ "disagreements": [
+  {
+   "case": 65,
+   "kind": "yaw",
+   "ref": 0.71289,
+   "engine": 1.198,
+   "witness_dist": 0.713,
+   "reply": "ASK r0\n distance c65/box to c65/wall: gap 1.198 m exact at (96.152,59.237,0.63) -> (96.152,59.95,0.63)"
+  },
+  {
+   "case": 105,
+   "kind": "yaw",
+   "ref": 1.50788,
+   "engine": 1.561,
+   "witness_dist": 1.508,
+   "reply": "ASK r0\n distance c105/box to c105/wall: gap 1.561 m exact at (99.256,98.442,0.822) -> (99.256,99.95,0.822)"
+  },
+  {
+   "case": 129,
+   "kind": "yaw",
+   "ref": 0.29884,
+   "engine": 0.534,
+   "witness_dist": 0.299,
+   "reply": "ASK r0\n distance c129/box to c129/wall: gap 0.534 m exact at (178.887,119.651,1.813) -> (178.887,119.95,1.813)"
+  },
+  {
+   "case": 205,
+   "kind": "yaw",
+   "ref": 0.67864,
+   "engine": 0.804,
+   "witness_dist": 0.679,
+   "reply": "ASK r0\n distance c205/box to c205/wall: gap 0.804 m exact at (101.43,200.729,0.851) -> (101.43,200.05,0.851)"
+  },
+  {
+   "case": 233,
+   "kind": "yaw",
+   "ref": 0.23765,
+   "engine": 0.672,
+   "witness_dist": 0.238,
+   "reply": "ASK r0\n distance c233/box to c233/wall: gap 0.672 m exact at (257.521,219.712,0.839) -> (257.521,219.95,0.839)"
+  },
+  {
+   "case": 277,
+   "kind": "yaw",
+   "ref": 0.29276,
+   "engine": 1.192,
+   "witness_dist": 0.293,
+   "reply": "ASK r0\n distance c277/box to c277/wall: gap 1.192 m exact at (339.055,259.657,0.778) -> (339.055,259.95,0.778)"
+  },
+  {
+   "case": 313,
+   "kind": "yaw",
+   "ref": 0.73354,
+   "engine": 0.771,
+   "witness_dist": 0.734,
+   "reply": "ASK r0\n distance c313/box to c313/wall: gap 0.771 m exact at (259.965,299.216,0.793) -> (259.965,299.95,0.793)"
+  },
+  {
+   "case": 369,
+   "kind": "yaw",
+   "ref": 0.74263,
+   "engine": 1.142,
+   "witness_dist": 0.743,
+   "reply": "ASK r0\n distance c369/box to c369/wall: gap 1.142 m exact at (177.728,360.793,2.173) -> (177.728,360.05,2.173)"
+  }
+ ]
+}

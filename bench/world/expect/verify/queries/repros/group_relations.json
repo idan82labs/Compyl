@@ -1,0 +1,131 @@
+{
+ "schema": "forma.graph-export/1",
+ "title": "w",
+ "units": "m, kg",
+ "gravity": [
+  0,
+  0,
+  -9.80665
+ ],
+ "rules": {
+  "reach_m": 2.0,
+  "door_clear_m": 0.9,
+  "contact_tol_m": 0.002,
+  "penetration_tol_m": 0.001
+ },
+ "nodes": [
+  {
+   "path": "s",
+   "kind": "place"
+  },
+  {
+   "path": "s/floor",
+   "kind": "part",
+   "box_min": [
+    -5,
+    -5,
+    -0.2
+   ],
+   "box_max": [
+    5,
+    5,
+    0
+   ],
+   "position": [
+    0,
+    0,
+    0
+   ],
+   "role": "static",
+   "mass_kg": 10000.0
+  },
+  {
+   "path": "s/desk",
+   "kind": "group"
+  },
+  {
+   "path": "s/desk/leg_1",
+   "kind": "part",
+   "box_min": [
+    -0.02,
+    -0.3,
+    0
+   ],
+   "box_max": [
+    0.02,
+    0.3,
+    0.7
+   ],
+   "position": [
+    -0.6,
+    0,
+    0
+   ],
+   "role": "dynamic",
+   "mass_kg": 3
+  },
+  {
+   "path": "s/desk/leg_2",
+   "kind": "part",
+   "box_min": [
+    -0.02,
+    -0.3,
+    0
+   ],
+   "box_max": [
+    0.02,
+    0.3,
+    0.7
+   ],
+   "position": [
+    0.6,
+    0,
+    0
+   ],
+   "role": "dynamic",
+   "mass_kg": 3
+  },
+  {
+   "path": "s/desk/top",
+   "kind": "part",
+   "box_min": [
+    -0.7,
+    -0.4,
+    0
+   ],
+   "box_max": [
+    0.7,
+    0.4,
+    0.03
+   ],
+   "position": [
+    0,
+    0,
+    0.7
+   ],
+   "role": "dynamic",
+   "mass_kg": 15
+  },
+  {
+   "path": "s/mug",
+   "kind": "part",
+   "box_min": [
+    -0.04,
+    -0.04,
+    0
+   ],
+   "box_max": [
+    0.04,
+    0.04,
+    0.1
+   ],
+   "position": [
+    0,
+    0,
+    0.73
+   ],
+   "role": "dynamic",
+   "mass_kg": 0.3
+  }
+ ]
+}

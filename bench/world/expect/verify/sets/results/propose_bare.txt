@@ -1,0 +1,55 @@
+clinic_10000_s101 93 hidden 307 {'holds_both': 84, 'false': 9}
+clinic_10000_s102 93 hidden 307 {'holds_both': 85, 'false': 8}
+clinic_1000_s101 91 hidden 309 {'holds_both': 84, 'false': 7}
+clinic_1000_s102 91 hidden 309 {'holds_both': 83, 'false': 7, 'missing_in_clean': 1}
+clinic_100_s101 117 hidden 5 {'holds_both': 97, 'false': 1, 'missing_in_clean': 13, 'trivial': 6}
+clinic_100_s102 116 hidden 14 {'holds_both': 107, 'false': 2, 'encodes_defect': 5, 'missing_in_clean': 1, 'trivial': 1}
+flat_10000_s101 94 hidden 306 {'holds_both': 94}
+flat_10000_s102 94 hidden 306 {'holds_both': 94}
+flat_1000_s101 91 hidden 309 {'holds_both': 85, 'encodes_defect': 1, 'false': 5}
+flat_1000_s102 91 hidden 309 {'holds_both': 84, 'encodes_defect': 1, 'false': 6}
+flat_100_s101 121 hidden 88 {'holds_both': 117, 'encodes_defect': 1, 'false': 2, 'missing_in_clean': 1}
+flat_100_s102 124 hidden 74 {'holds_both': 118, 'encodes_defect': 2, 'false': 2, 'missing_in_clean': 2}
+school_10000_s101 93 hidden 307 {'holds_both': 93}
+school_10000_s102 93 hidden 307 {'holds_both': 93}
+school_1000_s101 88 hidden 312 {'holds_both': 85, 'encodes_defect': 1, 'false': 2}
+school_1000_s102 88 hidden 312 {'holds_both': 85, 'encodes_defect': 1, 'false': 2}
+school_100_s101 103 hidden 275 {'holds_both': 97, 'encodes_defect': 1, 'false': 3, 'missing_in_clean': 2}
+school_100_s102 104 hidden 240 {'holds_both': 97, 'encodes_defect': 1, 'false': 3, 'missing_in_clean': 3}
+warehouse_10000_s101 101 hidden 299 {'holds_both': 101}
+warehouse_10000_s102 101 hidden 299 {'holds_both': 101}
+warehouse_1000_s101 99 hidden 301 {'holds_both': 83, 'false': 16}
+warehouse_1000_s102 99 hidden 301 {'holds_both': 85, 'false': 14}
+warehouse_100_s101 95 hidden 0 {'holds_both': 89, 'false': 3, 'encodes_defect': 1, 'missing_in_clean': 2}
+warehouse_100_s102 97 hidden 0 {'holds_both': 89, 'false': 4, 'encodes_defect': 1, 'missing_in_clean': 3}
+
+TOTAL 2377 {'holds_both': 2230, 'false': 96, 'missing_in_clean': 28, 'trivial': 7, 'encodes_defect': 16}
+touching a defect path: 189 {'holds_both': 157, 'missing_in_clean': 20, 'encodes_defect': 12}
+  family 'symmetric about x' {'holds_both': 1171, 'false': 79, 'missing_in_clean': 2}
+  family 'symmetric about y' {'holds_both': 185}
+  family 'gap to >=' {'holds_both': 136, 'missing_in_clean': 6, 'trivial': 5, 'encodes_defect': 4}
+  family 'on' {'holds_both': 123}
+  family 'has Books' {'holds_both': 111, 'encodes_defect': 5}
+  family 'has Walls' {'holds_both': 62}
+  family 'has Legs' {'holds_both': 61, 'missing_in_clean': 1}
+  family 'has Cartons' {'holds_both': 33}
+  family 'on Board.001' {'holds_both': 32}
+  family 'on Board.004' {'holds_both': 32}
+  family 'on Board.002' {'holds_both': 31}
+  family 'on Board.003' {'holds_both': 30}
+  family 'has Lockers' {'holds_both': 7, 'encodes_defect': 1}
+  family 'has PalletLoads' {'holds_both': 6, 'encodes_defect': 2}
+  family 'Chair.003 symmetric abou' {'holds_both': 6}
+reliability (conf bin: n, held in clean): {0.5: (150, 0.973), 0.6: (11, 0.909), 0.7: (1394, 0.998), 0.8: (698, 0.989)}
+    false Wing.001/Level.1/Store.001 symmetric about x | 2 mirror pairs about x=29
+    false Wing.001/Level.1/Store.002 symmetric about x | 2 mirror pairs about x=61.5
+    false Wing.001/Level.1/Store.003 symmetric about x | 2 mirror pairs about x=94
+    false Wing.001/Level.1/Ward.001 symmetric about x | 2 mirror pairs about x=21
+    false Wing.001/Level.1/Ward.002 symmetric about x | 2 mirror pairs about x=53.5
+    false Wing.001/Level.1/Ward.003 symmetric about x | 2 mirror pairs about x=86
+    false Wing.003/Level.1/Store.001 symmetric about x | 2 mirror pairs about x=29
+    false Wing.003/Level.1/Store.002 symmetric about x | 2 mirror pairs about x=61.5
+    false Wing.003/Level.1/Store.003 symmetric about x | 2 mirror pairs about x=94
+    false Wing.001/Level.1/Store.001 symmetric about x | 2 mirror pairs about x=29
+    false Wing.001/Level.1/Store.002 symmetric about x | 2 mirror pairs about x=61.5
+    false Wing.001/Level.1/Ward.001 symmetric about x | 2 mirror pairs about x=21

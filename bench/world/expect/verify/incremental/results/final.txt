@@ -1,0 +1,463 @@
+    Finished `release` profile [optimized] target(s) in 2.14s
+     Running tests/expect_verify_incremental.rs (target/release/deps/expect_verify_incremental-b4627734427a6d21)
+
+running 7 tests
+test verify_incremental_random_edits_all_kinds ... over budget:
+edit 378 `drop building_1/floor_1/apt_4v/living_v`: 301 tokens > 300:
+WORLD r352 drop living_v recomputed 1483 nodes (701 local, 8 group, 774 agg) in 5.13 ms
+ ? e100 building_1/floor_1/apt_4/living/sofa fits through building_1/floor_1/apt_4/living/door: (no node 'building_1/floor_1/apt_4/living/sofa' (did you mean building_1/floor_1/apt_4v, building_1/floor_1/apt_1, building_1/floor_1/apt_3?)) (was 0.2 m)
+ also ? e103, ? e106, ? e110, ? e111, ? e115, ? e119, ? e92, ? e93, ? e94, ? e95, ? e96, ? e97, ? e98 -> ask expects failing
+ 70 other expects hold
+ -FAIL OVERLAP wall_e
+ -WARN MATERIAL chair_2
+ -FAIL OVERLAP book_2
+ -FAIL FLOATING book_2
+ -FAIL FLOATING book_3
+ -FAIL OVERLAP apt_4v/bedroom_v/wall_n
+ ...4 more lines -> ask changed budget=1000
+
+VERIFY incremental: 240 expectations (432 units), 359 applied edits; units/edit mean 6.01 max 103; stale onsets vs full 62, vs fresh 58, unreported truth changes 5, replies over budget 1
+by edit kind (applied, stale onsets vs full, vs fresh): {"camera_lens": (13, 0, 0), "copy": (16, 0, 0), "drop": (13, 0, 0), "drop_room": (9, 0, 0), "library": (17, 0, 0), "mass": (14, 0, 0), "material": (24, 3, 3), "move": (93, 0, 0), "move_room": (18, 0, 0), "move_static": (23, 0, 0), "rename_apt": (9, 34, 30), "rename_room": (26, 25, 25), "rename_thing": (8, 0, 0), "reparent": (11, 0, 0), "role": (23, 0, 0), "room_material": (13, 0, 0), "scale": (12, 0, 0), "text": (17, 0, 0)}
+vs full:
+edit 5 [material] `set building_1/floor_1/apt_1/kitchen/jar_2 material=glass`: e28 `things in building_1/floor_1/apt_1/kitchen where material=glass mass <= 0.5kg` incremental None NaN vs full Some(false) 6.4799999999999995
+edit 7 [rename_room] `rename building_1/floor_1/apt_1/living living_v`: e2 `building_1/floor_1/apt_1/living/book_* on building_1/floor_1/apt_1/living/wall_shelf` incremental Some(true) 0 vs full None NaN
+edit 7 [rename_room] `rename building_1/floor_1/apt_1/living living_v`: e4 `building_1/floor_1/apt_1/living/chair_* clear` incremental Some(true) -0 vs full None NaN
+edit 7 [rename_room] `rename building_1/floor_1/apt_1/living living_v`: e25 `building_1/floor_1/apt_1/living/book_* top <= 2.2m` incremental Some(true) 1.78 vs full None NaN
+edit 31 [rename_apt] `rename building_1/floor_1/apt_2 apt_2v`: e32 `building_1/floor_1/apt_2/living/book_* on building_1/floor_1/apt_2/living/wall_shelf` incremental Some(true) 0 vs full None NaN
+edit 31 [rename_apt] `rename building_1/floor_1/apt_2 apt_2v`: e34 `building_1/floor_1/apt_2/living/chair_* clear` incremental Some(true) -0 vs full None NaN
+edit 31 [rename_apt] `rename building_1/floor_1/apt_2 apt_2v`: e42 `building_1/floor_1/apt_2/kitchen/stool_* mass <= 30kg` incremental Some(false) 143.325 vs full None NaN
+edit 31 [rename_apt] `rename building_1/floor_1/apt_2 apt_2v`: e43 `building_1/floor_1/apt_2/living unchanged` incremental Some(false) 1 vs full Some(false) 44
+edit 31 [rename_apt] `rename building_1/floor_1/apt_2 apt_2v`: e44 `building_1/floor_1/apt_2/kitchen/jar_* spaced 0.4m` incremental Some(false) 0.2390000000000022 vs full None NaN
+edit 31 [rename_apt] `rename building_1/floor_1/apt_2 apt_2v`: e54 `building_1/floor_1/apt_2/*/door doorway clear` incremental Some(true) 0 vs full None NaN
+edit 31 [rename_apt] `rename building_1/floor_1/apt_2 apt_2v`: e55 `building_1/floor_1/apt_2/living/book_* top <= 2.2m` incremental Some(true) 1.78 vs full None NaN
+edit 31 [rename_apt] `rename building_1/floor_1/apt_2 apt_2v`: e57 `every building_1/floor_1/apt_2/* uniform material` incremental Some(true) 0 vs full None NaN
+edit 42 [rename_apt] `rename building_1/floor_2/apt_4 apt_4v`: e212 `building_1/floor_2/apt_4/living/book_* on building_1/floor_2/apt_4/living/wall_shelf` incremental Some(true) 0 vs full None NaN
+edit 42 [rename_apt] `rename building_1/floor_2/apt_4 apt_4v`: e214 `building_1/floor_2/apt_4/living/chair_* clear` incremental Some(false) -0.12999999999999973 vs full None NaN
+edit 42 [rename_apt] `rename building_1/floor_2/apt_4 apt_4v`: e222 `building_1/floor_2/apt_4/kitchen/stool_* mass <= 30kg` incremental Some(false) 143.325 vs full None NaN
+edit 42 [rename_apt] `rename building_1/floor_2/apt_4 apt_4v`: e223 `building_1/floor_2/apt_4/living unchanged` incremental Some(false) 2 vs full Some(false) 44
+edit 42 [rename_apt] `rename building_1/floor_2/apt_4 apt_4v`: e224 `building_1/floor_2/apt_4/kitchen/jar_* spaced 0.4m` incremental Some(true) 0.0000000000000014432899320127035 vs full None NaN
+edit 42 [rename_apt] `rename building_1/floor_2/apt_4 apt_4v`: e234 `building_1/floor_2/apt_4/*/door doorway clear` incremental Some(true) 0 vs full None NaN
+edit 42 [rename_apt] `rename building_1/floor_2/apt_4 apt_4v`: e235 `building_1/floor_2/apt_4/living/book_* top <= 2.2m` incremental Some(true) 1.7800000000000002 vs full None NaN
+edit 42 [rename_apt] `rename building_1/floor_2/apt_4 apt_4v`: e237 `every building_1/floor_2/apt_4/* uniform material` incremental Some(true) 0 vs full None NaN
+edit 45 [rename_room] `rename building_1/floor_1/apt_3/kitchen kitchen_v`: e72 `building_1/floor_1/apt_3/kitchen/stool_* mass <= 30kg` incremental Some(false) 143.325 vs full None NaN
+edit 45 [rename_room] `rename building_1/floor_1/apt_3/kitchen kitchen_v`: e74 `building_1/floor_1/apt_3/kitchen/jar_* spaced 0.4m` incremental Some(true) 0.0000000000000014432899320127035 vs full None NaN
+edit 49 [rename_room] `rename building_1/floor_1/apt_3/living living_v`: e62 `building_1/floor_1/apt_3/living/book_* on building_1/floor_1/apt_3/living/wall_shelf` incremental Some(true) 0 vs full None NaN
+edit 49 [rename_room] `rename building_1/floor_1/apt_3/living living_v`: e64 `building_1/floor_1/apt_3/living/chair_* clear` incremental Some(true) -0 vs full None NaN
+edit 49 [rename_room] `rename building_1/floor_1/apt_3/living living_v`: e85 `building_1/floor_1/apt_3/living/book_* top <= 2.2m` incremental Some(true) 1.78 vs full None NaN
+edit 52 [rename_room] `rename building_1/floor_2/apt_1/living living_v`: e122 `building_1/floor_2/apt_1/living/book_* on building_1/floor_2/apt_1/living/wall_shelf` incremental Some(true) 0 vs full None NaN
+edit 52 [rename_room] `rename building_1/floor_2/apt_1/living living_v`: e124 `building_1/floor_2/apt_1/living/chair_* clear` incremental Some(false) -0.053000000000000214 vs full None NaN
+edit 52 [rename_room] `rename building_1/floor_2/apt_1/living living_v`: e145 `building_1/floor_2/apt_1/living/book_* top <= 2.2m` incremental Some(true) 1.7800000000000002 vs full None NaN
+edit 57 [material] `set building_1/floor_2/apt_3/kitchen/jar_4 material=glass`: e208 `things in building_1/floor_2/apt_3/kitchen where material=glass mass <= 0.5kg` incremental None NaN vs full Some(false) 6.4799999999999995
+edit 66 [rename_apt] `rename building_1/floor_1/apt_4 apt_4v`: e92 `building_1/floor_1/apt_4/living/book_* on building_1/floor_1/apt_4/living/wall_shelf` incremental Some(true) 0 vs full None NaN
+edit 66 [rename_apt] `rename building_1/floor_1/apt_4 apt_4v`: e94 `building_1/floor_1/apt_4/living/chair_* clear` incremental Some(true) -0 vs full None NaN
+edit 66 [rename_apt] `rename building_1/floor_1/apt_4 apt_4v`: e102 `building_1/floor_1/apt_4/kitchen/stool_* mass <= 30kg` incremental Some(false) 95.54999999999998 vs full None NaN
+edit 66 [rename_apt] `rename building_1/floor_1/apt_4 apt_4v`: e103 `building_1/floor_1/apt_4/living unchanged` incremental Some(false) 21 vs full Some(false) 44
+edit 66 [rename_apt] `rename building_1/floor_1/apt_4 apt_4v`: e104 `building_1/floor_1/apt_4/kitchen/jar_* spaced 0.4m` incremental Some(true) 0.0000000000000014432899320127035 vs full None NaN
+edit 66 [rename_apt] `rename building_1/floor_1/apt_4 apt_4v`: e114 `building_1/floor_1/apt_4/*/door doorway clear` incremental Some(true) 0 vs full None NaN
+edit 66 [rename_apt] `rename building_1/floor_1/apt_4 apt_4v`: e115 `building_1/floor_1/apt_4/living/book_* top <= 2.2m` incremental Some(true) 1.79125 vs full None NaN
+edit 66 [rename_apt] `rename building_1/floor_1/apt_4 apt_4v`: e117 `every building_1/floor_1/apt_4/* uniform material` incremental Some(false) 1 vs full None NaN
+edit 108 [rename_room] `rename building_1/floor_2/apt_1/living_v living`: e122 `building_1/floor_2/apt_1/living/book_* on building_1/floor_2/apt_1/living/wall_shelf` incremental None NaN vs full Some(true) 0
+edit 108 [rename_room] `rename building_1/floor_2/apt_1/living_v living`: e124 `building_1/floor_2/apt_1/living/chair_* clear` incremental None NaN vs full Some(false) -0.1160000000000001
+edit 108 [rename_room] `rename building_1/floor_2/apt_1/living_v living`: e145 `building_1/floor_2/apt_1/living/book_* top <= 2.2m` incremental None NaN vs full Some(true) 1.7800000000000002
+vs fresh:
+edit 5 [material] `set building_1/floor_1/apt_1/kitchen/jar_2 material=glass`: e28 `things in building_1/floor_1/apt_1/kitchen where material=glass mass <= 0.5kg` incremental None NaN vs fresh Some(false) 6.4799999999999995 (e26 things in floor_1/apt_1/kitchen where material=glass mass <= 0.5kg: FAIL 6.48 kg, margin -5.98 kg est (material density) -> set floor_1/apt_1/kitchen/jar_2 mass=0.5kg)
+edit 7 [rename_room] `rename building_1/floor_1/apt_1/living living_v`: e2 `building_1/floor_1/apt_1/living/book_* on building_1/floor_1/apt_1/living/wall_shelf` incremental Some(true) 0 vs fresh None NaN (e2 building_1/floor_1/apt_1/living/book_* on living_v/wall_shelf: unknown (nothing matches 'building_1/floor_1/apt_1/living/book_*'))
+edit 7 [rename_room] `rename building_1/floor_1/apt_1/living living_v`: e4 `building_1/floor_1/apt_1/living/chair_* clear` incremental Some(true) -0 vs fresh None NaN (e4 building_1/floor_1/apt_1/living/chair_* clear: unknown (nothing matches 'building_1/floor_1/apt_1/living/chair_*'))
+edit 7 [rename_room] `rename building_1/floor_1/apt_1/living living_v`: e25 `building_1/floor_1/apt_1/living/book_* top <= 2.2m` incremental Some(true) 1.78 vs fresh None NaN (e23 building_1/floor_1/apt_1/living/book_* top <= 2.2m: unknown (nothing matches 'building_1/floor_1/apt_1/living/book_*'))
+edit 31 [rename_apt] `rename building_1/floor_1/apt_2 apt_2v`: e32 `building_1/floor_1/apt_2/living/book_* on building_1/floor_1/apt_2/living/wall_shelf` incremental Some(true) 0 vs fresh None NaN (e30 building_1/floor_1/apt_2/living/book_* on apt_2v/living/wall_shelf: unknown (nothing matches 'building_1/floor_1/apt_2/living/book_*'))
+edit 31 [rename_apt] `rename building_1/floor_1/apt_2 apt_2v`: e34 `building_1/floor_1/apt_2/living/chair_* clear` incremental Some(true) -0 vs fresh None NaN (e32 building_1/floor_1/apt_2/living/chair_* clear: unknown (nothing matches 'building_1/floor_1/apt_2/living/chair_*'))
+edit 31 [rename_apt] `rename building_1/floor_1/apt_2 apt_2v`: e42 `building_1/floor_1/apt_2/kitchen/stool_* mass <= 30kg` incremental Some(false) 143.325 vs fresh None NaN (e40 building_1/floor_1/apt_2/kitchen/stool_* mass <= 30kg: unknown (nothing matches 'building_1/floor_1/apt_2/kitchen/stool_*'))
+edit 31 [rename_apt] `rename building_1/floor_1/apt_2 apt_2v`: e44 `building_1/floor_1/apt_2/kitchen/jar_* spaced 0.4m` incremental Some(false) 0.2390000000000022 vs fresh None NaN (e41 building_1/floor_1/apt_2/kitchen/jar_* spaced 0.4m: unknown (nothing matches 'building_1/floor_1/apt_2/kitchen/jar_*'))
+edit 31 [rename_apt] `rename building_1/floor_1/apt_2 apt_2v`: e54 `building_1/floor_1/apt_2/*/door doorway clear` incremental Some(true) 0 vs fresh None NaN (e50 building_1/floor_1/apt_2/*/door doorway clear: unknown (nothing matches 'building_1/floor_1/apt_2/*/door'))
+edit 31 [rename_apt] `rename building_1/floor_1/apt_2 apt_2v`: e55 `building_1/floor_1/apt_2/living/book_* top <= 2.2m` incremental Some(true) 1.78 vs fresh None NaN (e51 building_1/floor_1/apt_2/living/book_* top <= 2.2m: unknown (nothing matches 'building_1/floor_1/apt_2/living/book_*'))
+edit 31 [rename_apt] `rename building_1/floor_1/apt_2 apt_2v`: e57 `every building_1/floor_1/apt_2/* uniform material` incremental Some(true) 0 vs fresh None NaN (e53 every building_1/floor_1/apt_2/* uniform material: unknown (nothing matches 'building_1/floor_1/apt_2/*'))
+edit 42 [rename_apt] `rename building_1/floor_2/apt_4 apt_4v`: e212 `building_1/floor_2/apt_4/living/book_* on building_1/floor_2/apt_4/living/wall_shelf` incremental Some(true) 0 vs fresh None NaN (e198 building_1/floor_2/apt_4/living/book_* on apt_4v/living/wall_shelf: unknown (nothing matches 'building_1/floor_2/apt_4/living/book_*'))
+edit 42 [rename_apt] `rename building_1/floor_2/apt_4 apt_4v`: e214 `building_1/floor_2/apt_4/living/chair_* clear` incremental Some(false) -0.12999999999999973 vs fresh None NaN (e200 building_1/floor_2/apt_4/living/chair_* clear: unknown (nothing matches 'building_1/floor_2/apt_4/living/chair_*'))
+edit 42 [rename_apt] `rename building_1/floor_2/apt_4 apt_4v`: e222 `building_1/floor_2/apt_4/kitchen/stool_* mass <= 30kg` incremental Some(false) 143.325 vs fresh None NaN (e208 building_1/floor_2/apt_4/kitchen/stool_* mass <= 30kg: unknown (nothing matches 'building_1/floor_2/apt_4/kitchen/stool_*'))
+edit 42 [rename_apt] `rename building_1/floor_2/apt_4 apt_4v`: e224 `building_1/floor_2/apt_4/kitchen/jar_* spaced 0.4m` incremental Some(true) 0.0000000000000014432899320127035 vs fresh None NaN (e209 building_1/floor_2/apt_4/kitchen/jar_* spaced 0.4m: unknown (nothing matches 'building_1/floor_2/apt_4/kitchen/jar_*'))
+edit 42 [rename_apt] `rename building_1/floor_2/apt_4 apt_4v`: e234 `building_1/floor_2/apt_4/*/door doorway clear` incremental Some(true) 0 vs fresh None NaN (e218 building_1/floor_2/apt_4/*/door doorway clear: unknown (nothing matches 'building_1/floor_2/apt_4/*/door'))
+edit 42 [rename_apt] `rename building_1/floor_2/apt_4 apt_4v`: e235 `building_1/floor_2/apt_4/living/book_* top <= 2.2m` incremental Some(true) 1.7800000000000002 vs fresh None NaN (e219 building_1/floor_2/apt_4/living/book_* top <= 2.2m: unknown (nothing matches 'building_1/floor_2/apt_4/living/book_*'))
+edit 42 [rename_apt] `rename building_1/floor_2/apt_4 apt_4v`: e237 `every building_1/floor_2/apt_4/* uniform material` incremental Some(true) 0 vs fresh None NaN (e221 every building_1/floor_2/apt_4/* uniform material: unknown (nothing matches 'building_1/floor_2/apt_4/*'))
+edit 45 [rename_room] `rename building_1/floor_1/apt_3/kitchen kitchen_v`: e72 `building_1/floor_1/apt_3/kitchen/stool_* mass <= 30kg` incremental Some(false) 143.325 vs fresh None NaN (e68 building_1/floor_1/apt_3/kitchen/stool_* mass <= 30kg: unknown (nothing matches 'building_1/floor_1/apt_3/kitchen/stool_*'))
+edit 45 [rename_room] `rename building_1/floor_1/apt_3/kitchen kitchen_v`: e74 `building_1/floor_1/apt_3/kitchen/jar_* spaced 0.4m` incremental Some(true) 0.0000000000000014432899320127035 vs fresh None NaN (e69 building_1/floor_1/apt_3/kitchen/jar_* spaced 0.4m: unknown (nothing matches 'building_1/floor_1/apt_3/kitchen/jar_*'))
+edit 49 [rename_room] `rename building_1/floor_1/apt_3/living living_v`: e62 `building_1/floor_1/apt_3/living/book_* on building_1/floor_1/apt_3/living/wall_shelf` incremental Some(true) 0 vs fresh None NaN (e58 building_1/floor_1/apt_3/living/book_* on apt_3/living_v/wall_shelf: unknown (nothing matches 'building_1/floor_1/apt_3/living/book_*'))
+edit 49 [rename_room] `rename building_1/floor_1/apt_3/living living_v`: e64 `building_1/floor_1/apt_3/living/chair_* clear` incremental Some(true) -0 vs fresh None NaN (e60 building_1/floor_1/apt_3/living/chair_* clear: unknown (nothing matches 'building_1/floor_1/apt_3/living/chair_*'))
+edit 49 [rename_room] `rename building_1/floor_1/apt_3/living living_v`: e85 `building_1/floor_1/apt_3/living/book_* top <= 2.2m` incremental Some(true) 1.78 vs fresh None NaN (e79 building_1/floor_1/apt_3/living/book_* top <= 2.2m: unknown (nothing matches 'building_1/floor_1/apt_3/living/book_*'))
+edit 52 [rename_room] `rename building_1/floor_2/apt_1/living living_v`: e122 `building_1/floor_2/apt_1/living/book_* on building_1/floor_2/apt_1/living/wall_shelf` incremental Some(true) 0 vs fresh None NaN (e114 building_1/floor_2/apt_1/living/book_* on floor_2/apt_1/living_v/wall_shelf: unknown (nothing matches 'building_1/floor_2/apt_1/living/book_*'))
+edit 52 [rename_room] `rename building_1/floor_2/apt_1/living living_v`: e124 `building_1/floor_2/apt_1/living/chair_* clear` incremental Some(false) -0.053000000000000214 vs fresh None NaN (e116 building_1/floor_2/apt_1/living/chair_* clear: unknown (nothing matches 'building_1/floor_2/apt_1/living/chair_*'))
+edit 52 [rename_room] `rename building_1/floor_2/apt_1/living living_v`: e145 `building_1/floor_2/apt_1/living/book_* top <= 2.2m` incremental Some(true) 1.7800000000000002 vs fresh None NaN (e135 building_1/floor_2/apt_1/living/book_* top <= 2.2m: unknown (nothing matches 'building_1/floor_2/apt_1/living/book_*'))
+edit 57 [material] `set building_1/floor_2/apt_3/kitchen/jar_4 material=glass`: e208 `things in building_1/floor_2/apt_3/kitchen where material=glass mass <= 0.5kg` incremental None NaN vs fresh Some(false) 6.4799999999999995 (e194 things in floor_2/apt_3/kitchen where material=glass mass <= 0.5kg: FAIL 6.48 kg, margin -5.98 kg est (material density) -> set floor_2/apt_3/kitchen/jar_4 mass=0.5kg)
+edit 66 [rename_apt] `rename building_1/floor_1/apt_4 apt_4v`: e92 `building_1/floor_1/apt_4/living/book_* on building_1/floor_1/apt_4/living/wall_shelf` incremental Some(true) 0 vs fresh None NaN (e86 building_1/floor_1/apt_4/living/book_* on apt_4v/living/wall_shelf: unknown (nothing matches 'building_1/floor_1/apt_4/living/book_*'))
+edit 66 [rename_apt] `rename building_1/floor_1/apt_4 apt_4v`: e94 `building_1/floor_1/apt_4/living/chair_* clear` incremental Some(true) -0 vs fresh None NaN (e88 building_1/floor_1/apt_4/living/chair_* clear: unknown (nothing matches 'building_1/floor_1/apt_4/living/chair_*'))
+edit 66 [rename_apt] `rename building_1/floor_1/apt_4 apt_4v`: e102 `building_1/floor_1/apt_4/kitchen/stool_* mass <= 30kg` incremental Some(false) 95.54999999999998 vs fresh None NaN (e96 building_1/floor_1/apt_4/kitchen/stool_* mass <= 30kg: unknown (nothing matches 'building_1/floor_1/apt_4/kitchen/stool_*'))
+edit 66 [rename_apt] `rename building_1/floor_1/apt_4 apt_4v`: e104 `building_1/floor_1/apt_4/kitchen/jar_* spaced 0.4m` incremental Some(true) 0.0000000000000014432899320127035 vs fresh None NaN (e97 building_1/floor_1/apt_4/kitchen/jar_* spaced 0.4m: unknown (nothing matches 'building_1/floor_1/apt_4/kitchen/jar_*'))
+edit 66 [rename_apt] `rename building_1/floor_1/apt_4 apt_4v`: e114 `building_1/floor_1/apt_4/*/door doorway clear` incremental Some(true) 0 vs fresh None NaN (e106 building_1/floor_1/apt_4/*/door doorway clear: unknown (nothing matches 'building_1/floor_1/apt_4/*/door'))
+edit 66 [rename_apt] `rename building_1/floor_1/apt_4 apt_4v`: e115 `building_1/floor_1/apt_4/living/book_* top <= 2.2m` incremental Some(true) 1.79125 vs fresh None NaN (e107 building_1/floor_1/apt_4/living/book_* top <= 2.2m: unknown (nothing matches 'building_1/floor_1/apt_4/living/book_*'))
+edit 66 [rename_apt] `rename building_1/floor_1/apt_4 apt_4v`: e117 `every building_1/floor_1/apt_4/* uniform material` incremental Some(false) 1 vs fresh None NaN (e109 every building_1/floor_1/apt_4/* uniform material: unknown (nothing matches 'building_1/floor_1/apt_4/*'))
+edit 108 [rename_room] `rename building_1/floor_2/apt_1/living_v living`: e122 `building_1/floor_2/apt_1/living/book_* on building_1/floor_2/apt_1/living/wall_shelf` incremental None NaN vs fresh Some(true) 0 (e114 building_1/floor_2/apt_1/living/book_* on floor_2/apt_1/living/wall_shelf: holds)
+edit 108 [rename_room] `rename building_1/floor_2/apt_1/living_v living`: e124 `building_1/floor_2/apt_1/living/chair_* clear` incremental None NaN vs fresh Some(false) -0.1160000000000001 (e116 building_1/floor_2/apt_1/living/chair_* clear: FAIL -0.116 m (chair_4x), margin -0.116 m (0.116 m into floor_2/apt_1/living/table) -> move chair_4x by (0,-0.1161,0))
+edit 108 [rename_room] `rename building_1/floor_2/apt_1/living_v living`: e145 `building_1/floor_2/apt_1/living/book_* top <= 2.2m` incremental None NaN vs fresh Some(true) 1.7800000000000002 (e135 building_1/floor_2/apt_1/living/book_* top <= 2.2m: holds 1.78 m (floor_2/apt_1/living/book_1), margin 0.42 m)
+edit 115 [material] `set building_1/floor_2/apt_2/kitchen/jar_3x material=glass`: e178 `things in building_1/floor_2/apt_2/kitchen where material=glass mass <= 0.5kg` incremental None NaN vs fresh Some(false) 6.4799999999999995 (e166 things in floor_2/apt_2/kitchen where material=glass mass <= 0.5kg: FAIL 6.48 kg, margin -5.98 kg est (material density) -> set jar_3x mass=0.5kg)
+edit 166 [rename_room] `rename building_1/floor_2/apt_3/kitchen kitchen_v`: e192 `building_1/floor_2/apt_3/kitchen/stool_* mass <= 30kg` incremental Some(false) 143.325 vs fresh None NaN (e180 building_1/floor_2/apt_3/kitchen/stool_* mass <= 30kg: unknown (nothing matches 'building_1/floor_2/apt_3/kitchen/stool_*'))
+edit 166 [rename_room] `rename building_1/floor_2/apt_3/kitchen kitchen_v`: e194 `building_1/floor_2/apt_3/kitchen/jar_* spaced 0.4m` incremental Some(true) 0.0000000000000014432899320127035 vs fresh None NaN (e181 building_1/floor_2/apt_3/kitchen/jar_* spaced 0.4m: unknown (nothing matches 'building_1/floor_2/apt_3/kitchen/jar_*'))
+unreported:
+edit 8 `make building_1/floor_2/apt_1/kitchen/chair_2 like building_1/floor_2/apt_1/living/chair_2 at (2.2000,1.7500,3.0000); drop building_1/floor_2/apt_1/living/chair_2`: e133 Some(true) -> Some(false) not in reply:
+WORLD r9 make chair_2 recomputed 26 nodes (7 local, 6 group, 13 agg) in 0.37 ms
+ FAIL e124 building_1/floor_2/apt_1/living/chair_* clear: -0.45 m (floor_2/apt_1/living/chair_2), margin -0.45 m (0.45 m into kitchen/chair_2) -> move floor_2/apt_1/living/chair_2 by (-0.4501,0,0) (was 0 mm)
+ 185 other expects hold
+ +FAIL DUPLICATE kitchen/chair_2: same shape and pose as floor_2/apt_1/living/chair_2 -> world drop kitchen/chair_2
+ +WARN OUTSIDE kitchen/chair_2: 6.8 m outside floor_2/apt_1/kitchen ~ -> world put kitchen/chair_2 in floor_2/apt_1/kitchen
+ world FAIL 16 WARN 2
+ ...5 more lines -> ask changed budget=1000
+
+edit 279 `make building_1/floor_2/apt_2vv/bedroom/book_1 like building_1/floor_2/apt_2vv/living/book_1 at (12.2080,2.2320,4.5300); drop building_1/floor_2/apt_2vv/living/book_1`: e152 Some(true) -> None not in reply:
+WORLD r269 make book_1 recomputed 38 nodes (11 local, 7 group, 20 agg) in 0.36 ms
+ +FAIL OVERLAP bedroom/book_1: 0.04 m into floor_2/apt_2vv/living/wall_w -> world move bedroom/book_1 by (0.118,0,0)
+ +FAIL DUPLICATE bedroom/book_1: same shape and pose as floor_2/apt_2vv/living/book_1 -> world drop bedroom/book_1
+ +FAIL TOPPLE bedroom/book_1: COM of it and its load is 0.01 m outside its support ~ -> world move bedroom/book_1 by (0.054,0,0)
+ +WARN OUTSIDE bedroom/book_1: 4.72 m outside floor_2/apt_2vv/bedroom ~ -> world put bedroom/book_1 in floor_2/apt_2vv/bedroom
+ world FAIL 110 WARN 20
+ ...8 more lines -> ask changed budget=1000
+
+edit 279 `make building_1/floor_2/apt_2vv/bedroom/book_1 like building_1/floor_2/apt_2vv/living/book_1 at (12.2080,2.2320,4.5300); drop building_1/floor_2/apt_2vv/living/book_1`: e154 Some(false) -> None not in reply:
+WORLD r269 make book_1 recomputed 38 nodes (11 local, 7 group, 20 agg) in 0.36 ms
+ +FAIL OVERLAP bedroom/book_1: 0.04 m into floor_2/apt_2vv/living/wall_w -> world move bedroom/book_1 by (0.118,0,0)
+ +FAIL DUPLICATE bedroom/book_1: same shape and pose as floor_2/apt_2vv/living/book_1 -> world drop bedroom/book_1
+ +FAIL TOPPLE bedroom/book_1: COM of it and its load is 0.01 m outside its support ~ -> world move bedroom/book_1 by (0.054,0,0)
+ +WARN OUTSIDE bedroom/book_1: 4.72 m outside floor_2/apt_2vv/bedroom ~ -> world put bedroom/book_1 in floor_2/apt_2vv/bedroom
+ world FAIL 110 WARN 20
+ ...8 more lines -> ask changed budget=1000
+
+edit 279 `make building_1/floor_2/apt_2vv/bedroom/book_1 like building_1/floor_2/apt_2vv/living/book_1 at (12.2080,2.2320,4.5300); drop building_1/floor_2/apt_2vv/living/book_1`: e175 Some(true) -> None not in reply:
+WORLD r269 make book_1 recomputed 38 nodes (11 local, 7 group, 20 agg) in 0.36 ms
+ +FAIL OVERLAP bedroom/book_1: 0.04 m into floor_2/apt_2vv/living/wall_w -> world move bedroom/book_1 by (0.118,0,0)
+ +FAIL DUPLICATE bedroom/book_1: same shape and pose as floor_2/apt_2vv/living/book_1 -> world drop bedroom/book_1
+ +FAIL TOPPLE bedroom/book_1: COM of it and its load is 0.01 m outside its support ~ -> world move bedroom/book_1 by (0.054,0,0)
+ +WARN OUTSIDE bedroom/book_1: 4.72 m outside floor_2/apt_2vv/bedroom ~ -> world put bedroom/book_1 in floor_2/apt_2vv/bedroom
+ world FAIL 110 WARN 20
+ ...8 more lines -> ask changed budget=1000
+
+edit 348 `make building_1/floor_1/apt_4v/kitchen/lamp_r like building_1/floor_1/apt_4v/bedroom_v/lamp_r at (44.1000,4.6900,0.5500); drop building_1/floor_1/apt_4v/bedroom_v/lamp_r`: e99 Some(true) -> None not in reply:
+WORLD r329 make lamp_r recomputed 18 nodes (3 local, 6 group, 9 agg) in 0.19 ms
+ ? e102 building_1/floor_1/apt_4/kitchen/stool_* mass <= 30kg: (nothing matches 'building_1/floor_1/apt_4/kitchen/stool_*') (was 95.55 kg)
+ ? e104 building_1/floor_1/apt_4/kitchen/jar_* spaced 0.4m: (nothing matches 'building_1/floor_1/apt_4/kitchen/jar_*') (was 0.317 m)
+ 86 other expects hold
+ +FAIL DUPLICATE kitchen/lamp_r: same shape and pose as apt_4v/bedroom_v/lamp_r -> world drop kitchen/lamp_r
+ +FAIL FLOATING kitchen/lamp_r: 0.55 m above floor_1/slab -> world put kitchen/lamp_r on floor_1/slab
+ ...7 more lines -> ask changed budget=1000
+
+
+thread 'verify_incremental_random_edits_all_kinds' (3530) panicked at crates/forma-world/tests/expect_verify_incremental.rs:512:5:
+VERIFY incremental: 240 expectations (432 units), 359 applied edits; units/edit mean 6.01 max 103; stale onsets vs full 62, vs fresh 58, unreported truth changes 5, replies over budget 1
+by edit kind (applied, stale onsets vs full, vs fresh): {"camera_lens": (13, 0, 0), "copy": (16, 0, 0), "drop": (13, 0, 0), "drop_room": (9, 0, 0), "library": (17, 0, 0), "mass": (14, 0, 0), "material": (24, 3, 3), "move": (93, 0, 0), "move_room": (18, 0, 0), "move_static": (23, 0, 0), "rename_apt": (9, 34, 30), "rename_room": (26, 25, 25), "rename_thing": (8, 0, 0), "reparent": (11, 0, 0), "role": (23, 0, 0), "room_material": (13, 0, 0), "scale": (12, 0, 0), "text": (17, 0, 0)}
+vs full:
+edit 5 [material] `set building_1/floor_1/apt_1/kitchen/jar_2 material=glass`: e28 `things in building_1/floor_1/apt_1/kitchen where material=glass mass <= 0.5kg` incremental None NaN vs full Some(false) 6.4799999999999995
+edit 7 [rename_room] `rename building_1/floor_1/apt_1/living living_v`: e2 `building_1/floor_1/apt_1/living/book_* on building_1/floor_1/apt_1/living/wall_shelf` incremental Some(true) 0 vs full None NaN
+edit 7 [rename_room] `rename building_1/floor_1/apt_1/living living_v`: e4 `building_1/floor_1/apt_1/living/chair_* clear` incremental Some(true) -0 vs full None NaN
+edit 7 [rename_room] `rename building_1/floor_1/apt_1/living living_v`: e25 `building_1/floor_1/apt_1/living/book_* top <= 2.2m` incremental Some(true) 1.78 vs full None NaN
+edit 31 [rename_apt] `rename building_1/floor_1/apt_2 apt_2v`: e32 `building_1/floor_1/apt_2/living/book_* on building_1/floor_1/apt_2/living/wall_shelf` incremental Some(true) 0 vs full None NaN
+edit 31 [rename_apt] `rename building_1/floor_1/apt_2 apt_2v`: e34 `building_1/floor_1/apt_2/living/chair_* clear` incremental Some(true) -0 vs full None NaN
+edit 31 [rename_apt] `rename building_1/floor_1/apt_2 apt_2v`: e42 `building_1/floor_1/apt_2/kitchen/stool_* mass <= 30kg` incremental Some(false) 143.325 vs full None NaN
+edit 31 [rename_apt] `rename building_1/floor_1/apt_2 apt_2v`: e43 `building_1/floor_1/apt_2/living unchanged` incremental Some(false) 1 vs full Some(false) 44
+edit 31 [rename_apt] `rename building_1/floor_1/apt_2 apt_2v`: e44 `building_1/floor_1/apt_2/kitchen/jar_* spaced 0.4m` incremental Some(false) 0.2390000000000022 vs full None NaN
+edit 31 [rename_apt] `rename building_1/floor_1/apt_2 apt_2v`: e54 `building_1/floor_1/apt_2/*/door doorway clear` incremental Some(true) 0 vs full None NaN
+edit 31 [rename_apt] `rename building_1/floor_1/apt_2 apt_2v`: e55 `building_1/floor_1/apt_2/living/book_* top <= 2.2m` incremental Some(true) 1.78 vs full None NaN
+edit 31 [rename_apt] `rename building_1/floor_1/apt_2 apt_2v`: e57 `every building_1/floor_1/apt_2/* uniform material` incremental Some(true) 0 vs full None NaN
+edit 42 [rename_apt] `rename building_1/floor_2/apt_4 apt_4v`: e212 `building_1/floor_2/apt_4/living/book_* on building_1/floor_2/apt_4/living/wall_shelf` incremental Some(true) 0 vs full None NaN
+edit 42 [rename_apt] `rename building_1/floor_2/apt_4 apt_4v`: e214 `building_1/floor_2/apt_4/living/chair_* clear` incremental Some(false) -0.12999999999999973 vs full None NaN
+edit 42 [rename_apt] `rename building_1/floor_2/apt_4 apt_4v`: e222 `building_1/floor_2/apt_4/kitchen/stool_* mass <= 30kg` incremental Some(false) 143.325 vs full None NaN
+edit 42 [rename_apt] `rename building_1/floor_2/apt_4 apt_4v`: e223 `building_1/floor_2/apt_4/living unchanged` incremental Some(false) 2 vs full Some(false) 44
+edit 42 [rename_apt] `rename building_1/floor_2/apt_4 apt_4v`: e224 `building_1/floor_2/apt_4/kitchen/jar_* spaced 0.4m` incremental Some(true) 0.0000000000000014432899320127035 vs full None NaN
+edit 42 [rename_apt] `rename building_1/floor_2/apt_4 apt_4v`: e234 `building_1/floor_2/apt_4/*/door doorway clear` incremental Some(true) 0 vs full None NaN
+edit 42 [rename_apt] `rename building_1/floor_2/apt_4 apt_4v`: e235 `building_1/floor_2/apt_4/living/book_* top <= 2.2m` incremental Some(true) 1.7800000000000002 vs full None NaN
+edit 42 [rename_apt] `rename building_1/floor_2/apt_4 apt_4v`: e237 `every building_1/floor_2/apt_4/* uniform material` incremental Some(true) 0 vs full None NaN
+edit 45 [rename_room] `rename building_1/floor_1/apt_3/kitchen kitchen_v`: e72 `building_1/floor_1/apt_3/kitchen/stool_* mass <= 30kg` incremental Some(false) 143.325 vs full None NaN
+edit 45 [rename_room] `rename building_1/floor_1/apt_3/kitchen kitchen_v`: e74 `building_1/floor_1/apt_3/kitchen/jar_* spaced 0.4m` incremental Some(true) 0.0000000000000014432899320127035 vs full None NaN
+edit 49 [rename_room] `rename building_1/floor_1/apt_3/living living_v`: e62 `building_1/floor_1/apt_3/living/book_* on building_1/floor_1/apt_3/living/wall_shelf` incremental Some(true) 0 vs full None NaN
+edit 49 [rename_room] `rename building_1/floor_1/apt_3/living living_v`: e64 `building_1/floor_1/apt_3/living/chair_* clear` incremental Some(true) -0 vs full None NaN
+edit 49 [rename_room] `rename building_1/floor_1/apt_3/living living_v`: e85 `building_1/floor_1/apt_3/living/book_* top <= 2.2m` incremental Some(true) 1.78 vs full None NaN
+edit 52 [rename_room] `rename building_1/floor_2/apt_1/living living_v`: e122 `building_1/floor_2/apt_1/living/book_* on building_1/floor_2/apt_1/living/wall_shelf` incremental Some(true) 0 vs full None NaN
+edit 52 [rename_room] `rename building_1/floor_2/apt_1/living living_v`: e124 `building_1/floor_2/apt_1/living/chair_* clear` incremental Some(false) -0.053000000000000214 vs full None NaN
+edit 52 [rename_room] `rename building_1/floor_2/apt_1/living living_v`: e145 `building_1/floor_2/apt_1/living/book_* top <= 2.2m` incremental Some(true) 1.7800000000000002 vs full None NaN
+edit 57 [material] `set building_1/floor_2/apt_3/kitchen/jar_4 material=glass`: e208 `things in building_1/floor_2/apt_3/kitchen where material=glass mass <= 0.5kg` incremental None NaN vs full Some(false) 6.4799999999999995
+edit 66 [rename_apt] `rename building_1/floor_1/apt_4 apt_4v`: e92 `building_1/floor_1/apt_4/living/book_* on building_1/floor_1/apt_4/living/wall_shelf` incremental Some(true) 0 vs full None NaN
+edit 66 [rename_apt] `rename building_1/floor_1/apt_4 apt_4v`: e94 `building_1/floor_1/apt_4/living/chair_* clear` incremental Some(true) -0 vs full None NaN
+edit 66 [rename_apt] `rename building_1/floor_1/apt_4 apt_4v`: e102 `building_1/floor_1/apt_4/kitchen/stool_* mass <= 30kg` incremental Some(false) 95.54999999999998 vs full None NaN
+edit 66 [rename_apt] `rename building_1/floor_1/apt_4 apt_4v`: e103 `building_1/floor_1/apt_4/living unchanged` incremental Some(false) 21 vs full Some(false) 44
+edit 66 [rename_apt] `rename building_1/floor_1/apt_4 apt_4v`: e104 `building_1/floor_1/apt_4/kitchen/jar_* spaced 0.4m` incremental Some(true) 0.0000000000000014432899320127035 vs full None NaN
+edit 66 [rename_apt] `rename building_1/floor_1/apt_4 apt_4v`: e114 `building_1/floor_1/apt_4/*/door doorway clear` incremental Some(true) 0 vs full None NaN
+edit 66 [rename_apt] `rename building_1/floor_1/apt_4 apt_4v`: e115 `building_1/floor_1/apt_4/living/book_* top <= 2.2m` incremental Some(true) 1.79125 vs full None NaN
+edit 66 [rename_apt] `rename building_1/floor_1/apt_4 apt_4v`: e117 `every building_1/floor_1/apt_4/* uniform material` incremental Some(false) 1 vs full None NaN
+edit 108 [rename_room] `rename building_1/floor_2/apt_1/living_v living`: e122 `building_1/floor_2/apt_1/living/book_* on building_1/floor_2/apt_1/living/wall_shelf` incremental None NaN vs full Some(true) 0
+edit 108 [rename_room] `rename building_1/floor_2/apt_1/living_v living`: e124 `building_1/floor_2/apt_1/living/chair_* clear` incremental None NaN vs full Some(false) -0.1160000000000001
+edit 108 [rename_room] `rename building_1/floor_2/apt_1/living_v living`: e145 `building_1/floor_2/apt_1/living/book_* top <= 2.2m` incremental None NaN vs full Some(true) 1.7800000000000002
+vs fresh:
+edit 5 [material] `set building_1/floor_1/apt_1/kitchen/jar_2 material=glass`: e28 `things in building_1/floor_1/apt_1/kitchen where material=glass mass <= 0.5kg` incremental None NaN vs fresh Some(false) 6.4799999999999995 (e26 things in floor_1/apt_1/kitchen where material=glass mass <= 0.5kg: FAIL 6.48 kg, margin -5.98 kg est (material density) -> set floor_1/apt_1/kitchen/jar_2 mass=0.5kg)
+edit 7 [rename_room] `rename building_1/floor_1/apt_1/living living_v`: e2 `building_1/floor_1/apt_1/living/book_* on building_1/floor_1/apt_1/living/wall_shelf` incremental Some(true) 0 vs fresh None NaN (e2 building_1/floor_1/apt_1/living/book_* on living_v/wall_shelf: unknown (nothing matches 'building_1/floor_1/apt_1/living/book_*'))
+edit 7 [rename_room] `rename building_1/floor_1/apt_1/living living_v`: e4 `building_1/floor_1/apt_1/living/chair_* clear` incremental Some(true) -0 vs fresh None NaN (e4 building_1/floor_1/apt_1/living/chair_* clear: unknown (nothing matches 'building_1/floor_1/apt_1/living/chair_*'))
+edit 7 [rename_room] `rename building_1/floor_1/apt_1/living living_v`: e25 `building_1/floor_1/apt_1/living/book_* top <= 2.2m` incremental Some(true) 1.78 vs fresh None NaN (e23 building_1/floor_1/apt_1/living/book_* top <= 2.2m: unknown (nothing matches 'building_1/floor_1/apt_1/living/book_*'))
+edit 31 [rename_apt] `rename building_1/floor_1/apt_2 apt_2v`: e32 `building_1/floor_1/apt_2/living/book_* on building_1/floor_1/apt_2/living/wall_shelf` incremental Some(true) 0 vs fresh None NaN (e30 building_1/floor_1/apt_2/living/book_* on apt_2v/living/wall_shelf: unknown (nothing matches 'building_1/floor_1/apt_2/living/book_*'))
+edit 31 [rename_apt] `rename building_1/floor_1/apt_2 apt_2v`: e34 `building_1/floor_1/apt_2/living/chair_* clear` incremental Some(true) -0 vs fresh None NaN (e32 building_1/floor_1/apt_2/living/chair_* clear: unknown (nothing matches 'building_1/floor_1/apt_2/living/chair_*'))
+edit 31 [rename_apt] `rename building_1/floor_1/apt_2 apt_2v`: e42 `building_1/floor_1/apt_2/kitchen/stool_* mass <= 30kg` incremental Some(false) 143.325 vs fresh None NaN (e40 building_1/floor_1/apt_2/kitchen/stool_* mass <= 30kg: unknown (nothing matches 'building_1/floor_1/apt_2/kitchen/stool_*'))
+edit 31 [rename_apt] `rename building_1/floor_1/apt_2 apt_2v`: e44 `building_1/floor_1/apt_2/kitchen/jar_* spaced 0.4m` incremental Some(false) 0.2390000000000022 vs fresh None NaN (e41 building_1/floor_1/apt_2/kitchen/jar_* spaced 0.4m: unknown (nothing matches 'building_1/floor_1/apt_2/kitchen/jar_*'))
+edit 31 [rename_apt] `rename building_1/floor_1/apt_2 apt_2v`: e54 `building_1/floor_1/apt_2/*/door doorway clear` incremental Some(true) 0 vs fresh None NaN (e50 building_1/floor_1/apt_2/*/door doorway clear: unknown (nothing matches 'building_1/floor_1/apt_2/*/door'))
+edit 31 [rename_apt] `rename building_1/floor_1/apt_2 apt_2v`: e55 `building_1/floor_1/apt_2/living/book_* top <= 2.2m` incremental Some(true) 1.78 vs fresh None NaN (e51 building_1/floor_1/apt_2/living/book_* top <= 2.2m: unknown (nothing matches 'building_1/floor_1/apt_2/living/book_*'))
+edit 31 [rename_apt] `rename building_1/floor_1/apt_2 apt_2v`: e57 `every building_1/floor_1/apt_2/* uniform material` incremental Some(true) 0 vs fresh None NaN (e53 every building_1/floor_1/apt_2/* uniform material: unknown (nothing matches 'building_1/floor_1/apt_2/*'))
+edit 42 [rename_apt] `rename building_1/floor_2/apt_4 apt_4v`: e212 `building_1/floor_2/apt_4/living/book_* on building_1/floor_2/apt_4/living/wall_shelf` incremental Some(true) 0 vs fresh None NaN (e198 building_1/floor_2/apt_4/living/book_* on apt_4v/living/wall_shelf: unknown (nothing matches 'building_1/floor_2/apt_4/living/book_*'))
+edit 42 [rename_apt] `rename building_1/floor_2/apt_4 apt_4v`: e214 `building_1/floor_2/apt_4/living/chair_* clear` incremental Some(false) -0.12999999999999973 vs fresh None NaN (e200 building_1/floor_2/apt_4/living/chair_* clear: unknown (nothing matches 'building_1/floor_2/apt_4/living/chair_*'))
+edit 42 [rename_apt] `rename building_1/floor_2/apt_4 apt_4v`: e222 `building_1/floor_2/apt_4/kitchen/stool_* mass <= 30kg` incremental Some(false) 143.325 vs fresh None NaN (e208 building_1/floor_2/apt_4/kitchen/stool_* mass <= 30kg: unknown (nothing matches 'building_1/floor_2/apt_4/kitchen/stool_*'))
+edit 42 [rename_apt] `rename building_1/floor_2/apt_4 apt_4v`: e224 `building_1/floor_2/apt_4/kitchen/jar_* spaced 0.4m` incremental Some(true) 0.0000000000000014432899320127035 vs fresh None NaN (e209 building_1/floor_2/apt_4/kitchen/jar_* spaced 0.4m: unknown (nothing matches 'building_1/floor_2/apt_4/kitchen/jar_*'))
+edit 42 [rename_apt] `rename building_1/floor_2/apt_4 apt_4v`: e234 `building_1/floor_2/apt_4/*/door doorway clear` incremental Some(true) 0 vs fresh None NaN (e218 building_1/floor_2/apt_4/*/door doorway clear: unknown (nothing matches 'building_1/floor_2/apt_4/*/door'))
+edit 42 [rename_apt] `rename building_1/floor_2/apt_4 apt_4v`: e235 `building_1/floor_2/apt_4/living/book_* top <= 2.2m` incremental Some(true) 1.7800000000000002 vs fresh None NaN (e219 building_1/floor_2/apt_4/living/book_* top <= 2.2m: unknown (nothing matches 'building_1/floor_2/apt_4/living/book_*'))
+edit 42 [rename_apt] `rename building_1/floor_2/apt_4 apt_4v`: e237 `every building_1/floor_2/apt_4/* uniform material` incremental Some(true) 0 vs fresh None NaN (e221 every building_1/floor_2/apt_4/* uniform material: unknown (nothing matches 'building_1/floor_2/apt_4/*'))
+edit 45 [rename_room] `rename building_1/floor_1/apt_3/kitchen kitchen_v`: e72 `building_1/floor_1/apt_3/kitchen/stool_* mass <= 30kg` incremental Some(false) 143.325 vs fresh None NaN (e68 building_1/floor_1/apt_3/kitchen/stool_* mass <= 30kg: unknown (nothing matches 'building_1/floor_1/apt_3/kitchen/stool_*'))
+edit 45 [rename_room] `rename building_1/floor_1/apt_3/kitchen kitchen_v`: e74 `building_1/floor_1/apt_3/kitchen/jar_* spaced 0.4m` incremental Some(true) 0.0000000000000014432899320127035 vs fresh None NaN (e69 building_1/floor_1/apt_3/kitchen/jar_* spaced 0.4m: unknown (nothing matches 'building_1/floor_1/apt_3/kitchen/jar_*'))
+edit 49 [rename_room] `rename building_1/floor_1/apt_3/living living_v`: e62 `building_1/floor_1/apt_3/living/book_* on building_1/floor_1/apt_3/living/wall_shelf` incremental Some(true) 0 vs fresh None NaN (e58 building_1/floor_1/apt_3/living/book_* on apt_3/living_v/wall_shelf: unknown (nothing matches 'building_1/floor_1/apt_3/living/book_*'))
+edit 49 [rename_room] `rename building_1/floor_1/apt_3/living living_v`: e64 `building_1/floor_1/apt_3/living/chair_* clear` incremental Some(true) -0 vs fresh None NaN (e60 building_1/floor_1/apt_3/living/chair_* clear: unknown (nothing matches 'building_1/floor_1/apt_3/living/chair_*'))
+edit 49 [rename_room] `rename building_1/floor_1/apt_3/living living_v`: e85 `building_1/floor_1/apt_3/living/book_* top <= 2.2m` incremental Some(true) 1.78 vs fresh None NaN (e79 building_1/floor_1/apt_3/living/book_* top <= 2.2m: unknown (nothing matches 'building_1/floor_1/apt_3/living/book_*'))
+edit 52 [rename_room] `rename building_1/floor_2/apt_1/living living_v`: e122 `building_1/floor_2/apt_1/living/book_* on building_1/floor_2/apt_1/living/wall_shelf` incremental Some(true) 0 vs fresh None NaN (e114 building_1/floor_2/apt_1/living/book_* on floor_2/apt_1/living_v/wall_shelf: unknown (nothing matches 'building_1/floor_2/apt_1/living/book_*'))
+edit 52 [rename_room] `rename building_1/floor_2/apt_1/living living_v`: e124 `building_1/floor_2/apt_1/living/chair_* clear` incremental Some(false) -0.053000000000000214 vs fresh None NaN (e116 building_1/floor_2/apt_1/living/chair_* clear: unknown (nothing matches 'building_1/floor_2/apt_1/living/chair_*'))
+edit 52 [rename_room] `rename building_1/floor_2/apt_1/living living_v`: e145 `building_1/floor_2/apt_1/living/book_* top <= 2.2m` incremental Some(true) 1.7800000000000002 vs fresh None NaN (e135 building_1/floor_2/apt_1/living/book_* top <= 2.2m: unknown (nothing matches 'building_1/floor_2/apt_1/living/book_*'))
+edit 57 [material] `set building_1/floor_2/apt_3/kitchen/jar_4 material=glass`: e208 `things in building_1/floor_2/apt_3/kitchen where material=glass mass <= 0.5kg` incremental None NaN vs fresh Some(false) 6.4799999999999995 (e194 things in floor_2/apt_3/kitchen where material=glass mass <= 0.5kg: FAIL 6.48 kg, margin -5.98 kg est (material density) -> set floor_2/apt_3/kitchen/jar_4 mass=0.5kg)
+edit 66 [rename_apt] `rename building_1/floor_1/apt_4 apt_4v`: e92 `building_1/floor_1/apt_4/living/book_* on building_1/floor_1/apt_4/living/wall_shelf` incremental Some(true) 0 vs fresh None NaN (e86 building_1/floor_1/apt_4/living/book_* on apt_4v/living/wall_shelf: unknown (nothing matches 'building_1/floor_1/apt_4/living/book_*'))
+edit 66 [rename_apt] `rename building_1/floor_1/apt_4 apt_4v`: e94 `building_1/floor_1/apt_4/living/chair_* clear` incremental Some(true) -0 vs fresh None NaN (e88 building_1/floor_1/apt_4/living/chair_* clear: unknown (nothing matches 'building_1/floor_1/apt_4/living/chair_*'))
+edit 66 [rename_apt] `rename building_1/floor_1/apt_4 apt_4v`: e102 `building_1/floor_1/apt_4/kitchen/stool_* mass <= 30kg` incremental Some(false) 95.54999999999998 vs fresh None NaN (e96 building_1/floor_1/apt_4/kitchen/stool_* mass <= 30kg: unknown (nothing matches 'building_1/floor_1/apt_4/kitchen/stool_*'))
+edit 66 [rename_apt] `rename building_1/floor_1/apt_4 apt_4v`: e104 `building_1/floor_1/apt_4/kitchen/jar_* spaced 0.4m` incremental Some(true) 0.0000000000000014432899320127035 vs fresh None NaN (e97 building_1/floor_1/apt_4/kitchen/jar_* spaced 0.4m: unknown (nothing matches 'building_1/floor_1/apt_4/kitchen/jar_*'))
+edit 66 [rename_apt] `rename building_1/floor_1/apt_4 apt_4v`: e114 `building_1/floor_1/apt_4/*/door doorway clear` incremental Some(true) 0 vs fresh None NaN (e106 building_1/floor_1/apt_4/*/door doorway clear: unknown (nothing matches 'building_1/floor_1/apt_4/*/door'))
+edit 66 [rename_apt] `rename building_1/floor_1/apt_4 apt_4v`: e115 `building_1/floor_1/apt_4/living/book_* top <= 2.2m` incremental Some(true) 1.79125 vs fresh None NaN (e107 building_1/floor_1/apt_4/living/book_* top <= 2.2m: unknown (nothing matches 'building_1/floor_1/apt_4/living/book_*'))
+edit 66 [rename_apt] `rename building_1/floor_1/apt_4 apt_4v`: e117 `every building_1/floor_1/apt_4/* uniform material` incremental Some(false) 1 vs fresh None NaN (e109 every building_1/floor_1/apt_4/* uniform material: unknown (nothing matches 'building_1/floor_1/apt_4/*'))
+edit 108 [rename_room] `rename building_1/floor_2/apt_1/living_v living`: e122 `building_1/floor_2/apt_1/living/book_* on building_1/floor_2/apt_1/living/wall_shelf` incremental None NaN vs fresh Some(true) 0 (e114 building_1/floor_2/apt_1/living/book_* on floor_2/apt_1/living/wall_shelf: holds)
+edit 108 [rename_room] `rename building_1/floor_2/apt_1/living_v living`: e124 `building_1/floor_2/apt_1/living/chair_* clear` incremental None NaN vs fresh Some(false) -0.1160000000000001 (e116 building_1/floor_2/apt_1/living/chair_* clear: FAIL -0.116 m (chair_4x), margin -0.116 m (0.116 m into floor_2/apt_1/living/table) -> move chair_4x by (0,-0.1161,0))
+edit 108 [rename_room] `rename building_1/floor_2/apt_1/living_v living`: e145 `building_1/floor_2/apt_1/living/book_* top <= 2.2m` incremental None NaN vs fresh Some(true) 1.7800000000000002 (e135 building_1/floor_2/apt_1/living/book_* top <= 2.2m: holds 1.78 m (floor_2/apt_1/living/book_1), margin 0.42 m)
+edit 115 [material] `set building_1/floor_2/apt_2/kitchen/jar_3x material=glass`: e178 `things in building_1/floor_2/apt_2/kitchen where material=glass mass <= 0.5kg` incremental None NaN vs fresh Some(false) 6.4799999999999995 (e166 things in floor_2/apt_2/kitchen where material=glass mass <= 0.5kg: FAIL 6.48 kg, margin -5.98 kg est (material density) -> set jar_3x mass=0.5kg)
+edit 166 [rename_room] `rename building_1/floor_2/apt_3/kitchen kitchen_v`: e192 `building_1/floor_2/apt_3/kitchen/stool_* mass <= 30kg` incremental Some(false) 143.325 vs fresh None NaN (e180 building_1/floor_2/apt_3/kitchen/stool_* mass <= 30kg: unknown (nothing matches 'building_1/floor_2/apt_3/kitchen/stool_*'))
+edit 166 [rename_room] `rename building_1/floor_2/apt_3/kitchen kitchen_v`: e194 `building_1/floor_2/apt_3/kitchen/jar_* spaced 0.4m` incremental Some(true) 0.0000000000000014432899320127035 vs fresh None NaN (e181 building_1/floor_2/apt_3/kitchen/jar_* spaced 0.4m: unknown (nothing matches 'building_1/floor_2/apt_3/kitchen/jar_*'))
+unreported:
+edit 8 `make building_1/floor_2/apt_1/kitchen/chair_2 like building_1/floor_2/apt_1/living/chair_2 at (2.2000,1.7500,3.0000); drop building_1/floor_2/apt_1/living/chair_2`: e133 Some(true) -> Some(false) not in reply:
+WORLD r9 make chair_2 recomputed 26 nodes (7 local, 6 group, 13 agg) in 0.37 ms
+ FAIL e124 building_1/floor_2/apt_1/living/chair_* clear: -0.45 m (floor_2/apt_1/living/chair_2), margin -0.45 m (0.45 m into kitchen/chair_2) -> move floor_2/apt_1/living/chair_2 by (-0.4501,0,0) (was 0 mm)
+ 185 other expects hold
+ +FAIL DUPLICATE kitchen/chair_2: same shape and pose as floor_2/apt_1/living/chair_2 -> world drop kitchen/chair_2
+ +WARN OUTSIDE kitchen/chair_2: 6.8 m outside floor_2/apt_1/kitchen ~ -> world put kitchen/chair_2 in floor_2/apt_1/kitchen
+ world FAIL 16 WARN 2
+ ...5 more lines -> ask changed budget=1000
+
+edit 279 `make building_1/floor_2/apt_2vv/bedroom/book_1 like building_1/floor_2/apt_2vv/living/book_1 at (12.2080,2.2320,4.5300); drop building_1/floor_2/apt_2vv/living/book_1`: e152 Some(true) -> None not in reply:
+WORLD r269 make book_1 recomputed 38 nodes (11 local, 7 group, 20 agg) in 0.36 ms
+ +FAIL OVERLAP bedroom/book_1: 0.04 m into floor_2/apt_2vv/living/wall_w -> world move bedroom/book_1 by (0.118,0,0)
+ +FAIL DUPLICATE bedroom/book_1: same shape and pose as floor_2/apt_2vv/living/book_1 -> world drop bedroom/book_1
+ +FAIL TOPPLE bedroom/book_1: COM of it and its load is 0.01 m outside its support ~ -> world move bedroom/book_1 by (0.054,0,0)
+ +WARN OUTSIDE bedroom/book_1: 4.72 m outside floor_2/apt_2vv/bedroom ~ -> world put bedroom/book_1 in floor_2/apt_2vv/bedroom
+ world FAIL 110 WARN 20
+ ...8 more lines -> ask changed budget=1000
+
+edit 279 `make building_1/floor_2/apt_2vv/bedroom/book_1 like building_1/floor_2/apt_2vv/living/book_1 at (12.2080,2.2320,4.5300); drop building_1/floor_2/apt_2vv/living/book_1`: e154 Some(false) -> None not in reply:
+WORLD r269 make book_1 recomputed 38 nodes (11 local, 7 group, 20 agg) in 0.36 ms
+ +FAIL OVERLAP bedroom/book_1: 0.04 m into floor_2/apt_2vv/living/wall_w -> world move bedroom/book_1 by (0.118,0,0)
+ +FAIL DUPLICATE bedroom/book_1: same shape and pose as floor_2/apt_2vv/living/book_1 -> world drop bedroom/book_1
+ +FAIL TOPPLE bedroom/book_1: COM of it and its load is 0.01 m outside its support ~ -> world move bedroom/book_1 by (0.054,0,0)
+ +WARN OUTSIDE bedroom/book_1: 4.72 m outside floor_2/apt_2vv/bedroom ~ -> world put bedroom/book_1 in floor_2/apt_2vv/bedroom
+ world FAIL 110 WARN 20
+ ...8 more lines -> ask changed budget=1000
+
+edit 279 `make building_1/floor_2/apt_2vv/bedroom/book_1 like building_1/floor_2/apt_2vv/living/book_1 at (12.2080,2.2320,4.5300); drop building_1/floor_2/apt_2vv/living/book_1`: e175 Some(true) -> None not in reply:
+WORLD r269 make book_1 recomputed 38 nodes (11 local, 7 group, 20 agg) in 0.36 ms
+ +FAIL OVERLAP bedroom/book_1: 0.04 m into floor_2/apt_2vv/living/wall_w -> world move bedroom/book_1 by (0.118,0,0)
+ +FAIL DUPLICATE bedroom/book_1: same shape and pose as floor_2/apt_2vv/living/book_1 -> world drop bedroom/book_1
+ +FAIL TOPPLE bedroom/book_1: COM of it and its load is 0.01 m outside its support ~ -> world move bedroom/book_1 by (0.054,0,0)
+ +WARN OUTSIDE bedroom/book_1: 4.72 m outside floor_2/apt_2vv/bedroom ~ -> world put bedroom/book_1 in floor_2/apt_2vv/bedroom
+ world FAIL 110 WARN 20
+ ...8 more lines -> ask changed budget=1000
+
+edit 348 `make building_1/floor_1/apt_4v/kitchen/lamp_r like building_1/floor_1/apt_4v/bedroom_v/lamp_r at (44.1000,4.6900,0.5500); drop building_1/floor_1/apt_4v/bedroom_v/lamp_r`: e99 Some(true) -> None not in reply:
+WORLD r329 make lamp_r recomputed 18 nodes (3 local, 6 group, 9 agg) in 0.19 ms
+ ? e102 building_1/floor_1/apt_4/kitchen/stool_* mass <= 30kg: (nothing matches 'building_1/floor_1/apt_4/kitchen/stool_*') (was 95.55 kg)
+ ? e104 building_1/floor_1/apt_4/kitchen/jar_* spaced 0.4m: (nothing matches 'building_1/floor_1/apt_4/kitchen/jar_*') (was 0.317 m)
+ 86 other expects hold
+ +FAIL DUPLICATE kitchen/lamp_r: same shape and pose as apt_4v/bedroom_v/lamp_r -> world drop kitchen/lamp_r
+ +FAIL FLOATING kitchen/lamp_r: 0.55 m above floor_1/slab -> world put kitchen/lamp_r on floor_1/slab
+ ...7 more lines -> ask changed budget=1000
+
+stack backtrace:
+   0: __rustc::rust_begin_unwind
+   1: core::panicking::panic_fmt
+   2: <expect_verify_incremental::verify_incremental_random_edits_all_kinds::{closure#0} as core::ops::function::FnOnce<()>>::call_once
+note: Some details are omitted, run with `RUST_BACKTRACE=full` for a verbose backtrace.
+FAILED
+test verify_recheck_cost_vs_size ... SCALE n=100 things=148 units_total=163 build_s=0.01 | local move: units/edit 5.0 recheck_ms 0.668 call_ms 0.833 reply_tok 100
+SCALE n=100 things=148 units_total=163 build_s=0.01 | far move: units/edit 5.0 recheck_ms 0.649 call_ms 0.803 reply_tok 100
+SCALE n=100 things=148 units_total=163 build_s=0.01 | far copy+drop: units/edit 4.0 recheck_ms 0.148 call_ms 0.232 reply_tok 128
+SCALE n=100 things=148 units_total=163 build_s=0.01 | library part: units/edit 39.0 recheck_ms 1.965 call_ms 2.242 reply_tok 48
+SCALE n=100 things=148 units_total=163 build_s=0.01 | floor slab: units/edit 99.0 recheck_ms 2.394 call_ms 3.459 reply_tok 135
+SCALE n=100 things=148 units_total=163 build_s=0.01 | rename top: units/edit 0.0 recheck_ms 0.069 call_ms 0.129 reply_tok 50
+SCALE n=1000 things=985 units_total=433 build_s=0.02 | local move: units/edit 5.0 recheck_ms 0.647 call_ms 0.902 reply_tok 108
+SCALE n=1000 things=985 units_total=433 build_s=0.02 | far move: units/edit 0.0 recheck_ms 0.001 call_ms 0.212 reply_tok 50
+SCALE n=1000 things=985 units_total=433 build_s=0.02 | far copy+drop: units/edit 0.0 recheck_ms 0.226 call_ms 0.338 reply_tok 70
+SCALE n=1000 things=985 units_total=433 build_s=0.02 | library part: units/edit 104.0 recheck_ms 5.643 call_ms 7.594 reply_tok 48
+SCALE n=1000 things=985 units_total=433 build_s=0.02 | floor slab: units/edit 152.0 recheck_ms 3.155 call_ms 5.428 reply_tok 164
+SCALE n=1000 things=985 units_total=433 build_s=0.02 | rename top: units/edit 0.0 recheck_ms 0.222 call_ms 0.475 reply_tok 50
+ok
+test verify_stale_after_ancestor_rename ... 
+thread 'verify_stale_after_ancestor_rename' (3548) panicked at crates/forma-world/tests/expect_verify_incremental.rs:627:5:
+assertion `left == right` failed: after renaming building_1/floor_1/apt_1:
+WORLD r1 rename apt_1 recomputed 7 nodes (0 local, 3 group, 4 agg) in 0.06 ms
+ ok, no finding changed
+ world FAIL 0 WARN 0
+
+  left: Some(false)
+ right: None
+stack backtrace:
+   0: __rustc::rust_begin_unwind
+   1: core::panicking::panic_fmt
+   2: core::panicking::assert_failed_inner
+   3: core::panicking::assert_failed::<core::option::Option<bool>, core::option::Option<bool>>
+   4: <expect_verify_incremental::verify_stale_after_ancestor_rename::{closure#0} as core::ops::function::FnOnce<()>>::call_once
+note: Some details are omitted, run with `RUST_BACKTRACE=full` for a verbose backtrace.
+FAILED
+test verify_stale_glob_after_room_rename_and_back ... `rename building_1/floor_1/apt_1/living living_v`: incremental Some(true) vs full None
+WORLD r1 rename living recomputed 9 nodes (0 local, 4 group, 5 agg) in 0.05 ms
+ ok, no finding changed
+ world FAIL 0 WARN 0
+
+`rename building_1/floor_1/apt_1/living_v living`: incremental Some(true) vs full Some(true)
+WORLD r2 rename living_v recomputed 9 nodes (0 local, 4 group, 5 agg) in 0.05 ms
+ ok, no finding changed
+ world FAIL 0 WARN 0
+
+
+thread 'verify_stale_glob_after_room_rename_and_back' (3549) panicked at crates/forma-world/tests/expect_verify_incremental.rs:609:5:
+`rename building_1/floor_1/apt_1/living living_v`: incremental Some(true) vs full None
+WORLD r1 rename living recomputed 9 nodes (0 local, 4 group, 5 agg) in 0.05 ms
+ ok, no finding changed
+ world FAIL 0 WARN 0
+
+`rename building_1/floor_1/apt_1/living_v living`: incremental Some(true) vs full Some(true)
+WORLD r2 rename living_v recomputed 9 nodes (0 local, 4 group, 5 agg) in 0.05 ms
+ ok, no finding changed
+ world FAIL 0 WARN 0
+
+stack backtrace:
+   0: __rustc::rust_begin_unwind
+   1: core::panicking::panic_fmt
+   2: <expect_verify_incremental::verify_stale_glob_after_room_rename_and_back::{closure#0} as core::ops::function::FnOnce<()>>::call_once
+note: Some details are omitted, run with `RUST_BACKTRACE=full` for a verbose backtrace.
+FAILED
+test verify_stale_selector_after_material_change ... WORLD r0
+ e1 things in apt_1/kitchen where material=glass mass <= 0.5kg: unknown (nothing matches 'things in building_1/floor_1/apt_1/kitchen where material=glass')
+
+WORLD r1 set jar_2 recomputed 20 nodes (5 local, 5 group, 10 agg) in 0.08 ms
+ +WARN MATERIAL apt_1/kitchen/jar_2: glass where 4 of 5 peers are ceramic -> world set apt_1/kitchen/jar_2 material=ceramic
+ world FAIL 0 WARN 1
+
+ASK r1
+ 1 expects: 0 hold, 0 FAIL, 1 unknown; smallest margins first
+
+
+thread 'verify_stale_selector_after_material_change' (3550) panicked at crates/forma-world/tests/expect_verify_incremental.rs:556:5:
+assertion `left == right` failed: incremental None vs from-scratch Some(false); patch reply:
+WORLD r1 set jar_2 recomputed 20 nodes (5 local, 5 group, 10 agg) in 0.08 ms
+ +WARN MATERIAL apt_1/kitchen/jar_2: glass where 4 of 5 peers are ceramic -> world set apt_1/kitchen/jar_2 material=ceramic
+ world FAIL 0 WARN 1
+
+  left: None
+ right: Some(false)
+stack backtrace:
+   0: __rustc::rust_begin_unwind
+   1: core::panicking::panic_fmt
+   2: core::panicking::assert_failed_inner
+   3: core::panicking::assert_failed::<core::option::Option<bool>, core::option::Option<bool>>
+   4: <expect_verify_incremental::verify_stale_selector_after_material_change::{closure#0} as core::ops::function::FnOnce<()>>::call_once
+note: Some details are omitted, run with `RUST_BACKTRACE=full` for a verbose backtrace.
+FAILED
+test verify_stale_selector_after_role_change ... before 7098.128999999998; incremental Some(false) 7098.128999999998; full Some(false) 174.42899999999997
+WORLD r1 set fridge recomputed 14 nodes (2 local, 5 group, 7 agg) in 0.2 ms
+ ok, no finding changed
+ world FAIL 0 WARN 0
+
+
+thread 'verify_stale_selector_after_role_change' (3551) panicked at crates/forma-world/tests/expect_verify_incremental.rs:579:5:
+incremental Some(false) 7098.128999999998 vs from-scratch Some(false) 174.42899999999997
+stack backtrace:
+   0: __rustc::rust_begin_unwind
+   1: core::panicking::panic_fmt
+   2: <expect_verify_incremental::verify_stale_selector_after_role_change::{closure#0} as core::ops::function::FnOnce<()>>::call_once
+note: Some details are omitted, run with `RUST_BACKTRACE=full` for a verbose backtrace.
+FAILED
+test verify_truth_change_hidden_in_multi_statement_reply ... Some(true) -> Some(false)
+WORLD r1 move book_1 recomputed 22 nodes (6 local, 5 group, 11 agg) in 0.12 ms
+ +FAIL FLOATING apt_1/living/book_1: 0.93 m above floor_1/slab -> world put apt_1/living/book_1 on floor_1/slab
+ world FAIL 1 WARN 0
+ +FAIL FLOATING apt_1/living/book_2: 0.93 m above floor_1/slab -> world put apt_1/living/book_2 on floor_1/slab
+ world FAIL 2 WARN 0
+ +FAIL FLOATING apt_1/living/book_3: 0.93 m above floor_1/slab -> world put apt_1/living/book_3 on floor_1/slab
+ world FAIL 3 WARN 0
+ +FAIL FLOATING apt_1/living/book_4: 0.93 m above floor_1/slab -> world put apt_1/living/book_4 on floor_1/slab
+ world FAIL 4 WARN 0
+ ...6 more lines -> ask changed budget=1000
+
+ask changed budget=1000:
+ASK r6
+ since r0 (now r6): 6 patches, 6 nodes changed, findings +6 -0
+ +FAIL FLOATING apt_1/living/book_1
+ +FAIL FLOATING apt_1/living/book_2
+ +FAIL FLOATING apt_1/living/book_3
+ +FAIL FLOATING apt_1/living/book_4
+ +FAIL FLOATING apt_1/living/book_5
+ +FAIL OVERLAP apt_1/living/chair_1
+ r6 move building_1/floor_1/apt_1/living/chair_1 to (0,0,0)
+ r5 move building_1/floor_1/apt_1/living/book_5 by (0,0,-0.6)
+ r4 move building_1/floor_1/apt_1/living/book_4 by (0,0,-0.6)
+ r3 move building_1/floor_1/apt_1/living/book_3 by (0,0,-0.6)
+ r2 move building_1/floor_1/apt_1/living/book_2 by (0,0,-0.6)
+ r1 move building_1/floor_1/apt_1/living/book_1 by (0,0,-0.6)
+
+
+thread 'verify_truth_change_hidden_in_multi_statement_reply' (3552) panicked at crates/forma-world/tests/expect_verify_incremental.rs:652:9:
+truth change of e1 (Some(true) -> Some(false)) neither in the reply nor behind its handle:
+WORLD r1 move book_1 recomputed 22 nodes (6 local, 5 group, 11 agg) in 0.12 ms
+ +FAIL FLOATING apt_1/living/book_1: 0.93 m above floor_1/slab -> world put apt_1/living/book_1 on floor_1/slab
+ world FAIL 1 WARN 0
+ +FAIL FLOATING apt_1/living/book_2: 0.93 m above floor_1/slab -> world put apt_1/living/book_2 on floor_1/slab
+ world FAIL 2 WARN 0
+ +FAIL FLOATING apt_1/living/book_3: 0.93 m above floor_1/slab -> world put apt_1/living/book_3 on floor_1/slab
+ world FAIL 3 WARN 0
+ +FAIL FLOATING apt_1/living/book_4: 0.93 m above floor_1/slab -> world put apt_1/living/book_4 on floor_1/slab
+ world FAIL 4 WARN 0
+ ...6 more lines -> ask changed budget=1000
+
+--- ask changed budget=1000:
+ASK r6
+ since r0 (now r6): 6 patches, 6 nodes changed, findings +6 -0
+ +FAIL FLOATING apt_1/living/book_1
+ +FAIL FLOATING apt_1/living/book_2
+ +FAIL FLOATING apt_1/living/book_3
+ +FAIL FLOATING apt_1/living/book_4
+ +FAIL FLOATING apt_1/living/book_5
+ +FAIL OVERLAP apt_1/living/chair_1
+ r6 move building_1/floor_1/apt_1/living/chair_1 to (0,0,0)
+ r5 move building_1/floor_1/apt_1/living/book_5 by (0,0,-0.6)
+ r4 move building_1/floor_1/apt_1/living/book_4 by (0,0,-0.6)
+ r3 move building_1/floor_1/apt_1/living/book_3 by (0,0,-0.6)
+ r2 move building_1/floor_1/apt_1/living/book_2 by (0,0,-0.6)
+ r1 move building_1/floor_1/apt_1/living/book_1 by (0,0,-0.6)
+
+stack backtrace:
+   0: __rustc::rust_begin_unwind
+   1: core::panicking::panic_fmt
+   2: <expect_verify_incremental::verify_truth_change_hidden_in_multi_statement_reply::{closure#0} as core::ops::function::FnOnce<()>>::call_once
+note: Some details are omitted, run with `RUST_BACKTRACE=full` for a verbose backtrace.
+FAILED
+
+failures:
+
+failures:
+    verify_incremental_random_edits_all_kinds
+    verify_stale_after_ancestor_rename
+    verify_stale_glob_after_room_rename_and_back
+    verify_stale_selector_after_material_change
+    verify_stale_selector_after_role_change
+    verify_truth_change_hidden_in_multi_statement_reply
+
+test result: FAILED. 1 passed; 6 failed; 0 ignored; 0 measured; 0 filtered out; finished in 11.76s
+
+error: test failed, to rerun pass `-p forma-world --test expect_verify_incremental`

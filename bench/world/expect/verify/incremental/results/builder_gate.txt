@@ -1,0 +1,12 @@
+    Blocking waiting for file lock on build directory
+   Compiling forma-world v0.1.0 (/home/user/Compyl/crates/forma-world)
+    Finished `release` profile [optimized] target(s) in 3.30s
+     Running tests/expect_incremental.rs (target/release/deps/expect_incremental-c6ad97f946ec229e)
+
+running 1 test
+GATE incremental: 500 expectations (738 units) over ~3,000 things, 1000 applied edits: incremental == full after every edit; units re-evaluated per edit mean 1.37 max 8 (388 edits re-checked nothing); expectation values that changed 555, truth changes 192 (all reported)
+test incremental_equals_full_over_1000_edits ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 26.90s
+
+EXIT 0

@@ -1,0 +1,32 @@
+    Finished `release` profile [optimized] target(s) in 1.65s
+     Running tests/expect_verify_incremental.rs (target/release/deps/expect_verify_incremental-b4627734427a6d21)
+
+running 1 test
+SCALE n=100 things=148 units_total=163 build_s=0.01 | local move: units/edit 5.0 recheck_ms 0.742 call_ms 0.903 reply_tok 100
+SCALE n=100 things=148 units_total=163 build_s=0.01 | far move: units/edit 5.0 recheck_ms 0.631 call_ms 0.762 reply_tok 100
+SCALE n=100 things=148 units_total=163 build_s=0.01 | far copy+drop: units/edit 4.0 recheck_ms 0.119 call_ms 0.199 reply_tok 128
+SCALE n=100 things=148 units_total=163 build_s=0.01 | library part: units/edit 39.0 recheck_ms 1.911 call_ms 2.151 reply_tok 48
+SCALE n=100 things=148 units_total=163 build_s=0.01 | floor slab: units/edit 99.0 recheck_ms 2.252 call_ms 3.225 reply_tok 135
+SCALE n=100 things=148 units_total=163 build_s=0.01 | rename top: units/edit 0.0 recheck_ms 0.058 call_ms 0.114 reply_tok 50
+SCALE n=1000 things=985 units_total=433 build_s=0.02 | local move: units/edit 5.0 recheck_ms 0.636 call_ms 0.869 reply_tok 108
+SCALE n=1000 things=985 units_total=433 build_s=0.02 | far move: units/edit 0.0 recheck_ms 0.001 call_ms 0.176 reply_tok 50
+SCALE n=1000 things=985 units_total=433 build_s=0.02 | far copy+drop: units/edit 0.0 recheck_ms 0.207 call_ms 0.298 reply_tok 70
+SCALE n=1000 things=985 units_total=433 build_s=0.02 | library part: units/edit 104.0 recheck_ms 5.179 call_ms 6.979 reply_tok 48
+SCALE n=1000 things=985 units_total=433 build_s=0.02 | floor slab: units/edit 152.0 recheck_ms 3.110 call_ms 5.333 reply_tok 164
+SCALE n=1000 things=985 units_total=433 build_s=0.02 | rename top: units/edit 0.0 recheck_ms 0.216 call_ms 0.457 reply_tok 50
+SCALE n=10000 things=9850 units_total=433 build_s=0.13 | local move: units/edit 5.0 recheck_ms 0.643 call_ms 1.002 reply_tok 118
+SCALE n=10000 things=9850 units_total=433 build_s=0.13 | far move: units/edit 0.0 recheck_ms 0.001 call_ms 0.289 reply_tok 50
+SCALE n=10000 things=9850 units_total=433 build_s=0.13 | far copy+drop: units/edit 0.0 recheck_ms 1.177 call_ms 1.379 reply_tok 74
+SCALE n=10000 things=9850 units_total=433 build_s=0.13 | library part: units/edit 104.0 recheck_ms 5.392 call_ms 30.611 reply_tok 51
+SCALE n=10000 things=9850 units_total=433 build_s=0.13 | floor slab: units/edit 152.0 recheck_ms 3.242 call_ms 6.708 reply_tok 187
+SCALE n=10000 things=9850 units_total=433 build_s=0.13 | rename top: units/edit 0.0 recheck_ms 1.299 call_ms 1.859 reply_tok 50
+SCALE n=100000 things=98500 units_total=433 build_s=1.25 | local move: units/edit 5.0 recheck_ms 0.798 call_ms 1.318 reply_tok 118
+SCALE n=100000 things=98500 units_total=433 build_s=1.25 | far move: units/edit 0.0 recheck_ms 0.002 call_ms 0.417 reply_tok 50
+SCALE n=100000 things=98500 units_total=433 build_s=1.25 | far copy+drop: units/edit 0.0 recheck_ms 11.214 call_ms 11.754 reply_tok 74
+SCALE n=100000 things=98500 units_total=433 build_s=1.25 | library part: units/edit 104.0 recheck_ms 9.718 call_ms 301.475 reply_tok 52
+SCALE n=100000 things=98500 units_total=433 build_s=1.25 | floor slab: units/edit 152.0 recheck_ms 4.078 call_ms 7.937 reply_tok 187
+SCALE n=100000 things=98500 units_total=433 build_s=1.25 | rename top: units/edit 0.0 recheck_ms 11.654 call_ms 12.432 reply_tok 50
+test verify_recheck_cost_vs_size ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 6 filtered out; finished in 5.53s
+
