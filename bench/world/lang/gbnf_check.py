@@ -11,7 +11,7 @@ from xgrammar.testing import _is_grammar_accept_string as accepts
 
 R = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "..", "crates", "forma-world")
 card = open(os.path.join(R, "src", "lang", "card.rs")).read()
-gbnf = re.search(r'GBNF: &str = r#"(.*?)"#;', card, re.S).group(1)
+gbnf = re.search(r'GBNF: &str = r#+"(.*?)"#+;', card, re.S).group(1)
 tests = open(os.path.join(R, "tests", "lang_grammar.rs")).read()
 good = []
 for name in ["COMMON", "BULK"]:
@@ -23,6 +23,15 @@ good += [
     "fasten lid to box with 4 x M4 on corners",
     "mate rod.small_end to piston.pin hinge range=-40..40deg",
     "set parts in kitchen where mass>1kg and floating role=static",
+    "make kitchen/chair_5 : like kitchen/chair_1",
+    "set table height=75cm # keep it",
+    "set table material = oak",
+    "drop chairs on table",
+    "drop things above kitchen/counter",
+    "set uses on shelf material=oak",
+    "make garage/box : box 40x30x20cm",
+    "set table pos+=(0.2,0,0)m",
+    "set table pos=(1,2,0)m carry=no",
 ]
 bad = ["set table height=75", "put cup", "mkae a : b", "set table height==75cm", "drop"]
 g = xgr.Grammar.from_ebnf(gbnf, root_rule_name="root")

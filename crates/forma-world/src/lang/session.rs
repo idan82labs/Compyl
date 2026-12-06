@@ -75,6 +75,8 @@ pub struct LangSession {
     /// `drop P; make P : …` in one patch: the written P resolved before the drop (its prefix
     /// alone may be ambiguous once P is gone).
     replaced: BTreeMap<String, String>,
+    /// Their base centres (world): a replacement made without `at=` takes that place.
+    replaced_at: BTreeMap<String, V3>,
     /// Wall time of the last patch by phase, ms: lower+apply, refresh+findings, reply.
     pub phase_ms: [f64; 3],
     /// Notes raised while reading values (a plain angle that looks like radians).
@@ -82,6 +84,8 @@ pub struct LangSession {
     /// Nodes the current patch reads without changing (the support of a `put`): the
     /// revision guard covers them too.
     reads: std::cell::RefCell<Vec<NodeId>>,
+    /// `carry=no` in the current `set`: moves and resizes leave what rests on it in place.
+    no_carry: bool,
     /// Why the current patch is destructive (a selector drop, a bulk set over
     /// [`CONFIRM_ABOVE`] things or over library parts or containers): it needs its dry-run
     /// reply first.
@@ -152,8 +156,10 @@ impl LangSession {
             inject_fail: None,
             deferred: BTreeSet::new(),
             replaced: BTreeMap::new(),
+            replaced_at: BTreeMap::new(),
             pending: Default::default(),
             reads: Default::default(),
+            no_carry: false,
             destructive: Default::default(),
             confirmed: None,
             snapshot: None,
@@ -446,6 +452,19 @@ impl LangSession {
                 _ => None,
             })
             .collect();
+        self.replaced_at.clear();
+        for full in self.replaced.values() {
+            if let Ok(id) = self.gs.g.resolve(full) {
+                if let Some((lo, hi)) = place::bounds(&self.gs.g, &mut self.gs.d, id) {
+                    let b = self.gs.d.rules.from_up(V3::new(
+                        (lo.x + hi.x) * 0.5,
+                        (lo.y + hi.y) * 0.5,
+                        lo.z,
+                    ));
+                    self.replaced_at.insert(full.clone(), b);
+                }
+            }
+        }
         let n_nodes0 = self.gs.g.nodes.len();
         // Drops are resolved before any is applied (`drop table; drop things on table`).
         let drop_ix: Vec<usize> = order
@@ -1626,6 +1645,9 @@ impl LangSession {
 
     fn lower_set(&mut self, target: &Target, assigns: &[Assign], head: &str) -> LR<Lowered> {
         let ids = self.targets(target, head)?;
+        self.no_carry = assigns
+            .iter()
+            .any(|a| a.key == "carry" && a.val.word() == Some("no"));
         if let Target::Sel(_) = target {
             let g = &self.gs.g;
             let lib = ids.iter().filter(|&&i| self.is_lib(i)).count();
@@ -1758,7 +1780,23 @@ impl LangSession {
         let geom_dims = || -> Option<V3> { g.geom(id).map(|ge| ge.dims() * n.params.scale) };
         let mut out = Vec::new();
         let mut chs = Vec::new();
+        if a.rel && !matches!(a.key.as_str(), "pos" | "x" | "y" | "z" | "yaw") {
+            return Err(err(
+                "VALUE",
+                head,
+                format!(
+                    "'+=' works with pos x y z yaw; write {}={}",
+                    a.key,
+                    a.val.print()
+                ),
+            ));
+        }
         match a.key.as_str() {
+            "carry" => {
+                if !matches!(a.val.word(), Some("yes" | "no")) {
+                    return Err(err("VALUE", head, "carry takes yes or no"));
+                }
+            }
             "material" => {
                 let w = a.val.word().ok_or_else(|| {
                     err("VALUE", head, "material takes a word, e.g. material=oak")
@@ -1910,7 +1948,7 @@ impl LangSession {
                 });
                 // What rests on its top moves with the top (a lamp on a desk made taller).
                 let dz = new.z - cur.z;
-                if dz.abs() > 1e-9 {
+                if dz.abs() > 1e-9 && !self.no_carry {
                     let on_top: Vec<NodeId> = place::carried(&self.gs.g, &mut self.gs.d, id)
                         .into_iter()
                         .filter(|&c| c != id)
@@ -1944,11 +1982,27 @@ impl LangSession {
                         Some(x) => x,
                         None => self.scalar(a, Dim::LENGTH, typ, head)?,
                     };
-                    let mut v = old;
+                    let mut v = if a.rel { V3::ZERO } else { old };
                     v[ix] = x;
                     v
                 };
-                if thing {
+                // `pos+=(dx,dy,dz)m`, `x+=…`: relative to where it is.
+                let delta = a.rel.then_some(newp);
+                let newp = match delta {
+                    Some(dv) => old + dv,
+                    None => newp,
+                };
+                if thing && self.no_carry {
+                    // `carry=no`: the thing alone (the old `set pos`).
+                    chs.push(ch(&a.key, vec_text(old), vec_text(newp)));
+                    pose.translation = newp;
+                    out.push(LOp::G {
+                        op: Op::SetPose {
+                            path,
+                            pose: pose_arr(&pose),
+                        },
+                    });
+                } else if thing {
                     // What rests on it moves along (a table keeps its cups).
                     chs.push(ch(&a.key, vec_text(old), vec_text(newp)));
                     let _ = (&mut pose, &path);
@@ -1966,7 +2020,9 @@ impl LangSession {
                         (lo.y + hi.y) * 0.5,
                         lo.z,
                     ));
-                    let target = if a.key == "pos" {
+                    let target = if let Some(dv) = delta {
+                        base + dv
+                    } else if a.key == "pos" {
                         newp
                     } else {
                         let ix = match a.key.as_str() {
@@ -1993,6 +2049,7 @@ impl LangSession {
                 let mut pose = n.params.pose;
                 let (axis, old) = pose.rotation.to_axis_angle();
                 let old_yaw = if axis.z < 0.0 { -old } else { old };
+                let ang = if a.rel { old_yaw + ang } else { ang };
                 // Rotate about the base centre.
                 let ge = self.gs.g.geom(id).cloned();
                 let c = ge.map_or(V3::ZERO, |ge| {
@@ -2926,6 +2983,11 @@ impl LangSession {
         let placed_by_put = self.deferred.contains(path) || self.deferred.contains(&full);
         let base = match at {
             Some(p) => p,
+            // `drop X; make X : chair`: the replacement stands where X stood.
+            None if self.replaced_at.contains_key(&full) => {
+                said.push("in place of the dropped one".into());
+                self.replaced_at[&full]
+            }
             // A `put` in the same patch places it: start at the parent's centre, no search.
             None if placed_by_put => {
                 said.push("placed by put".into());

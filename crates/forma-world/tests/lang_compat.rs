@@ -157,6 +157,23 @@ fn things_on_is_direct_and_above_is_transitive() {
     );
 }
 
+/// The intended difference of `set pos` (lang carries what rests on the thing) has an
+/// explicit old-behaviour form: `carry=no` moves the thing alone, hash-equal to the old form.
+#[test]
+fn set_pos_carry_no_is_the_old_form() {
+    // The counter carries jars.
+    let t = "building_1/floor_1/apt_2/kitchen/counter";
+    let (mut g, mut s) = worlds();
+    assert!(g.call("world", &format!("set {t} pos=(1,2,0)")).ok);
+    let r = s.call("world", &format!("set {t} pos=(1,2,0)m carry=no"));
+    assert!(r.ok, "{}", r.text);
+    assert_eq!(g.g.content_hash(), s.gs.g.content_hash());
+    // Without it, what rests on the table moves along: a different world.
+    let (_, mut s2) = worlds();
+    assert!(s2.call("world", &format!("set {t} pos=(1,2,0)m")).ok);
+    assert_ne!(g.g.content_hash(), s2.gs.g.content_hash());
+}
+
 #[test]
 fn delegated_graph_forms_reply_identically() {
     let l = LIV;

@@ -109,6 +109,8 @@ pub struct Assign {
     pub key: String,
     /// `~`: the value is a distribution, stored as one.
     pub dist: bool,
+    /// `+=`: the value is added to the current one (`pos+=(0.2,0,0)m`).
+    pub rel: bool,
     pub val: Value,
     pub span: Span,
 }
@@ -118,7 +120,13 @@ impl Assign {
         format!(
             "{}{}{}",
             self.key,
-            if self.dist { "~" } else { "=" },
+            if self.dist {
+                "~"
+            } else if self.rel {
+                "+="
+            } else {
+                "="
+            },
             self.val.print()
         )
     }

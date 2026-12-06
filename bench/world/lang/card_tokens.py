@@ -13,7 +13,7 @@ E = {n: tiktoken.get_encoding(n) for n in ["o200k_base", "cl100k_base"]}
 
 
 def raw_const(src, name):
-    m = re.search(name + r': &str = r#"(.*?)"#;', src, re.S)
+    m = re.search(name + r': &str = r#+"(.*?)"#+;', src, re.S)
     return m.group(1)
 
 
@@ -37,3 +37,23 @@ for lst in ["COMMON", "BULK"]:
             worst[n] = max(worst[n], c[n])
         print(f"| `{x}` | {c['o200k_base']} | {c['cl100k_base']} |")
     print(f"max: {worst}")
+
+# Gates with the real tokenizer (o200k_base): the card <= 900, every common statement <= 12.
+o = E["o200k_base"]
+card_n = len(o.encode(raw_const(card, "CARD")))
+common = [x.replace('\\"', '"') for x in list_const(tests, "COMMON")]
+over = [(x, len(o.encode(x))) for x in common if len(o.encode(x)) > 12]
+print(f"\nGATES (o200k_base): card {card_n} <= 900: {card_n <= 900}; common over 12: {over or 'none'}")
+# The measured counts with the texts they were measured on: tests/lang_grammar.rs checks
+# that the texts are current and the counts within the limits.
+import json
+out = {
+    "tokenizer": "o200k_base",
+    "card": raw_const(card, "CARD"),
+    "card_tokens": card_n,
+    "common": [[x, len(o.encode(x))] for x in common],
+}
+with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "results", "card_tokens.json"), "w") as f:
+    json.dump(out, f, indent=1, ensure_ascii=False)
+if card_n > 900 or over:
+    raise SystemExit(1)

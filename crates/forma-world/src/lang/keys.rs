@@ -48,6 +48,7 @@ const fn k(
 }
 
 pub const ROLES: &[&str] = &["static", "dynamic", "kinematic"];
+pub const YES_NO: &[&str] = &["yes", "no"];
 
 pub const KEYS: &[Key] = &[
     // node parameters
@@ -58,6 +59,8 @@ pub const KEYS: &[Key] = &[
     k("width", Takes::Scalar(Dim::LENGTH), 1.0, "80cm", "set"),
     k("depth", Takes::Scalar(Dim::LENGTH), 0.6, "60cm", "set"),
     k("height", Takes::Scalar(Dim::LENGTH), 0.9, "75cm", "set"),
+    // `carry=no`: pos/height changes move the thing alone (the old `set pos`).
+    k("carry", Takes::OneOf(YES_NO), 0.0, "no", "set"),
     k(
         "size",
         Takes::Vector(Dim::LENGTH),

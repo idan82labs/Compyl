@@ -129,6 +129,7 @@ fn assigns(r: &mut Rng, n: u64) -> Vec<Assign> {
             Assign {
                 key: pick(r, &KEYS).to_string(),
                 dist: d,
+                rel: false,
                 val: if d { dist(r) } else { value(r) },
                 span: Span::default(),
             }
@@ -300,15 +301,46 @@ fn parse_print_parse_is_identity() {
     assert_eq!(n, 5000);
 }
 
+/// The card's limit is in real tokens (o200k_base). The counts are measured with tiktoken
+/// by `bench/world/lang/card_tokens.py`, which stores them with the texts it measured; this
+/// test checks that those texts are the current ones and the counts within the limits.
 #[test]
 fn reference_card_fits() {
-    let t = estimate(card::CARD);
-    println!("card: {t} estimated tokens");
+    let p = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("../../bench/world/lang/results/card_tokens.json");
+    let v: serde_json::Value =
+        serde_json::from_str(&std::fs::read_to_string(p).expect("card_tokens.json")).expect("json");
+    assert_eq!(
+        v["card"].as_str(),
+        Some(card::CARD),
+        "the card changed: rerun bench/world/lang/card_tokens.py"
+    );
+    let t = v["card_tokens"].as_u64().expect("count");
+    println!("card: {t} o200k tokens (estimate {})", estimate(card::CARD));
     assert!(t <= 900, "card is {t} tokens");
+    let common: Vec<(String, u64)> = v["common"]
+        .as_array()
+        .expect("common")
+        .iter()
+        .map(|x| {
+            (
+                x[0].as_str().unwrap_or("").to_string(),
+                x[1].as_u64().unwrap_or(99),
+            )
+        })
+        .collect();
+    assert_eq!(
+        common.iter().map(|x| x.0.as_str()).collect::<Vec<_>>(),
+        COMMON.to_vec(),
+        "the common set changed: rerun bench/world/lang/card_tokens.py"
+    );
+    for (s, n) in common {
+        assert!(n <= 12, "{s}: {n} o200k tokens");
+    }
 }
 
 /// The common statements (LANGUAGE.md §4: ≤ 12 tokens each).
-pub const COMMON: [&str; 22] = [
+pub const COMMON: [&str; 23] = [
     "set table height=75cm",
     "set kitchen/table material=oak",
     "set cup mass=350g",
@@ -331,6 +363,7 @@ pub const COMMON: [&str; 22] = [
     "rule gravity=1.62m/s2",
     "@r41 set table height=75cm",
     "make kitchen/chair_5 : like chair_1",
+    "make garage/box 40x30x20cm",
 ];
 
 #[test]

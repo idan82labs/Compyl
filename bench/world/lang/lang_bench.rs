@@ -21,6 +21,7 @@ use forma_world::graph::bench::export_json;
 use forma_world::graph::derive::is_thing;
 use forma_world::graph::gen;
 use forma_world::graph::project::short;
+use forma_world::graph::session::GReply;
 use forma_world::graph::store::{stem, Graph, NodeId};
 use forma_world::graph::tokens::estimate;
 use forma_world::lang::units::{self, Dim};
@@ -92,7 +93,6 @@ fn task(
                 r,
                 &things(g, &["sofa", "table", "bed", "side_table", "bookcase"]),
             );
-            let p = g.node(t).params.pose.translation;
             let dx = (r.next_u64() % 61) as f64 / 100.0 - 0.3;
             let dy = (r.next_u64() % 41) as f64 / 100.0 - 0.2;
             let (dx, dy) = if dx.abs() < 0.05 {
@@ -108,11 +108,10 @@ fn task(
                     units::num(dy)
                 ),
                 format!(
-                    "set {} pos=({},{},{})m",
+                    "set {} pos+=({},{},0)m",
                     short(g, t),
-                    units::num(((p.x + dx) * 1000.0).round() / 1000.0),
-                    units::num(((p.y + dy) * 1000.0).round() / 1000.0),
-                    units::num((p.z * 1000.0).round() / 1000.0)
+                    units::num(dx),
+                    units::num(dy)
                 ),
                 json!({"target": full(t), "delta": [dx, dy, 0.0]}),
             ))
@@ -163,7 +162,6 @@ fn task(
             } else {
                 "stool"
             };
-            let p = g.node(t).params.pose.translation;
             Some((
                 format!(
                     "Replace {} by a {} (library part lib/{}) at the same place, under the same name.",
@@ -171,13 +169,7 @@ fn task(
                     with,
                     with
                 ),
-                format!(
-                    "drop {p0}; make {p0} : {with} at=({},{},{})m",
-                    units::num((p.x * 1000.0).round() / 1000.0),
-                    units::num((p.y * 1000.0).round() / 1000.0),
-                    units::num((p.z * 1000.0).round() / 1000.0),
-                    p0 = short(g, t)
-                ),
+                format!("drop {p0}; make {p0} : {with}", p0 = short(g, t)),
                 json!({"target": full(t), "part": format!("lib/{with}")}),
             ))
         }
@@ -216,7 +208,7 @@ fn task(
                     full(scope),
                     units::num(z)
                 ),
-                format!("set things in {} where stem={st} and height>{} material={mat}", short(g, scope), m(z)),
+                format!("set things in {} where stem={st} and elevation>{} material={mat}", short(g, scope), m(z)),
                 json!({"scope": full(scope), "stem": st, "zmin": z, "material": mat}),
             ))
         }
@@ -248,11 +240,28 @@ fn task(
                     "Remove {} and everything resting on it (directly or on top of those).",
                     full(t)
                 ),
-                format!("drop {p}; drop things on {p}", p = short(g, t)),
+                format!("drop {p}; drop things above {p}", p = short(g, t)),
                 json!({"target": full(t)}),
             ))
         }
     }
+}
+
+/// Sends a patch as an agent would: a destructive one is answered with its dry run first
+/// and sent again unchanged. Returns the last reply and (all inputs, all replies, calls).
+fn send(s: &mut LangSession, stmt: &str) -> (GReply, (String, String, usize)) {
+    let r = s.call("world", stmt);
+    if r.text.starts_with("ERR CONFIRM") {
+        let r2 = s.call("world", stmt);
+        let io = (
+            format!("{stmt}\n{stmt}"),
+            format!("{}\n{}", r.text, r2.text),
+            2,
+        );
+        return (r2, io);
+    }
+    let io = (stmt.to_string(), r.text.clone(), 1);
+    (r, io)
 }
 
 fn edits(out: &Path) -> std::io::Result<()> {
@@ -284,7 +293,7 @@ fn edits(out: &Path) -> std::io::Result<()> {
             };
             let mut s = session(theme, n, seed);
             let t0 = Instant::now();
-            let rep = s.call("world", &stmt);
+            let (rep, sent) = send(&mut s, &stmt);
             let ms = t0.elapsed().as_secs_f64() * 1000.0;
             if !rep.ok {
                 eprintln!("our reference failed ({class}): {stmt}\n{}", rep.text);
@@ -297,8 +306,8 @@ fn edits(out: &Path) -> std::io::Result<()> {
             tasks.push(json!({
                 "id": tid, "class": class, "world": wname, "things": things_n,
                 "brief": brief, "spec": spec,
-                "ours": {"input": stmt, "reply": rep.text, "calls": 1, "ok": rep.ok,
-                         "est_in": estimate(&stmt), "est_out": rep.tokens, "ms": ms},
+                "ours": {"input": sent.0, "reply": sent.1, "calls": sent.2, "ok": rep.ok,
+                         "est_in": estimate(&sent.0), "est_out": estimate(&sent.1), "ms": ms},
             }));
             id += 1;
             made += 1;
@@ -468,7 +477,6 @@ fn ftask(
                     &p.movers
                 },
             );
-            let tr = g.node(t).params.pose.translation;
             let dx = (r.next_u64() % 41) as f64 / 100.0 - 0.2;
             let dy = (r.next_u64() % 41) as f64 / 100.0 - 0.2;
             let (dx, dy) = if dx.abs() < 0.03 { (0.1, dy) } else { (dx, dy) };
@@ -479,13 +487,7 @@ fn ftask(
                     units::num(dx),
                     units::num(dy)
                 ),
-                format!(
-                    "set {} pos=({},{},{})m",
-                    short(g, t),
-                    r3(tr.x + dx),
-                    r3(tr.y + dy),
-                    r3(tr.z)
-                ),
+                format!("set {} pos+=({},{},0)m", short(g, t), r3(dx), r3(dy)),
                 json!({"target": full(t), "delta": [dx, dy, 0.0]}),
             ))
         }
@@ -534,7 +536,7 @@ fn ftask(
                     "Replace {} by a use of library part {} with the same bottom centre ({}, {}, {}) m, under the same name.",
                     full(u), g.path(q), r3(b[0]), r3(b[1]), r3(b[2])
                 ),
-                format!("drop {p0}; make {p0} : {} at=({},{},{})m", g.path(q), r3(b[0]), r3(b[1]), r3(b[2]), p0 = short(g, u)),
+                format!("drop {p0}; make {p0} : {}", g.path(q), p0 = short(g, u)),
                 json!({"target": full(u), "part": g.path(q), "base": b}),
             ))
         }
@@ -589,7 +591,7 @@ fn ftask(
             }
             Some((
                 format!("Under {}, every thing named {st}_<n> or {st} whose bottom is higher than {} m above the ground becomes {mat}; leave the others.", full(scope), units::num(z)),
-                format!("set things in {} where stem={st} and height>{} material={mat}", short(g, scope), m(z)),
+                format!("set things in {} where stem={st} and elevation>{} material={mat}", short(g, scope), m(z)),
                 json!({"scope": full(scope), "stem": st, "zmin": z, "material": mat}),
             ))
         }
@@ -633,7 +635,7 @@ fn ftask(
                     "Remove {} and everything resting on it (directly or on top of those).",
                     full(t)
                 ),
-                format!("drop {p0}; drop things on {p0}", p0 = short(g, t)),
+                format!("drop {p0}; drop things above {p0}", p0 = short(g, t)),
                 json!({"target": full(t)}),
             ))
         }
@@ -676,7 +678,7 @@ fn edits_foreign(dir: &Path, out: &Path, per_class: usize) -> std::io::Result<()
                 };
                 let mut s = import(&v);
                 let t0 = Instant::now();
-                let rep = s.call("world", &stmt);
+                let (rep, sent) = send(&mut s, &stmt);
                 let ms = t0.elapsed().as_secs_f64() * 1000.0;
                 if !rep.ok {
                     eprintln!(
@@ -692,8 +694,8 @@ fn edits_foreign(dir: &Path, out: &Path, per_class: usize) -> std::io::Result<()
                 tasks.push(json!({
                     "id": tid, "class": class, "world": wname, "things": things_n,
                     "brief": brief, "spec": spec,
-                    "ours": {"input": stmt, "reply": rep.text, "calls": 1, "ok": rep.ok,
-                             "est_in": estimate(&stmt), "est_out": rep.tokens, "ms": ms},
+                    "ours": {"input": sent.0, "reply": sent.1, "calls": sent.2, "ok": rep.ok,
+                             "est_in": estimate(&sent.0), "est_out": estimate(&sent.1), "ms": ms},
                 }));
                 id += 1;
                 n += 1;

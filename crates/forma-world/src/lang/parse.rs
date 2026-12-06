@@ -331,7 +331,17 @@ impl<'a> P<'a> {
         };
         let span = kl.span;
         self.i += 1;
-        let dist = if self.sym("=") || self.sym("+=") {
+        let rel = self.sym("+=");
+        if rel && !(self.head == "set" && matches!(key.as_str(), "pos" | "x" | "y" | "z" | "yaw")) {
+            // No fix: `=` would set the increment itself as the value.
+            return Err(self.err(
+                "VALUE",
+                format!(
+                    "'+=' works in set with pos x y z yaw, not {key}; write the new value with ="
+                ),
+            ));
+        }
+        let dist = if self.sym("=") || rel {
             false
         } else if self.sym("~") {
             true
@@ -395,6 +405,7 @@ impl<'a> P<'a> {
         Ok(Assign {
             key: key.clone(),
             dist,
+            rel,
             val,
             span,
         })
@@ -729,8 +740,11 @@ impl<'a> P<'a> {
     fn make(&mut self) -> PR<Stmt> {
         let (mut path, mut path_span) =
             self.name("a path to create, e.g. make kitchen/table : table")?;
+        // `make garage/box 40x30x20cm`: a size and no kind is a box.
+        let sized_box = matches!(self.peek().map(|l| &l.tok), Some(Tok::Num { .. }));
         if self.sym(":") {
             self.i += 1;
+        } else if sized_box {
         } else if self.word().is_some() {
             // `make kitchen/table table`: the ':' is missing.
             let a = self.t[self.i - 1].span.col as usize - 1 + self.t[self.i - 1].span.len as usize;
@@ -747,35 +761,40 @@ impl<'a> P<'a> {
                 format!("what is {path}? e.g. make {path} : box 40cm x 30cm x 20cm"),
             ));
         }
-        let Some(al) = self.peek() else {
-            return Err(self.err(
-                "VALUE",
-                format!("what is {path}? e.g. make {path} : box 40cm x 30cm x 20cm"),
-            ));
+        let arch = if sized_box {
+            "box".to_string()
+        } else {
+            let Some(al) = self.peek() else {
+                return Err(self.err(
+                    "VALUE",
+                    format!("what is {path}? e.g. make {path} : box 40x30x20cm"),
+                ));
+            };
+            let Tok::Word(arch) = &al.tok else {
+                return Err(self.err(
+                    "PARSE",
+                    format!("an archetype must follow ':', found '{}'", al.raw),
+                ));
+            };
+            let arch = arch.clone();
+            let arch_l = al;
+            self.i += 1;
+            // `make table : kitchen/table`: path and archetype swapped.
+            // Only when the new path is itself an archetype word: `make spanner_7 :
+            // library/products/cup` (a library part by path) is valid.
+            let path_is_arch = super::arch::get(&path).is_some()
+                || super::arch::singular(&path).is_some()
+                || super::arch::CONTAINERS.contains(&path.as_str());
+            if arch.contains('/') && !path.contains('/') && path_is_arch && !self.sym("=") {
+                let first = &self.t[1];
+                let fixed = format!("{arch} : {path}");
+                let _ = &mut path_span;
+                return Err(self
+                    .err("ORDER", "make <new path> : <archetype> (they are swapped)")
+                    .repair(Self::a(first), Self::b(arch_l), fixed));
+            }
+            arch
         };
-        let Tok::Word(arch) = &al.tok else {
-            return Err(self.err(
-                "PARSE",
-                format!("an archetype must follow ':', found '{}'", al.raw),
-            ));
-        };
-        let arch = arch.clone();
-        let arch_l = al;
-        self.i += 1;
-        // `make table : kitchen/table`: path and archetype swapped.
-        // Only when the new path is itself an archetype word: `make spanner_7 :
-        // library/products/cup` (a library part by path) is valid.
-        let path_is_arch = super::arch::get(&path).is_some()
-            || super::arch::singular(&path).is_some()
-            || super::arch::CONTAINERS.contains(&path.as_str());
-        if arch.contains('/') && !path.contains('/') && path_is_arch && !self.sym("=") {
-            let first = &self.t[1];
-            let fixed = format!("{arch} : {path}");
-            let _ = &mut path_span;
-            return Err(self
-                .err("ORDER", "make <new path> : <archetype> (they are swapped)")
-                .repair(Self::a(first), Self::b(arch_l), fixed));
-        }
         if arch == "like" {
             // `make x : like y` keeps `like` and its source as words.
         }
@@ -804,6 +823,17 @@ impl<'a> P<'a> {
                     while self.word() == Some("x") {
                         self.i += 1;
                         size.push(self.scalar()?);
+                    }
+                    // `40x30x20cm`: the last unit is every number's.
+                    if let Some(Value::Qty { unit, .. }) = size.last().cloned() {
+                        for v in size.iter_mut() {
+                            if let Value::Num(n) = v {
+                                *v = Value::Qty {
+                                    n: *n,
+                                    unit: unit.clone(),
+                                };
+                            }
+                        }
                     }
                 }
                 Some(Tok::Word(w)) => {
@@ -862,6 +892,7 @@ impl<'a> P<'a> {
                     let mut assigns = vec![Assign {
                         key: k,
                         dist,
+                        rel: false,
                         val,
                         span: aspan,
                     }];

@@ -126,9 +126,9 @@ belongs to it (form statements of a part, routed to the model track's registry).
 ```ebnf
 patch    = [ "@r" int ] stmt { (";" | NL) stmt } [ "budget=" int ] ;
 stmt     = make | set | put | drop | pattern | fasten | rule | pass ;
-make     = "make" path ":" archetype [ size ] { word } { arg } [ "for" "each" selector ]
-           { NL INDENT formstmt } ;
-size     = qty [ "x" qty [ "x" qty ] ] ;
+make     = "make" path ( ":" ( archetype | "like" path ) [ size ] | size )   (* a size alone: a box *)
+           { word } { arg } [ "for" "each" selector ] { NL INDENT formstmt } ;
+size     = qty [ "x" qty [ "x" qty ] ] | number "x" number [ "x" number ] unit ;  (* 40x30x20cm *)
 set      = "set" target assign { assign }
          | "set" path "." key ( "=" | "~" ) value { assign } ;     (* dotted form *)
 put      = "put" target relation path { arg } ;
@@ -139,9 +139,12 @@ fasten   = "fasten" path "to" path "with" int "x" word [ "on" word ] { arg } ;
 rule     = "rule" assign { assign } ;
 pass     = passhead { any token } ;     (* mate couple drive expect profile sweep boss hole round split extrude *)
 target   = path | selector ;
-selector = source [ "on" path ] [ "in" path ] [ "where" cond { "and" cond } ] ;
+selector = source [ ( "on" | "above" ) path ] [ "in" path ] [ "where" cond { "and" cond } ] ;
+           (* on: resting on it directly; above: at any depth. Not in put, where on/in relate. *)
 cond     = key op value | flag ;
-assign   = key "=" value | key "~" dist ;
+assign   = key "=" value | key "~" dist | relkey "+=" value ;   (* spaces around = are allowed *)
+relkey   = "pos" | "x" | "y" | "z" | "yaw" ;     (* += adds to the current value; set only *)
+comment  = "#" { any char but NL } ;
 arg      = key "=" value ;
 value    = qty | number | vector | dist | range | word | string ;
 qty      = number unit ;                (* glued: 75cm, 9.81m/s2, 12m2 *)
@@ -154,7 +157,8 @@ range    = value ".." value ;
 
 Lexical rules (`lang::lex`): a **word** is letters, digits and `_ . / * ? [ ] - @ '` (paths,
 globs, handles `@q3`, members `bolts[7]`, Blender names `Cube.001`); a **number** may carry a
-glued **unit** (`75cm`, `9.81m/s2`, `12m2`, `7.5deg/frame`); `"…"` quotes names with spaces;
+glued **unit** (`75cm`, `9.81m/s2`, `12m2`, `7.5deg/frame`); a size may give the unit once
+(`40x30x20cm`); `"…"` quotes names with spaces;
 symbols `= ~ : , ( ) .. > < >= <= !=`. Every token keeps its line and column.
 
 **Units** (`lang::units`, mandatory on every dimensional value; `%` = 0.01):
@@ -172,8 +176,19 @@ symbols `= ~ : , ( ) .. > < >= <= !=`. Every token keeps its line and column.
 
 Conversion to SI divides by the exact inverse of sub-unit scales (`350g` → 350/1000 = 0.35
 exactly). Each key has a dimension (`lang::keys`); a value of the wrong dimension or without a
-unit is an error with a repair (§3). Dimensionless keys (`scale friction restitution count
-seed fps`) take plain numbers.
+unit is an error (§3: a repair only when it is the one unit that fits). Dimensionless keys
+(`scale friction restitution count seed fps`) take plain numbers. Two documented exceptions:
+a **plain angle is degrees** (`yaw=90`; a small fractional one such as `yaw=1.57` looks like
+radians and is refused with the question, offering `1.57rad` only when it is a multiple of
+π/4), and a **plain `hour` is the hour of the day** (0–24).
+
+**Bounds** (`lang::session::bound`): every value is finite; sizes in (0, 1 km], positions
+within 100 km, masses in (0, 10,000 t], angles within ±3,600°, `scale` in (0, 1000], gravity
+≤ 1,000 m/s², rule lengths in (0, 100 m]. Outside them: `RANGE`, nothing applied, no fix.
+
+**Relative values**: `set x pos+=(0.2,0,0)m`, `x+=30cm`, `yaw+=90deg` — added to the current
+value (only `pos x y z yaw`; `+=` elsewhere is an error without a fix, since `=` would set the
+increment as the value).
 
 **Values**: numbers, quantities, vectors `(1,2,0)m` or `(1m,2m,0m)`, ranges `-40..40deg`,
 words, strings, and **distributions** `normal(740mm,15mm)`, `uniform(8h,18h)`,
@@ -186,8 +201,13 @@ samples it.
 under a suffix (`apt_1/living/chair_*`) resolves its prefix first. Selectors are the graph's
 (`source [in path] [where cond and …]`) plus lang sources and keys: `rooms` (containers with
 walls, or tagged `kind=room`), a plural naming no node (`chairs` = things of stem `chair`),
-`area width depth` (from the container's extent), `kind=<word>` (the node's `kind` text or
-name stem). Handles `@qN` from `ask` work as targets and are re-evaluated at the current
+`<source> on <path>` (resting on it **directly**, the graph's `things on`) and `<source> above
+<path>` (resting on it **at any depth**) after any source, `area width depth height
+elevation` (from the bounds or container extent), `kind=<word>` (the node's `kind` text or
+name stem). **One meaning per word**: `height` is the size, in `set` and in selectors alike;
+the level of a thing's bottom is `elevation`; `x y z` are its centre (the graph's keys).
+Library parts never shadow world things: `table` resolves to the one world table even when
+`lib/table` exists; a library part is named by its library path. Handles `@qN` from `ask` work as targets and are re-evaluated at the current
 revision first. Pass-through heads (`mate couple drive expect profile sweep boss hole round
 split extrude`) are parsed (head + rest of the line) and routed to the registry (§10).
 
@@ -200,65 +220,77 @@ and the same text (`tests/lang_grammar.rs::parse_print_parse_is_identity`).
 
 ## 2. Reference card and published grammar
 
-`lang::card::CARD`, served by `forma-world spec`-style tooling; **770 tokens o200k_base,
-772 cl100k_base** (≤ 900; estimator 897, test `reference_card_fits`):
+`lang::card::CARD`, served by `forma-world spec`-style tooling; **897 tokens o200k_base,
+899 cl100k_base** (≤ 900 o200k, measured with tiktoken by `card_tokens.py`, which stores the
+count with the exact card text in `results/card_tokens.json`; `reference_card_fits` fails if
+the card changed since it was measured or the count is over the limit):
 
 ```text
 WORLD STATEMENTS (tool `world`; `world?` = dry run, applies nothing)
 One statement per line or `;`. `#` comments. A patch applies whole or not at all.
-`@r41` first = refuse if anything it touches changed after r41. `budget=N` last caps the reply.
+`@r41` first = refuse if anything it touches changed after r41. `budget=N` last caps it.
 
-make <path> : <what> [W x D x H] [material] [static|dynamic] [key=value]
+make <path> : <what> [W x D x H | 40x30x20cm] [material] [static|dynamic] [key=value]
   what: table desk chair stool sofa bed shelf bookcase cabinet counter island fridge
   wardrobe nightstand lamp vase cup jar book crate rug door plant bench, wall 4m,
-  slab 5m x 4m, box 40cm x 30cm x 20cm, M8, a library part, group, room 4m x 3m, like <path>
+  slab 5m x 4m, M8, a library part, group, room 4m x 3m, like <path>
+  make <path> 40x30x20cm = a box of that size
   keys: at=(x,y,z)m count=N seed=N varied mass= role= yaw=
-  books/chairs (a plural) or count=N: a group of N uses, placed in a row
+  books/chairs or count=N: a group of N uses in a row
   make each/island : island for each rooms where stem=kitchen and area>=12m2
 set <target> key=value ...        change; key~normal(740mm,15mm) stores a distribution
   keys: material mass role scale width depth height size pos x y z yaw density
-  friction restitution color finish floor label kind note hour name
+  friction restitution color finish floor label kind note hour name carry
+  pos+=(0.2,0,0)m x+= yaw+= add; things on it move along (carry=no: alone)
 put <target> on|in|against|beside|near|under|centred|facing <path> [gap=5cm]
 drop <target>                      removes it and everything below it
+  drop x; make x : chair             a replacement stands where x stood
+  a selector drop or a set of >20 things replies with its dry run: resend to apply
 pattern <path> around <path> count=6 [r=90cm] | along <path> count=5 [step=]
         | grid 4 x 3 [x 2] [step=50mm]          members are uses of one part
 fasten <path> to <path> with 4 x M4 [on corners|edge|line]
 rule gravity=1.62m/s2 seed=7 reach=2.1m door_clear=90cm
-mate couple drive expect profile sweep boss hole round: other tracks (refused until built)
+mate couple drive expect profile sweep boss hole round: other tracks
 
 Targets: a path or a selector.
   path: kitchen/table, table (shortest unique suffix), car//bolt_*, bolts[7], @q3
   selector: <source> [in <path>] [where cond and cond ...]
   source: all things parts uses groups rooms chairs (things of that stem) @q3
-          things on <path> | unsupported floating failing warning changed
+          unsupported floating failing warning changed
+          <source> on <path> (resting on it) | <source> above <path> (any depth)
   cond: key=value key!=value key>value (< >= <=); keys: name stem kind material
-        mass size height width depth area x y z role finding part
+        mass size height width depth area elevation x y z role finding part
+        (height = size; elevation = bottom; x y z = centre)
 Units are required on every dimensional number: mm cm m km in ft; g kg t lb;
   s ms min h; deg rad turn; m2 m3 l; m/s m/s2 kg/m3 N Nm Pa bar Hz rpm %;
-  compounds with / and *: 7.5deg/frame. Vectors: (1,2,0)m or (1m,2m,0m).
+  compounds 7.5deg/frame. Vectors: (1,2,0)m.
+  Plain angles are degrees; plain hour is the hour of the day.
 
-Reply = what followed: r42 <changes old->new> · N nodes T ms; findings that appeared
-(+FAIL/+WARN, with a literal fix) or cleared (-); moved quantities; defaults said once;
-`holds:` what still holds. Errors: ERR CODE Lline verb: expected …; try: <corrected
-statement> (near: names) — copy the `try:` text.
+Reply: r42 <changes old->new> · N nodes T ms; findings appeared (+FAIL/+WARN, with a
+fix) or cleared (-); moved quantities; defaults said once; last line always
+`findings: +N FAIL KIND …; now F FAIL W WARN` or `holds: …`.
+Errors: ERR CODE Lline verb: expected …; try: <fix> (near: names) — copy the fix.
+`suggest:` = a likely value you left out (never applied).
 ask defaults <path> | ask outline | ask brief | ask find <selector> | ask changed
 ```
 
-`lang::card::GBNF` (llama.cpp format, 1,056 o200k tokens; not part of the card) is checked
-offline with XGrammar (`bench/world/lang/gbnf_check.py`): it compiles, accepts **33/33**
-valid statements (every common and bulk statement below plus multi-statement patches with a
-guard and a budget) and rejects **5/5** malformed ones (a dimensional value without a unit,
+`lang::card::GBNF` (llama.cpp format, 1,150 o200k tokens; not part of the card) is checked
+offline with XGrammar (`bench/world/lang/gbnf_check.py`): it compiles, accepts **43/43**
+valid statements (every common and bulk statement below, multi-statement patches with a
+guard and a budget, and the forms the verifier found it rejected: `make x : like
+kitchen/chair_1`, a `# comment`, `material = oak`, `<source> on|above <path>`, `40x30x20cm`, `pos+=`, `carry=no`)
+and rejects **5/5** malformed ones (a dimensional value without a unit,
 `put cup`, a misspelt verb, `==`, a bare `drop`). Units are enforced by the grammar per key
 (`height=75` cannot be generated). Not checked: llama.cpp itself (not installed here).
 
 **Token targets** (`tests/lang_grammar.rs`, tiktoken in `bench/world/lang/card_tokens.py`):
 the **common set** is the single-object edits an agent writes most: one parameter, a
-relation, a drop, a make from an archetype, a small pattern, a rule, a guard, a copy (22
-statements). All are **≤ 12 tokens** in both tokenizers (median 7, max 12: `set table
-height~normal(740mm,15mm)`). Bulk statements (6; one line for many objects or a full size)
-are 12–21 tokens (`make each/island : island for each rooms where stem=kitchen and
-area>=12m2` 19; a full size `box 40cm x 30cm x 20cm` 17) — LANGUAGE.md sets no target for
-them; the test pins ≤ 24 estimated.
+relation, a drop, a make from an archetype, **a sized box**, a small pattern, a rule, a guard,
+a copy (23 statements). All are **≤ 12 o200k tokens** (median 7, max 12: `set table
+height~normal(740mm,15mm)` and `make garage/box 40x30x20cm`; the gate reads the tiktoken
+counts, not an estimate). A size may carry its unit once (`40x30x20cm`), and `make <path>
+<size>` is a box of that size; the spelled form `box 40cm x 30cm x 20cm` is 17. Bulk
+statements (6) are 12–21 tokens; the test pins ≤ 24 estimated.
 
 | common statement | o200k | | common statement | o200k |
 |---|---:|---|---|---:|
@@ -271,64 +303,83 @@ them; the test pins ≤ 24 estimated.
 | `set kitchen/chair_* material=oak` | 8 | | `pattern chair around table count=6` | 7 |
 | `set chairs where material=pine material=oak` | 9 | | `rule gravity=1.62m/s2` | 9 |
 | `@r41 set table height=75cm` | 9 | | `make kitchen/chair_5 : like chair_1` | 11 |
+| | | | `make garage/box 40x30x20cm` | 12 |
 
-## 3. Errors that fix themselves
+## 3. Errors that fix themselves — only when the fix is certain
 
-Format (≤ 60 estimated tokens, enforced by `LangError::render`, which drops nearest names
-first, then shortens the message, never the fix while it fits):
+Format (≤ 60 tokens; measured with tiktoken on the verifier's corpus: max 56 o200k):
 
 ```text
 ERR <CODE> L<line> <construct>: <what was expected>; try: <corrected statement> (near: <names>)
+ERR <CODE> L<line> <construct>: <what is missing>; suggest: <ready statement with a likely value>
 nothing applied
 ```
 
-The corrected statement is built by applying a **repair** (a span of the agent's own text
-replaced) and re-parsing and re-resolving the result against the world, up to four repairs;
-only a statement that parses and lowers is offered. Resolution suggestions keep the agent's
-written prefix and change only the misspelt segment (`apt_2/livng/table` →
-`apt_2/living/table`, never another flat's table).
+**A suggestion is never applied, never destructive, and offered only when a stated confidence
+test passes; otherwise the reply lists candidates or asks.** The corrected statement is built
+by applying a repair (a span of the agent's own text replaced) and re-parsing and
+re-resolving the result against the world (up to four repairs); only a statement that parses
+and lowers is offered, and only when its repair passed its test:
 
-| code | when | example (from the corpus) |
+| repair | confidence test (all must hold) | otherwise |
 |---|---|---|
-| `UNIT` | a dimensional value without a unit, or an unknown unit | `ERR UNIT L1 set: mass needs a mass unit (kg g); try: set apt_2/living/chair_2 mass=34kg` — the unit is the one that keeps the value nearest the parameter's current value |
-| `DIM` | a unit of the wrong dimension | `height=2kg` → `height takes a length, not a mass (kg); try: … height=2m` |
-| `UNKNOWN_HEAD` | a misspelt verb or a synonym | `ERR UNKNOWN_HEAD L1 SET: no verb 'SET'; try: set apt_3/kitchen/fridge height=81cm (near: set)` (`place`→`put`, `delete`→`drop`, `create`→`make`, `ste`→`set` by transposition distance) |
-| `UNKNOWN_NAME` / `AMBIGUOUS` | a path that resolves to nothing / to several | `ERR UNKNOWN_NAME L1 set: no node 'apt_1/bedroom/wardroeb'; try: set apt_1/bedroom/wardrobe mass=46kg (near: apt_1/bedroom/wardrobe)` |
-| `ORDER` | target after values, relation first, verb second, path and archetype swapped | `ERR ORDER L1 set: set <target> key=value: the target comes first; try: set apt_2/living/chair_2 mass=10kg` |
-| `SEPARATOR` | `,`/`and`/`&&` between statements, `.` for `/`, `,` between assignments, missing `=` or `:` | `ERR SEPARATOR L1 set: statements are separated by ';'…; try: set …height=84cm; put … on apt_2/kitchen/counter` |
-| `SELECTOR` | `wher`, `==`, `&&`, an unknown key or flag | `ERR SELECTOR L1 set: no selector key 'materal'; try: set chairs in apt_1/living where material=wood material=walnut (near: material)` |
-| `UNKNOWN_KEY` | a parameter no statement takes | `materail=oak` → `try: … material=oak` |
-| `VALUE` | a missing or ill-typed value | `ERR VALUE L1 set: 'height' needs a value, e.g. height=75cm` (no `try:` — the value cannot be inferred) |
-| `QUESTION` | a fact the engine must not default | `make k/b : box` → `how big is b? a box has no default size; e.g. make k/b : box 40cm x 30cm x 20cm`; an unknown archetype asks for size and material |
-| `EXISTS`, `EMPTY`, `NO_ROOM` | name taken (fix: the next free name), nothing matches, no free spot | |
-| `NOT_AVAILABLE` | a pass-through head no track has registered | `ERR NOT_AVAILABLE L1 mate: 'mate' statements come with the mech track, not in this build yet; nothing applied` |
-| `STALE` | the `@rN` guard refused | §4 |
+| a path (`lang::session::confident_fix`) | exactly one candidate is nearest; it differs from the written path in **one segment** (the scope written is kept) by ≤ 2 edits (a swap counts 1), strictly nearer than every other; the numbers in that segment agree (`chair_9` is not `chair_1`, `apt_1` is not `apt_2`); it is not a suffixed variant of the written name (`lamp` is not `lamp_l`); never a library part unless the path was written in the library | `UNKNOWN_NAME` with the nearest names, or `AMBIGUOUS` with the matches |
+| a unit (`units::confident`) | one unit symbol at edit distance 1, or the written unit is a plural (`cms`) | the nearest units are listed (`90mc`: `m` and `cm` are equally near) |
+| a material (`confident_word`) | one vocabulary word at ≤ 2 edits, strictly nearest; vocabulary = the physical-material table's names and aliases plus materials already in the world | `UNKNOWN_MATERIAL` with the nearest |
+| a key, verb, relation, separator, order | the repaired statement parses and resolves | the error alone |
+| a unit of another dimension (`height=75kg`) | — never repaired: nothing says which length was meant | `DIM` with the units that fit |
+| a plain angle that looks like radians (`yaw=1.57`) | the value is a multiple of π/4 to 3 decimals → `1.57rad` | the question alone |
 
-**Corpus** (`lang::corpus`, `tests/lang_errors.rs`; `lang_bench corpus`): 315 malformed
-statements, 45 per class, generated by seeded mutation of valid statements written against a
-150-thing apartments world (single and two-statement patches; set height/width/mass/
-material/pos, put, drop, make, glob and selector edits). For each mutant the reply's `try:` is
-applied verbatim to a fresh world (in a two-statement patch it replaces the statement it
-corrects) and the content hash is compared with what the original did:
+A **left-out value** (`set chair height=`) is not a mistake with a fix: the reply asks and
+offers `suggest:` — the same statement with the value most peers (same name stem, not
+library parts) have, else the thing's own (its own position for `pos`). It is checked to parse
+and resolve and is never applied; the agent decides.
 
-| class | cases | fix does what was meant | outcome |
+**Destructive statements** need their dry run first (§4): a selector `drop`, a `set` over more
+than 20 things or over library parts or containers. A repair is never destructive: a
+corrected statement that is would go through the same rule.
+
+| code | when | example |
+|---|---|---|
+| `UNIT` | no unit or an unknown unit | `ERR UNIT L1 set: mass needs a mass unit (kg g); try: set apt_2/living/chair_2 mass=34kg` |
+| `DIM` | a unit of another dimension | `height takes a length, not a mass (kg) (mm cm m)` — no fix |
+| `RANGE` | a value outside its bounds (§1), a statement that would make more than 2,000 members | `ERR RANGE L1 pattern: 1000000 members; one statement makes at most 2000` |
+| `UNKNOWN_HEAD` | a misspelt verb, a synonym, a filler word | `please drop x` → `try: drop x`; `move x onto y` → `try: put x on y` |
+| `UNKNOWN_NAME` / `AMBIGUOUS` | no node / several | `ERR UNKNOWN_NAME L1 set: no node 'apt_1/bedroom/wardroeb'; try: set apt_1/bedroom/wardrobe mass=46kg (near: apt_1/bedroom/wardrobe)`; `drop apt_2/living/chair_9` lists `chair_1…` without `try:` |
+| `UNKNOWN_MATERIAL` | not a known material | `material=ssteel` → `try: … material=steel` |
+| `ORDER`, `SEPARATOR`, `SELECTOR`, `UNKNOWN_KEY` | as before; also `height to 80cm`, `on top of`, `90 kg`, `drop a b`, `set x mass=1kg gravity=…` (the rule becomes its own statement) | `try: set t height=80cm` |
+| `VALUE` | a left-out or ill-typed value | `ERR VALUE L1 set: 'height' needs a value, e.g. height=75cm; suggest: set apt_2/living/chair_2 height=90cm` |
+| `QUESTION` | a fact the engine must not default | `make k/b : box` → `how big is b? …` |
+| `USED` | dropping a library part that uses still instantiate | `ERR USED L1 drop: lib/table is used by 3 things (apt_1/living/table +2); drop them in the same patch, or keep it` |
+| `CONFIRM` | a destructive patch sent the first time | §4 |
+| `STALE` | the `@rN` guard refused (also a future revision) | §4 |
+| `EXISTS`, `EMPTY`, `NO_ROOM`, `NOT_AVAILABLE` | as before | |
+
+**Corpora.** (1) The builder's mutation corpus (`lang::corpus`, `tests/lang_errors.rs`): 315
+malformed statements, 45 per class, seeded mutations of valid statements on a 150-thing
+world. The `try:` is applied verbatim to a fresh world and the content hash compared with the
+original; for the missing-value class the correct outcome is `asked` (refused, nothing
+applied, a `suggest:` statement that is ready to send). **Gate ≥ 90 % in every class, no class
+excluded:**
+
+| class | cases | ok | outcome |
 |---|---:|---:|---|
-| dropped unit | 45 | 45 (100 %) | |
-| wrong keyword (typos, synonyms, capitals) | 45 | 45 (100 %) | |
-| misspelt path (name or room segment) | 45 | 45 (100 %) | |
-| wrong order | 45 | 45 (100 %) | |
-| missing value | 45 | **0 (0 %)** | 45 × asks for the value, no `try:`, nothing applied |
-| bad selector | 45 | 45 (100 %) | |
-| mixed separators | 45 | 45 (100 %) | |
-| **total** | **315** | **270 (85.7 %)** | worst error 60 estimated tokens; 0 mutants silently did something else |
+| dropped unit | 45 | 45 | fixed |
+| wrong keyword | 45 | 45 | fixed |
+| misspelt path | 45 | 45 | fixed (typos inside a scope segment included) |
+| wrong order | 45 | 45 | fixed |
+| missing value | 45 | 45 | asked with a ready `suggest:` (no `try:`) |
+| bad selector | 45 | 45 | fixed |
+| mixed separators | 45 | 45 | fixed |
+| **total** | **315** | **315** | worst error 60 estimated tokens |
 
-**Gate (≥ 90 %) not met: 85.7 %.** Cause: a missing value cannot be recovered without guessing
-(`height=` — any number offered would be the engine inventing a dimension), so with seven
-equally weighted classes the reachable maximum is 6/7 = 85.7 %. The six recoverable classes
-are at 100 %. What would close it: none within the rule "no guessing"; a corpus weighted by
-how often agents actually make each mistake (the lead's real-agent runs) would give the rate
-that matters. Caveat on the 100 %: the mutation operators and the repairs were written by the
-same builder; an independently written mutation set is the honest next test.
+Caveat: these mutations were written by the same builder as the repairs. (2) **The verifier's
+independent corpus** (`bench/world/lang/verify/make_corpus.py`, 446 cases in 10 classes,
+analysed with its own `analyse_errors.py`; table in `results/verify_corpus.md`): of 249 cases
+with an inferable intent, **243 fixed or accepted (97.6 %)**; **0 wrong fixes, 0 guessed fixes,
+0 silent changes, 0 stale guards passed**; the 6 misses are ambiguous unit typos (`90mc`,
+`70xm`, `70cmm`, `75cn`) that are listed, not fixed, by design. First error line: median 33,
+max 56 o200k tokens. The verifier's announced fresh corpus has not been run here.
 
 ## 4. Patches
 
@@ -344,15 +395,25 @@ same builder; an independently written mutation set is the honest next test.
    `Op`s plus `Add`, `SetBox`, `Rule`), keeping an undo record per op. Any failure — a
    resolution error, a refused op, an injected test failure — undoes everything in reverse,
    refreshes the memo layer, and returns the error with its fix; **nothing is half-applied**.
-4. **Guard** `@r41`: if any pre-existing node the patch touched changed after r41, the patch is
+   A patch with a `rule` snapshots the memo layer first and a rollback restores it exactly
+   (rebuilding it could find findings the incremental state had not — the verifier's D6).
+4. **Confirm** destructive patches: a selector `drop`, or a `set` over more than 20 things or
+   over library parts or containers, is answered first with its dry run, nothing applied:
+   `ERR CONFIRM L1 patch: drop of 5 selected things; nothing applied; resend the same patch to
+   apply` + the dry-run diff. Sending the same patch again at the same revision (or after a
+   `world?` dry run of it) applies it. A drop by exact path needs no confirmation; a drop that
+   would leave uses pointing at a removed library part is refused (`USED`).
+5. **Guard** `@r41`: refused when r41 is a future revision, and when any pre-existing node the
+   patch touched **or read** (the support of a `put`) changed after r41; the patch is
    undone and refused with the patches that changed them:
    `ERR STALE L1 patch: apt_1/living/table changed since r0; nothing applied; re-read, then resend with @r1` + `r1: set apt_1/living/table height=80cm`.
-5. **Diff** (§5). A dry run stops here and undoes; otherwise the revision is committed: graph
+6. **Diff** (§5). A dry run stops here and undoes; otherwise the revision is committed: graph
    memory (`mtime`, touched), the graph journal (graph ops, appeared/cleared findings — so
    `ask changed`, `brief`, `journal` see lang patches) and the lang journal (`LEntry {rev,
    text, ops}`: the source of truth for replay).
 
-Tests (`tests/lang_patch.rs`, all green): failure injected after **every statement index of 6
+Tests (`tests/lang_patch.rs`, `tests/lang_verify_atomic.rs`, all green): 300 random patches
+with injected failures leave hash and tallies unchanged (the verifier's property test); failure injected after **every statement index of 6
 mixed patches (18 cases)** leaves content hash, revision, journal and root finding tallies
 unchanged; order-free (same hash for both orders); guard refuses with the difference and
 passes when untouched; dry run reply equals the real reply and changes nothing; **replay of
@@ -363,6 +424,26 @@ the journal too.
 ## 5. The consequence diff
 
 ```text
+r1 apt_2/bedroom/lamp_l pos (17.9,4.69,0.55)m->(0,2,0)m · 16 nodes 0.12ms
++FAIL OVERLAP apt_2/bedroom/lamp_l: 0.07 m into apt_1/living/wall_w -> world move … by (-0.085,0,0)
++WARN OUTSIDE apt_2/bedroom/lamp_l: 17 m outside apt_2/bedroom ~ -> world put … in apt_2/bedroom
++WARN ASYMMETRY apt_2/bedroom/lamp_r: 8.95 m off the mirror image of lamp_l -> …   a peer
+apt_2 size 12x5x2.75m->24.08x5x2.75m
+...2 more lines -> ask changed budget=1000
+findings: +1 FAIL OVERLAP, +1 WARN ASYMMETRY, +1 WARN OUTSIDE; now 1 FAIL 1 WARN · ask changed
+```
+
+**Replies never hide failures.** The last line is mandatory at every budget: the counts of
+appeared (`+`) and cleared (`-`) findings by severity and kind, the world's totals, and `· ask
+changed` (the handle to the details) whenever some line was cut; with nothing new it is
+`holds: 0 FAIL 2 WARN` or `holds: no findings` — printed only when the world has none. A
+budget shortens the header and drops body lines, never this line. Findings are compared over
+the changed nodes **and their peers** (the other things in the same containers: moving one
+lamp makes its mirrored partner asymmetric), and over **every thing** when a `rule` changes.
+
+The parts of a reply:
+
+```text
 r1 apt_1/living/table height 75->90cm · 22 nodes 1.18ms        changed parameters, recompute
 +FAIL TOPPLE vase: … -> world put vase on table                findings that appeared
 WARN expect clear: … -> lift <= 8.4 mm                         expect-track lines (salience ≥ 90)
@@ -370,15 +451,15 @@ WARN expect clear: … -> lift <= 8.4 mm                         expect-track li
 apt_1/living/vase rests on apt_1/living/table (was side_table)  derived changes
 apt_1/kitchen mass 15632->16726kg (+7%)                         (beyond 5 % relative)
 defaults island: 180x90x90cm, oak, static, on floor            said once
-holds: 0 FAIL 2 WARN · 14 expects                              what still holds
+holds: 0 FAIL 2 WARN · 14 expects                              what still holds (mandatory)
 ```
 
 Header: up to ~26 tokens of change items (`set` on many nodes is one item: `256 things
 material -> pine (was oak)`; creations `+path`, removals `-path (+3 below)`), then `+N more`,
 recomputed node count and time. Derived quantities: support changes of touched things, mass
 and size of their two nearest containers beyond `threshold` (5 %). Lines are ordered by
-salience and fitted to the budget (`budget=N`, default 300); for tiny budgets the counters,
-then the holds line, then header words go. Measured: **120 random single-node edits at 1,000
+salience and fitted to the budget (`budget=N`, default 300); for tiny budgets the counters
+and then header words go — never the last line. Measured: **120 random single-node edits at 1,000
 things, random budgets 30–330: no reply over budget; every reply with nothing notable ≤ 40
 estimated tokens** (typically 25–37; latency table below: median 33–42 including long paths).
 
@@ -391,12 +472,19 @@ created once and used), a container (`group place room zone building`), or a cop
 (`ask defaults <path>`):
 
 ```text
-defaults island: 180x90x90cm, oak, static, on floor
+defaults island: 180x90x90cm, oak, 150kg, static, on floor
 defaults books: as book 20x4x25cm, dynamic, count=14 (fills the free 1m), on building_1/floor_1/apt_1/living/wall_shelf
 ```
 
+**Masses**: furnishings are frames and shells, not solid blocks of their material; an
+archetype made without `mass=` takes a typical mass (`lang::arch::typical_mass`: table 40 kg,
+chair 6, fridge 75, wardrobe 80, cup 0.3 …; estimates of common household items, scaled by
+volume when a size is given) and says it. Building elements (wall, slab, box, beam) keep the
+mass of their material and volume.
+
 Placement: `at=(x,y,z)m` (base centre, whatever the part's local origin: corner, middle or
-base), else on top of the parent when the parent is a thing,
+base); in `drop X; make X : chair` the replacement **stands where X stood** (said: `in place of
+the dropped one`); else on top of the parent when the parent is a thing,
 else a free spot on the container's floor (the graph session's search: nearest free spot,
 touching nothing, outside door zones); when a `put` in the same patch places the new thing
 (`make x : like y; put x on z`), no free floor spot is needed. **Questions instead of guesses**: a `box`, `wall`,
@@ -406,6 +494,12 @@ nothing is applied (`defaults_are_said_once_and_queryable`).
 
 ## 7. Bulk and procedural writes
 
+* **Cost before expansion**: one statement makes at most 2,000 members (`pattern … grid`,
+  `count=`); the count is computed from the statement before anything is placed and a larger
+  one is refused (`RANGE`) — `grid 1000 x 1000` returns at once (2,000 members take ~1.2 s).
+* A `set` over more than 20 things needs its dry run first (§4).
+* `set … height=` (or `size=`) moves what rests on the thing's top with the top (the lamp on a
+  desk made taller stays on it); the reply's findings line says what still floats, if anything.
 * `set <selector> …` over thousands of nodes in one statement; the reply summarises. On the
   9,850-thing world (`lang_bench demo`): `set things where material=wood material=oak` →
   `r1 3800 things material -> oak (was wood) · 31912 nodes 189.95ms`, then the cleared
@@ -415,7 +509,8 @@ nothing is applied (`defaults_are_said_once_and_queryable`).
   source's part (the source becomes member 1); members are named `<stem>_<k>`.
 * `make shelf/books : books count=40 varied seed=7` makes a group of N addressable uses
   (`books/book_17`) of 1–3 library variants chosen by the seed, in rows on the parent thing's
-  top or the container's floor, skipping occupied spots; too many for the space is `NO_ROOM`
+  top or the container's floor (the top of its slab), skipping occupied spots and door clear
+  zones; too many for the space is `NO_ROOM`
   with the count that fits. **Not lazy**: the members are materialised as uses at once (a use
   is one node; T32 places 5,120 objects in 229 ms). Lazy materialisation would need the graph
   to hold a pattern node expanded on demand.
@@ -435,16 +530,17 @@ nothing is applied (`defaults_are_said_once_and_queryable`).
 | `world check` | session | unchanged | — |
 | lang text on a session | session | **new**: the old grammar rejects it, `lang::compat` maps `put`, `set` of `mass material role friction restitution`, `rule gravity seed fps` onto the forms above — the reply is the old form's reply, byte for byte (test); anything else → `NOT_AVAILABLE` naming what a session can take | |
 | `set <sel> material= mass= scale= role=` | graph | old entry unchanged; lang same statement, same effect (hash-equal test) | same |
-| `set <sel> pos=(x,y,z)` | graph | same effect | `pos=(x,y,z)m` — units mandatory; **lang carries what rests on the thing** (old `set pos` does not; old `move` does) |
+| `set <sel> pos=(x,y,z)` | graph | **different by design**: lang carries what rests on the thing (old `set pos` does not; old `move` does) | `pos=(x,y,z)m` — units mandatory; the old behaviour, the thing alone: `set x pos=(x,y,z)m carry=no` (hash-equal test `set_pos_carry_no_is_the_old_form`) |
 | `put a on b`, `put a in c` | graph | same effect when the spot is free (same algorithms); lang's `put … on` additionally moves to the nearest free spot on the top when the old spot is taken, and refuses with `NO_ROOM` when there is none (the old form would overlap) | same |
 | `drop <sel>` | graph | same effect | same |
-| `drop things on x` | graph | **different by design**: lang's `things on x` also takes what rests on those things (a jar stacked on a jar), the old form only what touches x (test `things_on_is_transitive_in_lang`) | same text |
+| `drop things on x` | graph | same: `on` = direct support in both (hash-equal test `things_on_is_direct_and_above_is_transitive`); lang asks for the dry run first (§4) | `drop things above x` also takes what rests on those (a jar on a jar) |
 | `rename a b` | graph | delegated, reply identical | `set a name=b` (same effect) |
 | `make a like b at (x,y,z)` | graph | delegated, reply identical | `make a : like b at=(x,y,z)m` (same effect) |
-| `move <sel> to/by (…)`, `goal <text>`, `dry <stmt>` | graph | delegated through `LangSession`, reply identical, recorded in the lang journal | `set … pos=` / — / `world? <stmt>` |
+| `move <sel> to/by (…)`, `goal <text>`, `dry <stmt>` | graph | delegated through `LangSession`, reply identical, recorded in the lang journal | `set … pos=` or `pos+=(…)m` / — / `world? <stmt>`; `move x onto y` → `try: put x on y` |
 | `@rN <stmt>` | graph | same refusal | `@rN` on the patch |
 
-Tests: `tests/lang_compat.rs` (6): every SPEC.md `world` example parses with the old grammar;
+Two intended differences remain (above): `set pos` carries, and destructive selector forms
+ask for their dry run. Tests: `tests/lang_compat.rs` (7): every SPEC.md `world` example parses with the old grammar;
 13 old graph forms have the same content hash through lang; 6 delegated forms reply
 identically (modulo wall time); 4 lang texts on a Blender-backed session reply exactly as the
 old forms; `drop` on a session is `NOT_AVAILABLE`; a text that is neither keeps the old error.

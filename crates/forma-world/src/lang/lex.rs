@@ -191,9 +191,26 @@ pub fn lex(src: &str, line: u32, col0: u32) -> Result<Vec<Lexed>, LexError> {
             continue;
         }
         let a = i;
+        // `40x30x20cm`: an `x` glued between numbers separates sizes.
+        let after_num = glued
+            && matches!(
+                out.last(),
+                Some(Lexed {
+                    tok: Tok::Num { unit: None, .. },
+                    ..
+                })
+            );
         let tok = if c == '.' && cs.get(i + 1) == Some(&'.') {
             i += 2;
             Tok::Sym("..")
+        } else if c == 'x'
+            && after_num
+            && cs
+                .get(i + 1)
+                .is_some_and(|n| n.is_ascii_digit() || *n == '.')
+        {
+            i += 1;
+            Tok::Word("x".into())
         } else if c == '"' {
             i += 1;
             let s0 = i;
@@ -238,6 +255,25 @@ pub fn lex(src: &str, line: u32, col0: u32) -> Result<Vec<Lexed>, LexError> {
                 }
             }
             let num: String = cs[a..i].iter().collect();
+            // `40x30…`: the number ends before a glued size separator.
+            if cs.get(i) == Some(&'x')
+                && cs
+                    .get(i + 1)
+                    .is_some_and(|n| n.is_ascii_digit() || *n == '.')
+            {
+                let n: f64 = num.parse().map_err(|_| LexError {
+                    col: col0 + a as u32,
+                    msg: format!("'{num}' is not a number"),
+                })?;
+                out.push(Lexed {
+                    tok: Tok::Num { n, unit: None },
+                    span: span(a, i),
+                    raw: num,
+                    glued,
+                });
+                glued = true;
+                continue;
+            }
             let u0 = i;
             while i < cs.len() && (super::units::unit_char(cs[i]) || cs[i] == '_') {
                 i += 1;

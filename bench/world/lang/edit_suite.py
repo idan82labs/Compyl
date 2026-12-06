@@ -347,7 +347,7 @@ def main():
         ours_after = json.load(open(os.path.join(d, "ours", t["id"] + ".json")))
         ok, why = truth.check(t, base, ours_after, 1e-9)
         ti, to = tok(t["ours"]["input"]), tok(t["ours"]["reply"])
-        r["ours"] = {"ok": ok and t["ours"]["ok"], "why": why, "in": ti, "out": to, "calls": 1}
+        r["ours"] = {"ok": ok and t["ours"]["ok"], "why": why, "in": ti, "out": to, "calls": t["ours"].get("calls", 1)}
         # json whole file
         try:
             jw = json_edit(t, base)
