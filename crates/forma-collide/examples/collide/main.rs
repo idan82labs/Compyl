@@ -718,9 +718,10 @@ fn convexstats(path: &str) -> usize {
         off += nv;
         hulls.insert((it, side), Arc::new(ConvexHull::new(&pts).expect("hull")));
     }
-    for tol in [1e-12, 1e-9, 1e-6] {
+    for (tol, nesterov) in [(1e-12, false), (1e-12, true), (1e-9, false), (1e-9, true)] {
         let opt = forma_collide::convex::ConvexOptions {
             tol,
+            nesterov,
             ..Default::default()
         };
         let (mut it_pen, mut n_pen, mut it_sep, mut n_sep) = (0usize, 0usize, 0usize, 0usize);
@@ -760,7 +761,7 @@ fn convexstats(path: &str) -> usize {
         }
         let dt = t0.elapsed().as_secs_f64() / n as f64;
         println!(
-            "{}-{} tol {tol:.0e}: {:.2} us/query; penetrating {n_pen} x {:.1} iterations, separated {n_sep} x {:.1}",
+            "{}-{} tol {tol:.0e} nesterov {nesterov}: {:.2} us/query; penetrating {n_pen} x {:.1} iterations, separated {n_sep} x {:.1}",
             type_name(t1),
             type_name(t2),
             dt * 1e6,

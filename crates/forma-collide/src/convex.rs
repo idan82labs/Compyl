@@ -122,6 +122,11 @@ pub struct ConvexOptions {
     pub tol: f64,
     pub max_gjk: usize,
     pub max_epa: usize,
+    /// Nesterov-accelerated GJK (Montaut, Le Lidec, Petrik, Sivic, Carpentier, RSS 2022,
+    /// Alg. 7 with the normalized directions of Alg. 8): the support direction carries
+    /// momentum until a fixed point, then plain GJK finishes. The certificate is unchanged (a
+    /// support plane bounds the distance from below in any direction).
+    pub nesterov: bool,
 }
 
 impl ConvexOptions {
@@ -145,6 +150,7 @@ impl Default for ConvexOptions {
             tol: 1e-12,
             max_gjk: 200,
             max_epa: 400,
+            nesterov: false,
         }
     }
 }
@@ -231,7 +237,7 @@ fn query_local(o1: &Placed, o2: &Placed, opt: &ConvexOptions, cutoff: f64) -> Co
     let scale = scale_of(&c1, &c2);
     let tol = opt.tol.max(16.0 * f64::EPSILON * scale);
     if rsum > 0.0 {
-        let g = gjk(&c1, &c2, opt.max_gjk, tol, cutoff + rsum);
+        let g = gjk(&c1, &c2, opt.max_gjk, tol, cutoff + rsum, opt.nesterov);
         // only a certified separation of the cores (lower bound above the threshold) may be
         // inflated by the radii; anything else goes to the full shapes
         if !g.inside && g.dist - g.err > tol.max(1e-9 * scale) {
@@ -251,7 +257,7 @@ fn query_local(o1: &Placed, o2: &Placed, opt: &ConvexOptions, cutoff: f64) -> Co
     }
     let f1 = Core::full(*o1);
     let f2 = Core::full(*o2);
-    let g = gjk(&f1, &f2, opt.max_gjk, tol, cutoff);
+    let g = gjk(&f1, &f2, opt.max_gjk, tol, cutoff, opt.nesterov);
     if !g.inside {
         let n = if g.dist > 0.0 {
             separation_normal(&g)
@@ -337,7 +343,7 @@ struct Gjk {
     n: usize,
 }
 
-fn gjk(c1: &Core, c2: &Core, max_iter: usize, tol: f64, cutoff: f64) -> Gjk {
+fn gjk(c1: &Core, c2: &Core, max_iter: usize, tol: f64, cutoff: f64, nesterov: bool) -> Gjk {
     let wide = scale_of(c1, c2);
     let mut s = [SV::default(); 4];
     let mut n = 0usize;
@@ -353,25 +359,54 @@ fn gjk(c1: &Core, c2: &Core, max_iter: usize, tol: f64, cutoff: f64) -> Gjk {
     // x·v̂ is ≤ the signed distance for every v (also when the shapes overlap, where it is
     // negative); it starts unknown, never at 0, or an overlap would be certified as touching
     let mut lower = f64::NEG_INFINITY;
+    // Nesterov state: momentum direction and the previous support point
+    let mut accel = nesterov;
+    let mut dir = v;
+    let mut s_prev = v;
+    let mut k_acc = 0usize;
     loop {
         iters += 1;
-        let d = scl(&v, -1.0);
+        if accel {
+            let delta = (k_acc + 1) as f64 / (k_acc + 3) as f64;
+            k_acc += 1;
+            let y = add(&scl(&v, delta), &scl(&s_prev, 1.0 - delta));
+            let (dn, yn) = (norm(&dir), norm(&y));
+            if dn > 0.0 && yn > 0.0 {
+                dir = add(&scl(&dir, delta / dn), &scl(&y, (1.0 - delta) / yn));
+            } else {
+                dir = v;
+            }
+        } else {
+            dir = v;
+        }
+        let d = scl(&dir, -1.0);
         let sa = c1.support(&d, h1);
-        let sb = c2.support(&v, h2);
+        let sb = c2.support(&dir, h2);
         h1 = sa.feat;
         h2 = sb.feat;
         let w = sub(&sa.p, &sb.p);
         let vv = dot(&v, &v);
         let vn = vv.sqrt();
-        // lower bound on the distance from the support plane
-        let vw = dot(&v, &w);
-        if vn > 0.0 {
+        // lower bound on the distance from the support plane along `dir` (any direction gives
+        // one); `dir` is `v` unless accelerated
+        let dn = norm(&dir);
+        if vn > 0.0 && dn > 0.0 {
             // v is a convex combination of the simplex points, exact to ~4 eps max|wᵢ|; its
             // direction to that over |v|, which a tiny |v| makes large: the bound carries it
             let wmax = s[..n].iter().map(|x| norm(&x.w)).fold(norm(&w), f64::max);
             let wn = norm(&w);
-            let delta = 4.0 * f64::EPSILON * wmax * wn / vn + 2.0 * f64::EPSILON * wn;
-            lower = lower.max(vw / vn - delta);
+            let delta = 4.0 * f64::EPSILON * wmax * wn / dn.min(vn) + 2.0 * f64::EPSILON * wn;
+            lower = lower.max(dot(&dir, &w) / dn - delta);
+        }
+        s_prev = w;
+        if accel {
+            // fixed point of the momentum (Alg. 7, Eq. 28–29): the support adds nothing along
+            // the gradient; finish with plain GJK
+            let g = 2.0 * dot(&v, &sub(&v, &w));
+            if g <= tol * vn.max(tol) || s[..n].iter().any(|x| x.w == w) {
+                accel = false;
+                continue;
+            }
         }
         // termination: certified gap (the distance lies in [lower, vn]), or proven beyond the
         // cutoff; at a repeated support point or the iteration cap, an interval narrower than
