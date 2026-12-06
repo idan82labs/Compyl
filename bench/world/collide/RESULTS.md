@@ -250,6 +250,28 @@ harness's double-precision closed form, not ours.**
 
 ### S2-A. Speed against the reference's C API, accurate and fast modes
 
+**Restated at `a807138` (idle machine: load 0.4–1.4 before, 1.0 after; 5 repeats each, min /
+median µs per pass; same protocol and configurations; a one-core compile check overlapped
+part of the 10⁴ runs).** The table further below is from the first report and does not
+reproduce at this head (the independent verification found the same): the certificate fixes
+cost ANYmal and Go2 about 20 %.
+
+| scene | ours accurate | ours fast (1e-9) | ours, auto manifolds | MuJoCo 4.1 | accurate / MuJoCo (min) |
+|---|---|---|---|---|---|
+| humanoid | 4.97 / 5.49 | 4.82 / 4.89 | 5.92 / 5.95 | 5.50 / 5.53 | **0.90** |
+| H1 | 6.12 / 6.17 | 6.03 / 6.05 | 6.53 / 6.71 | 6.29 / 6.45 | **0.97** |
+| G1 | 97.8 / 106.0 | 111.5 / 112.8 | 225.8 / 238.0 | 78.6 / 79.6 | 1.25 |
+| Spot | 16.09 / 16.73 | 16.02 / 16.60 | 47.0 / 49.3 | 12.38 / 16.21 | 1.30 |
+| Panda | 9.61 / 9.78 | 9.19 / 9.55 | 20.08 / 20.50 | 6.69 / 6.90 | 1.44 |
+| Go2 | 17.18 / 17.46 | 14.81 / 15.18 | 19.46 / 19.49 | 10.73 / 11.31 | 1.60 |
+| ANYmal C | 32.87 / 33.85 | 27.31 / 27.70 | 36.39 / 36.45 | 13.86 / 14.14 | 2.37 |
+| 10³ mixed primitives | 3,441 / 3,473 | 2,817 / 2,821 | — | 1,444 / 1,519 | 2.38 |
+| 10⁴ mixed primitives | 39,616 / 40,962 | 32,432 / 32,775 | — | 17,622 / 17,678 | 2.25 |
+
+**Parity is met on the humanoid and H1 only.** "Accurate" and "fast" use MuJoCo's manifolds
+(as the gates do); "auto" is the default closed-form patch manifolds (S2-B2).
+
+
 Same protocol as D5 (release, one thread, best of 7, MuJoCo through `timing.c`); accurate mode
 certifies convex distances to 1e-12 m (default), fast mode (`CollideOptions::fast()`,
 `ConvexOptions::fast()`) to 1e-9 m. One run, load 0.6–0.9; the Spot fast-mode figure of that
