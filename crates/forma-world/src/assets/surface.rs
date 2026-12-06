@@ -139,6 +139,7 @@ pub fn world(s: &mut Session, text: &str) -> Option<Out> {
         Some("ingest") => ingest_cmd(&words[1..], &mut out),
         Some("front") => front_cmd(&words[1..], &mut out),
         Some("rescale") => rescale_cmd(&mut out),
+        Some("planted") => planted_cmd(&mut out),
         _ => out.fail(
             "PARSE",
             vec!["expected: world assets ingest [threads=N] [force] [only=ID] | assets front [threads=N]".into()],
@@ -249,6 +250,81 @@ fn rescale_cmd(out: &mut Out) {
             path.display()
         )],
         json: json!({"n": map.len()}),
+        more: None,
+    });
+}
+
+/// `assets planted`: scale-verdict recall on planted errors. Every asset whose own verdict
+/// is `ok` is re-judged as if its file were mis-authored by a factor (unit errors and two
+/// non-unit ones): geometry, parts and surface heights scaled; name, tags and listing kept
+/// (they describe the real object). Written to `<cache>/planted.json`.
+fn planted_cmd(out: &mut Out) {
+    const FACTORS: &[f64] = &[
+        100.0,
+        0.01,
+        1000.0,
+        0.001,
+        10.0,
+        0.1,
+        2.54,
+        1.0 / 2.54,
+        25.4,
+        0.3048,
+        1.0 / 0.3048,
+        2.0,
+        0.5,
+    ];
+    let lib = lib_dir();
+    let entries = match ingest::read_lock(&lock_path()) {
+        Ok(e) => e,
+        Err(e) => {
+            out.fail("LOCK_UNREADABLE", vec![e.to_string()], json!({}));
+            return;
+        }
+    };
+    let mut rows = Vec::new();
+    for e in entries.iter().filter(|e| e.kind == "model") {
+        let Ok(r) = super::record::read(&lib.join(format!("{}.json", e.id))) else {
+            continue;
+        };
+        if r.scale.verdict != "ok" {
+            continue;
+        }
+        let listing = e
+            .listing_dims_m
+            .as_ref()
+            .map(|l| [l.length, l.width, l.height]);
+        for &f in FACTORS {
+            let mut d = r.dims.clone();
+            d.aabb = d.aabb.map(|x| x * f);
+            d.obb = d.obb.map(|x| x * f);
+            d.parts = d.parts.iter().map(|p| p.map(|x| x * f)).collect();
+            let mut surf = r.surfaces.clone();
+            for s in &mut surf {
+                s.height *= f;
+            }
+            let v = super::facts::scale(&e.category, &e.name, &e.tags, &d, listing, &surf);
+            let named = v.likely_factor.as_ref().map(|x| x.0);
+            rows.push(json!({
+                "id": e.id, "category": e.category, "source": e.source, "planted": f,
+                "verdict": v.verdict, "factor": named,
+                "factor_right": named.map(|g| (g * f - 1.0).abs() < 0.02),
+                "kinds": v.evidence.iter().filter(|x| x.off > 1.5).map(|x| x.kind.clone()).collect::<Vec<_>>(),
+            }));
+        }
+    }
+    let path = cache_dir().join("planted.json");
+    let _ = std::fs::write(
+        &path,
+        serde_json::to_string_pretty(&rows).unwrap_or_default(),
+    );
+    out.answer(Answer {
+        lines: vec![format!(
+            "assets planted: {} cases -> {}",
+            rows.len(),
+            path.display()
+        )],
+        json: json!({"n": rows.len()}),
         more: None,
     });
 }

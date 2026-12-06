@@ -1134,6 +1134,19 @@ pub fn scale(
         listing,
         seat: h("seat"),
         top: h("top"),
+        shelf_pitch: {
+            let mut z: Vec<f64> = surfaces
+                .iter()
+                .filter(|s| s.name.starts_with("shelf"))
+                .map(|s| s.height)
+                .collect();
+            z.sort_by(f64::total_cmp);
+            // Levels at least 5 cm apart; three levels give two gaps.
+            z.dedup_by(|a, b| (*a - *b).abs() < 0.05);
+            let mut g: Vec<f64> = z.windows(2).map(|w| w[1] - w[0]).collect();
+            g.sort_by(f64::total_cmp);
+            (g.len() >= 2).then(|| g[g.len() / 2])
+        },
     })
 }
 

@@ -45,6 +45,8 @@ pub const OFF_STRONG: f64 = 1.5;
 /// A unit factor is named for a range only when the corrected size is within this ratio of
 /// the range's geometric centre (a ×2.2 laptop is not a unit error).
 pub const FACTOR_CENTRE: f64 = 1.15;
+/// Smallest unit ratio (or its inverse) a verdict may name.
+pub const MIN_NAMED_RATIO: f64 = 5.0;
 /// Category evidence alone must be off by more than this.
 pub const OFF_CATEGORY: f64 = 2.5;
 
@@ -541,6 +543,351 @@ pub const NOUNS: &[Noun] = &[
         1.8,
         2.25,
         "Neufert: beds 1.90-2.10 m",
+    ), // Common objects of the broad categories (typical retail sizes; estimates, kept wide).
+    (
+        &["router"],
+        &["electronics"],
+        Dim::Max,
+        0.12,
+        0.4,
+        "typical (estimate)",
+    ),
+    (
+        &["binoculars"],
+        &[],
+        Dim::Max,
+        0.09,
+        0.3,
+        "typical incl. strap folded (estimate)",
+    ),
+    (
+        &["camera"],
+        &["electronics"],
+        Dim::Max,
+        0.06,
+        0.45,
+        "still to video cameras (estimate)",
+    ),
+    (
+        &["television", "tv"],
+        &["electronics", "screen"],
+        Dim::Max,
+        0.35,
+        2.0,
+        "CRT 0.4-0.8 m, flat panels to 1.9 m (estimate)",
+    ),
+    (
+        &["microscope"],
+        &["electronics"],
+        Dim::Max,
+        0.2,
+        0.7,
+        "typical (estimate)",
+    ),
+    (
+        &["boombox", "radio"],
+        &["electronics"],
+        Dim::Max,
+        0.12,
+        0.8,
+        "typical (estimate)",
+    ),
+    (
+        &["cash register"],
+        &[],
+        Dim::Max,
+        0.3,
+        0.7,
+        "typical (estimate)",
+    ),
+    (
+        &["cassette player"],
+        &[],
+        Dim::Max,
+        0.1,
+        0.5,
+        "typical (estimate)",
+    ),
+    (
+        &["bottle"],
+        &["can_bottle", "bottle", "tableware"],
+        Dim::Height,
+        0.08,
+        0.5,
+        "typical 0.1-0.45 m (estimate)",
+    ),
+    (&["jar"], &[], Dim::Max, 0.05, 0.35, "typical (estimate)"),
+    (
+        &["tin"],
+        &["can_bottle", "packaged_food"],
+        Dim::Max,
+        0.04,
+        0.4,
+        "typical (estimate)",
+    ),
+    (
+        &["propane tank", "gas cylinder"],
+        &[],
+        Dim::Height,
+        0.25,
+        1.6,
+        "camping to 47 kg cylinders (estimate)",
+    ),
+    (
+        &["board game"],
+        &[],
+        Dim::Max,
+        0.15,
+        0.6,
+        "boxed games (estimate)",
+    ),
+    (
+        &["cup"],
+        &["tableware", "cookware"],
+        Dim::Max,
+        0.04,
+        0.18,
+        "typical incl. handle (estimate)",
+    ),
+    (
+        &["bowl"],
+        &["tableware", "cookware"],
+        Dim::Max,
+        0.06,
+        0.5,
+        "typical (estimate)",
+    ),
+    (
+        &["jug", "pitcher"],
+        &["tableware", "cookware"],
+        Dim::Max,
+        0.12,
+        0.4,
+        "typical (estimate)",
+    ),
+    (
+        &["goblet"],
+        &[],
+        Dim::Height,
+        0.08,
+        0.3,
+        "typical (estimate)",
+    ),
+    (
+        &["plate"],
+        &["tableware"],
+        Dim::Max,
+        0.12,
+        0.4,
+        "typical (estimate)",
+    ),
+    (
+        &["saucer"],
+        &["tableware"],
+        Dim::Max,
+        0.08,
+        0.4,
+        "cup and plant saucers (estimate)",
+    ),
+    (
+        &["crate"],
+        &["box"],
+        Dim::Max,
+        0.2,
+        1.2,
+        "typical (estimate)",
+    ),
+    (
+        &["watch"],
+        &["personal_item"],
+        Dim::Max,
+        0.03,
+        0.3,
+        "incl. strap (estimate)",
+    ),
+    (
+        &["hat"],
+        &["personal_item"],
+        Dim::Max,
+        0.15,
+        0.5,
+        "typical (estimate)",
+    ),
+    (
+        &["gloves", "glove"],
+        &[],
+        Dim::Max,
+        0.12,
+        0.4,
+        "typical (estimate)",
+    ),
+    (&["jacket"], &[], Dim::Max, 0.35, 1.0, "typical (estimate)"),
+    (
+        &["spectacles", "glasses"],
+        &["personal_item"],
+        Dim::Max,
+        0.09,
+        0.18,
+        "typical (estimate)",
+    ),
+    (
+        &["compass"],
+        &["personal_item"],
+        Dim::Max,
+        0.03,
+        0.15,
+        "pocket compasses (estimate)",
+    ),
+    (
+        &["crutches", "crutch"],
+        &[],
+        Dim::Max,
+        0.9,
+        1.6,
+        "typical (estimate)",
+    ),
+    (
+        &["lighter"],
+        &[],
+        Dim::Max,
+        0.03,
+        0.12,
+        "typical (estimate)",
+    ),
+    (
+        &["flashlight", "torch"],
+        &["small_light"],
+        Dim::Max,
+        0.08,
+        0.45,
+        "typical (estimate)",
+    ),
+    (
+        &["searchlight"],
+        &[],
+        Dim::Max,
+        0.12,
+        0.6,
+        "portable (estimate)",
+    ),
+    (&["pliers"], &[], Dim::Max, 0.1, 0.35, "typical (estimate)"),
+    (
+        &["axe", "hatchet"],
+        &["hand_tool", "workshop", "garden_tool"],
+        Dim::Max,
+        0.25,
+        1.0,
+        "typical (estimate)",
+    ),
+    (&["hacksaw"], &[], Dim::Max, 0.25, 0.7, "typical (estimate)"),
+    (
+        &["tape measure", "measuring tape"],
+        &[],
+        Dim::Max,
+        0.04,
+        0.15,
+        "typical (estimate)",
+    ),
+    (&["crowbar"], &[], Dim::Max, 0.3, 1.3, "typical (estimate)"),
+    (
+        &["fire extinguisher", "extinguisher"],
+        &[],
+        Dim::Height,
+        0.3,
+        1.0,
+        "portable 1-9 kg (estimate)",
+    ),
+    (
+        &["lifebuoy"],
+        &[],
+        Dim::Max,
+        0.5,
+        0.95,
+        "ring buoys outer <= 0.8 m (estimate)",
+    ),
+    (
+        &["bust"],
+        &["figurine"],
+        Dim::Max,
+        0.15,
+        1.0,
+        "typical (estimate)",
+    ),
+    (
+        &["crayons"],
+        &["stationery"],
+        Dim::Max,
+        0.06,
+        0.25,
+        "boxes (estimate)",
+    ),
+    (
+        &["notebook"],
+        &["stationery"],
+        Dim::Max,
+        0.09,
+        0.4,
+        "typical (estimate)",
+    ),
+    (
+        &["clipboard"],
+        &[],
+        Dim::Max,
+        0.2,
+        0.42,
+        "letter/A4 boards (estimate)",
+    ),
+    (
+        &["pan"],
+        &["cookware"],
+        Dim::Max,
+        0.15,
+        0.6,
+        "incl. handle (estimate)",
+    ),
+    (
+        &["pot"],
+        &["cookware"],
+        Dim::Max,
+        0.12,
+        0.55,
+        "typical (estimate)",
+    ),
+    (
+        &["vase"],
+        &["vase"],
+        Dim::Max,
+        0.06,
+        1.1,
+        "typical (estimate)",
+    ),
+    (&["broom"], &[], Dim::Max, 0.7, 1.7, "typical (estimate)"),
+    (&["dustpan"], &[], Dim::Max, 0.2, 0.5, "typical (estimate)"),
+    (&["plunger"], &[], Dim::Max, 0.3, 0.65, "typical (estimate)"),
+    (
+        &["spade", "shovel"],
+        &[],
+        Dim::Max,
+        0.6,
+        1.5,
+        "typical (estimate)",
+    ),
+    (&["trowel"], &[], Dim::Max, 0.15, 0.5, "typical (estimate)"),
+    (
+        &["toolbox"],
+        &[],
+        Dim::Max,
+        0.25,
+        0.9,
+        "toolboxes 14-26 in (estimate)",
+    ),
+    (
+        &["tire pump", "tyre pump"],
+        &[],
+        Dim::Max,
+        0.3,
+        0.8,
+        "floor pumps (estimate)",
     ),
 ];
 
@@ -559,6 +906,8 @@ pub struct Inputs<'a> {
     /// Highest `seat` and `top` surface heights, metres.
     pub seat: Option<f64>,
     pub top: Option<f64>,
+    /// Median vertical gap between consecutive shelf levels, metres.
+    pub shelf_pitch: Option<f64>,
 }
 
 /// Unit ratios a mis-authored file can be off by: (factor to apply, likely cause).
@@ -654,7 +1003,9 @@ fn noun_evidence(inp: &Inputs, dims: [f64; 3]) -> Option<Evidence> {
             let found = phrases.iter().find_map(|p| {
                 if from_tags {
                     // A noun the name uses as a modifier ("Baseball Bat") is not the object.
-                    if w.contains(&format!(" {p} ")) {
+                    // A noun the name already uses (as a modifier, "Baseball Bat", or in a
+                    // form judged above, "Stacking Cups") is not read again from the tags.
+                    if w.contains(&format!(" {p} ")) || w.contains(&format!(" {p}s ")) {
                         return None;
                     }
                     tags.iter()
@@ -685,8 +1036,17 @@ fn noun_evidence(inp: &Inputs, dims: [f64; 3]) -> Option<Evidence> {
                     .map(|p| pick(ext(p)))
                     .min_by(|a, b| off(*a, *lo, *hi).total_cmp(&off(*b, *lo, *hi)))
                     .unwrap_or(pick(dims))
-            } else if plural && inp.parts.len() >= 2 {
-                pick(ext(&inp.parts[0]))
+            } else if plural && inp.parts.len() < 2 {
+                // Several items fused into one part (a stack): no per-item size to read.
+                continue;
+            } else if plural {
+                // Per item only when the items are separate (a nested or fused stack is
+                // one part as large as the file: no per-item size to read).
+                let x = pick(ext(&inp.parts[0]));
+                if x >= 0.8 * pick(dims) {
+                    continue;
+                }
+                x
             } else {
                 pick(dims)
             };
@@ -981,34 +1341,57 @@ pub fn judge(inp: &Inputs) -> priors::ScaleVerdict {
     if let Some(e) = noun_evidence(inp, dims) {
         ev.push(e);
     }
-    let seating = matches!(
-        inp.category,
-        "chair" | "sofa" | "stool" | "bench" | "ottoman"
-    );
-    let table = matches!(
-        inp.category,
-        "dining_table" | "coffee_table" | "side_table" | "desk"
-    );
-    if let (true, Some(h)) = (seating && set.is_none(), inp.seat) {
+    // Functional heights, per category (Neufert; EN 1729-1 seat sizes 1-7 = 0.26-0.51 m;
+    // bar and counter stools to 0.81 m).
+    let seat_range = match inp.category {
+        "chair" => Some((0.25, 0.60)),
+        "sofa" | "bench" | "ottoman" => Some((0.25, 0.55)),
+        "stool" => Some((0.25, 0.85)),
+        _ => None,
+    };
+    let top_range = match inp.category {
+        "dining_table" => Some((0.60, 1.10)),
+        "coffee_table" => Some((0.25, 0.60)),
+        "side_table" => Some((0.35, 0.90)),
+        "desk" => Some((0.60, 1.30)),
+        _ => None,
+    };
+    if let (Some((lo, hi)), Some(h), None) = (seat_range, inp.seat, set) {
         ev.push(Evidence {
             kind: "function".into(),
             what: "seat height".into(),
             measured: h,
-            lo: 0.25,
-            hi: 0.85,
-            off: off(h, 0.25, 0.85),
-            source: "EN 1729-1 seat heights 0.26-0.51 m; bar stools to 0.81 m".into(),
+            lo,
+            hi,
+            off: off(h, lo, hi),
+            source: "EN 1729-1 seat heights 0.26-0.51 m; Neufert; bar stools to 0.81 m".into(),
         });
     }
-    if let (true, Some(h)) = (table && set.is_none(), inp.top) {
+    if let (Some((lo, hi)), Some(h), None) = (top_range, inp.top, set) {
         ev.push(Evidence {
             kind: "function".into(),
             what: "table top height".into(),
             measured: h,
-            lo: 0.3,
-            hi: 1.15,
-            off: off(h, 0.3, 1.15),
-            source: "Neufert: coffee 0.35-0.45 m, dining 0.72-0.76 m, bar 1.05 m".into(),
+            lo,
+            hi,
+            off: off(h, lo, hi),
+            source: "Neufert: coffee 0.35-0.45 m, dining 0.72-0.76 m, desks 0.72-0.76 m (sit-stand to 1.25 m)".into(),
+        });
+    }
+    // Shelf pitch: the median vertical gap between consecutive shelf levels.
+    if let (true, Some(p), None) = (
+        matches!(inp.category, "shelving" | "cabinet"),
+        inp.shelf_pitch,
+        set,
+    ) {
+        ev.push(Evidence {
+            kind: "function".into(),
+            what: "shelf pitch".into(),
+            measured: p,
+            lo: 0.15,
+            hi: 0.50,
+            off: off(p, 0.15, 0.50),
+            source: "typical shelf spacing for books and storage 0.20-0.40 m (estimate)".into(),
         });
     }
     let cat = category_evidence(inp.category, dims);
@@ -1090,8 +1473,12 @@ pub fn judge(inp: &Inputs) -> priors::ScaleVerdict {
                 }
             })
             .collect();
+        // Only a large ratio is named: a ×2.54 or ×3.28 error cannot be told apart from an
+        // object simply made ×2-3 too large (planted errors: named right 88 % with them).
         if let [one] = fits.as_slice() {
-            likely = Some((one.0, one.1.to_string()));
+            if one.0 >= MIN_NAMED_RATIO || one.0 <= 1.0 / MIN_NAMED_RATIO {
+                likely = Some((one.0, one.1.to_string()));
+            }
         }
     }
     let lead = off_specific
