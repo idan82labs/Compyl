@@ -99,6 +99,14 @@ pub fn converge(args: &[String]) {
     let bounces: u32 = args.get(3).and_then(|s| s.parse().ok()).unwrap_or(8);
     let (w, h) = (96, 64);
     let (flat, two) = match name {
+        "tree" => {
+            let mut sc = super::tree_scene_k(61, 300, w, h, false).0;
+            sc.world.radiance = [0.3, 0.32, 0.35];
+            (
+                instances::prepare_frame(&sc.flatten(), AccelMode::Flat).expect("f"),
+                instances::prepare(&sc).expect("t"),
+            )
+        }
         "bolts" | "skewed" | "scales" => {
             let sc = match name {
                 "bolts" => dense_common::bolts(w, h, 150, 11),

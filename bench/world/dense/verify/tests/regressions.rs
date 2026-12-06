@@ -218,3 +218,98 @@ fn rendered_shadows_survive_at_10_km() {
         "shadow pixels at 10 km: {b} of {a} at the origin"
     );
 }
+
+// ---------------------------------------------------------------------------------------------
+// Re-verification at 3047423 (error-bounded offsets). Both scenes sit at the origin with the
+// camera a few cm from the objects. The base revision keeps these shadows (`adv_flat`: 0.4 % lost
+// on a 2 km ground, 0 % / 1 % on slivers of apex 1e-3 / 1e-5 rad).
+
+/// Rotate about the axis (1, 0.4, 0) through the origin by 0.3 rad (a tilted ground).
+fn tilt(p: V3) -> V3 {
+    let k = v3(1.0, 0.4, 0.0).norm();
+    let (s, c) = 0.3f32.sin_cos();
+    p * c + k.cross(p) * s + k * (k.dot(p) * (1.0 - c))
+}
+
+/// Ground mesh `g` (already in the ground plane z = 0), four boxes 2–30 mm tall, 1 cm wide,
+/// sun at 30°, all tilted; returns the number of dark ground pixels (direct light only).
+fn small_shadows(g: scenes::Mesh) -> usize {
+    let mut g = g;
+    for p in &mut g.v {
+        *p = tilt(*p);
+    }
+    let eye = tilt(v3(0.35, -1.6, 0.9) * 0.06);
+    let mut cam = scenes::camera(eye, V3::ZERO, 35.0, 192, 120);
+    cam.clip = [0.003, 50.0];
+    let mut b = Builder::new(cam);
+    let m = b.mat(scenes::mat("g", [0.6, 0.6, 0.6], 0.0, 1.0));
+    b.add("ground", &g, m, 1);
+    for (i, h) in [0.002f32, 0.005, 0.01, 0.03].iter().enumerate() {
+        let c = v3((-1.5 + i as f32) * 0.025, 0.0, 0.0);
+        let mut bx = box_rot(c - v3(0.005, 0.005, 0.0), c + v3(0.005, 0.005, *h), 0.3);
+        for p in &mut bx.v {
+            *p = tilt(*p);
+        }
+        b.add("box", &bx, m, 2 + i as u32);
+    }
+    let e = 30f32.to_radians();
+    b.scene.lights.push(Light::Sun {
+        direction: tilt(v3(-0.6 * e.cos(), 0.8 * e.cos(), e.sin())).arr(),
+        irradiance: [3.0; 3],
+        angle: 0.0,
+    });
+    let r = forma_render::Renderer::new(forma_render::Backend::Cpu).expect("cpu");
+    let prep = r.prepare(&b.scene).expect("prep");
+    let mut s = forma_render::RenderSettings::tier(forma_render::Tier::Final);
+    s.spp = 4;
+    s.max_bounces = 0;
+    s.denoise = forma_render::Denoise::None;
+    let o = r.render(&prep, &s).expect("render");
+    o.color
+        .iter()
+        .zip(&o.object_id)
+        .filter(|(c, &id)| id == 1 && c[1] < 0.1)
+        .count()
+}
+
+fn ground_quad(g: f32) -> scenes::Mesh {
+    quad(v3(-g, -g, 0.0), v3(2.0 * g, 0.0, 0.0), v3(0.0, 2.0 * g, 0.0))
+}
+
+/// Shadows of millimetre parts must not depend on how large the triangle they stand on is: a
+/// 2 km ground made of two triangles casts the same contact shadows as a 40 cm one.
+/// Fails: `mt_bound` is a bound over the whole triangle (|s| ≤ |e1| + |e2|), so the spawn
+/// offset grows with the triangle's size (≈ 2 mm for 1 km edges) — 22 % of these shadow
+/// pixels are lost (59 % for a 20 km ground).
+#[test]
+fn small_shadows_on_a_large_ground_triangle() {
+    let (a, b) = (small_shadows(ground_quad(0.2)), small_shadows(ground_quad(1e3)));
+    println!("dark ground pixels: 40 cm ground {a}, 2 km ground {b}");
+    assert!(a > 500);
+    assert!(b as f64 >= 0.95 * a as f64, "{b} of {a} shadow pixels remain on the 2 km ground");
+}
+
+/// The same on a ground triangulated as a fan of long thin triangles (apex 1e-4 rad, 5 m long,
+/// as CAD fans and simplified meshes produce). Fails: the spawn offset scales with
+/// |e|/sin(apex) and swallows the shadows of small parts.
+#[test]
+fn small_shadows_on_sliver_triangles() {
+    let fan = {
+        let mut m = scenes::Mesh::default();
+        let piv = v3(-5.0, 0.0, 0.0);
+        m.v.push(piv);
+        let n = 2000u32;
+        for k in 0..=n {
+            let a = -0.1 + 0.2 * k as f32 / n as f32;
+            m.v.push(piv + v3(a.cos(), a.sin(), 0.0) * 10.0);
+        }
+        for k in 0..n {
+            m.t.push([0, 1 + k, 2 + k]);
+        }
+        m
+    };
+    let (a, b) = (small_shadows(ground_quad(5.0)), small_shadows(fan));
+    println!("dark ground pixels: two-triangle ground {a}, sliver fan {b}");
+    assert!(a > 500);
+    assert!(b as f64 >= 0.95 * a as f64, "{b} of {a} shadow pixels remain on the slivers");
+}

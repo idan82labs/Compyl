@@ -233,3 +233,61 @@ the Cycles side only, and the warehouse noise row compares different images.
     `duplicate_instances_follow_the_documented_tie_break`,
     `contact_shadow_is_independent_of_world_position`,
     `contact_shadow_is_independent_of_camera_distance`, `rendered_shadows_survive_at_10_km`.
+
+# Re-verification (builder head 3047423, merged into this branch)
+
+2026-12-06, same machine (4 vCPU, lavapipe, Blender 5.3.0, Mitsuba 3.9.1 `scalar_rgb` from
+PyPI in the venv outside the repository). Fresh inputs: new scenes in `verify adv`,
+`adv-coincident`, `adv_flat` (also built at 21ea9fc), `oracle64`, `cpu-gpu`, new seeds for
+`trees`/`ties`, a random-tree convergence scene, and a third referee for the warehouse
+(`scripts/referee_direct.py`). Two new failing tests in `tests/regressions.rs`; the original
+four pass.
+
+| # | Builder's claim | My result | Verdict |
+|---|---|---|---|
+| 1 | offsets from per-component error bounds, no camera term; 3 contact-shadow tests pass | the 4 original tests and the whole offset sheet pass (no loss from camera distance or 1–30 km beyond base's 2 %; mm scale fixed). **New:** the offset grows with triangle size and sliver shape, near the origin: tilted 2 km ground (two triangles) loses **22 %** of the shadows of 2–30 mm parts (20 km: 59 %; base 0.4 % / 2.4 % + 10 % acne); sliver fans apex 1e-3 / 1e-5 rad lose **6 % / 99.9 %** (base 0 % / 1 %). Cause: `mt_bound` bounds `|s|` by `|e1| + |e2|` (whole triangle) and divides by the area. Failing tests `small_shadows_on_a_large_ground_triangle`, `small_shadows_on_sliver_triangles`. Instanced ground ×200 at 10 km: two-level 28.9 % lost vs flat 16.7 % (f32 limit, both). Leaks at 1 km: two-level 94 ≤ flat 122 px (flat was 77 at 4ee3d37) | **partly holds** — regression on large/thin triangles |
+| 1b | T-G1 cornell 80.8 dB | reproduced; not stable: same tolerance over 3 sizes × seeds 1–3 × 0/1/16 bounces gives 80.8–124 dB (seed 2: 104.5, seed 3: 118.9; direct light 113–124); differing pixels 0.002–0.016 % as before — a few divergent bright paths, not a systematic error; margin at the gated seed 0.8 dB | holds, fragile |
+| 2 | tie-break 3087/20000 → 0 | 0 mismatches on fresh seeds; exact duplicates of a mesh 1 km from its local origin hit by 1–11 mm rays: 20,000/20,000 first copy (flat and two-level); nearly coincident sheets (δ 1e-2…1e-6 m, origin and 1 km): upper sheet always, two-level = flat ids | holds |
+| 3 | control gate removed, convergence test adopted; strict 80 dB missed at 8 bounces as f32 instance rounding | random-tree scene: RMS ratio 0.97–1.05, slopes −0.53/−0.55 (null −0.54), mean z +0.020/+0.030 (2.7σ/4σ nominal, ≤ 0.05 % relative) — marginal, no material bias. "f32 rounding" is **only partly right**: an f64-flattened oracle differs from the f32 oracle by 82–88 dB at 8 bounces (154 dB direct on `skewed`); two-level differs from **both** by 63.6 dB on `skewed` (105 dB direct), on `bolts` 81.2/78.8 dB. The extra difference is the two-level path's own arithmetic (larger instance-error spawn offsets, re-transformed hit/light records), not the scene's rounding. f64 transforms would not close it (two-level is no closer to the f64 oracle); 80 dB needs world-space re-intersection with the oracle's vertex arithmetic and the same spawn bound — keep the convergence test as the gate | convergence holds; explanation incomplete |
+| 4 | flat out of line, speed-up withdrawn | flat 13.6 / 17.3 / 10.3 Mrays/s, two-level +8.0 / −9.1 / +0.1 %, rays and images identical | holds |
+| 5 | T36 restated render-only | consistent with my numbers (machine animation 0.73–0.80×, TTFP without import) | holds; warehouse row see below |
+| 6 | Hausdorff bound conservative; LOD loss on the machine missed | my exact distance ≤ the reported bound on 24/24 levels (ratio 0.96–1.00) | holds |
+| 7 | T-G3 fixed, silent skips removed | `gpu` 8/8 (T-G3 151.8 dB), `dense_gpu` 5/5 on lavapipe; only the declared no-adapter SKIP remains. Ray query vs CPU on `skewed` at 4 bounces fell 81.8 → 63.5 dB (not gated) | holds |
+
+## Who is right on the warehouse
+
+Referee: Mitsuba 3 builds the export itself (103,021 instances as shapegroups), casts the
+same pixel-centre camera rays, tests visibility with its own robust spawn, and the BSDF is
+forma-render's documented formula re-implemented in numpy. Lighting reduced so the referee is
+exact: (a) delta sun only (angle 0, no sky), (b) constant sky only (512 cosine samples per
+pixel). No bounces in either renderer (1024 spp). Class means on interior pixels
+(3×3 neighbourhood on one mesh), `verify_warehouse_referee.png` (referee | ours | Cycles; red/blue =
+brighter/darker than the referee):
+
+| class | sun: ours/ref | sun: Cycles/ref | sky: ours/ref | sky: Cycles/ref |
+|---|---|---|---|---|
+| floor | 0.9994 | 0.9994 | 0.9997 | 0.9996 |
+| crates | 0.998 | 0.998 | 1.000 | 1.001 |
+| racks | **1.017** | 0.958 | **1.001** | 0.865 |
+| bins | **1.003** | 0.925 | **1.002** | 0.922 |
+
+On the pixels where Cycles is > 10 % dark (39 % of lit bin pixels, median 0.71×) ours/ref is
+1.000. **Ours is right; Cycles under-lights racks and bins.** Why, on the Cycles side: with
+every material a white Lambert, Cycles equals the referee when objects cast no shadows
+(1.000 / 1.001 / 1.000 floor / racks / bins) and is 4.5 % / 7.5 % dark with shadows on — extra
+occlusion. Not caused by coincident or touching faces (lifting every bin 1 mm and separating
+the bin walls from the bin floor changes nothing: 0.922), not by the bolts (removed: Cycles
+still 0.915 / 0.933), not by shading normals (Cycles' shading N·L equals its true-normal N·L
+and the referee's cos θ to 4 digits), not by the sun direction. The occluding mechanism inside
+Cycles is not identified. Bolts: too few interior pixels and smooth normals the referee does
+not model exactly — untested. Consequence: the warehouse "equal error against Cycles'
+converged image" row (1.26×) measures against a wrong reference and should be dropped or
+re-based on a corrected reference.
+
+**Updated recommendation: merge with conditions** — (1) make the spawn bound local to the
+spawn point (`|p − v0|` instead of `|e1| + |e2|`, and no division by a sliver's area without a
+cap) until `small_shadows_on_a_large_ground_triangle` and `…_on_sliver_triangles` pass;
+(2) drop the warehouse "equal error vs Cycles' converged image" row (Cycles is the biased side)
+or re-base it; (3) restate the 8-bounce miss as "two-level arithmetic differs from the flat
+oracle beyond the oracle's own rounding" and keep the convergence test as the gate; (4) gate
+T-G1 on several seeds (80.8 dB is one seed). Everything else re-verified holds.
