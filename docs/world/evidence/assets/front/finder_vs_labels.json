@@ -1,0 +1,717 @@
+{
+ "n": 100,
+ "exact": 48,
+ "with_front": {
+  "n": 38,
+  "finder_right": 27,
+  "source_convention_right": 38
+ },
+ "no_front": {
+  "n": 62,
+  "finder_says_none": 21
+ },
+ "error_rate": 0.52,
+ "note": "finder fixed (ingest v9) before the labels were made; not tuned on them",
+ "rows": [
+  {
+   "id": "abo_b00ifhpveu",
+   "label": "-y",
+   "finder": "-y",
+   "margin": 0.247,
+   "confidence": "high"
+  },
+  {
+   "id": "abo_b01mt1nylh",
+   "label": "-y",
+   "finder": "+y",
+   "margin": 0.2054,
+   "confidence": "low"
+  },
+  {
+   "id": "abo_b07124wch8",
+   "label": "-y",
+   "finder": "-y",
+   "margin": 0.2725,
+   "confidence": "high"
+  },
+  {
+   "id": "abo_b07124wqlw",
+   "label": "-y",
+   "finder": "-y",
+   "margin": 0.2645,
+   "confidence": "high"
+  },
+  {
+   "id": "abo_b0717b4tlx",
+   "label": "-y",
+   "finder": "-y",
+   "margin": 0.298,
+   "confidence": "high"
+  },
+  {
+   "id": "abo_b0719snksy",
+   "label": "-y",
+   "finder": "-y",
+   "margin": 0.4685,
+   "confidence": "high"
+  },
+  {
+   "id": "abo_b071fmsmd4",
+   "label": "-y",
+   "finder": "-x",
+   "margin": 0.5317,
+   "confidence": "high"
+  },
+  {
+   "id": "abo_b071j7q32j",
+   "label": "-y",
+   "finder": "-y",
+   "margin": 0.2718,
+   "confidence": "high"
+  },
+  {
+   "id": "abo_b072y2s76t",
+   "label": "-y",
+   "finder": "-y",
+   "margin": 0.4079,
+   "confidence": "high"
+  },
+  {
+   "id": "abo_b07374sbfm",
+   "label": "none",
+   "finder": "none",
+   "margin": 0.0079,
+   "confidence": "high"
+  },
+  {
+   "id": "abo_b073g947xm",
+   "label": "none",
+   "finder": "none",
+   "margin": 0.006,
+   "confidence": "high"
+  },
+  {
+   "id": "abo_b074vc69p9",
+   "label": "none",
+   "finder": "none",
+   "margin": 0.0111,
+   "confidence": "high"
+  },
+  {
+   "id": "abo_b075hr7ld2",
+   "label": "none",
+   "finder": "none",
+   "margin": 0.0044,
+   "confidence": "high"
+  },
+  {
+   "id": "abo_b075hwdsc6",
+   "label": "none",
+   "finder": "none",
+   "margin": 0.0126,
+   "confidence": "high"
+  },
+  {
+   "id": "abo_b075yq8q3t",
+   "label": "-y",
+   "finder": "-y",
+   "margin": 0.0313,
+   "confidence": "high"
+  },
+  {
+   "id": "abo_b075z8628k",
+   "label": "-y",
+   "finder": "-y",
+   "margin": 0.0408,
+   "confidence": "high"
+  },
+  {
+   "id": "abo_b07b8nsy3z",
+   "label": "-y",
+   "finder": "-y",
+   "margin": 0.3566,
+   "confidence": "high"
+  },
+  {
+   "id": "gso_3d_dollhouse_happy_brother",
+   "label": "-y",
+   "finder": "-y",
+   "margin": 0.1078,
+   "confidence": "high"
+  },
+  {
+   "id": "gso_3d_dollhouse_tablepurple",
+   "label": "none",
+   "finder": "-x",
+   "margin": 0.023,
+   "confidence": "high"
+  },
+  {
+   "id": "gso_android_figure_orange",
+   "label": "-y",
+   "finder": "none",
+   "margin": 0.0063,
+   "confidence": "low"
+  },
+  {
+   "id": "gso_asics_gel1140v_whiteroyalsilver",
+   "label": "-y",
+   "finder": "-y",
+   "margin": 0.1487,
+   "confidence": "high"
+  },
+  {
+   "id": "gso_asics_gellinksmaster_whitecoffeesand",
+   "label": "-y",
+   "finder": "-y",
+   "margin": 0.1645,
+   "confidence": "high"
+  },
+  {
+   "id": "gso_balderdash_game",
+   "label": "-y",
+   "finder": "-y",
+   "margin": 0.0243,
+   "confidence": "high"
+  },
+  {
+   "id": "gso_black_decker_cm2035b_12cup_thermal_coffeemaker",
+   "label": "-y",
+   "finder": "+y",
+   "margin": 0.2041,
+   "confidence": "high"
+  },
+  {
+   "id": "gso_chefmate_8_frypan",
+   "label": "none",
+   "finder": "+x",
+   "margin": 0.3391,
+   "confidence": "high"
+  },
+  {
+   "id": "gso_cole_hardware_plant_saucer_brown_125",
+   "label": "none",
+   "finder": "-x",
+   "margin": 0.0463,
+   "confidence": "high"
+  },
+  {
+   "id": "gso_crayola_crayons_24_count",
+   "label": "-y",
+   "finder": "-y",
+   "margin": 0.0887,
+   "confidence": "high"
+  },
+  {
+   "id": "gso_ecoforms_plant_bowl_atlas_low",
+   "label": "none",
+   "finder": "none",
+   "margin": 0.0176,
+   "confidence": "high"
+  },
+  {
+   "id": "gso_ecoforms_plant_container_gp16amocha",
+   "label": "none",
+   "finder": "-x",
+   "margin": 0.0266,
+   "confidence": "high"
+  },
+  {
+   "id": "gso_jarrosil_activated_silicon_5exdzhielap",
+   "label": "-y",
+   "finder": "none",
+   "margin": 0.011,
+   "confidence": "high"
+  },
+  {
+   "id": "gso_ks_chocolate_cube_box_assortment_by_neuhaus_2010",
+   "label": "none",
+   "finder": "-y",
+   "margin": 0.1397,
+   "confidence": "high"
+  },
+  {
+   "id": "gso_mens_mako_canoe_moc_2eye_boat_shoe_in_coffee_k9e",
+   "label": "-y",
+   "finder": "-y",
+   "margin": 0.067,
+   "confidence": "high"
+  },
+  {
+   "id": "gso_spritz_easter_basket_plastic_teal",
+   "label": "none",
+   "finder": "none",
+   "margin": 0.0062,
+   "confidence": "high"
+  },
+  {
+   "id": "ph_anthurium_botany_01",
+   "label": "none",
+   "finder": "+y",
+   "margin": 0.1233,
+   "confidence": "high"
+  },
+  {
+   "id": "ph_barrel_02",
+   "label": "none",
+   "finder": "none",
+   "margin": 0.0137,
+   "confidence": "high"
+  },
+  {
+   "id": "ph_binoculars",
+   "label": "none",
+   "finder": "+y",
+   "margin": 0.5159,
+   "confidence": "high"
+  },
+  {
+   "id": "ph_brass_diya_lantern",
+   "label": "none",
+   "finder": "none",
+   "margin": 0.0185,
+   "confidence": "high"
+  },
+  {
+   "id": "ph_brass_vase_02",
+   "label": "none",
+   "finder": "+x",
+   "margin": 0.0548,
+   "confidence": "high"
+  },
+  {
+   "id": "ph_bull_head",
+   "label": "-y",
+   "finder": "-y",
+   "margin": 0.1278,
+   "confidence": "high"
+  },
+  {
+   "id": "ph_cardboard_box_01",
+   "label": "none",
+   "finder": "-y",
+   "margin": 0.0486,
+   "confidence": "high"
+  },
+  {
+   "id": "ph_celandine_01",
+   "label": "none",
+   "finder": "+x",
+   "margin": 0.1224,
+   "confidence": "high"
+  },
+  {
+   "id": "ph_ceramic_vase_04",
+   "label": "none",
+   "finder": "none",
+   "margin": 0.0028,
+   "confidence": "high"
+  },
+  {
+   "id": "ph_chemistry_set",
+   "label": "none",
+   "finder": "+y",
+   "margin": 0.0956,
+   "confidence": "high"
+  },
+  {
+   "id": "ph_chinese_console_table",
+   "label": "none",
+   "finder": "none",
+   "margin": 0.009,
+   "confidence": "high"
+  },
+  {
+   "id": "ph_cigarette_pack",
+   "label": "-y",
+   "finder": "-y",
+   "margin": 0.0299,
+   "confidence": "low"
+  },
+  {
+   "id": "ph_clipboard",
+   "label": "none",
+   "finder": "-y",
+   "margin": 0.4968,
+   "confidence": "high"
+  },
+  {
+   "id": "ph_compost_bags",
+   "label": "none",
+   "finder": "+x",
+   "margin": 0.0223,
+   "confidence": "high"
+  },
+  {
+   "id": "ph_crowbar_01",
+   "label": "none",
+   "finder": "-y",
+   "margin": 0.4718,
+   "confidence": "high"
+  },
+  {
+   "id": "ph_dining_chair_02",
+   "label": "-y",
+   "finder": "-y",
+   "margin": 0.3134,
+   "confidence": "high"
+  },
+  {
+   "id": "ph_drill_press_01",
+   "label": "-y",
+   "finder": "+x",
+   "margin": 0.1554,
+   "confidence": "high"
+  },
+  {
+   "id": "ph_filmstrip_projector_8mm",
+   "label": "-y",
+   "finder": "+x",
+   "margin": 0.0222,
+   "confidence": "low"
+  },
+  {
+   "id": "ph_flathead_screwdriver",
+   "label": "none",
+   "finder": "none",
+   "margin": 0.0143,
+   "confidence": "high"
+  },
+  {
+   "id": "ph_flower_ursinia",
+   "label": "none",
+   "finder": "+x",
+   "margin": 0.2975,
+   "confidence": "high"
+  },
+  {
+   "id": "ph_food_lime_01",
+   "label": "none",
+   "finder": "none",
+   "margin": 0.0121,
+   "confidence": "high"
+  },
+  {
+   "id": "ph_gamepad",
+   "label": "none",
+   "finder": "+y",
+   "margin": 0.0304,
+   "confidence": "high"
+  },
+  {
+   "id": "ph_gate_latch_01",
+   "label": "none",
+   "finder": "+x",
+   "margin": 0.6393,
+   "confidence": "high"
+  },
+  {
+   "id": "ph_greenchair_01",
+   "label": "-y",
+   "finder": "-y",
+   "margin": 0.3402,
+   "confidence": "high"
+  },
+  {
+   "id": "ph_hanging_picture_frame_01",
+   "label": "-y",
+   "finder": "+y",
+   "margin": 0.3025,
+   "confidence": "high"
+  },
+  {
+   "id": "ph_industrial_caged_sconce",
+   "label": "none",
+   "finder": "-y",
+   "margin": 0.1997,
+   "confidence": "high"
+  },
+  {
+   "id": "ph_industrial_wall_lamp",
+   "label": "-y",
+   "finder": "-y",
+   "margin": 0.3223,
+   "confidence": "high"
+  },
+  {
+   "id": "ph_lambis_shell",
+   "label": "none",
+   "finder": "-y",
+   "margin": 0.1517,
+   "confidence": "high"
+  },
+  {
+   "id": "ph_leather_cleaner_can",
+   "label": "none",
+   "finder": "none",
+   "margin": 0.0163,
+   "confidence": "high"
+  },
+  {
+   "id": "ph_lightbulb_led",
+   "label": "none",
+   "finder": "none",
+   "margin": 0.0068,
+   "confidence": "high"
+  },
+  {
+   "id": "ph_measuring_tape_01",
+   "label": "none",
+   "finder": "+y",
+   "margin": 0.425,
+   "confidence": "high"
+  },
+  {
+   "id": "ph_metal_jerrycan_green",
+   "label": "none",
+   "finder": "-x",
+   "margin": 0.0867,
+   "confidence": "high"
+  },
+  {
+   "id": "ph_metal_toolbox",
+   "label": "-y",
+   "finder": "-y",
+   "margin": 0.2632,
+   "confidence": "low"
+  },
+  {
+   "id": "ph_modern_coffee_table_02",
+   "label": "none",
+   "finder": "-x",
+   "margin": 0.0954,
+   "confidence": "high"
+  },
+  {
+   "id": "ph_modular_industrial_pipes_01",
+   "label": "none",
+   "finder": "-y",
+   "margin": 0.2563,
+   "confidence": "high"
+  },
+  {
+   "id": "ph_mousetrap",
+   "label": "none",
+   "finder": "-y",
+   "margin": 0.069,
+   "confidence": "high"
+  },
+  {
+   "id": "ph_oil_tin",
+   "label": "none",
+   "finder": "+x",
+   "margin": 0.0225,
+   "confidence": "high"
+  },
+  {
+   "id": "ph_old_tyre",
+   "label": "none",
+   "finder": "+y",
+   "margin": 0.0202,
+   "confidence": "high"
+  },
+  {
+   "id": "ph_pachira_aquatica_01",
+   "label": "none",
+   "finder": "-x",
+   "margin": 0.3164,
+   "confidence": "high"
+  },
+  {
+   "id": "ph_painted_wooden_nightstand",
+   "label": "-y",
+   "finder": "none",
+   "margin": 0.0061,
+   "confidence": "high"
+  },
+  {
+   "id": "ph_periwinkle_plant",
+   "label": "none",
+   "finder": "-x",
+   "margin": 0.2833,
+   "confidence": "high"
+  },
+  {
+   "id": "ph_planter_box_03",
+   "label": "none",
+   "finder": "-y",
+   "margin": 0.0368,
+   "confidence": "high"
+  },
+  {
+   "id": "ph_plastic_crate_02",
+   "label": "none",
+   "finder": "none",
+   "margin": 0.0066,
+   "confidence": "high"
+  },
+  {
+   "id": "ph_plunger",
+   "label": "none",
+   "finder": "+x",
+   "margin": 0.0333,
+   "confidence": "high"
+  },
+  {
+   "id": "ph_postcard_set_01",
+   "label": "-y",
+   "finder": "none",
+   "margin": 0.0,
+   "confidence": "high"
+  },
+  {
+   "id": "ph_propane_tank",
+   "label": "none",
+   "finder": "-y",
+   "margin": 0.0257,
+   "confidence": "high"
+  },
+  {
+   "id": "ph_rollershutter_door",
+   "label": "-y",
+   "finder": "-y",
+   "margin": 0.7384,
+   "confidence": "low"
+  },
+  {
+   "id": "ph_rubber_boots",
+   "label": "-y",
+   "finder": "-y",
+   "margin": 0.3529,
+   "confidence": "moderate"
+  },
+  {
+   "id": "ph_rusted_wheel_rim_02",
+   "label": "none",
+   "finder": "+y",
+   "margin": 0.3992,
+   "confidence": "high"
+  },
+  {
+   "id": "ph_seadogs_compass",
+   "label": "none",
+   "finder": "-y",
+   "margin": 0.4895,
+   "confidence": "high"
+  },
+  {
+   "id": "ph_shrub_01",
+   "label": "none",
+   "finder": "none",
+   "margin": 0.0166,
+   "confidence": "high"
+  },
+  {
+   "id": "ph_side_table_tall_01",
+   "label": "none",
+   "finder": "none",
+   "margin": 0.0058,
+   "confidence": "high"
+  },
+  {
+   "id": "ph_small_wooden_table_01",
+   "label": "none",
+   "finder": "none",
+   "margin": 0.0067,
+   "confidence": "high"
+  },
+  {
+   "id": "ph_spray_paint_bottles_02",
+   "label": "none",
+   "finder": "+x",
+   "margin": 0.1288,
+   "confidence": "high"
+  },
+  {
+   "id": "ph_steel_frame_shelves_03",
+   "label": "none",
+   "finder": "+x",
+   "margin": 0.1634,
+   "confidence": "high"
+  },
+  {
+   "id": "ph_sungka_board_02",
+   "label": "none",
+   "finder": "+y",
+   "margin": 0.1888,
+   "confidence": "high"
+  },
+  {
+   "id": "ph_tire_pump",
+   "label": "none",
+   "finder": "-y",
+   "margin": 0.167,
+   "confidence": "high"
+  },
+  {
+   "id": "ph_ukulele_01",
+   "label": "-y",
+   "finder": "+y",
+   "margin": 0.0516,
+   "confidence": "high"
+  },
+  {
+   "id": "ph_vintage_day_bed",
+   "label": "-y",
+   "finder": "-y",
+   "margin": 0.4192,
+   "confidence": "high"
+  },
+  {
+   "id": "ph_vintage_oil_lamp",
+   "label": "none",
+   "finder": "+y",
+   "margin": 0.0237,
+   "confidence": "high"
+  },
+  {
+   "id": "ph_vintage_telephone_wall_clock",
+   "label": "-y",
+   "finder": "-y",
+   "margin": 0.3704,
+   "confidence": "high"
+  },
+  {
+   "id": "ph_wheelchair_01",
+   "label": "-y",
+   "finder": "-y",
+   "margin": 0.2136,
+   "confidence": "high"
+  },
+  {
+   "id": "ph_wooden_axe",
+   "label": "none",
+   "finder": "-y",
+   "margin": 0.5749,
+   "confidence": "high"
+  },
+  {
+   "id": "ph_wooden_bowl_02",
+   "label": "none",
+   "finder": "+y",
+   "margin": 0.0385,
+   "confidence": "high"
+  },
+  {
+   "id": "ph_wooden_crate_02",
+   "label": "none",
+   "finder": "none",
+   "margin": 0.0169,
+   "confidence": "high"
+  },
+  {
+   "id": "ph_wooden_lantern_01",
+   "label": "none",
+   "finder": "-y",
+   "margin": 0.0467,
+   "confidence": "high"
+  },
+  {
+   "id": "ph_wooden_table_02",
+   "label": "none",
+   "finder": "none",
+   "margin": 0.0056,
+   "confidence": "high"
+  }
+ ]
+}

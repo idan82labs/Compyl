@@ -1,0 +1,390 @@
+{
+  "schema": "forma.asset_scene/1",
+  "room": {
+    "w": 3.5,
+    "d": 4.5,
+    "h": 2.6,
+    "doors": [
+      {
+        "wall": "e",
+        "offset": 0.0,
+        "width": 0.9,
+        "height": 2.05
+      }
+    ]
+  },
+  "items": [
+    {
+      "name": "table",
+      "asset": "ph_wooden_table_02",
+      "pose": [
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        1.0
+      ],
+      "rest": "default",
+      "how": "add dining_table_15 as table on floor centred",
+      "support": "floor",
+      "inside": false,
+      "against_wall": null,
+      "drift": 0.0,
+      "settled": null,
+      "rel": {
+        "centred": true
+      }
+    },
+    {
+      "name": "chair_1",
+      "asset": "ph_painted_wooden_chair_01",
+      "pose": [
+        0.0012577,
+        0.6267626,
+        -0.0004218,
+        0.0014181,
+        0.0000164,
+        0.0115871,
+        0.9999319
+      ],
+      "rest": "default",
+      "how": "add chair_20 as chair_1 on floor facing table near table",
+      "support": "floor",
+      "inside": false,
+      "against_wall": null,
+      "drift": 1e-6,
+      "settled": null,
+      "rel": {
+        "facing": "table",
+        "near": [
+          "table",
+          10.0
+        ]
+      }
+    },
+    {
+      "name": "chair_2",
+      "asset": "ph_painted_wooden_chair_01",
+      "pose": [
+        -0.0012093,
+        -0.6265988,
+        -0.0004218,
+        6.1e-6,
+        -0.0014182,
+        -0.9999898,
+        0.0042948
+      ],
+      "rest": "default",
+      "how": "add chair_20 as chair_2 on floor facing table near table",
+      "support": "floor",
+      "inside": false,
+      "against_wall": null,
+      "drift": 1e-6,
+      "settled": null,
+      "rel": {
+        "facing": "table",
+        "near": [
+          "table",
+          10.0
+        ]
+      }
+    },
+    {
+      "name": "chair_3",
+      "asset": "ph_painted_wooden_chair_01",
+      "pose": [
+        -0.8463848,
+        0.0211422,
+        -0.0004218,
+        0.0010081,
+        0.0009975,
+        0.7033647,
+        0.7108278
+      ],
+      "rest": "default",
+      "how": "add chair_20 as chair_3 on floor facing table near table",
+      "support": "floor",
+      "inside": false,
+      "against_wall": null,
+      "drift": 1e-6,
+      "settled": null,
+      "rel": {
+        "facing": "table",
+        "near": [
+          "table",
+          10.0
+        ]
+      }
+    },
+    {
+      "name": "chair_4",
+      "asset": "ph_painted_wooden_chair_01",
+      "pose": [
+        0.5390578,
+        -0.6941815,
+        -0.0004218,
+        0.0004651,
+        -0.0013398,
+        -0.9447034,
+        0.3279228
+      ],
+      "rest": "default",
+      "how": "add chair_20 as chair_4 on floor facing table near table",
+      "support": "floor",
+      "inside": false,
+      "against_wall": null,
+      "drift": 1e-6,
+      "settled": null,
+      "rel": {
+        "facing": "table",
+        "near": [
+          "table",
+          10.0
+        ]
+      }
+    },
+    {
+      "name": "cabinet",
+      "asset": "abo_b074kljqkv",
+      "pose": [
+        -1.5432065,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.7071068,
+        0.7071068
+      ],
+      "rest": "default",
+      "how": "add cabinet_5 as cabinet on floor against wall_w",
+      "support": "floor",
+      "inside": false,
+      "against_wall": [
+        "wall_w",
+        0.0
+      ],
+      "drift": 0.0,
+      "settled": null,
+      "rel": {}
+    },
+    {
+      "name": "kitchenware_1",
+      "asset": "ph_carved_wooden_plate",
+      "pose": [
+        -1.5439565,
+        0.0000467,
+        0.7849685,
+        -0.0135454,
+        0.0013547,
+        0.7070413,
+        0.7070413
+      ],
+      "rest": "default",
+      "how": "add tableware_16 as kitchenware_1 on cabinet",
+      "support": "cabinet",
+      "inside": false,
+      "against_wall": null,
+      "drift": 8e-6,
+      "settled": null,
+      "rel": {}
+    },
+    {
+      "name": "kitchenware_2",
+      "asset": "gso_cole_hardware_saucer_electric",
+      "pose": [
+        -1.4216639,
+        -0.1569016,
+        0.7853571,
+        0.0,
+        0.0,
+        0.7071068,
+        0.7071068
+      ],
+      "rest": "default",
+      "how": "add tableware_14 as kitchenware_2 on cabinet",
+      "support": "cabinet",
+      "inside": false,
+      "against_wall": null,
+      "drift": 0.0,
+      "settled": null,
+      "rel": {}
+    },
+    {
+      "name": "kitchenware_3",
+      "asset": "gso_ace_coffee_mug_kristen_16_oz_cup",
+      "pose": [
+        -1.6759958,
+        0.144812,
+        0.7853571,
+        0.0,
+        0.0,
+        0.7071068,
+        0.7071068
+      ],
+      "rest": "default",
+      "how": "add tableware_1 as kitchenware_3 on cabinet",
+      "support": "cabinet",
+      "inside": false,
+      "against_wall": null,
+      "drift": 0.0,
+      "settled": null,
+      "rel": {}
+    },
+    {
+      "name": "appliance",
+      "asset": "ph_vintage_electric_kettle",
+      "pose": [
+        -0.0534186,
+        -0.0044629,
+        0.7995428,
+        0.0,
+        0.0,
+        0.0,
+        1.0
+      ],
+      "rest": "default",
+      "how": "add appliance_8 as appliance on table",
+      "support": "table",
+      "inside": false,
+      "against_wall": null,
+      "drift": 0.0,
+      "settled": null,
+      "rel": {}
+    },
+    {
+      "name": "bowl",
+      "asset": "gso_bradshaw_international_11642_7_qt_mp_plastic_bow",
+      "pose": [
+        0.1771774,
+        0.1786666,
+        0.7988013,
+        -0.0012303,
+        0.0075787,
+        0.0,
+        0.9999705
+      ],
+      "rest": "default",
+      "how": "add tableware_7 as bowl on table",
+      "support": "table",
+      "inside": false,
+      "against_wall": null,
+      "drift": 6e-6,
+      "settled": null,
+      "rel": {}
+    },
+    {
+      "name": "fruit",
+      "asset": "ph_food_lime_01",
+      "pose": [
+        0.2181889,
+        0.2047674,
+        0.8329399,
+        -0.0560497,
+        -0.69481,
+        0.4883872,
+        0.5249528
+      ],
+      "rest": "p1",
+      "how": "add produce_6 as fruit inside bowl",
+      "support": "bowl",
+      "inside": true,
+      "against_wall": null,
+      "drift": 0.0,
+      "settled": null,
+      "rel": {}
+    },
+    {
+      "name": "mug_1",
+      "asset": "gso_cole_hardware_mug_classic_blue",
+      "pose": [
+        0.1419095,
+        -0.1268541,
+        0.7995428,
+        0.0,
+        0.0,
+        0.0,
+        1.0
+      ],
+      "rest": "default",
+      "how": "add tableware_11 as mug_1 on table",
+      "support": "table",
+      "inside": false,
+      "against_wall": null,
+      "drift": 0.0,
+      "settled": null,
+      "rel": {}
+    },
+    {
+      "name": "mug_2",
+      "asset": "gso_cole_hardware_mug_classic_blue",
+      "pose": [
+        0.0019095,
+        -0.2068541,
+        0.7995428,
+        0.0,
+        0.0,
+        0.0,
+        1.0
+      ],
+      "rest": "default",
+      "how": "add tableware_11 as mug_2 on table",
+      "support": "table",
+      "inside": false,
+      "against_wall": null,
+      "drift": 0.0,
+      "settled": null,
+      "rel": {}
+    },
+    {
+      "name": "bin",
+      "asset": "ph_metal_trash_can",
+      "pose": [
+        0.0,
+        1.9708551,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        1.0
+      ],
+      "rest": "default",
+      "how": "add \"trash can\" as bin on floor against wall_n",
+      "support": "floor",
+      "inside": false,
+      "against_wall": [
+        "wall_n",
+        0.0
+      ],
+      "drift": 0.0,
+      "settled": null,
+      "rel": {}
+    },
+    {
+      "name": "plant",
+      "asset": "ph_potted_plant_04",
+      "pose": [
+        0.0,
+        -2.1566243,
+        0.0,
+        0.0,
+        0.0,
+        1.0,
+        0.0
+      ],
+      "rest": "default",
+      "how": "add potted_plant_7 as plant on floor against wall_s",
+      "support": "floor",
+      "inside": false,
+      "against_wall": [
+        "wall_s",
+        0.0
+      ],
+      "drift": 0.0,
+      "settled": null,
+      "rel": {}
+    }
+  ],
+  "rev": 17
+}

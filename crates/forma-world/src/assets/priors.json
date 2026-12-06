@@ -666,9 +666,9 @@
    "front": "-y",
    "mass_kg": {
     "basis": "engine estimate; range from estimate/listing ratios (n=91)",
-    "hi": 4.417,
-    "lo": 0.532,
-    "value": 1.55
+    "hi": 3.524,
+    "lo": 0.425,
+    "value": 1.237
    },
    "rests_as_authored": false
   },
@@ -3178,9 +3178,9 @@
    "front": "-x",
    "mass_kg": {
     "basis": "engine estimate; range from estimate/listing ratios (n=91)",
-    "hi": 2.036,
-    "lo": 0.245,
-    "value": 0.715
+    "hi": 1.786,
+    "lo": 0.215,
+    "value": 0.627
    },
    "rests_as_authored": false
   },
@@ -3242,9 +3242,9 @@
    "front": "+y",
    "mass_kg": {
     "basis": "engine estimate; range from estimate/listing ratios (n=91)",
-    "hi": 253.554,
-    "lo": 30.562,
-    "value": 88.997
+    "hi": 768.32,
+    "lo": 92.61,
+    "value": 269.68
    },
    "rests_as_authored": true
   },
@@ -3290,9 +3290,9 @@
    "front": "-x",
    "mass_kg": {
     "basis": "engine estimate; range from estimate/listing ratios (n=91)",
-    "hi": 12.167,
-    "lo": 1.467,
-    "value": 4.271
+    "hi": 17.791,
+    "lo": 2.144,
+    "value": 6.245
    },
    "rests_as_authored": false
   },
@@ -3434,9 +3434,9 @@
    "front": "-x",
    "mass_kg": {
     "basis": "engine estimate; range from estimate/listing ratios (n=91)",
-    "hi": 4.202,
-    "lo": 0.507,
-    "value": 1.475
+    "hi": 2.925,
+    "lo": 0.353,
+    "value": 1.027
    },
    "rests_as_authored": true
   },
@@ -3482,9 +3482,9 @@
    "front": "+y",
    "mass_kg": {
     "basis": "engine estimate; range from estimate/listing ratios (n=91)",
-    "hi": 42.55,
-    "lo": 5.129,
-    "value": 14.935
+    "hi": 36.903,
+    "lo": 4.448,
+    "value": 12.953
    },
    "rests_as_authored": true
   },
@@ -3786,9 +3786,9 @@
    "front": "-y",
    "mass_kg": {
     "basis": "engine estimate; range from estimate/listing ratios (n=91)",
-    "hi": 86.01,
-    "lo": 10.367,
-    "value": 30.189
+    "hi": 310.787,
+    "lo": 37.461,
+    "value": 109.086
    },
    "rests_as_authored": true
   },
@@ -3946,9 +3946,9 @@
    "front": "+x",
    "mass_kg": {
     "basis": "engine estimate; range from estimate/listing ratios (n=91)",
-    "hi": 20.815,
-    "lo": 2.509,
-    "value": 7.306
+    "hi": 35.887,
+    "lo": 4.326,
+    "value": 12.597
    },
    "rests_as_authored": false
   },
@@ -4122,9 +4122,9 @@
    "front": "-y",
    "mass_kg": {
     "basis": "engine estimate; range from estimate/listing ratios (n=91)",
-    "hi": 372.015,
-    "lo": 44.841,
-    "value": 130.577
+    "hi": 400.083,
+    "lo": 48.224,
+    "value": 140.429
    },
    "rests_as_authored": true
   },
@@ -4266,9 +4266,9 @@
    "front": "-y",
    "mass_kg": {
     "basis": "engine estimate; range from estimate/listing ratios (n=91)",
-    "hi": 110.641,
-    "lo": 13.336,
-    "value": 38.835
+    "hi": 324.882,
+    "lo": 39.16,
+    "value": 114.034
    },
    "rests_as_authored": true
   },
@@ -4314,9 +4314,9 @@
    "front": "+x",
    "mass_kg": {
     "basis": "engine estimate; range from estimate/listing ratios (n=91)",
-    "hi": 1.26,
-    "lo": 0.152,
-    "value": 0.442
+    "hi": 1.042,
+    "lo": 0.126,
+    "value": 0.366
    },
    "rests_as_authored": true
   },
@@ -4426,9 +4426,9 @@
    "front": "-y",
    "mass_kg": {
     "basis": "engine estimate; range from estimate/listing ratios (n=91)",
-    "hi": 1.777,
-    "lo": 0.214,
-    "value": 0.624
+    "hi": 1.523,
+    "lo": 0.184,
+    "value": 0.534
    },
    "rests_as_authored": true
   },
@@ -4650,9 +4650,9 @@
    "front": "-y",
    "mass_kg": {
     "basis": "engine estimate; range from estimate/listing ratios (n=91)",
-    "hi": 18.351,
-    "lo": 2.212,
-    "value": 6.441
+    "hi": 43.784,
+    "lo": 5.278,
+    "value": 15.368
    },
    "rests_as_authored": true
   },
@@ -4666,9 +4666,9 @@
    "front": "-x",
    "mass_kg": {
     "basis": "engine estimate; range from estimate/listing ratios (n=91)",
-    "hi": 22.726,
-    "lo": 2.739,
-    "value": 7.977
+    "hi": 42.628,
+    "lo": 5.138,
+    "value": 14.963
    },
    "rests_as_authored": true
   },
@@ -4698,9 +4698,9 @@
    "front": "-y",
    "mass_kg": {
     "basis": "engine estimate; range from estimate/listing ratios (n=91)",
-    "hi": 3808.064,
-    "lo": 459.008,
-    "value": 1336.631
+    "hi": 4420.43,
+    "lo": 532.82,
+    "value": 1551.571
    },
    "rests_as_authored": false
   },
@@ -4714,9 +4714,9 @@
    "front": "-y",
    "mass_kg": {
     "basis": "engine estimate; range from estimate/listing ratios (n=91)",
-    "hi": 0.057,
-    "lo": 0.007,
-    "value": 0.02
+    "hi": 0.048,
+    "lo": 0.006,
+    "value": 0.017
    },
    "rests_as_authored": true
   },
@@ -4826,9 +4826,9 @@
    "front": "+x",
    "mass_kg": {
     "basis": "engine estimate; range from estimate/listing ratios (n=91)",
-    "hi": 141.177,
-    "lo": 17.017,
-    "value": 49.553
+    "hi": 219.651,
+    "lo": 26.476,
+    "value": 77.098
    },
    "rests_as_authored": true
   },
@@ -4874,9 +4874,9 @@
    "front": "-y",
    "mass_kg": {
     "basis": "engine estimate; range from estimate/listing ratios (n=91)",
-    "hi": 6.964,
-    "lo": 0.839,
-    "value": 2.445
+    "hi": 6.596,
+    "lo": 0.795,
+    "value": 2.315
    },
    "rests_as_authored": false
   },
@@ -4906,9 +4906,9 @@
    "front": "-y",
    "mass_kg": {
     "basis": "engine estimate; range from estimate/listing ratios (n=91)",
-    "hi": 223.592,
-    "lo": 26.951,
-    "value": 78.481
+    "hi": 424.351,
+    "lo": 51.149,
+    "value": 148.947
    },
    "rests_as_authored": true
   },
@@ -4938,9 +4938,9 @@
    "front": "+x",
    "mass_kg": {
     "basis": "engine estimate; range from estimate/listing ratios (n=91)",
-    "hi": 462.953,
-    "lo": 55.802,
-    "value": 162.496
+    "hi": 826.777,
+    "lo": 99.656,
+    "value": 290.199
    },
    "rests_as_authored": false
   },
@@ -4954,9 +4954,9 @@
    "front": "+x",
    "mass_kg": {
     "basis": "engine estimate; range from estimate/listing ratios (n=91)",
-    "hi": 151425.954,
-    "lo": 18252.236,
-    "value": 53150.51
+    "hi": 204678.617,
+    "lo": 24671.083,
+    "value": 71842.195
    },
    "rests_as_authored": false
   },
@@ -5002,9 +5002,9 @@
    "front": "-y",
    "mass_kg": {
     "basis": "engine estimate; range from estimate/listing ratios (n=91)",
-    "hi": 4.924,
-    "lo": 0.593,
-    "value": 1.728
+    "hi": 7.157,
+    "lo": 0.863,
+    "value": 2.512
    },
    "rests_as_authored": true
   },
@@ -5050,9 +5050,9 @@
    "front": "+y",
    "mass_kg": {
     "basis": "engine estimate; range from estimate/listing ratios (n=91)",
-    "hi": 9.698,
-    "lo": 1.169,
-    "value": 3.404
+    "hi": 24.25,
+    "lo": 2.923,
+    "value": 8.512
    },
    "rests_as_authored": true
   },
@@ -5066,9 +5066,9 @@
    "front": "-y",
    "mass_kg": {
     "basis": "engine estimate; range from estimate/listing ratios (n=91)",
-    "hi": 26.769,
-    "lo": 3.227,
-    "value": 9.396
+    "hi": 52.915,
+    "lo": 6.378,
+    "value": 18.573
    },
    "rests_as_authored": true
   },
@@ -5082,9 +5082,9 @@
    "front": "+x",
    "mass_kg": {
     "basis": "engine estimate; range from estimate/listing ratios (n=91)",
-    "hi": 274.613,
-    "lo": 33.101,
-    "value": 96.389
+    "hi": 350.381,
+    "lo": 42.233,
+    "value": 122.984
    },
    "rests_as_authored": true
   },
@@ -5098,9 +5098,9 @@
    "front": "+x",
    "mass_kg": {
     "basis": "engine estimate; range from estimate/listing ratios (n=91)",
-    "hi": 19.457,
-    "lo": 2.345,
-    "value": 6.829
+    "hi": 29.79,
+    "lo": 3.591,
+    "value": 10.456
    },
    "rests_as_authored": true
   },
@@ -5114,9 +5114,9 @@
    "front": "+x",
    "mass_kg": {
     "basis": "engine estimate; range from estimate/listing ratios (n=91)",
-    "hi": 29.89,
-    "lo": 3.603,
-    "value": 10.491
+    "hi": 40.143,
+    "lo": 4.839,
+    "value": 14.09
    },
    "rests_as_authored": false
   },
@@ -5386,9 +5386,9 @@
    "front": "+x",
    "mass_kg": {
     "basis": "engine estimate; range from estimate/listing ratios (n=91)",
-    "hi": 120.391,
-    "lo": 14.511,
-    "value": 42.257
+    "hi": 104.021,
+    "lo": 12.538,
+    "value": 36.511
    },
    "rests_as_authored": false
   },
@@ -5402,9 +5402,9 @@
    "front": "-y",
    "mass_kg": {
     "basis": "engine estimate; range from estimate/listing ratios (n=91)",
-    "hi": 6.822,
-    "lo": 0.822,
-    "value": 2.394
+    "hi": 17.087,
+    "lo": 2.06,
+    "value": 5.997
    },
    "rests_as_authored": true
   },
@@ -5418,9 +5418,9 @@
    "front": "+x",
    "mass_kg": {
     "basis": "engine estimate; range from estimate/listing ratios (n=91)",
-    "hi": 0.296,
-    "lo": 0.036,
-    "value": 0.104
+    "hi": 0.509,
+    "lo": 0.061,
+    "value": 0.179
    },
    "rests_as_authored": false
   },
@@ -5450,9 +5450,9 @@
    "front": "+y",
    "mass_kg": {
     "basis": "engine estimate; range from estimate/listing ratios (n=91)",
-    "hi": 1733.64,
-    "lo": 208.966,
-    "value": 608.508
+    "hi": 2607.73,
+    "lo": 314.325,
+    "value": 915.313
    },
    "rests_as_authored": true
   },
@@ -5546,9 +5546,9 @@
    "front": "-x",
    "mass_kg": {
     "basis": "engine estimate; range from estimate/listing ratios (n=91)",
-    "hi": 16.586,
-    "lo": 1.999,
-    "value": 5.822
+    "hi": 17.677,
+    "lo": 2.131,
+    "value": 6.205
    },
    "rests_as_authored": true
   },
@@ -5578,9 +5578,9 @@
    "front": "-y",
    "mass_kg": {
     "basis": "engine estimate; range from estimate/listing ratios (n=91)",
-    "hi": 13.686,
-    "lo": 1.65,
-    "value": 4.804
+    "hi": 11.037,
+    "lo": 1.33,
+    "value": 3.874
    },
    "rests_as_authored": false
   },
@@ -5610,9 +5610,9 @@
    "front": "+y",
    "mass_kg": {
     "basis": "engine estimate; range from estimate/listing ratios (n=91)",
-    "hi": 13.124,
-    "lo": 1.582,
-    "value": 4.606
+    "hi": 9.554,
+    "lo": 1.152,
+    "value": 3.353
    },
    "rests_as_authored": false
   },
@@ -5626,9 +5626,9 @@
    "front": "-y",
    "mass_kg": {
     "basis": "engine estimate; range from estimate/listing ratios (n=91)",
-    "hi": 17.639,
-    "lo": 2.126,
-    "value": 6.191
+    "hi": 13.417,
+    "lo": 1.617,
+    "value": 4.709
    },
    "rests_as_authored": true
   },
@@ -5642,9 +5642,9 @@
    "front": "-y",
    "mass_kg": {
     "basis": "engine estimate; range from estimate/listing ratios (n=91)",
-    "hi": 5.942,
-    "lo": 0.716,
-    "value": 2.086
+    "hi": 5.045,
+    "lo": 0.608,
+    "value": 1.771
    },
    "rests_as_authored": false
   },
@@ -6026,9 +6026,9 @@
    "front": "+x",
    "mass_kg": {
     "basis": "engine estimate; range from estimate/listing ratios (n=91)",
-    "hi": 176.602,
-    "lo": 21.287,
-    "value": 61.987
+    "hi": 252.107,
+    "lo": 30.388,
+    "value": 88.49
    },
    "rests_as_authored": true
   },
@@ -6266,9 +6266,9 @@
    "front": "-y",
    "mass_kg": {
     "basis": "engine estimate; range from estimate/listing ratios (n=91)",
-    "hi": 117.736,
-    "lo": 14.191,
-    "value": 41.325
+    "hi": 201.732,
+    "lo": 24.316,
+    "value": 70.808
    },
    "rests_as_authored": false
   },
@@ -6746,9 +6746,9 @@
    "front": "+x",
    "mass_kg": {
     "basis": "engine estimate; range from estimate/listing ratios (n=91)",
-    "hi": 3.542,
-    "lo": 0.427,
-    "value": 1.243
+    "hi": 5.825,
+    "lo": 0.702,
+    "value": 2.045
    },
    "rests_as_authored": false
   },
@@ -6778,9 +6778,9 @@
    "front": "-y",
    "mass_kg": {
     "basis": "engine estimate; range from estimate/listing ratios (n=91)",
-    "hi": 17.526,
-    "lo": 2.113,
-    "value": 6.152
+    "hi": 3.248,
+    "lo": 0.391,
+    "value": 1.14
    },
    "rests_as_authored": true
   },
@@ -6810,9 +6810,9 @@
    "front": "-y",
    "mass_kg": {
     "basis": "engine estimate; range from estimate/listing ratios (n=91)",
-    "hi": 92.474,
-    "lo": 11.146,
-    "value": 32.458
+    "hi": 388.599,
+    "lo": 46.84,
+    "value": 136.398
    },
    "rests_as_authored": true
   },
@@ -6842,9 +6842,9 @@
    "front": "+y",
    "mass_kg": {
     "basis": "engine estimate; range from estimate/listing ratios (n=91)",
-    "hi": 29.428,
-    "lo": 3.547,
-    "value": 10.329
+    "hi": 42.812,
+    "lo": 5.16,
+    "value": 15.027
    },
    "rests_as_authored": false
   },
@@ -6906,9 +6906,9 @@
    "front": "-y",
    "mass_kg": {
     "basis": "engine estimate; range from estimate/listing ratios (n=91)",
-    "hi": 9.147,
-    "lo": 1.103,
-    "value": 3.211
+    "hi": 7.676,
+    "lo": 0.925,
+    "value": 2.694
    },
    "rests_as_authored": false
   },
@@ -6922,9 +6922,9 @@
    "front": "-y",
    "mass_kg": {
     "basis": "engine estimate; range from estimate/listing ratios (n=91)",
-    "hi": 4194.86,
-    "lo": 505.63,
-    "value": 1472.396
+    "hi": 7326.039,
+    "lo": 883.049,
+    "value": 2571.44
    },
    "rests_as_authored": true
   },
@@ -6986,9 +6986,9 @@
    "front": "-x",
    "mass_kg": {
     "basis": "engine estimate; range from estimate/listing ratios (n=91)",
-    "hi": 1776.55,
-    "lo": 214.138,
-    "value": 623.569
+    "hi": 3884.866,
+    "lo": 468.265,
+    "value": 1363.588
    },
    "rests_as_authored": false
   },
@@ -7178,9 +7178,9 @@
    "front": "-x",
    "mass_kg": {
     "basis": "engine estimate; range from estimate/listing ratios (n=91)",
-    "hi": 16.878,
-    "lo": 2.034,
-    "value": 5.924
+    "hi": 34.392,
+    "lo": 4.145,
+    "value": 12.072
    },
    "rests_as_authored": false
   },
@@ -7210,9 +7210,9 @@
    "front": "+x",
    "mass_kg": {
     "basis": "engine estimate; range from estimate/listing ratios (n=91)",
-    "hi": 226071.159,
-    "lo": 27249.649,
-    "value": 79350.977
+    "hi": 288441.854,
+    "lo": 34767.545,
+    "value": 101243.091
    },
    "rests_as_authored": false
   },
@@ -7226,9 +7226,9 @@
    "front": "+x",
    "mass_kg": {
     "basis": "engine estimate; range from estimate/listing ratios (n=91)",
-    "hi": 472.257,
-    "lo": 56.924,
-    "value": 165.762
+    "hi": 740.016,
+    "lo": 89.198,
+    "value": 259.746
    },
    "rests_as_authored": false
   },
@@ -7242,9 +7242,9 @@
    "front": "-x",
    "mass_kg": {
     "basis": "engine estimate; range from estimate/listing ratios (n=91)",
-    "hi": 4.142,
-    "lo": 0.499,
-    "value": 1.454
+    "hi": 3.184,
+    "lo": 0.384,
+    "value": 1.118
    },
    "rests_as_authored": false
   },
@@ -7338,9 +7338,9 @@
    "front": "+y",
    "mass_kg": {
     "basis": "engine estimate; range from estimate/listing ratios (n=91)",
-    "hi": 20.154,
-    "lo": 2.429,
-    "value": 7.074
+    "hi": 40.565,
+    "lo": 4.89,
+    "value": 14.238
    },
    "rests_as_authored": false
   },
@@ -7482,9 +7482,9 @@
    "front": "+x",
    "mass_kg": {
     "basis": "engine estimate; range from estimate/listing ratios (n=91)",
-    "hi": 5.75,
-    "lo": 0.693,
-    "value": 2.018
+    "hi": 9.373,
+    "lo": 1.13,
+    "value": 3.29
    },
    "rests_as_authored": true
   },
@@ -7610,9 +7610,9 @@
    "front": "-x",
    "mass_kg": {
     "basis": "engine estimate; range from estimate/listing ratios (n=91)",
-    "hi": 242.509,
-    "lo": 29.231,
-    "value": 85.121
+    "hi": 233.51,
+    "lo": 28.146,
+    "value": 81.962
    },
    "rests_as_authored": false
   },
@@ -7834,9 +7834,9 @@
    "front": "+y",
    "mass_kg": {
     "basis": "engine estimate; range from estimate/listing ratios (n=91)",
-    "hi": 0.106,
-    "lo": 0.013,
-    "value": 0.037
+    "hi": 0.781,
+    "lo": 0.094,
+    "value": 0.274
    },
    "rests_as_authored": true
   },
@@ -7930,9 +7930,9 @@
    "front": "+x",
    "mass_kg": {
     "basis": "engine estimate; range from estimate/listing ratios (n=91)",
-    "hi": 2.843,
-    "lo": 0.343,
-    "value": 0.998
+    "hi": 4.19,
+    "lo": 0.505,
+    "value": 1.471
    },
    "rests_as_authored": false
   },
@@ -7946,9 +7946,9 @@
    "front": "+y",
    "mass_kg": {
     "basis": "engine estimate; range from estimate/listing ratios (n=91)",
-    "hi": 15.863,
-    "lo": 1.912,
-    "value": 5.568
+    "hi": 11.875,
+    "lo": 1.431,
+    "value": 4.168
    },
    "rests_as_authored": false
   },
@@ -7962,9 +7962,9 @@
    "front": "+y",
    "mass_kg": {
     "basis": "engine estimate; range from estimate/listing ratios (n=91)",
-    "hi": 18.145,
-    "lo": 2.187,
-    "value": 6.369
+    "hi": 26.225,
+    "lo": 3.161,
+    "value": 9.205
    },
    "rests_as_authored": false
   },
@@ -7978,9 +7978,9 @@
    "front": "+y",
    "mass_kg": {
     "basis": "engine estimate; range from estimate/listing ratios (n=91)",
-    "hi": 11.301,
-    "lo": 1.362,
-    "value": 3.967
+    "hi": 14.515,
+    "lo": 1.75,
+    "value": 5.095
    },
    "rests_as_authored": true
   },
@@ -8090,9 +8090,9 @@
    "front": "-x",
    "mass_kg": {
     "basis": "engine estimate; range from estimate/listing ratios (n=91)",
-    "hi": 38945.919,
-    "lo": 4694.374,
-    "value": 13670.017
+    "hi": 39172.811,
+    "lo": 4721.723,
+    "value": 13749.657
    },
    "rests_as_authored": false
   },
@@ -8106,9 +8106,9 @@
    "front": "-y",
    "mass_kg": {
     "basis": "engine estimate; range from estimate/listing ratios (n=91)",
-    "hi": 8244.483,
-    "lo": 993.755,
-    "value": 2893.814
+    "hi": 9668.259,
+    "lo": 1165.371,
+    "value": 3393.559
    },
    "rests_as_authored": true
   },
@@ -8170,9 +8170,9 @@
    "front": "none",
    "mass_kg": {
     "basis": "engine estimate; range from estimate/listing ratios (n=91)",
-    "hi": 52.586,
-    "lo": 6.339,
-    "value": 18.458
+    "hi": 92.231,
+    "lo": 11.117,
+    "value": 32.373
    },
    "rests_as_authored": false
   },
@@ -8186,9 +8186,9 @@
    "front": "+x",
    "mass_kg": {
     "basis": "engine estimate; range from estimate/listing ratios (n=91)",
-    "hi": 2180.67,
-    "lo": 262.849,
-    "value": 765.415
+    "hi": 5748.493,
+    "lo": 692.899,
+    "value": 2017.721
    },
    "rests_as_authored": false
   },
@@ -8202,9 +8202,9 @@
    "front": "+x",
    "mass_kg": {
     "basis": "engine estimate; range from estimate/listing ratios (n=91)",
-    "hi": 8.32,
-    "lo": 1.003,
-    "value": 2.92
+    "hi": 21.179,
+    "lo": 2.553,
+    "value": 7.434
    },
    "rests_as_authored": false
   },
@@ -8218,9 +8218,9 @@
    "front": "-x",
    "mass_kg": {
     "basis": "engine estimate; range from estimate/listing ratios (n=91)",
-    "hi": 3.758,
-    "lo": 0.453,
-    "value": 1.319
+    "hi": 6.272,
+    "lo": 0.756,
+    "value": 2.202
    },
    "rests_as_authored": false
   },
@@ -8234,9 +8234,9 @@
    "front": "-y",
    "mass_kg": {
     "basis": "engine estimate; range from estimate/listing ratios (n=91)",
-    "hi": 0.355,
-    "lo": 0.043,
-    "value": 0.125
+    "hi": 1.082,
+    "lo": 0.13,
+    "value": 0.38
    },
    "rests_as_authored": true
   },
@@ -8298,9 +8298,9 @@
    "front": "+y",
    "mass_kg": {
     "basis": "engine estimate; range from estimate/listing ratios (n=91)",
-    "hi": 49.545,
-    "lo": 5.972,
-    "value": 17.39
+    "hi": 52.605,
+    "lo": 6.341,
+    "value": 18.464
    },
    "rests_as_authored": false
   },
@@ -8378,9 +8378,9 @@
    "front": "-y",
    "mass_kg": {
     "basis": "engine estimate; range from estimate/listing ratios (n=91)",
-    "hi": 73.571,
-    "lo": 8.868,
-    "value": 25.823
+    "hi": 104.733,
+    "lo": 12.624,
+    "value": 36.761
    },
    "rests_as_authored": true
   },
@@ -8474,9 +8474,9 @@
    "front": "none",
    "mass_kg": {
     "basis": "engine estimate; range from estimate/listing ratios (n=91)",
-    "hi": 456.561,
-    "lo": 55.032,
-    "value": 160.253
+    "hi": 709.272,
+    "lo": 85.493,
+    "value": 248.955
    },
    "rests_as_authored": true
   },
@@ -8490,9 +8490,9 @@
    "front": "-x",
    "mass_kg": {
     "basis": "engine estimate; range from estimate/listing ratios (n=91)",
-    "hi": 4.12,
-    "lo": 0.497,
-    "value": 1.446
+    "hi": 5.657,
+    "lo": 0.682,
+    "value": 1.986
    },
    "rests_as_authored": true
   },
@@ -8506,9 +8506,9 @@
    "front": "-x",
    "mass_kg": {
     "basis": "engine estimate; range from estimate/listing ratios (n=91)",
-    "hi": 4.717,
-    "lo": 0.569,
-    "value": 1.655
+    "hi": 6.978,
+    "lo": 0.841,
+    "value": 2.449
    },
    "rests_as_authored": true
   },
@@ -8778,9 +8778,9 @@
    "front": "-y",
    "mass_kg": {
     "basis": "engine estimate; range from estimate/listing ratios (n=91)",
-    "hi": 1.261,
-    "lo": 0.152,
-    "value": 0.443
+    "hi": 1.069,
+    "lo": 0.129,
+    "value": 0.375
    },
    "rests_as_authored": true
   },
@@ -8842,9 +8842,9 @@
    "front": "-y",
    "mass_kg": {
     "basis": "engine estimate; range from estimate/listing ratios (n=91)",
-    "hi": 1.509,
-    "lo": 0.182,
-    "value": 0.53
+    "hi": 1.889,
+    "lo": 0.228,
+    "value": 0.663
    },
    "rests_as_authored": false
   },
@@ -8938,9 +8938,9 @@
    "front": "none",
    "mass_kg": {
     "basis": "engine estimate; range from estimate/listing ratios (n=91)",
-    "hi": 81.7,
-    "lo": 9.848,
-    "value": 28.677
+    "hi": 72.489,
+    "lo": 8.738,
+    "value": 25.444
    },
    "rests_as_authored": false
   },
@@ -9114,9 +9114,9 @@
    "front": "+x",
    "mass_kg": {
     "basis": "engine estimate; range from estimate/listing ratios (n=91)",
-    "hi": 0.573,
-    "lo": 0.069,
-    "value": 0.201
+    "hi": 0.562,
+    "lo": 0.068,
+    "value": 0.197
    },
    "rests_as_authored": true
   },
@@ -9306,9 +9306,9 @@
    "front": "-x",
    "mass_kg": {
     "basis": "engine estimate; range from estimate/listing ratios (n=91)",
-    "hi": 222.416,
-    "lo": 26.809,
-    "value": 78.068
+    "hi": 290.236,
+    "lo": 34.984,
+    "value": 101.873
    },
    "rests_as_authored": false
   },
@@ -9354,9 +9354,9 @@
    "front": "-y",
    "mass_kg": {
     "basis": "engine estimate; range from estimate/listing ratios (n=91)",
-    "hi": 12.534,
-    "lo": 1.511,
-    "value": 4.399
+    "hi": 12.662,
+    "lo": 1.526,
+    "value": 4.444
    },
    "rests_as_authored": false
   },
@@ -9370,9 +9370,9 @@
    "front": "-y",
    "mass_kg": {
     "basis": "engine estimate; range from estimate/listing ratios (n=91)",
-    "hi": 19.664,
-    "lo": 2.37,
-    "value": 6.902
+    "hi": 18.053,
+    "lo": 2.176,
+    "value": 6.337
    },
    "rests_as_authored": false
   },
@@ -9386,9 +9386,9 @@
    "front": "-y",
    "mass_kg": {
     "basis": "engine estimate; range from estimate/listing ratios (n=91)",
-    "hi": 13.229,
-    "lo": 1.595,
-    "value": 4.643
+    "hi": 11.797,
+    "lo": 1.422,
+    "value": 4.141
    },
    "rests_as_authored": false
   },
@@ -9466,9 +9466,9 @@
    "front": "+y",
    "mass_kg": {
     "basis": "engine estimate; range from estimate/listing ratios (n=91)",
-    "hi": 39.005,
-    "lo": 4.701,
-    "value": 13.691
+    "hi": 66.817,
+    "lo": 8.054,
+    "value": 23.453
    },
    "rests_as_authored": true
   },

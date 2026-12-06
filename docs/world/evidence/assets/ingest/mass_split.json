@@ -1,0 +1,39 @@
+{
+ "in_sample_all": {
+  "n": 91,
+  "median_ratio": 1.266,
+  "within_x1_5": 0.462,
+  "within_x2": 0.714
+ },
+ "note": "in-sample: the priors were tuned while the weights were available",
+ "fit_on_half_0": {
+  "test_raw": {
+   "n": 54,
+   "median_ratio": 1.193,
+   "within_x1_5": 0.519,
+   "within_x2": 0.722
+  },
+  "test_corrected": {
+   "n": 54,
+   "median_ratio": 1.03,
+   "within_x1_5": 0.611,
+   "within_x2": 0.759
+  },
+  "categories_corrected": 10
+ },
+ "fit_on_half_1": {
+  "test_raw": {
+   "n": 37,
+   "median_ratio": 1.373,
+   "within_x1_5": 0.378,
+   "within_x2": 0.703
+  },
+  "test_corrected": {
+   "n": 37,
+   "median_ratio": 0.946,
+   "within_x1_5": 0.541,
+   "within_x2": 0.703
+  },
+  "categories_corrected": 15
+ }
+}

@@ -164,7 +164,7 @@ pub fn measure(cache: &Path, e: &LockEntry) -> Result<Measured> {
         .listing_dims_m
         .as_ref()
         .map(|l| [l.length, l.width, l.height]);
-    let scale = facts::scale(&e.category, &e.name, &dims, listing, &surfaces);
+    let scale = facts::scale(&e.category, &e.name, &e.tags, &dims, listing, &surfaces);
     let collision = facts::collision(&g);
     let mut words: Vec<String> = e.tags.iter().map(|t| t.to_lowercase()).collect();
     words.push(e.name.to_lowercase());

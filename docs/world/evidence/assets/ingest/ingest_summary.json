@@ -7,27 +7,28 @@
   "polyhaven": 417
  },
  "scale_verdicts": {
-  "ok": 534,
-  "borderline": 58,
-  "out_of_prior": 3,
-  "wrong_scale": 20
+  "ok": 555,
+  "wrong_scale": 13,
+  "suspect": 9,
+  "no_evidence": 38
  },
  "watertight": 229,
  "volume_how": {
   "estimated:VOXEL_SOLID": 263,
-  "estimated:CONVEX_PARTS": 174,
-  "exact": 178
+  "unknown:OPEN_SHELL": 173,
+  "exact": 178,
+  "estimated:HOLES_FILLED": 1
  },
- "default_stable": 439,
- "default_tilt_le_10deg": 517,
- "with_surfaces": 421,
+ "default_stable": 485,
+ "default_tilt_le_10deg": 525,
+ "with_surfaces": 408,
  "with_containers": 99,
- "with_grasp": 227,
+ "with_grasp": 224,
  "ms_per_asset": {
   "n_measured": 615,
-  "median": 966.9,
-  "p95": 3245.9,
-  "max": 47678.1
+  "median": 1103.8,
+  "p95": 4835.9,
+  "max": 89603.4
  },
  "mass_vs_listing": {
   "n": 91,

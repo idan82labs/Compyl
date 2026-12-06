@@ -1,0 +1,85 @@
+{
+ "queries": 12,
+ "empty_results": 0,
+ "max_budget_units": 120,
+ "mean_budget_units": 106.8,
+ "max_o200k": 115,
+ "mean_o200k": 99.2,
+ "over_120_budget_units": 0,
+ "over_120_o200k": 0,
+ "o200k_above_estimate": 0,
+ "sizes": [
+  {
+   "query": "something a child can sit on",
+   "budget_units": 118,
+   "o200k": 112,
+   "lines": 6
+  },
+  {
+   "query": "something an adult can sit on",
+   "budget_units": 119,
+   "o200k": 115,
+   "lines": 6
+  },
+  {
+   "query": "somewhere to lie down",
+   "budget_units": 114,
+   "o200k": 109,
+   "lines": 6
+  },
+  {
+   "query": "holds 2 litres",
+   "budget_units": 113,
+   "o200k": 106,
+   "lines": 6
+  },
+  {
+   "query": "holds 300 ml",
+   "budget_units": 97,
+   "o200k": 86,
+   "lines": 6
+  },
+  {
+   "query": "a basket that holds 300 ml",
+   "budget_units": 97,
+   "o200k": 87,
+   "lines": 6
+  },
+  {
+   "query": "fits under a 0.7 m desk",
+   "budget_units": 120,
+   "o200k": 109,
+   "lines": 6
+  },
+  {
+   "query": "a stool that fits under a 0.75 m counter",
+   "budget_units": 94,
+   "o200k": 90,
+   "lines": 6
+  },
+  {
+   "query": "something to put a lamp on",
+   "budget_units": 111,
+   "o200k": 103,
+   "lines": 6
+  },
+  {
+   "query": "something I can carry with one hand that holds 0.5 l",
+   "budget_units": 101,
+   "o200k": 94,
+   "lines": 6
+  },
+  {
+   "query": "something one person can carry",
+   "budget_units": 97,
+   "o200k": 85,
+   "lines": 6
+  },
+  {
+   "query": "a box that fits under a 0.4 m bed",
+   "budget_units": 100,
+   "o200k": 94,
+   "lines": 6
+  }
+ ]
+}

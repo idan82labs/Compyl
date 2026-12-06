@@ -326,6 +326,9 @@ pub fn surface_area(g: &Geometry) -> f64 {
         .sum()
 }
 
+/// Most boundary loops a scan may have for its holes to be filled.
+pub const MAX_HOLES: usize = 200;
+
 /// An open shell closed by filling each boundary loop with a fan from its centroid: the
 /// closed volume and the summed bound `(2/3)·A·r` (`r = √(A/π)`) per hole — a hemispherical
 /// bulge or dent over each filled disc. `None` when the loops do not close it into one
@@ -383,6 +386,24 @@ pub fn hole_filled_volume(verts: &[V3], tris: &[[u32; 3]]) -> Option<(f64, f64, 
     }
     if next.is_empty() || next.len() > 20_000 {
         return None;
+    }
+    // Many separate holes are not a scan missing its underside but a kit of open sheets
+    // (foliage, fabric); filling them would not give the object's volume.
+    let mut loop_starts = 0usize;
+    {
+        let mut seen: std::collections::HashSet<u32> = std::collections::HashSet::new();
+        for &s0 in next.keys() {
+            if seen.insert(s0) {
+                loop_starts += 1;
+                let mut cur = next[&s0];
+                while cur != s0 && seen.insert(cur) {
+                    cur = *next.get(&cur)?;
+                }
+            }
+            if loop_starts > MAX_HOLES {
+                return None;
+            }
+        }
     }
     let mut seen: std::collections::HashSet<u32> = std::collections::HashSet::new();
     let mut starts: Vec<u32> = next.keys().copied().collect();
@@ -1083,6 +1104,7 @@ pub fn collision(g: &Geometry) -> CollisionRec {
 pub fn scale(
     category: &str,
     name: &str,
+    tags: &[String],
     d: &DimsRec,
     listing: Option<[Option<f64>; 3]>,
     surfaces: &[SurfaceRec],
@@ -1097,6 +1119,7 @@ pub fn scale(
     super::scale::judge(&super::scale::Inputs {
         category,
         name,
+        tags,
         aabb: d.aabb,
         parts: &d.parts,
         listing,

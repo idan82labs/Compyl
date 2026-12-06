@@ -1,0 +1,18 @@
+{
+ "builder_60": {
+  "queries": 60,
+  "scored": 59,
+  "P@1": 0.932,
+  "P@5": 0.684,
+  "answerless": 1,
+  "answerless_returning_nothing": 0
+ },
+ "verifier_60": {
+  "queries": 60,
+  "scored": 57,
+  "P@1": 0.754,
+  "P@5": 0.552,
+  "answerless": 3,
+  "answerless_returning_nothing": 0
+ }
+}

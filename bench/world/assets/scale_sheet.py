@@ -74,6 +74,9 @@ def pick(lib, sample):
                  if f.endswith(".json") and f not in ("ingest_rows.json", "index.json", "front.json"))
     if sample == "labels":
         return [i for i in ids if hashlib.sha256(i.encode()).digest()[0] % 4 == 1]
+    if sample == "labels2":
+        # Second blind sample, drawn after the first had been used to fix the verdict.
+        return [i for i in ids if hashlib.sha256(i.encode()).digest()[0] % 4 == 2]
     if sample == "sheet24":
         sys.path.insert(0, HERE)
         import pictures

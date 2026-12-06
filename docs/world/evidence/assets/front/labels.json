@@ -1,6 +1,6 @@
 {
  "convention": "LABELS.md",
- "n": 90,
+ "n": 100,
  "labels": [
   {
    "id": "abo_b00ifhpveu",
@@ -451,6 +451,57 @@
    "id": "ph_tire_pump",
    "front": "none",
    "confidence": "high"
+  },
+  {
+   "id": "ph_ukulele_01",
+   "front": "-y",
+   "confidence": "high"
+  },
+  {
+   "id": "ph_vintage_day_bed",
+   "front": "-y",
+   "confidence": "high"
+  },
+  {
+   "id": "ph_vintage_oil_lamp",
+   "front": "none",
+   "confidence": "high"
+  },
+  {
+   "id": "ph_vintage_telephone_wall_clock",
+   "front": "-y",
+   "confidence": "high"
+  },
+  {
+   "id": "ph_wheelchair_01",
+   "front": "-y",
+   "confidence": "high"
+  },
+  {
+   "id": "ph_wooden_axe",
+   "front": "none",
+   "confidence": "high"
+  },
+  {
+   "id": "ph_wooden_bowl_02",
+   "front": "none",
+   "confidence": "high"
+  },
+  {
+   "id": "ph_wooden_crate_02",
+   "front": "none",
+   "confidence": "high"
+  },
+  {
+   "id": "ph_wooden_lantern_01",
+   "front": "none",
+   "confidence": "high"
+  },
+  {
+   "id": "ph_wooden_table_02",
+   "front": "none",
+   "confidence": "high"
   }
- ]
+ ],
+ "method": "blind labels from front_labels.py render (five views per asset, ids only, no engine answer shown); the finder was fixed before labelling"
 }

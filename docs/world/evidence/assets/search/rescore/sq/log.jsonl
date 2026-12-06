@@ -1,0 +1,120 @@
+{"codes":[],"duration_ms":84.942,"ok":true,"push_ids":[],"revision":0,"text":"assets \"office chair\" where height<1.2m and mass<20kg","tokens":74,"tool":"ask"}
+{"codes":[],"duration_ms":78.178,"ok":true,"push_ids":[],"revision":0,"text":"assets armchair","tokens":67,"tool":"ask"}
+{"codes":[],"duration_ms":81.795,"ok":true,"push_ids":[],"revision":0,"text":"assets dining chair","tokens":69,"tool":"ask"}
+{"codes":[],"duration_ms":83.432,"ok":true,"push_ids":[],"revision":0,"text":"assets bar stool","tokens":67,"tool":"ask"}
+{"codes":[],"duration_ms":79.242,"ok":true,"push_ids":[],"revision":0,"text":"assets sofa where length>2m","tokens":70,"tool":"ask"}
+{"codes":[],"duration_ms":101.643,"ok":true,"push_ids":[],"revision":0,"text":"assets small sofa where length<1.8m","tokens":70,"tool":"ask"}
+{"codes":[],"duration_ms":79.807,"ok":true,"push_ids":[],"revision":0,"text":"assets ottoman","tokens":69,"tool":"ask"}
+{"codes":[],"duration_ms":78.521,"ok":true,"push_ids":[],"revision":0,"text":"assets bench","tokens":66,"tool":"ask"}
+{"codes":[],"duration_ms":77.909,"ok":true,"push_ids":[],"revision":0,"text":"assets bed","tokens":65,"tool":"ask"}
+{"codes":[],"duration_ms":96.562,"ok":true,"push_ids":[],"revision":0,"text":"assets dining table where height>0.7m","tokens":74,"tool":"ask"}
+{"codes":[],"duration_ms":80.761,"ok":true,"push_ids":[],"revision":0,"text":"assets coffee table","tokens":78,"tool":"ask"}
+{"codes":[],"duration_ms":79.459,"ok":true,"push_ids":[],"revision":0,"text":"assets side table where height<0.6m","tokens":70,"tool":"ask"}
+{"codes":[],"duration_ms":80.824,"ok":true,"push_ids":[],"revision":0,"text":"assets desk where length>1.4m","tokens":59,"tool":"ask"}
+{"codes":[],"duration_ms":80.13,"ok":true,"push_ids":[],"revision":0,"text":"assets bookcase where height>1.5m","tokens":76,"tool":"ask"}
+{"codes":[],"duration_ms":86.295,"ok":true,"push_ids":[],"revision":0,"text":"assets shelf where has=shelf","tokens":74,"tool":"ask"}
+{"codes":[],"duration_ms":81.443,"ok":true,"push_ids":[],"revision":0,"text":"assets cabinet with drawers","tokens":76,"tool":"ask"}
+{"codes":[],"duration_ms":104.423,"ok":true,"push_ids":[],"revision":0,"text":"assets kitchen cart","tokens":71,"tool":"ask"}
+{"codes":[],"duration_ms":83.823,"ok":true,"push_ids":[],"revision":0,"text":"assets floor lamp where height>1.2m","tokens":73,"tool":"ask"}
+{"codes":[],"duration_ms":80.375,"ok":true,"push_ids":[],"revision":0,"text":"assets desk lamp","tokens":64,"tool":"ask"}
+{"codes":[],"duration_ms":85.217,"ok":true,"push_ids":[],"revision":0,"text":"assets ceiling light","tokens":71,"tool":"ask"}
+{"codes":[],"duration_ms":78.231,"ok":true,"push_ids":[],"revision":0,"text":"assets wall sconce","tokens":45,"tool":"ask"}
+{"codes":[],"duration_ms":82.141,"ok":true,"push_ids":[],"revision":0,"text":"assets candle","tokens":67,"tool":"ask"}
+{"codes":[],"duration_ms":78.454,"ok":true,"push_ids":[],"revision":0,"text":"assets lantern","tokens":71,"tool":"ask"}
+{"codes":[],"duration_ms":110.771,"ok":true,"push_ids":[],"revision":0,"text":"assets cooking pot","tokens":63,"tool":"ask"}
+{"codes":[],"duration_ms":86.484,"ok":true,"push_ids":[],"revision":0,"text":"assets frying pan","tokens":62,"tool":"ask"}
+{"codes":[],"duration_ms":78.387,"ok":true,"push_ids":[],"revision":0,"text":"assets mug","tokens":63,"tool":"ask"}
+{"codes":[],"duration_ms":79.715,"ok":true,"push_ids":[],"revision":0,"text":"assets bowl where capacity>0.5l","tokens":68,"tool":"ask"}
+{"codes":[],"duration_ms":108.374,"ok":true,"push_ids":[],"revision":0,"text":"assets plate","tokens":64,"tool":"ask"}
+{"codes":[],"duration_ms":94.111,"ok":true,"push_ids":[],"revision":0,"text":"assets teapot","tokens":7,"tool":"ask"}
+{"codes":[],"duration_ms":80.109,"ok":true,"push_ids":[],"revision":0,"text":"assets wine bottle","tokens":64,"tool":"ask"}
+{"codes":[],"duration_ms":78.39,"ok":true,"push_ids":[],"revision":0,"text":"assets fruit","tokens":59,"tool":"ask"}
+{"codes":[],"duration_ms":77.314,"ok":true,"push_ids":[],"revision":0,"text":"assets apple","tokens":17,"tool":"ask"}
+{"codes":[],"duration_ms":78.104,"ok":true,"push_ids":[],"revision":0,"text":"assets bread","tokens":55,"tool":"ask"}
+{"codes":[],"duration_ms":77.882,"ok":true,"push_ids":[],"revision":0,"text":"assets cereal box","tokens":68,"tool":"ask"}
+{"codes":[],"duration_ms":88.426,"ok":true,"push_ids":[],"revision":0,"text":"assets kettle","tokens":71,"tool":"ask"}
+{"codes":[],"duration_ms":78.832,"ok":true,"push_ids":[],"revision":0,"text":"assets radio","tokens":70,"tool":"ask"}
+{"codes":[],"duration_ms":78.195,"ok":true,"push_ids":[],"revision":0,"text":"assets television","tokens":35,"tool":"ask"}
+{"codes":[],"duration_ms":78.361,"ok":true,"push_ids":[],"revision":0,"text":"assets camera","tokens":70,"tool":"ask"}
+{"codes":[],"duration_ms":78.454,"ok":true,"push_ids":[],"revision":0,"text":"assets clock","tokens":51,"tool":"ask"}
+{"codes":[],"duration_ms":77.73,"ok":true,"push_ids":[],"revision":0,"text":"assets hammer","tokens":66,"tool":"ask"}
+{"codes":[],"duration_ms":78.655,"ok":true,"push_ids":[],"revision":0,"text":"assets screwdriver","tokens":65,"tool":"ask"}
+{"codes":[],"duration_ms":83.322,"ok":true,"push_ids":[],"revision":0,"text":"assets wrench","tokens":65,"tool":"ask"}
+{"codes":[],"duration_ms":91.818,"ok":true,"push_ids":[],"revision":0,"text":"assets drill","tokens":45,"tool":"ask"}
+{"codes":[],"duration_ms":80.108,"ok":true,"push_ids":[],"revision":0,"text":"assets toolbox","tokens":71,"tool":"ask"}
+{"codes":[],"duration_ms":110.922,"ok":true,"push_ids":[],"revision":0,"text":"assets ladder","tokens":42,"tool":"ask"}
+{"codes":[],"duration_ms":78.893,"ok":true,"push_ids":[],"revision":0,"text":"assets watering can","tokens":68,"tool":"ask"}
+{"codes":[],"duration_ms":85.248,"ok":true,"push_ids":[],"revision":0,"text":"assets flower pot","tokens":61,"tool":"ask"}
+{"codes":[],"duration_ms":82.439,"ok":true,"push_ids":[],"revision":0,"text":"assets potted plant","tokens":73,"tool":"ask"}
+{"codes":[],"duration_ms":77.878,"ok":true,"push_ids":[],"revision":0,"text":"assets vase where height>0.3m","tokens":62,"tool":"ask"}
+{"codes":[],"duration_ms":79.008,"ok":true,"push_ids":[],"revision":0,"text":"assets basket","tokens":61,"tool":"ask"}
+{"codes":[],"duration_ms":87.689,"ok":true,"push_ids":[],"revision":0,"text":"assets wooden crate","tokens":68,"tool":"ask"}
+{"codes":[],"duration_ms":79.783,"ok":true,"push_ids":[],"revision":0,"text":"assets barrel","tokens":67,"tool":"ask"}
+{"codes":[],"duration_ms":79.653,"ok":true,"push_ids":[],"revision":0,"text":"assets trash can","tokens":65,"tool":"ask"}
+{"codes":[],"duration_ms":81.899,"ok":true,"push_ids":[],"revision":0,"text":"assets book","tokens":40,"tool":"ask"}
+{"codes":[],"duration_ms":85.874,"ok":true,"push_ids":[],"revision":0,"text":"assets notebook","tokens":69,"tool":"ask"}
+{"codes":[],"duration_ms":111.536,"ok":true,"push_ids":[],"revision":0,"text":"assets toy where size<0.2m","tokens":62,"tool":"ask"}
+{"codes":[],"duration_ms":79.323,"ok":true,"push_ids":[],"revision":0,"text":"assets board game","tokens":61,"tool":"ask"}
+{"codes":[],"duration_ms":95.195,"ok":true,"push_ids":[],"revision":0,"text":"assets ball","tokens":63,"tool":"ask"}
+{"codes":[],"duration_ms":78.085,"ok":true,"push_ids":[],"revision":0,"text":"assets shoe","tokens":58,"tool":"ask"}
+{"codes":[],"duration_ms":78.269,"ok":true,"push_ids":[],"revision":0,"text":"assets rug","tokens":50,"tool":"ask"}
+{"codes":[],"duration_ms":79.245,"ok":true,"push_ids":[],"revision":0,"text":"assets something to sit on for a child","tokens":79,"tool":"ask"}
+{"codes":[],"duration_ms":79.033,"ok":true,"push_ids":[],"revision":0,"text":"assets chair without arms","tokens":69,"tool":"ask"}
+{"codes":[],"duration_ms":80.103,"ok":true,"push_ids":[],"revision":0,"text":"assets seat for two people","tokens":73,"tool":"ask"}
+{"codes":[],"duration_ms":93.037,"ok":true,"push_ids":[],"revision":0,"text":"assets reading lamp","tokens":65,"tool":"ask"}
+{"codes":[],"duration_ms":78.683,"ok":true,"push_ids":[],"revision":0,"text":"assets nightstand","tokens":72,"tool":"ask"}
+{"codes":[],"duration_ms":78.134,"ok":true,"push_ids":[],"revision":0,"text":"assets couch","tokens":66,"tool":"ask"}
+{"codes":[],"duration_ms":93.57,"ok":true,"push_ids":[],"revision":0,"text":"assets bookshelf","tokens":74,"tool":"ask"}
+{"codes":[],"duration_ms":78.3,"ok":true,"push_ids":[],"revision":0,"text":"assets wardrobe","tokens":73,"tool":"ask"}
+{"codes":[],"duration_ms":78.104,"ok":true,"push_ids":[],"revision":0,"text":"assets chest of drawers","tokens":70,"tool":"ask"}
+{"codes":[],"duration_ms":78.452,"ok":true,"push_ids":[],"revision":0,"text":"assets coffee mug","tokens":65,"tool":"ask"}
+{"codes":[],"duration_ms":80.45,"ok":true,"push_ids":[],"revision":0,"text":"assets saucepan","tokens":71,"tool":"ask"}
+{"codes":[],"duration_ms":78.74,"ok":true,"push_ids":[],"revision":0,"text":"assets baking tin","tokens":64,"tool":"ask"}
+{"codes":[],"duration_ms":113.877,"ok":true,"push_ids":[],"revision":0,"text":"assets drinking glass","tokens":70,"tool":"ask"}
+{"codes":[],"duration_ms":79.664,"ok":true,"push_ids":[],"revision":0,"text":"assets cutting board","tokens":68,"tool":"ask"}
+{"codes":[],"duration_ms":81.305,"ok":true,"push_ids":[],"revision":0,"text":"assets spoon","tokens":31,"tool":"ask"}
+{"codes":[],"duration_ms":81.407,"ok":true,"push_ids":[],"revision":0,"text":"assets banana","tokens":18,"tool":"ask"}
+{"codes":[],"duration_ms":98.042,"ok":true,"push_ids":[],"revision":0,"text":"assets citrus fruit","tokens":61,"tool":"ask"}
+{"codes":[],"duration_ms":80.5,"ok":true,"push_ids":[],"revision":0,"text":"assets vegetable","tokens":60,"tool":"ask"}
+{"codes":[],"duration_ms":79.521,"ok":true,"push_ids":[],"revision":0,"text":"assets laptop","tokens":19,"tool":"ask"}
+{"codes":[],"duration_ms":78.681,"ok":true,"push_ids":[],"revision":0,"text":"assets computer keyboard","tokens":23,"tool":"ask"}
+{"codes":[],"duration_ms":106.629,"ok":true,"push_ids":[],"revision":0,"text":"assets bluetooth speaker","tokens":34,"tool":"ask"}
+{"codes":[],"duration_ms":81.443,"ok":true,"push_ids":[],"revision":0,"text":"assets wifi router","tokens":35,"tool":"ask"}
+{"codes":[],"duration_ms":87.043,"ok":true,"push_ids":[],"revision":0,"text":"assets telephone","tokens":21,"tool":"ask"}
+{"codes":[],"duration_ms":80.676,"ok":true,"push_ids":[],"revision":0,"text":"assets electric fan","tokens":73,"tool":"ask"}
+{"codes":[],"duration_ms":98.16,"ok":true,"push_ids":[],"revision":0,"text":"assets microwave","tokens":20,"tool":"ask"}
+{"codes":[],"duration_ms":79.208,"ok":true,"push_ids":[],"revision":0,"text":"assets fire extinguisher","tokens":36,"tool":"ask"}
+{"codes":[],"duration_ms":84.047,"ok":true,"push_ids":[],"revision":0,"text":"assets saw","tokens":64,"tool":"ask"}
+{"codes":[],"duration_ms":106.924,"ok":true,"push_ids":[],"revision":0,"text":"assets pliers","tokens":67,"tool":"ask"}
+{"codes":[],"duration_ms":100.22,"ok":true,"push_ids":[],"revision":0,"text":"assets axe","tokens":64,"tool":"ask"}
+{"codes":[],"duration_ms":80.133,"ok":true,"push_ids":[],"revision":0,"text":"assets shovel","tokens":71,"tool":"ask"}
+{"codes":[],"duration_ms":80.162,"ok":true,"push_ids":[],"revision":0,"text":"assets broom","tokens":71,"tool":"ask"}
+{"codes":[],"duration_ms":79.205,"ok":true,"push_ids":[],"revision":0,"text":"assets bucket","tokens":60,"tool":"ask"}
+{"codes":[],"duration_ms":79.251,"ok":true,"push_ids":[],"revision":0,"text":"assets cardboard box","tokens":65,"tool":"ask"}
+{"codes":[],"duration_ms":78.945,"ok":true,"push_ids":[],"revision":0,"text":"assets storage box with lid","tokens":60,"tool":"ask"}
+{"codes":[],"duration_ms":82.458,"ok":true,"push_ids":[],"revision":0,"text":"assets houseplant where height<0.5m","tokens":63,"tool":"ask"}
+{"codes":[],"duration_ms":91.775,"ok":true,"push_ids":[],"revision":0,"text":"assets succulent","tokens":72,"tool":"ask"}
+{"codes":[],"duration_ms":80.42,"ok":true,"push_ids":[],"revision":0,"text":"assets picture frame","tokens":65,"tool":"ask"}
+{"codes":[],"duration_ms":78.923,"ok":true,"push_ids":[],"revision":0,"text":"assets mirror","tokens":63,"tool":"ask"}
+{"codes":[],"duration_ms":95.399,"ok":true,"push_ids":[],"revision":0,"text":"assets cushion","tokens":62,"tool":"ask"}
+{"codes":[],"duration_ms":104.955,"ok":true,"push_ids":[],"revision":0,"text":"assets sneakers","tokens":59,"tool":"ask"}
+{"codes":[],"duration_ms":109.872,"ok":true,"push_ids":[],"revision":0,"text":"assets boots","tokens":58,"tool":"ask"}
+{"codes":[],"duration_ms":79.099,"ok":true,"push_ids":[],"revision":0,"text":"assets toy car","tokens":69,"tool":"ask"}
+{"codes":[],"duration_ms":116.994,"ok":true,"push_ids":[],"revision":0,"text":"assets lego","tokens":59,"tool":"ask"}
+{"codes":[],"duration_ms":116.633,"ok":true,"push_ids":[],"revision":0,"text":"assets guitar","tokens":18,"tool":"ask"}
+{"codes":[],"duration_ms":114.567,"ok":true,"push_ids":[],"revision":0,"text":"assets soccer ball","tokens":65,"tool":"ask"}
+{"codes":[],"duration_ms":79.098,"ok":true,"push_ids":[],"revision":0,"text":"assets wooden chair where height<90cm","tokens":72,"tool":"ask"}
+{"codes":[],"duration_ms":79.563,"ok":true,"push_ids":[],"revision":0,"text":"assets dining table where length>1.8m","tokens":78,"tool":"ask"}
+{"codes":[],"duration_ms":78.88,"ok":true,"push_ids":[],"revision":0,"text":"assets desk where length<1.3m","tokens":69,"tool":"ask"}
+{"codes":[],"duration_ms":79.593,"ok":true,"push_ids":[],"revision":0,"text":"assets lamp where height<60cm","tokens":66,"tool":"ask"}
+{"codes":[],"duration_ms":78.604,"ok":true,"push_ids":[],"revision":0,"text":"assets bowl where capacity>2l","tokens":66,"tool":"ask"}
+{"codes":[],"duration_ms":79.42,"ok":true,"push_ids":[],"revision":0,"text":"assets chair where mass<8kg","tokens":23,"tool":"ask"}
+{"codes":[],"duration_ms":79.573,"ok":true,"push_ids":[],"revision":0,"text":"assets stool where height<0.5m","tokens":59,"tool":"ask"}
+{"codes":[],"duration_ms":78.181,"ok":true,"push_ids":[],"revision":0,"text":"assets container where capacity>10l","tokens":63,"tool":"ask"}
+{"codes":[],"duration_ms":78.639,"ok":true,"push_ids":[],"revision":0,"text":"assets metal stool","tokens":68,"tool":"ask"}
+{"codes":[],"duration_ms":81.221,"ok":true,"push_ids":[],"revision":0,"text":"assets leather sofa","tokens":68,"tool":"ask"}
+{"codes":[],"duration_ms":79.202,"ok":true,"push_ids":[],"revision":0,"text":"assets glass vase","tokens":59,"tool":"ask"}
+{"codes":[],"duration_ms":98.973,"ok":true,"push_ids":[],"revision":0,"text":"assets outdoor bench","tokens":68,"tool":"ask"}
+{"codes":[],"duration_ms":98.595,"ok":true,"push_ids":[],"revision":0,"text":"assets street lamp","tokens":70,"tool":"ask"}
+{"codes":[],"duration_ms":84.08,"ok":true,"push_ids":[],"revision":0,"text":"assets traffic cone","tokens":22,"tool":"ask"}
+{"codes":[],"duration_ms":82.586,"ok":true,"push_ids":[],"revision":0,"text":"assets mug where height<12cm and mass<1kg","tokens":70,"tool":"ask"}

@@ -334,6 +334,10 @@ def referee(brief):
             span = (hm - lm).length * 2 + 1
             if all(inside(t, p, span) for p in pts):
                 report["enclosed"].append({"name": n, "in": m})
+                # A body wholly inside a closed solid is a volume interpenetration too.
+                lo_n, hi_n = boxes[n]
+                report["penetrations"].append({"a": n, "b": m, "enclosed": True,
+                                               "depth_mm": round(min(hi_n - lo_n) * 500, 2)})
                 break
     relations(brief, things, trees, boxes, roles, report)
     sizes = brief.get("sizes", {})

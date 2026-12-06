@@ -9,12 +9,12 @@ raw outputs are in `docs/world/evidence/assets/`.
 | Part | Where |
 |---|---|
 | Fetch and cache (pinned list, sha256) | `bench/world/assets/fetch.py`, `assets.lock.json` |
-| Ingest and measured facts | `crates/forma-world/src/assets/{source,facts,voxel,rest,lod,priors,record,ingest}.rs` |
-| Catalogue and search | `assets/catalog.rs` |
+| Ingest and measured facts | `crates/forma-world/src/assets/{source,facts,voxel,rest,lod,priors,record,ingest}.rs`; scale verdict `scale.rs`; front `front.rs`; knowledge `priors.json` |
+| Catalogue and search | `assets/catalog.rs`, functional needs `assets/afford.rs` |
 | Scenes and placement by relation | `assets/{scene,place,body}.rs`, statements in `assets/surface.rs` |
 | Cycles + HDRI finals | `blender/forma_bridge/assets.py` (fixed JSON commands) |
-| Tests | `crates/forma-world/tests/assets_{facts,search,place}.rs` (synthetic fixtures, no network) |
-| T37 benches and referee | `bench/world/assets/{spotcheck,place_bench,search_sheet,ingest_report,referee,referee_controls,pictures}.py`, `room_trial/` |
+| Tests | `crates/forma-world/tests/assets_{facts,search,place}.rs` (synthetic fixtures, no network); the verifier's `assets_verify_{volume,place}.rs` |
+| T37 benches and referee | `bench/world/assets/{spotcheck,place_bench,search_sheet,search_rescore,ingest_report,mass_split,priors_build,scale_sheet,scale_eval,front_labels,dyn_repro,referee,referee_controls,pictures}.py`, `room_trial/` |
 
 ## 1. Sources (step 0) and why
 
@@ -68,13 +68,26 @@ lowest point at z = 0; the offset is recorded. `frame.front` is the source's con
 ("not verified"); `frame.front_measured` is the engine's own answer from the shape alone
 (§5, error rate in §9.7).
 
-**Units and scale.** Never changed. The height (furniture) or largest extent (objects) is
-judged against a category range (`assets/priors.rs`: Neufert *Architects' Data*; Panero &
-Zelnik *Human Dimension & Interior Space*; ANSI/BIFMA X5.1, X5.5, X5.9; for small objects a
-stated engineering estimate). Verdicts: `ok`, `borderline` (within ±50 %), `wrong_scale`
-(a unit factor — mm, cm, inch, dm, feet, 10× — brings it into range; the one closest to the
-range's centre is named), `out_of_prior`. Where the publisher states dimensions they are
-compared too (`SOURCE_DIMS_DISAGREE` when > 5 %).
+**Units and scale.** Never changed; judged from evidence that does not come from the mesh
+(`assets/scale.rs`): the seller's listing dimensions (ABO; not `3dmodels.csv`, which is
+computed from the same file), sizes printed in the name (`9 inch`, `40 x 160 x 76.5 cm`;
+"3m" and lone sizes under 4 cm are not read: brands and formats), the real size of the
+named object (`NOUNS`: 57 rows, sports rules and lamp/paper/card standards cited by clause,
+the rest marked as estimates; the noun must be the head of the name — "Baseball Bat" is
+not a baseball — or a tag equal to it, then judged on the part that fits it best), a
+functional height (seat 0.25–0.85 m, table top 0.30–1.15 m), and the category (a cited
+range where one exists, else the library peers' log-median ± 2.5 σ, σ = 1.4826·MAD ≥ 0.25,
+n ≥ 5). `wrong_scale` needs a specific piece off by > ×1.5 beyond its range and none
+agreeing, or — with no specific evidence — the category off by > ×2.5 (not when the name
+pluralises the category word: "Wooden Barrels"). Specific evidence that agrees keeps a
+genuinely large object, or one filed in the wrong category, `ok`; conflicts give
+`suspect`. **Sets** (separate similar objects: ≥ 2 groups of parts whose boxes do not
+touch within 1 cm, every sorted extent within ×1.6, the largest ≤ 70 % of the whole) are
+judged by their largest member and listing evidence is skipped. A **factor** is named only
+when exactly one unit ratio (10, 100, 1000, 2.54, 25.4, 0.3048, 39.37 and inverses) makes
+every off piece agree — all three dimensions for listings and printed sizes, within ×1.15
+of a range's centre for nouns — never from a part-based piece. Each sidecar lists every
+piece of evidence (`scale.evidence`). Results: §9.8.
 
 **Idempotent.** Each sidecar carries `content_hash` = sha256 of (schema, ingest version,
 id, category, main file, up axis, every file's sha256). Re-ingest skips current sidecars;
@@ -92,8 +105,8 @@ a forced re-ingest is byte-identical (test `reingest_is_idempotent_and_determini
 | `content_hash ingest_version` | idempotency |
 | `frame` | `up_from`, `offset`, `front` (source convention), `front_measured` (`+x -x +y -y none`, mirror IoUs, access depths, margin) |
 | `mesh` | vertices, triangles, watertight, boundary / non-manifold edges, overlapping shells, cause, components |
-| `dims` | `aabb` (x, y, z), upright `obb` (long, short, height) and its yaw, published dimensions and the largest difference (mm) |
-| `scale` | verdict, dimension used, measured value, range, likely factor and cause, source of the range |
+| `dims` | `aabb` (x, y, z), upright `obb` (long, short, height) and its yaw, published dimensions and the largest difference (mm), the 8 largest connected `parts` (boxes) |
+| `scale` | verdict (`ok`, `wrong_scale`, `suspect`, `no_evidence`), deciding measured value and range, likely factor and cause, `set`, and every piece of `evidence` (kind, what, measured, range, how far off, source) |
 | `volume`, `mass` | value, ± bound, how, method |
 | `com`, `inertia`, `inertia_full` | centre of mass; principal moments; full tensor about the COM |
 | `rest` | poses (`default`, `p1`…): down direction, rotation, COM height, quasi-static margin, settle tilt, share of seeded drops, how; `default_stable`, tolerance, drops, seed |
@@ -112,14 +125,14 @@ a forced re-ingest is byte-identical (test `reingest_is_idempotent_and_determini
 |---|---|---|
 | Dimensions | exact vertex bounds; upright OBB = min-area rectangle of the footprint hull × height | exact (f64); Blender agrees to ≤ 0.005 mm on 30 assets (§9) |
 | Watertightness | edge-use check after welding, shell overlap test (`world::mass::check_mesh`) | exact |
-| Volume | closed, non-overlapping mesh → polyhedral integrals; otherwise a voxel solid (edge `L/128`, closing radius 2 voxels, surface voxels at half weight); open shells without a basin → the collision proxy's convex parts (capped by the hull) | exact; voxel ± h³·(½·surface + closing-filled voxels); convex parts: the range down to the shell-only volume |
+| Volume | closed, non-overlapping mesh → polyhedral integrals; otherwise a voxel solid (edge `L/128`, closing radius 2 voxels, surface voxels at half weight). Open shells without a basin: holes filled when the border is ≤ 200 simple loops (fan from each loop's centroid; the filled mesh must be watertight and non-overlapping) → `estimated:HOLES_FILLED`; otherwise **`unknown:OPEN_SHELL`** with the interval from the shell-only voxel volume to the convex hull (value = its middle) | exact; voxel ± h³·(½·surface + closing-filled voxels); holes filled ± Σ (2/3)·A·r per hole (a hemispherical bulge or dent over each fill, r = √(A/π)); unknown: the honest interval (the object is inside its hull and at least its shell) |
 | Mass | `ρ · min(V, A/2 · t)`, ρ and wall t per category or a name hint (cardboard, cushion…) | always `estimated:DENSITY_PRIOR`; measured against ABO product weights (§9) |
 | COM, inertia | same integrals / voxels at uniform density, scaled to the mass | follows the volume method |
 | Resting poses | hull facets with COM margin > 1 mm and the as-authored pose. **Static test first** (no simulation): hull points within 1 mm of the floor span the contact polygon; stable when the COM projects ≥ 5 mm inside it *and* the tipping angle atan(margin / COM height) ≥ 5° (`static:margin=…,tip_deg=…`). Only poses that fail it are confirmed by a Rapier settle (convex hull on a static floor, 1° perturbed start, `settle_profile`) to ≤ 2° tilt; plus 12 seeded drops clustered by facet (curved resting regions merged within 20°: `rolls`) | `static` exact for a rigid body on a plane; agrees with Blender's rigid-body solver on 30 of 30 (§9.2) |
-| Front direction | shape only, never the source axes (`assets/front.rs`): mirror IoU of the solid voxels across the two vertical centre planes picks the left–right axis (when one is ≥ 0.03 better); along the other axis, horizontal rays into the silhouette measure the access depth from each side (seat space, open shelves, knee space, handles); the more open side is the front when it beats the opposite by ≥ 2 % of the extent, else `none` | error rate against 100 picture labels in §9.7 |
-| Support surfaces | vertical ray stacks on a grid (`c = extent/96`, 2–20 mm): every up-facing hit (≤ 15°) with ≥ 3 mm clearance above, merged by 4-neighbour continuity within 6 mm; kept when ≥ 4×4 cm, ≥ 2 % of the footprint, RMS ≤ 1 cm, short side ≥ 3 cm, headroom ≥ 3 cm, and not sealed inside the solid (shelves behind doors); outline through cell centres | heights to the grid cell / ray precision (synthetic shelf: 0.02 m found at 0.020; table top 0.75 ± 1 mm) |
+| Front direction (`frame.front_measured`, a check beside the source convention) | shape only, never the source axes (`assets/front.rs`): mirror IoU of the solid voxels across the two vertical centre planes picks the left–right axis (when one is ≥ 0.03 better); along the other axis, horizontal rays into the silhouette measure the access depth from each side (seat space, open shelves, knee space, handles); the more open side is the front when it beats the opposite by ≥ 2 % of the extent, else `none` | error rate against 100 blind picture labels: **52 %** (§9.7) — not good enough to replace the source convention |
+| Support surfaces | vertical ray stacks on a grid (`c = extent/96`, 2–20 mm): every up-facing hit (≤ 15°) with ≥ 3 mm clearance above, merged by 4-neighbour continuity within 6 mm; kept when ≥ 4×4 cm, ≥ 2 % of the footprint, RMS ≤ 1 cm (2.5 cm on seating: domed cushions), short side ≥ 3 cm, headroom ≥ 3 cm, the patch fills ≥ 50 % of its convex outline (rims, rings and bar frames do not: a cake pan's rim read as an "inside" 4 cm above its floor), and not sealed inside the solid (shelves behind doors); outline through cell centres | heights to the grid cell / ray precision (synthetic shelf: 0.02 m found at 0.020; table top 0.75 ± 1 mm) |
 | Containers | liquid fill on the voxel grid: priority flood from the sides and bottom; an air voxel holds liquid when its spill level is above it | under-estimate ≤ opening area × h (stated per container) |
-| Grasp | `whole` when an OBB side ≤ 8.5 cm (Garrett 1971 grip breadth) for portable items; `loop` = tunnels of the voxel solid (β1 = components − Euler characteristic) | location of loops not resolved |
+| Grasp | `whole` when an OBB side ≤ 8.5 cm (Garrett 1971 grip breadth) for portable items; `loop` = tunnels of the voxel solid (β1 = components − Euler characteristic), not on furniture (frames, stretchers and open sides are tunnels, not handles) | location of loops not resolved |
 | Collision proxy | hull when it inflates ≤ 15 %, else VHACD (resolution 64, ≤ 32 parts) | out error (proxy beyond mesh) and in error (mesh beyond proxy) measured |
 | LOD | vertex clustering to 25 % and 6 % of triangles | two-sided vertex-sampled Hausdorff, max and mean |
 
@@ -150,7 +163,11 @@ Ranking, exactly: Okapi BM25 (k1 = 1.2, b = 0.75) over one weighted bag of words
 trailing `s` dropped from words longer than three letters. Filters are hard (`height width
 length depth size mass volume capacity tris seat top` with `< <= > >= =` and units; `category=`,
 `source=`, `has=seat|top|shelf|container|grasp`, `scale=`). Ties: scale `ok` first, then id.
-Zero-score assets are dropped when the query has words. The budget is counted with `catalog::tokens`, a conservative estimate (letter runs ⌈len/5⌉,
+Zero-score assets are dropped when the query has words. Words after `without`, `no`,
+`not` exclude assets carrying a word that starts with them ("chair without arms"); in a
+query of two or more words the head noun (last content word before `with/for/of/that`)
+must be one of the asset's words, so an ask the library cannot answer ("traffic cone")
+returns nothing rather than neighbours. The budget is counted with `catalog::tokens`, a conservative estimate (letter runs ⌈len/5⌉,
 digit runs ⌈len/3⌉, other characters 1, a space before a letter free), never below the o200k
 count on the 60-query sheet. When a reply would exceed it, fields are dropped in a fixed
 order (surface and capacity, then triangles and poses, then mass), then lines. Property
@@ -164,7 +181,8 @@ quoted from memory, and Neufert); `somewhere to lie down` → a patch ≥ 1.70 �
 0.15–0.80 m; `something to put a lamp on` → a patch 0.30–1.20 m (nearest 0.6 m first);
 `holds 2 litres` → measured container capacity ≥ 2 L (closest capacity first);
 `fits under a 0.7 m desk` → height ≤ 0.69 m (tallest first; the desk is not searched for);
-`carry` → ≤ 23 kg (NIOSH 1991 load constant), `with one hand` → a grasp site and ≤ 5 kg.
+`carry` → ≤ 23 kg (NIOSH 1991 load constant), `with one hand` → a grasp site and ≤ 5 kg,
+`seat for two` → a seat patch ≥ 0.5 m long per person.
 Without other words, assets whose catalogue words name things made for the need (chair,
 stool, bed, table…) rank first, then by measured fit. The header states the reading:
 `17 match something a child can sit on [seat 20-40cm]`.
@@ -207,7 +225,16 @@ exact-triangle statics, earlier items fixed), and the reply says so with how far
 why: `MOVED 3.1 mm, 2.0 deg while settling: centre of mass 4.4 mm inside its contact, tipping
 angle 8.6 deg (needs 5 mm and 5 deg)`; the solver's vertical slop is then removed against the
 exact surface (`snap`). Wall contact is exact by projection of the hull along the wall
-normal. It is verified — penetration with every item and the room ≤ 1 mm (vertex and voxel-solid depth,
+normal. **Relations are positions, then checks**: `facing` turns the item towards the target
+from each candidate position (not from the support's centre); a `row` is placed as one
+block — the first member's slot is accepted only when every slot of the row is free, later
+members sit exactly one pitch on or the statement is refused; `centred` accepts only
+positions within 1 cm of the support's centre. Every relation is re-verified on the final
+poses (`place::relation_errors`; facing ≤ 10°, row pitch and line ≤ 5 mm, back-to-wall gap
+≤ 5 mm, front within 10° of the room, near ≤ max, centred ≤ 1 cm) and a violation refuses
+the statement (`RELATION_VIOLATED …` with the numbers) — no warnings. The same checks run
+in `world room check`, where support is measured against the owner's geometry (rays onto
+its triangles), not against its surface record. It is verified — penetration with every item and the room ≤ 1 mm (vertex and voxel-solid depth,
 both ways), resting on its support within 2 mm with the COM over it — or the statement is
 refused and nothing changes. Scatter draws positions and yaws (quarter turns ± 15° to the
 surface) from `Rng::stream(seed, …)`: same seed, same bytes.
@@ -233,24 +260,20 @@ renderer that reads glTF directly can use `main` + `frame` exactly as `assets.bu
 All raw outputs are in `docs/world/evidence/assets/`. Machine: 4 CPU cores, no GPU (Cycles
 ran on the CPU). Token counts name their tokenizer: o200k via `tiktoken`.
 
-### 9.1 Fetch and ingest (`ingest/ingest_summary.json`, `ingest/ingest_table.csv`)
+### 9.1 Fetch and ingest (`ingest/ingest_summary.json`, `ingest/ingest_table.csv`, `ingest/mass_split.json`)
 
 | | |
 |---|---|
 | Pinned | 615 models in 62 categories (Poly Haven 417, GSO 95, ABO 103), 32 HDRIs, 66 PBR sets |
 | Bytes | 2.78 GB (models 2.45 GB, materials 278 MB, HDRIs 52 MB), all 1k textures |
-| Ingested | **615 / 615, 0 crashes, 0 errors** (ingest v7, 4 threads, 221 s) |
-| Time per asset | median 0.97 s, p95 3.2 s, max 48 s (a 6 M-triangle sapling) |
-| Scale verdicts | 534 ok, 58 borderline, 20 wrong_scale, 3 out_of_prior — never changed |
-| Published dimensions | 468 of 520 within 1 mm; 16 differ by > 5 % (`SOURCE_DIMS_DISAGREE`), e.g. `ph_steel_frame_shelves_01`: the published glTF is 21.4 m tall, the publisher states 2.14 m (×0.1) |
-| Volume | 178 exact (closed, non-overlapping), 263 voxel solid, 174 convex-part proxy (open shells) |
-| Default pose | stable (≤ 2°) for 439; ≤ 10° (rocks onto a resting facet) for 517 |
-| Facts | support surfaces on 421, containers on 99, grasp regions on 227 |
-| Mass vs ABO product weights (n = 91, not used by ingest) | median ratio 1.27; 46 % within ×1.5, 71 % within ×2 (listing weights may include packaging) |
-
-Most `wrong_scale` flags are sets published as one asset (a tea set 0.92 m wide, a bunch of
-bananas, a candleholder pair) — correct as "not one object of this size", and the reason
-the verdict is reported rather than fixed.
+| Ingested | **615 / 615, 0 crashes, 0 errors** (ingest v13, 4 threads, 337 s) |
+| Time per asset | median 1.10 s, p95 4.8 s, max 90 s (a 6 M-triangle sapling) |
+| Scale verdicts | 555 ok, 13 wrong_scale, 9 suspect, 38 no_evidence; 27 sets — never changed (gate in §9.8) |
+| Published dimensions | 468 of 520 within 1 mm — **by construction**: ABO `3dmodels.csv` extents and Poly Haven `dimensions` are computed from the same model file, so this detects stale metadata (16 differ by > 5 %), not a wrong model |
+| Volume | 178 exact (closed, non-overlapping), 263 voxel solid, 1 holes filled, **173 unknown** (open shells that do not close: interval from shell to hull) |
+| Default pose | stable for 485 (408 by the static test alone); ≤ 10° (rocks onto a resting facet) for 525 |
+| Facts | support surfaces on 408, containers on 99, grasp regions on 224 |
+| Mass vs ABO product weights (n = 91) | median ratio 1.27; 46 % within ×1.5, 71 % within ×2 — **tuned in-sample**: the density priors were written while these weights were in the lock (the first priors gave 1.99 / 48 %). Real split (`mass_split.py`, halves by hash): a per-category correction fitted on one half takes the other half from 72 % to 76 % within ×2 (n = 54) and from 70 % to 70 % (n = 37); a held-out check needs weights the priors never saw |
 
 ### 9.2 Independent spot check in Blender (`spotcheck/`)
 
@@ -278,15 +301,32 @@ lead. Not graded by the builder.
 
 | | |
 |---|---|
-| Replies over 120 tokens (o200k) | **0 / 60**; max 116, mean 98 |
-| Engine estimate below the real o200k count | 0 / 60 |
-| Queries with no result | 1 (`clock where size<0.3m`: the clocks in the library are larger) |
+| Replies over 120 tokens (o200k) | **0 / 60**; max 114, mean 97 (12 functional asks: 0 / 12, max 115) |
+| Engine estimate below the real o200k count | 0 / 72 |
+| Queries with no result | 1 (`teapot`: the library's only teapot is part of a tea set, filed as tableware without the word) |
 | Property test (500 random queries, 400 synthetic entries, long ids) | no reply over budget |
 
 The first version fit 120 in the crate's characters/4 unit but measured 182 o200k tokens on
 average (max 235): ids like `abo_b074kkxlk1` and spaces before numbers are expensive. It now
 names assets by alias (`shelving_3`), writes units before numbers (`kg30 tris3k poses6`), and
 budgets with a calibrated conservative estimate.
+
+**Relevance, scored with the verifier's rules** (`search_rescore.py` → `search/rescore/`: an
+asset counts as relevant when the verifier labelled it so or it is in the verifier's
+rule-defined pool; not re-labelled by hand; both runs scored the same way):
+
+| Query set | Before (audited results) | Now |
+|---|---|---|
+| Verifier's 60 (synonyms, negations, functional, multi-constraint) | P@1 0.754, P@5 0.536 | P@1 **0.754**, P@5 **0.552** |
+| Builder's 60 | — | P@1 0.932, P@5 0.684 |
+| Asks with no answer in the library (3) returning nothing | 0 / 3 | 0 / 3 |
+
+Small gain only. Still failing: "something to sit on for a child" (a dining set with
+benches and sofas first: the seat test is measured, the ranking prefers names), "chair
+without arms" (armless chairs carry `arm…` words in their tags and are excluded with the
+armchairs), "drinking glass", "baking tin", "telephone", "toy car", "glass vase" and
+"traffic cone" (the head noun matches a tag or a synonym, so they are not empty). Functional
+asks and negation are next slice item (c).
 
 ### 9.4 Placement (`placement/summary.json`)
 
@@ -375,16 +415,58 @@ Dims meet the gate both ways. Mass and density from listings rest on n = 18–25
 and 3–8 per category: not a reliable calibration either way. Values from categories with
 fewer than 3 training assets have no range and are not counted (141 and 93 values).
 
+### 9.7 Front direction (`front/LABELS.md`, `front/labels.json`, `front/finder_vs_labels.json`)
+
+100 assets (every k-th id), five pictures each (`front_labels.py`), labelled blind by the
+builder against a convention written first (`LABELS.md`); the finder (ingest v9) was fixed
+before labelling and not changed after.
+
+| | Shape-only finder | Source convention (−Y) |
+|---|---|---|
+| Assets with a front (38) | 27 right | **38 right** |
+| Assets with no front (62) | 21 say `none` | (always says −Y) |
+| All 100 | **48 right — error 52 %** | — |
+
+The finder over-assigns fronts to round and loose objects (bowls, tools, sets: 41 of 62)
+and misses 11 of 38 real fronts (appliances, frames, boxes, a nightstand, a ukulele). The source convention held on every fronted asset
+here (and on 41 of 44 in the verifier's check), so `frame.front` stays the source's and
+`frame.front_measured` is only a flag for disagreement. Labels by one person (the builder),
+confidence noted per row.
+
+### 9.8 Scale verdict gate (`scale/gate.json`, `scale/gate_blind2.json`, `scale/labels*.json`)
+
+Gate: `wrong_scale` precision ≥ 0.9 and recall ≥ 0.9, factor right ≥ 0.9 when named, on the
+verifier's cases and on ≥ 150 labelled assets not tuned on. Truly mis-scaled = more than
+×1.5 off the reference (verifier) or visibly so against a 10 cm checker and a 1.80 m
+figure (`scale_sheet.py`, labels made on pictures that show only the id).
+
+| Set | n | Mis-scaled | Flagged right | False flags | Precision | Recall | Factor right / named |
+|---|---|---|---|---|---|---|---|
+| A — verifier's cases (reference sample + picture-judged cases, 7 references the verifier set aside left out) | 167 | 9 | 9 | 0 | **1.00** | **1.00** | 1 / 1 checkable |
+| B1 — first blind sample (152, hash rule) | 152 | 2 | 2 | 0 | 1.00 | 1.00 | 1 / 1 |
+| B2 — second blind sample (153, labelled after the code was frozen, never tuned on) | 153 | 2 | 2 | 0 | **1.00** | **1.00** | 1 / 1 |
+
+What this does and does not show, plainly: A was used while fixing the verdict (its false
+flags drove the set, head-noun, plural and printed-size fixes) and B1 too (two of its false
+flags); only **B2 is clean**. B2 contains just 2 mis-scaled assets, and both (a 2 m
+succulent, a 0.30 m rubber duck) were already known from the verifier's report when the noun
+rows for them were written; B2's strong result is therefore the **0 false flags among 151
+plausible assets**, and recall is shown on 2 + 9 known cases, not on unseen ones. Where
+evidence is thin the verdict says `no_evidence` (38) or `suspect` (9) instead of guessing.
+Factors named: 3 (fir sapling ×0.1, steel shelves ×0.1, rubber duck ×0.3048 — the last is the
+ratio that fits, not a claim that it was authored in feet).
+
 ## 10. Limits
 
 - **What scans cannot give.** No articulation (doors and drawers are solid), no interior
   (a closed cabinet is a box), no true mass (every mass is a prior; the ABO check measures
-  how wrong), no material identity beyond texture names, no front direction (taken from the
-  source convention).
+  how wrong), no material identity beyond texture names; the front is the source's
+  convention (the shape-only finder is wrong on 52 % of 100 labelled assets, §9.7).
 - **Mass and inertia** assume uniform density over the solid; the shell cap fixes the total
   mass of board furniture but the inertia keeps the solid distribution.
-- **Open, thin scans** get a closed proxy whose bound can be ± 100 % of the volume; it is
-  stated, not hidden.
+- **Open, thin scans**: 173 volumes are `unknown` with the interval shell…hull (often ×5
+  wide); their masses come from the wall-thickness cap where the category has one and are
+  otherwise as uncertain as the interval.
 - **Handles** are counted (loops), not located; grasp regions are whole-object only.
 - **LODs** are vertex clustering, visibly crude at 6 %; errors are reported per level.
 - **Placement**: furniture is placed upright on the floor or a measured surface; no hanging
@@ -393,13 +475,18 @@ fewer than 3 training assets have no range and are not counted (141 and 93 value
   (a chair's under-seat space) cannot receive other items inside that concavity.
 - **Search** is lexical (no synonyms beyond the category table, no embeddings); no individual
   books exist in the no-account sources used.
-- **Front** of assets is never verified; `against` assumes the source's front.
+- **Front**: `against` and `facing` assume the source's front (right on 38 / 38 fronted
+  assets in the labelled sample, 41 / 44 in the verifier's).
 - **Aliases** (`chair_24`) are numbered within the current library; adding assets can
   renumber them. Scenes store the resolved source id, so placed items never change.
-- **Settling creep**: light objects can creep or slide while settling (§9.2, §9.4); the
-  placement gates on penetration and support hold, the drift gate does not.
-- **Search relevance** is not graded here (sheet for the lead); dry runs showed misses such
-  as a circuit board returned for "computer monitor laptop" while `ph_classic_laptop` exists.
+- **Simulation only when unstable**: items whose geometric rest is not statically stable
+  (§7) are still simulated and can move; how far and why is in the reply, and their
+  relations must still hold or the statement is refused. Residual cases go to the `dyn` track
+  as reproducer scenes (§9.4).
+- **Scale verdict**: recall is shown on known cases only (§9.8); the noun table covers 57
+  kinds of object; a verdict on an object outside it rests on its category's range.
+- **Search relevance**: P@1 0.75 / P@5 0.55 on the verifier's 60 realistic asks (§9.3);
+  negation and functional asks are weak.
 
 ## 11. Next slice
 

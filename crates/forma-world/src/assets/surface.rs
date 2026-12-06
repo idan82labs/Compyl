@@ -138,6 +138,7 @@ pub fn world(s: &mut Session, text: &str) -> Option<Out> {
     match words.first().copied() {
         Some("ingest") => ingest_cmd(&words[1..], &mut out),
         Some("front") => front_cmd(&words[1..], &mut out),
+        Some("rescale") => rescale_cmd(&mut out),
         _ => out.fail(
             "PARSE",
             vec!["expected: world assets ingest [threads=N] [force] [only=ID] | assets front [threads=N]".into()],
@@ -208,6 +209,46 @@ fn front_cmd(words: &[&str], out: &mut Out) {
             path.display()
         )],
         json: json!({"assets": rows.len(), "path": path.display().to_string()}),
+        more: None,
+    });
+}
+
+/// `assets rescale`: the scale verdict recomputed from the sidecars and the lock (names,
+/// tags, listings), written to `<cache>/scale_verdicts.json` (outside the library folder);
+/// sidecars are not touched (ingest records the same verdict).
+fn rescale_cmd(out: &mut Out) {
+    let lib = lib_dir();
+    let entries = match ingest::read_lock(&lock_path()) {
+        Ok(e) => e,
+        Err(e) => {
+            out.fail("LOCK_UNREADABLE", vec![e.to_string()], json!({}));
+            return;
+        }
+    };
+    let mut map = serde_json::Map::new();
+    for e in entries.iter().filter(|e| e.kind == "model") {
+        let Ok(r) = super::record::read(&lib.join(format!("{}.json", e.id))) else {
+            continue;
+        };
+        let listing = e
+            .listing_dims_m
+            .as_ref()
+            .map(|l| [l.length, l.width, l.height]);
+        let v = super::facts::scale(&e.category, &e.name, &e.tags, &r.dims, listing, &r.surfaces);
+        map.insert(e.id.clone(), serde_json::to_value(v).unwrap_or_default());
+    }
+    let path = cache_dir().join("scale_verdicts.json");
+    let _ = std::fs::write(
+        &path,
+        serde_json::to_string_pretty(&map).unwrap_or_default(),
+    );
+    out.answer(Answer {
+        lines: vec![format!(
+            "assets rescale: {} verdicts -> {}",
+            map.len(),
+            path.display()
+        )],
+        json: json!({"n": map.len()}),
         more: None,
     });
 }

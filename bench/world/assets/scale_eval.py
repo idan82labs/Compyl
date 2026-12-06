@@ -36,8 +36,14 @@ PICTURE_FALSE = {"abo_b0714qgrsl", "ph_bananas", "ph_brass_candleholders", "ph_c
                  "ph_standing_chalkboard_01", "ph_tea_set_01"}
 
 
+OVERRIDE = {}
+
+
 def rec(lib, aid):
-    return json.load(open(os.path.join(lib, aid + ".json")))
+    r = json.load(open(os.path.join(lib, aid + ".json")))
+    if aid in OVERRIDE:
+        r["scale"] = OVERRIDE[aid]
+    return r
 
 
 def score(rows):
@@ -59,8 +65,13 @@ def score(rows):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--out", required=True)
+    ap.add_argument("--verdicts", help="scale.json from `world assets rescale` (else the sidecars)")
+    ap.add_argument("--labels", default=os.path.join(HERE, "..", "..", "..", "docs", "world",
+                                                     "evidence", "assets", "scale", "labels.json"))
     a = ap.parse_args()
     lib = os.environ["FORMA_ASSET_LIB"]
+    if a.verdicts:
+        OVERRIDE.update(json.load(open(a.verdicts)))
     lock = {e["id"]: e for e in json.load(open(os.path.join(HERE, "assets.lock.json")))["entries"]}
     real = {k: v for k, v in json.load(open(os.path.join(HERE, "verify", "real_sizes.json"))).items()
             if not k.startswith("_")}
@@ -97,8 +108,7 @@ def main():
         rows_a.append({"id": aid, "truth": truth, "verdict": v["verdict"],
                        "flag": v["verdict"] == "wrong_scale", "factor": f, "factor_right": right,
                        "set": v.get("set"), "ref": ref})
-    labels = json.load(open(os.path.join(HERE, "..", "..", "..", "docs", "world", "evidence", "assets",
-                                         "scale", "labels.json")))["labels"]
+    labels = json.load(open(a.labels))["labels"]
     rows_b = []
     for l in labels:
         r = rec(lib, l["id"])

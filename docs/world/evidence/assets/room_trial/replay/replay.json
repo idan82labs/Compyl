@@ -1,0 +1,35 @@
+{
+ "office": {
+  "statements": 17,
+  "rc": 0,
+  "refusals": [],
+  "reply_tail": [
+   " +lamp abo_b073751dmk at (-0.52,1.68,0.00) settled drift 0.2mm pen 0.0mm gap -0.0mm WARN MOVED 0.2 mm, 0.0 deg while settling: centre of mass 66.5 mm inside its contact, tipping angle 4.9 deg (needs 5 mm and 5 deg)",
+   " +plant ph_potted_plant_02 at (1.67,1.16,0.00) settled drift 0.0mm pen 0.0mm gap 0.0mm",
+   " check 18 items: 0 bad, max pen 0.0mm, max |gap| 0.0mm, max drift 0.2mm, max wall-gap err 0.0mm",
+   " saved /tmp/claude-0/s/703686470379/scratchpad/replay/office/office.blend (18 items)"
+  ]
+ },
+ "kitchen_diner": {
+  "statements": 19,
+  "rc": 0,
+  "refusals": [],
+  "reply_tail": [
+   " +bin ph_metal_trash_can at (0.00,1.97,0.00) settled drift 0.0mm pen 0.0mm gap 0.0mm",
+   " +plant ph_potted_plant_04 at (0.00,-2.16,0.00) settled drift 0.0mm pen 0.0mm gap 0.0mm",
+   " check 16 items: 0 bad, max pen 0.0mm, max |gap| 0.0mm, max drift 0.0mm, max wall-gap err 0.0mm",
+   " saved /tmp/claude-0/s/703686470379/scratchpad/replay/kitchen_diner/kitchen_diner.blend (16 items)"
+  ]
+ },
+ "workshop": {
+  "statements": 15,
+  "rc": 0,
+  "refusals": [],
+  "reply_tail": [
+   " +crate_1 ph_plastic_crate_01 at (0.74,0.02,0.00) settled drift 0.0mm pen 0.0mm gap 0.0mm",
+   " +crate_2 ph_plastic_crate_01 at (0.74,-0.40,0.00) settled drift 0.0mm pen 0.0mm gap 0.0mm",
+   " check 16 items: 0 bad, max pen -0.0mm, max |gap| 0.0mm, max drift 0.8mm, max wall-gap err 0.0mm",
+   " saved /tmp/claude-0/s/703686470379/scratchpad/replay/workshop/workshop.blend (16 items)"
+  ]
+ }
+}

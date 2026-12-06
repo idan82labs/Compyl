@@ -717,7 +717,7 @@ fn resolve(
         if n_row > 1 {
             // Centre the row on the anchor.
             let (rt, pitch) = row_dir_pitch(yaw, &fp);
-            anchor = anchor - rt * ((n_row - 1) as f64 * pitch * 0.5);
+            anchor -= rt * ((n_row - 1) as f64 * pitch * 0.5);
         }
         let (lo, hi) = support.poly.iter().fold(
             (P2::new(f64::MAX, f64::MAX), P2::new(f64::MIN, f64::MIN)),

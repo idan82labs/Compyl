@@ -42,6 +42,9 @@ use super::priors::{self, Dim};
 
 /// Specific evidence off by more than this (ratio beyond its range) makes a verdict.
 pub const OFF_STRONG: f64 = 1.5;
+/// A unit factor is named for a range only when the corrected size is within this ratio of
+/// the range's geometric centre (a ×2.2 laptop is not a unit error).
+pub const FACTOR_CENTRE: f64 = 1.15;
 /// Category evidence alone must be off by more than this.
 pub const OFF_CATEGORY: f64 = 2.5;
 
@@ -140,7 +143,7 @@ pub const NOUNS: &[Noun] = &[
     ),
     (
         &["light bulb", "lightbulb"],
-        &[],
+        &["small_light"],
         Dim::Max,
         0.08,
         0.14,
@@ -546,6 +549,7 @@ pub const NOUNS: &[Noun] = &[
 pub struct Inputs<'a> {
     pub category: &'a str,
     pub name: &'a str,
+    pub tags: &'a [String],
     /// AABB extents (x, y, z), metres.
     pub aabb: [f64; 3],
     /// Connected parts: AABB (lo, hi) each, metres.
@@ -606,38 +610,101 @@ const NOT_LIFE_SIZE: &[&str] = &[
     "magnet",
 ];
 
+/// Words that may follow a noun that is still the head ("Rubber Duck Toy", "Laptop 15 in").
+const AFTER_HEAD: &[&str] = &[
+    "toy", "set", "pack", "with", "for", "in", "of", "and", "by", "from", "inch", "cm", "mm",
+    "black", "white", "brown", "grey", "gray", "red", "blue", "green", "silver", "gold", "small",
+    "medium", "large", "big", "tall", "short", "mini", "old", "new",
+];
+
+/// Whether `phrase` (or its plural) is the head of `w` (a ` word word ` string); returns
+/// whether it matched in the plural.
+fn head_match(w: &str, phrase: &str) -> Option<bool> {
+    for (form, plural) in [
+        (phrase.to_string(), false),
+        (format!("{phrase}s"), true),
+        (format!("{phrase}es"), true),
+    ] {
+        let pat = format!(" {form} ");
+        let mut from = 0;
+        while let Some(i) = w[from..].find(&pat) {
+            let after = &w[from + i + pat.len()..];
+            let next = after.split_whitespace().next();
+            if next.is_none_or(|t| {
+                AFTER_HEAD.contains(&t) || t.chars().next().is_some_and(|c| c.is_ascii_digit())
+            }) {
+                return Some(plural);
+            }
+            from += i + 1;
+        }
+    }
+    None
+}
+
 fn noun_evidence(inp: &Inputs, dims: [f64; 3]) -> Option<Evidence> {
     let w = words(inp.name);
     let small = NOT_LIFE_SIZE.iter().any(|t| w.contains(&format!(" {t} ")));
-    for (phrases, cats, dim, lo, hi, src) in NOUNS {
-        if !cats.is_empty() && !cats.contains(&inp.category) {
-            continue;
-        }
-        let Some(ph) = phrases.iter().find(|p| {
-            w.contains(&format!(" {p} ")) || w.contains(&format!(" {p}s ")) || {
-                let pl = format!(" {}es ", p);
-                w.contains(&pl)
+    // The name first; then a tag that is exactly the noun (tags describe; names may not).
+    let tags: Vec<String> = inp.tags.iter().map(|t| words(t)).collect();
+    for from_tags in [false, true] {
+        for (phrases, cats, dim, lo, hi, src) in NOUNS {
+            if !cats.is_empty() && !cats.contains(&inp.category) {
+                continue;
             }
-        }) else {
-            continue;
-        };
-        // A toy or model of a thing is not the thing's size (unless the noun is a toy).
-        if small && !ph.contains("duck") {
-            continue;
+            let found = phrases.iter().find_map(|p| {
+                if from_tags {
+                    // A noun the name uses as a modifier ("Baseball Bat") is not the object.
+                    if w.contains(&format!(" {p} ")) {
+                        return None;
+                    }
+                    tags.iter()
+                        .find(|t| t.trim() == *p || t.trim() == format!("{p}s"))
+                        .map(|t| (*p, t.trim().ends_with('s') && !p.ends_with('s')))
+                } else {
+                    head_match(&w, p).map(|pl| (*p, pl))
+                }
+            });
+            let Some((ph, plural)) = found else {
+                continue;
+            };
+            // A toy or model of a thing is not the thing's size (unless the noun is a toy).
+            if small && !ph.contains("duck") {
+                continue;
+            }
+            let pick = |d: [f64; 3]| match dim {
+                Dim::Height => d[2],
+                Dim::Max => d.iter().fold(0.0f64, |a, &b| a.max(b)),
+            };
+            let ext = |p: &[f64; 6]| [p[3] - p[0], p[4] - p[1], p[5] - p[2]];
+            // A plural names several items: judge the largest single part. A tag describes
+            // the kind of thing, which may be any one part of the file: the part that fits
+            // best is judged.
+            let x = if from_tags && !inp.parts.is_empty() {
+                inp.parts
+                    .iter()
+                    .map(|p| pick(ext(p)))
+                    .min_by(|a, b| off(*a, *lo, *hi).total_cmp(&off(*b, *lo, *hi)))
+                    .unwrap_or(pick(dims))
+            } else if plural && inp.parts.len() >= 2 {
+                pick(ext(&inp.parts[0]))
+            } else {
+                pick(dims)
+            };
+            return Some(Evidence {
+                kind: "noun".into(),
+                what: format!(
+                    "{} of '{ph}'{}{}",
+                    dim_word(*dim),
+                    if plural { " (one item)" } else { "" },
+                    if from_tags { " (tag)" } else { "" }
+                ),
+                measured: x,
+                lo: *lo,
+                hi: *hi,
+                off: off(x, *lo, *hi),
+                source: (*src).into(),
+            });
         }
-        let x = match dim {
-            Dim::Height => dims[2],
-            Dim::Max => dims.iter().fold(0.0f64, |a, &b| a.max(b)),
-        };
-        return Some(Evidence {
-            kind: "noun".into(),
-            what: format!("{} of '{ph}'", dim_word(*dim)),
-            measured: x,
-            lo: *lo,
-            hi: *hi,
-            off: off(x, *lo, *hi),
-            source: (*src).into(),
-        });
     }
     None
 }
@@ -652,7 +719,7 @@ fn dim_word(d: Dim) -> &'static str {
 /// Sizes printed in a name, metres: each number with a length unit, and `A x B x C unit`.
 pub fn name_sizes(name: &str) -> Vec<f64> {
     let low = name.to_lowercase().replace(['(', ')', ',', ';'], " ");
-    let low = low.replace('"', " inch ").replace('”', " inch ");
+    let low = low.replace(['"', '”'], " inch ");
     let toks: Vec<&str> = low.split_whitespace().collect();
     let unit = |t: &str| -> Option<f64> {
         match t.trim_end_matches('.') {
@@ -681,7 +748,8 @@ pub fn name_sizes(name: &str) -> Vec<f64> {
             // "9-inch", "9in", "9 inch"; "40 x 160 x 76.5 cm"; "in" alone only after a number
             // and not before another number ("12 in 1").
             let u = if !rest.is_empty() {
-                unit(rest)
+                // "3m" is as often a brand (3M) as a length: metres must be spelled apart.
+                unit(rest).filter(|_| rest != "m")
             } else {
                 toks.get(i + 1).and_then(|n| {
                     let n = n.trim_start_matches('-');
@@ -708,6 +776,11 @@ pub fn name_sizes(name: &str) -> Vec<f64> {
         i += 1;
     }
     out.retain(|v| *v > 0.005 && *v < 50.0);
+    // A lone small size is more often a format or a part (8mm film, 35mm lens) than the
+    // object's size.
+    if out.len() == 1 && out[0] < 0.04 {
+        out.clear();
+    }
     out
 }
 
@@ -753,21 +826,58 @@ const STATED_TOL: f64 = 1.3;
 /// Whether the file holds a set of separate similar objects; returns the largest part's
 /// extents when it does.
 pub fn set_part(parts: &[[f64; 6]], aabb: [f64; 3]) -> Option<[f64; 3]> {
+    // Parts whose boxes touch (within 1 cm) belong to one assembled object (a lamp's shade
+    // and base, a fan's blades on its hub, the pieces of a corner desk).
+    let n = parts.len();
+    let mut g: Vec<usize> = (0..n).collect();
+    fn root(g: &mut [usize], mut x: usize) -> usize {
+        while g[x] != x {
+            g[x] = g[g[x]];
+            x = g[x];
+        }
+        x
+    }
+    let touch = |a: &[f64; 6], b: &[f64; 6]| {
+        (0..3).all(|k| a[k] <= b[k + 3] + 1e-2 && b[k] <= a[k + 3] + 1e-2)
+    };
+    for i in 0..n {
+        for j in i + 1..n {
+            if touch(&parts[i], &parts[j]) {
+                let (a, b) = (root(&mut g, i), root(&mut g, j));
+                if a != b {
+                    g[b] = a;
+                }
+            }
+        }
+    }
+    let mut boxes: std::collections::BTreeMap<usize, [f64; 6]> = Default::default();
+    for (i, p) in parts.iter().enumerate() {
+        let r = root(&mut g, i);
+        let e = boxes.entry(r).or_insert(*p);
+        for k in 0..3 {
+            e[k] = e[k].min(p[k]);
+            e[k + 3] = e[k + 3].max(p[k + 3]);
+        }
+    }
     let ext = |p: &[f64; 6]| [p[3] - p[0], p[4] - p[1], p[5] - p[2]];
     let mx = |e: [f64; 3]| e[0].max(e[1]).max(e[2]);
-    let mut ps: Vec<&[f64; 6]> = parts.iter().collect();
-    ps.sort_by(|a, b| mx(ext(b)).total_cmp(&mx(ext(a))));
-    let (a, b) = (ps.first()?, ps.get(1)?);
+    let mut gs: Vec<[f64; 6]> = boxes.into_values().collect();
+    gs.sort_by(|a, b| mx(ext(b)).total_cmp(&mx(ext(a))));
+    let (a, b) = (gs.first()?, gs.get(1)?);
     let (la, lb) = (mx(ext(a)), mx(ext(b)));
     let whole = mx(aabb);
-    let ov = |a: &[f64; 6], b: &[f64; 6]| {
-        let x = (a[3].min(b[3]) - a[0].max(b[0])).max(0.0);
-        let y = (a[4].min(b[4]) - a[1].max(b[1])).max(0.0);
-        let aa = ((a[3] - a[0]) * (a[4] - a[1])).max(1e-12);
-        let ab = ((b[3] - b[0]) * (b[4] - b[1])).max(1e-12);
-        x * y / aa.min(ab)
+    // Similar objects: every sorted extent within ×1.6 (a seat and a foot ring are not).
+    let sorted = |e: [f64; 3]| {
+        let mut e = e;
+        e.sort_by(|x, y| y.total_cmp(x));
+        e
     };
-    (lb >= 0.6 * la && la <= 0.7 * whole && ov(a, b) <= 0.25).then(|| ext(a))
+    let (ea, eb) = (sorted(ext(a)), sorted(ext(b)));
+    let similar = (0..3).all(|k| {
+        let (x, y) = (ea[k].max(1e-6), eb[k].max(1e-6));
+        x.max(y) / x.min(y) <= 1.6
+    });
+    (lb >= 0.6 * la && la <= 0.7 * whole && similar).then(|| ext(a))
 }
 
 fn category_evidence(category: &str, dims: [f64; 3]) -> Option<(Evidence, Option<(f64, f64)>)> {
@@ -913,13 +1023,25 @@ pub fn judge(inp: &Inputs) -> priors::ScaleVerdict {
         .filter(|e| e.off > OFF_STRONG)
         .collect();
     let cat_off = cat.as_ref().map_or(1.0, |c| c.0.off);
+    // A name that pluralises its category word ("Wooden Barrels") says the file holds
+    // several: the whole file against one object's range is no evidence of mis-scale.
+    let several = {
+        let w = words(inp.name);
+        let mut forms: Vec<String> = vec![inp.category.replace('_', " ")];
+        if let Some(p) = priors::prior(inp.category) {
+            forms.extend(p.synonyms.split_whitespace().map(str::to_string));
+        }
+        forms
+            .iter()
+            .any(|f| w.contains(&format!(" {f}s ")) || w.contains(&format!(" {f}es ")))
+    };
     let verdict = if !off_specific.is_empty() && !agree {
         "wrong_scale"
     } else if !off_specific.is_empty() {
         "suspect"
     } else if agree {
         "ok"
-    } else if specific.is_empty() && cat_off > OFF_CATEGORY {
+    } else if specific.is_empty() && cat_off > OFF_CATEGORY && !several {
         "wrong_scale"
     } else if cat_off > OFF_STRONG {
         "suspect"
@@ -950,13 +1072,19 @@ pub fn judge(inp: &Inputs) -> priors::ScaleVerdict {
                         "listing" => off(mx, e.lo, e.hi) <= 1.0,
                         "name" => stated_off(d, &printed) <= STATED_TOL,
                         "function" => off(e.measured * f, e.lo, e.hi) <= 1.0,
+                        // Judged on one part (a tag, a plural): the whole file's scale
+                        // cannot be read from it.
+                        _ if e.what.contains("(tag)") || e.what.contains("(one item)") => false,
                         _ => {
+                            // A range (noun): the corrected size must land near its centre.
                             let x = if e.what.starts_with("height") {
                                 d[2]
                             } else {
                                 mx
                             };
-                            off(x, e.lo, e.hi) <= 1.0
+                            let c = (e.lo * e.hi).sqrt();
+                            let r = if x > c { x / c } else { c / x };
+                            r <= FACTOR_CENTRE
                         }
                     })
                 }
@@ -979,7 +1107,7 @@ pub fn judge(inp: &Inputs) -> priors::ScaleVerdict {
         lo: lead.lo,
         hi: lead.hi,
         likely_factor: likely,
-        source: lead.source.clone(),
+        source: lead.source,
         evidence: ev,
         set: set.is_some(),
     }
@@ -1007,6 +1135,8 @@ mod tests {
         assert!((v[1] - 1.6).abs() < 1e-9);
         assert!(name_sizes("12 in 1 screwdriver").is_empty());
         assert_eq!(name_sizes("9-inch skillet"), vec![0.2286]);
+        assert!(name_sizes("3M Vinyl Tape Green 1 x 36 yd").is_empty());
+        assert!(name_sizes("Filmstrip Projector 8mm").is_empty());
     }
 
     #[test]

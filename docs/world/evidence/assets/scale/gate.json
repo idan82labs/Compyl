@@ -1,0 +1,3674 @@
+{
+ "A_verifier_cases": {
+  "n": 167,
+  "positives": 9,
+  "flagged": 9,
+  "tp": 9,
+  "fp": 0,
+  "fn": 0,
+  "precision": 1.0,
+  "recall": 1.0,
+  "factor_named_checkable": 1,
+  "factor_right": 1,
+  "false_flags": [],
+  "missed": [],
+  "suspect": [
+   "abo_b07121zvvt",
+   "abo_b07hk3ptpx"
+  ]
+ },
+ "B_blind_labels": {
+  "n": 152,
+  "positives": 2,
+  "flagged": 2,
+  "tp": 2,
+  "fp": 0,
+  "fn": 0,
+  "precision": 1.0,
+  "recall": 1.0,
+  "factor_named_checkable": 1,
+  "factor_right": 1,
+  "false_flags": [],
+  "missed": [],
+  "suspect": [
+   "ph_planter_box_02",
+   "ph_wooden_stool_02"
+  ]
+ },
+ "gate": "precision >= 0.9 and recall >= 0.9 for wrong_scale; factor right >= 0.9 when named",
+ "rows_A": [
+  {
+   "id": "abo_b00ifhpveu",
+   "truth": false,
+   "verdict": "ok",
+   "flag": false,
+   "factor": null,
+   "factor_right": null,
+   "set": false,
+   "ref": {
+    "max": 0.9957,
+    "height": null
+   }
+  },
+  {
+   "id": "abo_b01d7pg5eo",
+   "truth": false,
+   "verdict": "ok",
+   "flag": false,
+   "factor": null,
+   "factor_right": null,
+   "set": false,
+   "ref": {
+    "max": 1.1557,
+    "height": null
+   }
+  },
+  {
+   "id": "abo_b01lyeg73k",
+   "truth": true,
+   "verdict": "wrong_scale",
+   "flag": true,
+   "factor": null,
+   "factor_right": null,
+   "set": false,
+   "ref": {
+    "max": 1.6,
+    "height": null
+   }
+  },
+  {
+   "id": "abo_b01m4oyboi",
+   "truth": false,
+   "verdict": "ok",
+   "flag": false,
+   "factor": null,
+   "factor_right": null,
+   "set": false,
+   "ref": {
+    "max": 1.1,
+    "height": null
+   }
+  },
+  {
+   "id": "abo_b01m5bdh0h",
+   "truth": false,
+   "verdict": "ok",
+   "flag": false,
+   "factor": null,
+   "factor_right": null,
+   "set": false,
+   "ref": {
+    "max": 1.0,
+    "height": null
+   }
+  },
+  {
+   "id": "abo_b01mdm0uws",
+   "truth": false,
+   "verdict": "ok",
+   "flag": false,
+   "factor": null,
+   "factor_right": null,
+   "set": false,
+   "ref": {
+    "max": 1.0,
+    "height": null
+   }
+  },
+  {
+   "id": "abo_b01mt1nylh",
+   "truth": false,
+   "verdict": "ok",
+   "flag": false,
+   "factor": null,
+   "factor_right": null,
+   "set": false,
+   "ref": {
+    "max": 1.0,
+    "height": null
+   }
+  },
+  {
+   "id": "abo_b06xdd4ytd",
+   "truth": false,
+   "verdict": "ok",
+   "flag": false,
+   "factor": null,
+   "factor_right": null,
+   "set": false,
+   "ref": {
+    "max": 1.8288,
+    "height": null
+   }
+  },
+  {
+   "id": "abo_b07121rm99",
+   "truth": false,
+   "verdict": "ok",
+   "flag": false,
+   "factor": null,
+   "factor_right": null,
+   "set": false,
+   "ref": {
+    "max": 1.3208,
+    "height": null
+   }
+  },
+  {
+   "id": "abo_b07121zvvt",
+   "truth": false,
+   "verdict": "suspect",
+   "flag": false,
+   "factor": null,
+   "factor_right": null,
+   "set": false,
+   "ref": {
+    "max": 2.286,
+    "height": null
+   }
+  },
+  {
+   "id": "abo_b07121zvx4",
+   "truth": false,
+   "verdict": "ok",
+   "flag": false,
+   "factor": null,
+   "factor_right": null,
+   "set": false,
+   "ref": {
+    "max": 2.1336,
+    "height": null
+   }
+  },
+  {
+   "id": "abo_b07121zwnc",
+   "truth": false,
+   "verdict": "ok",
+   "flag": false,
+   "factor": null,
+   "factor_right": null,
+   "set": false,
+   "ref": {
+    "max": 2.1336,
+    "height": null
+   }
+  },
+  {
+   "id": "abo_b07124wch8",
+   "truth": false,
+   "verdict": "ok",
+   "flag": false,
+   "factor": null,
+   "factor_right": null,
+   "set": false,
+   "ref": {
+    "max": 1.049,
+    "height": null
+   }
+  },
+  {
+   "id": "abo_b07124wcsf",
+   "truth": false,
+   "verdict": "ok",
+   "flag": false,
+   "factor": null,
+   "factor_right": null,
+   "set": false,
+   "ref": {
+    "max": 0.9195,
+    "height": null
+   }
+  },
+  {
+   "id": "abo_b07124wczy",
+   "truth": false,
+   "verdict": "ok",
+   "flag": false,
+   "factor": null,
+   "factor_right": null,
+   "set": false,
+   "ref": {
+    "max": 0.8382,
+    "height": null
+   }
+  },
+  {
+   "id": "abo_b07124wmx5",
+   "truth": false,
+   "verdict": "ok",
+   "flag": false,
+   "factor": null,
+   "factor_right": null,
+   "set": false,
+   "ref": {
+    "max": 1.9888,
+    "height": null
+   }
+  },
+  {
+   "id": "abo_b07124wmzz",
+   "truth": false,
+   "verdict": "ok",
+   "flag": false,
+   "factor": null,
+   "factor_right": null,
+   "set": false,
+   "ref": {
+    "max": 0.8103,
+    "height": null
+   }
+  },
+  {
+   "id": "abo_b07124wn22",
+   "truth": false,
+   "verdict": "ok",
+   "flag": false,
+   "factor": null,
+   "factor_right": null,
+   "set": false,
+   "ref": {
+    "max": 0.4597,
+    "height": null
+   }
+  },
+  {
+   "id": "abo_b07124wqlw",
+   "truth": false,
+   "verdict": "ok",
+   "flag": false,
+   "factor": null,
+   "factor_right": null,
+   "set": false,
+   "ref": {
+    "max": 2.0498,
+    "height": null
+   }
+  },
+  {
+   "id": "abo_b0714qglsd",
+   "truth": false,
+   "verdict": "ok",
+   "flag": false,
+   "factor": null,
+   "factor_right": null,
+   "set": false,
+   "ref": {
+    "max": 0.9093,
+    "height": null
+   }
+  },
+  {
+   "id": "abo_b0714qglvp",
+   "truth": false,
+   "verdict": "ok",
+   "flag": false,
+   "factor": null,
+   "factor_right": null,
+   "set": false,
+   "ref": {
+    "max": 0.5004,
+    "height": null
+   }
+  },
+  {
+   "id": "abo_b0714qgrsl",
+   "truth": false,
+   "verdict": "ok",
+   "flag": false,
+   "factor": null,
+   "factor_right": null,
+   "set": false,
+   "ref": {
+    "max": 1.0211,
+    "height": null
+   }
+  },
+  {
+   "id": "abo_b07177355j",
+   "truth": false,
+   "verdict": "ok",
+   "flag": false,
+   "factor": null,
+   "factor_right": null,
+   "set": false,
+   "ref": {
+    "max": 0.5842,
+    "height": null
+   }
+  },
+  {
+   "id": "abo_b0717b4tlx",
+   "truth": false,
+   "verdict": "ok",
+   "flag": false,
+   "factor": null,
+   "factor_right": null,
+   "set": false,
+   "ref": {
+    "max": 2.3241,
+    "height": null
+   }
+  },
+  {
+   "id": "abo_b0717b4y3x",
+   "truth": false,
+   "verdict": "ok",
+   "flag": false,
+   "factor": null,
+   "factor_right": null,
+   "set": false,
+   "ref": {
+    "max": 1.0592,
+    "height": null
+   }
+  },
+  {
+   "id": "abo_b0718wyq8d",
+   "truth": false,
+   "verdict": "ok",
+   "flag": false,
+   "factor": null,
+   "factor_right": null,
+   "set": false,
+   "ref": {
+    "max": 1.95,
+    "height": null
+   }
+  },
+  {
+   "id": "abo_b0718zkl8b",
+   "truth": false,
+   "verdict": "ok",
+   "flag": false,
+   "factor": null,
+   "factor_right": null,
+   "set": false,
+   "ref": {
+    "max": 2.032,
+    "height": null
+   }
+  },
+  {
+   "id": "abo_b0719snksy",
+   "truth": false,
+   "verdict": "ok",
+   "flag": false,
+   "factor": null,
+   "factor_right": null,
+   "set": false,
+   "ref": {
+    "max": 2.1844,
+    "height": null
+   }
+  },
+  {
+   "id": "abo_b0719wqh8n",
+   "truth": false,
+   "verdict": "ok",
+   "flag": false,
+   "factor": null,
+   "factor_right": null,
+   "set": false,
+   "ref": {
+    "max": 1.6307,
+    "height": null
+   }
+  },
+  {
+   "id": "abo_b0719wqh8s",
+   "truth": false,
+   "verdict": "ok",
+   "flag": false,
+   "factor": null,
+   "factor_right": null,
+   "set": false,
+   "ref": {
+    "max": 0.8992,
+    "height": null
+   }
+  },
+  {
+   "id": "abo_b071fjr3s6",
+   "truth": false,
+   "verdict": "ok",
+   "flag": false,
+   "factor": null,
+   "factor_right": null,
+   "set": false,
+   "ref": {
+    "max": 1.524,
+    "height": null
+   }
+  },
+  {
+   "id": "abo_b071fjr3t4",
+   "truth": false,
+   "verdict": "ok",
+   "flag": false,
+   "factor": null,
+   "factor_right": null,
+   "set": false,
+   "ref": {
+    "max": 2.178,
+    "height": null
+   }
+  },
+  {
+   "id": "abo_b071fjr46l",
+   "truth": false,
+   "verdict": "ok",
+   "flag": false,
+   "factor": null,
+   "factor_right": null,
+   "set": false,
+   "ref": {
+    "max": 0.6096,
+    "height": null
+   }
+  },
+  {
+   "id": "abo_b071fmsmd4",
+   "truth": false,
+   "verdict": "ok",
+   "flag": false,
+   "factor": null,
+   "factor_right": null,
+   "set": false,
+   "ref": {
+    "max": 2.3622,
+    "height": null
+   }
+  },
+  {
+   "id": "abo_b071fmsmh4",
+   "truth": false,
+   "verdict": "ok",
+   "flag": false,
+   "factor": null,
+   "factor_right": null,
+   "set": false,
+   "ref": {
+    "max": 1.17,
+    "height": null
+   }
+  },
+  {
+   "id": "abo_b071fmsy5m",
+   "truth": false,
+   "verdict": "ok",
+   "flag": false,
+   "factor": null,
+   "factor_right": null,
+   "set": false,
+   "ref": {
+    "max": 1.7399,
+    "height": null
+   }
+  },
+  {
+   "id": "abo_b071fmsy5s",
+   "truth": false,
+   "verdict": "ok",
+   "flag": false,
+   "factor": null,
+   "factor_right": null,
+   "set": false,
+   "ref": {
+    "max": 1.43,
+    "height": null
+   }
+  },
+  {
+   "id": "abo_b071h75k71",
+   "truth": false,
+   "verdict": "ok",
+   "flag": false,
+   "factor": null,
+   "factor_right": null,
+   "set": false,
+   "ref": {
+    "max": 1.95,
+    "height": null
+   }
+  },
+  {
+   "id": "abo_b071hbbdz1",
+   "truth": false,
+   "verdict": "ok",
+   "flag": false,
+   "factor": null,
+   "factor_right": null,
+   "set": false,
+   "ref": {
+    "max": 0.381,
+    "height": null
+   }
+  },
+  {
+   "id": "abo_b071hbc338",
+   "truth": false,
+   "verdict": "ok",
+   "flag": false,
+   "factor": null,
+   "factor_right": null,
+   "set": false,
+   "ref": {
+    "max": 1.0668,
+    "height": null
+   }
+  },
+  {
+   "id": "abo_b071j7q32j",
+   "truth": false,
+   "verdict": "ok",
+   "flag": false,
+   "factor": null,
+   "factor_right": null,
+   "set": false,
+   "ref": {
+    "max": 1.1176,
+    "height": null
+   }
+  },
+  {
+   "id": "abo_b071j7q3jm",
+   "truth": false,
+   "verdict": "ok",
+   "flag": false,
+   "factor": null,
+   "factor_right": null,
+   "set": false,
+   "ref": {
+    "max": 2.0,
+    "height": null
+   }
+  },
+  {
+   "id": "abo_b071w2sctj",
+   "truth": false,
+   "verdict": "ok",
+   "flag": false,
+   "factor": null,
+   "factor_right": null,
+   "set": false,
+   "ref": {
+    "max": 2.1844,
+    "height": null
+   }
+  },
+  {
+   "id": "abo_b0728ksp2r",
+   "truth": false,
+   "verdict": "ok",
+   "flag": false,
+   "factor": null,
+   "factor_right": null,
+   "set": false,
+   "ref": {
+    "max": 0.6096,
+    "height": null
+   }
+  },
+  {
+   "id": "abo_b0728ksp33",
+   "truth": false,
+   "verdict": "ok",
+   "flag": false,
+   "factor": null,
+   "factor_right": null,
+   "set": false,
+   "ref": {
+    "max": 0.6096,
+    "height": null
+   }
+  },
+  {
+   "id": "abo_b072y2mry2",
+   "truth": false,
+   "verdict": "ok",
+   "flag": false,
+   "factor": null,
+   "factor_right": null,
+   "set": false,
+   "ref": {
+    "max": 0.6701,
+    "height": null
+   }
+  },
+  {
+   "id": "abo_b072y2s76t",
+   "truth": false,
+   "verdict": "ok",
+   "flag": false,
+   "factor": null,
+   "factor_right": null,
+   "set": false,
+   "ref": {
+    "max": 1.0899,
+    "height": null
+   }
+  },
+  {
+   "id": "abo_b072y4bh7d",
+   "truth": false,
+   "verdict": "ok",
+   "flag": false,
+   "factor": null,
+   "factor_right": null,
+   "set": false,
+   "ref": {
+    "max": 0.825,
+    "height": null
+   }
+  },
+  {
+   "id": "abo_b07374k53c",
+   "truth": false,
+   "verdict": "ok",
+   "flag": false,
+   "factor": null,
+   "factor_right": null,
+   "set": false,
+   "ref": {
+    "max": 0.635,
+    "height": null
+   }
+  },
+  {
+   "id": "abo_b07374m818",
+   "truth": false,
+   "verdict": "ok",
+   "flag": false,
+   "factor": null,
+   "factor_right": null,
+   "set": false,
+   "ref": {
+    "max": 0.4064,
+    "height": null
+   }
+  },
+  {
+   "id": "abo_b07374p6mr",
+   "truth": false,
+   "verdict": "ok",
+   "flag": false,
+   "factor": null,
+   "factor_right": null,
+   "set": false,
+   "ref": {
+    "max": 0.5207,
+    "height": null
+   }
+  },
+  {
+   "id": "abo_b07374sbfl",
+   "truth": false,
+   "verdict": "ok",
+   "flag": false,
+   "factor": null,
+   "factor_right": null,
+   "set": false,
+   "ref": {
+    "max": 1.4986,
+    "height": null
+   }
+  },
+  {
+   "id": "abo_b07374sbfm",
+   "truth": false,
+   "verdict": "ok",
+   "flag": false,
+   "factor": null,
+   "factor_right": null,
+   "set": true,
+   "ref": {
+    "max": 0.508,
+    "height": null
+   }
+  },
+  {
+   "id": "abo_b073751dmj",
+   "truth": false,
+   "verdict": "ok",
+   "flag": false,
+   "factor": null,
+   "factor_right": null,
+   "set": false,
+   "ref": {
+    "max": 0.4572,
+    "height": null
+   }
+  },
+  {
+   "id": "abo_b073751dmk",
+   "truth": false,
+   "verdict": "ok",
+   "flag": false,
+   "factor": null,
+   "factor_right": null,
+   "set": false,
+   "ref": {
+    "max": 1.5113,
+    "height": null
+   }
+  },
+  {
+   "id": "abo_b073751dml",
+   "truth": false,
+   "verdict": "ok",
+   "flag": false,
+   "factor": null,
+   "factor_right": null,
+   "set": false,
+   "ref": {
+    "max": 0.508,
+    "height": null
+   }
+  },
+  {
+   "id": "abo_b073g7bvbp",
+   "truth": false,
+   "verdict": "ok",
+   "flag": false,
+   "factor": null,
+   "factor_right": null,
+   "set": false,
+   "ref": {
+    "max": 0.9906,
+    "height": null
+   }
+  },
+  {
+   "id": "abo_b073g82hbv",
+   "truth": false,
+   "verdict": "ok",
+   "flag": false,
+   "factor": null,
+   "factor_right": null,
+   "set": false,
+   "ref": {
+    "max": 0.9652,
+    "height": null
+   }
+  },
+  {
+   "id": "abo_b073g947xm",
+   "truth": false,
+   "verdict": "ok",
+   "flag": false,
+   "factor": null,
+   "factor_right": null,
+   "set": false,
+   "ref": {
+    "max": 0.9652,
+    "height": null
+   }
+  },
+  {
+   "id": "abo_b074kkmqbg",
+   "truth": false,
+   "verdict": "ok",
+   "flag": false,
+   "factor": null,
+   "factor_right": null,
+   "set": false,
+   "ref": {
+    "max": 0.6909,
+    "height": null
+   }
+  },
+  {
+   "id": "abo_b074kkxlk1",
+   "truth": false,
+   "verdict": "ok",
+   "flag": false,
+   "factor": null,
+   "factor_right": null,
+   "set": false,
+   "ref": {
+    "max": 1.8288,
+    "height": null
+   }
+  },
+  {
+   "id": "abo_b074kljqkv",
+   "truth": false,
+   "verdict": "ok",
+   "flag": false,
+   "factor": null,
+   "factor_right": null,
+   "set": false,
+   "ref": {
+    "max": 0.8052,
+    "height": null
+   }
+  },
+  {
+   "id": "abo_b074kn35k2",
+   "truth": false,
+   "verdict": "ok",
+   "flag": false,
+   "factor": null,
+   "factor_right": null,
+   "set": false,
+   "ref": {
+    "max": 0.8052,
+    "height": null
+   }
+  },
+  {
+   "id": "abo_b074l4976t",
+   "truth": false,
+   "verdict": "ok",
+   "flag": false,
+   "factor": null,
+   "factor_right": null,
+   "set": false,
+   "ref": {
+    "max": 1.6,
+    "height": null
+   }
+  },
+  {
+   "id": "abo_b074vc69p9",
+   "truth": false,
+   "verdict": "ok",
+   "flag": false,
+   "factor": null,
+   "factor_right": null,
+   "set": false,
+   "ref": {
+    "max": 0.4318,
+    "height": null
+   }
+  },
+  {
+   "id": "abo_b074vkvnqx",
+   "truth": false,
+   "verdict": "ok",
+   "flag": false,
+   "factor": null,
+   "factor_right": null,
+   "set": false,
+   "ref": {
+    "max": 0.4318,
+    "height": null
+   }
+  },
+  {
+   "id": "abo_b074vkvp98",
+   "truth": false,
+   "verdict": "ok",
+   "flag": false,
+   "factor": null,
+   "factor_right": null,
+   "set": false,
+   "ref": {
+    "max": 0.6096,
+    "height": null
+   }
+  },
+  {
+   "id": "abo_b075hr7dm7",
+   "truth": false,
+   "verdict": "ok",
+   "flag": false,
+   "factor": null,
+   "factor_right": null,
+   "set": false,
+   "ref": {
+    "max": 0.1333,
+    "height": null
+   }
+  },
+  {
+   "id": "abo_b075hr7ky9",
+   "truth": false,
+   "verdict": "ok",
+   "flag": false,
+   "factor": null,
+   "factor_right": null,
+   "set": false,
+   "ref": {
+    "max": 0.2827,
+    "height": null
+   }
+  },
+  {
+   "id": "abo_b075hr7kyq",
+   "truth": false,
+   "verdict": "ok",
+   "flag": false,
+   "factor": null,
+   "factor_right": null,
+   "set": false,
+   "ref": {
+    "max": 0.1905,
+    "height": null
+   }
+  },
+  {
+   "id": "abo_b075hr7ld2",
+   "truth": false,
+   "verdict": "ok",
+   "flag": false,
+   "factor": null,
+   "factor_right": null,
+   "set": false,
+   "ref": {
+    "max": 0.2383,
+    "height": null
+   }
+  },
+  {
+   "id": "abo_b075hr7lhq",
+   "truth": false,
+   "verdict": "ok",
+   "flag": false,
+   "factor": null,
+   "factor_right": null,
+   "set": false,
+   "ref": {
+    "max": 0.1778,
+    "height": null
+   }
+  },
+  {
+   "id": "abo_b075hr7ljg",
+   "truth": false,
+   "verdict": "ok",
+   "flag": false,
+   "factor": null,
+   "factor_right": null,
+   "set": false,
+   "ref": {
+    "max": 0.2223,
+    "height": null
+   }
+  },
+  {
+   "id": "abo_b075hwbl9q",
+   "truth": false,
+   "verdict": "ok",
+   "flag": false,
+   "factor": null,
+   "factor_right": null,
+   "set": false,
+   "ref": {
+    "max": 0.1524,
+    "height": null
+   }
+  },
+  {
+   "id": "abo_b075hwds6p",
+   "truth": false,
+   "verdict": "ok",
+   "flag": false,
+   "factor": null,
+   "factor_right": null,
+   "set": false,
+   "ref": {
+    "max": 0.2095,
+    "height": null
+   }
+  },
+  {
+   "id": "abo_b075hwds7y",
+   "truth": false,
+   "verdict": "ok",
+   "flag": false,
+   "factor": null,
+   "factor_right": null,
+   "set": false,
+   "ref": {
+    "max": 0.1621,
+    "height": null
+   }
+  },
+  {
+   "id": "abo_b075hwdsc6",
+   "truth": false,
+   "verdict": "ok",
+   "flag": false,
+   "factor": null,
+   "factor_right": null,
+   "set": false,
+   "ref": {
+    "max": 0.2794,
+    "height": null
+   }
+  },
+  {
+   "id": "abo_b075hwdt12",
+   "truth": false,
+   "verdict": "ok",
+   "flag": false,
+   "factor": null,
+   "factor_right": null,
+   "set": false,
+   "ref": {
+    "max": 0.1684,
+    "height": null
+   }
+  },
+  {
+   "id": "abo_b075hx7jb2",
+   "truth": false,
+   "verdict": "ok",
+   "flag": false,
+   "factor": null,
+   "factor_right": null,
+   "set": false,
+   "ref": {
+    "max": 0.2794,
+    "height": null
+   }
+  },
+  {
+   "id": "abo_b075hxhkvf",
+   "truth": false,
+   "verdict": "ok",
+   "flag": false,
+   "factor": null,
+   "factor_right": null,
+   "set": false,
+   "ref": {
+    "max": 0.1206,
+    "height": null
+   }
+  },
+  {
+   "id": "abo_b075x25byc",
+   "truth": false,
+   "verdict": "ok",
+   "flag": false,
+   "factor": null,
+   "factor_right": null,
+   "set": false,
+   "ref": {
+    "max": 1.3462,
+    "height": null
+   }
+  },
+  {
+   "id": "abo_b075ymn19p",
+   "truth": false,
+   "verdict": "ok",
+   "flag": false,
+   "factor": null,
+   "factor_right": null,
+   "set": false,
+   "ref": {
+    "max": 1.0414,
+    "height": null
+   }
+  },
+  {
+   "id": "abo_b075ymn1j8",
+   "truth": false,
+   "verdict": "ok",
+   "flag": false,
+   "factor": null,
+   "factor_right": null,
+   "set": false,
+   "ref": {
+    "max": 0.9906,
+    "height": null
+   }
+  },
+  {
+   "id": "abo_b075yq8q3t",
+   "truth": false,
+   "verdict": "ok",
+   "flag": false,
+   "factor": null,
+   "factor_right": null,
+   "set": false,
+   "ref": {
+    "max": 1.4224,
+    "height": null
+   }
+  },
+  {
+   "id": "abo_b075z6ys1z",
+   "truth": false,
+   "verdict": "ok",
+   "flag": false,
+   "factor": null,
+   "factor_right": null,
+   "set": false,
+   "ref": {
+    "max": 1.8605,
+    "height": null
+   }
+  },
+  {
+   "id": "abo_b075z6ys29",
+   "truth": false,
+   "verdict": "ok",
+   "flag": false,
+   "factor": null,
+   "factor_right": null,
+   "set": false,
+   "ref": {
+    "max": 1.1989,
+    "height": null
+   }
+  },
+  {
+   "id": "abo_b075z7hqhy",
+   "truth": false,
+   "verdict": "ok",
+   "flag": false,
+   "factor": null,
+   "factor_right": null,
+   "set": false,
+   "ref": {
+    "max": 1.8034,
+    "height": null
+   }
+  },
+  {
+   "id": "abo_b075z7hqk5",
+   "truth": false,
+   "verdict": "ok",
+   "flag": false,
+   "factor": null,
+   "factor_right": null,
+   "set": false,
+   "ref": {
+    "max": 1.0668,
+    "height": null
+   }
+  },
+  {
+   "id": "abo_b075z7sqnd",
+   "truth": false,
+   "verdict": "ok",
+   "flag": false,
+   "factor": null,
+   "factor_right": null,
+   "set": false,
+   "ref": {
+    "max": 1.8593,
+    "height": null
+   }
+  },
+  {
+   "id": "abo_b075z8628k",
+   "truth": false,
+   "verdict": "ok",
+   "flag": false,
+   "factor": null,
+   "factor_right": null,
+   "set": false,
+   "ref": {
+    "max": 1.3995,
+    "height": null
+   }
+  },
+  {
+   "id": "abo_b075z8629f",
+   "truth": false,
+   "verdict": "ok",
+   "flag": false,
+   "factor": null,
+   "factor_right": null,
+   "set": false,
+   "ref": {
+    "max": 0.6159,
+    "height": null
+   }
+  },
+  {
+   "id": "abo_b075zbw1rr",
+   "truth": false,
+   "verdict": "ok",
+   "flag": false,
+   "factor": null,
+   "factor_right": null,
+   "set": false,
+   "ref": {
+    "max": 0.997,
+    "height": null
+   }
+  },
+  {
+   "id": "abo_b075zbw22k",
+   "truth": false,
+   "verdict": "ok",
+   "flag": false,
+   "factor": null,
+   "factor_right": null,
+   "set": false,
+   "ref": {
+    "max": 1.8999,
+    "height": null
+   }
+  },
+  {
+   "id": "abo_b077pr596w",
+   "truth": false,
+   "verdict": "ok",
+   "flag": false,
+   "factor": null,
+   "factor_right": null,
+   "set": false,
+   "ref": {
+    "max": 1.28,
+    "height": null
+   }
+  },
+  {
+   "id": "abo_b07847y5bg",
+   "truth": false,
+   "verdict": "ok",
+   "flag": false,
+   "factor": null,
+   "factor_right": null,
+   "set": false,
+   "ref": {
+    "max": 1.28,
+    "height": null
+   }
+  },
+  {
+   "id": "abo_b07b8nsy3z",
+   "truth": false,
+   "verdict": "ok",
+   "flag": false,
+   "factor": null,
+   "factor_right": null,
+   "set": false,
+   "ref": {
+    "max": 0.7048,
+    "height": null
+   }
+  },
+  {
+   "id": "abo_b07b8nzmzf",
+   "truth": false,
+   "verdict": "ok",
+   "flag": false,
+   "factor": null,
+   "factor_right": null,
+   "set": false,
+   "ref": {
+    "max": 0.8128,
+    "height": null
+   }
+  },
+  {
+   "id": "abo_b07hk3ptpx",
+   "truth": false,
+   "verdict": "suspect",
+   "flag": false,
+   "factor": null,
+   "factor_right": null,
+   "set": false,
+   "ref": {
+    "max": 1.3208,
+    "height": null
+   }
+  },
+  {
+   "id": "abo_b07hk3ylg9",
+   "truth": false,
+   "verdict": "ok",
+   "flag": false,
+   "factor": null,
+   "factor_right": null,
+   "set": false,
+   "ref": {
+    "max": 1.3208,
+    "height": null
+   }
+  },
+  {
+   "id": "abo_b07hk6n3jm",
+   "truth": false,
+   "verdict": "ok",
+   "flag": false,
+   "factor": null,
+   "factor_right": null,
+   "set": false,
+   "ref": {
+    "max": 1.3208,
+    "height": null
+   }
+  },
+  {
+   "id": "gso_ace_coffee_mug_kristen_16_oz_cup",
+   "truth": false,
+   "verdict": "ok",
+   "flag": false,
+   "factor": null,
+   "factor_right": null,
+   "set": false,
+   "ref": {
+    "max": 0.13,
+    "height": null
+   }
+  },
+  {
+   "id": "gso_asics_gel1140v_whiteblacksilver",
+   "truth": false,
+   "verdict": "ok",
+   "flag": false,
+   "factor": null,
+   "factor_right": null,
+   "set": false,
+   "ref": {
+    "max": 0.3,
+    "height": null
+   }
+  },
+  {
+   "id": "gso_asus_80211ac_dualband_gigabit_wireless_router_rt",
+   "truth": false,
+   "verdict": "ok",
+   "flag": false,
+   "factor": null,
+   "factor_right": null,
+   "set": false,
+   "ref": {
+    "max": 0.22,
+    "height": null
+   }
+  },
+  {
+   "id": "gso_bia_porcelain_ramekin_with_glazed_rim_35_45_oz_c",
+   "truth": false,
+   "verdict": "ok",
+   "flag": false,
+   "factor": null,
+   "factor_right": null,
+   "set": false,
+   "ref": {
+    "max": 0.085,
+    "height": null
+   }
+  },
+  {
+   "id": "gso_chef_style_round_cake_pan_9_inch_pan",
+   "truth": false,
+   "verdict": "ok",
+   "flag": false,
+   "factor": null,
+   "factor_right": null,
+   "set": false,
+   "ref": {
+    "max": 0.24,
+    "height": null
+   }
+  },
+  {
+   "id": "gso_chefmate_8_frypan",
+   "truth": false,
+   "verdict": "ok",
+   "flag": false,
+   "factor": null,
+   "factor_right": null,
+   "set": false,
+   "ref": {
+    "max": 0.36,
+    "height": null
+   }
+  },
+  {
+   "id": "gso_cole_hardware_plant_saucer_brown_125",
+   "truth": false,
+   "verdict": "ok",
+   "flag": false,
+   "factor": null,
+   "factor_right": null,
+   "set": false,
+   "ref": {
+    "max": 0.32,
+    "height": null
+   }
+  },
+  {
+   "id": "gso_cole_hardware_plant_saucer_glazed_9",
+   "truth": false,
+   "verdict": "ok",
+   "flag": false,
+   "factor": null,
+   "factor_right": null,
+   "set": false,
+   "ref": {
+    "max": 0.23,
+    "height": null
+   }
+  },
+  {
+   "id": "gso_crayola_crayons_24_count",
+   "truth": false,
+   "verdict": "ok",
+   "flag": false,
+   "factor": null,
+   "factor_right": null,
+   "set": false,
+   "ref": {
+    "max": 0.1,
+    "height": null
+   }
+  },
+  {
+   "id": "gso_ecoforms_plant_bowl_turquoise_7",
+   "truth": false,
+   "verdict": "ok",
+   "flag": false,
+   "factor": null,
+   "factor_right": null,
+   "set": false,
+   "ref": {
+    "max": 0.18,
+    "height": null
+   }
+  },
+  {
+   "id": "gso_logitech_ultimate_ears_boom_wireless_speaker_nig",
+   "truth": false,
+   "verdict": "ok",
+   "flag": false,
+   "factor": null,
+   "factor_right": null,
+   "set": false,
+   "ref": {
+    "max": 0.18,
+    "height": null
+   }
+  },
+  {
+   "id": "gso_mens_billfish_slip_on_in_coffee_e8bpke9lfgo",
+   "truth": false,
+   "verdict": "ok",
+   "flag": false,
+   "factor": null,
+   "factor_right": null,
+   "set": false,
+   "ref": {
+    "max": 0.29,
+    "height": null
+   }
+  },
+  {
+   "id": "gso_nordic_ware_original_bundt_pan",
+   "truth": false,
+   "verdict": "ok",
+   "flag": false,
+   "factor": null,
+   "factor_right": null,
+   "set": false,
+   "ref": {
+    "max": 0.28,
+    "height": null
+   }
+  },
+  {
+   "id": "ph_american_football",
+   "truth": true,
+   "verdict": "wrong_scale",
+   "flag": true,
+   "factor": null,
+   "factor_right": null,
+   "set": false,
+   "ref": {
+    "max": 0.28,
+    "height": null
+   }
+  },
+  {
+   "id": "ph_bananas",
+   "truth": false,
+   "verdict": "ok",
+   "flag": false,
+   "factor": null,
+   "factor_right": null,
+   "set": false,
+   "ref": null
+  },
+  {
+   "id": "ph_baseball_01",
+   "truth": false,
+   "verdict": "ok",
+   "flag": false,
+   "factor": null,
+   "factor_right": null,
+   "set": false,
+   "ref": {
+    "max": 0.074,
+    "height": null
+   }
+  },
+  {
+   "id": "ph_baseball_bat",
+   "truth": false,
+   "verdict": "ok",
+   "flag": false,
+   "factor": null,
+   "factor_right": null,
+   "set": false,
+   "ref": {
+    "max": 0.85,
+    "height": null
+   }
+  },
+  {
+   "id": "ph_brass_candleholders",
+   "truth": false,
+   "verdict": "ok",
+   "flag": false,
+   "factor": null,
+   "factor_right": null,
+   "set": false,
+   "ref": null
+  },
+  {
+   "id": "ph_chess_set",
+   "truth": false,
+   "verdict": "ok",
+   "flag": false,
+   "factor": null,
+   "factor_right": null,
+   "set": false,
+   "ref": {
+    "max": 0.5,
+    "height": null
+   }
+  },
+  {
+   "id": "ph_chinese_commode",
+   "truth": true,
+   "verdict": "wrong_scale",
+   "flag": true,
+   "factor": null,
+   "factor_right": null,
+   "set": false,
+   "ref": null
+  },
+  {
+   "id": "ph_cigarette_pack",
+   "truth": false,
+   "verdict": "ok",
+   "flag": false,
+   "factor": null,
+   "factor_right": null,
+   "set": false,
+   "ref": {
+    "max": 0.088,
+    "height": null
+   }
+  },
+  {
+   "id": "ph_classic_laptop",
+   "truth": true,
+   "verdict": "wrong_scale",
+   "flag": true,
+   "factor": null,
+   "factor_right": null,
+   "set": false,
+   "ref": {
+    "max": 0.3,
+    "height": null
+   }
+  },
+  {
+   "id": "ph_clipboard",
+   "truth": false,
+   "verdict": "ok",
+   "flag": false,
+   "factor": null,
+   "factor_right": null,
+   "set": false,
+   "ref": {
+    "max": 0.32,
+    "height": null
+   }
+  },
+  {
+   "id": "ph_compost_bags",
+   "truth": false,
+   "verdict": "no_evidence",
+   "flag": false,
+   "factor": null,
+   "factor_right": null,
+   "set": false,
+   "ref": null
+  },
+  {
+   "id": "ph_dartboard",
+   "truth": false,
+   "verdict": "ok",
+   "flag": false,
+   "factor": null,
+   "factor_right": null,
+   "set": false,
+   "ref": {
+    "max": 0.451,
+    "height": null
+   }
+  },
+  {
+   "id": "ph_dirty_football",
+   "truth": false,
+   "verdict": "ok",
+   "flag": false,
+   "factor": null,
+   "factor_right": null,
+   "set": false,
+   "ref": {
+    "max": 0.22,
+    "height": null
+   }
+  },
+  {
+   "id": "ph_fir_sapling_medium",
+   "truth": true,
+   "verdict": "wrong_scale",
+   "flag": true,
+   "factor": 0.1,
+   "factor_right": null,
+   "set": false,
+   "ref": null
+  },
+  {
+   "id": "ph_fire_hydrant",
+   "truth": false,
+   "verdict": "ok",
+   "flag": false,
+   "factor": null,
+   "factor_right": null,
+   "set": false,
+   "ref": {
+    "max": 0.75,
+    "height": 0.75
+   }
+  },
+  {
+   "id": "ph_food_apple_01",
+   "truth": false,
+   "verdict": "ok",
+   "flag": false,
+   "factor": null,
+   "factor_right": null,
+   "set": false,
+   "ref": {
+    "max": 0.08,
+    "height": null
+   }
+  },
+  {
+   "id": "ph_food_avocado_01",
+   "truth": false,
+   "verdict": "ok",
+   "flag": false,
+   "factor": null,
+   "factor_right": null,
+   "set": false,
+   "ref": {
+    "max": 0.12,
+    "height": null
+   }
+  },
+  {
+   "id": "ph_food_kiwi_01",
+   "truth": false,
+   "verdict": "ok",
+   "flag": false,
+   "factor": null,
+   "factor_right": null,
+   "set": false,
+   "ref": {
+    "max": 0.07,
+    "height": null
+   }
+  },
+  {
+   "id": "ph_food_lime_01",
+   "truth": false,
+   "verdict": "ok",
+   "flag": false,
+   "factor": null,
+   "factor_right": null,
+   "set": false,
+   "ref": {
+    "max": 0.06,
+    "height": null
+   }
+  },
+  {
+   "id": "ph_gate_latch_01",
+   "truth": false,
+   "verdict": "no_evidence",
+   "flag": false,
+   "factor": null,
+   "factor_right": null,
+   "set": false,
+   "ref": null
+  },
+  {
+   "id": "ph_hand_plane_no4",
+   "truth": false,
+   "verdict": "ok",
+   "flag": false,
+   "factor": null,
+   "factor_right": null,
+   "set": false,
+   "ref": {
+    "max": 0.248,
+    "height": null
+   }
+  },
+  {
+   "id": "ph_handsaw_wood",
+   "truth": false,
+   "verdict": "ok",
+   "flag": false,
+   "factor": null,
+   "factor_right": null,
+   "set": false,
+   "ref": {
+    "max": 0.65,
+    "height": null
+   }
+  },
+  {
+   "id": "ph_industrial_caged_sconce",
+   "truth": false,
+   "verdict": "no_evidence",
+   "flag": false,
+   "factor": null,
+   "factor_right": null,
+   "set": true,
+   "ref": null
+  },
+  {
+   "id": "ph_lateral_sea_marker",
+   "truth": false,
+   "verdict": "ok",
+   "flag": false,
+   "factor": null,
+   "factor_right": null,
+   "set": false,
+   "ref": null
+  },
+  {
+   "id": "ph_lemon",
+   "truth": false,
+   "verdict": "ok",
+   "flag": false,
+   "factor": null,
+   "factor_right": null,
+   "set": false,
+   "ref": {
+    "max": 0.08,
+    "height": null
+   }
+  },
+  {
+   "id": "ph_lightbulb_01",
+   "truth": false,
+   "verdict": "ok",
+   "flag": false,
+   "factor": null,
+   "factor_right": null,
+   "set": false,
+   "ref": {
+    "max": 0.11,
+    "height": null
+   }
+  },
+  {
+   "id": "ph_lightbulb_led",
+   "truth": false,
+   "verdict": "ok",
+   "flag": false,
+   "factor": null,
+   "factor_right": null,
+   "set": false,
+   "ref": {
+    "max": 0.11,
+    "height": null
+   }
+  },
+  {
+   "id": "ph_metal_jerrycan",
+   "truth": false,
+   "verdict": "ok",
+   "flag": false,
+   "factor": null,
+   "factor_right": null,
+   "set": false,
+   "ref": {
+    "max": 0.47,
+    "height": 0.47
+   }
+  },
+  {
+   "id": "ph_metal_jerrycan_green",
+   "truth": false,
+   "verdict": "ok",
+   "flag": false,
+   "factor": null,
+   "factor_right": null,
+   "set": false,
+   "ref": {
+    "max": 0.47,
+    "height": 0.47
+   }
+  },
+  {
+   "id": "ph_modular_airduct_rectangular_01",
+   "truth": false,
+   "verdict": "ok",
+   "flag": false,
+   "factor": null,
+   "factor_right": null,
+   "set": true,
+   "ref": null
+  },
+  {
+   "id": "ph_modular_chainlink_fence",
+   "truth": false,
+   "verdict": "no_evidence",
+   "flag": false,
+   "factor": null,
+   "factor_right": null,
+   "set": true,
+   "ref": null
+  },
+  {
+   "id": "ph_multi_cleaner_5_litre",
+   "truth": false,
+   "verdict": "ok",
+   "flag": false,
+   "factor": null,
+   "factor_right": null,
+   "set": false,
+   "ref": {
+    "max": 0.3,
+    "height": null
+   }
+  },
+  {
+   "id": "ph_office_notepads",
+   "truth": false,
+   "verdict": "ok",
+   "flag": false,
+   "factor": null,
+   "factor_right": null,
+   "set": false,
+   "ref": null
+  },
+  {
+   "id": "ph_old_tyre",
+   "truth": false,
+   "verdict": "no_evidence",
+   "flag": false,
+   "factor": null,
+   "factor_right": null,
+   "set": false,
+   "ref": {
+    "max": 0.63,
+    "height": null
+   }
+  },
+  {
+   "id": "ph_othonna_cerarioides",
+   "truth": true,
+   "verdict": "wrong_scale",
+   "flag": true,
+   "factor": null,
+   "factor_right": null,
+   "set": false,
+   "ref": null
+  },
+  {
+   "id": "ph_overhead_crane",
+   "truth": false,
+   "verdict": "ok",
+   "flag": false,
+   "factor": null,
+   "factor_right": null,
+   "set": false,
+   "ref": null
+  },
+  {
+   "id": "ph_pine_sapling_medium",
+   "truth": true,
+   "verdict": "wrong_scale",
+   "flag": true,
+   "factor": null,
+   "factor_right": null,
+   "set": false,
+   "ref": null
+  },
+  {
+   "id": "ph_plastic_bottle_gallon",
+   "truth": false,
+   "verdict": "ok",
+   "flag": false,
+   "factor": null,
+   "factor_right": null,
+   "set": false,
+   "ref": {
+    "max": 0.26,
+    "height": null
+   }
+  },
+  {
+   "id": "ph_plastic_monobloc_chair_01",
+   "truth": false,
+   "verdict": "ok",
+   "flag": false,
+   "factor": null,
+   "factor_right": null,
+   "set": false,
+   "ref": {
+    "max": 0.8,
+    "height": 0.8
+   }
+  },
+  {
+   "id": "ph_pocket_watch",
+   "truth": false,
+   "verdict": "ok",
+   "flag": false,
+   "factor": null,
+   "factor_right": null,
+   "set": false,
+   "ref": {
+    "max": 0.06,
+    "height": null
+   }
+  },
+  {
+   "id": "ph_postcard_set_01",
+   "truth": false,
+   "verdict": "no_evidence",
+   "flag": false,
+   "factor": null,
+   "factor_right": null,
+   "set": false,
+   "ref": null
+  },
+  {
+   "id": "ph_propane_tank",
+   "truth": false,
+   "verdict": "ok",
+   "flag": false,
+   "factor": null,
+   "factor_right": null,
+   "set": false,
+   "ref": {
+    "max": 0.46,
+    "height": 0.46
+   }
+  },
+  {
+   "id": "ph_rollershutter_window_01",
+   "truth": false,
+   "verdict": "ok",
+   "flag": false,
+   "factor": null,
+   "factor_right": null,
+   "set": true,
+   "ref": null
+  },
+  {
+   "id": "ph_round_spectacles",
+   "truth": false,
+   "verdict": "ok",
+   "flag": false,
+   "factor": null,
+   "factor_right": null,
+   "set": false,
+   "ref": {
+    "max": 0.14,
+    "height": null
+   }
+  },
+  {
+   "id": "ph_rubber_boots",
+   "truth": false,
+   "verdict": "ok",
+   "flag": false,
+   "factor": null,
+   "factor_right": null,
+   "set": true,
+   "ref": {
+    "max": 0.89066,
+    "height": 0.38
+   }
+  },
+  {
+   "id": "ph_rubber_duck_toy",
+   "truth": true,
+   "verdict": "wrong_scale",
+   "flag": true,
+   "factor": 0.3048,
+   "factor_right": true,
+   "set": false,
+   "ref": {
+    "max": 0.09,
+    "height": null
+   }
+  },
+  {
+   "id": "ph_security_light",
+   "truth": false,
+   "verdict": "no_evidence",
+   "flag": false,
+   "factor": null,
+   "factor_right": null,
+   "set": false,
+   "ref": null
+  },
+  {
+   "id": "ph_standing_chalkboard_01",
+   "truth": false,
+   "verdict": "ok",
+   "flag": false,
+   "factor": null,
+   "factor_right": null,
+   "set": false,
+   "ref": null
+  },
+  {
+   "id": "ph_steel_frame_shelves_01",
+   "truth": true,
+   "verdict": "wrong_scale",
+   "flag": true,
+   "factor": 0.1,
+   "factor_right": null,
+   "set": false,
+   "ref": null
+  },
+  {
+   "id": "ph_tea_set_01",
+   "truth": false,
+   "verdict": "ok",
+   "flag": false,
+   "factor": null,
+   "factor_right": null,
+   "set": false,
+   "ref": null
+  },
+  {
+   "id": "ph_ukulele_01",
+   "truth": false,
+   "verdict": "ok",
+   "flag": false,
+   "factor": null,
+   "factor_right": null,
+   "set": false,
+   "ref": {
+    "max": 0.58,
+    "height": null
+   }
+  },
+  {
+   "id": "ph_wetfloorsign_01",
+   "truth": false,
+   "verdict": "ok",
+   "flag": false,
+   "factor": null,
+   "factor_right": null,
+   "set": false,
+   "ref": {
+    "max": 0.63,
+    "height": 0.63
+   }
+  },
+  {
+   "id": "ph_wooden_spoon",
+   "truth": false,
+   "verdict": "no_evidence",
+   "flag": false,
+   "factor": null,
+   "factor_right": null,
+   "set": false,
+   "ref": {
+    "max": 0.3,
+    "height": null
+   }
+  },
+  {
+   "id": "ph_yellow_onion",
+   "truth": false,
+   "verdict": "ok",
+   "flag": false,
+   "factor": null,
+   "factor_right": null,
+   "set": false,
+   "ref": {
+    "max": 0.08,
+    "height": null
+   }
+  }
+ ],
+ "rows_B": [
+  {
+   "id": "abo_b01m5bdh0h",
+   "truth": false,
+   "verdict": "ok",
+   "flag": false,
+   "factor": null,
+   "factor_right": null,
+   "set": false,
+   "confidence": "high"
+  },
+  {
+   "id": "abo_b06xdd4ytd",
+   "truth": false,
+   "verdict": "ok",
+   "flag": false,
+   "factor": null,
+   "factor_right": null,
+   "set": false,
+   "confidence": "high"
+  },
+  {
+   "id": "abo_b07121zwnc",
+   "truth": false,
+   "verdict": "ok",
+   "flag": false,
+   "factor": null,
+   "factor_right": null,
+   "set": false,
+   "confidence": "high"
+  },
+  {
+   "id": "abo_b07124wch8",
+   "truth": false,
+   "verdict": "ok",
+   "flag": false,
+   "factor": null,
+   "factor_right": null,
+   "set": false,
+   "confidence": "high"
+  },
+  {
+   "id": "abo_b07124wn22",
+   "truth": false,
+   "verdict": "ok",
+   "flag": false,
+   "factor": null,
+   "factor_right": null,
+   "set": false,
+   "confidence": "high"
+  },
+  {
+   "id": "abo_b07124wqlw",
+   "truth": false,
+   "verdict": "ok",
+   "flag": false,
+   "factor": null,
+   "factor_right": null,
+   "set": false,
+   "confidence": "high"
+  },
+  {
+   "id": "abo_b0718wyq8d",
+   "truth": false,
+   "verdict": "ok",
+   "flag": false,
+   "factor": null,
+   "factor_right": null,
+   "set": false,
+   "confidence": "high"
+  },
+  {
+   "id": "abo_b0718zkl8b",
+   "truth": false,
+   "verdict": "ok",
+   "flag": false,
+   "factor": null,
+   "factor_right": null,
+   "set": false,
+   "confidence": "high"
+  },
+  {
+   "id": "abo_b071fjr46l",
+   "truth": false,
+   "verdict": "ok",
+   "flag": false,
+   "factor": null,
+   "factor_right": null,
+   "set": false,
+   "confidence": "high"
+  },
+  {
+   "id": "abo_b071fmsy5s",
+   "truth": false,
+   "verdict": "ok",
+   "flag": false,
+   "factor": null,
+   "factor_right": null,
+   "set": false,
+   "confidence": "high"
+  },
+  {
+   "id": "abo_b071j7q32j",
+   "truth": false,
+   "verdict": "ok",
+   "flag": false,
+   "factor": null,
+   "factor_right": null,
+   "set": false,
+   "confidence": "high"
+  },
+  {
+   "id": "abo_b0728ksp2r",
+   "truth": false,
+   "verdict": "ok",
+   "flag": false,
+   "factor": null,
+   "factor_right": null,
+   "set": false,
+   "confidence": "high"
+  },
+  {
+   "id": "abo_b073g947xm",
+   "truth": false,
+   "verdict": "ok",
+   "flag": false,
+   "factor": null,
+   "factor_right": null,
+   "set": false,
+   "confidence": "high"
+  },
+  {
+   "id": "abo_b074kkmqbg",
+   "truth": false,
+   "verdict": "ok",
+   "flag": false,
+   "factor": null,
+   "factor_right": null,
+   "set": false,
+   "confidence": "high"
+  },
+  {
+   "id": "abo_b074kkxlk1",
+   "truth": false,
+   "verdict": "ok",
+   "flag": false,
+   "factor": null,
+   "factor_right": null,
+   "set": false,
+   "confidence": "high"
+  },
+  {
+   "id": "abo_b074kn35k2",
+   "truth": false,
+   "verdict": "ok",
+   "flag": false,
+   "factor": null,
+   "factor_right": null,
+   "set": false,
+   "confidence": "high"
+  },
+  {
+   "id": "abo_b074l4976t",
+   "truth": false,
+   "verdict": "ok",
+   "flag": false,
+   "factor": null,
+   "factor_right": null,
+   "set": false,
+   "confidence": "high"
+  },
+  {
+   "id": "abo_b074vkvp98",
+   "truth": false,
+   "verdict": "ok",
+   "flag": false,
+   "factor": null,
+   "factor_right": null,
+   "set": false,
+   "confidence": "high"
+  },
+  {
+   "id": "abo_b075hr7kyq",
+   "truth": false,
+   "verdict": "ok",
+   "flag": false,
+   "factor": null,
+   "factor_right": null,
+   "set": false,
+   "confidence": "high"
+  },
+  {
+   "id": "abo_b075hr7ljg",
+   "truth": false,
+   "verdict": "ok",
+   "flag": false,
+   "factor": null,
+   "factor_right": null,
+   "set": false,
+   "confidence": "high"
+  },
+  {
+   "id": "abo_b075hwbl9q",
+   "truth": false,
+   "verdict": "ok",
+   "flag": false,
+   "factor": null,
+   "factor_right": null,
+   "set": false,
+   "confidence": "high"
+  },
+  {
+   "id": "abo_b075hwds6p",
+   "truth": false,
+   "verdict": "ok",
+   "flag": false,
+   "factor": null,
+   "factor_right": null,
+   "set": false,
+   "confidence": "high"
+  },
+  {
+   "id": "abo_b075hwds7y",
+   "truth": false,
+   "verdict": "ok",
+   "flag": false,
+   "factor": null,
+   "factor_right": null,
+   "set": false,
+   "confidence": "high"
+  },
+  {
+   "id": "abo_b075hwdt12",
+   "truth": false,
+   "verdict": "ok",
+   "flag": false,
+   "factor": null,
+   "factor_right": null,
+   "set": false,
+   "confidence": "high"
+  },
+  {
+   "id": "abo_b075hx7jb2",
+   "truth": false,
+   "verdict": "ok",
+   "flag": false,
+   "factor": null,
+   "factor_right": null,
+   "set": false,
+   "confidence": "high"
+  },
+  {
+   "id": "abo_b075x25byc",
+   "truth": false,
+   "verdict": "ok",
+   "flag": false,
+   "factor": null,
+   "factor_right": null,
+   "set": false,
+   "confidence": "high"
+  },
+  {
+   "id": "abo_b075ymn19p",
+   "truth": false,
+   "verdict": "ok",
+   "flag": false,
+   "factor": null,
+   "factor_right": null,
+   "set": false,
+   "confidence": "high"
+  },
+  {
+   "id": "abo_b075ymn1j8",
+   "truth": false,
+   "verdict": "ok",
+   "flag": false,
+   "factor": null,
+   "factor_right": null,
+   "set": false,
+   "confidence": "high"
+  },
+  {
+   "id": "abo_b075z7hqhy",
+   "truth": false,
+   "verdict": "ok",
+   "flag": false,
+   "factor": null,
+   "factor_right": null,
+   "set": false,
+   "confidence": "high"
+  },
+  {
+   "id": "abo_b075z7hqk5",
+   "truth": false,
+   "verdict": "ok",
+   "flag": false,
+   "factor": null,
+   "factor_right": null,
+   "set": false,
+   "confidence": "high"
+  },
+  {
+   "id": "abo_b07847y5bg",
+   "truth": false,
+   "verdict": "ok",
+   "flag": false,
+   "factor": null,
+   "factor_right": null,
+   "set": false,
+   "confidence": "high"
+  },
+  {
+   "id": "abo_b07b8nsy3z",
+   "truth": false,
+   "verdict": "ok",
+   "flag": false,
+   "factor": null,
+   "factor_right": null,
+   "set": false,
+   "confidence": "high"
+  },
+  {
+   "id": "gso_3d_dollhouse_tablepurple",
+   "truth": false,
+   "verdict": "ok",
+   "flag": false,
+   "factor": null,
+   "factor_right": null,
+   "set": false,
+   "confidence": "high"
+  },
+  {
+   "id": "gso_android_figure_panda",
+   "truth": false,
+   "verdict": "ok",
+   "flag": false,
+   "factor": null,
+   "factor_right": null,
+   "set": false,
+   "confidence": "high"
+  },
+  {
+   "id": "gso_aroma_stainless_steel_milk_frother_2_cup",
+   "truth": false,
+   "verdict": "ok",
+   "flag": false,
+   "factor": null,
+   "factor_right": null,
+   "set": false,
+   "confidence": "high"
+  },
+  {
+   "id": "gso_asics_gel1140v_whiteblacksilver",
+   "truth": false,
+   "verdict": "ok",
+   "flag": false,
+   "factor": null,
+   "factor_right": null,
+   "set": false,
+   "confidence": "high"
+  },
+  {
+   "id": "gso_asics_gelblur33_20_gs_blackwhitesafety_orange",
+   "truth": false,
+   "verdict": "ok",
+   "flag": false,
+   "factor": null,
+   "factor_right": null,
+   "set": false,
+   "confidence": "high"
+  },
+  {
+   "id": "gso_asics_gellinksmaster_whitesilvercarolina_blue",
+   "truth": false,
+   "verdict": "ok",
+   "flag": false,
+   "factor": null,
+   "factor_right": null,
+   "set": false,
+   "confidence": "high"
+  },
+  {
+   "id": "gso_bia_cordon_bleu_white_porcelain_utensil_holder_9",
+   "truth": false,
+   "verdict": "ok",
+   "flag": false,
+   "factor": null,
+   "factor_right": null,
+   "set": false,
+   "confidence": "high"
+  },
+  {
+   "id": "gso_clue_board_game_classic_edition",
+   "truth": false,
+   "verdict": "ok",
+   "flag": false,
+   "factor": null,
+   "factor_right": null,
+   "set": false,
+   "confidence": "high"
+  },
+  {
+   "id": "gso_cole_hardware_bowl_scirocco_yellowblue",
+   "truth": false,
+   "verdict": "ok",
+   "flag": false,
+   "factor": null,
+   "factor_right": null,
+   "set": false,
+   "confidence": "high"
+  },
+  {
+   "id": "gso_cole_hardware_mug_classic_blue",
+   "truth": false,
+   "verdict": "ok",
+   "flag": false,
+   "factor": null,
+   "factor_right": null,
+   "set": false,
+   "confidence": "high"
+  },
+  {
+   "id": "gso_cole_hardware_plant_saucer_brown_125",
+   "truth": false,
+   "verdict": "ok",
+   "flag": false,
+   "factor": null,
+   "factor_right": null,
+   "set": false,
+   "confidence": "high"
+  },
+  {
+   "id": "gso_cole_hardware_saucer_electric",
+   "truth": false,
+   "verdict": "ok",
+   "flag": false,
+   "factor": null,
+   "factor_right": null,
+   "set": false,
+   "confidence": "high"
+  },
+  {
+   "id": "gso_digital_camo_double_decker_lunch_bag",
+   "truth": false,
+   "verdict": "ok",
+   "flag": false,
+   "factor": null,
+   "factor_right": null,
+   "set": false,
+   "confidence": "high"
+  },
+  {
+   "id": "gso_don_franciscos_gourmet_coffee_medium_decaf_100_c",
+   "truth": false,
+   "verdict": "ok",
+   "flag": false,
+   "factor": null,
+   "factor_right": null,
+   "set": false,
+   "confidence": "high"
+  },
+  {
+   "id": "gso_ecoforms_cup_b4_san",
+   "truth": false,
+   "verdict": "ok",
+   "flag": false,
+   "factor": null,
+   "factor_right": null,
+   "set": false,
+   "confidence": "high"
+  },
+  {
+   "id": "gso_ecoforms_plant_container_12_pot_nova",
+   "truth": false,
+   "verdict": "ok",
+   "flag": false,
+   "factor": null,
+   "factor_right": null,
+   "set": false,
+   "confidence": "high"
+  },
+  {
+   "id": "gso_hefty_waste_basket_decorative_bronze_85_liter",
+   "truth": false,
+   "verdict": "ok",
+   "flag": false,
+   "factor": null,
+   "factor_right": null,
+   "set": false,
+   "confidence": "high"
+  },
+  {
+   "id": "gso_jarrodophilusfos_value_size",
+   "truth": false,
+   "verdict": "ok",
+   "flag": false,
+   "factor": null,
+   "factor_right": null,
+   "set": false,
+   "confidence": "high"
+  },
+  {
+   "id": "gso_jarrow_formulas_glucosamine_hci_mega_1000_100_ct",
+   "truth": false,
+   "verdict": "ok",
+   "flag": false,
+   "factor": null,
+   "factor_right": null,
+   "set": false,
+   "confidence": "high"
+  },
+  {
+   "id": "gso_kanex_multisync_wireless_keyboard",
+   "truth": false,
+   "verdict": "ok",
+   "flag": false,
+   "factor": null,
+   "factor_right": null,
+   "set": false,
+   "confidence": "high"
+  },
+  {
+   "id": "gso_mens_billfish_slip_on_in_coffee_nk6ajjahoae",
+   "truth": false,
+   "verdict": "ok",
+   "flag": false,
+   "factor": null,
+   "factor_right": null,
+   "set": false,
+   "confidence": "high"
+  },
+  {
+   "id": "gso_mens_mako_canoe_moc_2eye_boat_shoe_in_coffee_k9e",
+   "truth": false,
+   "verdict": "ok",
+   "flag": false,
+   "factor": null,
+   "factor_right": null,
+   "set": false,
+   "confidence": "high"
+  },
+  {
+   "id": "gso_moving_mouse_pw_6pcsset",
+   "truth": false,
+   "verdict": "ok",
+   "flag": false,
+   "factor": null,
+   "factor_right": null,
+   "set": false,
+   "confidence": "high"
+  },
+  {
+   "id": "gso_nordic_ware_original_bundt_pan",
+   "truth": false,
+   "verdict": "ok",
+   "flag": false,
+   "factor": null,
+   "factor_right": null,
+   "set": false,
+   "confidence": "high"
+  },
+  {
+   "id": "ph_ammo_box",
+   "truth": false,
+   "verdict": "ok",
+   "flag": false,
+   "factor": null,
+   "factor_right": null,
+   "set": false,
+   "confidence": "high"
+  },
+  {
+   "id": "ph_anthurium_botany_01",
+   "truth": false,
+   "verdict": "ok",
+   "flag": false,
+   "factor": null,
+   "factor_right": null,
+   "set": false,
+   "confidence": "high"
+  },
+  {
+   "id": "ph_binder_notebook",
+   "truth": false,
+   "verdict": "ok",
+   "flag": false,
+   "factor": null,
+   "factor_right": null,
+   "set": true,
+   "confidence": "high"
+  },
+  {
+   "id": "ph_brass_candleholders",
+   "truth": false,
+   "verdict": "ok",
+   "flag": false,
+   "factor": null,
+   "factor_right": null,
+   "set": false,
+   "confidence": "high"
+  },
+  {
+   "id": "ph_brass_pot_02",
+   "truth": false,
+   "verdict": "ok",
+   "flag": false,
+   "factor": null,
+   "factor_right": null,
+   "set": false,
+   "confidence": "high"
+  },
+  {
+   "id": "ph_brass_vase_03",
+   "truth": false,
+   "verdict": "ok",
+   "flag": false,
+   "factor": null,
+   "factor_right": null,
+   "set": false,
+   "confidence": "high"
+  },
+  {
+   "id": "ph_camera_01",
+   "truth": false,
+   "verdict": "ok",
+   "flag": false,
+   "factor": null,
+   "factor_right": null,
+   "set": false,
+   "confidence": "high"
+  },
+  {
+   "id": "ph_cassette_player",
+   "truth": false,
+   "verdict": "ok",
+   "flag": false,
+   "factor": null,
+   "factor_right": null,
+   "set": false,
+   "confidence": "high"
+  },
+  {
+   "id": "ph_chess_set",
+   "truth": false,
+   "verdict": "ok",
+   "flag": false,
+   "factor": null,
+   "factor_right": null,
+   "set": false,
+   "confidence": "high"
+  },
+  {
+   "id": "ph_coffee_table_round_01",
+   "truth": false,
+   "verdict": "ok",
+   "flag": false,
+   "factor": null,
+   "factor_right": null,
+   "set": false,
+   "confidence": "high"
+  },
+  {
+   "id": "ph_coffeetable_01",
+   "truth": false,
+   "verdict": "ok",
+   "flag": false,
+   "factor": null,
+   "factor_right": null,
+   "set": false,
+   "confidence": "high"
+  },
+  {
+   "id": "ph_compost_bags",
+   "truth": false,
+   "verdict": "no_evidence",
+   "flag": false,
+   "factor": null,
+   "factor_right": null,
+   "set": false,
+   "confidence": "high"
+  },
+  {
+   "id": "ph_concrete_road_barrier",
+   "truth": false,
+   "verdict": "ok",
+   "flag": false,
+   "factor": null,
+   "factor_right": null,
+   "set": false,
+   "confidence": "high"
+  },
+  {
+   "id": "ph_croissant",
+   "truth": false,
+   "verdict": "ok",
+   "flag": false,
+   "factor": null,
+   "factor_right": null,
+   "set": false,
+   "confidence": "moderate"
+  },
+  {
+   "id": "ph_cross_pein_hammer",
+   "truth": false,
+   "verdict": "ok",
+   "flag": false,
+   "factor": null,
+   "factor_right": null,
+   "set": false,
+   "confidence": "high"
+  },
+  {
+   "id": "ph_dartboard",
+   "truth": false,
+   "verdict": "ok",
+   "flag": false,
+   "factor": null,
+   "factor_right": null,
+   "set": false,
+   "confidence": "high"
+  },
+  {
+   "id": "ph_didelta_spinosa",
+   "truth": false,
+   "verdict": "ok",
+   "flag": false,
+   "factor": null,
+   "factor_right": null,
+   "set": false,
+   "confidence": "high"
+  },
+  {
+   "id": "ph_digital_wrist_watch",
+   "truth": false,
+   "verdict": "ok",
+   "flag": false,
+   "factor": null,
+   "factor_right": null,
+   "set": false,
+   "confidence": "high"
+  },
+  {
+   "id": "ph_dining_chair_02",
+   "truth": false,
+   "verdict": "ok",
+   "flag": false,
+   "factor": null,
+   "factor_right": null,
+   "set": false,
+   "confidence": "high"
+  },
+  {
+   "id": "ph_drain_cleaner",
+   "truth": false,
+   "verdict": "ok",
+   "flag": false,
+   "factor": null,
+   "factor_right": null,
+   "set": false,
+   "confidence": "high"
+  },
+  {
+   "id": "ph_drawer_cabinet",
+   "truth": false,
+   "verdict": "ok",
+   "flag": false,
+   "factor": null,
+   "factor_right": null,
+   "set": false,
+   "confidence": "high"
+  },
+  {
+   "id": "ph_drill_01",
+   "truth": false,
+   "verdict": "no_evidence",
+   "flag": false,
+   "factor": null,
+   "factor_right": null,
+   "set": false,
+   "confidence": "high"
+  },
+  {
+   "id": "ph_fancy_picture_frame_02",
+   "truth": false,
+   "verdict": "ok",
+   "flag": false,
+   "factor": null,
+   "factor_right": null,
+   "set": false,
+   "confidence": "high"
+  },
+  {
+   "id": "ph_fern_02",
+   "truth": false,
+   "verdict": "ok",
+   "flag": false,
+   "factor": null,
+   "factor_right": null,
+   "set": false,
+   "confidence": "high"
+  },
+  {
+   "id": "ph_fir_sapling_medium",
+   "truth": true,
+   "verdict": "wrong_scale",
+   "flag": true,
+   "factor": 0.1,
+   "factor_right": true,
+   "set": false,
+   "confidence": "high"
+  },
+  {
+   "id": "ph_flower_gazania",
+   "truth": false,
+   "verdict": "ok",
+   "flag": false,
+   "factor": null,
+   "factor_right": null,
+   "set": true,
+   "confidence": "high"
+  },
+  {
+   "id": "ph_flower_stinkkruid",
+   "truth": false,
+   "verdict": "ok",
+   "flag": false,
+   "factor": null,
+   "factor_right": null,
+   "set": false,
+   "confidence": "high"
+  },
+  {
+   "id": "ph_food_apple_01",
+   "truth": false,
+   "verdict": "ok",
+   "flag": false,
+   "factor": null,
+   "factor_right": null,
+   "set": false,
+   "confidence": "high"
+  },
+  {
+   "id": "ph_food_ginger_01",
+   "truth": true,
+   "verdict": "wrong_scale",
+   "flag": true,
+   "factor": null,
+   "factor_right": null,
+   "set": false,
+   "confidence": "low"
+  },
+  {
+   "id": "ph_garden_gloves_01",
+   "truth": false,
+   "verdict": "ok",
+   "flag": false,
+   "factor": null,
+   "factor_right": null,
+   "set": false,
+   "confidence": "high"
+  },
+  {
+   "id": "ph_gate_latch_01",
+   "truth": false,
+   "verdict": "no_evidence",
+   "flag": false,
+   "factor": null,
+   "factor_right": null,
+   "set": false,
+   "confidence": "high"
+  },
+  {
+   "id": "ph_industrial_coffee_table",
+   "truth": false,
+   "verdict": "ok",
+   "flag": false,
+   "factor": null,
+   "factor_right": null,
+   "set": false,
+   "confidence": "moderate"
+  },
+  {
+   "id": "ph_korean_public_payphone_01",
+   "truth": false,
+   "verdict": "ok",
+   "flag": false,
+   "factor": null,
+   "factor_right": null,
+   "set": false,
+   "confidence": "high"
+  },
+  {
+   "id": "ph_lantern_chandelier_01",
+   "truth": false,
+   "verdict": "ok",
+   "flag": false,
+   "factor": null,
+   "factor_right": null,
+   "set": false,
+   "confidence": "high"
+  },
+  {
+   "id": "ph_leipoldtia_schultzei",
+   "truth": false,
+   "verdict": "ok",
+   "flag": false,
+   "factor": null,
+   "factor_right": null,
+   "set": false,
+   "confidence": "high"
+  },
+  {
+   "id": "ph_lightbulb_led",
+   "truth": false,
+   "verdict": "ok",
+   "flag": false,
+   "factor": null,
+   "factor_right": null,
+   "set": false,
+   "confidence": "high"
+  },
+  {
+   "id": "ph_lion_head",
+   "truth": false,
+   "verdict": "ok",
+   "flag": false,
+   "factor": null,
+   "factor_right": null,
+   "set": false,
+   "confidence": "high"
+  },
+  {
+   "id": "ph_magnifying_glass_01",
+   "truth": false,
+   "verdict": "ok",
+   "flag": false,
+   "factor": null,
+   "factor_right": null,
+   "set": false,
+   "confidence": "high"
+  },
+  {
+   "id": "ph_medical_box",
+   "truth": false,
+   "verdict": "ok",
+   "flag": false,
+   "factor": null,
+   "factor_right": null,
+   "set": false,
+   "confidence": "high"
+  },
+  {
+   "id": "ph_metal_office_desk",
+   "truth": false,
+   "verdict": "ok",
+   "flag": false,
+   "factor": null,
+   "factor_right": null,
+   "set": false,
+   "confidence": "high"
+  },
+  {
+   "id": "ph_metal_trash_can",
+   "truth": false,
+   "verdict": "no_evidence",
+   "flag": false,
+   "factor": null,
+   "factor_right": null,
+   "set": true,
+   "confidence": "high"
+  },
+  {
+   "id": "ph_modular_airduct_rectangular_01",
+   "truth": false,
+   "verdict": "ok",
+   "flag": false,
+   "factor": null,
+   "factor_right": null,
+   "set": true,
+   "confidence": "high"
+  },
+  {
+   "id": "ph_modular_electric_cables",
+   "truth": false,
+   "verdict": "ok",
+   "flag": false,
+   "factor": null,
+   "factor_right": null,
+   "set": true,
+   "confidence": "high"
+  },
+  {
+   "id": "ph_mousetrap",
+   "truth": false,
+   "verdict": "ok",
+   "flag": false,
+   "factor": null,
+   "factor_right": null,
+   "set": false,
+   "confidence": "high"
+  },
+  {
+   "id": "ph_office_notepads",
+   "truth": false,
+   "verdict": "ok",
+   "flag": false,
+   "factor": null,
+   "factor_right": null,
+   "set": false,
+   "confidence": "high"
+  },
+  {
+   "id": "ph_ottoman_01",
+   "truth": false,
+   "verdict": "ok",
+   "flag": false,
+   "factor": null,
+   "factor_right": null,
+   "set": false,
+   "confidence": "high"
+  },
+  {
+   "id": "ph_pachira_aquatica_01",
+   "truth": false,
+   "verdict": "ok",
+   "flag": false,
+   "factor": null,
+   "factor_right": null,
+   "set": false,
+   "confidence": "high"
+  },
+  {
+   "id": "ph_painted_wooden_cabinet",
+   "truth": false,
+   "verdict": "ok",
+   "flag": false,
+   "factor": null,
+   "factor_right": null,
+   "set": false,
+   "confidence": "high"
+  },
+  {
+   "id": "ph_painted_wooden_cabinet_02",
+   "truth": false,
+   "verdict": "ok",
+   "flag": false,
+   "factor": null,
+   "factor_right": null,
+   "set": false,
+   "confidence": "high"
+  },
+  {
+   "id": "ph_painted_wooden_chair_02",
+   "truth": false,
+   "verdict": "ok",
+   "flag": false,
+   "factor": null,
+   "factor_right": null,
+   "set": false,
+   "confidence": "high"
+  },
+  {
+   "id": "ph_painted_wooden_shelves",
+   "truth": false,
+   "verdict": "ok",
+   "flag": false,
+   "factor": null,
+   "factor_right": null,
+   "set": false,
+   "confidence": "high"
+  },
+  {
+   "id": "ph_picke_dirty_01",
+   "truth": false,
+   "verdict": "ok",
+   "flag": false,
+   "factor": null,
+   "factor_right": null,
+   "set": false,
+   "confidence": "high"
+  },
+  {
+   "id": "ph_planter_box_02",
+   "truth": false,
+   "verdict": "suspect",
+   "flag": false,
+   "factor": null,
+   "factor_right": null,
+   "set": false,
+   "confidence": "high"
+  },
+  {
+   "id": "ph_planter_pot_clay",
+   "truth": false,
+   "verdict": "ok",
+   "flag": false,
+   "factor": null,
+   "factor_right": null,
+   "set": false,
+   "confidence": "high"
+  },
+  {
+   "id": "ph_plastic_broom",
+   "truth": false,
+   "verdict": "ok",
+   "flag": false,
+   "factor": null,
+   "factor_right": null,
+   "set": false,
+   "confidence": "high"
+  },
+  {
+   "id": "ph_plunger",
+   "truth": false,
+   "verdict": "ok",
+   "flag": false,
+   "factor": null,
+   "factor_right": null,
+   "set": false,
+   "confidence": "high"
+  },
+  {
+   "id": "ph_portable_welding_cart",
+   "truth": false,
+   "verdict": "ok",
+   "flag": false,
+   "factor": null,
+   "factor_right": null,
+   "set": false,
+   "confidence": "high"
+  },
+  {
+   "id": "ph_postcard_set_01",
+   "truth": false,
+   "verdict": "no_evidence",
+   "flag": false,
+   "factor": null,
+   "factor_right": null,
+   "set": false,
+   "confidence": "high"
+  },
+  {
+   "id": "ph_pot_enamel_01",
+   "truth": false,
+   "verdict": "ok",
+   "flag": false,
+   "factor": null,
+   "factor_right": null,
+   "set": false,
+   "confidence": "high"
+  },
+  {
+   "id": "ph_potted_plant_01",
+   "truth": false,
+   "verdict": "ok",
+   "flag": false,
+   "factor": null,
+   "factor_right": null,
+   "set": false,
+   "confidence": "high"
+  },
+  {
+   "id": "ph_propane_torch_02",
+   "truth": false,
+   "verdict": "ok",
+   "flag": false,
+   "factor": null,
+   "factor_right": null,
+   "set": false,
+   "confidence": "high"
+  },
+  {
+   "id": "ph_pull_chain_light_socket",
+   "truth": false,
+   "verdict": "ok",
+   "flag": false,
+   "factor": null,
+   "factor_right": null,
+   "set": false,
+   "confidence": "high"
+  },
+  {
+   "id": "ph_rollershutter_door",
+   "truth": false,
+   "verdict": "ok",
+   "flag": false,
+   "factor": null,
+   "factor_right": null,
+   "set": false,
+   "confidence": "high"
+  },
+  {
+   "id": "ph_rollershutter_window_02",
+   "truth": false,
+   "verdict": "ok",
+   "flag": false,
+   "factor": null,
+   "factor_right": null,
+   "set": true,
+   "confidence": "high"
+  },
+  {
+   "id": "ph_round_wooden_table_01",
+   "truth": false,
+   "verdict": "ok",
+   "flag": false,
+   "factor": null,
+   "factor_right": null,
+   "set": false,
+   "confidence": "high"
+  },
+  {
+   "id": "ph_russian_food_cans_01",
+   "truth": false,
+   "verdict": "ok",
+   "flag": false,
+   "factor": null,
+   "factor_right": null,
+   "set": false,
+   "confidence": "high"
+  },
+  {
+   "id": "ph_rusted_wheel_rim_01",
+   "truth": false,
+   "verdict": "no_evidence",
+   "flag": false,
+   "factor": null,
+   "factor_right": null,
+   "set": false,
+   "confidence": "high"
+  },
+  {
+   "id": "ph_rusted_wheel_rim_02",
+   "truth": false,
+   "verdict": "no_evidence",
+   "flag": false,
+   "factor": null,
+   "factor_right": null,
+   "set": false,
+   "confidence": "high"
+  },
+  {
+   "id": "ph_seadogs_compass",
+   "truth": false,
+   "verdict": "ok",
+   "flag": false,
+   "factor": null,
+   "factor_right": null,
+   "set": false,
+   "confidence": "high"
+  },
+  {
+   "id": "ph_security_light",
+   "truth": false,
+   "verdict": "no_evidence",
+   "flag": false,
+   "factor": null,
+   "factor_right": null,
+   "set": false,
+   "confidence": "high"
+  },
+  {
+   "id": "ph_seeding_tray_01",
+   "truth": false,
+   "verdict": "ok",
+   "flag": false,
+   "factor": null,
+   "factor_right": null,
+   "set": false,
+   "confidence": "high"
+  },
+  {
+   "id": "ph_sofa_01",
+   "truth": false,
+   "verdict": "ok",
+   "flag": false,
+   "factor": null,
+   "factor_right": null,
+   "set": false,
+   "confidence": "high"
+  },
+  {
+   "id": "ph_sofa_02",
+   "truth": false,
+   "verdict": "ok",
+   "flag": false,
+   "factor": null,
+   "factor_right": null,
+   "set": false,
+   "confidence": "high"
+  },
+  {
+   "id": "ph_spray_paint_bottles_02",
+   "truth": false,
+   "verdict": "ok",
+   "flag": false,
+   "factor": null,
+   "factor_right": null,
+   "set": false,
+   "confidence": "high"
+  },
+  {
+   "id": "ph_standing_chalkboard_01",
+   "truth": false,
+   "verdict": "ok",
+   "flag": false,
+   "factor": null,
+   "factor_right": null,
+   "set": false,
+   "confidence": "high"
+  },
+  {
+   "id": "ph_standing_picture_frame_01",
+   "truth": false,
+   "verdict": "ok",
+   "flag": false,
+   "factor": null,
+   "factor_right": null,
+   "set": false,
+   "confidence": "high"
+  },
+  {
+   "id": "ph_strawberry_chocolate_cake",
+   "truth": false,
+   "verdict": "no_evidence",
+   "flag": false,
+   "factor": null,
+   "factor_right": null,
+   "set": false,
+   "confidence": "high"
+  },
+  {
+   "id": "ph_sungka_board_02",
+   "truth": false,
+   "verdict": "ok",
+   "flag": false,
+   "factor": null,
+   "factor_right": null,
+   "set": false,
+   "confidence": "high"
+  },
+  {
+   "id": "ph_sweet_potato",
+   "truth": false,
+   "verdict": "ok",
+   "flag": false,
+   "factor": null,
+   "factor_right": null,
+   "set": false,
+   "confidence": "high"
+  },
+  {
+   "id": "ph_television_01",
+   "truth": false,
+   "verdict": "ok",
+   "flag": false,
+   "factor": null,
+   "factor_right": null,
+   "set": false,
+   "confidence": "high"
+  },
+  {
+   "id": "ph_trashbag",
+   "truth": false,
+   "verdict": "no_evidence",
+   "flag": false,
+   "factor": null,
+   "factor_right": null,
+   "set": false,
+   "confidence": "high"
+  },
+  {
+   "id": "ph_vintage_oil_lamp",
+   "truth": false,
+   "verdict": "ok",
+   "flag": false,
+   "factor": null,
+   "factor_right": null,
+   "set": false,
+   "confidence": "moderate"
+  },
+  {
+   "id": "ph_vintage_suitcase",
+   "truth": false,
+   "verdict": "ok",
+   "flag": false,
+   "factor": null,
+   "factor_right": null,
+   "set": true,
+   "confidence": "high"
+  },
+  {
+   "id": "ph_vintage_video_camera",
+   "truth": false,
+   "verdict": "ok",
+   "flag": false,
+   "factor": null,
+   "factor_right": null,
+   "set": false,
+   "confidence": "high"
+  },
+  {
+   "id": "ph_vintage_wooden_drawer_01",
+   "truth": false,
+   "verdict": "ok",
+   "flag": false,
+   "factor": null,
+   "factor_right": null,
+   "set": false,
+   "confidence": "high"
+  },
+  {
+   "id": "ph_wheelchair_01",
+   "truth": false,
+   "verdict": "ok",
+   "flag": false,
+   "factor": null,
+   "factor_right": null,
+   "set": false,
+   "confidence": "high"
+  },
+  {
+   "id": "ph_wicker_basket_01",
+   "truth": false,
+   "verdict": "ok",
+   "flag": false,
+   "factor": null,
+   "factor_right": null,
+   "set": false,
+   "confidence": "high"
+  },
+  {
+   "id": "ph_wooden_axe_03",
+   "truth": false,
+   "verdict": "ok",
+   "flag": false,
+   "factor": null,
+   "factor_right": null,
+   "set": false,
+   "confidence": "high"
+  },
+  {
+   "id": "ph_wooden_broom",
+   "truth": false,
+   "verdict": "ok",
+   "flag": false,
+   "factor": null,
+   "factor_right": null,
+   "set": false,
+   "confidence": "high"
+  },
+  {
+   "id": "ph_wooden_bucket_02",
+   "truth": false,
+   "verdict": "ok",
+   "flag": false,
+   "factor": null,
+   "factor_right": null,
+   "set": false,
+   "confidence": "high"
+  },
+  {
+   "id": "ph_wooden_crate_01",
+   "truth": false,
+   "verdict": "ok",
+   "flag": false,
+   "factor": null,
+   "factor_right": null,
+   "set": false,
+   "confidence": "high"
+  },
+  {
+   "id": "ph_wooden_display_shelves_01",
+   "truth": false,
+   "verdict": "ok",
+   "flag": false,
+   "factor": null,
+   "factor_right": null,
+   "set": false,
+   "confidence": "high"
+  },
+  {
+   "id": "ph_wooden_lantern_01",
+   "truth": false,
+   "verdict": "ok",
+   "flag": false,
+   "factor": null,
+   "factor_right": null,
+   "set": false,
+   "confidence": "high"
+  },
+  {
+   "id": "ph_wooden_spoon",
+   "truth": false,
+   "verdict": "no_evidence",
+   "flag": false,
+   "factor": null,
+   "factor_right": null,
+   "set": false,
+   "confidence": "high"
+  },
+  {
+   "id": "ph_wooden_stool_02",
+   "truth": false,
+   "verdict": "suspect",
+   "flag": false,
+   "factor": null,
+   "factor_right": null,
+   "set": false,
+   "confidence": "high"
+  },
+  {
+   "id": "ph_woodentable_02",
+   "truth": false,
+   "verdict": "ok",
+   "flag": false,
+   "factor": null,
+   "factor_right": null,
+   "set": false,
+   "confidence": "high"
+  }
+ ]
+}

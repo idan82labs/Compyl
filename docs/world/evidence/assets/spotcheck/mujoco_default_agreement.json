@@ -1,0 +1,28 @@
+{
+ "n": 40,
+ "agree_audited": 31,
+ "agree_now": 37,
+ "disagree_now": [
+  [
+   "ph_fancy_picture_frame_01",
+   false,
+   true,
+   0.06,
+   "simulated:seed=0,dt=0.004167"
+  ],
+  [
+   "ph_dirty_football",
+   true,
+   false,
+   9.72,
+   "static:margin=0.0108,tip_deg=5.63"
+  ],
+  [
+   "ph_yellow_onion",
+   true,
+   false,
+   5.48,
+   "static:margin=0.0068,tip_deg=12.28"
+  ]
+ ]
+}

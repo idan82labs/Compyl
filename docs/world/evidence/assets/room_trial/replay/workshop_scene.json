@@ -1,0 +1,383 @@
+{
+  "schema": "forma.asset_scene/1",
+  "room": {
+    "w": 3.0,
+    "d": 3.0,
+    "h": 2.7,
+    "doors": [
+      {
+        "wall": "s",
+        "offset": 0.0,
+        "width": 0.9,
+        "height": 2.05
+      }
+    ]
+  },
+  "items": [
+    {
+      "name": "workbench",
+      "asset": "abo_b074l4976t",
+      "pose": [
+        0.0,
+        1.0980634,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        1.0
+      ],
+      "rest": "default",
+      "how": "add desk_1 as workbench on floor against wall_n",
+      "support": "floor",
+      "inside": false,
+      "against_wall": [
+        "wall_n",
+        0.0
+      ],
+      "drift": 0.0,
+      "settled": null,
+      "rel": {}
+    },
+    {
+      "name": "tool_1",
+      "asset": "ph_cross_pein_hammer",
+      "pose": [
+        -0.0112709,
+        1.0210221,
+        0.7629832,
+        -0.1234008,
+        0.6957608,
+        -0.6954318,
+        0.1306283
+      ],
+      "rest": "p1",
+      "how": "add hand_tool_3 as tool_1 on workbench",
+      "support": "workbench",
+      "inside": false,
+      "against_wall": null,
+      "drift": 0.0,
+      "settled": null,
+      "rel": {}
+    },
+    {
+      "name": "tool_2",
+      "asset": "ph_screwdriver",
+      "pose": [
+        -0.009947,
+        0.9419487,
+        0.7649856,
+        0.5365762,
+        0.4605252,
+        -0.6949548,
+        0.1305387
+      ],
+      "rest": "p1",
+      "how": "add hand_tool_15 as tool_2 on workbench",
+      "support": "workbench",
+      "inside": false,
+      "against_wall": null,
+      "drift": 0.0,
+      "settled": null,
+      "rel": {}
+    },
+    {
+      "name": "tool_3",
+      "asset": "ph_pipe_wrench",
+      "pose": [
+        0.0994607,
+        1.1512504,
+        0.7639127,
+        -0.0284685,
+        0.703352,
+        -0.6980633,
+        0.1311226
+      ],
+      "rest": "p1",
+      "how": "add hand_tool_12 as tool_3 on workbench",
+      "support": "workbench",
+      "inside": false,
+      "against_wall": null,
+      "drift": 0.0,
+      "settled": null,
+      "rel": {}
+    },
+    {
+      "name": "powertool",
+      "asset": "ph_drill_01",
+      "pose": [
+        -0.1163457,
+        0.9368322,
+        0.7534256,
+        0.0429384,
+        0.0079151,
+        -0.981472,
+        0.1865644
+      ],
+      "rest": "default",
+      "how": "add power_tool_1 as powertool on workbench",
+      "support": "workbench",
+      "inside": false,
+      "against_wall": null,
+      "drift": 0.0008,
+      "settled": "centre of mass -10.3 mm inside its contact, tipping angle -5.7 deg (needs 5 mm and 5 deg)",
+      "rel": {}
+    },
+    {
+      "name": "shelving",
+      "asset": "ph_worn_metal_rack",
+      "pose": [
+        1.199,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        -0.7071068,
+        0.7071068
+      ],
+      "rest": "default",
+      "how": "add shelving_13 as shelving on floor against wall_e",
+      "support": "floor",
+      "inside": false,
+      "against_wall": [
+        "wall_e",
+        0.0
+      ],
+      "drift": 0.0,
+      "settled": null,
+      "rel": {}
+    },
+    {
+      "name": "shelfitem_1",
+      "asset": "ph_leather_cleaner_can",
+      "pose": [
+        1.2581739,
+        0.2543314,
+        0.9202047,
+        0.0,
+        0.0,
+        0.99991,
+        -0.0134179
+      ],
+      "rest": "default",
+      "how": "scatter 5 can_bottle_14 on shelving.shelf_2 as shelfitem seed=1",
+      "support": "shelving.shelf_2",
+      "inside": false,
+      "against_wall": null,
+      "drift": 0.0,
+      "settled": null,
+      "rel": {}
+    },
+    {
+      "name": "shelfitem_2",
+      "asset": "ph_leather_cleaner_can",
+      "pose": [
+        1.209852,
+        -0.0335113,
+        0.9202047,
+        0.0,
+        0.0,
+        0.6556139,
+        0.7550963
+      ],
+      "rest": "default",
+      "how": "scatter 5 can_bottle_14 on shelving.shelf_2 as shelfitem seed=1",
+      "support": "shelving.shelf_2",
+      "inside": false,
+      "against_wall": null,
+      "drift": 0.0,
+      "settled": null,
+      "rel": {}
+    },
+    {
+      "name": "shelfitem_3",
+      "asset": "ph_leather_cleaner_can",
+      "pose": [
+        1.1411927,
+        0.1610502,
+        0.9202047,
+        0.0,
+        0.0,
+        0.7322843,
+        -0.6809991
+      ],
+      "rest": "default",
+      "how": "scatter 5 can_bottle_14 on shelving.shelf_2 as shelfitem seed=1",
+      "support": "shelving.shelf_2",
+      "inside": false,
+      "against_wall": null,
+      "drift": 0.0,
+      "settled": null,
+      "rel": {}
+    },
+    {
+      "name": "shelfitem_4",
+      "asset": "ph_leather_cleaner_can",
+      "pose": [
+        0.9894119,
+        -0.2765606,
+        0.9202047,
+        0.0,
+        0.0,
+        0.9999853,
+        -0.0054133
+      ],
+      "rest": "default",
+      "how": "scatter 5 can_bottle_14 on shelving.shelf_2 as shelfitem seed=1",
+      "support": "shelving.shelf_2",
+      "inside": false,
+      "against_wall": null,
+      "drift": 0.0,
+      "settled": null,
+      "rel": {}
+    },
+    {
+      "name": "shelfitem_5",
+      "asset": "ph_leather_cleaner_can",
+      "pose": [
+        1.215793,
+        -0.1681116,
+        0.9202047,
+        0.0,
+        0.0,
+        -0.044457,
+        -0.9990113
+      ],
+      "rest": "default",
+      "how": "scatter 5 can_bottle_14 on shelving.shelf_2 as shelfitem seed=1",
+      "support": "shelving.shelf_2",
+      "inside": false,
+      "against_wall": null,
+      "drift": 0.0,
+      "settled": null,
+      "rel": {}
+    },
+    {
+      "name": "stool",
+      "asset": "ph_wooden_stool_01",
+      "pose": [
+        0.0,
+        0.46,
+        0.0,
+        0.0,
+        0.0,
+        0.9999982,
+        0.0019183
+      ],
+      "rest": "default",
+      "how": "add stool_13 as stool on floor facing workbench near workbench",
+      "support": "floor",
+      "inside": false,
+      "against_wall": null,
+      "drift": 0.0,
+      "settled": null,
+      "rel": {
+        "facing": "workbench",
+        "near": [
+          "workbench",
+          10.0
+        ]
+      }
+    },
+    {
+      "name": "toolbox",
+      "asset": "ph_metal_toolbox",
+      "pose": [
+        -1.3637335,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.7071068,
+        0.7071068
+      ],
+      "rest": "default",
+      "how": "add workshop_2 as toolbox on floor against wall_w",
+      "support": "floor",
+      "inside": false,
+      "against_wall": [
+        "wall_w",
+        0.0
+      ],
+      "drift": 0.0,
+      "settled": null,
+      "rel": {}
+    },
+    {
+      "name": "ladder",
+      "asset": "ph_wooden_ladder",
+      "pose": [
+        -1.249,
+        -0.7,
+        0.0,
+        0.0,
+        0.0,
+        0.7071068,
+        0.7071068
+      ],
+      "rest": "default",
+      "how": "add ladder_2 as ladder on floor against wall_w",
+      "support": "floor",
+      "inside": false,
+      "against_wall": [
+        "wall_w",
+        0.0
+      ],
+      "drift": 0.0,
+      "settled": null,
+      "rel": {}
+    },
+    {
+      "name": "crate_1",
+      "asset": "ph_plastic_crate_01",
+      "pose": [
+        0.74,
+        0.02,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        1.0
+      ],
+      "rest": "default",
+      "how": "add box_16 as crate_1 on floor near shelving",
+      "support": "floor",
+      "inside": false,
+      "against_wall": null,
+      "drift": 0.0,
+      "settled": null,
+      "rel": {
+        "near": [
+          "shelving",
+          10.0
+        ]
+      }
+    },
+    {
+      "name": "crate_2",
+      "asset": "ph_plastic_crate_01",
+      "pose": [
+        0.74,
+        -0.4,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        1.0
+      ],
+      "rest": "default",
+      "how": "add box_16 as crate_2 on floor near shelving",
+      "support": "floor",
+      "inside": false,
+      "against_wall": null,
+      "drift": 0.0,
+      "settled": null,
+      "rel": {
+        "near": [
+          "shelving",
+          10.0
+        ]
+      }
+    }
+  ],
+  "rev": 13
+}

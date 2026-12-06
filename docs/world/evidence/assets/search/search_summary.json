@@ -2,29 +2,29 @@
  "queries": 60,
  "empty_results": 1,
  "max_budget_units": 120,
- "mean_budget_units": 102.8,
- "max_o200k": 116,
- "mean_o200k": 97.8,
+ "mean_budget_units": 102.2,
+ "max_o200k": 114,
+ "mean_o200k": 97.0,
  "over_120_budget_units": 0,
  "over_120_o200k": 0,
  "o200k_above_estimate": 0,
  "sizes": [
   {
    "query": "\"office chair\" where height<1.2m and mass<20kg",
-   "budget_units": 114,
-   "o200k": 109,
+   "budget_units": 116,
+   "o200k": 111,
    "lines": 6
   },
   {
    "query": "armchair",
-   "budget_units": 99,
-   "o200k": 98,
+   "budget_units": 101,
+   "o200k": 100,
    "lines": 6
   },
   {
    "query": "dining chair",
-   "budget_units": 102,
-   "o200k": 100,
+   "budget_units": 104,
+   "o200k": 102,
    "lines": 6
   },
   {
@@ -107,14 +107,14 @@
   },
   {
    "query": "kitchen cart",
-   "budget_units": 114,
-   "o200k": 111,
+   "budget_units": 112,
+   "o200k": 109,
    "lines": 6
   },
   {
    "query": "floor lamp where height>1.2m",
-   "budget_units": 114,
-   "o200k": 106,
+   "budget_units": 120,
+   "o200k": 112,
    "lines": 6
   },
   {
@@ -131,9 +131,9 @@
   },
   {
    "query": "wall sconce",
-   "budget_units": 116,
-   "o200k": 112,
-   "lines": 6
+   "budget_units": 72,
+   "o200k": 68,
+   "lines": 4
   },
   {
    "query": "candle",
@@ -150,7 +150,7 @@
   {
    "query": "cooking pot",
    "budget_units": 107,
-   "o200k": 101,
+   "o200k": 100,
    "lines": 6
   },
   {
@@ -185,8 +185,8 @@
   },
   {
    "query": "wine bottle",
-   "budget_units": 114,
-   "o200k": 107,
+   "budget_units": 113,
+   "o200k": 106,
    "lines": 6
   },
   {
@@ -215,8 +215,8 @@
   },
   {
    "query": "kettle",
-   "budget_units": 115,
-   "o200k": 108,
+   "budget_units": 113,
+   "o200k": 106,
    "lines": 6
   },
   {
@@ -281,8 +281,8 @@
   },
   {
    "query": "watering can",
-   "budget_units": 115,
-   "o200k": 103,
+   "budget_units": 113,
+   "o200k": 101,
    "lines": 6
   },
   {
@@ -293,8 +293,8 @@
   },
   {
    "query": "potted plant",
-   "budget_units": 117,
-   "o200k": 116,
+   "budget_units": 115,
+   "o200k": 114,
    "lines": 6
   },
   {
@@ -323,8 +323,8 @@
   },
   {
    "query": "trash can",
-   "budget_units": 109,
-   "o200k": 107,
+   "budget_units": 111,
+   "o200k": 105,
    "lines": 6
   },
   {

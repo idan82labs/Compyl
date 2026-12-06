@@ -13,7 +13,7 @@ use crate::{Result, WorldError};
 
 pub const RECORD_SCHEMA: &str = "forma.asset/1";
 /// Bumped whenever a measurement changes; part of the content hash.
-pub const INGEST_VERSION: u32 = 11;
+pub const INGEST_VERSION: u32 = 13;
 
 /// How a value was obtained (`exact`, `estimated:<reason>`, `simulated:seed=…`, `source`).
 pub type How = String;
