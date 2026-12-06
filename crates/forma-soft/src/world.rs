@@ -752,6 +752,11 @@ impl<R: Real> SoftWorld<R> {
             if (self.params.limit_passes > 0 || self.selfcol.enabled) && !newton_obstacles {
                 ext_contacts += self.obstacle_pass();
             }
+            if newton_obstacles && self.selfcol.enabled {
+                // the self-contact passes ran after the solve: clamp what they pushed into a
+                // collider (obstacles and skinned bodies); the freeze below then re-checks
+                ext_contacts += self.collider_clamp();
+            }
             if self.selfcol.enabled {
                 self.frozen_particles += self.freeze_intersections();
             }
@@ -947,6 +952,45 @@ impl<R: Real> SoftWorld<R> {
             rs.adjust_velocity(b, V3::from_f64(field(r)), V3::from_f64(db), hr);
         }
         self.momentum_projections += 1;
+    }
+
+    /// Pushes every dynamic particle that is inside a collider (obstacle or skinned body) back to
+    /// its surface (no friction). Returns the number of particles moved.
+    fn collider_clamp(&mut self) -> usize {
+        let m = &self.model;
+        let mut cols: Vec<&dyn crate::collide::Collider<R>> = Vec::new();
+        for o in &self.obstacles {
+            cols.push(o);
+        }
+        for sb in &self.skinned {
+            cols.push(sb);
+        }
+        let mut moved = 0;
+        for i in 0..m.n() {
+            if self.w_eff[i] <= R::ZERO {
+                continue;
+            }
+            let r = m.contact[i].radius;
+            let mut x = m.x.get(i);
+            let mut touched = false;
+            for c in &cols {
+                if let Some((centre, b)) = c.bounds() {
+                    if (x - centre).norm() > b + r {
+                        continue;
+                    }
+                }
+                let (hit, _) = c.query(x);
+                if hit.phi < r {
+                    x += hit.n * (r - hit.phi);
+                    touched = true;
+                }
+            }
+            if touched {
+                m.x.set(i, x);
+                moved += 1;
+            }
+        }
+        moved
     }
 
     /// Last-resort guarantee of an intersection-free end state. The start of the substep is

@@ -300,19 +300,31 @@ Since xₙ₊₁ = xₙ + h vₙ₊₁, Lₙ₊₁ = Σ (xₙ − o) × m vₙ�
 
 Internal forces conserve P and L in the continuum, so the correction removes integration and rounding error only. Rigid bodies take part through `RigidSide::momentum_state` and `RigidSide::adjust_velocity`.
 
-### 10.4 Rigid coupling (not met)
+### 10.4 Rigid coupling
 
 Exchanging contact impulses every substep fails for a heavy body on light cloth, with either cloth solver: the box falls through.
 
-`NewtonSolver::solve_joint` makes each body six unknowns of the same Newton system:
-- **Inertia:** translational and rotational inertia terms.
-- **Contact:** an incremental-potential-contact log barrier on every nearby vertex's distance to the body surface, with exact gradients in the vertex, translation and rotation.
+**Joint solve.** `NewtonSolver::solve_joint` (`Params::joint_rigid`) makes each dynamic body six unknowns of the same Newton system:
+- **Inertia:** translational and rotational.
+- **Contact:** an incremental-potential-contact log barrier on every nearby particle's distance to the body surface, with exact gradients in the particle, translation and rotation. Fixed and sleeping particles still support the body.
 - **Linear solve:** block elimination. The cloth factor is solved for 6B + 1 right-hand sides, then the bodies' dense Schur complement.
 - **Line search:** rejects any step with a distance ≤ 0.
 
-As measured, the box bounces off. The XPBD tether and freeze passes that still run after the solve undo its feasibility every substep. It is therefore off by default (`Params::joint_rigid`).
+**What made it hold.** It held the box only once the tethers and cloth–obstacle contact moved into the same solve as well (`NewtonOptions::{obstacles, limits}`):
+- tethers become one-sided springs;
+- obstacle contact gets a barrier and a lagged smooth-Coulomb friction (the incremental-potential-contact form).
 
-What is needed: tethers and cloth–obstacle contact as barriers inside the same solve, and friction as a lagged dissipative potential (as in incremental potential contact).
+Before that, the XPBD passes after the solve broke feasibility every substep, and the box bounced off.
+
+**Box on held cloth (cotton, 0.3 kg box).** The box rests on the cloth at z = 1.0029 m, at rest by about 4.5 s (3.96 mm/s at 3 s; 1.4e-13 m/s at 13 s), cloth asleep. A 0.5 m/s poke of one vertex does not raise any speed above 1 mm/s within a frame (the implicit solve absorbs it).
+
+**Mass ratios, 60 s** (`--example mass_ratio`, energy = cloth + box): see `soft2_gates.md` B2. Not in the joint contact yet: friction between body and cloth (the body slides freely on the cloth).
+
+**What `crates/forma-dyn` would need to provide** for an articulated body in the joint solve:
+- body world poses and spatial velocities (it has `body_velocity`);
+- point Jacobians and the generalised mass matrix, or the operational-space inverse inertia at a contact point (`jac::point_kin` is a start);
+- an external wrench or impulse input per body;
+- a predict / correct / finish split of `step`, matching `RigidSide::begin_substep`, `apply_correction` and `end_substep`.
 
 ### 10.5 Self-collision: a guaranteed last resort
 
@@ -389,3 +401,30 @@ What the clothed-people builder should send:
 - a closed body mesh per character, with per-frame vertex positions;
 - garment patterns as triangle meshes with per-triangle pattern coordinates (or per-vertex coordinates for open panels);
 - the attachment vertices.
+
+### 10.9 Evidence (2× sheets; settings stated)
+
+The settings are matched where the two solvers allow it:
+- same meshes (61² vertices), same scene sizes, frame rate 30;
+- Blender cloth: the "Cotton" preset unchanged, quality 5 solver steps per frame, collision and self-collision distance 1 mm (runs from slice 1);
+- ours: the global solve, 4 substeps per frame, barrier distance 1 mm, velocity tolerance 1e-5 m/s;
+- Cycles: 32 samples at 960 × 720 per cell.
+
+**`drape_sphere_newton.png`** (top: ours; bottom: Blender; t = 0, 0.5, 1.5, 4 s)
+- **Ours:** the cloth wraps the sphere with smooth, broad folds, and our referee counts 0 crossings and 0 obstacle penetrations in every frame.
+  - Weaknesses: a few long, very straight vertical creases on the sides look artificial (not diagnosed: reverted particles or lagged friction holding a fold). The cloth is still sliding at 4 s (0.37 m/s).
+  - Cost: 11.7 s per frame on 4 loaded cores.
+- **Blender:** the sphere's top shows through the cloth (interpenetration), and the folds are crumpled and noisy.
+
+**`drape_box_newton.png`** (t = 0, 0.5, 1.5, 6 s)
+- **Ours:** the cloth hangs over the box with four corner folds.
+  - A thin grey line shows along the box's top edges. Contact acts on cloth vertices only, so a cloth triangle can cut through the box's sharp edge between its vertices. Edge–triangle contact against obstacles is missing.
+  - Still moving at 2.8 cm/s at 6 s (rest gate R1 not met).
+  - Cost: 8.9 s per frame.
+- **Blender:** at quality 5 the cloth falls through the box and lies on the ground around it (806 obstacle penetrations by our referee in slice 1).
+
+**`walking_figure.png`** (ours only; t = 0, 1.5, 3, 8 s)
+- The skirt swings with the legs and folds over them. It stays outside the body (deepest penetration 0.00 mm) with 0 crossings.
+- The shirt barely moves: wool at this resolution is stiff, and nothing pulls on its hem. It looks like a rigid tube.
+- Both garments share one colour, so the layering is hard to read.
+- The hem is still swinging 5 s after the figure stops.

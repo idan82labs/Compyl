@@ -75,7 +75,6 @@ fn main() {
             substeps: 4,
             broad_every: 1,
             self_collision: true,
-            air_density: 0.0,
             sleep: Some(SleepParams::default()),
             solver: Solver::Newton(NewtonOptions {
                 tol: 1e-5,

@@ -123,7 +123,6 @@ fn gate_garments_walking_figure() {
             substeps: 4,
             broad_every: 1,
             self_collision: true,
-            air_density: 0.0,
             sleep: Some(SleepParams::default()),
             solver: newton(),
             ..Default::default()
