@@ -8,6 +8,8 @@
 //! field for field, as the collision layer defined it (moved here unchanged so that the two
 //! crates share one type without a dependency cycle: `forma-collide` depends on `forma-dyn`).
 
+pub mod reference;
+
 use crate::math::V3;
 use crate::{Data, DynError, Model};
 

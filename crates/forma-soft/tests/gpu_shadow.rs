@@ -33,6 +33,9 @@ fn gate_gpu_matches_f32_cpu_shadow() {
     let mut cpu64 = scenes::drape_sphere::<f64>(41, &fab, false);
     cpu32.world.params.air_density = 0.0;
     cpu64.world.params.air_density = 0.0;
+    // the GPU path has no momentum projection: compare like with like
+    cpu32.world.params.momentum_projection = false;
+    cpu64.world.params.momentum_projection = false;
     let obstacles = GpuObstacles {
         sphere: Some(([0.0, 0.0, 0.3], 0.3, 0.4, 0.3)),
         plane: Some((0.0, 0.5, 0.4)),

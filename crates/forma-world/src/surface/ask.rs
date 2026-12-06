@@ -72,6 +72,13 @@ impl Cx {
 
 /// Runs an `ask` text. Returns the output and whether it must be rendered uncapped.
 pub fn run(s: &mut Session, text: &str) -> (Out, bool) {
+    // CONTRACT CHANGE (mech): `assembly …` queries on a solved assembly.
+    if let Some(q) = text.trim_start().strip_prefix("assembly ") {
+        return (
+            crate::assembly::surface::ask(&s.dir, q, s.state.revision),
+            false,
+        );
+    }
     // CONTRACT CHANGE (model): `look …` and `critique` on a model (.fp) session.
     if crate::model::surface::is_model(s) {
         if let Some(r) = crate::model::surface::ask(s, text) {

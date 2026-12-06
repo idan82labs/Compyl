@@ -110,6 +110,26 @@ fn invweight0(m: &mut Model, d: &Data) {
     }
     m.body_invweight0 = biw;
     m.dof_invweight0 = diw;
+    let mut tiw = vec![0.0; m.tendons.len()];
+    for (t, w) in tiw.iter_mut().enumerate() {
+        col.copy_from_slice(&d.ten_j[t * nv..(t + 1) * nv]);
+        smooth::solve_m(m, d, &mut col);
+        *w = col
+            .iter()
+            .zip(&d.ten_j[t * nv..(t + 1) * nv])
+            .map(|(x, y)| x * y)
+            .sum();
+    }
+    m.tendon_invweight0 = tiw;
+    // MuJoCo's stat.meaninertia: mean diagonal of M at qpos0
+    let diag: f64 = (0..nv)
+        .map(|i| d.qm[m.m_rowadr[i] + m.m_rownnz[i] - 1])
+        .sum();
+    m.meaninertia = if nv > 0 && diag > 0.0 {
+        diag / nv as f64
+    } else {
+        1.0
+    };
 }
 
 /// Body poses at `qpos0`.

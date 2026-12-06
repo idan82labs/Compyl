@@ -22,12 +22,14 @@
 //! * `<sensor>`, `<visual>`, `<statistic>`, `<size>`, `<asset><texture|material>` are read and
 //!   recorded in [`Model::ignored`].
 //!
-//! **Fails loudly:** mesh-derived inertia, spatial tendons, muscles, cylinders, adhesion,
+//! **Fails loudly:** mesh-derived inertia, spatial tendons, muscles, adhesion,
 //! PID/DC-motor/orientation actuators, site/body/slider-crank transmissions, ball-joint
 //! transmissions, mocap bodies, `replicate`/`composite`/`flexcomp`/`attach`/plugins, fluid
 //! forces, tendon equalities, unknown attributes on supported elements, and non-default values
 //! of dynamics attributes this slice does not implement (polynomial springs/dampers, actuator
-//! armature or damping, joint gravity compensation by actuators, `alignfree`, shell inertia).
+//! armature or damping, joint gravity compensation by actuators, `alignfree`, shell inertia,
+//! a limited tendon `actuatorfrcrange`), and a moving body whose mass or inertia is below 1e-15
+//! with no jointless descendant to supply it (MuJoCo rejects that model too).
 
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
@@ -38,27 +40,41 @@ use crate::math::{
     rot_vec_quat, Quat, V3,
 };
 use crate::model::{
-    Actuator, BiasType, Body, ContactExclude, ContactPair, Dof, DynType, GainType, Geom, GeomType,
-    Integrator, Joint, JointType, Keyframe, MeshAsset, Model, Options, Site, Tendon, Transmission,
+    Actuator, BiasType, Body, ContactExclude, ContactPair, ContactProfile, Dof, DynType, GainType,
+    Geom, GeomType, Integrator, Joint, JointType, Keyframe, MeshAsset, Model, Options, Site,
+    Tendon, Transmission,
 };
 use crate::xml::{self, Element};
 use crate::{DynError, Result};
 
-/// Load an MJCF file (with its includes).
+/// Load an MJCF file (with its includes), unspecified contact parameters from
+/// [`ContactProfile::forma`] (the engine default).
 pub fn load_file(path: impl AsRef<Path>) -> Result<Model> {
+    load_file_with(path, &ContactProfile::forma())
+}
+
+/// [`load_file`] with the contact defaults of `profile` (e.g.
+/// [`ContactProfile::mujoco_defaults`] for parity with MuJoCo).
+pub fn load_file_with(path: impl AsRef<Path>, profile: &ContactProfile) -> Result<Model> {
     let path = path.as_ref();
     let text = std::fs::read_to_string(path)
         .map_err(|e| DynError::Io(format!("{}: {e}", path.display())))?;
     let dir = path.parent().map(Path::to_path_buf).unwrap_or_default();
-    load_str_in(&text, &path.display().to_string(), &dir)
+    load_str_in(&text, &path.display().to_string(), &dir, profile)
 }
 
 /// Load MJCF from a string; `<include>` paths are resolved against the working directory.
+/// Unspecified contact parameters come from [`ContactProfile::forma`].
 pub fn load_str(text: &str) -> Result<Model> {
-    load_str_in(text, "<string>", Path::new("."))
+    load_str_with(text, &ContactProfile::forma())
 }
 
-fn load_str_in(text: &str, name: &str, dir: &Path) -> Result<Model> {
+/// [`load_str`] with the contact defaults of `profile`.
+pub fn load_str_with(text: &str, profile: &ContactProfile) -> Result<Model> {
+    load_str_in(text, "<string>", Path::new("."), profile)
+}
+
+fn load_str_in(text: &str, name: &str, dir: &Path, profile: &ContactProfile) -> Result<Model> {
     let mut root = xml::parse(text, name)?;
     if root.name != "mujoco" {
         return Err(err(&root, "root element must be <mujoco>"));
@@ -66,6 +82,7 @@ fn load_str_in(text: &str, name: &str, dir: &Path) -> Result<Model> {
     expand_includes(&mut root, dir, 0)?;
     let mut c = Compiler::new(&root)?;
     c.dir = dir.to_path_buf();
+    c.profile = *profile;
     c.compile(&root)
 }
 
@@ -548,6 +565,8 @@ struct Compiler {
     meshdir: Option<String>,
     assetdir: Option<String>,
     strippath: bool,
+    /// Defaults of unspecified contact parameters.
+    profile: ContactProfile,
 }
 
 /// A body's geom with its pose in the body frame, kept for inertia.
@@ -604,6 +623,7 @@ impl Compiler {
             meshdir: None,
             assetdir: None,
             strippath: false,
+            profile: ContactProfile::forma(),
         };
         for el in root.children_named("compiler") {
             let a = A {
@@ -714,6 +734,12 @@ impl Compiler {
                 continue;
             }
             let entry = cls.attrs.entry(ch.name.clone()).or_default();
+            // a nested default's orientation replaces the inherited one, as on elements
+            if ORIENT.iter().any(|k| ch.attr(k).is_some()) {
+                for k in ORIENT {
+                    entry.remove(*k);
+                }
+            }
             for (k, v) in &ch.attrs {
                 entry.insert(k.clone(), v.clone());
             }
@@ -748,6 +774,13 @@ impl Compiler {
             .cloned()
             .unwrap_or_default();
         map.remove("class");
+        // an orientation given on the element replaces any orientation from the class (MuJoCo
+        // resolves orientation alternatives per element, overriding the default's)
+        if ORIENT.iter().any(|k| el.attr(k).is_some()) {
+            for k in ORIENT {
+                map.remove(*k);
+            }
+        }
         for (k, v) in &el.attrs {
             map.insert(k.clone(), v.clone());
         }
@@ -818,7 +851,12 @@ impl Compiler {
     fn compile(mut self, root: &Element) -> Result<Model> {
         let mut model = Model {
             name: root.attr("model").unwrap_or("").to_string(),
-            opt: Options::default(),
+            opt: Options {
+                cone: self.profile.cone,
+                impratio: self.profile.impratio,
+                contact_damping: self.profile.damping,
+                ..Options::default()
+            },
             nq: 0,
             nv: 0,
             nu: 0,
@@ -862,6 +900,8 @@ impl Compiler {
             ignored: Vec::new(),
             body_invweight0: Vec::new(),
             dof_invweight0: Vec::new(),
+            tendon_invweight0: Vec::new(),
+            meaninertia: 1.0,
         };
         for el in root.children_named("asset") {
             self.read_assets(el, &mut model)?;
@@ -901,6 +941,7 @@ impl Compiler {
             self.read_actuators(el, &mut model)?;
         }
         model.finalize();
+        check_moving_body_mass(&model)?;
         if self.settotalmass > 0.0 {
             let total = model.total_mass();
             if total > 0.0 {
@@ -931,8 +972,11 @@ impl Compiler {
             ));
         }
         if model.dofs.iter().any(|x| x.frictionloss > 0.0) {
-            self.ignored
-                .push("dof frictionloss (recorded, not simulated in this slice)".into());
+            self.ignored.push(
+                "dof frictionloss (simulated by the convex solve only: with contacts or in \
+                 MuJoCo-soft mode)"
+                    .into(),
+            );
         }
         model.ignored = self.ignored;
         Ok(model)
@@ -1196,6 +1240,26 @@ impl Compiler {
                 return Err(err(el, "non-zero wind is not supported"));
             }
         }
+        if let Some(c) = a.get("cone") {
+            opt.cone = match c {
+                "pyramidal" => crate::model::Cone::Pyramidal,
+                "elliptic" => crate::model::Cone::Elliptic,
+                other => return Err(err(el, &format!("cone '{other}' is not supported"))),
+            };
+        }
+        opt.impratio = a.f("impratio", opt.impratio)?;
+        opt.tolerance = a.f("tolerance", opt.tolerance)?;
+        opt.ls_tolerance = a.f("ls_tolerance", opt.ls_tolerance)?;
+        for (k, v) in [
+            ("iterations", &mut opt.iterations),
+            ("ls_iterations", &mut opt.ls_iterations),
+        ] {
+            let x = a.f(k, *v as f64)?;
+            if x < 0.0 || x.fract() != 0.0 {
+                return Err(err(el, &format!("'{k}' must be a non-negative integer")));
+            }
+            *v = x as usize;
+        }
         for k in a.map.keys() {
             if ![
                 "timestep",
@@ -1204,6 +1268,14 @@ impl Compiler {
                 "density",
                 "viscosity",
                 "wind",
+                "cone",
+                "impratio",
+                "tolerance",
+                "ls_tolerance",
+                "iterations",
+                "ls_iterations",
+                "solmix",
+                "fricmix",
             ]
             .contains(&k.as_str())
             {
@@ -1404,6 +1476,12 @@ impl Compiler {
             self.inertia_from_geoms(el, &geoms, &mut model.bodies[id])?;
         }
         let b = &mut model.bodies[id];
+        if !explicit && (!from_geoms || geoms.is_empty()) {
+            // no inertia source: MuJoCo copies the body's own frame, as written relative to
+            // its parent (before any enclosing <frame>), into the inertial frame
+            b.ipos = pos0;
+            b.iquat = quat0;
+        }
         if self.boundmass > 0.0 && b.mass < self.boundmass {
             b.mass = self.boundmass;
         }
@@ -1473,7 +1551,6 @@ impl Compiler {
             }
         }
         a.require_default("actuatorgravcomp", &["false"])?;
-        a.require_default("actuatorfrclimited", &["false", "auto"])?;
         let jtype = if free {
             JointType::Free
         } else {
@@ -1505,9 +1582,6 @@ impl Compiler {
         let (pos, _) = frame.apply(pos0, [1.0, 0.0, 0.0, 0.0]);
         let axis = rot_vec_quat(&axis0, &frame.quat);
         let mut range = a.vn::<2>("range")?.unwrap_or([0.0, 0.0]);
-        if rotational && self.degree {
-            range = [self.angle(range[0]), self.angle(range[1])];
-        }
         let has_range = !(range[0] == 0.0 && range[1] == 0.0);
         let limited = match a.tri("limited")? {
             Some(l) => l,
@@ -1527,8 +1601,37 @@ impl Compiler {
         if limited && jtype == JointType::Ball {
             return Err(err(el, "ball-joint limits are not supported in this slice"));
         }
-        if limited && range[0] > range[1] && jtype != JointType::Ball {
-            return Err(err(el, "range[0] > range[1]"));
+        if limited && range[0] >= range[1] && jtype != JointType::Ball {
+            return Err(err(el, "range[0] should be smaller than range[1]"));
+        }
+        // MuJoCo converts the range from degrees only when the joint is limited
+        if limited && rotational && self.degree {
+            range = [self.angle(range[0]), self.angle(range[1])];
+        }
+        // joint-level actuator force range: none for free and ball joints (MuJoCo)
+        let actfrcrange = a.vn::<2>("actuatorfrcrange")?.unwrap_or([0.0, 0.0]);
+        let actfrclimited = if matches!(jtype, JointType::Free | JointType::Ball) {
+            false
+        } else {
+            let has = !(actfrcrange[0] == 0.0 && actfrcrange[1] == 0.0);
+            match a.tri("actuatorfrclimited")? {
+                Some(l) => l,
+                None => {
+                    if !self.autolimits && has {
+                        return Err(err(
+                            el,
+                            "actuatorfrcrange given but actuatorfrclimited is auto and autolimits is false",
+                        ));
+                    }
+                    has
+                }
+            }
+        };
+        if actfrclimited && actfrcrange[0] >= actfrcrange[1] {
+            return Err(err(
+                el,
+                "actuatorfrcrange[0] should be smaller than actuatorfrcrange[1]",
+            ));
         }
         let mut solref = [0.02, 1.0];
         if let Some(v) = a.get("solreflimit") {
@@ -1566,6 +1669,9 @@ impl Compiler {
             range,
             solref,
             solimp,
+            margin: a.f("margin", 0.0)?,
+            actfrclimited,
+            actfrcrange,
         });
         match jtype {
             JointType::Free => {
@@ -1585,6 +1691,16 @@ impl Compiler {
                 model.qpos_spring.push(springref);
             }
         }
+        let mut solref_friction = [0.02, 1.0];
+        if let Some(v) = a.get("solreffriction") {
+            let p = parse_f64s(el, "solreffriction", v)?;
+            solref_friction[..p.len().min(2)].copy_from_slice(&p[..p.len().min(2)]);
+        }
+        let mut solimp_friction = [0.9, 0.95, 0.001, 0.5, 2.0];
+        if let Some(v) = a.get("solimpfriction") {
+            let p = parse_f64s(el, "solimpfriction", v)?;
+            solimp_friction[..p.len().min(5)].copy_from_slice(&p[..p.len().min(5)]);
+        }
         let (armature, damping, frictionloss) = if free {
             (0.0, 0.0, 0.0)
         } else {
@@ -1602,6 +1718,8 @@ impl Compiler {
                 armature,
                 damping,
                 frictionloss,
+                solref_friction,
+                solimp_friction,
             });
         }
         let b = &mut model.bodies[body];
@@ -1660,9 +1778,9 @@ impl Compiler {
         }
         let mut friction = crate::geom::DEFAULT_FRICTION;
         a.prefix("friction", &mut friction)?;
-        let mut solref = crate::geom::DEFAULT_SOLREF;
+        let mut solref = self.profile.solref;
         a.prefix("solref", &mut solref)?;
-        let mut solimp = crate::geom::DEFAULT_SOLIMP;
+        let mut solimp = self.profile.solimp;
         a.prefix("solimp", &mut solimp)?;
         let mut size = [0.0; 3];
         a.prefix("size", &mut size)?;
@@ -1713,7 +1831,7 @@ impl Compiler {
             friction,
             solref,
             solimp,
-            margin: a.f("margin", 0.0)?,
+            margin: a.f("margin", self.profile.margin)?,
             gap: a.f("gap", 0.0)?,
             mesh,
         });
@@ -1898,6 +2016,15 @@ impl Compiler {
                         }
                     }
                     a.require_default("actuatorfrclimited", &["false", "auto"])?;
+                    if a.tri("actuatorfrclimited")?.is_none()
+                        && a.vn::<2>("actuatorfrcrange")?
+                            .is_some_and(|r| !(r[0] == 0.0 && r[1] == 0.0))
+                    {
+                        return Err(err(
+                            el,
+                            "tendon actuatorfrcrange is not supported in this slice",
+                        ));
+                    }
                     if a.f("frictionloss", 0.0)? != 0.0 {
                         self.ignored
                             .push(format!("tendon frictionloss (line {})", el.line));
@@ -1930,6 +2057,16 @@ impl Compiler {
                             _ => return Err(err(el, "springlength needs 1 or 2 numbers")),
                         }
                     }
+                    let mut solref = [0.02, 1.0];
+                    if let Some(v) = a.get("solreflimit") {
+                        let p = parse_f64s(el, "solreflimit", v)?;
+                        solref[..p.len().min(2)].copy_from_slice(&p[..p.len().min(2)]);
+                    }
+                    let mut solimp = [0.9, 0.95, 0.001, 0.5, 2.0];
+                    if let Some(v) = a.get("solimplimit") {
+                        let p = parse_f64s(el, "solimplimit", v)?;
+                        solimp[..p.len().min(5)].copy_from_slice(&p[..p.len().min(5)]);
+                    }
                     let range = a.vn::<2>("range")?.unwrap_or([0.0, 0.0]);
                     let limited = match a.tri("limited")? {
                         Some(l) => l,
@@ -1947,6 +2084,9 @@ impl Compiler {
                         lengthspring: ls,
                         limited,
                         range,
+                        solref,
+                        solimp,
+                        margin: a.f("margin", 0.0)?,
                     });
                 }
                 "spatial" => {
@@ -2272,9 +2412,28 @@ impl Compiler {
                     }
                 }
             };
+            let mut qpos = read("qpos", &model.qpos0)?;
+            // MuJoCo normalises the quaternions of key qpos at compile time (mjuu_normvec)
+            for j in &model.joints {
+                let adr = match j.jtype {
+                    JointType::Free => j.qposadr + 3,
+                    JointType::Ball => j.qposadr,
+                    _ => continue,
+                };
+                let q = &mut qpos[adr..adr + 4];
+                let n2: f64 = q.iter().map(|x| x * x).sum();
+                if n2 >= 1e-14 {
+                    let n = math::sqrt(n2);
+                    if (n - 1.0).abs() > 1e-14 {
+                        for x in q.iter_mut() {
+                            *x /= n;
+                        }
+                    }
+                }
+            }
             let k = Keyframe {
                 name: a.get("name").unwrap_or("").to_string(),
-                qpos: read("qpos", &model.qpos0)?,
+                qpos,
                 qvel: read("qvel", &vec![0.0; model.nv])?,
                 ctrl: read("ctrl", &vec![0.0; model.nu])?,
                 act: read("act", &vec![0.0; model.na])?,
@@ -2283,6 +2442,32 @@ impl Compiler {
         }
         Ok(())
     }
+}
+
+/// MuJoCo's compile check: every body with joints needs mass and principal inertia of at
+/// least `mjMINVAL`, itself or through a chain of jointless (welded) descendants; otherwise
+/// its degrees of freedom have no inertia and the dynamics are undefined.
+fn check_moving_body_mass(model: &Model) -> Result<()> {
+    fn valid(model: &Model, b: usize) -> bool {
+        let body = &model.bodies[b];
+        if body.mass >= math::MINVAL && body.inertia.iter().all(|&i| i >= math::MINVAL) {
+            return true;
+        }
+        (b + 1..model.bodies.len())
+            .filter(|&c| model.bodies[c].parent == b && model.bodies[c].jntnum == 0)
+            .any(|c| valid(model, c))
+    }
+    for (b, body) in model.bodies.iter().enumerate().skip(1) {
+        if body.jntnum > 0 && !valid(model, b) {
+            return Err(DynError::Invalid(format!(
+                "MJCF body '{}': mass and inertia of moving bodies must be larger than {:e} \
+                 (MuJoCo rejects this model)",
+                body.name,
+                math::MINVAL
+            )));
+        }
+    }
+    Ok(())
 }
 
 /// Apply one actuator element (default or real) with MuJoCo's shortcut semantics.

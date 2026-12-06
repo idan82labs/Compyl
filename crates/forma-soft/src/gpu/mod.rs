@@ -389,12 +389,9 @@ impl GpuSoft {
     /// Advance one frame of length `dt` (all substeps in one submission).
     pub fn step(&mut self, dt: f64) -> Result<(), String> {
         let h = dt / self.substeps as f64;
-        self.sim_data.h = [
-            h as f32,
-            (1.0 / h) as f32,
-            (1.0 / (h * h)) as f32,
-            self.n as f32,
-        ];
+        // computed in f32 exactly as the CPU shadow does (`R::ONE / h`, `R::ONE / (h * h)`)
+        let h32 = h as f32;
+        self.sim_data.h = [h32, 1.0f32 / h32, 1.0f32 / (h32 * h32), self.n as f32];
         self.queue
             .write_buffer(&self.sim, 0, bytemuck::bytes_of(&self.sim_data));
         let mut enc = self.device.create_command_encoder(&Default::default());
