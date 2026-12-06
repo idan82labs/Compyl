@@ -1,0 +1,43 @@
+<mujoco model="a01">
+  <compiler angle="degree" eulerseq="zyx" autolimits="true"/>
+  <option timestep="0.002" gravity="0.3 -0.2 -9.7"/>
+  <default>
+    <joint damping="0.3" armature="0.01"/>
+    <geom density="800"/>
+    <default class="arm">
+      <joint axis="0 1 0" range="-90 45" stiffness="2" springref="10" ref="5"/>
+      <geom type="capsule" size="0.04"/>
+      <default class="forearm">
+        <joint damping="0.7" axis="1 0 0"/>
+        <geom type="box" size="0.03 0.02 0.1" density="1500"/>
+      </default>
+    </default>
+  </default>
+  <worldbody>
+    <frame pos="0.1 0.2 0.3" euler="10 20 30">
+      <body name="base" pos="0 0 1" euler="30 -40 50" childclass="arm">
+        <joint name="j0" type="hinge"/>
+        <geom fromto="0 0 0 0.3 0.1 -0.2"/>
+        <frame pos="0.3 0.1 -0.2" axisangle="1 1 0 33">
+          <body name="link1" xyaxes="0 1 0 -1 0 0.2">
+            <joint name="j1" class="forearm"/>
+            <joint name="j1b" type="slide" axis="0 0 1" ref="0.05" range="-0.1 0.2"/>
+            <geom class="forearm" pos="0 0 -0.1"/>
+            <geom type="sphere" size="0.05" pos="0.1 0 0" mass="0.3"/>
+            <body name="link2" zaxis="1 1 1" pos="0 0 -0.2">
+              <joint name="j2" type="ball" damping="0.05" limited="false"/>
+              <geom type="ellipsoid" size="0.05 0.08 0.12" pos="0 0 -0.1" euler="5 10 15"/>
+              <geom type="cylinder" fromto="0 0 0 0.1 0.2 0.3" size="0.02"/>
+            </body>
+          </body>
+        </frame>
+      </body>
+    </frame>
+  </worldbody>
+  <actuator>
+    <position joint="j0" kp="30" dampratio="0.7" ctrlrange="-60 60"/>
+    <motor joint="j1" gear="3" ctrlrange="-1 1" forcerange="-2 2"/>
+    <velocity joint="j1b" kv="5"/>
+  </actuator>
+  <keyframe><key qpos="10 -5 0.01 0.9 0.1 0.2 0.3"/></keyframe>
+</mujoco>

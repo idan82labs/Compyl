@@ -1,0 +1,10 @@
+<mujoco model="a05">
+  <compiler inertiafromgeom="true"/>
+  <worldbody>
+    <body name="b">
+      <joint type="hinge" axis="0 1 0"/>
+      <inertial pos="0 0 -0.5" mass="10" diaginertia="1 1 1"/>
+      <geom type="capsule" fromto="0 0 0 0 0 -0.3" size="0.03"/>
+    </body>
+  </worldbody>
+</mujoco>

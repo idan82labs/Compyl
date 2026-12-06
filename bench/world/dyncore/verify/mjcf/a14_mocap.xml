@@ -1,0 +1,6 @@
+<mujoco model="a14">
+  <worldbody>
+    <body name="m" mocap="true"><geom type="sphere" size="0.05" contype="0" conaffinity="0"/></body>
+    <body name="a"><joint type="hinge"/><geom type="sphere" size="0.05" pos="0.1 0 0"/></body>
+  </worldbody>
+</mujoco>

@@ -1,0 +1,11 @@
+<mujoco model="a08">
+  <default>
+    <default class="sh"><geom type="box" size="0.04 0.03 0.06" euler="0 1.5707963 0"/></default>
+  </default>
+  <worldbody>
+    <body name="b">
+      <joint type="hinge" axis="0 1 0"/>
+      <geom class="sh" pos="0.06 -0.01 0.01" quat="1 0 1 0"/>
+    </body>
+  </worldbody>
+</mujoco>

@@ -1,0 +1,6 @@
+<mujoco>
+  <body name="c" pos="0 0 -0.4">
+    <joint name="h2" axis="0 0 1"/>
+    <geom fromto="0 0 0 0.2 0 0" size="0.03"/>
+  </body>
+</mujoco>

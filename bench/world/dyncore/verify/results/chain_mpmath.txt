@@ -1,0 +1,5 @@
+chain chain/c2.xml n=60: vs 50-digit Lagrangian  ours M 6.04e-16 bias 1.54e-15 qacc 1.90e-15 | MuJoCo M 6.04e-16 bias 1.54e-15 qacc 1.90e-15
+chain chain/c3.xml n=60: vs 50-digit Lagrangian  ours M 6.37e-16 bias 8.46e-16 qacc 3.16e-15 | MuJoCo M 4.78e-16 bias 8.46e-16 qacc 3.16e-15
+chain chain/c5.xml n=60: vs 50-digit Lagrangian  ours M 8.54e-16 bias 2.20e-15 qacc 2.01e-14 | MuJoCo M 8.54e-16 bias 2.20e-15 qacc 2.01e-14
+chain chain/c4x.xml n=60: vs 50-digit Lagrangian  ours M 5.89e-16 bias 7.66e-15 qacc 3.74e-15 | MuJoCo M 5.89e-16 bias 7.66e-15 qacc 1.87e-15
+chain chain/c6x.xml n=60: vs 50-digit Lagrangian  ours M 1.08e-15 bias 3.77e-15 qacc 4.46e-15 | MuJoCo M 1.08e-15 bias 3.77e-15 qacc 4.46e-15
