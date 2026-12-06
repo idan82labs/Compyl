@@ -92,7 +92,8 @@ pub fn patches(x: &mut Geo, id: NodeId) -> Vec<Patch> {
 /// foundation (pressure linear over the patches, equilibrium of force and two moments).
 /// Patches that would pull are dropped and the rest re-solved. Returns `(shares, inside)`;
 /// `inside` is false when the load point leaves the region the patches can carry (tips).
-/// Exact (statically determinate) for 1 patch, 2 patches and 3 non-collinear patches.
+/// Exact only for one support: with two or more supports of finite area the split depends on
+/// the stiffness model (here a uniform elastic foundation), so it is an estimate.
 pub fn shares(p: &[Patch], q: [f64; 2]) -> (Vec<f64>, bool) {
     let mut active: Vec<usize> = (0..p.len()).collect();
     for _ in 0..p.len() + 1 {
@@ -247,8 +248,8 @@ pub fn load_path(x: &mut Geo, id: NodeId, extra: f64) -> (Vec<LoadStep>, Prov, b
                 stable = false;
                 continue;
             }
-            if ps.len() > 3 {
-                prov = prov.and(Prov::Est("elastic foundation, >3 supports"));
+            if ps.len() > 1 {
+                prov = prov.and(Prov::Est("elastic foundation"));
             }
             let (f, inside) = shares(&ps, q);
             if !inside {
@@ -328,8 +329,8 @@ pub fn on_top(x: &mut Geo, id: NodeId) -> Vec<NodeId> {
     v
 }
 
-/// Whether `inner` lies inside `outer`: the fraction of its corner/vertex points inside the
-/// closed solid `outer` (1.0 = fully inside).
+/// Whether `inner` lies inside `outer`: the fraction of its corner/vertex points that are in
+/// the closed solid `outer` or enclosed by it (a cavity: rays along ±x, ±y, ±z all hit it).
 pub fn inside_frac(inner: &Solid, outer: &Solid) -> Option<f64> {
     if !outer.closed() {
         return None;
@@ -338,7 +339,16 @@ pub fn inside_frac(inner: &Solid, outer: &Solid) -> Option<f64> {
     if pts.is_empty() {
         return None;
     }
-    let k = pts.iter().filter(|p| outer.contains(**p)).count();
+    let (lo, hi) = outer.aabb();
+    let reach = (hi - lo).length() * 2.0 + 1.0;
+    let dirs = [V3::X, -V3::X, V3::Y, -V3::Y, V3::Z, -V3::Z];
+    let k = pts
+        .iter()
+        .filter(|p| {
+            outer.contains(**p)
+                || (!outer.is_box() && dirs.iter().all(|d| outer.ray(**p, *d, reach).is_some()))
+        })
+        .count();
     Some(k as f64 / pts.len() as f64)
 }
 
@@ -527,8 +537,8 @@ pub fn door_swing(x: &mut Geo, door: NodeId, open: f64, step: f64) -> Option<(Ve
     Some((out, chord))
 }
 
-/// Obstructions of a walkway: a box of `width` × `height` along the polyline of `points`
-/// (up frame: horizontal path at floor level `z0`). Things lying below `z0 + floor_tol`
+/// Obstructions of a walkway: a box of `width` × `height` along the polyline of `points`,
+/// which lie at floor level (the corridor starts 2 cm above the lower end of each leg). Things lying below `z0 + floor_tol`
 /// (floors, rugs) and the excluded ids do not obstruct.
 pub fn corridor(
     x: &mut Geo,

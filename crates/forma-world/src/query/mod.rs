@@ -801,8 +801,12 @@ fn q_in_way(cx: &mut Cx, ws: &Words) -> QR<Vec<String>> {
             }
             let (p, k2) = rest(ws, k + 1, &["from", "via", "to"])?;
             let id = cx.one(&p)?;
-            let c = match shape::world_bounds(cx.d, id) {
-                Some((lo, hi)) => (lo + hi) * 0.5,
+            // Footprint centre at the thing's base (the floor it stands on).
+            let c = match cx.d.bounds(id) {
+                Some((lo, hi)) => {
+                    let u = (lo + hi) * 0.5;
+                    cx.d.rules.from_up(V3::new(u.x, u.y, lo.z))
+                }
                 None => cx.g.node(id).params.pose.translation,
             };
             pts.push(c);
