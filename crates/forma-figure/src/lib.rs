@@ -25,6 +25,7 @@ pub mod hair;
 pub mod math;
 pub mod measure;
 pub mod model;
+pub mod person;
 pub mod quality;
 pub mod report;
 pub mod rig;

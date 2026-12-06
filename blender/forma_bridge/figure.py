@@ -9,6 +9,15 @@ Fixed commands only; no code from the request is executed.
   parents as given; ``use_deform`` as given), a mesh object (quads, one UV layer, material
   slots with Principled BSDF settings from the file) parented to the armature with an
   Armature modifier, and one vertex group per weighted bone. Optionally saves a ``.blend``.
+* For a ``forma-figure/2`` file (a whole person) it also builds: one skin material per region
+  with the baked albedo, roughness and height (bump) maps when the file names them, a
+  render-only Mask modifier for the skin under garments, the eyes, mouth and garments as
+  skinned meshes (garment drape data kept as the object property ``forma_drape``), the hair
+  as a Curves object with a Principled Hair BSDF (melanin parametrisation) following the head
+  bone, and the expression poses as keyframes on the armature, one frame per pose, with
+  timeline markers named after them.
+* ``figure.sample`` returns positions of the evaluated (deformed) mesh at a frame for listed
+  vertices, so poses can be checked against the engine.
 * ``figure.pull`` writes, for a figure created here (or any armature-skinned mesh), the
   mesh vertex positions, vertex-group weights and bone heads, tails and Z axes back to a
   JSON file, so the round trip can be checked against the engine's data.
@@ -18,11 +27,12 @@ import json
 import os
 
 import bpy
-from mathutils import Vector
+from mathutils import Matrix, Vector
 
 from .core import CTX, BridgeError, check_args
 
 FORMAT = "forma-figure/1"
+FORMATS = ("forma-figure/1", "forma-figure/2")
 
 
 def _srgb_to_linear(c):
@@ -33,13 +43,13 @@ def _load(path):
     real = CTX.jail.read_path(path, "path")
     with open(real, "r", encoding="utf-8") as f:
         doc = json.load(f)
-    if doc.get("format") != FORMAT:
-        raise BridgeError("BAD_FORMAT", f"expected format {FORMAT}", got=str(doc.get("format")))
-    return doc
+    if doc.get("format") not in FORMATS:
+        raise BridgeError("BAD_FORMAT", f"expected format {FORMATS}", got=str(doc.get("format")))
+    return doc, os.path.dirname(path)
 
 
-def _material(spec):
-    name = f"figure_{spec['name']}"
+def _material(spec, prefix="figure", maps=None):
+    name = f"{prefix}_{spec['name']}"
     mat = bpy.data.materials.get(name) or bpy.data.materials.new(name)
     mat.use_nodes = True
     bsdf = mat.node_tree.nodes.get("Principled BSDF")
@@ -57,13 +67,129 @@ def _material(spec):
             bsdf.inputs["Subsurface Radius"].default_value = (float(r[0]), float(r[1]), float(r[2]))
         if "Subsurface Scale" in bsdf.inputs:
             bsdf.inputs["Subsurface Scale"].default_value = float(spec.get("subsurface_scale", 0.01))
+    tw = float(spec.get("transmission", 0.0))
+    if tw > 0.0 and "Transmission Weight" in bsdf.inputs:
+        bsdf.inputs["Transmission Weight"].default_value = tw
+    if "IOR" in bsdf.inputs and "ior" in spec:
+        bsdf.inputs["IOR"].default_value = float(spec["ior"])
+    if maps:
+        nt = mat.node_tree
+        img = nt.nodes.new("ShaderNodeTexImage")
+        img.image = maps["albedo"]
+        nt.links.new(img.outputs["Color"], bsdf.inputs["Base Color"])
+        rough = nt.nodes.new("ShaderNodeTexImage")
+        rough.image = maps["roughness"]
+        nt.links.new(rough.outputs["Color"], bsdf.inputs["Roughness"])
+        height = nt.nodes.new("ShaderNodeTexImage")
+        height.image = maps["height"]
+        bump = nt.nodes.new("ShaderNodeBump")
+        bump.inputs["Distance"].default_value = float(maps["bump_distance"])
+        nt.links.new(height.outputs["Color"], bump.inputs["Height"])
+        nt.links.new(bump.outputs["Normal"], bsdf.inputs["Normal"])
     return mat
+
+
+def _skin_maps(doc, base_dir):
+    info = (doc.get("skin") or {}).get("maps")
+    if not info:
+        return None
+    out = {"bump_distance": float(info.get("bump_distance", 0.0004))}
+    for key, colour in (("albedo", "sRGB"), ("roughness", "Non-Color"), ("height", "Non-Color")):
+        rel = os.path.join(base_dir, str(info[key]))
+        real = CTX.jail.read_path(rel, key)
+        img = bpy.data.images.load(real, check_existing=True)
+        img.colorspace_settings.name = colour
+        out[key] = img
+    return out
+
+
+def _skinned_mesh(name, coll, arm, verts, faces, weights, materials, face_material, prefix):
+    me = bpy.data.meshes.new(name)
+    me.from_pydata([tuple(v) for v in verts], [], [tuple(f) for f in faces])
+    for spec in materials:
+        me.materials.append(_material(spec, prefix))
+    if len(face_material) == len(me.polygons):
+        me.polygons.foreach_set("material_index", face_material)
+    me.update(calc_edges=True)
+    obj = bpy.data.objects.new(name, me)
+    coll.objects.link(obj)
+    obj.parent = arm
+    mod = obj.modifiers.new("Armature", "ARMATURE")
+    mod.object = arm
+    mod.use_deform_preserve_volume = True
+    for bone, pairs in weights.items():
+        vg = obj.vertex_groups.new(name=bone)
+        for vi, w in pairs:
+            vg.add([int(vi)], float(w), "REPLACE")
+    return obj
+
+
+def _hair(doc, name, coll, arm):
+    h = doc.get("hair")
+    if not h or not h.get("strands"):
+        return None
+    strands = [s for s in h["strands"] if len(s) >= 2]
+    curves = bpy.data.hair_curves.new(name + "_hair")
+    curves.add_curves([len(s) for s in strands])
+    flat = [c for s in strands for p in s for c in p]
+    curves.position_data.foreach_set("vector", flat)
+    r0, r1 = float(h["root_radius"]), float(h["tip_radius"])
+    radii = []
+    for s in strands:
+        n = len(s)
+        radii.extend(r0 + (r1 - r0) * i / (n - 1) for i in range(n))
+    attr = curves.attributes.get("radius") or curves.attributes.new("radius", "FLOAT", "POINT")
+    attr.data.foreach_set("value", radii)
+    mat = bpy.data.materials.new(name + "_hair")
+    mat.use_nodes = True
+    nt = mat.node_tree
+    for node in list(nt.nodes):
+        if node.type != "OUTPUT_MATERIAL":
+            nt.nodes.remove(node)
+    out = next(n for n in nt.nodes if n.type == "OUTPUT_MATERIAL")
+    hb = nt.nodes.new("ShaderNodeBsdfHairPrincipled")
+    hb.parametrization = "MELANIN"
+    hb.inputs["Melanin"].default_value = float(h["melanin"])
+    hb.inputs["Melanin Redness"].default_value = float(h["redness"])
+    nt.links.new(hb.outputs[0], out.inputs["Surface"])
+    curves.materials.append(mat)
+    obj = bpy.data.objects.new(name + "_hair", curves)
+    coll.objects.link(obj)
+    bone = h.get("bone", "head")
+    if bone in arm.data.bones:
+        obj.parent = arm
+        obj.parent_type = "BONE"
+        obj.parent_bone = bone
+        bpy.context.view_layer.update()
+        obj.matrix_world = Matrix.Identity(4)
+    return obj
+
+
+def _poses(doc, arm):
+    poses = doc.get("poses") or []
+    if not poses:
+        return 0
+    scene = bpy.context.scene
+    arm.animation_data_create()
+    for pb in arm.pose.bones:
+        pb.rotation_mode = "QUATERNION"
+    for pose in poses:
+        frame = int(pose["frame"])
+        for pb in arm.pose.bones:
+            q = pose["bones"].get(pb.name)
+            pb.rotation_quaternion = tuple(q) if q else (1.0, 0.0, 0.0, 0.0)
+            pb.keyframe_insert("rotation_quaternion", frame=frame)
+        scene.timeline_markers.new(str(pose["name"]), frame=frame)
+    scene.frame_start = 1
+    scene.frame_end = max(int(p["frame"]) for p in poses)
+    scene.frame_set(1)
+    return len(poses)
 
 
 def cmd_create(args):
     check_args(args, required={"path": "str"}, optional={"name": "str", "save": "str",
                                                          "overwrite": "bool"})
-    doc = _load(args["path"])
+    doc, base_dir = _load(args["path"])
     name = args.get("name") or doc.get("name") or "figure"
     if bpy.data.objects.get(name) or bpy.data.objects.get(name + "_rig"):
         raise BridgeError("EXISTS", "an object with this figure name exists", name=name)
@@ -108,8 +234,9 @@ def cmd_create(args):
                 u, v = uvs[fu[j]]
                 layer.data[li].uv = (u, v)
             k += 1
+    maps = _skin_maps(doc, base_dir)
     for spec in doc.get("materials", []):
-        me.materials.append(_material(spec))
+        me.materials.append(_material(spec, "figure", maps))
     fm = doc.get("face_material") or []
     if len(fm) == len(me.polygons):
         me.polygons.foreach_set("material_index", fm)
@@ -125,7 +252,34 @@ def cmd_create(args):
         for vi, w in pairs:
             vg.add([int(vi)], float(w), "REPLACE")
 
+    hidden = doc.get("hidden_faces") or []
+    if hidden:
+        # Skin under garments: masked at render time only (vertex indices stay intact).
+        hid = set(int(i) for i in hidden)
+        shown = set()
+        for i, f in enumerate(faces):
+            if i not in hid:
+                shown.update(f)
+        under = sorted({v for i in hid for v in faces[i]} - shown)
+        vg = obj.vertex_groups.new(name="garment_hidden")
+        vg.add(under, 1.0, "REPLACE")
+        mask = obj.modifiers.new("garment_hidden", "MASK")
+        mask.vertex_group = "garment_hidden"
+        mask.invert_vertex_group = True
+        mask.show_viewport = False
+    parts = []
+    for p in doc.get("parts") or []:
+        po = _skinned_mesh(f"{name}_{p['name']}", coll, arm, p["vertices"], p["faces"],
+                           p.get("weights", {}), p.get("materials", []),
+                           p.get("face_material", []), f"{name}_{p['name']}")
+        if p.get("drape") is not None:
+            po["forma_drape"] = json.dumps(p["drape"])
+        parts.append(po.name)
+    hair = _hair(doc, name, coll, arm)
+    n_poses = _poses(doc, arm)
+
     out = {"mesh": obj.name, "armature": arm.name, "collection": coll.name,
+           "parts": parts, "hair": hair.name if hair else None, "poses": n_poses,
            "vertices": len(me.vertices), "faces": len(me.polygons), "bones": len(arm_data.bones),
            "vertex_groups": len(obj.vertex_groups), "materials": len(me.materials)}
     if args.get("save"):
@@ -171,4 +325,27 @@ def cmd_pull(args):
     return {"out": CTX.jail.rel(p), "vertices": len(verts), "bones": len(bones)}
 
 
-COMMANDS = {"figure.create": cmd_create, "figure.pull": cmd_pull}
+def cmd_sample(args):
+    check_args(args, required={"name": "str", "frame": "int", "vertices": "any"})
+    if not isinstance(args["vertices"], list) or not all(
+            isinstance(i, int) and not isinstance(i, bool) for i in args["vertices"]):
+        raise BridgeError("BAD_ARGS", "vertices must be a list of integers")
+    obj = bpy.data.objects.get(args["name"])
+    if obj is None or obj.type != "MESH":
+        raise BridgeError("NOT_FOUND", "no mesh object with that name", name=args["name"])
+    ids = [int(i) for i in args["vertices"]]
+    if any(i < 0 or i >= len(obj.data.vertices) for i in ids):
+        raise BridgeError("BAD_ARGS", "vertex index out of range")
+    bpy.context.scene.frame_set(int(args["frame"]))
+    dg = bpy.context.evaluated_depsgraph_get()
+    ev = obj.evaluated_get(dg)
+    me = ev.to_mesh()
+    try:
+        mw = obj.matrix_world
+        pts = [list(mw @ me.vertices[i].co) for i in ids]
+    finally:
+        ev.to_mesh_clear()
+    return {"frame": int(args["frame"]), "positions": pts}
+
+
+COMMANDS = {"figure.create": cmd_create, "figure.pull": cmd_pull, "figure.sample": cmd_sample}
