@@ -221,40 +221,41 @@ and the same text (`tests/lang_grammar.rs::parse_print_parse_is_identity`).
 
 ## 2. Reference card and published grammar
 
-`lang::card::CARD`, served by `forma-world spec`-style tooling; **898 tokens o200k_base,
-900 cl100k_base** (≤ 900 o200k, measured with tiktoken by `card_tokens.py`, which stores the
+`lang::card::CARD`, served by `forma-world spec`-style tooling; **900 tokens o200k_base,
+902 cl100k_base** (≤ 900 o200k, measured with tiktoken by `card_tokens.py`, which stores the
 count with the exact card text in `results/card_tokens.json`; `reference_card_fits` fails if
 the card changed since it was measured or the count is over the limit):
 
 ```text
 WORLD STATEMENTS (tool `world`; `world?` = dry run, applies nothing)
 One statement per line or `;`. `#` comments. A patch applies whole or not at all.
+Lines indented under `make P : …` act inside P; `for k in 1..4` repeats the indented lines.
 `@r41` first = refuse if anything it touches changed after r41. `budget=N` last caps it.
 
 make <path> : <what> [W x D x H | 40x30x20cm] [material] [static|dynamic] [key=value]
   what: table desk chair stool sofa bed shelf bookcase cabinet counter island fridge
-  wardrobe nightstand lamp vase cup jar book crate rug door plant bench, wall 4m,
-  slab 5m x 4m, M8, a library part, group, room 4m x 3m, like <path>
+  wardrobe lamp vase cup jar book crate rug door plant, wall 4m, slab 5m x 4m, M8,
+  a library part, group, room 4m x 3m, like <path>
   make <path> 40x30x20cm = a box of that size
   keys: at=(x,y,z)m count=N seed=N varied mass= role= yaw=
   books/chairs or count=N: a group of N uses in a row
-  make each/island : island for each rooms where stem=kitchen and area>=12m2
+  make each/lamp : lamp for each desks          (one on each)
 set <target> key=value ...        change; key~normal(740mm,15mm) stores a distribution
   keys: material mass role scale width depth height size pos x y z yaw density
-  friction restitution color finish floor label kind note hour name carry
+  friction restitution color finish floor label kind note hour name carry part
   pos+=(0.2,0,0)m x+= yaw+= add; things on it move along (carry=no: alone)
 put <target> on|in|against|beside|near|under|centred|facing <path> [gap=5cm]
 drop <target>                      removes it and everything below it
   set x part=chair                   replaces x in place (same name and spot)
   a selector drop or a set of >20 things replies with its dry run; then send confirm
 pattern <path> around <path> count=6 [r=90cm] | along <path> count=5 [step=]
-        | grid 4 x 3 [x 2] [step=50mm]          members are uses of one part
+        | grid 4 x 3 [x 2] [step=50mm]
 fasten <path> to <path> with 4 x M4 [on corners|edge|line]
 rule gravity=1.62m/s2 seed=7 reach=2.1m door_clear=90cm
 mate couple drive expect profile sweep boss hole round: other tracks
 
 Targets: a path or a selector.
-  path: kitchen/table, table (shortest unique suffix), car//bolt_*, bolts[7], @q3
+  path: kitchen/table or table (unique suffix), car//bolt_*, bolts[7], @q3
   selector: <source> [in <path>] [where cond and cond ...]
   source: all things parts uses groups rooms chairs (things of that stem) @q3
           unsupported floating failing warning changed
@@ -262,17 +263,17 @@ Targets: a path or a selector.
   cond: key=value key!=value key>value (< >= <=); keys: name stem kind material
         mass size height width depth area elevation x y z role finding part
         (height = size; elevation = bottom; x y z = centre)
-Units are required on every dimensional number: mm cm m km in ft; g kg t lb;
+Units on every dimensional number: mm cm m km in ft; g kg t lb;
   s ms min h; deg rad turn; m2 m3 l; m/s m/s2 kg/m3 N Nm Pa bar Hz rpm %;
   compounds 7.5deg/frame. Vectors: (1,2,0)m.
   Plain angles are degrees; plain hour is the hour of the day.
 
-Reply: r42 <changes old->new> · N nodes T ms; findings appeared (+FAIL/+WARN, with a
-fix) or cleared (-); moved quantities; defaults said once; last line always
-`findings: +N FAIL KIND …; now F FAIL W WARN` or `holds: …`.
+Reply: r42 <changes old->new> · N nodes T ms; +FAIL/+WARN appeared (with a fix), -
+cleared; moved quantities; defaults once; last line always `findings: …; now F FAIL W WARN`
+or `holds: …`.
 Errors: ERR CODE Lline verb: expected …; try: <fix> (near: names) — copy the fix.
 `suggest:` = a likely value you left out (never applied).
-ask defaults <path> | ask outline | ask brief | ask find <selector> | ask changed
+ask: defaults <path> | outline | resume | find <selector> | changed | assembly Q
 ```
 
 `lang::card::GBNF` (llama.cpp format, 1,160 o200k tokens; not part of the card) is checked
