@@ -1050,6 +1050,9 @@ fn offset_compare(args: &[String]) {
         "unit_cam_x100",
         "unit_cam_x1000",
         "km_scale",
+        "tilted_origin",
+        "tilted_at_1e3m",
+        "tilted_at_1e4m",
         "origin_grazing",
         "at_1e3m_grazing",
         "at_1e4m_grazing",
@@ -1062,7 +1065,9 @@ fn offset_compare(args: &[String]) {
     for n in names {
         // Same framing, same perspective: a far camera (long lens) is compared with the unit-scale
         // scene seen from the same relative distance.
-        let rn = if n.ends_with("grazing") {
+        let rn = if n.starts_with("tilted") {
+            "tilted_origin"
+        } else if n.ends_with("grazing") {
             "origin_grazing"
         } else if n.ends_with("x1000") {
             "unit_cam_x1000"

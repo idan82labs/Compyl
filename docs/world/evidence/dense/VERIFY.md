@@ -2,18 +2,18 @@
 
 ## Final report
 
-1. **Two-level = flat.** 9/9 built-in scenes bit-identical (reproduced). My random scenes (mirroring, shear, nested 1e-3…1e3, millimetre parts, degenerate triangles, overlaps, 10⁶ instances): identity instances exact; transformed instances differ on 0.01–0.2 % of rays (f32 rounding), direct-light images 72–75 dB (strict 80 dB not met). **Bug:** exact duplicate instances resolve to the *higher* id, contrary to the documented tie order (failing test). Verdict: holds by construction for identity instances only.
-2. **Bounces.** 63.7/65.6/74.1 dB reproduced. The ±1-ulp control is as different as another seed on `skewed` (25.6 vs 22.0 dB), so the replacement gate accepts ≥ 22.6 dB with 100 % of pixels off and drops the id criterion: **not legitimate**. My convergence test (3 groups × 8 runs × 256 spp, Welch z against a flat/flat null; detects ≥ 0.013–0.15 % global bias) finds two-level indistinguishable from flat, RMS falling as 1/√N; furnace equal. Convergence **holds**. But two-level leaks 2.4–5× more light than flat into a closed room 1 km from the origin.
-3. **Offset.** Better than base at millimetre scale, but loses 17 % of contact-shadow pixels at 1 km, 100 % at 10 km, 4–31 % with the camera 180 m–1.8 km away (base 0–2 %): the offset scales with the camera origin and the largest coordinate. Three failing tests. **Does not hold.** Existing suites: see §10.
-4. **Speed-up** +27.6/12.6/15.0 % reproduced (identical rays, images, splits). **Cause:** flat `Geo::trace` is `#[inline(always)]` into the integrator; out of line, flat gains 15–22 % and the single-mesh gap is −3 %/+2 %; Cornell keeps +17 % from a genuinely different tree. TLAS 3.78/35.2 ms, 3.6 M tris/s, 108 B/tri, 187–192 B/instance: hold.
-5. **LOD.** 0.14/−0.02 dB reproduced, but the metric is noise-relative: 0.48/0.36 dB at 256 spp, ≈ 1.7 dB projected at 1024 spp. "0 toggles" is by construction (jitter inside the band). Machine: no popping; warehouse: switch frames show 2.4× the error change of quiet frames. Hausdorff under-estimated by 19–36 % on 4/24 levels. **Holds by construction only.**
-6. **Cycles.** Settings are not sabotaged (same resolution, counts, bounces; no clamp, denoise or adaptive; 4 threads). Unfair: TTFP includes `import bpy` (0.43 s: machine 4.5× → 1.6–2.7×); Cycles animation frames include an EXR write + reload (machine 1.47× → **0.76×, ours slower**); "equal noise" uses each renderer's own variance, and the warehouse's converged images differ by 12 % RMS (pre-existing, also in our flat path), so 5.1× → 1.2× against Cycles' converged image. Street not re-run. **Partly unfair.**
-7. **1.04e9 triangles:** 84.1 MB (kernel `ru_maxrss`), rendered. Holds.
-8. **GPU:** numbers identical; T-G3 fails identically at base; the proposed fix passes (113.9 dB). Holds.
-9. **Determinism:** CPU bytes identical for 1–4 threads and repeats; lavapipe identical across runs and `LP_NUM_THREADS`. Holds.
-10. **Honesty:** gate relaxed (2), scale test passes by construction while asserting 40 dB, LOD normal criterion tuned on the gate scene (disclosed), 8-bounce GPU number omitted, silent SKIP-passes. No `#[ignore]`, `unsafe` or benchmark special cases.
+1. **Two-level = flat.** 9/9 built-in scenes bit-identical (reproduced). My random scenes (mirror, shear, nested scales, degenerate triangles, overlaps, 10⁶ instances): identity instances exact; transformed ones differ on 0.01–0.2 % of rays (f32 rounding), direct-light images 72–75 dB (< 80). **Bug:** exact duplicates return the *higher* instance id, against the documented tie order (failing test). Holds for identity instances.
+2. **Bounces.** 63.7/65.6/74.1 dB reproduced. The ±1-ulp control equals a seed change on `skewed` (25.6 vs 22.0 dB): the replacement gate accepts ≥ 22.6 dB with 100 % of pixels off and drops the id criterion — **not legitimate**. My convergence test (3×8 runs × 256 spp, Welch z vs a flat/flat null; detects ≥ 0.013–0.15 % global bias): indistinguishable, RMS ∝ 1/√N, furnace equal — **holds**. But 1 km from the origin two-level leaks 2.4–5× more light than flat into a closed room.
+3. **Offset.** Fixes millimetre scale, but loses 17 % of contact-shadow pixels at 1 km, 100 % at 10 km, 4–31 % with the camera 180 m–1.8 km away (base 0–2 %): it scales with the camera origin and the largest coordinate. Three failing tests. **Does not hold.** Existing suites (Cycles parity 5/5) pass identically at base and head; `perf` T-I3 fails at both.
+4. **Speed-up** +27.6/12.6/15.0 % reproduced (same rays, images, splits). **Cause:** flat `Geo::trace` is `#[inline(always)]` into the integrator; out of line, flat gains 15–22 % and the single-mesh gap is −3/+2 %; Cornell keeps +17 % (other tree). TLAS 3.78/35.2 ms, 3.6 M tris/s, 108 B/tri, 187–192 B/instance hold.
+5. **LOD.** 0.14/−0.02 dB reproduced, but the metric is noise-relative: 0.48/0.36 dB at 256 spp, ≈ 1.7 dB projected at 1024 spp. "0 toggles" is by construction. Warehouse switch frames: 2.4× the error change of quiet frames. Hausdorff under-estimated 19–36 % on 4/24 levels. **By construction only.**
+6. **Cycles.** Not sabotaged (same resolution, counts, bounces, threads; no clamp, denoiser, adaptive sampling). Unfair: TTFP includes `import bpy` (0.43 s; machine 4.5× → 1.6–2.7×); Cycles frames include ≈ 140 ms of EXR write + reload (machine 1.47× → **0.73–0.80×**, ours slower); "equal noise" ignores bias while the warehouse's converged images differ 12 % RMS (pre-existing, also our flat path): 5.1× → 1.2× against Cycles' converged image. Street not re-run.
+7. **10⁹ triangles:** 84.1 MB (kernel `ru_maxrss`), rendered. Holds.
+8. **GPU:** numbers identical; T-G3 fails identically at base; the proposed fix passes. Holds.
+9. **Determinism:** identical bytes across 1–4 CPU threads, and on lavapipe across runs and `LP_NUM_THREADS`. Holds.
+10. **Honesty:** relaxed gate; scale test passes by construction (asserts 40 dB); LOD normal criterion tuned on the gate scene (disclosed); 8-bounce GPU number omitted; silent SKIP-passes. No `#[ignore]`, `unsafe`, special cases.
 
-**Recommendation: merge with conditions** — (a) fix the offset (no camera term; per-component offsets) or keep the base offset until the three tests pass; (b) fix the tie-break; (c) replace the control gate by a convergence test; (d) restate T36 without import/IO, the machine animation as a miss and the warehouse noise row as unresolved; (e) put the flat traversal out of line before quoting speed-ups; (f) apply the T-G3 fix.
+**Merge with conditions:** fix the offset (no camera term, per-component) or keep the base offset until the three tests pass; fix the tie-break; replace the control gate with a convergence test; restate T36 (no import/IO; machine animation a miss; warehouse noise row unresolved); move the flat traversal out of line before quoting speed-ups; apply the T-G3 fix.
 
 # Evidence
 
@@ -21,7 +21,7 @@ Independent red-team check, 2026-12-05/06. Machine: 4 vCPU, 15 GiB, no GPU; GPU 
 (llvmpipe, LLVM 20.1.2) only; Blender 5.3.0 (`pip install bpy`) in a venv outside the repository.
 Scripts: `bench/world/dense/verify/` (`verify` and `offset` binaries, `tests/regressions.rs`,
 `scripts/*.py`). Release builds; load averages are printed in every log line (timings were taken
-with nothing else running unless stated). Nothing in the track's code or tests was edited; two
+with nothing else running unless stated). Nothing in the track's code or tests was edited; three
 experiments were made on a scratch copy and are described below (inlining, ray offset, the
 proposed `buffers.rs` fix).
 
@@ -29,13 +29,13 @@ proposed `buffers.rs` fix).
 
 | # | Claim | Reproduced | Independent | Verdict |
 |---|---|---|---|---|
-| 1 | two-level = flat (9/9 bit-identical) | 9/9 bit-identical | identity instances exact on my random scenes (0/300k rays differ, images bit-identical) when triangles are not degenerate; **transformed** instances: 0.04–0.17 % of rays disagree, direct-light images 72.5–75.2 dB (< 80 dB strict); 10⁶ instances: 0 hit/miss flips in 300k rays, 64.9 dB; **exact overlaps: tie-break bug** (failing test) | holds for identity instances; transformed instances agree only to f32 rounding; documented tie order **does not hold** |
+| 1 | two-level = flat (9/9 bit-identical) | 9/9 bit-identical | identity instances exact on my random scenes (0/300k rays differ, images bit-identical) when triangles are not degenerate; **transformed** instances: 0.01–0.10 % of rays disagree, direct-light images 72.5–75.2 dB (< 80 dB strict); 10⁶ instances: 0 hit/miss flips in 300k rays, 64.9 dB; **exact overlaps: tie-break bug** (failing test) | holds for identity instances; transformed instances agree only to f32 rounding; documented tie order **does not hold** |
 | 2 | bounces: 63.7 / 65.6 / 74.1 dB; "no worse than ±1 ulp control" | 63.7 / 65.6 / 74.1 dB | convergence test: two-level vs flat indistinguishable from flat vs flat on all three scenes; furnace equal; **light leaks 2.4–5× flat at 1 km**; **contact shadows lost far from the origin** (failing tests) | convergence holds; the control gate is **not legitimate** (vacuous on `skewed`); offset bias **does not hold** |
-| 3 | offset change safe on the flat path | existing tests: see §3 | better than base at mm scale; **worse at ≥ 1 km and with a distant camera** (17–100 % of shadow pixels lost) | **does not hold** |
+| 3 | offset change safe on the flat path | existing suites pass identically at base and head (§10) | better than base at mm scale; **worse at ≥ 1 km and with a distant camera** (17–100 % of shadow pixels lost) | **does not hold** |
 | 4 | two-level +12–25 % rays/s | +27.6 / +12.6 / +15.0 % | **cause: `#[inline(always)]` flat traversal inlined into the integrator**; out of line, flat gains 15–22 % and the single-mesh gap is −3 % / +2 % | speed-up is an artefact; ≤ 10 % loss gate holds |
 | 4b | TLAS 3.15 / 31.5 ms; 108 B/tri; build 3.6–3.9 M/s | 3.78 / 35.2 ms (loadavg 2.4); 108.4 B/tri; 3.55–3.59 M/s | 1e6 instances: TLAS 664 ms, 187 B/instance | holds (B/tri is a size count, not a measurement) |
 | 5 | LOD ≤ 1 dB; 0 toggles vs 160 | 0.14 / −0.02 dB (16 spp) | 0.48 / 0.36 dB at 256 spp, ≈ 1.7 dB projected at 1024 spp (machine); Hausdorff under-estimated by 19–36 % on 4/24 levels; switch frames 2.4× the error change of quiet frames (warehouse) | ≤ 1 dB **by construction of a noise-relative metric**; 0 toggles by construction |
-| 6 | T36 vs Cycles | rows reproduced within ±20 % | Cycles times include `import bpy` and per-frame EXR read-back; warehouse converged images differ 12 % RMS | **partly unfair** (§6) |
+| 6 | T36 vs Cycles | rows reproduced within ±20 % | Cycles times include `import bpy` and per-frame EXR read-back (machine animation 0.73–0.80×, ours slower); warehouse converged images differ 12 % RMS | **partly unfair** (§6) |
 | 7 | 1.04e9 tris at 85 MB | 84.5 MB (own VmHWM) | 84.1 MB (kernel `ru_maxrss`), rendered, TTFP 191 ms | holds |
 | 8 | GPU two-level = flat kernel; T-G3 diagnosis and fix | all numbers identical | T-G3 fails identically at base; with the proposed fix 113.9 dB, 8/8 | holds |
 | 9 | determinism | — | CPU: identical bytes for 1/2/3/4 threads (6 scenes incl. warehouse + LOD); GPU lavapipe: identical across runs and `LP_NUM_THREADS` 1/4 | holds |
@@ -52,7 +52,7 @@ proposed `buffers.rs` fix).
 | | identity (`TwoLevelUnique`) | transformed (`prepare`) | loader path (`TwoLevel`) |
 |---|---|---|---|
 | clean meshes, 3 seeds | 0 / 300k rays differ; images bit-identical | 29–204 / 200k rays (0.01–0.1 %); 0-bounce 72.5 / 73.8 / 75.2 dB; 4-bounce 71.1 / 40.6 / 60.6 dB | 7–66 / 100k |
-| + degenerate mesh | 15–30 / 100k (images still bit-identical) | 0.3–1.5 % of rays | similar |
+| + degenerate mesh | 15–30 / 100k (images still bit-identical) | ≈ 0.9 % of rays (up to 2.2 % on tiny instances) | similar |
 
   The identity differences come from Möller–Trumbore false hits on near-degenerate triangles
   (`det` threshold absolute, 1e-12): a huge sliver reported a hit at t = 2.44 outside its own
@@ -114,12 +114,17 @@ Shadow pixels lost (lit pixels darkened):
 | camera 180 m away (unit scene / mm scene) | 0 % / 59.1 % | **4.0 %** / 4.0 % |
 | camera 1.8 km away (unit / mm) | 0 % / 59.1 % | **30.8 %** / 30.8 % |
 | km scale | 0 % | 0 % |
+| whole scene tilted 21°: origin / 1 km / 10 km | 0 / 0.1 / 1.0 % — **acne speckle at 10 km** (30.1 dB) | 0 / **17.9** / **100 %** (26.5 dB) |
 
-`verify_offset_sheet.png` (rows in that order; columns: reference, base, head). Cause: the
-offset uses the largest coordinate of the hit point **and of the previous ray's origin** (the
-camera), along the normal, even when the normal-axis coordinate is exact (z = 0 floor); 0.3 m at
-10 km. The integrator offsets per hit-point magnitude would avoid the camera term; per-component
-offsets (as in Wächter & Binder) avoid both. I saw no acne on the base side in these scenes.
+`verify_offset_sheet.png` (rows: origin, 1 km, 10 km, 30 km, mm close, mm ×100, mm ×1000,
+unit ×100, unit ×1000, km scale, tilted origin / 1 km / 10 km, grazing origin / 1 km / 10 km;
+columns: reference, base, head). Cause: the offset is 2⁻¹⁵ × the largest coordinate of the hit
+point **and of the previous ray's origin** (the camera for primary hits), applied along the normal
+even when the coordinate along the normal is exact (floor at z = 0): 0.3 m at 10 km, 5.6 cm for a
+camera 1.8 km away. Dropping the origin term would remove the camera dependence; a per-component
+offset of the hit point (Wächter & Binder, Ray Tracing Gems ch. 6) would also remove the
+dependence on the other coordinates. The base offset shows acne only on the tilted floor at 10 km
+(an axis-aligned floor at z = 0 has exact z): head trades that acne for lost shadows from 1 km on.
 Existing test suites before/after: §10.
 
 ## 4. Speed (`verify speed|speed-cause|trace-bench`, `dense_perf`)
@@ -173,9 +178,11 @@ Warehouse static geometry matches (rack/bin coverage masks 0.19 / 0.23 % disagre
 Found:
 * **TTFP includes `import bpy`** (0.41–0.46 s). Without it: machine 1.6–2.7× (claimed 4.5×),
   warehouse ≈ 4.7× (7.2×).
-* **Animation frame includes an EXR write + reload + Python pixel read-back** on Cycles only.
-  Render-only + setting 936 matrices: machine 109 ms vs ours 144 ms → **0.76× (ours slower)**
-  (claimed 1.47×); warehouse 635 ms vs 117–139 ms → 4.6–5.4× (claimed 6.0×).
+* **Animation frame includes an EXR write + reload + Python pixel read-back** on Cycles only:
+  measured in blocks within one process (`cycles_anim_split.py`, both orders), 244–252 ms per
+  machine frame that way vs 101–111 ms rendering without a file; warehouse 748 vs 637 ms.
+  Quiet re-run: ours 137.8 ms (machine), 132.7 ms (warehouse). Machine animation **0.73–0.80×
+  (ours slower)**, claimed 1.47×; warehouse 4.8×, claimed 6.0×.
 * **Time to equal noise uses each renderer's own seed-to-seed variance** and ignores bias.
   Machine: converged images agree (mean ratio 1.0004, systematic RMS ≈ 0) → 0.59× confirmed.
   Warehouse: converged images (1024 spp each) **differ by 12 % RMS** (structured: left racks up
@@ -209,4 +216,20 @@ the Cycles side only, and the warehouse noise row compares different images.
 * Silent passes: GPU tests print SKIP and pass without an adapter; `dense_perf` passes without
   `FORMA_DENSE_PERF=1`; T-I2 of the Cycles suite passes without `FORMA_RENDER_NIGHTLY=1`.
 * No `#[ignore]`, no `unsafe`, no benchmark-scene special cases in renderer code.
-* Existing suites, base vs head: _filled in below_.
+* Existing suites, base 21ea9fc vs head (release, CPU unless stated):
+  * `core` 12/12 and `naga` 2/2 at both.
+  * Cycles parity (`tests/cycles.rs`, `FORMA_BLENDER_PY` set, `FORMA_RENDER_NIGHTLY=1` so T-I2
+    ran): **5/5 at both** (3,294 s base, 3,538 s head, both suites concurrently, loadavg ≈ 8);
+    every number equal to ≤ 0.1 dB / 0.0001 SSIM (light kinds 44.5 / 39.9 / 26.8 / 39.4 / 40.1 /
+    49.3 dB; T-I1 lum 1.0005 / 1.0001; T-I2 45.9 / 55.1–55.2 dB; T-U5 ≤ 0.0002 px). The offset
+    change does not show in these scenes (all near the origin, camera within a few metres).
+  * `gpu` on lavapipe: 7/8 at both, T-G3 failing at both (fixed by the proposed diff).
+  * `perf`: **T-I3 character fails at both** (RMSE slope −0.703, limit −0.5 ± 0.05; identical
+    numbers) — pre-existing, not mentioned in `dense.md`.
+  * Track tests at head: `dense_two_level` 7/7, `dense_lod` 4/4 (its `bolts` case keeps every
+    instance at level 0, so its 0.00 dB loss tests nothing), `dense_perf` 4/4 with
+    `FORMA_DENSE_PERF=1`, `dense_gpu` 5/5 and `dense_naga` 2/2 on lavapipe.
+  * Verification tests (`bench/world/dense/verify/tests/regressions.rs`): 4 failing at head —
+    `duplicate_instances_follow_the_documented_tie_break`,
+    `contact_shadow_is_independent_of_world_position`,
+    `contact_shadow_is_independent_of_camera_distance`, `rendered_shadows_survive_at_10_km`.
