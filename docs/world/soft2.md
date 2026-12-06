@@ -105,8 +105,10 @@ nylon_rope, hemp_rope, rubber, foam) plus canvas and rubber_sheet.
 
 ## 3. Gates (tolerances fixed before the measurement unless marked)
 
-Commands: `cargo test --release -p forma-soft` (asserts the met gates); the unmet ones are the
-examples named.
+Commands: `cargo test --release -p forma-soft --features gpu --no-fail-fast` asserts every
+suite gate at its original tolerance; the unmet ones **fail** there with their number. The
+full per-gate table, including every gate change since the first commit, is
+`docs/world/soft2_gates.md`.
 
 | gate | setting | tolerance | measured | result |
 |---|---|---|---|---|
@@ -114,13 +116,13 @@ examples named.
 | rope pendulum period (10 kg bob, nylon, 5°) | 80 substeps | ≤ 0.3 % | +0.0010 % vs exact compound pendulum incl. rope mass and static stretch | **met** |
 | hanging strip static stretch, rubber sheet | 80 × 16, settle damping | ≤ 0.5 % | +0.024 / +0.003 / +0.001 % (3×11, 5×21, 9×41) | **met** |
 | resolution independence (same strip) | same | band ≤ 0.5 % | 0.023 % | **met** |
-| hanging strip, cotton | 80 × 16 | ≤ 0.5 % | +0.086 / +0.001 % at 11 / 21 rows; **+112 %** at 41 rows (−0.94 % at 320 × 16, −1.30 % at 640 × 4) | met at 2 of 3 meshes |
-| cantilever vs beam theory (δ/L ≈ 4 %) | 80 × 8 | ≤ 3 % | +1,533 … +2,221 % (cotton, n = 8–32); +87 % at 64 iterations on a 30× larger strip | **not met** (4th-order operator: Gauss–Seidel does not converge at any affordable budget) |
-| Cusick drape, cotton | 40 × 4, self-collision | DC in 0.30–0.63 (engine table's cited range) | 0.307; 0 self-intersections | met (at the edge) |
-| linear momentum, no contact | default | ≤ 1e-12 rel. | cloth 4.2e-13, rope 6.9e-13, tet solid 2.0e-12 | met for cloth, rope; **not** for the solid |
+| hanging strip, cotton | 80 × 16 | ≤ 0.5 % | +0.085 / +0.003 % at 11 / 21 rows; **+111.8 %** at 41 rows (−0.94 % at 320 × 16, −1.30 % at 640 × 4) | **not met** (41 rows) |
+| cantilever vs beam theory (δ/L ≈ 4 %) | 80 × 16, settle damping | ≤ 3 % | cotton +1,635 … +2,191 %, denim +1,545 … +2,181 % (n = 8–32); +87 % at 64 iterations on a 30× larger strip | **not met** (4th-order operator: Gauss–Seidel does not converge at any affordable budget) |
+| Cusick drape, cotton | 40 × 4, self-collision | DC in 0.30–0.63 (engine table's cited range) | 0.386; 0 self-intersections | met |
+| linear momentum, no contact | default | ≤ 1e-12 rel. | cloth 4.2e-13, rope 4.9e-13, tet solid 2.0e-12 | met for cloth, rope; **not** for the solid |
 | angular momentum, no contact | default | ≤ 1e-12 rel. | solid 8.2e-12; cloth 5.9e-10, rope 8.0e-8 (direction guards) | **not met** (exact, 1.8e-13 / 3.0e-13, only with the guards off, which diverges on taut ropes) |
 | coupled linear momentum (ball into cloth, zero g) | default | ≤ 1e-12 rel. | 1.76e-12 (angular 1.2e-3) | **not met** (rounding level) |
-| energy never increasing | hanging cloth, tethers | no rise > 1e-9 J | largest one-frame rise 0.12 J at 20 substeps, 0.012 J at 80, 1.5e-5 J at 320 | **not met** at real-time budgets (spurious stretch energy) |
+| energy never increasing | hanging cotton, 20 substeps | no rise > 1e-9 J | largest one-frame rise 0.83 J (with tethers: 0.12 J at 20 substeps, 0.012 J at 80, 1.5e-5 J at 320) | **not met** at real-time budgets (spurious stretch energy) |
 | determinism | sphere drape with self-collision | bitwise | identical hashes at 1, 2, 4 threads, f64 and f32 | **met** |
 | zero penetration | sphere drape 41², every substep of 60 frames | 0 | 0 crossings, 0 obstacle penetrations (`--example debug_self`) | met at 1.7k vertices |
 | zero penetration | sphere drape 141² (20k), frame 60 | 0 | **81** edge–triangle crossings, 0 obstacle penetrations | **not met** at 20k |
@@ -177,10 +179,10 @@ Checked on the software Vulkan adapter (lavapipe) against the f32 CPU shadow
 (`cargo test --release -p forma-soft --features gpu --test gpu_shadow`): **bit-identical for
 the first three frames** (no contact yet); from first contact friction's static/kinetic switch
 amplifies last-bit differences at the same rate as f32-vs-f64 on the CPU (GPU vs f32: RMS
-1.6 mm after 10 frames; f32 vs f64: 6.8 mm). The tolerance stated before the run (RMS ≤ 0.1 mm
+3.6 mm after 10 frames on the current commit, 1.6 mm when first measured; f32 vs f64: 6.8 mm). The tolerance stated before the run (RMS ≤ 0.1 mm
 at 10 frames) **failed**; a second criterion set after seeing the data (device divergence ≤
 precision divergence every frame) also **failed** once (frame 5: 0.129 mm vs 0.093 mm). The test
-asserts only the pre-contact bit-identity and prints the rest.
+asserts the pre-stated tolerance (and fails) plus the pre-contact bit-identity.
 
 Real-GPU timing is out of reach here. One command for the owner's machine:
 

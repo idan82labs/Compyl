@@ -1,9 +1,8 @@
 //! Coupled momentum: in zero gravity a 0.5 kg ball thrown at 2 m/s into a free cotton square.
 //! Tolerance stated before the run: total linear momentum of cloth + ball within 1e-12 of its
 //! initial magnitude. Measured 1.76e-12 (f64 rounding of position-derived velocities over 600
-//! substeps; contacts and friction are equal and opposite by construction), so the 1e-12 gate
-//! is reported as not met in docs/world/soft2.md and this test holds the measured level
-//! (1e-11) as a regression bound. Angular momentum is reported only (rigid orientation updates
+//! substeps; contacts and friction are equal and opposite by construction): not met, and this
+//! test fails with the measured number (docs/world/soft2_gates.md). Angular momentum is reported only (rigid orientation updates
 //! are first order: 1.2e-3 measured).
 use forma_soft::coupling::{Body, RigidSet};
 use forma_soft::material::Fabric;
@@ -12,7 +11,7 @@ use forma_soft::model::{ClothOptions, SceneBuilder};
 use forma_soft::{Params, SoftWorld, V3};
 
 #[test]
-fn coupled_linear_momentum_through_impact_measured_level() {
+fn coupled_linear_momentum_through_impact() {
     let mut b = SceneBuilder::new();
     b.add_cloth(
         &ClothMesh::grid(0.6, 0.6, 25, 25, Frame::horizontal([-0.3, -0.3, 0.0])),
@@ -54,5 +53,5 @@ fn coupled_linear_momentum_through_impact_measured_level() {
         rs.bodies[0].pose.v
     );
     assert!(touched > 0, "the ball never touched the cloth");
-    assert!(worst <= 1e-11, "coupled linear momentum drift {worst:.2e}");
+    assert!(worst <= 1e-12, "coupled linear momentum drift {worst:.2e}");
 }

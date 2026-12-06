@@ -43,12 +43,10 @@ fn scales(w: &SoftWorld<f64>) -> (f64, f64) {
     (a, b)
 }
 
-/// Linear momentum is held to the 1e-12 gate. Angular momentum: the 1e-12 gate is met only
-/// with every direction frozen, which diverges on taut ropes; with the stability guards on
-/// (hinge directions that swing, under-resolved rope links) cloth measures 5.9e-10 and rope
-/// 8.0e-8 here, reported as not met in docs/world/soft2.md; `tol_ang` holds that level.
-fn check(name: &str, w: SoftWorld<f64>, tol_ang: f64) {
-    check_with(name, w, 1e-12, tol_ang)
+/// Linear and angular momentum to 1e-12 (brief gate, f64, no contact). Measured levels are in
+/// docs/world/soft2_gates.md; an unmet case fails here with its number.
+fn check(name: &str, w: SoftWorld<f64>) {
+    check_with(name, w, 1e-12, 1e-12)
 }
 
 fn check_with(name: &str, mut w: SoftWorld<f64>, tol: f64, tol_ang: f64) {
@@ -70,13 +68,9 @@ fn check_with(name: &str, mut w: SoftWorld<f64>, tol: f64, tol_ang: f64) {
         forma_soft::xpbd::GUARD_TRIPS.load(std::sync::atomic::Ordering::Relaxed)
     );
     assert!(
-        worst.0 <= tol,
-        "{name}: linear momentum drift {:.2e}",
-        worst.0
-    );
-    assert!(
-        worst.1 <= tol_ang,
-        "{name}: angular momentum drift {:.2e}",
+        worst.0 <= tol && worst.1 <= tol_ang,
+        "{name}: linear momentum drift {:.2e} (gate {tol:.0e}), angular {:.2e} (gate {tol_ang:.0e})",
+        worst.0,
         worst.1
     );
 }
@@ -90,7 +84,7 @@ fn zero_g() -> Params {
 }
 
 #[test]
-fn momentum_of_free_cloth_linear_gate_angular_measured() {
+fn momentum_of_free_cloth() {
     let mut b = SceneBuilder::new();
     b.add_cloth(
         &ClothMesh::grid(0.5, 0.4, 21, 17, Frame::horizontal([0.1, -0.2, 0.3])),
@@ -100,38 +94,74 @@ fn momentum_of_free_cloth_linear_gate_angular_measured() {
             ..Default::default()
         },
     );
-    check("cloth", SoftWorld::new(b.build(), zero_g()), 1e-8);
+    check("cloth", SoftWorld::new(b.build(), zero_g()));
 }
 
 #[test]
-fn momentum_of_free_rope_linear_gate_angular_measured() {
+fn momentum_of_free_rope() {
     let mut b = SceneBuilder::new();
     b.add_rope(
         &rope_line([0.0, 0.0, 0.0], [1.0, 0.3, 0.2], 30),
         &Rope::nylon_10mm(),
         "rope",
     );
-    check("rope", SoftWorld::new(b.build(), zero_g()), 1e-6);
+    check("rope", SoftWorld::new(b.build(), zero_g()));
 }
 
-/// The 1e-12 gate is not met for the stiff rubber solid (2.0e-12 linear, 8.2e-12 angular
-/// measured: f64 rounding accumulated over 1,200 stiff substeps); this asserts the measured
-/// level so a regression shows, and the gate table reports it as not met.
 #[test]
-fn momentum_of_free_solid_measured_level() {
+fn momentum_of_free_solid() {
     let mut b = SceneBuilder::new();
     b.add_solid(
         &TetMesh::block([0.0, 0.0, 0.0], [0.2, 0.1, 0.1], [4, 2, 2]),
         &Solid::rubber(),
         "block",
     );
-    check_with("solid", SoftWorld::new(b.build(), zero_g()), 1e-11, 1e-11);
+    check("solid", SoftWorld::new(b.build(), zero_g()));
 }
 
-/// The "energy never increases" gate is not met at real-time budgets: unconverged stretch
-/// stores spurious elastic energy (worst one-frame rise 0.91 J at 20 substeps). This asserts the
-/// measured property that does hold: the rises shrink as the substeps grow (to 1.5e-5 J in one
-/// frame of 90 at 320 substeps), i.e. the discrete dynamics converge to a dissipative limit.
+#[test]
+fn energy_never_increases_without_input() {
+    let fab = Fabric::cotton();
+    let mesh = ClothMesh::grid(0.6, 0.4, 25, 17, Frame::horizontal([0.0, 0.0, 1.0]));
+    let mut b = SceneBuilder::new();
+    b.add_cloth(
+        &mesh,
+        &fab,
+        &ClothOptions {
+            aero: false,
+            ..Default::default()
+        },
+    );
+    for i in mesh.select(|uv| uv[0] < 1e-9) {
+        b.pin(i as usize);
+    }
+    let mut w: SoftWorld<f64> = SoftWorld::new(
+        b.build(),
+        Params {
+            air_density: 0.0,
+            ..Default::default()
+        },
+    );
+    let mut prev = w.energy().total();
+    let mut worst_rise: f64 = 0.0;
+    let e0 = prev;
+    for _ in 0..90 {
+        w.step(1.0 / 30.0, &mut NoRigid);
+        let e = w.energy().total();
+        worst_rise = worst_rise.max(e - prev);
+        prev = e;
+    }
+    println!(
+        "energy: start {e0:.6e} J, end {prev:.6e} J, largest frame-to-frame rise {worst_rise:.3e} J"
+    );
+    assert!(
+        worst_rise <= 1e-9,
+        "energy rose by {worst_rise:.3e} J in one frame"
+    );
+}
+
+/// Additional measurement, not a brief gate: the per-frame energy rises shrink as the substeps
+/// grow, i.e. the discrete dynamics converge to a dissipative limit.
 #[test]
 fn energy_rises_shrink_with_substeps() {
     let run = |sub: usize| {

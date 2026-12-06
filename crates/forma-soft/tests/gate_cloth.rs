@@ -2,6 +2,9 @@
 //! * hanging strip, top edge held: bottom-edge extension within 0.5 % of ρ g L² / (2 k)
 //!   (exact for this membrane model with ν = 0 at any strain) at three meshes, and the three
 //!   meshes within a 0.5 % band of each other (resolution independence);
+//! * cantilever strip under its own weight, small-deflection range (δ/L ≈ 4 %): tip
+//!   deflection within 3 % of q L⁴ / (8 B) on the finest of three meshes, with the error
+//!   shrinking with resolution;
 //! * Cusick drape of cotton (30 cm specimen clamped on an 18 cm disc): drape coefficient inside
 //!   0.30–0.63, the measured range for cotton quoted by the engine's material table
 //!   (`world/soft_materials.rs`: AJER review 29.8–56.9 %; Žunič Lojen 2007, 0.34–0.63).
@@ -60,19 +63,13 @@ fn strip_extension(fab: &Fabric, nu: usize, nv: usize) -> f64 {
 
 #[test]
 fn hanging_strip_static_stretch_matches_closed_form() {
-    // Met at all three meshes for the rubber sheet and at 11 and 21 rows for cotton; cotton at
-    // 41 rows needs ≳ 320 × 16 sweeps per frame (−0.94 % measured there by `soft2-bench gates`)
-    // and is reported as not met at this budget, not asserted here.
-    for (fab, meshes) in [
-        (
-            Fabric::rubber_sheet(),
-            vec![(3usize, 11usize), (5, 21), (9, 41)],
-        ),
-        (Fabric::cotton(), vec![(3, 11), (5, 21)]),
-    ] {
+    // Every mesh of both fabrics is held to the gate; all numbers print before the asserts so
+    // an unmet case shows its measured value (cotton at 41 rows: not met, docs/world/soft2_gates.md).
+    let mut failures = Vec::new();
+    for fab in [Fabric::rubber_sheet(), Fabric::cotton()] {
         let exact = fab.areal_density * G * 1.0 / (2.0 * fab.stretch_v);
         let mut got = Vec::new();
-        for (nu, nv) in meshes {
+        for (nu, nv) in [(3usize, 11usize), (5, 21), (9, 41)] {
             let d = strip_extension(&fab, nu, nv);
             let e = (d - exact) / exact;
             println!(
@@ -82,14 +79,106 @@ fn hanging_strip_static_stretch_matches_closed_form() {
                 100.0 * e
             );
             got.push(d);
-            assert!(e.abs() <= 5e-3, "{}: error {:.3} %", fab.name, 100.0 * e);
+            if e.abs() > 5e-3 {
+                failures.push(format!("{} {nu}x{nv}: error {:+.3} %", fab.name, 100.0 * e));
+            }
         }
         let band = (got.iter().cloned().fold(f64::MIN, f64::max)
             - got.iter().cloned().fold(f64::MAX, f64::min))
             / exact;
         println!("strip {}: resolution band {:.3} %", fab.name, 100.0 * band);
-        assert!(band <= 5e-3);
+        if band > 5e-3 {
+            failures.push(format!(
+                "{}: resolution band {:.3} %",
+                fab.name,
+                100.0 * band
+            ));
+        }
     }
+    assert!(failures.is_empty(), "strip gate not met: {failures:?}");
+}
+
+fn cantilever_tip(fab: &Fabric, n_free: usize, l: f64) -> (f64, f64) {
+    let dx = l / n_free as f64;
+    let total = l + dx;
+    let width = 0.4 * l;
+    let nv = ((width / dx).round() as usize).max(2) + 1;
+    let mesh = ClothMesh::grid(
+        total,
+        width,
+        n_free + 2,
+        nv,
+        Frame::horizontal([0.0, 0.0, 1.0]),
+    );
+    let mut b = SceneBuilder::new();
+    b.add_cloth(
+        &mesh,
+        fab,
+        &ClothOptions {
+            aero: false,
+            ..Default::default()
+        },
+    );
+    // clamp: the first two columns
+    for i in mesh.select(|uv| uv[0] < dx + 1e-12) {
+        b.pin(i as usize);
+    }
+    let tip = mesh.select(|uv| uv[0] > total - 1e-12);
+    let mut world: SoftWorld<f64> = SoftWorld::new(
+        b.build(),
+        Params {
+            substeps: REF_SUBSTEPS,
+            iterations: REF_ITERATIONS,
+            settle_damping: 5.0,
+            air_density: 0.0,
+            ..Default::default()
+        },
+    );
+    for _ in 0..(20 * 30) {
+        world.step(1.0 / 30.0, &mut NoRigid);
+    }
+    let d = tip
+        .iter()
+        .map(|&i| 1.0 - world.model.x.get(i as usize).z)
+        .sum::<f64>()
+        / tip.len() as f64;
+    let q = fab.areal_density * G;
+    (d, q * l.powi(4) / (8.0 * fab.bend_u))
+}
+
+#[test]
+fn cantilever_matches_beam_theory_in_small_deflection() {
+    let mut failures = Vec::new();
+    for fab in [Fabric::cotton(), Fabric::denim()] {
+        let c = fab.bending_length_u(G);
+        let l = 0.7 * c;
+        let mut errs = Vec::new();
+        for n in [8usize, 16, 32] {
+            let (d, exact) = cantilever_tip(&fab, n, l);
+            let e = (d - exact) / exact;
+            println!(
+                "cantilever {} n={n}: L={l:.4} m tip {d:.4e} m, beam theory {exact:.4e} m (δ/L {:.3}), error {:+.2} %",
+                fab.name,
+                exact / l,
+                100.0 * e
+            );
+            errs.push(e);
+        }
+        if errs[2].abs() > 0.03 {
+            failures.push(format!(
+                "{}: finest error {:+.2} %",
+                fab.name,
+                100.0 * errs[2]
+            ));
+        }
+        if errs[2].abs() > errs[0].abs() + 1e-3 {
+            failures.push(format!(
+                "{}: error does not shrink with resolution",
+                fab.name
+            ));
+        }
+    }
+    assert!(failures.is_empty(), "cantilever gate not met: {failures:?}");
 }
 
 /// Union area of the triangles projected on the XY plane, rasterised on a fine grid.
