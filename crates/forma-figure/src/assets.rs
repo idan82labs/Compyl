@@ -387,7 +387,7 @@ pub fn parse_mhclo(text: &str) -> Result<Mhclo> {
 pub fn target_names() -> Vec<String> {
     let mut v = Vec::new();
     let gs = ["female", "male"];
-    let ages = ["child", "young", "old"];
+    let ages = ["baby", "child", "young", "old"];
     let ms = ["minmuscle", "averagemuscle", "maxmuscle"];
     let ws = ["minweight", "averageweight", "maxweight"];
     for e in ["african", "asian", "caucasian"] {
@@ -405,8 +405,10 @@ pub fn target_names() -> Vec<String> {
                     for h in ["minheight", "maxheight"] {
                         v.push(format!("macrodetails/height/{g}-{a}-{m}-{w}-{h}"));
                     }
-                    for p in ["idealproportions", "uncommonproportions"] {
-                        v.push(format!("macrodetails/proportions/{g}-{a}-{m}-{w}-{p}"));
+                    if a != "baby" {
+                        for p in ["idealproportions", "uncommonproportions"] {
+                            v.push(format!("macrodetails/proportions/{g}-{a}-{m}-{w}-{p}"));
+                        }
                     }
                 }
             }

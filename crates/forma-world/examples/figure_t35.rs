@@ -398,7 +398,7 @@ fn main() {
     ] {
         let f = forma_figure::build(&prep, &FigureSpec::parse(stmt).expect("spec")).expect("build");
         let all = quality::measure_all(&f);
-        for method in [Method::Lbs, Method::Dqs] {
+        for method in Method::ALL {
             let s: Vec<&quality::Sample> = all.iter().filter(|x| x.method == method).collect();
             let pass = s.iter().filter(|x| x.passes()).count();
             let wv =

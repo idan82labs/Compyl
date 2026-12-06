@@ -83,6 +83,14 @@ impl Build {
             Build::Heavy => 0.22,
         }
     }
+    /// For children: offset of the weight-for-age z-score.
+    pub fn child_z(self) -> f64 {
+        match self {
+            Build::Slim => -1.0,
+            Build::Average | Build::Athletic => 0.0,
+            Build::Heavy => 1.5,
+        }
+    }
 }
 
 /// A figure request. Lengths in metres, mass in kg, age in years.
@@ -158,6 +166,8 @@ pub struct Targets {
     pub stated: [bool; 7],
     /// Fixed extra target weights morphed with the body (the face; see `face::weights`).
     pub face: Vec<(String, f64)>,
+    /// Targets not solved (children: the adult survey's dimensions), same order as `stated`.
+    pub free: [bool; 7],
 }
 
 /// ANSUR II summary (2012 survey, public 2017): stature mean and SD (m); ln(mass) | stature
@@ -223,6 +233,83 @@ impl FigureSpec {
         }
     }
 
+    fn resolve_child(&self, age: f64, growth: Option<&crate::growth::Growth>) -> Result<Targets> {
+        let g = growth.ok_or_else(|| {
+            FigError::Assets(
+                "children need the growth charts: run bench/world/figures/fetch_assets.sh".into(),
+            )
+        })?;
+        let male = self.sex == Sex::Male;
+        // Own stream: adults' draws are untouched.
+        let mut rng = Rng::stream(self.seed, 41);
+        let vary = self.vary.clamp(0.0, 1.0);
+        // Height and weight z-scores correlated (r = 0.6 [estimated]).
+        let zh = vary * rng.normal().clamp(-2.5, 2.5);
+        let zw = 0.6 * zh + 0.8 * vary * rng.normal().clamp(-2.5, 2.5) + self.build.child_z();
+        let stature = match &self.stature {
+            Some(d) => d.sample(&mut rng),
+            None => g
+                .stature(male, age, zh)
+                .ok_or_else(|| FigError::Assets("growth chart: no stature row".into()))?,
+        };
+        let mass = match &self.mass {
+            Some(d) => d.sample(&mut rng),
+            None => g
+                .weight(male, age, zw)
+                .ok_or_else(|| FigError::Assets("growth chart: no weight row".into()))?,
+        };
+        let mut dim = |d: &Option<Dist>| d.as_ref().map(|d| d.sample(&mut rng)).unwrap_or(0.0);
+        let (shoulders, hips, legs, arms, feet) = (
+            dim(&self.shoulders),
+            dim(&self.hips),
+            dim(&self.legs),
+            dim(&self.arms),
+            dim(&self.feet),
+        );
+        let stated = [
+            self.stature.is_some(),
+            self.mass.is_some(),
+            self.shoulders.is_some(),
+            self.hips.is_some(),
+            self.legs.is_some(),
+            self.arms.is_some(),
+            self.feet.is_some(),
+        ];
+        let mut free = [false; 7];
+        for k in 2..7 {
+            free[k] = !stated[k];
+        }
+        let t = Targets {
+            sex: self.sex,
+            age,
+            build: self.build,
+            stature,
+            mass,
+            shoulders,
+            hips,
+            legs,
+            arms,
+            feet,
+            stated,
+            face: Vec::new(),
+            free,
+        };
+        if !(0.6..=2.1).contains(&t.stature) {
+            return Err(FigError::Spec(format!(
+                "height {:.2} m outside 0.60–2.10 m for age {age:.0}",
+                t.stature
+            )));
+        }
+        let bmi = t.mass / (t.stature * t.stature);
+        if !(11.0..=40.0).contains(&bmi) {
+            return Err(FigError::Spec(format!(
+                "mass {:.1} kg at {:.2} m is BMI {bmi:.1}, outside 11–40 for a child",
+                t.mass, t.stature
+            )));
+        }
+        Ok(t)
+    }
+
     pub fn survey(&self) -> &'static Survey {
         match self.sex {
             Sex::Male => &SURVEY_MALE,
@@ -230,12 +317,22 @@ impl FigureSpec {
         }
     }
 
-    /// Resolve every target for this spec's seed.
+    /// Resolve every target for this spec's seed (adults; children need [`Self::resolve_with`]).
     pub fn resolve(&self) -> Result<Targets> {
+        self.resolve_with(None)
+    }
+
+    /// Resolve every target; under 18 years stature and mass come from the growth charts
+    /// (median, or a correlated z-score pair with `vary`), and the adult survey's other
+    /// dimensions are left free (not solved) unless stated.
+    pub fn resolve_with(&self, growth: Option<&crate::growth::Growth>) -> Result<Targets> {
         let sv = self.survey();
         let mut rng = Rng::stream(self.seed, 1);
         let vary = self.vary.clamp(0.0, 1.0);
         let age = self.age.sample(&mut rng);
+        if age < 18.0 {
+            return self.resolve_child(age, growth);
+        }
         let stature = match &self.stature {
             Some(d) => d.sample(&mut rng),
             None => sv.stature.0 + vary * sv.stature.1 * rng.normal(),
@@ -281,6 +378,7 @@ impl FigureSpec {
                 self.feet.is_some(),
             ],
             face: Vec::new(),
+            free: [false; 7],
         };
         if !(1.2..=2.3).contains(&t.stature) {
             return Err(FigError::Spec(format!(
@@ -290,7 +388,7 @@ impl FigureSpec {
         }
         if !(crate::model::MIN_AGE_Y..=crate::model::MAX_AGE_Y).contains(&t.age) {
             return Err(FigError::Spec(format!(
-                "age {:.0} outside 11–90 -> age=30",
+                "age {:.0} outside 1–90 -> age=30",
                 t.age
             )));
         }

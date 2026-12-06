@@ -216,7 +216,7 @@ pub fn measure(prep: &Prep, all: &[V3]) -> [f64; 5] {
 }
 
 /// Report of the face solve.
-#[derive(Clone, Debug, PartialEq)]
+#[derive(Clone, Debug, Default, PartialEq)]
 pub struct FaceReport {
     pub target: [f64; 5],
     pub got: [f64; 5],
@@ -350,60 +350,58 @@ pub fn apply(
     let base = all.to_vec();
     let mut x = [0.0f64; 5];
     let mut got = eval(&x, &base);
-    let mut lambda = 1e-3;
-    for _ in 0..12 {
+    // The targets act linearly; the measures are nearly linear in them: one forward-
+    // difference Jacobian at the start, then damped Gauss–Newton steps (each one evaluation),
+    // halving a step that does not lower the cost.
+    let cost = |g: &[f64; 5], x: &[f64; 5]| -> f64 {
+        (0..5)
+            .map(|i| ((g[i] - target[i]) / 0.001).powi(2))
+            .sum::<f64>()
+            + x.iter().map(|v| 0.01 * v * v).sum::<f64>()
+    };
+    let mut jac = [[0.0f64; 5]; 5];
+    for k in 0..5 {
+        let mut xk = x;
+        xk[k] += 0.1;
+        let gk = eval(&xk, &base);
+        for i in 0..5 {
+            jac[i][k] = (gk[i] - got[i]) / 0.001 / 0.1;
+        }
+    }
+    let mut a = [[0.0f64; 5]; 5];
+    for row_j in &jac {
+        for k in 0..5 {
+            for m in 0..5 {
+                a[k][m] += row_j[k] * row_j[m];
+            }
+        }
+    }
+    for (k, row) in a.iter_mut().enumerate() {
+        row[k] += 1e-3 * row[k].max(1e-6) + 0.01;
+    }
+    for _ in 0..6 {
         let r: [f64; 5] = std::array::from_fn(|i| (got[i] - target[i]) / 0.001);
-        let cost: f64 =
-            r.iter().map(|v| v * v).sum::<f64>() + x.iter().map(|v| 0.01 * v * v).sum::<f64>();
         if r.iter().all(|v| v.abs() < 0.2) {
             break;
         }
-        // Each dimension is moved mostly by its own modifier: a diagonal Jacobian from one
-        // forward difference per modifier, with the full residual vector kept.
-        let mut jac = [[0.0f64; 5]; 5];
-        for k in 0..5 {
-            let mut xk = x;
-            xk[k] += 0.05;
-            let gk = eval(&xk, &base);
-            for i in 0..5 {
-                jac[i][k] = (gk[i] - got[i]) / 0.001 / 0.05;
-            }
-        }
-        let mut a = [[0.0f64; 5]; 5];
-        let mut g = [0.0f64; 5];
-        for i in 0..5 {
-            for k in 0..5 {
-                for m in 0..5 {
-                    a[k][m] += jac[i][k] * jac[i][m];
-                }
-                g[k] += jac[i][k] * r[i];
-            }
-        }
-        let mut accepted = false;
-        for _ in 0..6 {
-            let mut aa = a;
-            for k in 0..5 {
-                aa[k][k] += lambda * aa[k][k].max(1e-6) + 0.01;
-                g[k] += 0.0;
-            }
-            let gg: [f64; 5] = std::array::from_fn(|k| -(g[k] + 0.01 * x[k]));
-            let Some(step) = solve5(aa, gg) else { break };
-            let xn: [f64; 5] = std::array::from_fn(|k| (x[k] + step[k]).clamp(-1.0, 1.0));
+        let g: [f64; 5] =
+            std::array::from_fn(|k| -((0..5).map(|i| jac[i][k] * r[i]).sum::<f64>() + 0.01 * x[k]));
+        let Some(step) = solve5(a, g) else { break };
+        let c0 = cost(&got, &x);
+        let mut scale = 1.0;
+        let mut moved = false;
+        for _ in 0..4 {
+            let xn: [f64; 5] = std::array::from_fn(|k| (x[k] + scale * step[k]).clamp(-1.0, 1.0));
             let gn = eval(&xn, &base);
-            let rn: f64 = (0..5)
-                .map(|i| ((gn[i] - target[i]) / 0.001).powi(2))
-                .sum::<f64>()
-                + xn.iter().map(|v| 0.01 * v * v).sum::<f64>();
-            if rn < cost {
+            if cost(&gn, &xn) < c0 {
                 x = xn;
                 got = gn;
-                lambda = (lambda * 0.3).max(1e-6);
-                accepted = true;
+                moved = true;
                 break;
             }
-            lambda *= 10.0;
+            scale *= 0.5;
         }
-        if !accepted {
+        if !moved {
             break;
         }
     }

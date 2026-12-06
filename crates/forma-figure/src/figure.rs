@@ -16,6 +16,8 @@ use crate::{FigError, Result};
 /// Topology-only data derived once from the assets.
 pub struct Prep {
     pub assets: Assets,
+    /// CDC 2000 growth charts, when present (children).
+    pub growth: Option<crate::growth::Growth>,
     /// Base-mesh index of each body vertex.
     pub body: Vec<u32>,
     /// Body index of each base vertex (`u32::MAX` if not on the body).
@@ -144,7 +146,15 @@ impl Prep {
         };
         let foot_tris = [pick(&lm.foot[0]), pick(&lm.foot[1])];
         let hand_tris = [pick(&lm.hand[0]), pick(&lm.hand[1])];
+        // Growth charts next to the asset directory (children); absent = adults only.
+        let growth = assets
+            .root
+            .parent()
+            .map(|d| d.join("cdc2000"))
+            .filter(|d| d.is_dir())
+            .and_then(|d| crate::growth::Growth::load(&d).ok());
         Ok(Prep {
+            growth,
             foot_tris,
             hand_tris,
             ext,
@@ -362,11 +372,24 @@ pub fn build(prep: &Prep, spec: &FigureSpec) -> Result<Figure> {
             eprintln!("  {what}: {:.1} ms", t0.elapsed().as_secs_f64() * 1e3);
         }
     };
-    let mut targets = spec.resolve()?;
+    let mut targets = spec.resolve_with(prep.growth.as_ref())?;
     let th0 = start(prep, &targets);
     let lung = measure::lung_gas(targets.stature, targets.age, targets.sex.gender());
     // Mass model from the starting body's segment fractions; refreshed from the solved body
     // at the final voxel size and re-solved when the mass misses by more than 0.5 %.
+    // Face: sampled variety and five dimensions solved to the survey on the starting body
+    // (stature already close); its weights then morph with the body, so every mass solve
+    // includes the head.
+    let (face_w, _) = crate::face::weights(
+        prep,
+        &solve::morph_all(prep, &th0, &targets),
+        targets.sex == crate::spec::Sex::Male,
+        targets.age,
+        targets.stature,
+        spec.seed,
+    );
+    targets.face = face_w;
+    lap("face");
     let (body0, _) = solve::evaluate(prep, &th0, &targets);
     lap("start");
     let rep0 = measure::mass_report(&prep.view(&body0), VOXEL * 2.0, lung);
@@ -374,11 +397,18 @@ pub fn build(prep: &Prep, spec: &FigureSpec) -> Result<Figure> {
     let mm = measure::mass_model(&segment_volumes(&rep0), lung);
     let (mut rep, _, _) = solve::solve(prep, &targets, &mm, th0);
     lap("solve");
-    // Face: sampled variety and five dimensions solved to the survey on the coarse body; its
-    // weights then morph with the body, so the fine mass solve below includes the head.
+    // Re-solve the face on the solved body (its head has changed with the body); the fine
+    // mass check below corrects the small change in the head's volume.
     let (face_w, _) = crate::face::weights(
         prep,
-        &solve::morph_all(prep, &rep.params, &targets),
+        &solve::morph_all(
+            prep,
+            &rep.params,
+            &crate::spec::Targets {
+                face: Vec::new(),
+                ..targets.clone()
+            },
+        ),
         targets.sex == crate::spec::Sex::Male,
         targets.age,
         targets.stature,
@@ -386,7 +416,8 @@ pub fn build(prep: &Prep, spec: &FigureSpec) -> Result<Figure> {
     );
     targets.face = face_w;
     let mut body1 = solve::evaluate(prep, &rep.params, &targets).0;
-    lap("face");
+    lap("face again");
+
     // The last fine report always belongs to the final solved body.
     let mut tries = 0;
     let mut fine = loop {
@@ -398,6 +429,25 @@ pub fn build(prep: &Prep, spec: &FigureSpec) -> Result<Figure> {
             break r;
         }
         tries += 1;
+        if tries == 1 {
+            // First miss: one secant step on the weight lever with the fine model (two
+            // evaluations) — usually enough; a full re-solve only if it is not.
+            let mass_at =
+                |th: &[f64; solve::N]| mm1.mass(solve::evaluate(prep, th, &targets).1.volume);
+            let m0 = mm1.mass(v);
+            let mut th = rep.params;
+            th[1] += 0.02;
+            let slope = (mass_at(&th) - m0) / 0.02;
+            if slope.abs() > 1e-6 {
+                rep.params[1] =
+                    (rep.params[1] - (m0 - targets.mass) / slope).clamp(solve::LO[1], solve::HI[1]);
+                body1 = solve::evaluate(prep, &rep.params, &targets).0;
+                let m1 = mm1.mass(measure::volume(&body1, &prep.tris));
+                if (m1 - targets.mass).abs() / targets.mass <= 5e-3 {
+                    continue;
+                }
+            }
+        }
         let (r2, b2, _) = solve::solve(prep, &targets, &mm1, rep.params);
         rep = r2;
         body1 = b2;

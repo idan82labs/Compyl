@@ -9,7 +9,7 @@ use forma_figure::{features, skin, FigureSpec};
 
 fn main() {
     let prep = Prep::load_default().expect("assets");
-    println!("| expression | mouth corner travel mm | lip aperture mm | lid aperture mm | brow lift mm |");
+    println!("| expression | mouth corner travel mm | lip landmark distance mm | lid gap (vertical) mm | brow lift mm |");
     println!("|---|---|---|---|---|");
     let mut rows: Vec<(Expression, [f64; 4], [f64; 4])> = Vec::new();
     for i in 0..20u64 {

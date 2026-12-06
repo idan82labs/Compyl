@@ -15,8 +15,8 @@ pub const NAMES: [&str; N] = [
 ];
 /// Bounds: the asset's range, except weight (to 1.15) and shoulder, hips, arms, girth, belly
 /// and feet (to ±1.3), which may extrapolate linearly (flagged in the report when used).
-const LO: [f64; N] = [0.0, 0.0, 0.0, -1.3, -1.3, -1.0, -1.0, -1.0, 0.0, -1.0];
-const HI: [f64; N] = [1.0, 1.15, 1.0, 1.0, 1.0, 1.0, 1.3, 1.3, 1.3, 1.3];
+pub const LO: [f64; N] = [0.0, 0.0, 0.0, -1.3, -1.3, -1.0, -1.0, -1.0, 0.0, -1.0];
+pub const HI: [f64; N] = [1.0, 1.15, 1.0, 1.0, 1.0, 1.0, 1.3, 1.3, 1.3, 1.3];
 /// The asset's own range, for the extrapolation flag.
 const ASSET_LO: [f64; N] = [0.0, 0.0, 0.0, -1.0, -1.0, -1.0, -1.0, -1.0, 0.0, -1.0];
 const ASSET_HI: [f64; N] = [1.0; N];
@@ -145,7 +145,11 @@ fn residuals(c: &Core, mm: &MassModel, t: &Targets) -> [f64; NT] {
     ];
     let mut r = [0.0; NT];
     for k in 0..NT {
-        r[k] = (got[k] - want[k]) / TARGETS[k].1;
+        r[k] = if t.free[k] {
+            0.0
+        } else {
+            (got[k] - want[k]) / TARGETS[k].1
+        };
     }
     r
 }
@@ -356,7 +360,9 @@ pub fn solve(
         t.arms,
         t.feet,
     ];
+    // Free targets (children: the adult survey's dimensions) are not reported as misses.
     let residuals = (0..NT)
+        .filter(|&k| !t.free[k])
         .map(|k| Residual {
             name: TARGETS[k].0,
             target: want[k],

@@ -611,6 +611,20 @@ pub fn dress(f: &Figure, kinds: &[Kind]) -> Result<Vec<Worn>> {
                 shell[b as usize] = shell[b as usize].max(off);
             }
         }
+        // A loose opening shows the skin inside it: keep skin within 3 × the hem's stand-off
+        // (+ 1 cm) of every hem point visible as well.
+        for &g in hems.iter().flatten() {
+            let Some((b, off)) = attach[g as usize] else {
+                continue;
+            };
+            let at = f.positions[b as usize];
+            let reach = 3.0 * off + 0.01;
+            for &v in &ids {
+                if (f.positions[v as usize] - at).length() < reach {
+                    border.insert(v);
+                }
+            }
+        }
         // Cull skin only where the garment really covers it at rest: away from the hems and
         // with the skin's normal ray meeting the garment (not looking out of an opening).
         let gb = Bvh::new(

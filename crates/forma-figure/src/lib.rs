@@ -22,6 +22,7 @@ pub mod features;
 pub mod figure;
 pub mod garment;
 pub mod grasp;
+pub mod growth;
 pub mod hair;
 pub mod math;
 pub mod measure;
