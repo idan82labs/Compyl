@@ -9,7 +9,7 @@ agents; the asset builder only did a dry run of the engine arm (`dryrun/`).
 | | Engine arm | Blender-Python arm |
 |---|---|---|
 | Tools | `forma-world world …` and `forma-world ask …` (CLI or MCP), `docs/world/assets.md` §7 as the reference card | a Python with `bpy` (Blender as a module), free to write and run any script |
-| Assets | the asset cache (`$FORMA_ASSET_CACHE`), searched with `ask assets …` | the same cache folders `models/`, `hdris/`, `materials/` and the pinned list `bench/world/assets/assets.lock.json` (names, categories, tags, published dimensions). Not `library/` (the engine's measured sidecars are the thing under test) |
+| Assets | the asset cache (`$FORMA_ASSET_CACHE`), searched with `ask assets …` | the same cache folders `models/`, `hdris/`, `materials/` and the pinned list `bench/world/assets/assets.lock.json`, and `published_metadata.json` in the cache (each source's own published name, category, dimensions and, where published, weight; made by `fetch.py published`). Not `library/` (the engine's measured sidecars are the thing under test) |
 | Output | `world save <name>.blend` and `world render <name>.png` | a saved `<name>.blend` and a Cycles render with an HDRI from `hdris/` |
 | Budget | same wall-clock limit, same model, same instructions about realism | same |
 

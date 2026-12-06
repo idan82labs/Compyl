@@ -67,6 +67,10 @@ pub struct Item {
     /// Horizontal drift while settling, metres.
     #[serde(default)]
     pub drift: f64,
+    /// Why it was settled by simulation (its geometric rest was not statically stable);
+    /// `None` = placed statically, no simulation.
+    #[serde(default)]
+    pub settled: Option<String>,
 }
 
 impl Item {

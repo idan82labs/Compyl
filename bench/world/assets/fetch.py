@@ -681,10 +681,40 @@ def cmd_stats(args):
     print(json.dumps(by, indent=1, sort_keys=True))
 
 
+def cmd_published(args):
+    """Each pinned model's source-published metadata (no engine measurement) as one plain
+    JSON for the Blender-Python arm of the room trial: name, our category and the source's,
+    published dimensions with their axis convention, listing dimensions and weight where the
+    source has them (ABO), tags, licence. Written into the cache (third-party data stays out
+    of the repository)."""
+    cache = cache_dir(args.cache)
+    out = []
+    for e in load_lock():
+        if e["kind"] != "model":
+            continue
+        out.append({
+            "id": e["id"], "name": e.get("name"), "source": e["source"],
+            "source_id": e.get("source_id"), "licence": e.get("licence"),
+            "category": e["category"], "source_category": e.get("source_category"),
+            "path": os.path.join("models", e["id"], e["main"]),
+            "source_dims_m": e.get("source_dims_m"), "source_dims_note": e.get("source_dims_note"),
+            "listing_dims_m": e.get("listing_dims_m"), "listing_mass_kg": e.get("listing_mass_kg"),
+            "tags": e.get("tags", []),
+        })
+    path = os.path.join(cache, "published_metadata.json")
+    with open(path, "w") as f:
+        json.dump({"schema": "published-metadata/1",
+                   "note": "as published by each source; not measured", "models": out},
+                  f, indent=1)
+    n_dims = sum(1 for m in out if m["source_dims_m"] or m["listing_dims_m"])
+    n_mass = sum(1 for m in out if m["listing_mass_kg"])
+    print(f"published: {len(out)} models, {n_dims} with dimensions, {n_mass} with weight -> {path}")
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     sub = ap.add_subparsers(dest="cmd", required=True)
-    for name in ("lock", "fetch", "verify", "stats"):
+    for name in ("lock", "fetch", "verify", "stats", "published"):
         p = sub.add_parser(name)
         p.add_argument("--cache")
         if name == "fetch":
@@ -692,7 +722,7 @@ def main():
             p.add_argument("--limit", type=int)
     a = ap.parse_args()
     return {"lock": cmd_lock, "fetch": cmd_fetch, "verify": cmd_verify,
-            "stats": cmd_stats}[a.cmd](a) or 0
+            "stats": cmd_stats, "published": cmd_published}[a.cmd](a) or 0
 
 
 if __name__ == "__main__":

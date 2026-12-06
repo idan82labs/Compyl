@@ -13,7 +13,7 @@ use crate::{Result, WorldError};
 
 pub const RECORD_SCHEMA: &str = "forma.asset/1";
 /// Bumped whenever a measurement changes; part of the content hash.
-pub const INGEST_VERSION: u32 = 7;
+pub const INGEST_VERSION: u32 = 9;
 
 /// How a value was obtained (`exact`, `estimated:<reason>`, `simulated:seed=…`, `source`).
 pub type How = String;
@@ -37,6 +37,9 @@ pub struct FrameRec {
     pub offset: [f64; 3],
     /// Front direction and where it came from.
     pub front: String,
+    /// Front direction measured from the shape alone ([`super::front`]).
+    #[serde(default)]
+    pub front_measured: Option<super::front::FrontRec>,
 }
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]

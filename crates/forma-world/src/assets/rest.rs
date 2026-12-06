@@ -3,12 +3,16 @@
 //! 1. **Candidates** (quasi-static): facets of the convex hull (coplanar hull triangles
 //!    merged within 0.5°) whose plane contains the projection of the centre of mass with a
 //!    margin > 1 mm. The as-authored pose is always tested.
-//! 2. **Confirmation**: each candidate (≤ 6 by margin ÷ COM height, plus the default),
+//! 2. **Static test** (no simulation): the hull points within [`CONTACT_BAND`] of the floor
+//!    span a contact polygon; when the centre of mass projects ≥ [`STATIC_MARGIN`] inside it
+//!    and the tipping angle is ≥ [`STATIC_TIP_DEG`], the pose is stable and is not
+//!    simulated (`how = static:margin=…,tip_deg=…`).
+//! 3. **Confirmation** (only when the static test fails): each candidate (≤ 6 by margin ÷ COM height, plus the default),
 //!    perturbed by [`PERTURB_DEG`] about a seeded horizontal axis, is placed 1 mm above a
 //!    static floor and simulated with the `accurate` profile until at
 //!    rest (≥ 0.5 s, speed < 5 mm/s for 0.25 s) or 3 s. It is stable when the down
 //!    direction in the asset frame moved by ≤ [`TOL_DEG`].
-//! 3. **Drops**: [`DROPS`] seeded random orientations are dropped from 3 cm and simulated
+//! 4. **Drops**: [`DROPS`] seeded random orientations are dropped from 3 cm and simulated
 //!    to rest; final down directions within 8° of a pose count for it, others form new
 //!    poses (`[simulated]`). The share of drops per pose is reported.
 //!
@@ -33,6 +37,54 @@ pub const TOL_DEG: f64 = 2.0;
 pub const DROPS: usize = 12;
 /// Seed of the drop orientations.
 pub const SEED: u64 = 7;
+/// Hull points within this of the lowest point (along the down direction) count as
+/// touching the floor, metres.
+pub const CONTACT_BAND: f64 = 1e-3;
+/// Static test: the centre of mass must project this far inside the contact polygon,
+/// metres (same as placement).
+pub const STATIC_MARGIN: f64 = 5e-3;
+/// Static test: and the tipping angle `atan(margin / COM height)` must be at least this,
+/// degrees (a 2 m mirror on its 2.6 cm edge is balanced but not at rest in any real room).
+pub const STATIC_TIP_DEG: f64 = 5.0;
+
+/// Whether a static margin and COM height pass the static test.
+pub fn statically_stable(margin: f64, com_h: f64) -> bool {
+    margin >= STATIC_MARGIN && libm::atan2(margin, com_h.max(0.0)).to_degrees() >= STATIC_TIP_DEG
+}
+
+/// Static test on a flat floor for the rest with `down` (asset frame) pointing down:
+/// signed distance of the projected centre of mass inside the convex hull of the touching
+/// hull points (≥ 3 non-collinear, else −∞), and the COM height above the floor. No
+/// simulation.
+pub fn static_margin(hull: &[V3], com: V3, down: V3) -> (f64, f64) {
+    use crate::oracle::poly2::{self, P2};
+    let d = down.normalize();
+    let low = hull.iter().map(|p| p.dot(d)).fold(f64::MIN, f64::max);
+    let u = d.any_orthonormal_vector();
+    let w = d.cross(u);
+    let c: Vec<P2> = hull
+        .iter()
+        .filter(|p| p.dot(d) >= low - CONTACT_BAND)
+        .map(|p| P2::new(p.dot(u), p.dot(w)))
+        .collect();
+    let poly = poly2::convex_hull(&c);
+    let com_h = low - com.dot(d);
+    if poly.len() < 3 || poly2::area(&poly).abs() < 1e-9 {
+        return (f64::NEG_INFINITY, com_h);
+    }
+    (
+        poly2::signed_distance(P2::new(com.dot(u), com.dot(w)), &poly).0,
+        com_h,
+    )
+}
+
+fn static_how(m: f64, h: f64) -> String {
+    format!(
+        "static:margin={},tip_deg={}",
+        r(m, 4),
+        r(libm::atan2(m, h).to_degrees(), 2)
+    )
+}
 
 struct Facet {
     normal: V3,
@@ -205,8 +257,17 @@ pub fn rest_poses(rec: &AssetRecord, hull: &[V3]) -> RestRec {
     // Default pose first.
     let down0 = V3::new(0.0, 0.0, -1.0);
     let (m0, h0) = facet_for(down0);
-    let q_def = settle(rec, hull, perturb(Quat::IDENTITY, 0), 1e-3);
-    let tilt0 = q_def.map_or(180.0, |q| angle(down_of(q), down0));
+    // Statically stable (centre of mass well inside the contact polygon): no simulation.
+    let (sm0, sh0) = static_margin(&pts, com, down0);
+    let (tilt0, how0) = if statically_stable(sm0, sh0) {
+        (0.0, static_how(sm0, sh0))
+    } else {
+        let q_def = settle(rec, hull, perturb(Quat::IDENTITY, 0), 1e-3);
+        (
+            q_def.map_or(180.0, |q| angle(down_of(q), down0)),
+            format!("simulated:seed=0,dt={}", r(1.0 / 240.0, 6)),
+        )
+    };
     let default_stable = tilt0 <= TOL_DEG;
     poses.push(RestPose {
         name: "default".into(),
@@ -216,7 +277,7 @@ pub fn rest_poses(rec: &AssetRecord, hull: &[V3]) -> RestRec {
         margin: r(m0, 4),
         settle_tilt_deg: r(tilt0, 2),
         drop_share: 0.0,
-        how: format!("simulated:seed=0,dt={}", r(1.0 / 240.0, 6)),
+        how: how0,
     });
     for f in cands.iter().take(6) {
         let down = f.normal;
@@ -224,10 +285,18 @@ pub fn rest_poses(rec: &AssetRecord, hull: &[V3]) -> RestRec {
             continue;
         }
         let q = rest_quat(down);
-        let Some(q1) = settle(rec, hull, perturb(q, 1 + poses.len() as u64), 1e-3) else {
-            continue;
+        let (sm, sh) = static_margin(&pts, com, down);
+        let (tilt, how) = if statically_stable(sm, sh) {
+            (0.0, static_how(sm, sh))
+        } else {
+            let Some(q1) = settle(rec, hull, perturb(q, 1 + poses.len() as u64), 1e-3) else {
+                continue;
+            };
+            (
+                angle(down_of(q1), down),
+                format!("simulated:seed=0,dt={}", r(1.0 / 240.0, 6)),
+            )
         };
-        let tilt = angle(down_of(q1), down);
         if tilt > TOL_DEG {
             continue;
         }
@@ -239,7 +308,7 @@ pub fn rest_poses(rec: &AssetRecord, hull: &[V3]) -> RestRec {
             margin: r(f.margin, 4),
             settle_tilt_deg: r(tilt, 2),
             drop_share: 0.0,
-            how: format!("simulated:seed=0,dt={}", r(1.0 / 240.0, 6)),
+            how,
         });
     }
     let mut rng = Rng::stream(SEED, 0);

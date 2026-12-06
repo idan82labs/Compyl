@@ -83,6 +83,7 @@ pub fn normalise(src: &SourceMesh, up: UpAxis) -> Option<(Vec<V3>, Vec<[u32; 3]>
                 UpAxis::Y => "-y (glTF +Z front convention of the source; not verified)".into(),
                 UpAxis::Z => "-y (source convention; not verified)".into(),
             },
+            front_measured: None,
         },
     ))
 }

@@ -12,6 +12,7 @@
 pub mod body;
 pub mod catalog;
 pub mod facts;
+pub mod front;
 pub mod ingest;
 pub mod lod;
 pub mod place;

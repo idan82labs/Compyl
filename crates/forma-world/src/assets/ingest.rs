@@ -141,10 +141,11 @@ pub fn measure(cache: &Path, e: &LockEntry) -> Result<Measured> {
     let dir = entry_dir(cache, e);
     let src = source::load(&dir.join(&e.main))?;
     let up = up_axis(e);
-    let (verts, tris, frame) = facts::normalise(&src, up)
+    let (verts, tris, mut frame) = facts::normalise(&src, up)
         .ok_or_else(|| WorldError::Invalid(format!("{}: empty geometry", e.id)))?;
     let (g, mrec) = facts::geometry(verts, tris)
         .ok_or_else(|| WorldError::Invalid(format!("{}: degenerate geometry", e.id)))?;
+    frame.front_measured = Some(super::front::front(&g.grid));
     let dims = facts::dims(&g, e.source_dims_m);
     let scale = facts::scale(&e.category, &dims);
     let containers = facts::containers(&g);

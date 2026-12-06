@@ -75,6 +75,8 @@ pub struct Placed {
     pub support_gap: f64,
     pub supported: bool,
     pub relation_err: f64,
+    /// Settled by simulation because the geometric rest was not statically stable.
+    pub dynamic: bool,
     pub notes: Vec<String>,
 }
 
@@ -809,28 +811,194 @@ pub fn verify(
         let go = lib.geom(&o.asset)?;
         pen = pen.max(penetration(&g, &p, &go, &o.pose()));
     }
-    let (gap, ok) = rests_on(&g, &p, support);
+    let (gap, ok) = rests_on(scene, lib, &g, &p, support);
     Ok((pen, gap, ok))
 }
 
-/// Whether a placed item rests on `support`: its lowest point within [`SUPPORT_TOL`] of the
-/// support, and its centre of mass over both the support outline and its own contact
-/// polygon (hull points within [`SUPPORT_TOL`] of its lowest point), 5 mm margin. Returns
-/// the gap and the verdict. An item left tilted on one edge fails the second test.
-pub fn rests_on(g: &super::scene::AssetGeom, p: &Pose, support: &Support) -> (f64, bool) {
+/// Contact of an item at a pose with its support, measured on the support's exact
+/// geometry: the room floor plane, or the owner item's triangles (vertical rays under each
+/// hull vertex of the item).
+#[derive(Clone, Debug)]
+pub struct ContactState {
+    /// Smallest vertical clearance between the item's hull and the surface below it, metres
+    /// (negative = the item is below the surface there).
+    pub gap: f64,
+    /// Hull vertices within [`CONTACT_TOL`] of the surface, projected.
+    pub contacts: Vec<P2>,
+    /// Steepest support slope under a contact, radians.
+    pub slope: f64,
+    /// Signed distance of the projected centre of mass inside the contact polygon, metres.
+    pub com_margin: f64,
+    /// Whether the centre of mass is over the support outline.
+    pub over_support: bool,
+}
+
+/// A hull vertex counts as touching within this, metres.
+pub const CONTACT_TOL: f64 = 1e-3;
+/// Static test: the centre of mass must be this far inside the contact polygon, metres
+/// (and the tipping angle at least [`super::rest::STATIC_TIP_DEG`]).
+pub const STATIC_MARGIN: f64 = super::rest::STATIC_MARGIN;
+
+/// Height of the support surface under `(x, y)` below `z_from`, and its upward normal.
+fn surface_below(
+    scene: &Scene,
+    lib: &mut Library,
+    support: &Support,
+    x: f64,
+    y: f64,
+    z_from: f64,
+) -> Option<(f64, V3)> {
+    let owner = support.owner.split('.').next().unwrap_or("floor");
+    if owner == "floor" {
+        return Some((0.0, V3::Z));
+    }
+    let it = scene.item(owner)?;
+    let g = lib.geom(&it.asset).ok()?;
+    let p = it.pose();
+    let inv = p.inverse();
+    let o = inv.transform_point(V3::new(x, y, z_from));
+    let d = inv.rotation * V3::new(0.0, 0.0, -1.0);
+    use rapier3d_f64::parry::query::{Ray, RayCast};
+    let hit = g
+        .tri
+        .cast_local_ray_and_get_normal(&Ray::new(o, d), 10.0, false)?;
+    let z = z_from - hit.time_of_impact;
+    let mut n = p.rotation * hit.normal;
+    if n.z < 0.0 {
+        n = -n;
+    }
+    Some((z, n.normalize_or_zero()))
+}
+
+/// Contact state of an item at pose `p` on `support`.
+pub fn contact_state(
+    scene: &Scene,
+    lib: &mut Library,
+    g: &super::scene::AssetGeom,
+    p: &Pose,
+    support: &Support,
+) -> ContactState {
     let pts: Vec<V3> = g.hull.iter().map(|v| p.transform_point(*v)).collect();
-    let low = pts.iter().map(|q| q.z).fold(f64::MAX, f64::min);
-    let gap = low - support.z;
+    let top = pts.iter().map(|q| q.z).fold(f64::MIN, f64::max) + 0.01;
+    let mut gaps: Vec<(P2, f64, V3)> = Vec::new();
+    for q in &pts {
+        if let Some((h, n)) = surface_below(scene, lib, support, q.x, q.y, top.max(q.z + 0.01)) {
+            gaps.push((P2::new(q.x, q.y), q.z - h, n));
+        }
+    }
+    let gap = gaps.iter().map(|g| g.1).fold(f64::MAX, f64::min);
+    let contacts: Vec<P2> = gaps
+        .iter()
+        .filter(|g| g.1 <= gap.max(0.0) + CONTACT_TOL)
+        .map(|g| g.0)
+        .collect();
+    let slope = gaps
+        .iter()
+        .filter(|g| g.1 <= gap.max(0.0) + CONTACT_TOL)
+        .map(|g| libm::acos(g.2.z.clamp(-1.0, 1.0)))
+        .fold(0.0, f64::max);
     let com = p.transform_point(v3(g.rec.com));
     let c2 = P2::new(com.x, com.y);
-    let over = poly2::signed_distance(c2, &support.poly).0 >= -0.005;
-    let contact: Vec<P2> = pts
+    let hull = poly2::convex_hull(&contacts);
+    let com_margin = if hull.len() >= 3 {
+        poly2::signed_distance(c2, &hull).0
+    } else {
+        f64::NEG_INFINITY
+    };
+    ContactState {
+        gap: if gaps.is_empty() { f64::INFINITY } else { gap },
+        contacts,
+        slope,
+        com_margin,
+        over_support: poly2::signed_distance(c2, &support.poly).0 >= -STATIC_MARGIN,
+    }
+}
+
+/// Whether a placed item rests on `support` (final verification, both placement paths):
+/// within [`SUPPORT_TOL`] of the support's exact surface, centre of mass over the support
+/// outline and over its own contact polygon (5 mm margin). Returns the gap and the verdict.
+pub fn rests_on(
+    scene: &Scene,
+    lib: &mut Library,
+    g: &super::scene::AssetGeom,
+    p: &Pose,
+    support: &Support,
+) -> (f64, bool) {
+    let c = contact_state(scene, lib, g, p, support);
+    let ok = c.gap.abs() <= SUPPORT_TOL && c.over_support && c.com_margin >= -STATIC_MARGIN;
+    (c.gap, ok)
+}
+
+/// Friction coefficient between an item's category material and its support.
+fn support_friction(scene: &Scene, lib: &mut Library, category: &str, support: &Support) -> f64 {
+    let a = super::body::surface_material(category);
+    let owner = support.owner.split('.').next().unwrap_or("floor");
+    let b = if owner == "floor" {
+        crate::world::materials::find("wood")
+            .unwrap_or_else(crate::world::materials::assumed_default)
+    } else {
+        scene
+            .item(owner)
+            .and_then(|it| lib.record(&it.asset).ok().map(|r| r.category.clone()))
+            .map_or_else(crate::world::materials::assumed_default, |c| {
+                super::body::surface_material(&c)
+            })
+    };
+    crate::world::materials::pair_friction(&a, &b)
+}
+
+/// Outcome of the geometric (no simulation) rest.
+struct StaticRest {
+    pose: Pose,
+    /// `None` when statically stable; otherwise why a dynamic settle is needed.
+    unstable: Option<String>,
+}
+
+/// Drops the item along gravity onto the support's exact surface (zero penetration at the
+/// first contact) and tests static stability: ≥ 3 contacts, centre of mass ≥
+/// [`STATIC_MARGIN`] inside the contact polygon, every contact slope within the friction
+/// cone (`tan θ ≤ μ`).
+fn static_rest(
+    scene: &Scene,
+    lib: &mut Library,
+    g: &super::scene::AssetGeom,
+    pose: Pose,
+    support: &Support,
+    mu: f64,
+) -> StaticRest {
+    let mut p = pose;
+    let c0 = contact_state(scene, lib, g, &p, support);
+    if c0.gap.is_finite() {
+        p.translation.z -= c0.gap;
+    }
+    let c = contact_state(scene, lib, g, &p, support);
+    let low = g
+        .hull
         .iter()
-        .filter(|q| q.z <= low + SUPPORT_TOL)
-        .map(|q| P2::new(q.x, q.y))
-        .collect();
-    let on_contacts = poly2::signed_distance(c2, &poly2::convex_hull(&contact)).0 >= -0.005;
-    (gap, gap.abs() <= SUPPORT_TOL && over && on_contacts)
+        .map(|v| p.transform_point(*v).z)
+        .fold(f64::MAX, f64::min);
+    let com_h = p.transform_point(v3(g.rec.com)).z - low;
+    let unstable = if !c.gap.is_finite() {
+        Some("no support surface under it".to_string())
+    } else if c.contacts.len() < 3 || c.com_margin == f64::NEG_INFINITY {
+        Some(format!("{} contact point(s)", c.contacts.len()))
+    } else if !super::rest::statically_stable(c.com_margin, com_h) {
+        Some(format!(
+            "centre of mass {:.1} mm inside its contact, tipping angle {:.1} deg (needs {:.0} mm and {:.0} deg)",
+            c.com_margin * 1000.0,
+            libm::atan2(c.com_margin, com_h).to_degrees(),
+            STATIC_MARGIN * 1000.0,
+            super::rest::STATIC_TIP_DEG
+        ))
+    } else if c.slope.tan() > mu {
+        Some(format!(
+            "support slope {:.1} deg exceeds friction (mu {mu:.2})",
+            c.slope.to_degrees()
+        ))
+    } else {
+        None
+    };
+    StaticRest { pose: p, unstable }
 }
 
 /// Places one asset (or a row of them) and settles; the scene is changed only on success.
@@ -880,6 +1048,7 @@ pub fn add(
                 .filter(|a| a.starts_with("wall_"))
                 .map(|a| (a.clone(), spec.gap.max(0.0))),
             drift: 0.0,
+            settled: None,
         });
         resolved.push(r);
     }
@@ -893,33 +1062,81 @@ fn settle_and_check(
     names: &[String],
     resolved: &[Resolved],
 ) -> std::result::Result<Vec<Placed>, Refusal> {
-    let refs: Vec<&str> = names.iter().map(String::as_str).collect();
-    let poses =
-        settle(&trial, lib, &refs).map_err(|e| refuse("SETTLE_FAILED", e.to_string(), 0.0, 0.0))?;
-    // The solver leaves contacts up to its allowed error (~1 mm) deep; the vertical part of
-    // that slop is removed analytically: each settled item is lifted so that its lowest
-    // hull point is no lower than its support (reported as `snap`).
-    let mut poses = poses;
-    let mut snaps = Vec::new();
-    for ((nm, p), r) in names.iter().zip(poses.iter_mut()).zip(resolved) {
+    // 1. Geometric rest for every item (in order: later items may stand on earlier ones).
+    let mut poses: Vec<Pose> = Vec::new();
+    let mut reasons: Vec<Option<String>> = Vec::new();
+    for (nm, r) in names.iter().zip(resolved) {
         let asset = trial.item(nm).map(|i| i.asset.clone()).unwrap_or_default();
         let g = lib
             .geom(&asset)
             .map_err(|e| refuse("NO_ASSET", e.to_string(), 0.0, 0.0))?;
-        let low = g
-            .hull
-            .iter()
-            .map(|v| p.transform_point(*v).z)
-            .fold(f64::MAX, f64::min);
-        let dz = (r.support.z - low).max(0.0);
-        p.translation.z += dz;
-        snaps.push(dz);
+        let mu = support_friction(&trial, lib, &g.rec.category, &r.support);
+        let st = static_rest(
+            &trial,
+            lib,
+            &g,
+            Pose::from_parts(r.pos, r.q),
+            &r.support,
+            mu,
+        );
         if let Some(it) = trial.items.iter_mut().find(|i| &i.name == nm) {
-            it.pose = pose_arr(p);
+            it.pose = pose_arr(&st.pose);
+        }
+        poses.push(st.pose);
+        reasons.push(st.unstable);
+    }
+    // 2. Dynamic settle only for the statically unstable ones (the rest stay fixed).
+    let dyn_names: Vec<&str> = names
+        .iter()
+        .zip(&reasons)
+        .filter(|(_, r)| r.is_some())
+        .map(|(n, _)| n.as_str())
+        .collect();
+    let mut snaps = vec![0.0; names.len()];
+    if !dyn_names.is_empty() {
+        for (k, nm) in names.iter().enumerate() {
+            if reasons[k].is_some() {
+                if let Some(it) = trial.items.iter_mut().find(|i| &i.name == nm) {
+                    let mut p = poses[k];
+                    p.translation.z += 2e-3;
+                    it.pose = pose_arr(&p);
+                }
+            }
+        }
+        let settled = settle(&trial, lib, &dyn_names)
+            .map_err(|e| refuse("SETTLE_FAILED", e.to_string(), 0.0, 0.0))?;
+        let mut it_settled = settled.into_iter();
+        for (k, nm) in names.iter().enumerate() {
+            if reasons[k].is_none() {
+                continue;
+            }
+            let Some(mut p) = it_settled.next() else {
+                break;
+            };
+            // Remove the solver's vertical contact slop against the exact support.
+            let asset = trial.item(nm).map(|i| i.asset.clone()).unwrap_or_default();
+            let g = lib
+                .geom(&asset)
+                .map_err(|e| refuse("NO_ASSET", e.to_string(), 0.0, 0.0))?;
+            let c = contact_state(&trial, lib, &g, &p, &resolved[k].support);
+            if c.gap.is_finite() && c.gap < 0.0 {
+                p.translation.z -= c.gap;
+                snaps[k] = -c.gap;
+            }
+            poses[k] = p;
+            if let Some(it) = trial.items.iter_mut().find(|i| &i.name == nm) {
+                it.pose = pose_arr(&p);
+            }
         }
     }
     let mut out = Vec::new();
-    for (((nm, r), p), snap) in names.iter().zip(resolved).zip(&poses).zip(&snaps) {
+    for ((((nm, r), p), snap), why) in names
+        .iter()
+        .zip(resolved)
+        .zip(&poses)
+        .zip(&snaps)
+        .zip(&reasons)
+    {
         let (pen, gap, supported) = verify(&trial, lib, nm, &r.support)
             .map_err(|e| refuse("VERIFY_FAILED", e.to_string(), 0.0, 0.0))?;
         let drift = (V3::new(p.translation.x, p.translation.y, 0.0)
@@ -952,13 +1169,18 @@ fn settle_and_check(
         }
         if let Some(it) = trial.items.iter_mut().find(|i| &i.name == nm) {
             it.drift = crate::assets::record::r(drift, 6);
+            it.settled = why.clone();
         }
         let mut notes = Vec::new();
         if *snap > 0.0 {
             notes.push(format!("snap {:.2} mm", snap * 1000.0));
         }
-        if drift > DRIFT_TOL {
-            notes.push(format!("DRIFT {:.1} mm while settling", drift * 1000.0));
+        match why {
+            None => notes.push("static".into()),
+            Some(w) => notes.push(format!(
+                "MOVED {:.1} mm, {tilt:.1} deg while settling: {w}",
+                drift * 1000.0
+            )),
         }
         out.push(Placed {
             name: nm.clone(),
@@ -971,6 +1193,7 @@ fn settle_and_check(
             support_gap: gap,
             supported,
             relation_err: drift,
+            dynamic: why.is_some(),
             notes,
         });
     }
@@ -1132,6 +1355,7 @@ pub fn scatter(
             inside,
             against_wall: None,
             drift: 0.0,
+            settled: None,
         });
         resolved.push(Resolved {
             q,
@@ -1156,6 +1380,8 @@ pub struct Check {
     pub support_gap: f64,
     pub supported: bool,
     pub drift: f64,
+    /// Why it was settled by simulation (`None` = static placement).
+    pub settled: Option<String>,
     /// |measured back-to-wall gap − requested gap − 1 mm clearance|, metres.
     pub wall_gap_err: Option<f64>,
 }
@@ -1184,7 +1410,7 @@ pub fn check_scene(scene: &Scene, lib: &mut Library) -> Result<Vec<Check>> {
             }
         }
         let (gap, supported) = match support_of(scene, lib, &it.support, it.inside) {
-            Ok(sup) => rests_on(&g, &p, &sup),
+            Ok(sup) => rests_on(scene, lib, &g, &p, &sup),
             Err(_) => (f64::NAN, false),
         };
         let wall_gap_err = match (&it.against_wall, &scene.room) {
@@ -1210,6 +1436,7 @@ pub fn check_scene(scene: &Scene, lib: &mut Library) -> Result<Vec<Check>> {
             support_gap: gap,
             supported,
             drift: it.drift,
+            settled: it.settled.clone(),
             wall_gap_err,
         });
     }

@@ -137,13 +137,79 @@ pub fn world(s: &mut Session, text: &str) -> Option<Out> {
     out.header = "WORLD assets".into();
     match words.first().copied() {
         Some("ingest") => ingest_cmd(&words[1..], &mut out),
+        Some("front") => front_cmd(&words[1..], &mut out),
         _ => out.fail(
             "PARSE",
-            vec!["expected: world assets ingest [threads=N] [force] [only=ID]".into()],
+            vec!["expected: world assets ingest [threads=N] [force] [only=ID] | assets front [threads=N]".into()],
             json!({}),
         ),
     }
     Some(out)
+}
+
+/// `assets front [threads=N]`: shape-only front direction of every library asset, written to
+/// `<library>/front.json` (the same finder ingest records in `frame.front_measured`).
+fn front_cmd(words: &[&str], out: &mut Out) {
+    let threads = kv(words, "threads")
+        .and_then(|t| t.parse().ok())
+        .unwrap_or(4usize)
+        .max(1);
+    let lib = lib_dir();
+    let mut ids: Vec<String> = std::fs::read_dir(&lib)
+        .map(|d| {
+            d.filter_map(|e| e.ok())
+                .filter_map(|e| {
+                    let n = e.file_name().to_string_lossy().to_string();
+                    n.strip_suffix(".mesh").map(str::to_string)
+                })
+                .collect()
+        })
+        .unwrap_or_default();
+    ids.sort();
+    let t0 = std::time::Instant::now();
+    let chunks: Vec<Vec<String>> = (0..threads)
+        .map(|t| ids.iter().skip(t).step_by(threads).cloned().collect())
+        .collect();
+    let mut rows: Vec<(String, super::front::FrontRec)> = std::thread::scope(|sc| {
+        let hs: Vec<_> = chunks
+            .iter()
+            .map(|c| {
+                let lib = lib.clone();
+                sc.spawn(move || {
+                    let mut l = super::scene::Library::open(&lib);
+                    c.iter()
+                        .filter_map(|id| {
+                            let g = l.geom(id).ok()?;
+                            Some((id.clone(), super::front::front(&g.grid)))
+                        })
+                        .collect::<Vec<_>>()
+                })
+            })
+            .collect();
+        hs.into_iter()
+            .flat_map(|h| h.join().unwrap_or_default())
+            .collect()
+    });
+    rows.sort_by(|a, b| a.0.cmp(&b.0));
+    let map: serde_json::Map<String, serde_json::Value> = rows
+        .iter()
+        .map(|(k, v)| (k.clone(), serde_json::to_value(v).unwrap_or_default()))
+        .collect();
+    let path = lib.join("front.json");
+    let _ = std::fs::write(
+        &path,
+        serde_json::to_string_pretty(&map).unwrap_or_default(),
+    );
+    out.answer(Answer {
+        lines: vec![format!(
+            "assets front: {} assets in {:.1} s -> {}",
+            rows.len(),
+            t0.elapsed().as_secs_f64(),
+            path.display()
+        )],
+        json: json!({"assets": rows.len(), "path": path.display().to_string()}),
+        more: None,
+    });
 }
 
 /// Loads the catalogue of the library folder.
@@ -402,7 +468,7 @@ fn placed_line(p: &super::place::Placed) -> String {
         ));
     }
     for n in &p.notes {
-        if n.starts_with("DRIFT") {
+        if n.starts_with("MOVED") {
             s.push_str(&format!(" WARN {n}"));
         }
     }
