@@ -28,30 +28,12 @@ impl Dim {
         f: 0,
         k: 0,
     };
-    pub const LENGTH: Dim = Dim {
-        l: 1,
-        ..Dim::NONE
-    };
-    pub const AREA: Dim = Dim {
-        l: 2,
-        ..Dim::NONE
-    };
-    pub const VOLUME: Dim = Dim {
-        l: 3,
-        ..Dim::NONE
-    };
-    pub const MASS: Dim = Dim {
-        m: 1,
-        ..Dim::NONE
-    };
-    pub const TIME: Dim = Dim {
-        t: 1,
-        ..Dim::NONE
-    };
-    pub const ANGLE: Dim = Dim {
-        a: 1,
-        ..Dim::NONE
-    };
+    pub const LENGTH: Dim = Dim { l: 1, ..Dim::NONE };
+    pub const AREA: Dim = Dim { l: 2, ..Dim::NONE };
+    pub const VOLUME: Dim = Dim { l: 3, ..Dim::NONE };
+    pub const MASS: Dim = Dim { m: 1, ..Dim::NONE };
+    pub const TIME: Dim = Dim { t: 1, ..Dim::NONE };
+    pub const ANGLE: Dim = Dim { a: 1, ..Dim::NONE };
     pub const ACCEL: Dim = Dim {
         l: 1,
         t: -2,
@@ -73,10 +55,7 @@ impl Dim {
         t: -2,
         ..Dim::NONE
     };
-    pub const TEMP: Dim = Dim {
-        k: 1,
-        ..Dim::NONE
-    };
+    pub const TEMP: Dim = Dim { k: 1, ..Dim::NONE };
 
     fn add(self, o: Dim, sign: i8) -> Dim {
         Dim {
@@ -163,7 +142,13 @@ impl fmt::Display for Dim {
         let s: Vec<String> = parts
             .iter()
             .filter(|p| p.1 != 0)
-            .map(|(n, e)| if *e == 1 { (*n).into() } else { format!("{n}{e}") })
+            .map(|(n, e)| {
+                if *e == 1 {
+                    (*n).into()
+                } else {
+                    format!("{n}{e}")
+                }
+            })
             .collect();
         if s.is_empty() {
             write!(f, "1")
@@ -201,14 +186,7 @@ pub const ATOMS: &[(&str, f64, Dim)] = &[
     ("rad", 1.0, Dim::ANGLE),
     ("turn", std::f64::consts::TAU, Dim::ANGLE),
     // frame (animation time step)
-    (
-        "frame",
-        1.0,
-        Dim {
-            f: 1,
-            ..Dim::NONE
-        },
-    ),
+    ("frame", 1.0, Dim { f: 1, ..Dim::NONE }),
     // volume
     ("l", 0.001, Dim::VOLUME),
     ("ml", 1e-6, Dim::VOLUME),
@@ -285,14 +263,7 @@ pub const ATOMS: &[(&str, f64, Dim)] = &[
             ..Dim::NONE
         },
     ),
-    (
-        "Hz",
-        1.0,
-        Dim {
-            t: -1,
-            ..Dim::NONE
-        },
-    ),
+    ("Hz", 1.0, Dim { t: -1, ..Dim::NONE }),
     (
         "rpm",
         std::f64::consts::TAU / 60.0,
@@ -401,7 +372,11 @@ pub fn nearest(u: &str) -> Vec<String> {
         .enumerate()
         .map(|(k, a)| {
             let d = crate::surface::names::distance(u, a.0) as i64;
-            let pre = u.chars().zip(a.0.chars()).take_while(|(x, y)| x == y).count() as i64;
+            let pre = u
+                .chars()
+                .zip(a.0.chars())
+                .take_while(|(x, y)| x == y)
+                .count() as i64;
             (d * 10 - pre, k, a.0)
         })
         .filter(|x| x.0 < 20)

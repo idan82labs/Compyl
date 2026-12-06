@@ -13,14 +13,20 @@ pub enum Value {
     /// A dimensionless number.
     Num(f64),
     /// A number with its unit as written.
-    Qty { n: f64, unit: String },
+    Qty {
+        n: f64,
+        unit: String,
+    },
     /// `(a, b, c)` with an optional unit applied to every unitless item: `(0,0,-9.81)m/s2`.
     Vec {
         items: Vec<Value>,
         unit: Option<String>,
     },
     /// `normal(740mm, 15mm)`, `uniform(8h, 18h)`, `choice(oak, beech)`.
-    Dist { kind: String, args: Vec<Value> },
+    Dist {
+        kind: String,
+        args: Vec<Value>,
+    },
     /// `lo..hi`
     Range(Box<Value>, Box<Value>),
     Word(String),
@@ -229,7 +235,10 @@ pub enum Stmt {
         children: Vec<String>,
     },
     /// `set <target> key=value ...`
-    Set { target: Target, assigns: Vec<Assign> },
+    Set {
+        target: Target,
+        assigns: Vec<Assign>,
+    },
     /// `put <target> <relation> <path> [key=value ...]`
     Put {
         target: Target,

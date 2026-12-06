@@ -67,20 +67,39 @@ fn room_of(g: &Graph, id: NodeId) -> NodeId {
 }
 
 const CLASSES: [&str; 8] = [
-    "move", "retarget", "resize", "replace", "bulk", "conditional", "add", "remove",
+    "move",
+    "retarget",
+    "resize",
+    "replace",
+    "bulk",
+    "conditional",
+    "add",
+    "remove",
 ];
 
 /// One task: (class, brief, our statement, spec for the other interfaces and the referee).
-fn task(s: &mut LangSession, r: &mut Rng, class: &str, k: usize) -> Option<(String, String, Value)> {
+fn task(
+    s: &mut LangSession,
+    r: &mut Rng,
+    class: &str,
+    k: usize,
+) -> Option<(String, String, Value)> {
     let g = &s.gs.g;
     let full = |i: NodeId| g.path(i);
     match class {
         "move" => {
-            let t = pick(r, &things(g, &["sofa", "table", "bed", "side_table", "bookcase"]));
+            let t = pick(
+                r,
+                &things(g, &["sofa", "table", "bed", "side_table", "bookcase"]),
+            );
             let p = g.node(t).params.pose.translation;
             let dx = (r.next_u64() % 61) as f64 / 100.0 - 0.3;
             let dy = (r.next_u64() % 41) as f64 / 100.0 - 0.2;
-            let (dx, dy) = if dx.abs() < 0.05 { (0.25, dy) } else { (dx, dy) };
+            let (dx, dy) = if dx.abs() < 0.05 {
+                (0.25, dy)
+            } else {
+                (dx, dy)
+            };
             Some((
                 format!(
                     "Move {} by ({}, {}, 0) m, together with everything resting on it.",
@@ -116,7 +135,10 @@ fn task(s: &mut LangSession, r: &mut Rng, class: &str, k: usize) -> Option<(Stri
             ))
         }
         "resize" => {
-            let t = pick(r, &things(g, &["table", "chair", "stool", "bed", "wardrobe", "fridge"]));
+            let t = pick(
+                r,
+                &things(g, &["table", "chair", "stool", "bed", "wardrobe", "fridge"]),
+            );
             let h = s.gs.d.agg(g, t).bounds.map(|(lo, hi)| hi.z - lo.z)?;
             let f = 0.75 + (r.next_u64() % 50) as f64 / 100.0;
             let nh = ((h * f) * 100.0).round() / 100.0;
@@ -126,13 +148,21 @@ fn task(s: &mut LangSession, r: &mut Rng, class: &str, k: usize) -> Option<(Stri
                     full(t),
                     units::num((nh * 100.0).round())
                 ),
-                format!("set {} height={}cm", short(g, t), units::num((nh * 100.0).round())),
+                format!(
+                    "set {} height={}cm",
+                    short(g, t),
+                    units::num((nh * 100.0).round())
+                ),
                 json!({"target": full(t), "height": nh}),
             ))
         }
         "replace" => {
             let t = pick(r, &things(g, &["stool", "chair"]));
-            let with = if stem(&g.node(t).name) == "stool" { "chair" } else { "stool" };
+            let with = if stem(&g.node(t).name) == "stool" {
+                "chair"
+            } else {
+                "stool"
+            };
             let p = g.node(t).params.pose.translation;
             Some((
                 format!(
@@ -153,7 +183,10 @@ fn task(s: &mut LangSession, r: &mut Rng, class: &str, k: usize) -> Option<(Stri
         }
         "bulk" => {
             let c = pick(r, &things(g, &["chair"]));
-            let scope = g.node(room_of(g, c)).parent.and_then(|a| g.node(a).parent)?;
+            let scope = g
+                .node(room_of(g, c))
+                .parent
+                .and_then(|a| g.node(a).parent)?;
             let mat = pick(r, &["oak", "steel", "walnut", "pine"]);
             Some((
                 format!("Make every chair under {} {mat}.", full(scope)),
@@ -166,6 +199,16 @@ fn task(s: &mut LangSession, r: &mut Rng, class: &str, k: usize) -> Option<(Stri
             let st = stem(&g.node(b).name).to_string();
             let scope = g.ancestors(b).into_iter().rev().nth(1)?;
             let z = [0.5, 1.0, 1.4][(r.next_u64() % 3) as usize];
+            // A degenerate task (nothing matches) is not generated; checked on the plain
+            // graph, not through the language.
+            let any = g.descendants(scope).into_iter().any(|x| {
+                is_thing(g, x)
+                    && stem(&g.node(x).name) == st
+                    && g.thing_bounds(x).is_some_and(|(lo, _)| lo.z > z)
+            });
+            if !any {
+                return None;
+            }
             let mat = pick(r, &["glass", "ceramic", "plastic", "paper"]);
             Some((
                 format!(
@@ -196,7 +239,10 @@ fn task(s: &mut LangSession, r: &mut Rng, class: &str, k: usize) -> Option<(Stri
             ))
         }
         _ => {
-            let t = pick(r, &things(g, &["side_table", "counter", "wall_shelf", "nightstand"]));
+            let t = pick(
+                r,
+                &things(g, &["side_table", "counter", "wall_shelf", "nightstand"]),
+            );
             Some((
                 format!(
                     "Remove {} and everything resting on it (directly or on top of those).",
@@ -212,7 +258,11 @@ fn task(s: &mut LangSession, r: &mut Rng, class: &str, k: usize) -> Option<(Stri
 fn edits(out: &Path) -> std::io::Result<()> {
     std::fs::create_dir_all(out.join("worlds"))?;
     std::fs::create_dir_all(out.join("ours"))?;
-    let worlds = [("apartments", 150usize, 21u64, 80usize), ("apartments", 1000, 22, 70), ("apartments", 10_000, 23, 50)];
+    let worlds = [
+        ("apartments", 150usize, 21u64, 80usize),
+        ("apartments", 1000, 22, 70),
+        ("apartments", 10_000, 23, 50),
+    ];
     let mut tasks = Vec::new();
     let mut r = Rng::new(2026);
     let mut id = 0;
@@ -238,14 +288,16 @@ fn edits(out: &Path) -> std::io::Result<()> {
             let ms = t0.elapsed().as_secs_f64() * 1000.0;
             if !rep.ok {
                 eprintln!("our reference failed ({class}): {stmt}\n{}", rep.text);
-                continue;
             }
             let tid = format!("t{id:03}");
-            std::fs::write(out.join("ours").join(format!("{tid}.json")), serde_json::to_vec(&export_json(&mut s.gs))?)?;
+            std::fs::write(
+                out.join("ours").join(format!("{tid}.json")),
+                serde_json::to_vec(&export_json(&mut s.gs))?,
+            )?;
             tasks.push(json!({
                 "id": tid, "class": class, "world": wname, "things": things_n,
                 "brief": brief, "spec": spec,
-                "ours": {"input": stmt, "reply": rep.text, "calls": 1,
+                "ours": {"input": stmt, "reply": rep.text, "calls": 1, "ok": rep.ok,
                          "est_in": estimate(&stmt), "est_out": rep.tokens, "ms": ms},
             }));
             id += 1;
@@ -259,8 +311,8 @@ fn edits(out: &Path) -> std::io::Result<()> {
 
 /// One-node edit latency (parse + apply + diff) by world size.
 fn latency(max: usize) {
-    println!("| things | load ms | edit ms median | p90 | max | nodes median | reply tokens median |");
-    println!("|---:|---:|---:|---:|---:|---:|---:|");
+    println!("| things | load ms | edit ms median | p90 | max | lower+apply | refresh+findings | reply | nodes median | reply tokens median |");
+    println!("|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|");
     for n in [100usize, 1000, 10_000, 100_000] {
         if n > max {
             break;
@@ -273,11 +325,20 @@ fn latency(max: usize) {
         let mut ms = Vec::new();
         let mut nodes = Vec::new();
         let mut toks = Vec::new();
+        let mut ph = [Vec::new(), Vec::new(), Vec::new()];
+        let full = std::env::var("LANG_BENCH_FULL").is_ok();
         for k in 0..60 {
             let t = pick(&mut r, &tables);
-            let p = short(&s.gs.g, t);
+            let p = if full {
+                s.gs.g.path(t)
+            } else {
+                short(&s.gs.g, t)
+            };
             let stmt = match k % 3 {
-                0 => format!("set {p} material={}", ["oak", "pine", "walnut"][k % 3 / 1 % 3]),
+                0 => format!(
+                    "set {p} material={}",
+                    ["oak", "pine", "walnut"][(k % 3) % 3]
+                ),
                 1 => format!("set {p} height={}cm", 60 + k % 40),
                 _ => format!("set {p} mass={}kg", 10 + k),
             };
@@ -288,16 +349,25 @@ fn latency(max: usize) {
             ms.push(e);
             nodes.push(s.gs.last_edit.map_or(0, |x| x.0.total()));
             toks.push(rep.tokens);
+            for (j, v) in ph.iter_mut().enumerate() {
+                v.push(s.phase_ms[j]);
+            }
+        }
+        for v in &mut ph {
+            v.sort_by(f64::total_cmp);
         }
         ms.sort_by(f64::total_cmp);
         nodes.sort_unstable();
         toks.sort_unstable();
         let things_n = s.gs.d.agg(&s.gs.g, s.gs.g.root).things;
         println!(
-            "| {things_n} | {load:.0} | {:.2} | {:.2} | {:.2} | {} | {} |",
+            "| {things_n} | {load:.0} | {:.2} | {:.2} | {:.2} | {:.2} | {:.2} | {:.2} | {} | {} |",
             ms[ms.len() / 2],
             ms[ms.len() * 9 / 10],
             ms[ms.len() - 1],
+            ph[0][30],
+            ph[1][30],
+            ph[2][30],
             nodes[nodes.len() / 2],
             toks[toks.len() / 2]
         );
@@ -309,7 +379,9 @@ fn t32(out: &Path) -> std::io::Result<()> {
     std::fs::create_dir_all(out)?;
     let programme = include_str!("t32_programme.txt");
     let g = forma_world::graph::Graph::new("world");
-    let rules = forma_world::graph::derive::Rules::from_gravity(forma_world::math::V3::new(0.0, 0.0, -9.81));
+    let rules = forma_world::graph::derive::Rules::from_gravity(forma_world::math::V3::new(
+        0.0, 0.0, -9.81,
+    ));
     let mut s = LangSession::new(g, rules);
     // The scripted reference: one patch per house (rooms, furniture, books), statements
     // generated from the programme's numbers.
@@ -322,25 +394,93 @@ fn t32(out: &Path) -> std::io::Result<()> {
         let big = i % 3 == 0;
         let kw = if big { 4.0 } else { 3.0 };
         let mut p = vec![format!("make {h} : group")];
-        p.push(format!("make {h}/living : room 6m x 5m at=({}m,{}m,0m)", units::num(cx), units::num(cy)));
-        p.push(format!("make {h}/kitchen : room {}m x 4m at=({}m,{}m,0m)", units::num(kw), units::num(cx + 6.5), units::num(cy)));
-        p.push(format!("make {h}/bedroom : room 5m x 4m at=({}m,{}m,0m)", units::num(cx), units::num(cy + 6.5)));
-        p.push(format!("make {h}/living/table : table at=({}m,{}m,0m)", units::num(cx + 3.0), units::num(cy + 2.5)));
-        p.push(format!("make {h}/living/chair_1 : chair at=({}m,{}m,0m)", units::num(cx + 3.0), units::num(cy + 1.55)));
-        p.push(format!("pattern {h}/living/chair_1 around {h}/living/table count=4 r=110cm"));
-        p.push(format!("make {h}/living/sofa : sofa at=({}m,{}m,0m)", units::num(cx + 3.0), units::num(cy + 4.4)));
-        p.push(format!("make {h}/living/shelf : shelf at=({}m,{}m,0m)", units::num(cx + 0.6), units::num(cy + 4.6)));
-        p.push(format!("make {h}/living/shelf/books : books count=18 varied seed={}", i + 1));
-        p.push(format!("make {h}/kitchen/counter : counter at=({}m,{}m,0m)", units::num(cx + 6.5 + kw - 1.1), units::num(cy + 3.55)));
-        p.push(format!("make {h}/kitchen/counter/jars : jars count=6 seed={}", i + 1));
-        p.push(format!("make {h}/kitchen/fridge : fridge at=({}m,{}m,0m)", units::num(cx + 7.0), units::num(cy + 3.45)));
-        p.push(format!("make {h}/bedroom/bed : bed at=({}m,{}m,0m)", units::num(cx + 2.5), units::num(cy + 9.35)));
-        p.push(format!("make {h}/bedroom/nightstand : nightstand at=({}m,{}m,0m)", units::num(cx + 1.2), units::num(cy + 9.9)));
+        p.push(format!(
+            "make {h}/living : room 6m x 5m at=({}m,{}m,0m)",
+            units::num(cx),
+            units::num(cy)
+        ));
+        p.push(format!(
+            "make {h}/kitchen : room {}m x 4m at=({}m,{}m,0m)",
+            units::num(kw),
+            units::num(cx + 6.5),
+            units::num(cy)
+        ));
+        p.push(format!(
+            "make {h}/bedroom : room 5m x 4m at=({}m,{}m,0m)",
+            units::num(cx),
+            units::num(cy + 6.5)
+        ));
+        p.push(format!(
+            "make {h}/living/table : table at=({}m,{}m,0m)",
+            units::num(cx + 3.0),
+            units::num(cy + 2.5)
+        ));
+        p.push(format!(
+            "make {h}/living/chair_1 : chair at=({}m,{}m,0m)",
+            units::num(cx + 3.0),
+            units::num(cy + 1.55)
+        ));
+        p.push(format!(
+            "pattern {h}/living/chair_1 around {h}/living/table count=4 r=110cm"
+        ));
+        p.push(format!(
+            "make {h}/living/sofa : sofa at=({}m,{}m,0m)",
+            units::num(cx + 3.0),
+            units::num(cy + 4.4)
+        ));
+        p.push(format!(
+            "make {h}/living/shelf : shelf at=({}m,{}m,0m)",
+            units::num(cx + 0.6),
+            units::num(cy + 4.6)
+        ));
+        p.push(format!(
+            "make {h}/living/shelf/books : books count=18 varied seed={}",
+            i + 1
+        ));
+        p.push(format!(
+            "make {h}/kitchen/counter : counter at=({}m,{}m,0m)",
+            units::num(cx + 6.5 + kw - 1.1),
+            units::num(cy + 3.55)
+        ));
+        p.push(format!(
+            "make {h}/kitchen/counter/jars : jars count=6 seed={}",
+            i + 1
+        ));
+        p.push(format!(
+            "make {h}/kitchen/fridge : fridge at=({}m,{}m,0m)",
+            units::num(cx + 7.0),
+            units::num(cy + 3.45)
+        ));
+        p.push(format!(
+            "make {h}/bedroom/bed : bed at=({}m,{}m,0m)",
+            units::num(cx + 2.5),
+            units::num(cy + 9.35)
+        ));
+        p.push(format!(
+            "make {h}/bedroom/nightstand : nightstand at=({}m,{}m,0m)",
+            units::num(cx + 1.2),
+            units::num(cy + 9.9)
+        ));
         p.push(format!("make {h}/bedroom/nightstand/lamp : lamp"));
-        p.push(format!("make {h}/bedroom/wardrobe : wardrobe at=({}m,{}m,0m)", units::num(cx + 4.2), units::num(cy + 7.0)));
-        p.push(format!("make {h}/bedroom/shelf : shelf at=({}m,{}m,0m)", units::num(cx + 4.4), units::num(cy + 10.2)));
-        p.push(format!("make {h}/bedroom/shelf/books : books count=18 varied seed={}", 100 + i));
-        p.push(format!("make {h}/kitchen/stool_1 : stool at=({}m,{}m,0m)", units::num(cx + 6.5 + kw - 1.7), units::num(cy + 2.85)));
+        p.push(format!(
+            "make {h}/bedroom/wardrobe : wardrobe at=({}m,{}m,0m)",
+            units::num(cx + 4.2),
+            units::num(cy + 7.0)
+        ));
+        p.push(format!(
+            "make {h}/bedroom/shelf : shelf at=({}m,{}m,0m)",
+            units::num(cx + 4.4),
+            units::num(cy + 10.2)
+        ));
+        p.push(format!(
+            "make {h}/bedroom/shelf/books : books count=18 varied seed={}",
+            100 + i
+        ));
+        p.push(format!(
+            "make {h}/kitchen/stool_1 : stool at=({}m,{}m,0m)",
+            units::num(cx + 6.5 + kw - 1.7),
+            units::num(cy + 2.85)
+        ));
         p.push(format!("pattern {h}/kitchen/stool_1 grid 3 x 1 step=60cm"));
         patches.push(p.join("\n"));
     }
@@ -373,7 +513,10 @@ fn t32(out: &Path) -> std::io::Result<()> {
     let build_ms = t0.elapsed().as_secs_f64() * 1000.0;
     let placed = s.gs.d.agg(&s.gs.g, s.gs.g.root).things;
     let root = s.gs.d.agg(&s.gs.g, s.gs.g.root).clone();
-    std::fs::write(out.join("built.json"), serde_json::to_vec(&export_json(&mut s.gs))?)?;
+    std::fs::write(
+        out.join("built.json"),
+        serde_json::to_vec(&export_json(&mut s.gs))?,
+    )?;
     let mut ed = Vec::new();
     for (k, e) in edits.iter().enumerate() {
         let before = export_json(&mut s.gs);
@@ -381,8 +524,14 @@ fn t32(out: &Path) -> std::io::Result<()> {
         let r = s.call("world", e);
         let ms = t1.elapsed().as_secs_f64() * 1000.0;
         let after = export_json(&mut s.gs);
-        std::fs::write(out.join(format!("edit_{k}_before.json")), serde_json::to_vec(&before)?)?;
-        std::fs::write(out.join(format!("edit_{k}_after.json")), serde_json::to_vec(&after)?)?;
+        std::fs::write(
+            out.join(format!("edit_{k}_before.json")),
+            serde_json::to_vec(&before)?,
+        )?;
+        std::fs::write(
+            out.join(format!("edit_{k}_after.json")),
+            serde_json::to_vec(&after)?,
+        )?;
         ed.push(json!({"edit": e, "ok": r.ok, "reply": r.text, "est_in": estimate(e), "est_out": r.tokens, "ms": ms}));
         log.push(json!({"input": e, "reply": r.text}));
     }
@@ -402,9 +551,15 @@ fn t32(out: &Path) -> std::io::Result<()> {
         "findings_after_edits": {"fail": fin.fails, "warn": fin.warns, "codes": codes},
         "edits": ed, "final_things": fin.things,
     });
-    std::fs::write(out.join("summary.json"), serde_json::to_vec_pretty(&summary)?)?;
+    std::fs::write(
+        out.join("summary.json"),
+        serde_json::to_vec_pretty(&summary)?,
+    )?;
     std::fs::write(out.join("transcript.json"), serde_json::to_vec(&log)?)?;
-    println!("{}", serde_json::to_string_pretty(&summary).unwrap_or_default());
+    println!(
+        "{}",
+        serde_json::to_string_pretty(&summary).unwrap_or_default()
+    );
     Ok(())
 }
 
@@ -421,8 +576,31 @@ fn corpus(out: &Path) -> std::io::Result<()> {
         .collect();
     std::fs::write(out.join("corpus.json"), serde_json::to_vec_pretty(&rows)?)?;
     let ok = res.iter().filter(|o| o.ok()).count();
-    println!("{} cases, {} ok ({:.1}%)", res.len(), ok, 100.0 * ok as f64 / res.len() as f64);
+    println!(
+        "{} cases, {} ok ({:.1}%)",
+        res.len(),
+        ok,
+        100.0 * ok as f64 / res.len() as f64
+    );
     Ok(())
+}
+
+/// Real replies for the doc's examples.
+fn demo() {
+    let mut s = session("apartments", 10_000, 23);
+    for t in [
+        "set things where material=wood material=oak",
+        "make building_1/floor_1/apt_1/kitchen/island : island",
+        "make building_1/floor_1/apt_1/living/wall_shelf/books : books varied seed=7",
+        "set building_1/floor_1/apt_1/living/table height=90cm",
+        "put building_1/floor_1/apt_1/living/vase on building_1/floor_1/apt_1/living/table",
+        "drop building_1/floor_1/apt_1/living/table",
+        "make building_1/floor_1/apt_1/kitchen/b : box",
+        "set building_1/floor_1/apt_1/living/sofa height=2kg",
+    ] {
+        let r = s.call("world", t);
+        println!(">> {t}\n{}[{} est tokens]", r.text, r.tokens);
+    }
 }
 
 fn main() -> std::io::Result<()> {
@@ -431,11 +609,19 @@ fn main() -> std::io::Result<()> {
     match args.get(1).map(String::as_str) {
         Some("edits") => edits(&out),
         Some("latency") => {
-            latency(arg(&args, "--max").and_then(|x| x.parse().ok()).unwrap_or(100_000));
+            latency(
+                arg(&args, "--max")
+                    .and_then(|x| x.parse().ok())
+                    .unwrap_or(100_000),
+            );
             Ok(())
         }
         Some("t32") => t32(&out),
         Some("corpus") => corpus(&out),
+        Some("demo") => {
+            demo();
+            Ok(())
+        }
         _ => {
             eprintln!("usage: lang_bench edits|latency|t32|corpus [--out DIR]");
             Ok(())

@@ -129,7 +129,10 @@ pub enum Tok {
     /// Names, paths, globs, keywords, handles: `kitchen/chair_*`, `@q7`, `bolts[3]`.
     Word(String),
     /// A number with an optional glued unit, as written (`75`, `75cm`, `9.81m/s2`).
-    Num { n: f64, unit: Option<String> },
+    Num {
+        n: f64,
+        unit: Option<String>,
+    },
     Str(String),
     /// `= ~ : , ( ) > < >= <= != == & && | += ..`
     Sym(&'static str),
@@ -154,7 +157,11 @@ pub struct LexError {
 }
 
 pub fn word_char(c: char) -> bool {
-    c.is_alphanumeric() || matches!(c, '_' | '.' | '/' | '*' | '?' | '[' | ']' | '-' | '@' | '\'')
+    c.is_alphanumeric()
+        || matches!(
+            c,
+            '_' | '.' | '/' | '*' | '?' | '[' | ']' | '-' | '@' | '\''
+        )
 }
 
 fn word_start(c: char) -> bool {
@@ -221,7 +228,8 @@ pub fn lex(src: &str, line: u32, col0: u32) -> Result<Vec<Lexed>, LexError> {
                 && (cs[i] == 'e' || cs[i] == 'E')
                 && cs.get(i + 1).is_some_and(|n| {
                     n.is_ascii_digit()
-                        || ((*n == '-' || *n == '+') && cs.get(i + 2).is_some_and(char::is_ascii_digit))
+                        || ((*n == '-' || *n == '+')
+                            && cs.get(i + 2).is_some_and(char::is_ascii_digit))
                 })
             {
                 i += 2;
@@ -295,7 +303,8 @@ mod tests {
 
     #[test]
     fn splits_and_lexes() {
-        let r = split("set a h=1m; put a on b # c\nmake r : rod\n  hole x d=2mm ; round all\ndrop a");
+        let r =
+            split("set a h=1m; put a on b # c\nmake r : rod\n  hole x d=2mm ; round all\ndrop a");
         assert_eq!(r.len(), 4);
         assert_eq!(r[2].children.len(), 2);
         assert_eq!(r[3].line, 4);

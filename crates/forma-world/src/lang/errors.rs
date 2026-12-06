@@ -44,17 +44,24 @@ pub struct LangError {
     /// 1-based line in the patch.
     pub line: u32,
     /// The statement head (`set`, `put`, ...), or `patch`.
-    pub construct: String,
+    pub construct: Box<str>,
     /// What was expected, in a few words.
     pub msg: String,
     /// The corrected statement (verified to parse and resolve when it was built).
     pub fix: Option<String>,
     /// Nearest valid names or values.
     pub near: Vec<String>,
-    /// Repair of the statement text that produced `fix` (internal).
-    pub repair: Option<Repair>,
-    /// A textual repair when no column is known: replace the first `.0` with `.1` (internal).
-    pub subst: Option<(String, String)>,
+    /// How the statement text is repaired to produce `fix` (internal).
+    pub fixer: Option<Box<Fixer>>,
+}
+
+/// A repair of a statement's text.
+#[derive(Clone, Debug, PartialEq)]
+pub enum Fixer {
+    /// Characters `from..to` become `with`.
+    At(Repair),
+    /// No column is known: the first occurrence of `.0` becomes `.1`.
+    Subst(String, String),
 }
 
 impl LangError {
@@ -62,26 +69,25 @@ impl LangError {
         Self {
             code,
             line: 0,
-            construct: construct.to_string(),
+            construct: construct.into(),
             msg: msg.into(),
             fix: None,
             near: Vec::new(),
-            repair: None,
-            subst: None,
+            fixer: None,
         }
     }
 
     pub fn subst(mut self, from: impl Into<String>, to: impl Into<String>) -> Self {
-        self.subst = Some((from.into(), to.into()));
+        self.fixer = Some(Box::new(Fixer::Subst(from.into(), to.into())));
         self
     }
 
     pub fn repair(mut self, from: usize, to: usize, with: impl Into<String>) -> Self {
-        self.repair = Some(Repair {
+        self.fixer = Some(Box::new(Fixer::At(Repair {
             from,
             to,
             with: with.into(),
-        });
+        })));
         self
     }
 
@@ -144,13 +150,15 @@ pub fn osa(a: &str, b: &str) -> usize {
     for (i, row) in d.iter_mut().enumerate() {
         row[0] = i;
     }
-    for j in 0..=m {
-        d[0][j] = j;
+    for (j, x) in d[0].iter_mut().enumerate() {
+        *x = j;
     }
     for i in 1..=n {
         for j in 1..=m {
             let c = usize::from(a[i - 1] != b[j - 1]);
-            d[i][j] = (d[i - 1][j] + 1).min(d[i][j - 1] + 1).min(d[i - 1][j - 1] + c);
+            d[i][j] = (d[i - 1][j] + 1)
+                .min(d[i][j - 1] + 1)
+                .min(d[i - 1][j - 1] + c);
             if i > 1 && j > 1 && a[i - 1] == b[j - 2] && a[i - 2] == b[j - 1] {
                 d[i][j] = d[i][j].min(d[i - 2][j - 2] + 1);
             }

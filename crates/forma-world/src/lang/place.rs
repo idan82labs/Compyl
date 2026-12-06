@@ -148,8 +148,7 @@ pub fn free_spot(
     let st = stem(name).to_string();
     let mut surfaces: BTreeSet<NodeId> = BTreeSet::new();
     for k in g.descendants(room) {
-        if Some(k) != x && is_thing(g, k) && stem(&g.node(k).name) == st && !carried.contains(&k)
-        {
+        if Some(k) != x && is_thing(g, k) && stem(&g.node(k).name) == st && !carried.contains(&k) {
             for sp in d.local(g, k).supports.clone() {
                 if !carried.contains(&sp) && Some(sp) != x {
                     surfaces.insert(sp);
@@ -189,9 +188,7 @@ pub fn free_spot(
                 khi.z
             }
             // A new thing in a place without a slab stands on the ground.
-            None if x.is_none() && surfaces.is_empty() && (ext.0.z - ground).abs() < 0.01 => {
-                ground
-            }
+            None if x.is_none() && surfaces.is_empty() && (ext.0.z - ground).abs() < 0.01 => ground,
             None => continue,
         };
         let lo = V3::new(px - half.x, py - half.y, fz + 0.001);

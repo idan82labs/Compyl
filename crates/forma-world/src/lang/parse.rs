@@ -137,8 +137,7 @@ impl<'a> P<'a> {
         l.span.col as usize - 1 + l.span.len as usize
     }
     fn pos(&self) -> usize {
-        self.peek()
-            .map_or(self.src.chars().count(), Self::a)
+        self.peek().map_or(self.src.chars().count(), Self::a)
     }
     fn err(&self, code: &'static str, msg: impl Into<String>) -> LangError {
         LangError::new(code, &self.head, msg)
@@ -221,9 +220,11 @@ impl<'a> P<'a> {
                 break;
             }
             if self.done() {
-                return Err(self
-                    .err("PARSE", "a vector needs its closing ')'")
-                    .repair(self.src.chars().count(), self.src.chars().count(), ")"));
+                return Err(self.err("PARSE", "a vector needs its closing ')'").repair(
+                    self.src.chars().count(),
+                    self.src.chars().count(),
+                    ")",
+                ));
             }
             items.push(self.scalar()?);
             if self.sym(",") {
@@ -298,7 +299,10 @@ impl<'a> P<'a> {
         } else if self.sym("~") {
             true
         } else if self.sym("==") || self.sym(":") {
-            let l = self.peek().map(|l| (Self::a(l), Self::b(l))).unwrap_or((0, 0));
+            let l = self
+                .peek()
+                .map(|l| (Self::a(l), Self::b(l)))
+                .unwrap_or((0, 0));
             return Err(self
                 .err("SEPARATOR", format!("{key} takes '=' before its value"))
                 .repair(l.0, l.1, "="));
@@ -323,9 +327,7 @@ impl<'a> P<'a> {
             ));
         };
         self.i += 1;
-        if self.done()
-            || (self.word().is_some() && (self.sym_at(1, "=") || self.sym_at(1, "~")))
-        {
+        if self.done() || (self.word().is_some() && (self.sym_at(1, "=") || self.sym_at(1, "~"))) {
             return Err(self.err(
                 "VALUE",
                 format!("'{key}' needs a value, e.g. {key}={}", example_value(key)),
@@ -374,9 +376,10 @@ impl<'a> P<'a> {
 
     /// A separator that is really the start of another statement: `, put …`, `and set …`.
     fn at_statement_break(&self) -> bool {
-        let sep = matches!(self.peek().map(|l| &l.tok),
-            Some(Tok::Sym(",")) | Some(Tok::Sym("&&")) | Some(Tok::Sym("&")) | Some(Tok::Sym("|")))
-            || matches!(self.word(), Some("and" | "then" | "."));
+        let sep = matches!(
+            self.peek().map(|l| &l.tok),
+            Some(Tok::Sym(",")) | Some(Tok::Sym("&&")) | Some(Tok::Sym("&")) | Some(Tok::Sym("|"))
+        ) || matches!(self.word(), Some("and" | "then" | "."));
         sep && self.word_at(1).is_some_and(is_head)
     }
 
@@ -458,7 +461,10 @@ impl<'a> P<'a> {
                 return Err(self.err("SELECTOR", "a condition must follow 'where'/'and'"));
             };
             let Tok::Word(k) = &l.tok else {
-                return Err(self.err("SELECTOR", format!("expected a condition, found '{}'", l.raw)));
+                return Err(self.err(
+                    "SELECTOR",
+                    format!("expected a condition, found '{}'", l.raw),
+                ));
             };
             let op = match self.at(1).map(|x| &x.tok) {
                 Some(Tok::Sym(s)) if matches!(*s, "=" | "!=" | ">" | "<" | ">=" | "<=") => *s,
@@ -479,7 +485,10 @@ impl<'a> P<'a> {
                     }
                     let near = nearest(k, FLAGS.iter().copied());
                     let mut e = self
-                        .err("SELECTOR", format!("'{k}' is not a condition (key=value or a flag)"))
+                        .err(
+                            "SELECTOR",
+                            format!("'{k}' is not a condition (key=value or a flag)"),
+                        )
                         .near(near.clone());
                     if let Some(n0) = near.first() {
                         e = e.repair(Self::a(l), Self::b(l), n0.clone());
@@ -498,7 +507,9 @@ impl<'a> P<'a> {
                 return Err(e);
             }
             self.i += 2;
-            if self.done() || (self.word().is_some() && (self.sym_at(1, "=") || self.sym_at(1, "~"))) {
+            if self.done()
+                || (self.word().is_some() && (self.sym_at(1, "=") || self.sym_at(1, "~")))
+            {
                 return Err(self.err(
                     "VALUE",
                     format!("'{k}{op}' needs a value, e.g. {k}{op}{}", example_value(k)),
@@ -528,7 +539,10 @@ impl<'a> P<'a> {
                 "'or' is not supported; write two statements or use a glob",
             ));
         }
-        let joiner = matches!(self.peek().map(|l| &l.tok), Some(Tok::Sym("&&" | "&" | ",")));
+        let joiner = matches!(
+            self.peek().map(|l| &l.tok),
+            Some(Tok::Sym("&&" | "&" | ","))
+        );
         let cond_next = self.word_at(1).is_some_and(|w| COND_KEYS.contains(&w) || FLAGS.contains(&w))
             && (self.at(2).is_some_and(|l| {
                 matches!(&l.tok, Tok::Sym(s) if matches!(*s, "=" | "!=" | ">" | "<" | ">=" | "<="))
@@ -539,7 +553,11 @@ impl<'a> P<'a> {
                 .err("SELECTOR", "conditions are joined with 'and'")
                 .repair(Self::a(l), Self::b(l), " and"));
         }
-        if joiner && cond_next && self.head == "set" && matches!(self.peek().map(|l| &l.tok), Some(Tok::Sym("&&" | "&"))) {
+        if joiner
+            && cond_next
+            && self.head == "set"
+            && matches!(self.peek().map(|l| &l.tok), Some(Tok::Sym("&&" | "&")))
+        {
             let l = self.peek().expect("joiner");
             return Err(self
                 .err("SELECTOR", "conditions are joined with 'and'")
@@ -570,7 +588,10 @@ impl<'a> P<'a> {
             return Err(self.err("PARSE", "empty statement"));
         };
         let Tok::Word(h) = &first.tok else {
-            return Err(self.err("PARSE", format!("a statement starts with a verb, not '{}'", first.raw)));
+            return Err(self.err(
+                "PARSE",
+                format!("a statement starts with a verb, not '{}'", first.raw),
+            ));
         };
         let h = h.clone();
         if CORE.contains(&h.as_str()) {
@@ -590,7 +611,10 @@ impl<'a> P<'a> {
                     return Err(self.separator_error());
                 }
                 let l = self.peek().expect("not done");
-                return Err(self.err("PARSE", format!("unexpected '{}' after the statement", l.raw)));
+                return Err(self.err(
+                    "PARSE",
+                    format!("unexpected '{}' after the statement", l.raw),
+                ));
             }
             return Ok(s);
         }
@@ -614,7 +638,10 @@ impl<'a> P<'a> {
                 );
                 let n = self.src.chars().count();
                 return Err(self
-                    .err("ORDER", format!("a statement starts with its verb ('{w2}')"))
+                    .err(
+                        "ORDER",
+                        format!("a statement starts with its verb ('{w2}')"),
+                    )
                     .repair(0, n, fixed));
             }
         }
@@ -634,7 +661,8 @@ impl<'a> P<'a> {
     }
 
     fn make(&mut self) -> PR<Stmt> {
-        let (mut path, mut path_span) = self.name("a path to create, e.g. make kitchen/table : table")?;
+        let (mut path, mut path_span) =
+            self.name("a path to create, e.g. make kitchen/table : table")?;
         if self.sym(":") {
             self.i += 1;
         } else if self.word().is_some() {
@@ -642,16 +670,28 @@ impl<'a> P<'a> {
             let a = self.t[self.i - 1].span.col as usize - 1 + self.t[self.i - 1].span.len as usize;
             let b = self.pos();
             return Err(self
-                .err("SEPARATOR", "make <path> : <archetype> (the ':' is missing)")
+                .err(
+                    "SEPARATOR",
+                    "make <path> : <archetype> (the ':' is missing)",
+                )
                 .repair(a, b, " : "));
         } else {
-            return Err(self.err("VALUE", format!("what is {path}? e.g. make {path} : box 40cm x 30cm x 20cm")));
+            return Err(self.err(
+                "VALUE",
+                format!("what is {path}? e.g. make {path} : box 40cm x 30cm x 20cm"),
+            ));
         }
         let Some(al) = self.peek() else {
-            return Err(self.err("VALUE", format!("what is {path}? e.g. make {path} : box 40cm x 30cm x 20cm")));
+            return Err(self.err(
+                "VALUE",
+                format!("what is {path}? e.g. make {path} : box 40cm x 30cm x 20cm"),
+            ));
         };
         let Tok::Word(arch) = &al.tok else {
-            return Err(self.err("PARSE", format!("an archetype must follow ':', found '{}'", al.raw)));
+            return Err(self.err(
+                "PARSE",
+                format!("an archetype must follow ':', found '{}'", al.raw),
+            ));
         };
         let arch = arch.clone();
         let arch_l = al;
@@ -766,7 +806,10 @@ impl<'a> P<'a> {
                 if self.i + 1 == self.t.len() {
                     let tl = self.peek().expect("target");
                     let first = &self.t[start];
-                    let mid = self.text(Self::a(first), Self::a(tl)).trim_end().to_string();
+                    let mid = self
+                        .text(Self::a(first), Self::a(tl))
+                        .trim_end()
+                        .to_string();
                     let n = self.src.chars().count();
                     return Err(self
                         .err("ORDER", "set <target> key=value: the target comes first")
@@ -784,7 +827,10 @@ impl<'a> P<'a> {
         if self.done() {
             return Err(self.err(
                 "VALUE",
-                format!("what should change? e.g. set {} material=oak", target.print()),
+                format!(
+                    "what should change? e.g. set {} material=oak",
+                    target.print()
+                ),
             ));
         }
         self.assigns(&mut assigns)?;
@@ -800,15 +846,24 @@ impl<'a> P<'a> {
                 let x = self.at(2).expect("target");
                 if let (Tok::Word(_), Tok::Word(_)) = (&o.tok, &x.tok) {
                     let n = self.src.chars().count();
-                    return Err(self
-                        .err("ORDER", "put <thing> <relation> <place>")
-                        .repair(Self::a(r), n, format!("{} {} {}", x.raw, r.raw, o.raw)));
+                    return Err(self.err("ORDER", "put <thing> <relation> <place>").repair(
+                        Self::a(r),
+                        n,
+                        format!("{} {} {}", x.raw, r.raw, o.raw),
+                    ));
                 }
             }
         }
         let target = self.target()?;
         let Some(rl) = self.peek() else {
-            return Err(self.err("VALUE", format!("where should {} go? e.g. put {} on table", target.print(), target.print())));
+            return Err(self.err(
+                "VALUE",
+                format!(
+                    "where should {} go? e.g. put {} on table",
+                    target.print(),
+                    target.print()
+                ),
+            ));
         };
         let rel = match &rl.tok {
             Tok::Word(w) => match rel_for(w) {
@@ -825,13 +880,19 @@ impl<'a> P<'a> {
                         if near.is_empty() || self.i + 1 == self.t.len() {
                             let a = Self::a(rl);
                             return Err(self
-                                .err("PARSE", format!("a relation ({}) is missing", RELATIONS.join(" ")))
+                                .err(
+                                    "PARSE",
+                                    format!("a relation ({}) is missing", RELATIONS.join(" ")),
+                                )
                                 .repair(a, a, "on "));
                         }
                     }
                     let near = nearest(w, RELATIONS.iter().copied());
                     let mut e = self
-                        .err("PARSE", format!("no relation '{w}'; relations: {}", RELATIONS.join(" ")))
+                        .err(
+                            "PARSE",
+                            format!("no relation '{w}'; relations: {}", RELATIONS.join(" ")),
+                        )
                         .near(near.clone());
                     if let Some(n0) = near.first() {
                         e = e.repair(Self::a(rl), Self::b(rl), n0.clone());
@@ -917,7 +978,12 @@ impl<'a> P<'a> {
                 }
                 return Err(e);
             }
-            None => return Err(self.err("PARSE", "pattern <path> along|around <path> | grid A x B count=N")),
+            None => {
+                return Err(self.err(
+                    "PARSE",
+                    "pattern <path> along|around <path> | grid A x B count=N",
+                ))
+            }
         };
         let mut args = Vec::new();
         self.assigns(&mut args)?;
@@ -1018,7 +1084,9 @@ pub fn parse_statement(raw: &Raw) -> Result<Statement, LangError> {
                 src: raw.text.clone(),
             })
         }
-        Err(e) => Err(with_fix(e, &raw.text, raw.line, |t| check_text(t, raw.line))),
+        Err(e) => Err(with_fix(e, &raw.text, raw.line, |t| {
+            check_text(t, raw.line)
+        })),
     }
 }
 
@@ -1040,15 +1108,15 @@ pub fn with_fix(
     let mut cur = e.clone();
     let mut t = text.to_string();
     for _ in 0..4 {
-        if let Some(r) = cur.repair.clone() {
-            t = r.apply(&t);
-        } else if let Some((a, b)) = cur.subst.clone() {
-            if !t.contains(&a) {
-                return e;
+        match cur.fixer.clone().map(|f| *f) {
+            Some(super::errors::Fixer::At(r)) => t = r.apply(&t),
+            Some(super::errors::Fixer::Subst(a, b)) => {
+                if !t.contains(&a) {
+                    return e;
+                }
+                t = t.replacen(&a, &b, 1);
             }
-            t = t.replacen(&a, &b, 1);
-        } else {
-            return e;
+            None => return e,
         }
         // Normalise spacing of the repaired text.
         t = t.split_whitespace().collect::<Vec<_>>().join(" ");
@@ -1138,33 +1206,93 @@ mod tests {
     fn statements() {
         assert!(matches!(ok("set table height=75cm"), Stmt::Set { .. }));
         assert!(matches!(ok("set table.height=75cm"), Stmt::Set { .. }));
-        assert!(matches!(ok("make kitchen/table : table oak 160cm x 90cm"), Stmt::Make { .. }));
+        assert!(matches!(
+            ok("make kitchen/table : table oak 160cm x 90cm"),
+            Stmt::Make { .. }
+        ));
         assert!(matches!(ok("put cup on table gap=2cm"), Stmt::Put { .. }));
-        assert!(matches!(ok("set rooms where stem=kitchen and area>=12m2 floor=tile"), Stmt::Set { .. }));
-        assert!(matches!(ok("pattern chair around table count=6 r=90cm"), Stmt::Pattern { .. }));
-        assert!(matches!(ok("pattern bolt grid 4 x 3 step=50mm"), Stmt::Pattern { .. }));
-        assert!(matches!(ok("fasten lid to box with 4 x M4 on corners"), Stmt::Fasten { .. }));
-        assert!(matches!(ok("rule gravity=1.62m/s2 seed=7"), Stmt::Rule { .. }));
-        assert!(matches!(ok("set table height~normal(740mm,15mm)"), Stmt::Set { .. }));
-        assert!(matches!(ok("mate a.x to b.y hinge range=-40..40deg"), Stmt::Head { .. }));
-        assert!(matches!(ok("make each/island : island for each rooms where stem=kitchen"), Stmt::Make { .. }));
-        assert!(matches!(ok("rule gravity=(0,0,-1.62)m/s2"), Stmt::Rule { .. }));
+        assert!(matches!(
+            ok("set rooms where stem=kitchen and area>=12m2 floor=tile"),
+            Stmt::Set { .. }
+        ));
+        assert!(matches!(
+            ok("pattern chair around table count=6 r=90cm"),
+            Stmt::Pattern { .. }
+        ));
+        assert!(matches!(
+            ok("pattern bolt grid 4 x 3 step=50mm"),
+            Stmt::Pattern { .. }
+        ));
+        assert!(matches!(
+            ok("fasten lid to box with 4 x M4 on corners"),
+            Stmt::Fasten { .. }
+        ));
+        assert!(matches!(
+            ok("rule gravity=1.62m/s2 seed=7"),
+            Stmt::Rule { .. }
+        ));
+        assert!(matches!(
+            ok("set table height~normal(740mm,15mm)"),
+            Stmt::Set { .. }
+        ));
+        assert!(matches!(
+            ok("mate a.x to b.y hinge range=-40..40deg"),
+            Stmt::Head { .. }
+        ));
+        assert!(matches!(
+            ok("make each/island : island for each rooms where stem=kitchen"),
+            Stmt::Make { .. }
+        ));
+        assert!(matches!(
+            ok("rule gravity=(0,0,-1.62)m/s2"),
+            Stmt::Rule { .. }
+        ));
     }
 
     #[test]
     fn repairs() {
         assert_eq!(fix("mkae a : box").as_deref(), Some("make a : box"));
-        assert_eq!(fix("place cup on table").as_deref(), Some("put cup on table"));
-        assert_eq!(fix("put cup on(table)").as_deref(), Some("put cup on table"));
+        assert_eq!(
+            fix("place cup on table").as_deref(),
+            Some("put cup on table")
+        );
+        assert_eq!(
+            fix("put cup on(table)").as_deref(),
+            Some("put cup on table")
+        );
         assert_eq!(fix("put on table cup").as_deref(), Some("put cup on table"));
-        assert_eq!(fix("set height=75cm table").as_deref(), Some("set table height=75cm"));
-        assert_eq!(fix("table set height=75cm").as_deref(), Some("set table height=75cm"));
-        assert_eq!(fix("set table height 75cm").as_deref(), Some("set table height=75cm"));
-        assert_eq!(fix("set table height=75cms").as_deref(), Some("set table height=75cm"));
-        assert_eq!(fix("set chairs wher material=pine material=oak").as_deref(), Some("set chairs where material=pine material=oak"));
-        assert_eq!(fix("drop chairs where material==pine").as_deref(), Some("drop chairs where material=pine"));
-        assert_eq!(fix("set table height=75cm, put cup on table").as_deref(), Some("set table height=75cm; put cup on table"));
-        assert_eq!(fix("make kitchen/table table").as_deref(), Some("make kitchen/table : table"));
+        assert_eq!(
+            fix("set height=75cm table").as_deref(),
+            Some("set table height=75cm")
+        );
+        assert_eq!(
+            fix("table set height=75cm").as_deref(),
+            Some("set table height=75cm")
+        );
+        assert_eq!(
+            fix("set table height 75cm").as_deref(),
+            Some("set table height=75cm")
+        );
+        assert_eq!(
+            fix("set table height=75cms").as_deref(),
+            Some("set table height=75cm")
+        );
+        assert_eq!(
+            fix("set chairs wher material=pine material=oak").as_deref(),
+            Some("set chairs where material=pine material=oak")
+        );
+        assert_eq!(
+            fix("drop chairs where material==pine").as_deref(),
+            Some("drop chairs where material=pine")
+        );
+        assert_eq!(
+            fix("set table height=75cm, put cup on table").as_deref(),
+            Some("set table height=75cm; put cup on table")
+        );
+        assert_eq!(
+            fix("make kitchen/table table").as_deref(),
+            Some("make kitchen/table : table")
+        );
         assert_eq!(fix("set a h=1m, w=2m").as_deref(), Some("set a h=1m w=2m"));
     }
 }

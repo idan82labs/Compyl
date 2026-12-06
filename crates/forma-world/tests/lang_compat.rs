@@ -34,18 +34,51 @@ const LIV: &str = "building_1/floor_1/apt_2/living";
 fn pairs() -> Vec<(String, String)> {
     let l = LIV;
     vec![
-        (format!("set {l}/table material=steel"), format!("set {l}/table material=steel")),
-        (format!("set {l}/table mass=20kg"), format!("set {l}/table mass=20kg")),
-        (format!("set {l}/table mass=auto"), format!("set {l}/table mass=auto")),
-        (format!("set {l}/table scale=1.1"), format!("set {l}/table scale=1.1")),
-        (format!("set {l}/table role=static"), format!("set {l}/table role=static")),
-        (format!("set {l}/table pos=(1,2,0)"), format!("set {l}/table pos=(1,2,0)m")),
-        (format!("set {l}/chair_* material=oak"), format!("set {l}/chair_* material=oak")),
-        (format!("put {l}/vase on {l}/table"), format!("put {l}/vase on {l}/table")),
-        (format!("put {l}/vase in {l}"), format!("put {l}/vase in {l}")),
+        (
+            format!("set {l}/table material=steel"),
+            format!("set {l}/table material=steel"),
+        ),
+        (
+            format!("set {l}/table mass=20kg"),
+            format!("set {l}/table mass=20kg"),
+        ),
+        (
+            format!("set {l}/table mass=auto"),
+            format!("set {l}/table mass=auto"),
+        ),
+        (
+            format!("set {l}/table scale=1.1"),
+            format!("set {l}/table scale=1.1"),
+        ),
+        (
+            format!("set {l}/table role=static"),
+            format!("set {l}/table role=static"),
+        ),
+        (
+            format!("set {l}/table pos=(1,2,0)"),
+            format!("set {l}/table pos=(1,2,0)m"),
+        ),
+        (
+            format!("set {l}/chair_* material=oak"),
+            format!("set {l}/chair_* material=oak"),
+        ),
+        (
+            format!("put {l}/vase on {l}/table"),
+            format!("put {l}/vase on {l}/table"),
+        ),
+        (
+            format!("put {l}/vase in {l}"),
+            format!("put {l}/vase in {l}"),
+        ),
         (format!("drop {l}/chair_2"), format!("drop {l}/chair_2")),
-        ("drop things on building_1/floor_1/apt_2/kitchen/counter".to_string(), "drop things on building_1/floor_1/apt_2/kitchen/counter".to_string()),
-        (format!("rename {l}/sofa couch"), format!("set {l}/sofa name=couch")),
+        (
+            "drop things on building_1/floor_1/apt_2/kitchen/counter".to_string(),
+            "drop things on building_1/floor_1/apt_2/kitchen/counter".to_string(),
+        ),
+        (
+            format!("rename {l}/sofa couch"),
+            format!("set {l}/sofa name=couch"),
+        ),
         (
             format!("make {l}/chair_9 like {l}/chair_1 at (1,2,0)"),
             format!("make {l}/chair_9 : like {l}/chair_1 at=(1,2,0)m"),
@@ -125,7 +158,12 @@ fn guard_and_dry_map() {
     s.call("world", &format!("set {l}/table material=steel"));
     let a = g.call("world", &format!("@r0 set {l}/table material=oak"));
     let b = s.call("world", &format!("@r0 set {l}/table material=oak"));
-    assert!(a.text.contains("ERR STALE") && b.text.contains("ERR STALE"), "{}\n{}", a.text, b.text);
+    assert!(
+        a.text.contains("ERR STALE") && b.text.contains("ERR STALE"),
+        "{}\n{}",
+        a.text,
+        b.text
+    );
     assert_eq!(g.g.content_hash(), s.gs.g.content_hash());
     let h = s.gs.g.content_hash();
     let r = s.call("world?", &format!("set {l}/table material=oak"));
@@ -166,9 +204,15 @@ fn open(s: &mut Session, pull: &Path) {
 fn lang_on_sessions_maps_to_old_forms() {
     for (lang, old) in [
         ("put mug on table", "place mug on(table)"),
-        ("set mug mass=350g material=ceramic", "set mug.mass=0.35 mug.material=ceramic"),
+        (
+            "set mug mass=350g material=ceramic",
+            "set mug.mass=0.35 mug.material=ceramic",
+        ),
         ("rule gravity=1.62m/s2", "set gravity=1.62"),
-        ("put book beside crate gap=5cm", "place book beside(crate, 0.05)"),
+        (
+            "put book beside crate gap=5cm",
+            "place book beside(crate, 0.05)",
+        ),
     ] {
         let (mut a, pa) = session(&format!("lang_compat_a_{}", lang.len()));
         let (mut b, pb) = session(&format!("lang_compat_b_{}", lang.len()));

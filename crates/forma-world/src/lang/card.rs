@@ -48,14 +48,14 @@ guard     ::= "@r" [0-9]+ " "
 budget    ::= " budget=" [0-9]+
 sep       ::= ws (";" | "\n") ws
 stmt      ::= make | set | put | drop | pattern | fasten | rule | pass
-make      ::= "make " path " : " word (" " size)? (" " word)* (" " arg)* (" for each " selector)?
+make      ::= "make " path " : " word (" " size)? (" " (assign | word))* (" for each " selector)?
 size      ::= qty (" x " qty){0,2}
 set       ::= "set " target (" " assign)+
-put       ::= "put " target " " rel " " path (" " arg)*
+put       ::= "put " target " " rel " " path (" " assign)*
 rel       ::= "on" | "in" | "against" | "beside" | "near" | "under" | "centred" | "facing"
 drop      ::= "drop " target
-pattern   ::= "pattern " path " " ("around " path | "along " path | "grid " int (" x " int){1,2}) (" " arg)*
-fasten    ::= "fasten " path " to " path " with " int " x " word (" on " word)? (" " arg)*
+pattern   ::= "pattern " path " " ("around " path | "along " path | "grid " int (" x " int){1,2}) (" " assign)*
+fasten    ::= "fasten " path " to " path " with " int " x " word (" on " word)?
 rule      ::= "rule" (" " assign)+
 pass      ::= ("mate" | "couple" | "drive" | "expect" | "profile" | "sweep" | "boss" | "hole" | "round" | "split" | "extrude") " " [^;\n]+
 target    ::= path | selector
@@ -64,8 +64,17 @@ source    ::= "all" | "things" | "things on " path | word | path | "@q" int
 cond      ::= key op value | flag
 op        ::= "=" | "!=" | ">=" | "<=" | ">" | "<"
 flag      ::= "unsupported" | "floating" | "failing" | "warning" | "finding" | "changed" | "touched" | "dynamic" | "static"
-assign    ::= key ("=" value | "~" dist)
-arg       ::= key "=" value
+assign    ::= lenkey "=" qty | masskey "=" (qty | "auto") | anglekey "=" qty | timekey "=" qty
+            | denskey "=" qty | "gravity=" (qty | vector) | numkey "=" num | veckey "=" vector
+            | wordkey "=" (word | string) | key "~" dist
+lenkey    ::= "width" | "depth" | "height" | "x" | "y" | "z" | "gap" | "r" | "step" | "length" | "reach" | "door_clear" | "contact_tol"
+masskey   ::= "mass"
+anglekey  ::= "yaw" | "angle"
+timekey   ::= "hour"
+denskey   ::= "density" | "air"
+numkey    ::= "scale" | "friction" | "restitution" | "count" | "seed" | "fps"
+veckey    ::= "pos" | "size" | "at"
+wordkey   ::= "material" | "role" | "color" | "finish" | "floor" | "label" | "kind" | "note" | "name" | "varied"
 value     ::= qty | num | vector | dist | range | word | string
 range     ::= qty ".." qty
 dist      ::= ("normal" | "uniform" | "lognormal") "(" value "," value ")" | "choice(" value ("," value)* ")"

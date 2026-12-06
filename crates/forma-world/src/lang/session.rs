@@ -70,6 +70,8 @@ pub struct LangSession {
     pub threshold: f64,
     /// Test hook: fail the patch after the statement at this index was applied.
     pub inject_fail: Option<usize>,
+    /// Wall time of the last patch by phase, ms: lower+apply, refresh+findings, reply.
+    pub phase_ms: [f64; 3],
 }
 
 type LR<T> = Result<T, LangError>;
@@ -125,6 +127,7 @@ impl LangSession {
             reg: Registry::default(),
             threshold: 0.05,
             inject_fail: None,
+            phase_ms: [0.0; 3],
         }
     }
 
@@ -232,7 +235,7 @@ impl LangSession {
             self.gs.mem.calls -= 1;
             let n0 = self.gs.journal.len();
             let r = self.gs.call("world", text);
-            for e in self.gs.journal[n0..].to_vec() {
+            for e in self.gs.journal[n0..].iter().cloned() {
                 self.journal.push(LEntry {
                     rev: e.rev,
                     text: e.text.clone(),
@@ -400,7 +403,10 @@ impl LangSession {
                         }
                     }
                 }
-                if let LOp::G { op: Op::Copy { path, .. } } = op {
+                if let LOp::G {
+                    op: Op::Copy { path, .. },
+                } = op
+                {
                     if let Ok(pid) = self.gs.g.resolve(split_path(path).0) {
                         if pid.ix() < n_nodes0 {
                             before.snap(&self.gs.g, &mut self.gs.d, pid);
@@ -445,6 +451,7 @@ impl LangSession {
                 return Err(self.stale(r0, &moved, budget));
             }
         }
+        let t_apply = t0.elapsed().as_secs_f64() * 1000.0;
         let stale = self.gs.d.take_stale();
         let fb = diff::findings_before(&self.gs.g, &self.gs.d, &stale);
         self.gs.d.refresh(&self.gs.g, self.gs.g.root);
@@ -452,7 +459,12 @@ impl LangSession {
         let dc = self.gs.d.counters.since(&c0);
         let ms = t0.elapsed().as_secs_f64() * 1000.0;
         let rev_next = if dry { self.rev() } else { self.rev() + 1 };
-        let changed: Vec<NodeId> = touched.iter().copied().collect::<BTreeSet<_>>().into_iter().collect();
+        let changed: Vec<NodeId> = touched
+            .iter()
+            .copied()
+            .collect::<BTreeSet<_>>()
+            .into_iter()
+            .collect();
         let ex = {
             let mut v = PatchView {
                 g: &self.gs.g,
@@ -479,7 +491,13 @@ impl LangSession {
             ex: &ex,
             threshold: self.threshold,
         };
+        let t_ref = t0.elapsed().as_secs_f64() * 1000.0;
         let (lines, app, clr) = diff::render(&self.gs.g, &mut self.gs.d, &d, budget);
+        self.phase_ms = [
+            t_apply,
+            t_ref - t_apply,
+            t0.elapsed().as_secs_f64() * 1000.0 - t_ref,
+        ];
         if dry {
             self.rollback(undos);
             return Ok(lines);
@@ -539,7 +557,7 @@ impl LangSession {
         let mut e = e;
         e.line = st.line;
         if e.construct.is_empty() {
-            e.construct = st.stmt.head().to_string();
+            e.construct = st.stmt.head().into();
         }
         let src = st.src.clone();
         let line = st.line;
@@ -562,7 +580,11 @@ impl LangSession {
     }
 
     fn stale(&mut self, r0: u64, moved: &[NodeId], budget: usize) -> Vec<String> {
-        let names: Vec<String> = moved.iter().take(4).map(|&t| short(&self.gs.g, t)).collect();
+        let names: Vec<String> = moved
+            .iter()
+            .take(4)
+            .map(|&t| short(&self.gs.g, t))
+            .collect();
         let mut l = vec![format!(
             "ERR STALE L1 patch: {}{} changed since r{r0}; nothing applied; re-read, then resend with @r{}",
             names.join(", "),
@@ -598,8 +620,9 @@ impl LangSession {
                 if path.contains('.') && !path.contains('/') {
                     let alt = path.replace('.', "/");
                     if self.gs.g.resolve(&alt).is_ok() {
-                        return Err(err("SEPARATOR", head, "paths use '/', not '.'")
-                            .repair(a, b, alt));
+                        return Err(
+                            err("SEPARATOR", head, "paths use '/', not '.'").repair(a, b, alt)
+                        );
                     }
                 }
                 let ambiguous = m.why.contains("match");
@@ -619,7 +642,11 @@ impl LangSession {
                     }
                 };
                 let mut e = err(
-                    if ambiguous { "AMBIGUOUS" } else { "UNKNOWN_NAME" },
+                    if ambiguous {
+                        "AMBIGUOUS"
+                    } else {
+                        "UNKNOWN_NAME"
+                    },
                     head,
                     if ambiguous {
                         format!("{} '{path}'", m.why)
@@ -675,7 +702,11 @@ impl LangSession {
             Target::Sel(s) => {
                 let v = self.eval_sel(s, head)?;
                 if v.is_empty() {
-                    return Err(err("EMPTY", head, format!("nothing matches '{}'", s.print())));
+                    return Err(err(
+                        "EMPTY",
+                        head,
+                        format!("nothing matches '{}'", s.print()),
+                    ));
                 }
                 Ok(v)
             }
@@ -691,7 +722,8 @@ impl LangSession {
             match c {
                 Cond::Cmp { key, val, .. }
                     if matches!(key.as_str(), "area" | "width" | "depth")
-                        || (key == "kind" && val.word().is_some_and(|w| Kind::parse(w).is_none())) =>
+                        || (key == "kind"
+                            && val.word().is_some_and(|w| Kind::parse(w).is_none())) =>
                 {
                     lconds.push(c)
                 }
@@ -708,9 +740,16 @@ impl LangSession {
         let rooms = s.source == "rooms";
         let mut source = s.source.clone();
         // `apt_1/living/chair_*`: a glob under a suffix path resolves the prefix first.
-        if source.contains(['*', '?']) && source.contains('/') && !source.contains("//") && !source.starts_with('/') {
+        if source.contains(['*', '?'])
+            && source.contains('/')
+            && !source.contains("//")
+            && !source.starts_with('/')
+        {
             let segs: Vec<&str> = source.split('/').collect();
-            let k = segs.iter().position(|x| x.contains(['*', '?'])).unwrap_or(0);
+            let k = segs
+                .iter()
+                .position(|x| x.contains(['*', '?']))
+                .unwrap_or(0);
             if k > 0 {
                 let prefix = segs[..k].join("/");
                 match self.gs.g.resolve(&prefix) {
@@ -720,11 +759,23 @@ impl LangSession {
                     }
                     Err(m) => {
                         let ambiguous = m.why.contains("match");
-                        let near = if ambiguous { m.nearest.clone() } else { suggest_path(&self.gs.g, &prefix) };
+                        let near = if ambiguous {
+                            m.nearest.clone()
+                        } else {
+                            suggest_path(&self.gs.g, &prefix)
+                        };
                         let mut e = err(
-                            if ambiguous { "AMBIGUOUS" } else { "UNKNOWN_NAME" },
+                            if ambiguous {
+                                "AMBIGUOUS"
+                            } else {
+                                "UNKNOWN_NAME"
+                            },
                             head,
-                            if ambiguous { format!("{} '{prefix}'", m.why) } else { format!("no node '{prefix}'") },
+                            if ambiguous {
+                                format!("{} '{prefix}'", m.why)
+                            } else {
+                                format!("no node '{prefix}'")
+                            },
                         )
                         .near(near.clone());
                         if let (Some(n0), false) = (near.first(), ambiguous) {
@@ -748,7 +799,12 @@ impl LangSession {
             let sing = source
                 .strip_suffix("ies")
                 .map(|b| format!("{b}y"))
-                .or_else(|| source.strip_suffix("es").filter(|b| b.ends_with('s') || b.ends_with('x') || b.ends_with("ch")).map(str::to_string))
+                .or_else(|| {
+                    source
+                        .strip_suffix("es")
+                        .filter(|b| b.ends_with('s') || b.ends_with('x') || b.ends_with("ch"))
+                        .map(str::to_string)
+                })
                 .unwrap_or_else(|| source[..source.len() - 1].to_string());
             gconds.insert(0, format!("stem={sing}"));
             source = "things".into();
@@ -784,7 +840,10 @@ impl LangSession {
                 return Err(err(
                     "UNKNOWN_NAME",
                     head,
-                    format!("no handle @q{h} (handles: @q1..@q{})", self.gs.handles.len()),
+                    format!(
+                        "no handle @q{h} (handles: @q1..@q{})",
+                        self.gs.handles.len()
+                    ),
                 ));
             }
             if self.gs.handles[k].rev != self.gs.mem.rev {
@@ -829,7 +888,12 @@ impl LangSession {
                     let w = val.word().unwrap_or("");
                     ids.retain(|&i| {
                         let n = g.node(i);
-                        let k = n.params.text.get("kind").map(String::as_str).unwrap_or(stem(&n.name));
+                        let k = n
+                            .params
+                            .text
+                            .get("kind")
+                            .map(String::as_str)
+                            .unwrap_or(stem(&n.name));
                         let m = crate::graph::store::glob_match(w, k) || k.eq_ignore_ascii_case(w);
                         if op == "!=" {
                             !m
@@ -840,9 +904,17 @@ impl LangSession {
                 }
                 _ => {
                     let Some((want, dim)) = val.si() else {
-                        return Err(err("SELECTOR", head, format!("{key} compares with a number, e.g. {key}>=12m2")));
+                        return Err(err(
+                            "SELECTOR",
+                            head,
+                            format!("{key} compares with a number, e.g. {key}>=12m2"),
+                        ));
                     };
-                    let need = if key == "area" { Dim::AREA } else { Dim::LENGTH };
+                    let need = if key == "area" {
+                        Dim::AREA
+                    } else {
+                        Dim::LENGTH
+                    };
                     if dim != need {
                         return Err(err(
                             "DIM",
@@ -938,7 +1010,7 @@ impl LangSession {
         r.map_err(|mut e| {
             e.line = st.line;
             if e.construct.is_empty() {
-                e.construct = head;
+                e.construct = head.into();
             }
             e
         })
@@ -956,17 +1028,28 @@ impl LangSession {
                 Err(err(
                     "UNIT",
                     head,
-                    format!("{} needs a {} unit ({})", a.key, want.word(), want.examples().join(" ")),
+                    format!(
+                        "{} needs a {} unit ({})",
+                        a.key,
+                        want.word(),
+                        want.examples().join(" ")
+                    ),
                 )
                 .repair(end, end, u))
             }
             Value::Qty { n, unit } => {
-                let u = units::parse(unit).ok_or_else(|| err("UNIT", head, format!("unknown unit '{unit}'")))?;
+                let u = units::parse(unit)
+                    .ok_or_else(|| err("UNIT", head, format!("unknown unit '{unit}'")))?;
                 if u.dim != want {
                     let mut e = err(
                         "DIM",
                         head,
-                        format!("{} takes a {}, not a {} ({unit})", a.key, want.word(), u.dim.word()),
+                        format!(
+                            "{} takes a {}, not a {} ({unit})",
+                            a.key,
+                            want.word(),
+                            u.dim.word()
+                        ),
                     );
                     if let Some(g) = units::guess_unit(*n, want, Some(typical)) {
                         e = e.repair(end - unit.chars().count(), end, g);
@@ -978,12 +1061,23 @@ impl LangSession {
             Value::Dist { .. } => Err(err(
                 "VALUE",
                 head,
-                format!("{} takes one value; write {}~{} to store a distribution", a.key, a.key, a.val.print()),
+                format!(
+                    "{} takes one value; write {}~{} to store a distribution",
+                    a.key,
+                    a.key,
+                    a.val.print()
+                ),
             )),
             v => Err(err(
                 "VALUE",
                 head,
-                format!("{} takes a {}, e.g. {}={}", a.key, want.word(), a.key, keys::example(&a.key)),
+                format!(
+                    "{} takes a {}, e.g. {}={}",
+                    a.key,
+                    want.word(),
+                    a.key,
+                    keys::example(&a.key)
+                ),
             )
             .near(v.word().map(|w| vec![w.to_string()]).unwrap_or_default())),
         }
@@ -994,11 +1088,20 @@ impl LangSession {
             return Err(err(
                 "VALUE",
                 head,
-                format!("{} takes (x,y,z) with units, e.g. {}={}", a.key, a.key, keys::example(&a.key)),
+                format!(
+                    "{} takes (x,y,z) with units, e.g. {}={}",
+                    a.key,
+                    a.key,
+                    keys::example(&a.key)
+                ),
             ));
         };
         if v.len() != 3 {
-            return Err(err("VALUE", head, format!("{} takes three values (x,y,z)", a.key)));
+            return Err(err(
+                "VALUE",
+                head,
+                format!("{} takes three values (x,y,z)", a.key),
+            ));
         }
         if d != want && !(d == Dim::NONE && v.iter().all(|x| *x == 0.0)) {
             if d == Dim::NONE {
@@ -1010,7 +1113,11 @@ impl LangSession {
                 )
                 .repair(end, end, "m"));
             }
-            return Err(err("DIM", head, format!("{} takes a {}, not {}", a.key, want.word(), d.word())));
+            return Err(err(
+                "DIM",
+                head,
+                format!("{} takes a {}, not {}", a.key, want.word(), d.word()),
+            ));
         }
         Ok(V3::new(v[0], v[1], v[2]))
     }
@@ -1036,16 +1143,26 @@ impl LangSession {
         };
         let mut xs = Vec::new();
         for v in args {
-            let (x, d) = v.si().ok_or_else(|| err("VALUE", head, format!("{kind}(…) takes numbers")))?;
+            let (x, d) = v
+                .si()
+                .ok_or_else(|| err("VALUE", head, format!("{kind}(…) takes numbers")))?;
             if d != dim {
                 if d == Dim::NONE && dim != Dim::NONE {
                     return Err(err(
                         "UNIT",
                         head,
-                        format!("{kind}(…) values need a {} unit, e.g. {}", dim.word(), keys::example(&a.key)),
+                        format!(
+                            "{kind}(…) values need a {} unit, e.g. {}",
+                            dim.word(),
+                            keys::example(&a.key)
+                        ),
                     ));
                 }
-                return Err(err("DIM", head, format!("{} takes a {}, not {}", a.key, dim.word(), d.word())));
+                return Err(err(
+                    "DIM",
+                    head,
+                    format!("{} takes a {}, not {}", a.key, dim.word(), d.word()),
+                ));
             }
             xs.push(x);
         }
@@ -1072,7 +1189,8 @@ impl LangSession {
                 let names = keys::names("set");
                 let near = super::errors::nearest(&a.key, names.iter().copied());
                 let at = a.span.col as usize - 1;
-                let mut e = err("UNKNOWN_KEY", head, format!("no parameter '{}'", a.key)).near(near.clone());
+                let mut e = err("UNKNOWN_KEY", head, format!("no parameter '{}'", a.key))
+                    .near(near.clone());
                 if let Some(n0) = near.first() {
                     e = e.repair(at, at + a.key.chars().count(), n0.clone());
                 } else if keys::get(&a.key).is_some_and(|k| k.on == "rule") {
@@ -1093,9 +1211,23 @@ impl LangSession {
             for &id in &ids {
                 // Physical keys on a container apply to the things below it.
                 let subjects: Vec<NodeId> = if self.gs.g.node(id).kind.is_container()
-                    && matches!(a.key.as_str(), "material" | "mass" | "role" | "density" | "friction" | "restitution" | "color" | "finish")
-                {
-                    self.gs.g.descendants(id).into_iter().filter(|&x| is_thing(&self.gs.g, x)).collect()
+                    && matches!(
+                        a.key.as_str(),
+                        "material"
+                            | "mass"
+                            | "role"
+                            | "density"
+                            | "friction"
+                            | "restitution"
+                            | "color"
+                            | "finish"
+                    ) {
+                    self.gs
+                        .g
+                        .descendants(id)
+                        .into_iter()
+                        .filter(|&x| is_thing(&self.gs.g, x))
+                        .collect()
                 } else {
                     vec![id]
                 };
@@ -1119,7 +1251,13 @@ impl LangSession {
     }
 
     /// Ops and diff entries of one `key=value` on one node.
-    fn set_one(&mut self, id: NodeId, a: &Assign, k: &keys::Key, head: &str) -> LR<(Vec<LOp>, Vec<Change>)> {
+    fn set_one(
+        &mut self,
+        id: NodeId,
+        a: &Assign,
+        k: &keys::Key,
+        head: &str,
+    ) -> LR<(Vec<LOp>, Vec<Change>)> {
         let g = &self.gs.g;
         let path = g.path(id);
         let subj = short(g, id);
@@ -1138,7 +1276,10 @@ impl LangSession {
                 Err(err(
                     "VALUE",
                     head,
-                    format!("{subj} is a {}; {what} applies to things (set its things: set {subj}/* …)", n.kind.word()),
+                    format!(
+                        "{subj} is a {}; {what} applies to things (set its things: set {subj}/* …)",
+                        n.kind.word()
+                    ),
                 ))
             }
         };
@@ -1153,7 +1294,9 @@ impl LangSession {
         let mut chs = Vec::new();
         match a.key.as_str() {
             "material" => {
-                let w = a.val.word().ok_or_else(|| err("VALUE", head, "material takes a word, e.g. material=oak"))?;
+                let w = a.val.word().ok_or_else(|| {
+                    err("VALUE", head, "material takes a word, e.g. material=oak")
+                })?;
                 if w != "auto" && crate::world::materials::find_with_hints(w).is_none() {
                     let names = crate::world::materials::names();
                     let near = super::errors::nearest(w, names.iter().copied());
@@ -1165,8 +1308,17 @@ impl LangSession {
                     return Err(e);
                 }
                 let new = (w != "auto").then(|| w.to_string());
-                chs.push(ch("material", n.params.material.clone().unwrap_or_else(|| "-".into()), w.to_string()));
-                out.push(LOp::G { op: Op::SetMaterial { path, material: new } });
+                chs.push(ch(
+                    "material",
+                    n.params.material.clone().unwrap_or_else(|| "-".into()),
+                    w.to_string(),
+                ));
+                out.push(LOp::G {
+                    op: Op::SetMaterial {
+                        path,
+                        material: new,
+                    },
+                });
             }
             "mass" => {
                 need_thing("mass")?;
@@ -1179,34 +1331,65 @@ impl LangSession {
                         None => self.scalar(a, Dim::MASS, old.max(1e-3), head)?,
                     })
                 };
-                chs.push(ch("mass", units::print_si(old, Dim::MASS), new.map_or("auto".into(), |x| units::print_si(x, Dim::MASS))));
-                out.push(LOp::G { op: Op::SetMass { path, mass: new } });
+                chs.push(ch(
+                    "mass",
+                    units::print_si(old, Dim::MASS),
+                    new.map_or("auto".into(), |x| units::print_si(x, Dim::MASS)),
+                ));
+                out.push(LOp::G {
+                    op: Op::SetMass { path, mass: new },
+                });
             }
             "role" => {
                 let w = a.val.word().unwrap_or("");
                 if !keys::ROLES.contains(&w) {
                     let near = super::errors::nearest(w, keys::ROLES.iter().copied());
                     let at = a.span.col as usize - 1 + a.key.len() + 1;
-                    let mut e = err("VALUE", head, "role is static, dynamic or kinematic").near(near.clone());
+                    let mut e = err("VALUE", head, "role is static, dynamic or kinematic")
+                        .near(near.clone());
                     if let Some(n0) = near.first() {
                         e = e.repair(at, at + w.chars().count(), n0.clone());
                     }
                     return Err(e);
                 }
-                chs.push(ch("role", n.params.role.map_or("-".into(), |r| crate::surface::session::kind_text(r).into()), w.into()));
-                out.push(LOp::G { op: Op::SetRole { path, role: Some(w.to_string()) } });
+                chs.push(ch(
+                    "role",
+                    n.params
+                        .role
+                        .map_or("-".into(), |r| crate::surface::session::kind_text(r).into()),
+                    w.into(),
+                ));
+                out.push(LOp::G {
+                    op: Op::SetRole {
+                        path,
+                        role: Some(w.to_string()),
+                    },
+                });
             }
             "scale" => {
                 let x = match &a.val {
                     Value::Num(x) if *x > 0.0 => *x,
-                    _ => return Err(err("VALUE", head, "scale is a positive number, e.g. scale=1.2")),
+                    _ => {
+                        return Err(err(
+                            "VALUE",
+                            head,
+                            "scale is a positive number, e.g. scale=1.2",
+                        ))
+                    }
                 };
                 chs.push(ch("scale", units::num(n.params.scale), units::num(x)));
-                out.push(LOp::G { op: Op::SetScale { path, scale: x } });
+                out.push(LOp::G {
+                    op: Op::SetScale { path, scale: x },
+                });
             }
             "width" | "depth" | "height" | "size" => {
                 need_thing(&a.key)?;
-                let ge = self.gs.g.geom(id).cloned().ok_or_else(|| err("VALUE", head, format!("{subj} has no geometry")))?;
+                let ge = self
+                    .gs
+                    .g
+                    .geom(id)
+                    .cloned()
+                    .ok_or_else(|| err("VALUE", head, format!("{subj} has no geometry")))?;
                 let s = n.params.scale;
                 let cur = ge.dims() * s;
                 let new = match a.key.as_str() {
@@ -1236,13 +1419,26 @@ impl LangSession {
                 let nh = V3::new(cx + new.x / s / 2.0, cy + new.y / s / 2.0, lo.z + new.z / s);
                 let key = a.key.as_str();
                 let (o, nw) = match key {
-                    "width" => (units::print_si(cur.x, Dim::LENGTH), units::print_si(new.x, Dim::LENGTH)),
-                    "depth" => (units::print_si(cur.y, Dim::LENGTH), units::print_si(new.y, Dim::LENGTH)),
-                    "height" => (units::print_si(cur.z, Dim::LENGTH), units::print_si(new.z, Dim::LENGTH)),
+                    "width" => (
+                        units::print_si(cur.x, Dim::LENGTH),
+                        units::print_si(new.x, Dim::LENGTH),
+                    ),
+                    "depth" => (
+                        units::print_si(cur.y, Dim::LENGTH),
+                        units::print_si(new.y, Dim::LENGTH),
+                    ),
+                    "height" => (
+                        units::print_si(cur.z, Dim::LENGTH),
+                        units::print_si(new.z, Dim::LENGTH),
+                    ),
                     _ => (dims_text(cur), dims_text(new)),
                 };
                 chs.push(ch(key, o, nw));
-                out.push(LOp::SetBox { path, lo: [nl.x, nl.y, nl.z], hi: [nh.x, nh.y, nh.z] });
+                out.push(LOp::SetBox {
+                    path,
+                    lo: [nl.x, nl.y, nl.z],
+                    hi: [nh.x, nh.y, nh.z],
+                });
                 let _ = geom_dims;
             }
             "pos" | "x" | "y" | "z" => {
@@ -1256,7 +1452,11 @@ impl LangSession {
                         "y" => 1,
                         _ => 2,
                     };
-                    let typ = if old[ix].abs() > 1e-6 { old[ix].abs() } else { k.typical };
+                    let typ = if old[ix].abs() > 1e-6 {
+                        old[ix].abs()
+                    } else {
+                        k.typical
+                    };
                     let x = match rep_si(&a.val) {
                         Some(x) => x,
                         None => self.scalar(a, Dim::LENGTH, typ, head)?,
@@ -1274,9 +1474,15 @@ impl LangSession {
                     }
                 } else {
                     // A container moves its things by the change of its base centre.
-                    let (lo, hi) = place::bounds(&self.gs.g, &mut self.gs.d, id)
-                        .ok_or_else(|| err("VALUE", head, format!("{subj} has no things to move")))?;
-                    let base = self.gs.d.rules.from_up(V3::new((lo.x + hi.x) * 0.5, (lo.y + hi.y) * 0.5, lo.z));
+                    let (lo, hi) =
+                        place::bounds(&self.gs.g, &mut self.gs.d, id).ok_or_else(|| {
+                            err("VALUE", head, format!("{subj} has no things to move"))
+                        })?;
+                    let base = self.gs.d.rules.from_up(V3::new(
+                        (lo.x + hi.x) * 0.5,
+                        (lo.y + hi.y) * 0.5,
+                        lo.z,
+                    ));
                     let target = if a.key == "pos" {
                         newp
                     } else {
@@ -1306,17 +1512,43 @@ impl LangSession {
                 let old_yaw = if axis.z < 0.0 { -old } else { old };
                 // Rotate about the base centre.
                 let ge = self.gs.g.geom(id).cloned();
-                let c = ge.map_or(V3::ZERO, |ge| V3::new((ge.lo.x + ge.hi.x) * 0.5, (ge.lo.y + ge.hi.y) * 0.5, ge.lo.z) * n.params.scale);
+                let c = ge.map_or(V3::ZERO, |ge| {
+                    V3::new(
+                        (ge.lo.x + ge.hi.x) * 0.5,
+                        (ge.lo.y + ge.hi.y) * 0.5,
+                        ge.lo.z,
+                    ) * n.params.scale
+                });
                 let wc = pose.transform_point(c);
                 pose.rotation = Quat::from_rotation_z(ang);
                 pose.translation = wc - pose.rotation * c;
-                chs.push(ch("yaw", format!("{}deg", units::num((old_yaw.to_degrees() * 10.0).round() / 10.0)), units::print_si(ang, Dim::ANGLE)));
-                out.push(LOp::G { op: Op::SetPose { path, pose: pose_arr(&pose) } });
+                chs.push(ch(
+                    "yaw",
+                    format!(
+                        "{}deg",
+                        units::num((old_yaw.to_degrees() * 10.0).round() / 10.0)
+                    ),
+                    units::print_si(ang, Dim::ANGLE),
+                ));
+                out.push(LOp::G {
+                    op: Op::SetPose {
+                        path,
+                        pose: pose_arr(&pose),
+                    },
+                });
             }
             "name" => {
-                let w = a.val.word().ok_or_else(|| err("VALUE", head, "name takes a word"))?;
+                let w = a
+                    .val
+                    .word()
+                    .ok_or_else(|| err("VALUE", head, "name takes a word"))?;
                 chs.push(ch("name", n.name.clone(), w.to_string()));
-                out.push(LOp::G { op: Op::Rename { path, name: w.to_string() } });
+                out.push(LOp::G {
+                    op: Op::Rename {
+                        path,
+                        name: w.to_string(),
+                    },
+                });
             }
             key => {
                 // Text parameters: checked against their dimension when they have one.
@@ -1337,10 +1569,28 @@ impl LangSession {
                             }
                         }
                     }
-                    _ => a.val.word().map(str::to_string).unwrap_or_else(|| vtext(&a.val)),
+                    _ => a
+                        .val
+                        .word()
+                        .map(str::to_string)
+                        .unwrap_or_else(|| vtext(&a.val)),
                 };
-                chs.push(ch(key, n.params.text.get(key).cloned().unwrap_or_else(|| "-".into()), value.clone()));
-                out.push(LOp::G { op: Op::SetText { path, key: key.to_string(), value: Some(value) } });
+                chs.push(ch(
+                    key,
+                    n.params
+                        .text
+                        .get(key)
+                        .cloned()
+                        .unwrap_or_else(|| "-".into()),
+                    value.clone(),
+                ));
+                out.push(LOp::G {
+                    op: Op::SetText {
+                        path,
+                        key: key.to_string(),
+                        value: Some(value),
+                    },
+                });
             }
         }
         Ok((out, chs))
@@ -1360,7 +1610,8 @@ impl LangSession {
                 let names = keys::names("rule");
                 let near = super::errors::nearest(&a.key, names.iter().copied());
                 let at = a.span.col as usize - 1;
-                let mut e = err("UNKNOWN_KEY", "rule", format!("no rule '{}'", a.key)).near(near.clone());
+                let mut e =
+                    err("UNKNOWN_KEY", "rule", format!("no rule '{}'", a.key)).near(near.clone());
                 if let Some(n0) = near.first() {
                     e = e.repair(at, at + a.key.chars().count(), n0.clone());
                 }
@@ -1375,12 +1626,23 @@ impl LangSession {
             let value = match k.takes {
                 Takes::Count => match a.val {
                     Value::Num(x) if x >= 0.0 && x.fract() == 0.0 => units::num(x),
-                    _ => return Err(err("VALUE", "rule", format!("{} is a whole number, e.g. {}", a.key, k.example))),
+                    _ => {
+                        return Err(err(
+                            "VALUE",
+                            "rule",
+                            format!("{} is a whole number, e.g. {}", a.key, k.example),
+                        ))
+                    }
                 },
                 Takes::Scalar(dim) => {
                     if let (Value::Vec { .. }, true) = (&a.val, dim == Dim::ACCEL) {
                         let v = self.vector(a, Dim::ACCEL, "rule")?;
-                        format!("({},{},{})", units::num(v.x), units::num(v.y), units::num(v.z))
+                        format!(
+                            "({},{},{})",
+                            units::num(v.x),
+                            units::num(v.y),
+                            units::num(v.z)
+                        )
                     } else {
                         units::num(self.scalar(a, dim, k.typical, "rule")?)
                     }
@@ -1393,7 +1655,10 @@ impl LangSession {
                 old,
                 new: vtext(&a.val),
             });
-            low.ops.push(LOp::Rule { key: a.key.clone(), value });
+            low.ops.push(LOp::Rule {
+                key: a.key.clone(),
+                value,
+            });
         }
         Ok(low)
     }
@@ -1413,7 +1678,11 @@ impl LangSession {
         for x in keep {
             let below = self.gs.g.descendants(x).len();
             low.dropped.push((short(&self.gs.g, x), below));
-            low.ops.push(LOp::G { op: Op::Remove { path: self.gs.g.path(x) } });
+            low.ops.push(LOp::G {
+                op: Op::Remove {
+                    path: self.gs.g.path(x),
+                },
+            });
         }
         Ok(low)
     }
@@ -1433,8 +1702,10 @@ impl LangSession {
             match a.key.as_str() {
                 "gap" => gap = self.scalar(a, Dim::LENGTH, 0.05, "put")?,
                 k => {
-                    return Err(err("UNKNOWN_KEY", "put", format!("put takes gap=, not '{k}'"))
-                        .near(vec!["gap".into()]))
+                    return Err(
+                        err("UNKNOWN_KEY", "put", format!("put takes gap=, not '{k}'"))
+                            .near(vec!["gap".into()]),
+                    )
                 }
             }
         }
@@ -1443,15 +1714,28 @@ impl LangSession {
         let ylabel = short(g, y);
         for &x in &xs {
             if x == y || self.gs.g.contains(x, y) {
-                return Err(err("VALUE", "put", format!("{} cannot be put {rel} itself", short(&self.gs.g, x))));
+                return Err(err(
+                    "VALUE",
+                    "put",
+                    format!("{} cannot be put {rel} itself", short(&self.gs.g, x)),
+                ));
             }
-            let (xlo, xhi) = place::bounds(&self.gs.g, &mut self.gs.d, x)
-                .ok_or_else(|| err("VALUE", "put", format!("{} has no geometry", short(&self.gs.g, x))))?;
+            let (xlo, xhi) = place::bounds(&self.gs.g, &mut self.gs.d, x).ok_or_else(|| {
+                err(
+                    "VALUE",
+                    "put",
+                    format!("{} has no geometry", short(&self.gs.g, x)),
+                )
+            })?;
             let delta = match rel {
                 "on" => {
                     if self.gs.g.node(y).kind.is_container() {
-                        return Err(err("VALUE", "put", format!("{ylabel} is a container; put … in {ylabel}"))
-                            .repair(0, 0, ""));
+                        return Err(err(
+                            "VALUE",
+                            "put",
+                            format!("{ylabel} is a container; put … in {ylabel}"),
+                        )
+                        .repair(0, 0, ""));
                     }
                     let (ylo, yhi) = place::bounds(&self.gs.g, &mut self.gs.d, y)
                         .ok_or_else(|| err("VALUE", "put", format!("{ylabel} has no geometry")))?;
@@ -1461,14 +1745,22 @@ impl LangSession {
                         let half = (xhi - xlo) * 0.5;
                         if let Some(p) = place::spot_on_top(&self.gs.g, &mut self.gs.d, y, half) {
                             let c = (xlo + xhi) * 0.5;
-                            dlt = self.gs.d.rules.from_up(V3::new(p.x - c.x, p.y - c.y, p.z - xlo.z));
+                            dlt =
+                                self.gs
+                                    .d
+                                    .rules
+                                    .from_up(V3::new(p.x - c.x, p.y - c.y, p.z - xlo.z));
                         }
                     }
                     dlt
                 }
                 "in" => {
                     if !self.gs.g.node(y).kind.is_container() {
-                        return Err(err("VALUE", "put", format!("{ylabel} is a thing; put … on {ylabel}")));
+                        return Err(err(
+                            "VALUE",
+                            "put",
+                            format!("{ylabel} is a thing; put … on {ylabel}"),
+                        ));
                     }
                     let name = self.gs.g.node(x).name.clone();
                     place::free_spot(&self.gs.g, &mut self.gs.d, Some(x), &name, y, xlo, xhi)
@@ -1477,7 +1769,11 @@ impl LangSession {
                 "against" | "beside" | "near" => {
                     let (ylo, yhi) = place::bounds(&self.gs.g, &mut self.gs.d, y)
                         .ok_or_else(|| err("VALUE", "put", format!("{ylabel} has no geometry")))?;
-                    let gp = if rel == "near" && args.is_empty() { 0.2 } else { gap };
+                    let gp = if rel == "near" && args.is_empty() {
+                        0.2
+                    } else {
+                        gap
+                    };
                     let xc = (xlo + xhi) * 0.5;
                     let yc = (ylo + yhi) * 0.5;
                     let hx = (xhi.x - xlo.x) * 0.5;
@@ -1490,31 +1786,51 @@ impl LangSession {
                     let along_x = (dx.abs() - sx) >= (dy.abs() - sy);
                     let (nx, ny) = if along_x {
                         let s = if dx >= 0.0 { 1.0 } else { -1.0 };
-                        (yc.x + s * (sx + hx + gp), if rel == "against" { xc.y } else { yc.y })
+                        (
+                            yc.x + s * (sx + hx + gp),
+                            if rel == "against" { xc.y } else { yc.y },
+                        )
                     } else {
                         let s = if dy >= 0.0 { 1.0 } else { -1.0 };
-                        (if rel == "against" { xc.x } else { yc.x }, yc.y + s * (sy + hy + gp))
+                        (
+                            if rel == "against" { xc.x } else { yc.x },
+                            yc.y + s * (sy + hy + gp),
+                        )
                     };
                     let nz = if rel == "against" { xlo.z } else { ylo.z };
-                    self.gs.d.rules.from_up(V3::new(nx - xc.x, ny - xc.y, nz - xlo.z))
+                    self.gs
+                        .d
+                        .rules
+                        .from_up(V3::new(nx - xc.x, ny - xc.y, nz - xlo.z))
                 }
                 "under" => {
                     let (ylo, yhi) = place::bounds(&self.gs.g, &mut self.gs.d, y)
                         .ok_or_else(|| err("VALUE", "put", format!("{ylabel} has no geometry")))?;
                     let xc = (xlo + xhi) * 0.5;
                     let yc = (ylo + yhi) * 0.5;
-                    self.gs.d.rules.from_up(V3::new(yc.x - xc.x, yc.y - xc.y, ylo.z - xlo.z))
+                    self.gs
+                        .d
+                        .rules
+                        .from_up(V3::new(yc.x - xc.x, yc.y - xc.y, ylo.z - xlo.z))
                 }
                 "centred" => {
                     let b = if self.gs.g.node(y).kind.is_container() {
-                        self.gs.d.group_memo(&self.gs.g, y).extent.or(self.gs.d.agg(&self.gs.g, y).bounds)
+                        self.gs.d.group_memo(&self.gs.g, y).extent.or(self
+                            .gs
+                            .d
+                            .agg(&self.gs.g, y)
+                            .bounds)
                     } else {
                         self.gs.d.agg(&self.gs.g, y).bounds
                     };
-                    let (ylo, yhi) = b.ok_or_else(|| err("VALUE", "put", format!("{ylabel} has no extent")))?;
+                    let (ylo, yhi) =
+                        b.ok_or_else(|| err("VALUE", "put", format!("{ylabel} has no extent")))?;
                     let xc = (xlo + xhi) * 0.5;
                     let yc = (ylo + yhi) * 0.5;
-                    self.gs.d.rules.from_up(V3::new(yc.x - xc.x, yc.y - xc.y, 0.0))
+                    self.gs
+                        .d
+                        .rules
+                        .from_up(V3::new(yc.x - xc.x, yc.y - xc.y, 0.0))
                 }
                 "facing" => {
                     // Turn x about its base centre so its front (-y) looks at y.
@@ -1529,7 +1845,13 @@ impl LangSession {
                     let n = self.gs.g.node(x);
                     let mut pose = n.params.pose;
                     let ge = self.gs.g.geom(x).cloned();
-                    let c = ge.map_or(V3::ZERO, |ge| V3::new((ge.lo.x + ge.hi.x) * 0.5, (ge.lo.y + ge.hi.y) * 0.5, ge.lo.z) * n.params.scale);
+                    let c = ge.map_or(V3::ZERO, |ge| {
+                        V3::new(
+                            (ge.lo.x + ge.hi.x) * 0.5,
+                            (ge.lo.y + ge.hi.y) * 0.5,
+                            ge.lo.z,
+                        ) * n.params.scale
+                    });
                     let wc = pose.transform_point(c);
                     pose.rotation = Quat::from_rotation_z(ang);
                     pose.translation = wc - pose.rotation * c;
@@ -1539,7 +1861,12 @@ impl LangSession {
                         old: String::new(),
                         new: ylabel.clone(),
                     });
-                    low.ops.push(LOp::G { op: Op::SetPose { path: self.gs.g.path(x), pose: pose_arr(&pose) } });
+                    low.ops.push(LOp::G {
+                        op: Op::SetPose {
+                            path: self.gs.g.path(x),
+                            pose: pose_arr(&pose),
+                        },
+                    });
                     continue;
                 }
                 r => return Err(err("PARSE", "put", format!("no relation '{r}'"))),
@@ -1560,7 +1887,10 @@ impl LangSession {
     /// The library group (created on first need).
     fn lib(&self, low: &mut Lowered) -> String {
         if self.gs.g.child(self.gs.g.root, "lib").is_none()
-            && !low.ops.iter().any(|o| matches!(o, LOp::Add { path, .. } if path == "lib"))
+            && !low
+                .ops
+                .iter()
+                .any(|o| matches!(o, LOp::Add { path, .. } if path == "lib"))
         {
             low.ops.push(LOp::Add {
                 path: "lib".into(),
@@ -1610,7 +1940,14 @@ impl LangSession {
             path: name.clone(),
             kind: "part".into(),
             spec: Box::new(Spec {
-                lohi: Some([-size.x / 2.0, -size.y / 2.0, 0.0, size.x / 2.0, size.y / 2.0, size.z]),
+                lohi: Some([
+                    -size.x / 2.0,
+                    -size.y / 2.0,
+                    0.0,
+                    size.x / 2.0,
+                    size.y / 2.0,
+                    size.z,
+                ]),
                 material: Some(material.to_string()),
                 library: true,
                 ..Spec::default()
@@ -1637,18 +1974,28 @@ impl LangSession {
             let Some(rest) = path.strip_prefix("each/") else {
                 let at = path_span.col as usize - 1;
                 let (_, name) = split_path(path);
-                return Err(err("VALUE", "make", "a 'for each' path starts with each/")
-                    .repair(at, at + path.chars().count(), format!("each/{name}")));
+                return Err(
+                    err("VALUE", "make", "a 'for each' path starts with each/").repair(
+                        at,
+                        at + path.chars().count(),
+                        format!("each/{name}"),
+                    ),
+                );
             };
             let ids = self.eval_sel(sel, "make")?;
             if ids.is_empty() {
-                return Err(err("EMPTY", "make", format!("nothing matches '{}'", sel.print())));
+                return Err(err(
+                    "EMPTY",
+                    "make",
+                    format!("nothing matches '{}'", sel.print()),
+                ));
             }
             let mut low = Lowered::default();
             let mut defaults_said = false;
             for id in ids {
                 let p = join(&self.gs.g.path(id), rest);
-                let mut one = self.make_one(&p, *path_span, a0, size, words, args, children, false)?;
+                let mut one =
+                    self.make_one(&p, *path_span, a0, size, words, args, children, false)?;
                 if defaults_said {
                     one.notes.retain(|n| !n.1.starts_with("defaults"));
                 } else {
@@ -1658,21 +2005,29 @@ impl LangSession {
                 let ops = std::mem::take(&mut one.ops);
                 low.extend(one);
                 for op in ops {
-                    if !low.ops.iter().any(|o| o == &op && matches!(o, LOp::Add { spec, .. } if spec.library)) {
+                    if !low
+                        .ops
+                        .iter()
+                        .any(|o| o == &op && matches!(o, LOp::Add { spec, .. } if spec.library))
+                    {
                         low.ops.push(op);
                     }
                 }
             }
             let n = low.made.len();
             if n > 1 {
-                low.notes.push((31, format!("made {n} × {rest} (one per match)")));
+                low.notes
+                    .push((31, format!("made {n} × {rest} (one per match)")));
             }
             return Ok(low);
         }
         self.make_one(path, *path_span, a0, size, words, args, children, true)
     }
 
-    #[expect(clippy::too_many_arguments, reason = "the fields of one make statement")]
+    #[expect(
+        clippy::too_many_arguments,
+        reason = "the fields of one make statement"
+    )]
     fn make_one(
         &mut self,
         path: &str,
@@ -1687,7 +2042,11 @@ impl LangSession {
         let head = "make";
         let (dir, name) = split_path(path);
         if name.is_empty() {
-            return Err(err("VALUE", head, "the new thing needs a name, e.g. make kitchen/table : table"));
+            return Err(err(
+                "VALUE",
+                head,
+                "the new thing needs a name, e.g. make kitchen/table : table",
+            ));
         }
         let parent = if dir.is_empty() {
             self.gs.g.root
@@ -1710,8 +2069,12 @@ impl LangSession {
         if self.gs.g.child(parent, name).is_some() {
             let free = self.gs.g.free_name(parent, name);
             let at = path_span.col as usize - 1;
-            return Err(err("EXISTS", head, format!("{} already exists", join(dir, name)))
-                .repair(at, at + path.chars().count(), join(dir, &free)));
+            return Err(err(
+                "EXISTS",
+                head,
+                format!("{} already exists", join(dir, name)),
+            )
+            .repair(at, at + path.chars().count(), join(dir, &free)));
         }
         // Words: material, role, flags.
         let mut material: Option<String> = None;
@@ -1722,23 +2085,36 @@ impl LangSession {
         if a0 == "like" {
             like = rest_words.next().cloned();
             if like.is_none() {
-                return Err(err("VALUE", head, format!("like what? e.g. make {path} : like chair_1")));
+                return Err(err(
+                    "VALUE",
+                    head,
+                    format!("like what? e.g. make {path} : like chair_1"),
+                ));
             }
         }
         for w in rest_words {
             match w.as_str() {
-                "static" | "dynamic" | "kinematic" => role = Some(match w.as_str() {
-                    "static" => "static",
-                    "dynamic" => "dynamic",
-                    _ => "kinematic",
-                }),
+                "static" | "dynamic" | "kinematic" => {
+                    role = Some(match w.as_str() {
+                        "static" => "static",
+                        "dynamic" => "dynamic",
+                        _ => "kinematic",
+                    })
+                }
                 "varied" => varied = true,
-                m if crate::world::materials::find_with_hints(m).is_some() => material = Some(m.to_string()),
+                m if crate::world::materials::find_with_hints(m).is_some() => {
+                    material = Some(m.to_string())
+                }
                 other => {
                     let mut c: Vec<&str> = crate::world::materials::names();
                     c.extend(["static", "dynamic", "varied"]);
                     let near = super::errors::nearest(other, c.iter().copied());
-                    return Err(err("VALUE", head, format!("'{other}' is not a material or flag")).near(near));
+                    return Err(err(
+                        "VALUE",
+                        head,
+                        format!("'{other}' is not a material or flag"),
+                    )
+                    .near(near));
                 }
             }
         }
@@ -1752,8 +2128,16 @@ impl LangSession {
             match a.key.as_str() {
                 "at" => at = Some(self.vector(a, Dim::LENGTH, head)?),
                 "count" => match a.val {
-                    Value::Num(x) if x >= 1.0 && x.fract() == 0.0 && x <= 100_000.0 => count = Some(x as u32),
-                    _ => return Err(err("VALUE", head, "count is a whole number ≥ 1, e.g. count=40")),
+                    Value::Num(x) if x >= 1.0 && x.fract() == 0.0 && x <= 100_000.0 => {
+                        count = Some(x as u32)
+                    }
+                    _ => {
+                        return Err(err(
+                            "VALUE",
+                            head,
+                            "count is a whole number ≥ 1, e.g. count=40",
+                        ))
+                    }
                 },
                 "seed" => match a.val {
                     Value::Num(x) if x >= 0.0 && x.fract() == 0.0 => seed = x as u64,
@@ -1782,7 +2166,12 @@ impl LangSession {
                     let names = ["at", "count", "seed", "material", "mass", "role", "yaw"];
                     let near = super::errors::nearest(k, names.iter().copied());
                     let c = a.span.col as usize - 1;
-                    let mut e = err("UNKNOWN_KEY", head, format!("make takes {}, not '{k}'", names.join(" "))).near(near.clone());
+                    let mut e = err(
+                        "UNKNOWN_KEY",
+                        head,
+                        format!("make takes {}, not '{k}'", names.join(" ")),
+                    )
+                    .near(near.clone());
                     if let Some(n0) = near.first() {
                         e = e.repair(c, c + k.chars().count(), n0.clone());
                     }
@@ -1796,11 +2185,20 @@ impl LangSession {
             match v.si() {
                 Some((x, d)) if d == Dim::LENGTH && x > 0.0 => dims.push(x),
                 Some((x, Dim::NONE)) => {
-                    let typical = arch::get(a0).or(arch::singular(a0)).map_or(1.0, |a| a.size.iter().copied().fold(0.0, f64::max).max(0.1));
+                    let typical = arch::get(a0)
+                        .or(arch::singular(a0))
+                        .map_or(1.0, |a| a.size.iter().copied().fold(0.0, f64::max).max(0.1));
                     let u = units::guess_unit(x, Dim::LENGTH, Some(typical)).unwrap_or("cm");
-                    return Err(err("UNIT", head, "sizes need a length unit (mm cm m)").near(vec![format!("{}{u}", units::num(x))]));
+                    return Err(err("UNIT", head, "sizes need a length unit (mm cm m)")
+                        .near(vec![format!("{}{u}", units::num(x))]));
                 }
-                _ => return Err(err("DIM", head, format!("a size is a length, not {}", v.print()))),
+                _ => {
+                    return Err(err(
+                        "DIM",
+                        head,
+                        format!("a size is a length, not {}", v.print()),
+                    ))
+                }
             }
         }
         if dims.len() > 3 {
@@ -1816,15 +2214,29 @@ impl LangSession {
             if a0 == "room" || a0 == "zone" || a0 == "building" {
                 spec.text.insert("kind".into(), a0.to_string());
             }
-            low.ops.push(LOp::Add { path: full.clone(), kind: kind.into(), spec: Box::new(spec) });
+            low.ops.push(LOp::Add {
+                path: full.clone(),
+                kind: kind.into(),
+                spec: Box::new(spec),
+            });
             low.made.push(full.clone());
             if a0 == "room" && dims.len() >= 2 {
-                self.room_walls(&mut low, &full, parent, dims[0], dims[1], dims.get(2).copied().unwrap_or(2.75), at, &mut said)?;
+                self.room_walls(
+                    &mut low,
+                    &full,
+                    parent,
+                    dims[0],
+                    dims[1],
+                    dims.get(2).copied().unwrap_or(2.75),
+                    at,
+                    &mut said,
+                )?;
             } else if a0 == "room" {
                 said.push("no walls (give a size: room 4m x 3m)".into());
             }
             if say_defaults && !said.is_empty() {
-                low.notes.push((30, format!("defaults {name}: {}", said.join(", "))));
+                low.notes
+                    .push((30, format!("defaults {name}: {}", said.join(", "))));
             }
             return Ok(low);
         }
@@ -1841,7 +2253,8 @@ impl LangSession {
                 return Err(err("VALUE", head, format!("{src} is not a thing")));
             }
             copy_from = Some(id);
-            let (lo, hi) = place::bounds(&self.gs.g, &mut self.gs.d, id).unwrap_or((V3::ZERO, V3::ZERO));
+            let (lo, hi) =
+                place::bounds(&self.gs.g, &mut self.gs.d, id).unwrap_or((V3::ZERO, V3::ZERO));
             size_v = hi - lo;
         } else if let Some(lp) = self.find_lib_part(word) {
             let ge = self.gs.g.node(lp).params.geom.clone();
@@ -1851,7 +2264,11 @@ impl LangSession {
             }
             if dims.is_empty() {
                 part_path = Some(self.gs.g.path(lp));
-                said.push(format!("as {} {}", short(&self.gs.g, lp), dims_text(size_v)));
+                said.push(format!(
+                    "as {} {}",
+                    short(&self.gs.g, lp),
+                    dims_text(size_v)
+                ));
             } else {
                 size_v = sized(size_v, &dims, "width");
                 let m = material.clone().unwrap_or_else(|| "wood".into());
@@ -1869,7 +2286,11 @@ impl LangSession {
                     2 => format!("make {path} : {a0} 4m x 3m"),
                     _ => format!("make {path} : {a0} 4m"),
                 };
-                return Err(err("QUESTION", head, format!("how big is {name}? a {a0} has no default size; e.g. {ex}")));
+                return Err(err(
+                    "QUESTION",
+                    head,
+                    format!("how big is {name}? a {a0} has no default size; e.g. {ex}"),
+                ));
             }
             size_v = sized(V3::new(a.size[0], a.size[1], a.size[2]), &dims, a.one);
             if dims.is_empty() {
@@ -1912,7 +2333,11 @@ impl LangSession {
             part_path = Some(self.lib_part(&mut low, word, size_v, &m));
         }
         if role.is_none() {
-            said.push(if dynamic { "dynamic".into() } else { "static".into() });
+            said.push(if dynamic {
+                "dynamic".into()
+            } else {
+                "static".into()
+            });
         }
         let role = role.unwrap_or(if dynamic { "dynamic" } else { "static" });
         // Procedural: many uses in a group.
@@ -1923,7 +2348,20 @@ impl LangSession {
         };
         if let Some(count) = n_items {
             return self.make_many(
-                low, &full, parent, name, word, part_path, size_v, material, role, count, varied, seed, said, say_defaults,
+                low,
+                &full,
+                parent,
+                name,
+                word,
+                part_path,
+                size_v,
+                material,
+                role,
+                count,
+                varied,
+                seed,
+                said,
+                say_defaults,
             );
         }
         // Placement.
@@ -1933,29 +2371,51 @@ impl LangSession {
             None => {
                 let pnode = self.gs.g.node(parent);
                 if is_thing(&self.gs.g, parent) {
-                    let p = place::spot_on_top(&self.gs.g, &mut self.gs.d, parent, half).ok_or_else(|| {
-                        err("NO_ROOM", head, format!("no free spot for {name} on {}; say where: at=(x,y,z)", short(&self.gs.g, parent)))
-                    })?;
+                    let p = place::spot_on_top(&self.gs.g, &mut self.gs.d, parent, half)
+                        .ok_or_else(|| {
+                            err(
+                                "NO_ROOM",
+                                head,
+                                format!(
+                                    "no free spot for {name} on {}; say where: at=(x,y,z)",
+                                    short(&self.gs.g, parent)
+                                ),
+                            )
+                        })?;
                     said.push(format!("on {}", short(&self.gs.g, parent)));
                     self.gs.d.rules.from_up(p)
                 } else if pnode.kind.is_container() {
-                    let b = self.gs.d.group_memo(&self.gs.g, parent).extent.or(self.gs.d.agg(&self.gs.g, parent).bounds);
+                    let b = self.gs.d.group_memo(&self.gs.g, parent).extent.or(self
+                        .gs
+                        .d
+                        .agg(&self.gs.g, parent)
+                        .bounds);
                     let Some((lo, hi)) = b else {
                         return Err(err(
                             "QUESTION",
                             head,
-                            format!("where in {}? it is empty: add at=(x,y,z) in metres", self.gs.g.label(parent)),
+                            format!(
+                                "where in {}? it is empty: add at=(x,y,z) in metres",
+                                self.gs.g.label(parent)
+                            ),
                         ));
                     };
                     let c = (lo + hi) * 0.5;
                     let xlo = V3::new(c.x - half.x, c.y - half.y, lo.z);
                     let xhi = V3::new(c.x + half.x, c.y + half.y, lo.z + size_v.z);
-                    let mv = place::free_spot(&self.gs.g, &mut self.gs.d, None, name, parent, xlo, xhi)
-                        .map_err(|m| err("NO_ROOM", head, format!("{m}; say where: at=(x,y,z)")))?;
+                    let mv =
+                        place::free_spot(&self.gs.g, &mut self.gs.d, None, name, parent, xlo, xhi)
+                            .map_err(|m| {
+                                err("NO_ROOM", head, format!("{m}; say where: at=(x,y,z)"))
+                            })?;
                     said.push("on floor".into());
                     self.gs.d.rules.from_up(V3::new(c.x, c.y, lo.z)) + mv
                 } else {
-                    return Err(err("VALUE", head, format!("{} cannot hold things", short(&self.gs.g, parent))));
+                    return Err(err(
+                        "VALUE",
+                        head,
+                        format!("{} cannot hold things", short(&self.gs.g, parent)),
+                    ));
                 }
             }
         };
@@ -1968,7 +2428,9 @@ impl LangSession {
             // A copy of a thing: a new use of its part when it is a use.
             let sp = self.gs.g.node(src).params.clone();
             let ge = self.gs.g.geom(src).cloned();
-            let off = ge.map_or(V3::ZERO, |g| V3::new((g.lo.x + g.hi.x) * 0.5, (g.lo.y + g.hi.y) * 0.5, g.lo.z) * sp.scale);
+            let off = ge.map_or(V3::ZERO, |g| {
+                V3::new((g.lo.x + g.hi.x) * 0.5, (g.lo.y + g.hi.y) * 0.5, g.lo.z) * sp.scale
+            });
             let mut p2 = sp.pose;
             p2.translation = base - p2.rotation * off;
             if let Some(yw) = yaw {
@@ -1976,13 +2438,17 @@ impl LangSession {
                 p2.translation = base - p2.rotation * off;
             }
             low.ops.push(LOp::G {
-                op: Op::Copy { from: self.gs.g.path(src), path: full.clone(), pose: pose_arr(&p2) },
+                op: Op::Copy {
+                    from: self.gs.g.path(src),
+                    path: full.clone(),
+                    pose: pose_arr(&p2),
+                },
             });
         } else {
             let mut spec = Spec {
                 pose: spec_pose,
-                part: part_path.clone(),
-                material: material.clone(),
+                part: part_path,
+                material,
                 mass,
                 role: Some(role.to_string()),
                 ..Spec::default()
@@ -1993,19 +2459,25 @@ impl LangSession {
             if said.is_empty() {
                 spec.text.remove("defaults");
             }
-            low.ops.push(LOp::Add { path: full.clone(), kind: "use".into(), spec: Box::new(spec) });
+            low.ops.push(LOp::Add {
+                path: full.clone(),
+                kind: "use".into(),
+                spec: Box::new(spec),
+            });
         }
         low.made.push(full);
         if say_defaults && !said.is_empty() {
-            low.notes.push((30, format!("defaults {name}: {}", said.join(", "))));
+            low.notes
+                .push((30, format!("defaults {name}: {}", said.join(", "))));
         }
+        let full_c = low.made.last().cloned().unwrap_or_default();
         for c in children {
             let (h, rest) = c.split_once(' ').unwrap_or((c.as_str(), ""));
             let rev = self.rev() + 1;
             let mut cx = HeadCx {
                 g: &self.gs.g,
                 d: &mut self.gs.d,
-                subject: None,
+                subject: Some(full_c.clone()),
                 rev,
             };
             let (ops, note) = self.reg.lower(h, rest, &mut cx)?;
@@ -2018,18 +2490,16 @@ impl LangSession {
     }
 
     fn find_lib_part(&self, word: &str) -> Option<NodeId> {
-        self.gs
-            .g
-            .named(word)
-            .iter()
-            .copied()
-            .find(|&i| {
-                let n = self.gs.g.node(i);
-                n.alive && n.library && n.kind == Kind::Part && n.params.geom.is_some()
-            })
+        self.gs.g.named(word).iter().copied().find(|&i| {
+            let n = self.gs.g.node(i);
+            n.alive && n.library && n.kind == Kind::Part && n.params.geom.is_some()
+        })
     }
 
-    #[expect(clippy::too_many_arguments, reason = "the parts of one procedural make")]
+    #[expect(
+        clippy::too_many_arguments,
+        reason = "the parts of one procedural make"
+    )]
     fn make_many(
         &mut self,
         mut low: Lowered,
@@ -2048,9 +2518,10 @@ impl LangSession {
         say_defaults: bool,
     ) -> LR<Lowered> {
         let head = "make";
-        let part_path = part_path.ok_or_else(|| err("VALUE", head, "a procedural make needs a part"))?;
+        let part_path =
+            part_path.ok_or_else(|| err("VALUE", head, "a procedural make needs a part"))?;
         // Variants: three sizes around the base, chosen per item by the seed.
-        let mut parts = vec![(part_path.clone(), size_v)];
+        let mut parts = vec![(part_path, size_v)];
         if varied {
             for (k, f) in [(1, 0.85), (2, 1.15)] {
                 let s = V3::new(size_v.x, size_v.y * f, size_v.z * f);
@@ -2066,28 +2537,50 @@ impl LangSession {
                 .ok_or_else(|| err("VALUE", head, "the support has no geometry"))?;
             ((lo, hi), hi.z)
         } else {
-            let b = self.gs.d.group_memo(&self.gs.g, parent).extent.or(self.gs.d.agg(&self.gs.g, parent).bounds);
+            let b = self.gs.d.group_memo(&self.gs.g, parent).extent.or(self
+                .gs
+                .d
+                .agg(&self.gs.g, parent)
+                .bounds);
             let (lo, hi) = b.ok_or_else(|| {
-                err("QUESTION", head, format!("where in {}? it is empty: make the items one by one with at=(x,y,z)", self.gs.g.label(parent)))
+                err(
+                    "QUESTION",
+                    head,
+                    format!(
+                        "where in {}? it is empty: make the items one by one with at=(x,y,z)",
+                        self.gs.g.label(parent)
+                    ),
+                )
             })?;
             ((lo, hi), lo.z)
         };
         let (lo, hi) = region;
         let along_x = hi.x - lo.x >= hi.y - lo.y;
         let len = if along_x { hi.x - lo.x } else { hi.y - lo.y };
-        let pitch = (if along_x { size_v.y } else { size_v.x }).min(if along_x { size_v.x } else { size_v.y }) * 1.05;
+        let pitch = (if along_x { size_v.y } else { size_v.x }).min(if along_x {
+            size_v.x
+        } else {
+            size_v.y
+        }) * 1.05;
         let pitch = pitch.max(0.005);
         let fit = ((len - 0.02) / pitch).floor().max(1.0) as u32;
         let n = match count {
             Some(c) => c,
             None => {
-                said.push(format!("count={fit} (fills {})", units::print_si(len, Dim::LENGTH)));
+                said.push(format!(
+                    "count={fit} (fills {})",
+                    units::print_si(len, Dim::LENGTH)
+                ));
                 fit
             }
         };
         let rows = n.div_ceil(fit);
         let deep = if along_x { hi.y - lo.y } else { hi.x - lo.x };
-        let row_pitch = (if along_x { size_v.y } else { size_v.x }).max(if along_x { size_v.x } else { size_v.y }) * 1.1;
+        let row_pitch = (if along_x { size_v.y } else { size_v.x }).max(if along_x {
+            size_v.x
+        } else {
+            size_v.y
+        }) * 1.1;
         if on_thing && rows > 1 && f64::from(rows) * row_pitch > deep + 1e-9 {
             return Err(err(
                 "NO_ROOM",
@@ -2106,16 +2599,30 @@ impl LangSession {
         }
         // The group lives under the container (or under the support thing's container when
         // the support is a thing: a thing does not hold children in the graph).
-        low.ops.push(LOp::Add { path: grp.clone(), kind: "group".into(), spec: Box::new(spec) });
+        let grp_ix = low.ops.len();
+        low.ops.push(LOp::Add {
+            path: grp.clone(),
+            kind: "group".into(),
+            spec: Box::new(spec),
+        });
+        let mut placed_n = 0u32;
         let mut rng = crate::rng::Rng::stream(seed, 0x1a_6b00c5);
-        let across0 = if along_x { (lo.y + hi.y) * 0.5 } else { (lo.x + hi.x) * 0.5 };
+        let across0 = if along_x {
+            (lo.y + hi.y) * 0.5
+        } else {
+            (lo.x + hi.x) * 0.5
+        };
         let end = if along_x { hi.x } else { hi.y } - 0.01;
-        let row_n = if on_thing { 1 } else { ((deep - 0.1) / row_pitch).floor().max(1.0) as u32 };
+        let row_n = if on_thing {
+            1
+        } else {
+            ((deep - 0.1) / row_pitch).floor().max(1.0) as u32
+        };
         let mut placed: Vec<(V3, V3)> = Vec::new();
         let mut cursor = if along_x { lo.x } else { lo.y } + 0.01;
         let mut row = 0u32;
         let inc = (pitch * 0.25).max(0.005);
-        for k in 0..n {
+        'items: for k in 0..n {
             let (pp, ps) = if varied {
                 let r = rng.uniform();
                 let ix = if r < 0.34 {
@@ -2130,28 +2637,47 @@ impl LangSession {
                 parts[0].clone()
             };
             // Footprint along the row: the item's thin side (books stand side by side).
-            let (fa, fb) = if along_x { (ps.y.min(ps.x), ps.x.max(ps.y)) } else { (ps.y.min(ps.x), ps.x.max(ps.y)) };
+            let (fa, fb) = (ps.y.min(ps.x), ps.x.max(ps.y));
             let turn = (along_x && ps.x > ps.y) || (!along_x && ps.y > ps.x);
             let spot = loop {
                 if cursor + fa > end + 1e-9 {
                     row += 1;
                     if row >= row_n {
-                        return Err(err(
-                            "NO_ROOM",
-                            head,
-                            format!("only {k} {word}s fit on {}; use count<={k}", self.gs.g.label(parent)),
-                        ));
+                        // A stated count that does not fit is refused; a defaulted count
+                        // stops where the free space ends.
+                        if count.is_some() || k == 0 {
+                            return Err(err(
+                                "NO_ROOM",
+                                head,
+                                format!(
+                                    "only {k} {word}s fit on {}; use count<={k}",
+                                    self.gs.g.label(parent)
+                                ),
+                            ));
+                        }
+                        break 'items;
                     }
                     cursor = if along_x { lo.x } else { lo.y } + 0.01;
                 }
                 let a = cursor + fa * 0.5;
-                let b = across0 + (f64::from(row) - f64::from(row_n.saturating_sub(1)) * 0.5) * row_pitch;
-                let c = if along_x { V3::new(a, b, fz) } else { V3::new(b, a, fz) };
-                let h = if along_x { V3::new(fa * 0.5, fb * 0.5, 0.0) } else { V3::new(fb * 0.5, fa * 0.5, 0.0) };
+                let b = across0
+                    + (f64::from(row) - f64::from(row_n.saturating_sub(1)) * 0.5) * row_pitch;
+                let c = if along_x {
+                    V3::new(a, b, fz)
+                } else {
+                    V3::new(b, a, fz)
+                };
+                let h = if along_x {
+                    V3::new(fa * 0.5, fb * 0.5, 0.0)
+                } else {
+                    V3::new(fb * 0.5, fa * 0.5, 0.0)
+                };
                 let blo = V3::new(c.x - h.x, c.y - h.y, fz + 0.001);
                 let bhi = V3::new(c.x + h.x, c.y + h.y, fz + ps.z);
                 let hit = !self.gs.d.in_box(blo, bhi).is_empty()
-                    || placed.iter().any(|(l, u)| l.x < bhi.x && u.x > blo.x && l.y < bhi.y && u.y > blo.y);
+                    || placed
+                        .iter()
+                        .any(|(l, u)| l.x < bhi.x && u.x > blo.x && l.y < bhi.y && u.y > blo.y);
                 if hit {
                     cursor += inc;
                     continue;
@@ -2175,7 +2701,17 @@ impl LangSession {
                     ..Spec::default()
                 }),
             });
+            placed_n += 1;
         }
+        if count.is_none() {
+            if let Some(d) = said.iter_mut().find(|x| x.starts_with("count=")) {
+                *d = format!("count={placed_n} (fills the free {})", units::print_si(len, Dim::LENGTH));
+            }
+            if let LOp::Add { spec, .. } = &mut low.ops[grp_ix] {
+                spec.text.insert("defaults".into(), said.join(", "));
+            }
+        }
+        let n = placed_n;
         let rows = row + 1;
         if !on_thing && rows > 1 {
             said.push(format!("{rows} rows"));
@@ -2187,12 +2723,16 @@ impl LangSession {
         }
         low.made.push(format!("{grp} ({n} {word}s)"));
         if say_defaults {
-            low.notes.push((30, format!("defaults {name}: {}", said.join(", "))));
+            low.notes
+                .push((30, format!("defaults {name}: {}", said.join(", "))));
         }
         Ok(low)
     }
 
-    #[expect(clippy::too_many_arguments, reason = "a room is described by its plain parameters")]
+    #[expect(
+        clippy::too_many_arguments,
+        reason = "a room is described by its plain parameters"
+    )]
     fn room_walls(
         &mut self,
         low: &mut Lowered,
@@ -2220,17 +2760,51 @@ impl LangSession {
         }
         let t = 0.1;
         let wall = |low: &mut Lowered, s: &Self, len: f64, along_x: bool| -> String {
-            let size = if along_x { V3::new(len, t, h) } else { V3::new(t, len, h) };
-            s.lib_part(low, &format!("wall_{}", if along_x { "x" } else { "y" }), size, "brick")
+            let size = if along_x {
+                V3::new(len, t, h)
+            } else {
+                V3::new(t, len, h)
+            };
+            s.lib_part(
+                low,
+                &format!("wall_{}", if along_x { "x" } else { "y" }),
+                size,
+                "brick",
+            )
         };
         let half = (sx - 1.0).max(0.0) / 2.0;
         let pieces: Vec<(&str, f64, bool, V3)> = vec![
-            ("wall_n", sx, true, V3::new(o.x + sx / 2.0, o.y + sy - t / 2.0, o.z)),
+            (
+                "wall_n",
+                sx,
+                true,
+                V3::new(o.x + sx / 2.0, o.y + sy - t / 2.0, o.z),
+            ),
             // Side walls run between the north and south walls (no shared corners).
-            ("wall_e", sy - 2.0 * t, false, V3::new(o.x + sx - t / 2.0, o.y + sy / 2.0, o.z)),
-            ("wall_w", sy - 2.0 * t, false, V3::new(o.x + t / 2.0, o.y + sy / 2.0, o.z)),
-            ("wall_s_a", half, true, V3::new(o.x + half / 2.0, o.y + t / 2.0, o.z)),
-            ("wall_s_b", half, true, V3::new(o.x + sx - half / 2.0, o.y + t / 2.0, o.z)),
+            (
+                "wall_e",
+                sy - 2.0 * t,
+                false,
+                V3::new(o.x + sx - t / 2.0, o.y + sy / 2.0, o.z),
+            ),
+            (
+                "wall_w",
+                sy - 2.0 * t,
+                false,
+                V3::new(o.x + t / 2.0, o.y + sy / 2.0, o.z),
+            ),
+            (
+                "wall_s_a",
+                half,
+                true,
+                V3::new(o.x + half / 2.0, o.y + t / 2.0, o.z),
+            ),
+            (
+                "wall_s_b",
+                half,
+                true,
+                V3::new(o.x + sx - half / 2.0, o.y + t / 2.0, o.z),
+            ),
         ];
         for (n, len, ax, p) in pieces {
             if len <= 0.0 {
@@ -2254,7 +2828,11 @@ impl LangSession {
             path: format!("{room}/door"),
             kind: "use".into(),
             spec: Box::new(Spec {
-                pose: pose_arr(&crate::math::Pose::from_translation(V3::new(o.x + sx / 2.0, o.y + t / 2.0, o.z))),
+                pose: pose_arr(&crate::math::Pose::from_translation(V3::new(
+                    o.x + sx / 2.0,
+                    o.y + t / 2.0,
+                    o.z,
+                ))),
                 part: Some(door),
                 material: Some("wood".into()),
                 role: Some("static".into()),
@@ -2266,14 +2844,21 @@ impl LangSession {
             path: format!("{room}/floor"),
             kind: "use".into(),
             spec: Box::new(Spec {
-                pose: pose_arr(&crate::math::Pose::from_translation(V3::new(o.x + sx / 2.0, o.y + sy / 2.0, o.z - 0.2))),
+                pose: pose_arr(&crate::math::Pose::from_translation(V3::new(
+                    o.x + sx / 2.0,
+                    o.y + sy / 2.0,
+                    o.z - 0.2,
+                ))),
                 part: Some(slab),
                 material: Some("concrete".into()),
                 role: Some("static".into()),
                 ..Spec::default()
             }),
         });
-        said.push(format!("walls 10cm brick {}m high, door south, slab", units::num(h)));
+        said.push(format!(
+            "walls 10cm brick {}m high, door south, slab",
+            units::num(h)
+        ));
         Ok(())
     }
 
@@ -2287,7 +2872,11 @@ impl LangSession {
         let head = "pattern";
         let src = self.resolve(path, span, head)?;
         if !is_thing(&self.gs.g, src) {
-            return Err(err("VALUE", head, format!("{path} is not a thing; pattern repeats one thing")));
+            return Err(err(
+                "VALUE",
+                head,
+                format!("{path} is not a thing; pattern repeats one thing"),
+            ));
         }
         let mut count: Option<u32> = None;
         let mut r: Option<f64> = None;
@@ -2295,7 +2884,9 @@ impl LangSession {
         for a in args {
             match a.key.as_str() {
                 "count" => match a.val {
-                    Value::Num(x) if x >= 1.0 && x.fract() == 0.0 && x <= 100_000.0 => count = Some(x as u32),
+                    Value::Num(x) if x >= 1.0 && x.fract() == 0.0 && x <= 100_000.0 => {
+                        count = Some(x as u32)
+                    }
                     _ => return Err(err("VALUE", head, "count is a whole number ≥ 1")),
                 },
                 "r" => r = Some(self.scalar(a, Dim::LENGTH, 0.9, head)?),
@@ -2303,7 +2894,12 @@ impl LangSession {
                 k => {
                     let near = super::errors::nearest(k, ["count", "r", "step"]);
                     let c = a.span.col as usize - 1;
-                    let mut e = err("UNKNOWN_KEY", head, format!("pattern takes count= r= step=, not '{k}'")).near(near.clone());
+                    let mut e = err(
+                        "UNKNOWN_KEY",
+                        head,
+                        format!("pattern takes count= r= step=, not '{k}'"),
+                    )
+                    .near(near.clone());
                     if let Some(n0) = near.first() {
                         e = e.repair(c, c + k.chars().count(), n0.clone());
                     }
@@ -2328,8 +2924,16 @@ impl LangSession {
                 let (clo, chi) = place::bounds(&self.gs.g, &mut self.gs.d, cid)
                     .ok_or_else(|| err("VALUE", head, format!("{c} has no geometry")))?;
                 let cc = (clo + chi) * 0.5;
-                let n = count.ok_or_else(|| err("VALUE", head, format!("how many? e.g. pattern {path} around {c} count=6")))?;
-                let rr = r.unwrap_or(((chi - clo).x.max((chi - clo).y)) * 0.5 + sdim.x.max(sdim.y) * 0.5 + 0.05);
+                let n = count.ok_or_else(|| {
+                    err(
+                        "VALUE",
+                        head,
+                        format!("how many? e.g. pattern {path} around {c} count=6"),
+                    )
+                })?;
+                let rr = r.unwrap_or(
+                    ((chi - clo).x.max((chi - clo).y)) * 0.5 + sdim.x.max(sdim.y) * 0.5 + 0.05,
+                );
                 let a0 = (sc.y - cc.y).atan2(sc.x - cc.x);
                 for k in 0..n {
                     let a = a0 + std::f64::consts::TAU * f64::from(k) / f64::from(n);
@@ -2348,23 +2952,44 @@ impl LangSession {
                     Some(n) => n,
                     None => match step {
                         Some(s) if s > 0.0 => (((l1 - l0 - w) / s).floor() as u32 + 1).max(1),
-                        _ => return Err(err("VALUE", head, format!("how many? e.g. pattern {path} along {c} count=5"))),
+                        _ => {
+                            return Err(err(
+                                "VALUE",
+                                head,
+                                format!("how many? e.g. pattern {path} along {c} count=5"),
+                            ))
+                        }
                     },
                 };
-                let s = step.unwrap_or(if n > 1 { (l1 - l0 - w) / f64::from(n - 1) } else { 0.0 });
+                let s = step.unwrap_or(if n > 1 {
+                    (l1 - l0 - w) / f64::from(n - 1)
+                } else {
+                    0.0
+                });
                 for k in 0..n {
                     let v = l0 + w * 0.5 + s * f64::from(k);
-                    let p = if ax { V3::new(v, sc.y, slo.z) } else { V3::new(sc.x, v, slo.z) };
+                    let p = if ax {
+                        V3::new(v, sc.y, slo.z)
+                    } else {
+                        V3::new(sc.x, v, slo.z)
+                    };
                     offs.push((p - V3::new(sc.x, sc.y, slo.z), 0.0));
                 }
             }
             PatMode::Grid(v) => {
                 let s = step.unwrap_or(sdim.x.max(sdim.y) * 1.25);
-                let (a, b, c) = (v[0], v.get(1).copied().unwrap_or(1), v.get(2).copied().unwrap_or(1));
+                let (a, b, c) = (
+                    v[0],
+                    v.get(1).copied().unwrap_or(1),
+                    v.get(2).copied().unwrap_or(1),
+                );
                 for k in 0..c {
                     for j in 0..b {
                         for i in 0..a {
-                            offs.push((V3::new(s * f64::from(i), s * f64::from(j), sdim.z * f64::from(k)), 0.0));
+                            offs.push((
+                                V3::new(s * f64::from(i), s * f64::from(j), sdim.z * f64::from(k)),
+                                0.0,
+                            ));
                         }
                     }
                 }
@@ -2380,7 +3005,9 @@ impl LangSession {
             Some(src_path.clone())
         };
         let ge = self.gs.g.geom(src).cloned();
-        let off_local = ge.map_or(V3::ZERO, |g| V3::new((g.lo.x + g.hi.x) * 0.5, (g.lo.y + g.hi.y) * 0.5, g.lo.z) * n0.params.scale);
+        let off_local = ge.map_or(V3::ZERO, |g| {
+            V3::new((g.lo.x + g.hi.x) * 0.5, (g.lo.y + g.hi.y) * 0.5, g.lo.z) * n0.params.scale
+        });
         let mut taken: BTreeSet<String> = BTreeSet::new();
         let mut next = 1u32;
         for (k, (off, turn)) in offs.iter().enumerate() {
@@ -2390,7 +3017,12 @@ impl LangSession {
             pose.translation = wc - pose.rotation * off_local;
             if k == 0 {
                 if off.length() > 1e-9 || turn.abs() > 1e-12 {
-                    low.ops.push(LOp::G { op: Op::SetPose { path: src_path.clone(), pose: pose_arr(&pose) } });
+                    low.ops.push(LOp::G {
+                        op: Op::SetPose {
+                            path: src_path.clone(),
+                            pose: pose_arr(&pose),
+                        },
+                    });
                 }
                 continue;
             }
@@ -2404,7 +3036,13 @@ impl LangSession {
             taken.insert(name.clone());
             let p = join(&ppath, &name);
             if is_use {
-                low.ops.push(LOp::G { op: Op::Copy { from: src_path.clone(), path: p, pose: pose_arr(&pose) } });
+                low.ops.push(LOp::G {
+                    op: Op::Copy {
+                        from: src_path.clone(),
+                        path: p,
+                        pose: pose_arr(&pose),
+                    },
+                });
             } else {
                 let sp = &self.gs.g.node(src).params;
                 low.ops.push(LOp::Add {
@@ -2415,7 +3053,9 @@ impl LangSession {
                         part: part_of.clone(),
                         material: sp.material.clone(),
                         mass: sp.mass,
-                        role: sp.role.map(|r| crate::surface::session::kind_text(r).to_string()),
+                        role: sp
+                            .role
+                            .map(|r| crate::surface::session::kind_text(r).to_string()),
                         scale: sp.scale,
                         ..Spec::default()
                     }),
@@ -2423,11 +3063,26 @@ impl LangSession {
             }
         }
         let n = offs.len();
-        low.made.push(format!("{} uses of {} ({} total)", n - 1, part_of.as_deref().map_or(path.to_string(), |p| self.short_path(p)), n));
+        low.made.push(format!(
+            "{} uses of {} ({} total)",
+            n - 1,
+            part_of
+                .as_deref()
+                .map_or(path.to_string(), |p| self.short_path(p)),
+            n
+        ));
         Ok(low)
     }
 
-    fn lower_fasten(&mut self, a: &str, b: &str, n: u32, part: &str, on: Option<&str>, args: &[Assign]) -> LR<Lowered> {
+    fn lower_fasten(
+        &mut self,
+        a: &str,
+        b: &str,
+        n: u32,
+        part: &str,
+        on: Option<&str>,
+        args: &[Assign],
+    ) -> LR<Lowered> {
         let head = "fasten";
         let ia = self.resolve(a, super::lex::Span::default(), head)?;
         let ib = self.resolve(b, super::lex::Span::default(), head)?;
@@ -2437,9 +3092,20 @@ impl LangSession {
         let size = match arch::fastener(part) {
             Some(f) => V3::new(f[0], f[1], f[2]),
             None => match self.find_lib_part(part) {
-                Some(p) => self.gs.g.node(p).params.geom.as_ref().map_or(V3::splat(0.01), |g| g.dims()),
+                Some(p) => self
+                    .gs
+                    .g
+                    .node(p)
+                    .params
+                    .geom
+                    .as_ref()
+                    .map_or(V3::splat(0.01), |g| g.dims()),
                 None => {
-                    return Err(err("VALUE", head, format!("no fastener '{part}' (M3…M24 or a library part)")))
+                    return Err(err(
+                        "VALUE",
+                        head,
+                        format!("no fastener '{part}' (M3…M24 or a library part)"),
+                    ))
                 }
             },
         };
@@ -2462,7 +3128,9 @@ impl LangSession {
         match on.unwrap_or("corners") {
             "corners" if n <= 4 => pts.extend(corners.iter().take(n as usize).copied()),
             "corners" | "edge" | "perimeter" => {
-                let per: f64 = (0..4).map(|k| (corners[(k + 1) % 4] - corners[k]).length()).sum();
+                let per: f64 = (0..4)
+                    .map(|k| (corners[(k + 1) % 4] - corners[k]).length())
+                    .sum();
                 for k in 0..n {
                     let mut s = per * f64::from(k) / f64::from(n);
                     let mut e = 0;
@@ -2486,13 +3154,31 @@ impl LangSession {
                 }
             }
             other => {
-                return Err(err("VALUE", head, format!("on '{other}'? fasteners go on corners, edge or line"))
-                    .near(super::errors::nearest(other, ["corners", "edge", "line"])))
+                return Err(err(
+                    "VALUE",
+                    head,
+                    format!("on '{other}'? fasteners go on corners, edge or line"),
+                )
+                .near(super::errors::nearest(other, ["corners", "edge", "line"])))
             }
         }
-        let grp = join(&self.gs.g.path(self.gs.g.node(ia).parent.unwrap_or(self.gs.g.root)), &format!("fasten_{}_{}", self.gs.g.node(ia).name, self.gs.g.node(ib).name));
+        let grp = join(
+            &self
+                .gs
+                .g
+                .path(self.gs.g.node(ia).parent.unwrap_or(self.gs.g.root)),
+            &format!(
+                "fasten_{}_{}",
+                self.gs.g.node(ia).name,
+                self.gs.g.node(ib).name
+            ),
+        );
         if self.gs.g.resolve(&grp).is_ok() {
-            return Err(err("EXISTS", head, format!("{} is already fastened to {}", a, b)));
+            return Err(err(
+                "EXISTS",
+                head,
+                format!("{} is already fastened to {}", a, b),
+            ));
         }
         let mut spec = Spec {
             links: vec![self.gs.g.path(ia), self.gs.g.path(ib)],
@@ -2500,7 +3186,11 @@ impl LangSession {
         };
         spec.text.insert("kind".into(), "fasten".into());
         spec.text.insert("fastener".into(), format!("{n} x {part}"));
-        low.ops.push(LOp::Add { path: grp.clone(), kind: "group".into(), spec: Box::new(spec) });
+        low.ops.push(LOp::Add {
+            path: grp.clone(),
+            kind: "group".into(),
+            spec: Box::new(spec),
+        });
         // Fasteners stand on a's top: heads above, shanks through a (the stand-in box sits
         // with its top at the head height so it does not interpenetrate a's neighbours).
         for (k, p) in pts.iter().enumerate() {

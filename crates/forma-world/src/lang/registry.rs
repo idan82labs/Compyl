@@ -23,8 +23,9 @@ pub struct HeadCx<'a> {
     pub g: &'a Graph,
     pub d: &'a mut Derived,
     /// The part a form statement belongs to (`make rod : …` followed by indented `hole …`),
-    /// or `None` for a top-level statement.
-    pub subject: Option<NodeId>,
+    /// or `None` for a top-level statement. The part is made in the same patch, so it is
+    /// named by path (it exists when the returned ops are applied, not while lowering).
+    pub subject: Option<String>,
     /// The session revision the patch will create.
     pub rev: u64,
 }
@@ -79,9 +80,12 @@ pub trait ExpectReport: Send {
     fn after_patch(&mut self, v: &mut PatchView) -> ExpectLines;
 }
 
+/// A reserved head: its owning track, and its handler once registered.
+type Slot = (&'static str, Option<Box<dyn Head>>);
+
 /// Heads, their owning track, and handlers once registered.
 pub struct Registry {
-    heads: BTreeMap<String, (&'static str, Option<Box<dyn Head>>)>,
+    heads: BTreeMap<String, Slot>,
     reports: Vec<Box<dyn ExpectReport>>,
 }
 
@@ -157,7 +161,7 @@ impl Registry {
             out.holding += l.holding;
             out.rechecked += l.rechecked;
         }
-        out.lines.sort_by(|a, b| b.salience.cmp(&a.salience));
+        out.lines.sort_by_key(|b| std::cmp::Reverse(b.salience));
         out
     }
 }

@@ -78,7 +78,11 @@ pub enum LOp {
         spec: Box<Spec>,
     },
     /// Replace a thing's geometry by a box (its own, overriding a use's part).
-    SetBox { path: String, lo: [f64; 3], hi: [f64; 3] },
+    SetBox {
+        path: String,
+        lo: [f64; 3],
+        hi: [f64; 3],
+    },
     /// A world rule (`gravity`, `reach`, `door_clear`, `contact_tol`, `seed`, ...), stored on
     /// the `rules` node and applied to the derivation rules.
     Rule { key: String, value: String },
@@ -243,7 +247,10 @@ pub fn apply(g: &mut Graph, d: &mut Derived, op: &LOp) -> Result<(LUndo, NodeId)
         LOp::SetBox { path, lo, hi } => {
             let id = res(g, path)?;
             if !g.node(id).kind.is_thing() && g.node(id).kind != Kind::Part {
-                return Err(format!("{path} is a {}, not a thing", g.node(id).kind.word()));
+                return Err(format!(
+                    "{path} is a {}, not a thing",
+                    g.node(id).kind.word()
+                ));
             }
             let old = Box::new(g.node(id).params.clone());
             g.params_mut(id).geom = Some(Arc::new(Geom::boxed(

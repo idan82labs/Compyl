@@ -52,7 +52,8 @@ fn translate(s: &Stmt) -> Result<String, String> {
             rel,
             other,
             args,
-        .. } => {
+            ..
+        } => {
             let gap = args
                 .iter()
                 .find(|a| a.key == "gap")
@@ -135,7 +136,9 @@ mod tests {
     #[test]
     fn translations() {
         assert_eq!(
-            session_text("put mug on table").and_then(Result::ok).as_deref(),
+            session_text("put mug on table")
+                .and_then(Result::ok)
+                .as_deref(),
             Some("place mug on(table)")
         );
         assert_eq!(

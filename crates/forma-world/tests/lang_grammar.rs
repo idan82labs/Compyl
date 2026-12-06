@@ -9,7 +9,21 @@ use forma_world::lang::{card, parse};
 use forma_world::rng::Rng;
 
 const UNITS: [&str; 16] = [
-    "mm", "cm", "m", "kg", "g", "s", "ms", "deg", "rad", "m2", "m3", "m/s2", "kg/m3", "N", "Nm",
+    "mm",
+    "cm",
+    "m",
+    "kg",
+    "g",
+    "s",
+    "ms",
+    "deg",
+    "rad",
+    "m2",
+    "m3",
+    "m/s2",
+    "kg/m3",
+    "N",
+    "Nm",
     "deg/frame",
 ];
 const WORDS: [&str; 10] = [
@@ -29,7 +43,7 @@ const KEYS: [&str; 10] = [
     "height", "material", "mass", "pos", "gap", "count", "seed", "r", "step", "yaw",
 ];
 
-fn pick<'a, T: Copy>(r: &mut Rng, v: &'a [T]) -> T {
+fn pick<T: Copy>(r: &mut Rng, v: &[T]) -> T {
     v[(r.next_u64() % v.len() as u64) as usize]
 }
 
@@ -111,7 +125,7 @@ fn dist(r: &mut Rng) -> Value {
 fn assigns(r: &mut Rng, n: u64) -> Vec<Assign> {
     (0..n)
         .map(|_| {
-            let d = r.next_u64() % 5 == 0;
+            let d = r.next_u64().is_multiple_of(5);
             Assign {
                 key: pick(r, &KEYS).to_string(),
                 dist: d,
@@ -123,7 +137,16 @@ fn assigns(r: &mut Rng, n: u64) -> Vec<Assign> {
 }
 
 fn sel(r: &mut Rng) -> Sel {
-    let sources = ["all", "things", "parts", "rooms", "chairs", "kitchen//chair_*", "@q3", "floating"];
+    let sources = [
+        "all",
+        "things",
+        "parts",
+        "rooms",
+        "chairs",
+        "kitchen//chair_*",
+        "@q3",
+        "floating",
+    ];
     let mut s = Sel {
         source: pick(r, &sources).to_string(),
         on: None,
@@ -131,16 +154,22 @@ fn sel(r: &mut Rng) -> Sel {
         conds: Vec::new(),
         span: Span::default(),
     };
-    if s.source == "things" && r.next_u64() % 2 == 0 {
+    if s.source == "things" && r.next_u64().is_multiple_of(2) {
         s.on = Some(pick(r, &PATHS).to_string());
     }
-    if r.next_u64() % 3 == 0 {
+    if r.next_u64().is_multiple_of(3) {
         s.scope = Some(pick(r, &PATHS).to_string());
     }
-    let n = if s.source == "rooms" || s.source == "chairs" { 1 + r.next_u64() % 3 } else { r.next_u64() % 3 };
+    let n = if s.source == "rooms" || s.source == "chairs" {
+        1 + r.next_u64() % 3
+    } else {
+        r.next_u64() % 3
+    };
     for _ in 0..n {
-        if r.next_u64() % 4 == 0 {
-            s.conds.push(Cond::Flag(pick(r, &["floating", "dynamic", "changed"]).to_string()));
+        if r.next_u64().is_multiple_of(4) {
+            s.conds.push(Cond::Flag(
+                pick(r, &["floating", "dynamic", "changed"]).to_string(),
+            ));
         } else {
             s.conds.push(Cond::Cmp {
                 key: pick(r, &["material", "mass", "area", "stem", "height", "kind"]).to_string(),
@@ -153,7 +182,7 @@ fn sel(r: &mut Rng) -> Sel {
 }
 
 fn target(r: &mut Rng) -> Target {
-    if r.next_u64() % 2 == 0 {
+    if r.next_u64().is_multiple_of(2) {
         Target::Path {
             path: pick(r, &PATHS).to_string(),
             span: Span::default(),
@@ -178,13 +207,19 @@ fn stmt(r: &mut Rng) -> Stmt {
             words: (0..r.next_u64() % 3)
                 .map(|_| pick(r, &["oak", "varied", "static", "kitchen/table"]).to_string())
                 .collect(),
-            args: { let k = r.next_u64() % 3; assigns(r, k) },
-            each: (r.next_u64() % 3 == 0).then(|| sel(r)),
+            args: {
+                let k = r.next_u64() % 3;
+                assigns(r, k)
+            },
+            each: r.next_u64().is_multiple_of(3).then(|| sel(r)),
             children: Vec::new(),
         },
         1 => Stmt::Set {
             target: target(r),
-            assigns: { let k = 1 + r.next_u64() % 3; assigns(r, k) },
+            assigns: {
+                let k = 1 + r.next_u64() % 3;
+                assigns(r, k)
+            },
         },
         2 => Stmt::Put {
             // `in` is a relation of put: its selector has no `in <scope>`.
@@ -199,7 +234,10 @@ fn stmt(r: &mut Rng) -> Stmt {
             rel: pick(r, &parse::RELATIONS).to_string(),
             other: pick(r, &PATHS).to_string(),
             other_span: Span::default(),
-            args: { let k = r.next_u64() % 2; assigns(r, k) },
+            args: {
+                let k = r.next_u64() % 2;
+                assigns(r, k)
+            },
         },
         3 => Stmt::Drop { target: target(r) },
         4 => Stmt::Pattern {
@@ -208,20 +246,33 @@ fn stmt(r: &mut Rng) -> Stmt {
             mode: match r.next_u64() % 3 {
                 0 => PatMode::Around(pick(r, &PATHS).to_string()),
                 1 => PatMode::Along(pick(r, &PATHS).to_string()),
-                _ => PatMode::Grid((0..2 + r.next_u64() % 2).map(|_| 1 + (r.next_u64() % 9) as u32).collect()),
+                _ => PatMode::Grid(
+                    (0..2 + r.next_u64() % 2)
+                        .map(|_| 1 + (r.next_u64() % 9) as u32)
+                        .collect(),
+                ),
             },
-            args: { let k = r.next_u64() % 3; assigns(r, k) },
+            args: {
+                let k = r.next_u64() % 3;
+                assigns(r, k)
+            },
         },
         5 => Stmt::Fasten {
             a: pick(r, &PATHS).to_string(),
             b: pick(r, &PATHS).to_string(),
             n: 1 + (r.next_u64() % 8) as u32,
             part: pick(r, &["M4", "M8", "bolt_m6"]).to_string(),
-            on: (r.next_u64() % 2 == 0).then(|| "corners".to_string()),
+            on: r
+                .next_u64()
+                .is_multiple_of(2)
+                .then(|| "corners".to_string()),
             args: Vec::new(),
         },
         6 => Stmt::Rule {
-            assigns: { let k = 1 + r.next_u64() % 2; assigns(r, k) },
+            assigns: {
+                let k = 1 + r.next_u64() % 2;
+                assigns(r, k)
+            },
         },
         _ => Stmt::Head {
             head: pick(r, &["mate", "expect", "hole", "drive"]).to_string(),
@@ -349,7 +400,11 @@ fn reserved_heads_parse_and_are_refused_precisely() {
     for (h, track) in forma_world::lang::registry::OWNERS {
         let r = s.call("world", &format!("{h} a to b hinge"));
         assert!(!r.ok);
-        assert!(r.text.contains("NOT_AVAILABLE") && r.text.contains(track), "{}", r.text);
+        assert!(
+            r.text.contains("NOT_AVAILABLE") && r.text.contains(track),
+            "{}",
+            r.text
+        );
         assert!(estimate(r.text.lines().next().unwrap_or("")) <= 60);
     }
     assert_eq!(s.gs.g.content_hash(), h0);

@@ -56,8 +56,11 @@ pub struct Before {
 impl Before {
     /// Snapshots `id` and its ancestors (once each; the first snapshot is pre-patch).
     pub fn snap(&mut self, g: &Graph, d: &mut Derived, id: NodeId) {
+        // The thing and its two nearest containers (room, flat): the quantities a local
+        // edit can move beyond a threshold. Wider containers are not snapshotted, so a local
+        // edit never touches the aggregates of the whole world.
         let mut chain = vec![id];
-        chain.extend(g.ancestors(id));
+        chain.extend(g.ancestors(id).into_iter().filter(|&a| a != g.root).take(2));
         for x in chain {
             if self.nodes.contains_key(&x) || !g.node(x).alive {
                 continue;
@@ -167,9 +170,19 @@ fn header_items(g: &Graph, d: &Diff) -> Vec<String> {
             let was: Vec<String> = ol
                 .iter()
                 .take(3)
-                .map(|(o, n)| if ol.len() == 1 { (*o).to_string() } else { format!("{o} {n}") })
+                .map(|(o, n)| {
+                    if ol.len() == 1 {
+                        (*o).to_string()
+                    } else {
+                        format!("{o} {n}")
+                    }
+                })
                 .collect();
-            let more = if ol.len() > 3 { format!(" +{}", ol.len() - 3) } else { String::new() };
+            let more = if ol.len() > 3 {
+                format!(" +{}", ol.len() - 3)
+            } else {
+                String::new()
+            };
             if ol.iter().all(|x| x.0.is_empty()) {
                 items.push(format!("{} things {key} {new}", v.len()));
             } else if ol.iter().all(|x| x.0 == "-") {
@@ -177,14 +190,22 @@ fn header_items(g: &Graph, d: &Diff) -> Vec<String> {
             } else if ol.len() == 1 && ol[0].0 == new {
                 items.push(format!("{} things {key} {new} (unchanged)", v.len()));
             } else {
-                items.push(format!("{} things {key} -> {new} (was {}{more})", v.len(), was.join(", ")));
+                items.push(format!(
+                    "{} things {key} -> {new} (was {}{more})",
+                    v.len(),
+                    was.join(", ")
+                ));
             }
         }
     }
     for m in d.made {
         let (p, tail) = m.split_once(' ').map_or((m.as_str(), ""), |x| (x.0, x.1));
         let p = g.resolve(p).map_or_else(|_| p.to_string(), |i| short(g, i));
-        items.push(if tail.is_empty() { format!("+{p}") } else { format!("+{p} {tail}") });
+        items.push(if tail.is_empty() {
+            format!("+{p}")
+        } else {
+            format!("+{p} {tail}")
+        });
     }
     for (p, below) in d.dropped {
         if *below > 0 {
@@ -198,7 +219,10 @@ fn header_items(g: &Graph, d: &Diff) -> Vec<String> {
 
 /// `75cm` -> `90cm` prints as `75->90cm` when both carry the same unit.
 fn compact_old(old: &str, new: &str) -> String {
-    let unit = |s: &str| -> String { s.trim_start_matches(|c: char| c.is_ascii_digit() || c == '.' || c == '-').to_string() };
+    let unit = |s: &str| -> String {
+        s.trim_start_matches(|c: char| c.is_ascii_digit() || c == '.' || c == '-')
+            .to_string()
+    };
     let (uo, un) = (unit(old), unit(new));
     if !uo.is_empty() && uo == un && old.len() > uo.len() {
         old[..old.len() - uo.len()].to_string()
@@ -249,7 +273,11 @@ pub fn render(
     if shown < items.len() {
         head.push_str(&format!(" +{} more", items.len() - shown));
     }
-    head.push_str(&format!(" · {} nodes {}ms", d.nodes, units::num((d.ms * 100.0).round() / 100.0)));
+    head.push_str(&format!(
+        " · {} nodes {}ms",
+        d.nodes,
+        units::num((d.ms * 100.0).round() / 100.0)
+    ));
     // Body lines with salience.
     let mut body: Vec<(u32, String)> = Vec::new();
     for f in &appeared {
@@ -270,29 +298,60 @@ pub fn render(
         }
         if s.thing {
             let now = dv.local(g, id).supports.clone();
-            let (a, b): (BTreeSet<NodeId>, BTreeSet<NodeId>) =
-                (s.supports.iter().copied().collect(), now.iter().copied().collect());
+            let (a, b): (BTreeSet<NodeId>, BTreeSet<NodeId>) = (
+                s.supports.iter().copied().collect(),
+                now.iter().copied().collect(),
+            );
             if a != b {
                 let names = |v: &BTreeSet<NodeId>| -> String {
                     if v.is_empty() {
                         "nothing".into()
                     } else {
-                        v.iter().take(2).map(|&x| name_of(x)).collect::<Vec<_>>().join("+")
+                        v.iter()
+                            .take(2)
+                            .map(|&x| name_of(x))
+                            .collect::<Vec<_>>()
+                            .join("+")
                     }
                 };
-                derived.push(format!("{} rests on {} (was {})", short(g, id), names(&b), names(&a)));
+                derived.push(format!(
+                    "{} rests on {} (was {})",
+                    short(g, id),
+                    names(&b),
+                    names(&a)
+                ));
             }
         } else {
             let ag = dv.agg(g, id).clone();
-            let rel = |a: f64, b: f64| if a.abs() < 1e-12 { b.abs() > 1e-12 } else { ((b - a) / a).abs() > d.threshold };
+            let rel = |a: f64, b: f64| {
+                if a.abs() < 1e-12 {
+                    b.abs() > 1e-12
+                } else {
+                    ((b - a) / a).abs() > d.threshold
+                }
+            };
             if rel(s.mass, ag.mass) {
-                let pct = if s.mass > 0.0 { format!(" ({:+.0}%)", (ag.mass - s.mass) / s.mass * 100.0) } else { String::new() };
-                derived.push(format!("{} mass {}->{}kg{pct}", short(g, id), kg(s.mass), kg(ag.mass)));
+                let pct = if s.mass > 0.0 {
+                    format!(" ({:+.0}%)", (ag.mass - s.mass) / s.mass * 100.0)
+                } else {
+                    String::new()
+                };
+                derived.push(format!(
+                    "{} mass {}->{}kg{pct}",
+                    short(g, id),
+                    kg(s.mass),
+                    kg(ag.mass)
+                ));
             }
             if let (Some(a), Some((lo, hi))) = (s.dims, ag.bounds) {
                 let b = hi - lo;
                 if rel(a.x, b.x) || rel(a.y, b.y) || rel(a.z, b.z) {
-                    derived.push(format!("{} size {}->{}", short(g, id), dims_m(a), dims_m(b)));
+                    derived.push(format!(
+                        "{} size {}->{}",
+                        short(g, id),
+                        dims_m(a),
+                        dims_m(b)
+                    ));
                 }
             }
         }
@@ -303,13 +362,21 @@ pub fn render(
     for (s, n) in d.notes {
         body.push((*s, n.clone()));
     }
-    body.sort_by(|a, b| b.0.cmp(&a.0));
+    body.sort_by_key(|b| std::cmp::Reverse(b.0));
     // Holds.
     let root = dv.agg(g, g.root).clone();
-    let open_f = root.fails.saturating_sub(appeared.iter().filter(|f| f.sev == Severity::Fail).count() as u64);
-    let open_w = root.warns.saturating_sub(appeared.iter().filter(|f| f.sev != Severity::Fail).count() as u64);
+    let open_f = root
+        .fails
+        .saturating_sub(appeared.iter().filter(|f| f.sev == Severity::Fail).count() as u64);
+    let open_w = root
+        .warns
+        .saturating_sub(appeared.iter().filter(|f| f.sev != Severity::Fail).count() as u64);
     let mut holds = if open_f == 0 && open_w == 0 {
-        "holds: no findings".to_string()
+        if appeared.is_empty() {
+            "holds: no findings".to_string()
+        } else {
+            "holds: no other findings".to_string()
+        }
     } else {
         format!("holds: {open_f} FAIL {open_w} WARN")
     };
@@ -319,9 +386,9 @@ pub fn render(
     let body_lines: Vec<String> = body.into_iter().map(|x| x.1).collect();
     // Tiny budgets: drop the counters, then the holds line, then shorten the header.
     let cost = |v: &[String]| -> usize { v.iter().map(|l| estimate(l) + 1).sum() };
-    let mut head = head;
     let mut holds = Some(holds);
-    let fixed = |h: &str, o: &Option<String>| estimate(h) + 1 + o.as_ref().map_or(0, |x| estimate(x) + 1);
+    let fixed =
+        |h: &str, o: &Option<String>| estimate(h) + 1 + o.as_ref().map_or(0, |x| estimate(x) + 1);
     if fixed(&head, &holds) > budget {
         if let Some(i) = head.rfind(" · ") {
             head.truncate(i);

@@ -28,10 +28,22 @@ fn mutation_corpus() {
         }
         *e.2.entry(o.result).or_default() += 1;
         worst = worst.max(o.error_tokens);
-        assert!(o.error_tokens <= 60, "{} tokens: {}", o.error_tokens, o.error);
-        assert_ne!(o.result, "accepted_differs", "silently did something else: {:?}", o.case);
+        assert!(
+            o.error_tokens <= 60,
+            "{} tokens: {}",
+            o.error_tokens,
+            o.error
+        );
+        assert_ne!(
+            o.result, "accepted_differs",
+            "silently did something else: {:?}",
+            o.case
+        );
         if !o.ok() {
-            println!("MISS [{}] {}\n   base: {}\n   {}\n   fix: {:?} -> {}", o.case.class, o.case.mutant, o.case.base, o.error, o.fix, o.result);
+            println!(
+                "MISS [{}] {}\n   base: {}\n   {}\n   fix: {:?} -> {}",
+                o.case.class, o.case.mutant, o.case.base, o.error, o.fix, o.result
+            );
         }
     }
     let total = out.len();
@@ -39,10 +51,16 @@ fn mutation_corpus() {
     println!("class      cases  ok   rate  outcomes");
     for c in CLASSES {
         if let Some((n, k, m)) = by.get(c) {
-            println!("{c:<10} {n:>5} {k:>3} {:>5.1}%  {m:?}", 100.0 * *k as f64 / *n as f64);
+            println!(
+                "{c:<10} {n:>5} {k:>3} {:>5.1}%  {m:?}",
+                100.0 * *k as f64 / *n as f64
+            );
         }
     }
-    println!("total {total} ok {ok} = {:.1}% ; worst error {worst} tokens", 100.0 * ok as f64 / total as f64);
+    println!(
+        "total {total} ok {ok} = {:.1}% ; worst error {worst} tokens",
+        100.0 * ok as f64 / total as f64
+    );
     // The brief's gate is ≥ 90 % over all classes. A missing value cannot be inferred (the
     // engine must not guess it): those errors ask for it and offer no `try:`, so the overall
     // rate is bounded by 6/7 = 85.7 % with this class mix. That miss is reported in
@@ -58,6 +76,10 @@ fn mutation_corpus() {
         }
     }
     for o in out.iter().filter(|o| o.case.class == "value") {
-        assert!(o.error.contains("needs a value") || o.error.contains("e.g."), "{}", o.error);
+        assert!(
+            o.error.contains("needs a value") || o.error.contains("e.g."),
+            "{}",
+            o.error
+        );
     }
 }

@@ -16,7 +16,13 @@ use crate::graph::tokens::estimate;
 use crate::rng::Rng;
 
 pub const CLASSES: [&str; 7] = [
-    "unit", "keyword", "path", "order", "value", "selector", "separator",
+    "unit",
+    "keyword",
+    "path",
+    "order",
+    "value",
+    "selector",
+    "separator",
 ];
 
 /// One case.
@@ -75,10 +81,15 @@ fn pools(g: &Graph) -> Pools {
                 "table" | "counter" | "side_table" => p.tables.push(id),
                 _ => {}
             }
-            if matches!(stem(&n.name), "table" | "chair" | "sofa" | "bed" | "stool" | "fridge" | "wardrobe") {
+            if matches!(
+                stem(&n.name),
+                "table" | "chair" | "sofa" | "bed" | "stool" | "fridge" | "wardrobe"
+            ) {
                 p.sized.push(id);
             }
-        } else if n.kind.is_container() && matches!(n.name.as_str(), "living" | "kitchen" | "bedroom") {
+        } else if n.kind.is_container()
+            && matches!(n.name.as_str(), "living" | "kitchen" | "bedroom")
+        {
             p.rooms.push(id);
         }
     }
@@ -123,28 +134,73 @@ fn bases(g: &Graph, r: &mut Rng, n: usize) -> Vec<(&'static str, String)> {
         let st = match k % 11 {
             10 => {
                 let b = g.node(sized).params.pose.translation;
-                ("pos", format!("set {sp} pos=({},{},{})m", (b.x * 10.0).round() / 10.0 + 0.2, (b.y * 10.0).round() / 10.0, 0))
+                (
+                    "pos",
+                    format!(
+                        "set {sp} pos=({},{},{})m",
+                        (b.x * 10.0).round() / 10.0 + 0.2,
+                        (b.y * 10.0).round() / 10.0,
+                        0
+                    ),
+                )
             }
-            0 => ("height", format!("set {sp} height={}cm", 40 + r.next_u64() % 120)),
+            0 => (
+                "height",
+                format!("set {sp} height={}cm", 40 + r.next_u64() % 120),
+            ),
             1 => ("material", format!("set {sp} material={}", pick(r, &mats))),
             2 => ("mass", format!("set {sp} mass={}kg", 2 + r.next_u64() % 60)),
-            3 => ("put", format!("put {} on {}", short(g, small), short(g, table))),
+            3 => (
+                "put",
+                format!("put {} on {}", short(g, small), short(g, table)),
+            ),
             4 => ("drop", format!("drop {sp}")),
             5 => (
                 "make",
-                format!("make {}/{} : {}", short(g, room), pick(r, &["extra_lamp", "spare_cup", "box_crate"]), pick(r, &["lamp", "cup", "crate", "vase"])),
+                format!(
+                    "make {}/{} : {}",
+                    short(g, room),
+                    pick(r, &["extra_lamp", "spare_cup", "box_crate"]),
+                    pick(r, &["lamp", "cup", "crate", "vase"])
+                ),
             ),
-            6 => ("glob", format!("set {}/chair_* material={}", short(g, room), pick(r, &mats))),
+            6 => (
+                "glob",
+                format!("set {}/chair_* material={}", short(g, room), pick(r, &mats)),
+            ),
             7 => (
                 "selector",
-                if r.next_u64() % 2 == 0 {
-                    format!("set chairs in {} where material=wood material={}", short(g, room), pick(r, &mats))
+                if r.next_u64().is_multiple_of(2) {
+                    format!(
+                        "set chairs in {} where material=wood material={}",
+                        short(g, room),
+                        pick(r, &mats)
+                    )
                 } else {
-                    format!("set chairs in {} where material=wood and dynamic material={}", short(g, room), pick(r, &mats))
+                    format!(
+                        "set chairs in {} where material=wood and dynamic material={}",
+                        short(g, room),
+                        pick(r, &mats)
+                    )
                 },
             ),
-            8 => ("width", format!("set {sp} width={}mm height={}cm", 400 + r.next_u64() % 900, 40 + r.next_u64() % 100)),
-            _ => ("two", format!("set {sp} height={}cm; put {} on {}", 50 + r.next_u64() % 60, short(g, small), short(g, table))),
+            8 => (
+                "width",
+                format!(
+                    "set {sp} width={}mm height={}cm",
+                    400 + r.next_u64() % 900,
+                    40 + r.next_u64() % 100
+                ),
+            ),
+            _ => (
+                "two",
+                format!(
+                    "set {sp} height={}cm; put {} on {}",
+                    50 + r.next_u64() % 60,
+                    short(g, small),
+                    short(g, table)
+                ),
+            ),
         };
         out.push(st);
     }
@@ -163,7 +219,8 @@ fn mutate(r: &mut Rng, kind: &str, base: &str, class: &str) -> Option<String> {
                 .filter(|(_, t)| {
                     t.split_once('=').is_some_and(|(_, v)| {
                         v.starts_with(|c: char| c.is_ascii_digit())
-                            && v.trim_end_matches(';').ends_with(|c: char| c.is_ascii_alphabetic())
+                            && v.trim_end_matches(';')
+                                .ends_with(|c: char| c.is_ascii_alphabetic())
                     })
                 })
                 .map(|x| x.0)
@@ -177,7 +234,10 @@ fn mutate(r: &mut Rng, kind: &str, base: &str, class: &str) -> Option<String> {
             let k = pick(r, &ix);
             let (key, v) = w[k].split_once('=')?;
             let semi = v.ends_with(';');
-            let num: String = v.chars().take_while(|c| c.is_ascii_digit() || *c == '.').collect();
+            let num: String = v
+                .chars()
+                .take_while(|c| c.is_ascii_digit() || *c == '.')
+                .collect();
             let mut out: Vec<String> = w.iter().map(|s| (*s).to_string()).collect();
             out[k] = format!("{key}={num}{}", if semi { ";" } else { "" });
             Some(out.join(" "))
@@ -200,7 +260,14 @@ fn mutate(r: &mut Rng, kind: &str, base: &str, class: &str) -> Option<String> {
         }
         "path" => {
             // Misspell the last segment of the first path.
-            let k = w.iter().position(|t| t.contains('/') || (kind != "selector" && w.first() != Some(t) && !t.contains('=') && *t != ":" && *t != "on"))?;
+            let k = w.iter().position(|t| {
+                t.contains('/')
+                    || (kind != "selector"
+                        && w.first() != Some(t)
+                        && !t.contains('=')
+                        && *t != ":"
+                        && *t != "on")
+            })?;
             let t = w[k];
             let (dir, name) = match t.rfind('/') {
                 Some(i) => (&t[..=i], &t[i + 1..]),
@@ -223,7 +290,7 @@ fn mutate(r: &mut Rng, kind: &str, base: &str, class: &str) -> Option<String> {
             }
             let mut out: Vec<String> = w.iter().map(|s| (*s).to_string()).collect();
             let segs: Vec<&str> = t.split('/').collect();
-            if segs.len() >= 3 && r.next_u64() % 2 == 0 {
+            if segs.len() >= 3 && r.next_u64().is_multiple_of(2) {
                 // A middle segment (the room) instead of the name.
                 let j = segs.len() - 2;
                 let mut v: Vec<String> = segs.iter().map(|x| (*x).to_string()).collect();
@@ -241,7 +308,11 @@ fn mutate(r: &mut Rng, kind: &str, base: &str, class: &str) -> Option<String> {
                 Some(format!("set {} {target}", w[2..].join(" ")))
             }
             "put" => Some(format!("put on {} {}", w[3], w[1])),
-            "drop" | "make" | "glob" => Some(format!("{} {} {}", w[1], w[0], w[2..].join(" ")).trim_end().to_string()),
+            "drop" | "make" | "glob" => Some(
+                format!("{} {} {}", w[1], w[0], w[2..].join(" "))
+                    .trim_end()
+                    .to_string(),
+            ),
             _ => None,
         },
         "value" => {
@@ -278,7 +349,8 @@ fn mutate(r: &mut Rng, kind: &str, base: &str, class: &str) -> Option<String> {
             "height" | "material" | "mass" | "drop" => {
                 // Dots for slashes in the path.
                 let t = w[1];
-                t.contains('/').then(|| base.replacen(t, &t.replace('/', "."), 1))
+                t.contains('/')
+                    .then(|| base.replacen(t, &t.replace('/', "."), 1))
             }
             _ => None,
         },
@@ -400,7 +472,13 @@ pub fn resend(mutant: &str, fix: &str) -> String {
         .map_or(0, |x| x.0);
     raws.iter()
         .enumerate()
-        .map(|(i, r)| if i == k { fix.to_string() } else { r.text.clone() })
+        .map(|(i, r)| {
+            if i == k {
+                fix.to_string()
+            } else {
+                r.text.clone()
+            }
+        })
         .collect::<Vec<_>>()
         .join("; ")
 }

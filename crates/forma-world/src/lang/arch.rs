@@ -75,8 +75,14 @@ pub const CONTAINERS: [&str; 5] = ["group", "place", "room", "zone", "building"]
 /// Metric fasteners `M3`..`M24`: diameter d, length 3d (a box d×d×3d stands in for the
 /// cylinder; marked estimated in the doc).
 pub fn fastener(word: &str) -> Option<[f64; 3]> {
-    let d: f64 = word.strip_prefix('M').or(word.strip_prefix('m'))?.parse().ok()?;
-    (3.0..=24.0).contains(&d).then_some([d / 1000.0, d / 1000.0, 3.0 * d / 1000.0])
+    let d: f64 = word
+        .strip_prefix('M')
+        .or(word.strip_prefix('m'))?
+        .parse()
+        .ok()?;
+    (3.0..=24.0)
+        .contains(&d)
+        .then_some([d / 1000.0, d / 1000.0, 3.0 * d / 1000.0])
 }
 
 pub fn get(name: &str) -> Option<&'static Arch> {
