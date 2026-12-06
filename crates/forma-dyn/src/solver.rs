@@ -52,8 +52,11 @@ pub enum EfcType {
     /// unilateral quadratic row.
     ContactNormal,
     /// Friction row of a velocity-level contact: a member of a group (the two tangents, the
-    /// spin, the two rolls; each row alone with a pyramidal cone) whose force is bounded by
-    /// `friction · f_n` with `f_n` the contact's normal force (fixed point over solves).
+    /// spin, the two rolls) whose force is bounded by `friction · f_n` with `f_n` the
+    /// contact's normal force (fixed point over solves). A pair's set is the disk (elliptic
+    /// cone, Coulomb-exact) or the inscribed square `|f_a|/μ_a + |f_b|/μ_b ≤ f_n` (pyramidal
+    /// cone, an approximation: up to 29.3 % below Coulomb at 45°, never above; see
+    /// `PyramidPair`).
     ContactFriction,
 }
 
@@ -794,7 +797,6 @@ fn contact_rows(
         push_row(e, EfcType::ContactNormal, ci, c.dist, c.includemargin);
         e.r.push(r0);
         e.aref.push(aref_n);
-        let pyramidal = m.opt.cone == Cone::Pyramidal;
         let base = e.typ.len();
         for k in 1..dim {
             push_row(e, EfcType::ContactFriction, ci, 0.0, 0.0);
@@ -804,15 +806,12 @@ fn contact_rows(
             e.aref.push(-vel / h);
             let row = base + k - 1;
             e.fr[row] = fk;
-            // groups: tangents (1, 2), spin (3), rolls (4, 5); singletons when pyramidal
-            let (g0, gn) = if pyramidal {
-                (row, 1)
-            } else {
-                match k {
-                    1 | 2 => (base, (dim - 1).min(2)),
-                    3 => (row, 1),
-                    _ => (base + 3, 2),
-                }
+            // groups: tangents (1, 2), spin (3), rolls (4, 5); each pair is a disk (elliptic)
+            // or the inscribed square of the disk (pyramidal, `friction_group`)
+            let (g0, gn) = match k {
+                1 | 2 => (base, (dim - 1).min(2)),
+                3 => (row, 1),
+                _ => (base + 3, 2),
             };
             e.grp[row] = (g0, gn);
         }
@@ -900,6 +899,100 @@ fn contact_rows(
     e.fr_buf = fr;
 }
 
+/// A pair of velocity-level friction rows (tangents, or rolls) under the pyramidal cone: the
+/// *inscribed* pyramid, `|f_a|/μ_a + |f_b|/μ_b ≤ F` (MuJoCo's pyramidal friction set; `μ` the
+/// rows' `fr`, `F` the normal-force bound).
+///
+/// It never exceeds Coulomb's `|f_t| ≤ μ F`: it is exact along the contact frame's tangents
+/// and falls to `1/√2` of it (−29.3 %) at 45° between them. It is a named approximation; the
+/// default cone is elliptic (the disk, Coulomb-exact). In the scaled residuals
+/// `t± = (μ_a y_a ± μ_b y_b)/√2` the cost is two independent Huber terms, each `½ κ t²` up to
+/// `κ|t| = F/√2` and linear beyond (`κ = D_a/μ_a²`, the group's metric): the square
+/// `|g±| ≤ F/√2` in `t` coordinates is the diamond above in force coordinates. Convex with its
+/// minimum at `y = 0`, so the velocity-level argument (friction does no positive work) holds
+/// as for the disk.
+struct PyramidPair {
+    kappa: f64,
+    /// `F/√2`.
+    half: f64,
+    mu: [f64; 2],
+    t: [f64; 2],
+}
+
+impl PyramidPair {
+    fn new(dvec: &[f64], fr: &[f64], jar: &[f64], bound: f64, i: usize) -> PyramidPair {
+        let s = std::f64::consts::FRAC_1_SQRT_2;
+        let mu = [fr[i], fr[i + 1]];
+        let (ua, ub) = (mu[0] * jar[i], mu[1] * jar[i + 1]);
+        PyramidPair {
+            kappa: dvec[i] / (mu[0] * mu[0]),
+            half: s * bound.max(0.0),
+            mu,
+            t: [s * (ua + ub), s * (ua - ub)],
+        }
+    }
+
+    fn stuck(&self, k: usize) -> bool {
+        self.kappa * self.t[k].abs() <= self.half
+    }
+
+    fn sticks(&self) -> bool {
+        self.stuck(0) && self.stuck(1)
+    }
+
+    /// Cost and the forces on the two frame rows.
+    fn eval(&self) -> (f64, f64, f64) {
+        let mut cost = 0.0;
+        let mut g = [0.0; 2];
+        for k in 0..2 {
+            let t = self.t[k];
+            if self.stuck(k) {
+                cost += 0.5 * self.kappa * t * t;
+                g[k] = -self.kappa * t;
+            } else {
+                cost += self.half * t.abs() - 0.5 * self.half * self.half / self.kappa;
+                g[k] = -self.half * t.signum();
+            }
+        }
+        let s = std::f64::consts::FRAC_1_SQRT_2;
+        (
+            cost,
+            s * self.mu[0] * (g[0] + g[1]),
+            s * self.mu[1] * (g[0] - g[1]),
+        )
+    }
+
+    /// `pᵀ ∂²s p` for the direction `(pa, pb)` in the rows' residuals.
+    fn curvature(&self, pa: f64, pb: f64) -> f64 {
+        let s = std::f64::consts::FRAC_1_SQRT_2;
+        let (qa, qb) = (self.mu[0] * pa, self.mu[1] * pb);
+        let mut c = 0.0;
+        for (k, q) in [s * (qa + qb), s * (qa - qb)].into_iter().enumerate() {
+            if self.stuck(k) {
+                c += self.kappa * q * q;
+            }
+        }
+        c
+    }
+
+    /// The 2×2 jar-space Hessian block (in the 6×6 layout of [`add_block`]).
+    fn hessian(&self) -> [[f64; 6]; 6] {
+        let s = std::f64::consts::FRAC_1_SQRT_2;
+        let mut hc = [[0.0; 6]; 6];
+        for (k, sg) in [1.0, -1.0].into_iter().enumerate() {
+            if self.stuck(k) {
+                let v = [s * self.mu[0], sg * s * self.mu[1]];
+                for a in 0..2 {
+                    for b in 0..2 {
+                        hc[a][b] += self.kappa * v[a] * v[b];
+                    }
+                }
+            }
+        }
+        hc
+    }
+}
+
 /// Row costs and forces at `jar`; with `jp`, also the curvature `Σ jpᵀ ∂²s jp` along it.
 /// Returns `(cost, curvature)` and fills `force` and `state`.
 #[expect(
@@ -922,7 +1015,7 @@ fn rows_eval(
     force: &mut [f64],
     state: &mut [EfcState],
 ) -> (f64, f64) {
-    let _ = m;
+    let pyramid = m.opt.cone == Cone::Pyramidal;
     let n = jar.len();
     let (mut cost, mut curv) = (0.0, 0.0);
     let mut i = 0;
@@ -954,6 +1047,27 @@ fn rows_eval(
                     cost += 0.5 * dd * x * x;
                     curv += dd * p * p;
                 }
+            }
+            EfcType::ContactFriction if pyramid && grp[i].1 == 2 => {
+                // inscribed pyramid of a pair (see `PyramidPair`): two Huber terms in
+                // t± = (fr_a y_a ± fr_b y_b)/√2, each saturating at F/√2
+                let pr = PyramidPair::new(dvec, fr, jar, floss[i], i);
+                let (c, fa, fb) = pr.eval();
+                cost += c;
+                force[i] = fa;
+                force[i + 1] = fb;
+                let st = if pr.sticks() {
+                    EfcState::Quadratic
+                } else {
+                    EfcState::Cone
+                };
+                state[i] = st;
+                state[i + 1] = st;
+                if let Some(v) = jp {
+                    curv += pr.curvature(v[i], v[i + 1]);
+                }
+                i += 2;
+                continue;
             }
             EfcType::ContactFriction => {
                 // a group of `gn` rows; force bound `fr_k · F` with `F = floss` (the normal
@@ -1262,6 +1376,15 @@ fn hessian(m: &Model, d: &Data, e: &mut Efc) -> bool {
                 }
                 add_block(e, nv, i, dim, &hc);
                 i += dim;
+                continue;
+            }
+            (EfcType::ContactFriction, EfcState::Cone)
+                if m.opt.cone == Cone::Pyramidal && e.grp[i].1 == 2 =>
+            {
+                let pr = PyramidPair::new(&e.d, &e.fr, &e.jar, e.frictionloss[i], i);
+                let hc = pr.hessian();
+                add_block(e, nv, i, 2, &hc);
+                i += 2;
                 continue;
             }
             (EfcType::ContactFriction, EfcState::Cone) => {
