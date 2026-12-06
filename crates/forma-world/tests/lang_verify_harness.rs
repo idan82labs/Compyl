@@ -243,3 +243,29 @@ fn agent_session_sequence() {
     }
     std::fs::write(out_dir.join("agent_seq.out.jsonl"), out).expect("write");
 }
+
+/// Paths, kinds and key facts of the 150-thing apartments world (input to the corpus
+/// generator `bench/world/lang/verify/make_corpus.py`).
+#[test]
+fn dump_apt150() {
+    let s = fresh("apt150");
+    let g = &s.gs.g;
+    let mut out = String::new();
+    for i in 0..g.nodes.len() as u32 {
+        let id = forma_world::graph::NodeId(i);
+        let n = g.node(id);
+        if !n.alive {
+            continue;
+        }
+        out.push_str(&format!(
+            "{}\t{}\t{}\t{}\n",
+            g.path(id),
+            n.kind.word(),
+            n.params.material.clone().unwrap_or_default(),
+            n.library
+        ));
+    }
+    let out_dir = root().join("target/lang_verify");
+    std::fs::create_dir_all(&out_dir).expect("dir");
+    std::fs::write(out_dir.join("apt150_paths.tsv"), out).expect("write");
+}

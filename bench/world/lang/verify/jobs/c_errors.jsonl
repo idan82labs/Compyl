@@ -1,0 +1,446 @@
+{"id": "e000", "class": "typo", "world": "apt150", "pre": [], "text": "set apt_1/kitchen/jar_3 materiul=glass", "intended": "set apt_1/kitchen/jar_3 material=glass"}
+{"id": "e001", "class": "typo", "world": "apt150", "pre": [], "text": "sot apt_2/living/table material=glass", "intended": "set apt_2/living/table material=glass"}
+{"id": "e002", "class": "typo", "world": "apt150", "pre": [], "text": "set apt_1/bedroom/nightstand_r materiaal=beech", "intended": "set apt_1/bedroom/nightstand_r material=beech"}
+{"id": "e003", "class": "typo", "world": "apt150", "pre": [], "text": "set apt_2/kitchen/stool_2 material=bbeech", "intended": "set apt_2/kitchen/stool_2 material=beech"}
+{"id": "e004", "class": "typo", "world": "apt150", "pre": [], "text": "sett apt_2/kitchen/fridge material=beech", "intended": "set apt_2/kitchen/fridge material=beech"}
+{"id": "e005", "class": "typo", "world": "apt150", "pre": [], "text": "set apt_2/kitchen/jar_2 height=90mc", "intended": "set apt_2/kitchen/jar_2 height=90cm"}
+{"id": "e006", "class": "typo", "world": "apt150", "pre": [], "text": "put apt_3/living/vase beuide apt_3/living/sofa", "intended": "put apt_3/living/vase beside apt_3/living/sofa"}
+{"id": "e007", "class": "typo", "world": "apt150", "pre": [], "text": "set apt_2/bedroom/lamp_l aterial=oak", "intended": "set apt_2/bedroom/lamp_l material=oak"}
+{"id": "e008", "class": "typo", "world": "apt150", "pre": [], "text": "put apt_1/living/vase oeside apt_1/living/sofa", "intended": "put apt_1/living/vase beside apt_1/living/sofa"}
+{"id": "e009", "class": "typo", "world": "apt150", "pre": [], "text": "set apt_3/bedroom/nightstand_l material=beeco", "intended": "set apt_3/bedroom/nightstand_l material=beech"}
+{"id": "e010", "class": "typo", "world": "apt150", "pre": [], "text": "uet apt_2/living/wall_shelf material=steel", "intended": "set apt_2/living/wall_shelf material=steel"}
+{"id": "e011", "class": "typo", "world": "apt150", "pre": [], "text": "put apt_3/living/vase besude apt_3/living/sofa", "intended": "put apt_3/living/vase beside apt_3/living/sofa"}
+{"id": "e012", "class": "typo", "world": "apt150", "pre": [], "text": "seet apt_3/living/wall_shelf material=steel", "intended": "set apt_3/living/wall_shelf material=steel"}
+{"id": "e013", "class": "typo", "world": "apt150", "pre": [], "text": "sett apt_2/living/chair_1 material=beech", "intended": "set apt_2/living/chair_1 material=beech"}
+{"id": "e014", "class": "typo", "world": "apt150", "pre": [], "text": "set apt_2/kitchen/counter materia=pine", "intended": "set apt_2/kitchen/counter material=pine"}
+{"id": "e015", "class": "typo", "world": "apt150", "pre": [], "text": "set apt_1/living/chair_2 height=70xm", "intended": "set apt_1/living/chair_2 height=70cm"}
+{"id": "e016", "class": "typo", "world": "apt150", "pre": [], "text": "set apt_1/living/chair_4 material=steel", "intended": "set apt_1/living/chair_4 material=steel"}
+{"id": "e017", "class": "typo", "world": "apt150", "pre": [], "text": "set apt_1/kitchen/stool_1 material=setel", "intended": "set apt_1/kitchen/stool_1 material=steel"}
+{"id": "e018", "class": "typo", "world": "apt150", "pre": [], "text": "ste apt_2/bedroom/wardrobe material=glass", "intended": "set apt_2/bedroom/wardrobe material=glass"}
+{"id": "e019", "class": "typo", "world": "apt150", "pre": [], "text": "put apt_1/living/vase besied apt_1/living/sofa", "intended": "put apt_1/living/vase beside apt_1/living/sofa"}
+{"id": "e020", "class": "typo", "world": "apt150", "pre": [], "text": "seet apt_2/living/sofa material=walnut", "intended": "set apt_2/living/sofa material=walnut"}
+{"id": "e021", "class": "typo", "world": "apt150", "pre": [], "text": "set apt_1/living/chair_3 material=beecch", "intended": "set apt_1/living/chair_3 material=beech"}
+{"id": "e022", "class": "typo", "world": "apt150", "pre": [], "text": "set apt_1/kitchen/jar_2 maturial=glass", "intended": "set apt_1/kitchen/jar_2 material=glass"}
+{"id": "e023", "class": "typo", "world": "apt150", "pre": [], "text": "set apt_2/kitchen/jar_3 height=70mc", "intended": "set apt_2/kitchen/jar_3 height=70cm"}
+{"id": "e024", "class": "typo", "world": "apt150", "pre": [], "text": "put apt_3/living/vase baside apt_3/living/sofa", "intended": "put apt_3/living/vase beside apt_3/living/sofa"}
+{"id": "e025", "class": "typo", "world": "apt150", "pre": [], "text": "set apt_1/bedroom/lamp_l maierial=pine", "intended": "set apt_1/bedroom/lamp_l material=pine"}
+{"id": "e026", "class": "typo", "world": "apt150", "pre": [], "text": "set apt_2/bedroom/nightstand_r heeight=90cm", "intended": "set apt_2/bedroom/nightstand_r height=90cm"}
+{"id": "e027", "class": "typo", "world": "apt150", "pre": [], "text": "set apt_1/kitchen/jar_2 heihgt=90cm", "intended": "set apt_1/kitchen/jar_2 height=90cm"}
+{"id": "e028", "class": "typo", "world": "apt150", "pre": [], "text": "set apt_2/bedroom/nightstand_r height=70cmm", "intended": "set apt_2/bedroom/nightstand_r height=70cm"}
+{"id": "e029", "class": "typo", "world": "apt150", "pre": [], "text": "put apt_3/living/vase beuide apt_3/living/sofa", "intended": "put apt_3/living/vase beside apt_3/living/sofa"}
+{"id": "e030", "class": "typo", "world": "apt150", "pre": [], "text": "set apt_3/living/table heigth=75cm", "intended": "set apt_3/living/table height=75cm"}
+{"id": "e031", "class": "typo", "world": "apt150", "pre": [], "text": "set apt_1/bedroom/lamp_r height=75cmm", "intended": "set apt_1/bedroom/lamp_r height=75cm"}
+{"id": "e032", "class": "typo", "world": "apt150", "pre": [], "text": "sot apt_3/kitchen/stool_1 material=glass", "intended": "set apt_3/kitchen/stool_1 material=glass"}
+{"id": "e033", "class": "typo", "world": "apt150", "pre": [], "text": "set apt_1/living/table material=ssteel", "intended": "set apt_1/living/table material=steel"}
+{"id": "e034", "class": "typo", "world": "apt150", "pre": [], "text": "set apt_2/bedroom/bed materrial=steel", "intended": "set apt_2/bedroom/bed material=steel"}
+{"id": "e035", "class": "typo", "world": "apt150", "pre": [], "text": "eet apt_1/living/chair_1 material=steel", "intended": "set apt_1/living/chair_1 material=steel"}
+{"id": "e036", "class": "typo", "world": "apt150", "pre": [], "text": "set apt_1/kitchen/counter heiht=80cm", "intended": "set apt_1/kitchen/counter height=80cm"}
+{"id": "e037", "class": "typo", "world": "apt150", "pre": [], "text": "put apt_3/living/vase bbeside apt_3/living/sofa", "intended": "put apt_3/living/vase beside apt_3/living/sofa"}
+{"id": "e038", "class": "typo", "world": "apt150", "pre": [], "text": "set apt_3/bedroom/nightstand_l aeight=80cm", "intended": "set apt_3/bedroom/nightstand_l height=80cm"}
+{"id": "e039", "class": "typo", "world": "apt150", "pre": [], "text": "set apt_2/bedroom/nightstand_l heigght=70cm", "intended": "set apt_2/bedroom/nightstand_l height=70cm"}
+{"id": "e040", "class": "typo", "world": "apt150", "pre": [], "text": "set apt_3/living/chair_3 height=75cn", "intended": "set apt_3/living/chair_3 height=75cm"}
+{"id": "e041", "class": "typo", "world": "apt150", "pre": [], "text": "est apt_3/living/vase material=glass", "intended": "set apt_3/living/vase material=glass"}
+{"id": "e042", "class": "typo", "world": "apt150", "pre": [], "text": "ste apt_3/kitchen/jar_3 material=beech", "intended": "set apt_3/kitchen/jar_3 material=beech"}
+{"id": "e043", "class": "typo", "world": "apt150", "pre": [], "text": "put apt_3/living/vase bseide apt_3/living/sofa", "intended": "put apt_3/living/vase beside apt_3/living/sofa"}
+{"id": "e044", "class": "typo", "world": "apt150", "pre": [], "text": "set apt_1/bedroom/bed hieght=90cm", "intended": "set apt_1/bedroom/bed height=90cm"}
+{"id": "e045", "class": "units", "world": "apt150", "pre": [], "text": "set apt_1/living/table height=0.8", "intended": "set apt_1/living/table height=0.8m"}
+{"id": "e046", "class": "units", "world": "apt150", "pre": [], "text": "set apt_2/living/table height=75kg"}
+{"id": "e047", "class": "units", "world": "apt150", "pre": [], "text": "set apt_2/living/chair_2 yaw=1.57", "intended": "set apt_2/living/chair_2 yaw=1.57rad"}
+{"id": "e048", "class": "units", "world": "apt150", "pre": [], "text": "set apt_2/living/vase pos=(1,2,0)", "intended": "set apt_2/living/vase pos=(1,2,0)m"}
+{"id": "e049", "class": "units", "world": "apt150", "pre": [], "text": "rule gravity=1.62", "intended": "rule gravity=1.62m/s2"}
+{"id": "e050", "class": "units", "world": "apt150", "pre": [], "text": "set apt_3/living/table height=0.8", "intended": "set apt_3/living/table height=0.8m"}
+{"id": "e051", "class": "units", "world": "apt150", "pre": [], "text": "set apt_1/living/table height=75kg"}
+{"id": "e052", "class": "units", "world": "apt150", "pre": [], "text": "rule gravity=1.62", "intended": "rule gravity=1.62m/s2"}
+{"id": "e053", "class": "units", "world": "apt150", "pre": [], "text": "set apt_3/kitchen/fridge mass=90 kg", "intended": "set apt_3/kitchen/fridge mass=90kg"}
+{"id": "e054", "class": "units", "world": "apt150", "pre": [], "text": "set apt_2/living/vase pos=(1,2,0)", "intended": "set apt_2/living/vase pos=(1,2,0)m"}
+{"id": "e055", "class": "units", "world": "apt150", "pre": [], "text": "set apt_3/living/table height=75kg"}
+{"id": "e056", "class": "units", "world": "apt150", "pre": [], "text": "set apt_3/living/vase pos=(1,2,0)", "intended": "set apt_3/living/vase pos=(1,2,0)m"}
+{"id": "e057", "class": "units", "world": "apt150", "pre": [], "text": "rule gravity=1.62", "intended": "rule gravity=1.62m/s2"}
+{"id": "e058", "class": "units", "world": "apt150", "pre": [], "text": "rule gravity=1.62", "intended": "rule gravity=1.62m/s2"}
+{"id": "e059", "class": "units", "world": "apt150", "pre": [], "text": "set apt_1/living/chair_2 yaw=1.57", "intended": "set apt_1/living/chair_2 yaw=1.57rad"}
+{"id": "e060", "class": "units", "world": "apt150", "pre": [], "text": "set apt_1/living/table height=800", "intended": "set apt_1/living/table height=800mm"}
+{"id": "e061", "class": "units", "world": "apt150", "pre": [], "text": "set apt_3/living/table height=75kg"}
+{"id": "e062", "class": "units", "world": "apt150", "pre": [], "text": "rule gravity=1.62", "intended": "rule gravity=1.62m/s2"}
+{"id": "e063", "class": "units", "world": "apt150", "pre": [], "text": "rule gravity=1.62", "intended": "rule gravity=1.62m/s2"}
+{"id": "e064", "class": "units", "world": "apt150", "pre": [], "text": "set apt_2/kitchen/fridge mass=90 kg", "intended": "set apt_2/kitchen/fridge mass=90kg"}
+{"id": "e065", "class": "units", "world": "apt150", "pre": [], "text": "set apt_1/living/table height=75kg"}
+{"id": "e066", "class": "units", "world": "apt150", "pre": [], "text": "set apt_2/living/vase pos=(1,2,0)", "intended": "set apt_2/living/vase pos=(1,2,0)m"}
+{"id": "e067", "class": "units", "world": "apt150", "pre": [], "text": "set apt_1/living/vase pos=(1,2,0)", "intended": "set apt_1/living/vase pos=(1,2,0)m"}
+{"id": "e068", "class": "units", "world": "apt150", "pre": [], "text": "set apt_2/living/chair_2 yaw=1.57", "intended": "set apt_2/living/chair_2 yaw=1.57rad"}
+{"id": "e069", "class": "units", "world": "apt150", "pre": [], "text": "set apt_3/living/chair_2 yaw=1.57", "intended": "set apt_3/living/chair_2 yaw=1.57rad"}
+{"id": "e070", "class": "units", "world": "apt150", "pre": [], "text": "set apt_3/kitchen/fridge mass=90 kg", "intended": "set apt_3/kitchen/fridge mass=90kg"}
+{"id": "e071", "class": "units", "world": "apt150", "pre": [], "text": "set apt_2/kitchen/fridge mass=90 kg", "intended": "set apt_2/kitchen/fridge mass=90kg"}
+{"id": "e072", "class": "units", "world": "apt150", "pre": [], "text": "set apt_3/living/table height=75kg"}
+{"id": "e073", "class": "units", "world": "apt150", "pre": [], "text": "set apt_2/living/table height=800", "intended": "set apt_2/living/table height=800mm"}
+{"id": "e074", "class": "units", "world": "apt150", "pre": [], "text": "rule gravity=1.62", "intended": "rule gravity=1.62m/s2"}
+{"id": "e075", "class": "units", "world": "apt150", "pre": [], "text": "set apt_2/living/table height=800", "intended": "set apt_2/living/table height=800mm"}
+{"id": "e076", "class": "units", "world": "apt150", "pre": [], "text": "set apt_2/living/table height=0.8", "intended": "set apt_2/living/table height=0.8m"}
+{"id": "e077", "class": "units", "world": "apt150", "pre": [], "text": "set apt_2/kitchen/fridge mass=90 kg", "intended": "set apt_2/kitchen/fridge mass=90kg"}
+{"id": "e078", "class": "units", "world": "apt150", "pre": [], "text": "rule gravity=1.62", "intended": "rule gravity=1.62m/s2"}
+{"id": "e079", "class": "units", "world": "apt150", "pre": [], "text": "set apt_2/kitchen/fridge mass=90 kg", "intended": "set apt_2/kitchen/fridge mass=90kg"}
+{"id": "e080", "class": "units", "world": "apt150", "pre": [], "text": "rule gravity=1.62", "intended": "rule gravity=1.62m/s2"}
+{"id": "e081", "class": "units", "world": "apt150", "pre": [], "text": "set apt_1/living/table height=0.8", "intended": "set apt_1/living/table height=0.8m"}
+{"id": "e082", "class": "units", "world": "apt150", "pre": [], "text": "set apt_2/living/vase pos=(1,2,0)", "intended": "set apt_2/living/vase pos=(1,2,0)m"}
+{"id": "e083", "class": "units", "world": "apt150", "pre": [], "text": "rule gravity=1.62", "intended": "rule gravity=1.62m/s2"}
+{"id": "e084", "class": "units", "world": "apt150", "pre": [], "text": "set apt_2/living/table height=800", "intended": "set apt_2/living/table height=800mm"}
+{"id": "e085", "class": "units", "world": "apt150", "pre": [], "text": "rule gravity=1.62", "intended": "rule gravity=1.62m/s2"}
+{"id": "e086", "class": "units", "world": "apt150", "pre": [], "text": "set apt_1/living/table height=0.8", "intended": "set apt_1/living/table height=0.8m"}
+{"id": "e087", "class": "units", "world": "apt150", "pre": [], "text": "set apt_3/living/table height=800", "intended": "set apt_3/living/table height=800mm"}
+{"id": "e088", "class": "units", "world": "apt150", "pre": [], "text": "set apt_3/living/table height=75kg"}
+{"id": "e089", "class": "units", "world": "apt150", "pre": [], "text": "set apt_2/living/table height=75kg"}
+{"id": "e090", "class": "order", "world": "apt150", "pre": [], "text": "apt_1/kitchen/jar_2 set material=glass", "intended": "set apt_1/kitchen/jar_2 material=glass"}
+{"id": "e091", "class": "order", "world": "apt150", "pre": [], "text": "make lamp : apt_3/living/lamp_2", "intended": "make apt_3/living/lamp_2 : lamp"}
+{"id": "e092", "class": "order", "world": "apt150", "pre": [], "text": "drop apt_1/living/vase apt_1/living/chair_1", "intended": "drop apt_1/living/vase; drop apt_1/living/chair_1"}
+{"id": "e093", "class": "order", "world": "apt150", "pre": [], "text": "drop apt_2/living/vase apt_2/living/chair_1", "intended": "drop apt_2/living/vase; drop apt_2/living/chair_1"}
+{"id": "e094", "class": "order", "world": "apt150", "pre": [], "text": "set material=walnut apt_2/kitchen/fridge", "intended": "set apt_2/kitchen/fridge material=walnut"}
+{"id": "e095", "class": "order", "world": "apt150", "pre": [], "text": "drop apt_2/living/vase apt_2/living/chair_1", "intended": "drop apt_2/living/vase; drop apt_2/living/chair_1"}
+{"id": "e096", "class": "order", "world": "apt150", "pre": [], "text": "put on apt_1/living/table apt_1/living/vase", "intended": "put apt_1/living/vase on apt_1/living/table"}
+{"id": "e097", "class": "order", "world": "apt150", "pre": [], "text": "drop apt_1/living/vase apt_1/living/chair_1", "intended": "drop apt_1/living/vase; drop apt_1/living/chair_1"}
+{"id": "e098", "class": "order", "world": "apt150", "pre": [], "text": "set material=oak apt_3/bedroom/lamp_r", "intended": "set apt_3/bedroom/lamp_r material=oak"}
+{"id": "e099", "class": "order", "world": "apt150", "pre": [], "text": "drop apt_1/living/vase apt_1/living/chair_1", "intended": "drop apt_1/living/vase; drop apt_1/living/chair_1"}
+{"id": "e100", "class": "order", "world": "apt150", "pre": [], "text": "make lamp : apt_2/living/lamp_2", "intended": "make apt_2/living/lamp_2 : lamp"}
+{"id": "e101", "class": "order", "world": "apt150", "pre": [], "text": "drop apt_2/living/vase apt_2/living/chair_1", "intended": "drop apt_2/living/vase; drop apt_2/living/chair_1"}
+{"id": "e102", "class": "order", "world": "apt150", "pre": [], "text": "make lamp : apt_2/living/lamp_2", "intended": "make apt_2/living/lamp_2 : lamp"}
+{"id": "e103", "class": "order", "world": "apt150", "pre": [], "text": "make lamp : apt_2/living/lamp_2", "intended": "make apt_2/living/lamp_2 : lamp"}
+{"id": "e104", "class": "order", "world": "apt150", "pre": [], "text": "make lamp : apt_1/living/lamp_2", "intended": "make apt_1/living/lamp_2 : lamp"}
+{"id": "e105", "class": "order", "world": "apt150", "pre": [], "text": "apt_2/kitchen/stool_2 set material=beech", "intended": "set apt_2/kitchen/stool_2 material=beech"}
+{"id": "e106", "class": "order", "world": "apt150", "pre": [], "text": "put on apt_2/living/table apt_2/living/vase", "intended": "put apt_2/living/vase on apt_2/living/table"}
+{"id": "e107", "class": "order", "world": "apt150", "pre": [], "text": "apt_3/bedroom/nightstand_r set material=walnut", "intended": "set apt_3/bedroom/nightstand_r material=walnut"}
+{"id": "e108", "class": "order", "world": "apt150", "pre": [], "text": "put on apt_2/living/table apt_2/living/vase", "intended": "put apt_2/living/vase on apt_2/living/table"}
+{"id": "e109", "class": "order", "world": "apt150", "pre": [], "text": "make lamp : apt_1/living/lamp_2", "intended": "make apt_1/living/lamp_2 : lamp"}
+{"id": "e110", "class": "order", "world": "apt150", "pre": [], "text": "make lamp : apt_1/living/lamp_2", "intended": "make apt_1/living/lamp_2 : lamp"}
+{"id": "e111", "class": "order", "world": "apt150", "pre": [], "text": "put on apt_2/living/table apt_2/living/vase", "intended": "put apt_2/living/vase on apt_2/living/table"}
+{"id": "e112", "class": "order", "world": "apt150", "pre": [], "text": "put on apt_3/living/table apt_3/living/vase", "intended": "put apt_3/living/vase on apt_3/living/table"}
+{"id": "e113", "class": "order", "world": "apt150", "pre": [], "text": "put on apt_1/living/table apt_1/living/vase", "intended": "put apt_1/living/vase on apt_1/living/table"}
+{"id": "e114", "class": "order", "world": "apt150", "pre": [], "text": "make lamp : apt_2/living/lamp_2", "intended": "make apt_2/living/lamp_2 : lamp"}
+{"id": "e115", "class": "order", "world": "apt150", "pre": [], "text": "make lamp : apt_3/living/lamp_2", "intended": "make apt_3/living/lamp_2 : lamp"}
+{"id": "e116", "class": "order", "world": "apt150", "pre": [], "text": "drop apt_3/living/vase apt_3/living/chair_1", "intended": "drop apt_3/living/vase; drop apt_3/living/chair_1"}
+{"id": "e117", "class": "order", "world": "apt150", "pre": [], "text": "put on apt_3/living/table apt_3/living/vase", "intended": "put apt_3/living/vase on apt_3/living/table"}
+{"id": "e118", "class": "order", "world": "apt150", "pre": [], "text": "put on apt_1/living/table apt_1/living/vase", "intended": "put apt_1/living/vase on apt_1/living/table"}
+{"id": "e119", "class": "order", "world": "apt150", "pre": [], "text": "drop apt_2/living/vase apt_2/living/chair_1", "intended": "drop apt_2/living/vase; drop apt_2/living/chair_1"}
+{"id": "e120", "class": "order", "world": "apt150", "pre": [], "text": "put on apt_2/living/table apt_2/living/vase", "intended": "put apt_2/living/vase on apt_2/living/table"}
+{"id": "e121", "class": "order", "world": "apt150", "pre": [], "text": "put on apt_1/living/table apt_1/living/vase", "intended": "put apt_1/living/vase on apt_1/living/table"}
+{"id": "e122", "class": "order", "world": "apt150", "pre": [], "text": "put on apt_3/living/table apt_3/living/vase", "intended": "put apt_3/living/vase on apt_3/living/table"}
+{"id": "e123", "class": "order", "world": "apt150", "pre": [], "text": "apt_3/bedroom/nightstand_l set material=oak", "intended": "set apt_3/bedroom/nightstand_l material=oak"}
+{"id": "e124", "class": "order", "world": "apt150", "pre": [], "text": "apt_3/living/sofa set material=pine", "intended": "set apt_3/living/sofa material=pine"}
+{"id": "e125", "class": "order", "world": "apt150", "pre": [], "text": "put on apt_1/living/table apt_1/living/vase", "intended": "put apt_1/living/vase on apt_1/living/table"}
+{"id": "e126", "class": "order", "world": "apt150", "pre": [], "text": "drop apt_3/living/vase apt_3/living/chair_1", "intended": "drop apt_3/living/vase; drop apt_3/living/chair_1"}
+{"id": "e127", "class": "order", "world": "apt150", "pre": [], "text": "make lamp : apt_2/living/lamp_2", "intended": "make apt_2/living/lamp_2 : lamp"}
+{"id": "e128", "class": "order", "world": "apt150", "pre": [], "text": "apt_1/living/chair_3 set material=beech", "intended": "set apt_1/living/chair_3 material=beech"}
+{"id": "e129", "class": "order", "world": "apt150", "pre": [], "text": "put on apt_2/living/table apt_2/living/vase", "intended": "put apt_2/living/vase on apt_2/living/table"}
+{"id": "e130", "class": "order", "world": "apt150", "pre": [], "text": "put on apt_2/living/table apt_2/living/vase", "intended": "put apt_2/living/vase on apt_2/living/table"}
+{"id": "e131", "class": "order", "world": "apt150", "pre": [], "text": "make lamp : apt_1/living/lamp_2", "intended": "make apt_1/living/lamp_2 : lamp"}
+{"id": "e132", "class": "order", "world": "apt150", "pre": [], "text": "put on apt_1/living/table apt_1/living/vase", "intended": "put apt_1/living/vase on apt_1/living/table"}
+{"id": "e133", "class": "order", "world": "apt150", "pre": [], "text": "apt_2/bedroom/lamp_r set material=walnut", "intended": "set apt_2/bedroom/lamp_r material=walnut"}
+{"id": "e134", "class": "order", "world": "apt150", "pre": [], "text": "drop apt_3/living/vase apt_3/living/chair_1", "intended": "drop apt_3/living/vase; drop apt_3/living/chair_1"}
+{"id": "e135", "class": "names", "world": "apt150", "pre": [], "text": "set apt_3/bedrom/nightstand_l material=oak", "intended": "set apt_3/bedroom/nightstand_l material=oak"}
+{"id": "e136", "class": "names", "world": "apt150", "pre": [], "text": "put apt_3/living/tv on apt_3/living/table"}
+{"id": "e137", "class": "names", "world": "apt150", "pre": [], "text": "set apt_2/kicthen/jar_1 material=oak", "intended": "set apt_2/kitchen/jar_1 material=oak"}
+{"id": "e138", "class": "names", "world": "apt150", "pre": [], "text": "drop apt_1/living/tv"}
+{"id": "e139", "class": "names", "world": "apt150", "pre": [], "text": "set apt_2/bedrom/lamp_l material=oak", "intended": "set apt_2/bedroom/lamp_l material=oak"}
+{"id": "e140", "class": "names", "world": "apt150", "pre": [], "text": "drop apt_3/bedroom/lamp"}
+{"id": "e141", "class": "names", "world": "apt150", "pre": [], "text": "set apt_2/living/bokocase material=oak", "intended": "set apt_2/living/bookcase material=oak"}
+{"id": "e142", "class": "names", "world": "apt150", "pre": [], "text": "set apt_2/kitchen/table material=oak"}
+{"id": "e143", "class": "names", "world": "apt150", "pre": [], "text": "set apt_1/beddroom/lamp_r material=oak", "intended": "set apt_1/bedroom/lamp_r material=oak"}
+{"id": "e144", "class": "names", "world": "apt150", "pre": [], "text": "put apt_9/living/table on apt_3/living/table"}
+{"id": "e145", "class": "names", "world": "apt150", "pre": [], "text": "set apt_3/bedroom/lampl_ material=oak", "intended": "set apt_3/bedroom/lamp_l material=oak"}
+{"id": "e146", "class": "names", "world": "apt150", "pre": [], "text": "drop apt_3/kitchen/stool_7"}
+{"id": "e147", "class": "names", "world": "apt150", "pre": [], "text": "set apt_3/bedroo/bed material=oak", "intended": "set apt_3/bedroom/bed material=oak"}
+{"id": "e148", "class": "names", "world": "apt150", "pre": [], "text": "drop apt_2/living/rug"}
+{"id": "e149", "class": "names", "world": "apt150", "pre": [], "text": "set apt_1/ketchen/jar_3 material=oak", "intended": "set apt_1/kitchen/jar_3 material=oak"}
+{"id": "e150", "class": "names", "world": "apt150", "pre": [], "text": "drop apt_1/kitchen/table"}
+{"id": "e151", "class": "names", "world": "apt150", "pre": [], "text": "set apt_1/bedroom/wardrob material=oak", "intended": "set apt_1/bedroom/wardrobe material=oak"}
+{"id": "e152", "class": "names", "world": "apt150", "pre": [], "text": "put apt_2/bedroom/lamp on apt_2/living/table"}
+{"id": "e153", "class": "names", "world": "apt150", "pre": [], "text": "set apt_2/bedroom/bee material=oak", "intended": "set apt_2/bedroom/bed material=oak"}
+{"id": "e154", "class": "names", "world": "apt150", "pre": [], "text": "put apt_2/kitchen/stool_7 on apt_2/living/table"}
+{"id": "e155", "class": "names", "world": "apt150", "pre": [], "text": "set apt_3/living/cchair_2 material=oak", "intended": "set apt_3/living/chair_2 material=oak"}
+{"id": "e156", "class": "names", "world": "apt150", "pre": [], "text": "put apt_3/kitchen/table on apt_3/living/table"}
+{"id": "e157", "class": "names", "world": "apt150", "pre": [], "text": "set apt_2/kitchen/stoo_l2 material=oak", "intended": "set apt_2/kitchen/stool_2 material=oak"}
+{"id": "e158", "class": "names", "world": "apt150", "pre": [], "text": "put apt_9/living/table on apt_1/living/table"}
+{"id": "e159", "class": "names", "world": "apt150", "pre": [], "text": "set apt_2/living/vasi material=oak", "intended": "set apt_2/living/vase material=oak"}
+{"id": "e160", "class": "names", "world": "apt150", "pre": [], "text": "set apt_1/living/tv material=oak"}
+{"id": "e161", "class": "names", "world": "apt150", "pre": [], "text": "set apt_3/kitchne/jar_2 material=oak", "intended": "set apt_3/kitchen/jar_2 material=oak"}
+{"id": "e162", "class": "names", "world": "apt150", "pre": [], "text": "put apt_2/living/book_9 on apt_2/living/table"}
+{"id": "e163", "class": "names", "world": "apt150", "pre": [], "text": "set apt_2/bedroom/lmap_l material=oak", "intended": "set apt_2/bedroom/lamp_l material=oak"}
+{"id": "e164", "class": "names", "world": "apt150", "pre": [], "text": "set apt_1/kitchen/jar_8 material=oak"}
+{"id": "e165", "class": "names", "world": "apt150", "pre": [], "text": "set apt_3/ebdroom/lamp_l material=oak", "intended": "set apt_3/bedroom/lamp_l material=oak"}
+{"id": "e166", "class": "names", "world": "apt150", "pre": [], "text": "set apt_1/living/book_9 material=oak"}
+{"id": "e167", "class": "names", "world": "apt150", "pre": [], "text": "set apt_1/kitchen/coounter material=oak", "intended": "set apt_1/kitchen/counter material=oak"}
+{"id": "e168", "class": "names", "world": "apt150", "pre": [], "text": "set apt_2/kitchen/table material=oak"}
+{"id": "e169", "class": "names", "world": "apt150", "pre": [], "text": "set apt_2/living/chaair_2 material=oak", "intended": "set apt_2/living/chair_2 material=oak"}
+{"id": "e170", "class": "names", "world": "apt150", "pre": [], "text": "drop apt_2/kitchen/stool_7"}
+{"id": "e171", "class": "names", "world": "apt150", "pre": [], "text": "set apt_1/beduoom/wardrobe material=oak", "intended": "set apt_1/bedroom/wardrobe material=oak"}
+{"id": "e172", "class": "names", "world": "apt150", "pre": [], "text": "drop apt_3/bedroom/desk"}
+{"id": "e173", "class": "names", "world": "apt150", "pre": [], "text": "set apt_3/bedroom/lap_l material=oak", "intended": "set apt_3/bedroom/lamp_l material=oak"}
+{"id": "e174", "class": "names", "world": "apt150", "pre": [], "text": "set apt_2/bathroom/sink material=oak"}
+{"id": "e175", "class": "names", "world": "apt150", "pre": [], "text": "set apt_3/bedroomm/lamp_l material=oak", "intended": "set apt_3/bedroom/lamp_l material=oak"}
+{"id": "e176", "class": "names", "world": "apt150", "pre": [], "text": "drop apt_2/living/chair_9"}
+{"id": "e177", "class": "names", "world": "apt150", "pre": [], "text": "set apt_3/living/sof material=oak", "intended": "set apt_3/living/sofa material=oak"}
+{"id": "e178", "class": "names", "world": "apt150", "pre": [], "text": "put apt_2/living/book_9 on apt_2/living/table"}
+{"id": "e179", "class": "names", "world": "apt150", "pre": [], "text": "set apt_2/bedroom/nigghtstand_r material=oak", "intended": "set apt_2/bedroom/nightstand_r material=oak"}
+{"id": "e180", "class": "names", "world": "apt150", "pre": [], "text": "drop apt_1/living/chair_9"}
+{"id": "e181", "class": "missing", "world": "apt150", "pre": [], "text": "put apt_3/living/vase on"}
+{"id": "e182", "class": "missing", "world": "apt150", "pre": [], "text": "set apt_1/living/sofa material= mass=2kg"}
+{"id": "e183", "class": "missing", "world": "apt150", "pre": [], "text": "set apt_1/bedroom/nightstand_l"}
+{"id": "e184", "class": "missing", "world": "apt150", "pre": [], "text": "pattern apt_2/living/chair_1 around apt_2/living/table count="}
+{"id": "e185", "class": "missing", "world": "apt150", "pre": [], "text": "set apt_2/bedroom/wardrobe"}
+{"id": "e186", "class": "missing", "world": "apt150", "pre": [], "text": "make apt_1/kitchen/x :"}
+{"id": "e187", "class": "missing", "world": "apt150", "pre": [], "text": "set apt_1/bedroom/wardrobe"}
+{"id": "e188", "class": "missing", "world": "apt150", "pre": [], "text": "make apt_3/kitchen/x :"}
+{"id": "e189", "class": "missing", "world": "apt150", "pre": [], "text": "set apt_2/bedroom/bed"}
+{"id": "e190", "class": "missing", "world": "apt150", "pre": [], "text": "make apt_3/kitchen/x :"}
+{"id": "e191", "class": "missing", "world": "apt150", "pre": [], "text": "put apt_3/living/vase on"}
+{"id": "e192", "class": "missing", "world": "apt150", "pre": [], "text": "set apt_2/kitchen/stool_2 material= mass=2kg"}
+{"id": "e193", "class": "missing", "world": "apt150", "pre": [], "text": "set apt_1/kitchen/jar_3"}
+{"id": "e194", "class": "missing", "world": "apt150", "pre": [], "text": "set apt_3/living/chair_4"}
+{"id": "e195", "class": "missing", "world": "apt150", "pre": [], "text": "make apt_1/kitchen/x :"}
+{"id": "e196", "class": "missing", "world": "apt150", "pre": [], "text": "make apt_2/kitchen/x :"}
+{"id": "e197", "class": "missing", "world": "apt150", "pre": [], "text": "put apt_1/living/vase on"}
+{"id": "e198", "class": "missing", "world": "apt150", "pre": [], "text": "set apt_1/bedroom/nightstand_l height="}
+{"id": "e199", "class": "missing", "world": "apt150", "pre": [], "text": "pattern apt_1/living/chair_1 around apt_1/living/table count="}
+{"id": "e200", "class": "missing", "world": "apt150", "pre": [], "text": "make apt_1/kitchen/x :"}
+{"id": "e201", "class": "missing", "world": "apt150", "pre": [], "text": "pattern apt_2/living/chair_1 around apt_2/living/table count="}
+{"id": "e202", "class": "missing", "world": "apt150", "pre": [], "text": "set apt_2/bedroom/lamp_r"}
+{"id": "e203", "class": "missing", "world": "apt150", "pre": [], "text": "put apt_1/living/vase on"}
+{"id": "e204", "class": "missing", "world": "apt150", "pre": [], "text": "set apt_1/living/sofa"}
+{"id": "e205", "class": "missing", "world": "apt150", "pre": [], "text": "set apt_1/kitchen/jar_3 height="}
+{"id": "e206", "class": "missing", "world": "apt150", "pre": [], "text": "pattern apt_3/living/chair_1 around apt_3/living/table count="}
+{"id": "e207", "class": "missing", "world": "apt150", "pre": [], "text": "set apt_3/living/chair_3 material= mass=2kg"}
+{"id": "e208", "class": "missing", "world": "apt150", "pre": [], "text": "set apt_3/bedroom/wardrobe height="}
+{"id": "e209", "class": "missing", "world": "apt150", "pre": [], "text": "make apt_3/kitchen/x :"}
+{"id": "e210", "class": "missing", "world": "apt150", "pre": [], "text": "set apt_2/living/bookcase height="}
+{"id": "e211", "class": "missing", "world": "apt150", "pre": [], "text": "make apt_1/kitchen/x :"}
+{"id": "e212", "class": "missing", "world": "apt150", "pre": [], "text": "set apt_3/bedroom/wardrobe"}
+{"id": "e213", "class": "missing", "world": "apt150", "pre": [], "text": "put apt_3/living/vase on"}
+{"id": "e214", "class": "missing", "world": "apt150", "pre": [], "text": "set apt_2/kitchen/stool_1"}
+{"id": "e215", "class": "missing", "world": "apt150", "pre": [], "text": "set apt_2/living/table height="}
+{"id": "e216", "class": "missing", "world": "apt150", "pre": [], "text": "set apt_3/living/chair_4"}
+{"id": "e217", "class": "missing", "world": "apt150", "pre": [], "text": "put apt_3/living/vase on"}
+{"id": "e218", "class": "missing", "world": "apt150", "pre": [], "text": "set apt_1/kitchen/jar_3"}
+{"id": "e219", "class": "missing", "world": "apt150", "pre": [], "text": "make apt_3/kitchen/x :"}
+{"id": "e220", "class": "missing", "world": "apt150", "pre": [], "text": "put apt_3/living/vase on"}
+{"id": "e221", "class": "kinds", "world": "apt150", "pre": [], "text": "set apt_3/living/chair_1 role=chair"}
+{"id": "e222", "class": "kinds", "world": "apt150", "pre": [], "text": "set apt_1/living/table material=75cm"}
+{"id": "e223", "class": "kinds", "world": "apt150", "pre": [], "text": "set apt_3/living/table count=3"}
+{"id": "e224", "class": "kinds", "world": "apt150", "pre": [], "text": "set apt_1/living/table height=oak"}
+{"id": "e225", "class": "kinds", "world": "apt150", "pre": [], "text": "put apt_2/kitchen on apt_2/living/table"}
+{"id": "e226", "class": "kinds", "world": "apt150", "pre": [], "text": "put apt_2/living/vase in apt_2/living/table", "intended": "put apt_2/living/vase on apt_2/living/table"}
+{"id": "e227", "class": "kinds", "world": "apt150", "pre": [], "text": "set apt_2/living/table material=75cm"}
+{"id": "e228", "class": "kinds", "world": "apt150", "pre": [], "text": "set apt_1/living/chair_1 role=chair"}
+{"id": "e229", "class": "kinds", "world": "apt150", "pre": [], "text": "put apt_3/living/vase in apt_3/living/table", "intended": "put apt_3/living/vase on apt_3/living/table"}
+{"id": "e230", "class": "kinds", "world": "apt150", "pre": [], "text": "set apt_3/living/sofa friction=0.5m"}
+{"id": "e231", "class": "kinds", "world": "apt150", "pre": [], "text": "set apt_3/living/table height=oak"}
+{"id": "e232", "class": "kinds", "world": "apt150", "pre": [], "text": "set apt_1/living/sofa friction=0.5m"}
+{"id": "e233", "class": "kinds", "world": "apt150", "pre": [], "text": "set apt_1/living/sofa friction=0.5m"}
+{"id": "e234", "class": "kinds", "world": "apt150", "pre": [], "text": "set apt_1/living/table height=oak"}
+{"id": "e235", "class": "kinds", "world": "apt150", "pre": [], "text": "set apt_1/living/table material=75cm"}
+{"id": "e236", "class": "kinds", "world": "apt150", "pre": [], "text": "set apt_3/living/table count=3"}
+{"id": "e237", "class": "kinds", "world": "apt150", "pre": [], "text": "set apt_1/living/table yaw=90cm"}
+{"id": "e238", "class": "kinds", "world": "apt150", "pre": [], "text": "set apt_2/living/table material=75cm"}
+{"id": "e239", "class": "kinds", "world": "apt150", "pre": [], "text": "set apt_2/living/table count=3"}
+{"id": "e240", "class": "kinds", "world": "apt150", "pre": [], "text": "set apt_1/living/table yaw=90cm"}
+{"id": "e241", "class": "kinds", "world": "apt150", "pre": [], "text": "set apt_3/living/table material=75cm"}
+{"id": "e242", "class": "kinds", "world": "apt150", "pre": [], "text": "set apt_2/living/table height=oak"}
+{"id": "e243", "class": "kinds", "world": "apt150", "pre": [], "text": "put apt_1/kitchen on apt_1/living/table"}
+{"id": "e244", "class": "kinds", "world": "apt150", "pre": [], "text": "set apt_2/living/sofa friction=0.5m"}
+{"id": "e245", "class": "kinds", "world": "apt150", "pre": [], "text": "set apt_1/living/table yaw=90cm"}
+{"id": "e246", "class": "kinds", "world": "apt150", "pre": [], "text": "set apt_2/living/sofa friction=0.5m"}
+{"id": "e247", "class": "kinds", "world": "apt150", "pre": [], "text": "set apt_2/living/table count=3"}
+{"id": "e248", "class": "kinds", "world": "apt150", "pre": [], "text": "set apt_2/living/sofa friction=0.5m"}
+{"id": "e249", "class": "kinds", "world": "apt150", "pre": [], "text": "set apt_3/living/table yaw=90cm"}
+{"id": "e250", "class": "kinds", "world": "apt150", "pre": [], "text": "set apt_2/living/table count=3"}
+{"id": "e251", "class": "kinds", "world": "apt150", "pre": [], "text": "put apt_2/living/vase in apt_2/living/table", "intended": "put apt_2/living/vase on apt_2/living/table"}
+{"id": "e252", "class": "kinds", "world": "apt150", "pre": [], "text": "set apt_1/living/table material=75cm"}
+{"id": "e253", "class": "kinds", "world": "apt150", "pre": [], "text": "put apt_1/kitchen on apt_1/living/table"}
+{"id": "e254", "class": "kinds", "world": "apt150", "pre": [], "text": "set apt_3/living/table count=3"}
+{"id": "e255", "class": "kinds", "world": "apt150", "pre": [], "text": "set apt_3/living/table yaw=90cm"}
+{"id": "e256", "class": "kinds", "world": "apt150", "pre": [], "text": "set apt_1/living/chair_1 role=chair"}
+{"id": "e257", "class": "kinds", "world": "apt150", "pre": [], "text": "set apt_1/living/table height=oak"}
+{"id": "e258", "class": "kinds", "world": "apt150", "pre": [], "text": "set apt_1/living/table yaw=90cm"}
+{"id": "e259", "class": "kinds", "world": "apt150", "pre": [], "text": "set apt_1/living/chair_1 role=chair"}
+{"id": "e260", "class": "kinds", "world": "apt150", "pre": [], "text": "set apt_3/living/table yaw=90cm"}
+{"id": "e261", "class": "kinds", "world": "apt150", "pre": [], "text": "set apt_1/living/table count=3"}
+{"id": "e262", "class": "kinds", "world": "apt150", "pre": [], "text": "set apt_3/living/table yaw=90cm"}
+{"id": "e263", "class": "kinds", "world": "apt150", "pre": [], "text": "set apt_3/living/table count=3"}
+{"id": "e264", "class": "kinds", "world": "apt150", "pre": [], "text": "set apt_2/living/sofa friction=0.5m"}
+{"id": "e265", "class": "kinds", "world": "apt150", "pre": [], "text": "put apt_1/living/vase in apt_1/living/table", "intended": "put apt_1/living/vase on apt_1/living/table"}
+{"id": "e266", "class": "stale", "world": "apt150", "pre": ["set apt_3/living/table height=80cm"], "text": "@r0 set apt_3/living/table material=steel"}
+{"id": "e267", "class": "stale", "world": "apt150", "pre": ["set apt_2/living/table height=80cm"], "text": "@r0 set apt_2/living/sofa material=leather", "intended": "set apt_2/living/sofa material=leather"}
+{"id": "e268", "class": "stale", "world": "apt150", "pre": ["set apt_1/living/table height=40cm"], "text": "@r0 put apt_1/living/vase on apt_1/living/table"}
+{"id": "e269", "class": "stale", "world": "apt150", "pre": ["set apt_3/living/table height=80cm"], "text": "@r9 set apt_3/living/sofa material=leather"}
+{"id": "e270", "class": "stale", "world": "apt150", "pre": ["make apt_3/living/chair_5 : like apt_3/living/chair_1"], "text": "@r0 set chairs in apt_3/living material=oak"}
+{"id": "e271", "class": "stale", "world": "apt150", "pre": ["set apt_1/living/table height=80cm"], "text": "@r0 set apt_1/living/table material=steel"}
+{"id": "e272", "class": "stale", "world": "apt150", "pre": ["set apt_2/living/table height=80cm"], "text": "@r0 set apt_2/living/sofa material=leather", "intended": "set apt_2/living/sofa material=leather"}
+{"id": "e273", "class": "stale", "world": "apt150", "pre": ["set apt_1/living/table height=40cm"], "text": "@r0 put apt_1/living/vase on apt_1/living/table"}
+{"id": "e274", "class": "stale", "world": "apt150", "pre": ["set apt_2/living/table height=80cm"], "text": "@r9 set apt_2/living/sofa material=leather"}
+{"id": "e275", "class": "stale", "world": "apt150", "pre": ["make apt_3/living/chair_5 : like apt_3/living/chair_1"], "text": "@r0 set chairs in apt_3/living material=oak"}
+{"id": "e276", "class": "stale", "world": "apt150", "pre": ["set apt_3/living/table height=80cm"], "text": "@r0 set apt_3/living/table material=steel"}
+{"id": "e277", "class": "stale", "world": "apt150", "pre": ["set apt_1/living/table height=80cm"], "text": "@r0 set apt_1/living/sofa material=leather", "intended": "set apt_1/living/sofa material=leather"}
+{"id": "e278", "class": "stale", "world": "apt150", "pre": ["set apt_2/living/table height=40cm"], "text": "@r0 put apt_2/living/vase on apt_2/living/table"}
+{"id": "e279", "class": "stale", "world": "apt150", "pre": ["set apt_2/living/table height=80cm"], "text": "@r9 set apt_2/living/sofa material=leather"}
+{"id": "e280", "class": "stale", "world": "apt150", "pre": ["make apt_3/living/chair_5 : like apt_3/living/chair_1"], "text": "@r0 set chairs in apt_3/living material=oak"}
+{"id": "e281", "class": "stale", "world": "apt150", "pre": ["set apt_2/living/table height=80cm"], "text": "@r0 set apt_2/living/table material=steel"}
+{"id": "e282", "class": "stale", "world": "apt150", "pre": ["set apt_3/living/table height=80cm"], "text": "@r0 set apt_3/living/sofa material=leather", "intended": "set apt_3/living/sofa material=leather"}
+{"id": "e283", "class": "stale", "world": "apt150", "pre": ["set apt_1/living/table height=40cm"], "text": "@r0 put apt_1/living/vase on apt_1/living/table"}
+{"id": "e284", "class": "stale", "world": "apt150", "pre": ["set apt_3/living/table height=80cm"], "text": "@r9 set apt_3/living/sofa material=leather"}
+{"id": "e285", "class": "stale", "world": "apt150", "pre": ["make apt_2/living/chair_5 : like apt_2/living/chair_1"], "text": "@r0 set chairs in apt_2/living material=oak"}
+{"id": "e286", "class": "stale", "world": "apt150", "pre": ["set apt_3/living/table height=80cm"], "text": "@r0 set apt_3/living/table material=steel"}
+{"id": "e287", "class": "stale", "world": "apt150", "pre": ["set apt_1/living/table height=80cm"], "text": "@r0 set apt_1/living/sofa material=leather", "intended": "set apt_1/living/sofa material=leather"}
+{"id": "e288", "class": "stale", "world": "apt150", "pre": ["set apt_3/living/table height=40cm"], "text": "@r0 put apt_3/living/vase on apt_3/living/table"}
+{"id": "e289", "class": "stale", "world": "apt150", "pre": ["set apt_3/living/table height=80cm"], "text": "@r9 set apt_3/living/sofa material=leather"}
+{"id": "e290", "class": "stale", "world": "apt150", "pre": ["make apt_2/living/chair_5 : like apt_2/living/chair_1"], "text": "@r0 set chairs in apt_2/living material=oak"}
+{"id": "e291", "class": "stale", "world": "apt150", "pre": ["set apt_3/living/table height=80cm"], "text": "@r0 set apt_3/living/table material=steel"}
+{"id": "e292", "class": "stale", "world": "apt150", "pre": ["set apt_2/living/table height=80cm"], "text": "@r0 set apt_2/living/sofa material=leather", "intended": "set apt_2/living/sofa material=leather"}
+{"id": "e293", "class": "stale", "world": "apt150", "pre": ["set apt_2/living/table height=40cm"], "text": "@r0 put apt_2/living/vase on apt_2/living/table"}
+{"id": "e294", "class": "stale", "world": "apt150", "pre": ["set apt_1/living/table height=80cm"], "text": "@r9 set apt_1/living/sofa material=leather"}
+{"id": "e295", "class": "stale", "world": "apt150", "pre": ["make apt_3/living/chair_5 : like apt_3/living/chair_1"], "text": "@r0 set chairs in apt_3/living material=oak"}
+{"id": "e296", "class": "stale", "world": "apt150", "pre": ["set apt_3/living/table height=80cm"], "text": "@r0 set apt_3/living/table material=steel"}
+{"id": "e297", "class": "stale", "world": "apt150", "pre": ["set apt_3/living/table height=80cm"], "text": "@r0 set apt_3/living/sofa material=leather", "intended": "set apt_3/living/sofa material=leather"}
+{"id": "e298", "class": "stale", "world": "apt150", "pre": ["set apt_3/living/table height=40cm"], "text": "@r0 put apt_3/living/vase on apt_3/living/table"}
+{"id": "e299", "class": "stale", "world": "apt150", "pre": ["set apt_2/living/table height=80cm"], "text": "@r9 set apt_2/living/sofa material=leather"}
+{"id": "e300", "class": "stale", "world": "apt150", "pre": ["make apt_3/living/chair_5 : like apt_3/living/chair_1"], "text": "@r0 set chairs in apt_3/living material=oak"}
+{"id": "e301", "class": "stale", "world": "apt150", "pre": ["set apt_3/living/table height=80cm"], "text": "@r0 set apt_3/living/table material=steel"}
+{"id": "e302", "class": "stale", "world": "apt150", "pre": ["set apt_3/living/table height=80cm"], "text": "@r0 set apt_3/living/sofa material=leather", "intended": "set apt_3/living/sofa material=leather"}
+{"id": "e303", "class": "stale", "world": "apt150", "pre": ["set apt_2/living/table height=40cm"], "text": "@r0 put apt_2/living/vase on apt_2/living/table"}
+{"id": "e304", "class": "stale", "world": "apt150", "pre": ["set apt_2/living/table height=80cm"], "text": "@r9 set apt_2/living/sofa material=leather"}
+{"id": "e305", "class": "stale", "world": "apt150", "pre": ["make apt_2/living/chair_5 : like apt_2/living/chair_1"], "text": "@r0 set chairs in apt_2/living material=oak"}
+{"id": "e306", "class": "stale", "world": "apt150", "pre": ["set apt_3/living/table height=80cm"], "text": "@r0 set apt_3/living/table material=steel"}
+{"id": "e307", "class": "stale", "world": "apt150", "pre": ["set apt_1/living/table height=80cm"], "text": "@r0 set apt_1/living/sofa material=leather", "intended": "set apt_1/living/sofa material=leather"}
+{"id": "e308", "class": "stale", "world": "apt150", "pre": ["set apt_1/living/table height=40cm"], "text": "@r0 put apt_1/living/vase on apt_1/living/table"}
+{"id": "e309", "class": "stale", "world": "apt150", "pre": ["set apt_2/living/table height=80cm"], "text": "@r9 set apt_2/living/sofa material=leather"}
+{"id": "e310", "class": "stale", "world": "apt150", "pre": ["make apt_3/living/chair_5 : like apt_3/living/chair_1"], "text": "@r0 set chairs in apt_3/living material=oak"}
+{"id": "e311", "class": "ambiguous", "world": "apt150", "pre": [], "text": "drop wardrobe"}
+{"id": "e312", "class": "ambiguous", "world": "apt150", "pre": [], "text": "set bed material=oak"}
+{"id": "e313", "class": "ambiguous", "world": "apt150", "pre": [], "text": "drop chair_2"}
+{"id": "e314", "class": "ambiguous", "world": "apt150", "pre": [], "text": "set table material=oak"}
+{"id": "e315", "class": "ambiguous", "world": "apt150", "pre": [], "text": "set fridge material=oak"}
+{"id": "e316", "class": "ambiguous", "world": "apt150", "pre": [], "text": "drop chair_2"}
+{"id": "e317", "class": "ambiguous", "world": "apt150", "pre": [], "text": "drop vase"}
+{"id": "e318", "class": "ambiguous", "world": "apt150", "pre": [], "text": "drop fridge"}
+{"id": "e319", "class": "ambiguous", "world": "apt150", "pre": [], "text": "set kitchen/jar_1 material=oak"}
+{"id": "e320", "class": "ambiguous", "world": "apt150", "pre": [], "text": "set sofa material=oak"}
+{"id": "e321", "class": "ambiguous", "world": "apt150", "pre": [], "text": "drop sofa"}
+{"id": "e322", "class": "ambiguous", "world": "apt150", "pre": [], "text": "put bed beside fridge"}
+{"id": "e323", "class": "ambiguous", "world": "apt150", "pre": [], "text": "drop sofa"}
+{"id": "e324", "class": "ambiguous", "world": "apt150", "pre": [], "text": "drop bed"}
+{"id": "e325", "class": "ambiguous", "world": "apt150", "pre": [], "text": "set sofa material=oak"}
+{"id": "e326", "class": "ambiguous", "world": "apt150", "pre": [], "text": "drop vase"}
+{"id": "e327", "class": "ambiguous", "world": "apt150", "pre": [], "text": "set wardrobe material=oak"}
+{"id": "e328", "class": "ambiguous", "world": "apt150", "pre": [], "text": "set sofa material=oak"}
+{"id": "e329", "class": "ambiguous", "world": "apt150", "pre": [], "text": "drop living/table"}
+{"id": "e330", "class": "ambiguous", "world": "apt150", "pre": [], "text": "set vase material=oak"}
+{"id": "e331", "class": "ambiguous", "world": "apt150", "pre": [], "text": "set bed material=oak"}
+{"id": "e332", "class": "ambiguous", "world": "apt150", "pre": [], "text": "drop living/table"}
+{"id": "e333", "class": "ambiguous", "world": "apt150", "pre": [], "text": "drop kitchen/jar_1"}
+{"id": "e334", "class": "ambiguous", "world": "apt150", "pre": [], "text": "set sofa material=oak"}
+{"id": "e335", "class": "ambiguous", "world": "apt150", "pre": [], "text": "drop living/table"}
+{"id": "e336", "class": "ambiguous", "world": "apt150", "pre": [], "text": "drop living/table"}
+{"id": "e337", "class": "ambiguous", "world": "apt150", "pre": [], "text": "drop living/table"}
+{"id": "e338", "class": "ambiguous", "world": "apt150", "pre": [], "text": "set sofa material=oak"}
+{"id": "e339", "class": "ambiguous", "world": "apt150", "pre": [], "text": "drop vase"}
+{"id": "e340", "class": "ambiguous", "world": "apt150", "pre": [], "text": "drop sofa"}
+{"id": "e341", "class": "ambiguous", "world": "apt150", "pre": [], "text": "put kitchen/jar_1 beside sofa"}
+{"id": "e342", "class": "ambiguous", "world": "apt150", "pre": [], "text": "set wardrobe material=oak"}
+{"id": "e343", "class": "ambiguous", "world": "apt150", "pre": [], "text": "set vase material=oak"}
+{"id": "e344", "class": "ambiguous", "world": "apt150", "pre": [], "text": "put chair_2 beside bed"}
+{"id": "e345", "class": "ambiguous", "world": "apt150", "pre": [], "text": "drop counter"}
+{"id": "e346", "class": "ambiguous", "world": "apt150", "pre": [], "text": "drop fridge"}
+{"id": "e347", "class": "ambiguous", "world": "apt150", "pre": [], "text": "put wardrobe beside sofa"}
+{"id": "e348", "class": "ambiguous", "world": "apt150", "pre": [], "text": "put chair_2 beside bed"}
+{"id": "e349", "class": "ambiguous", "world": "apt150", "pre": [], "text": "drop bed"}
+{"id": "e350", "class": "ambiguous", "world": "apt150", "pre": [], "text": "drop chair_2"}
+{"id": "e351", "class": "ambiguous", "world": "apt150", "pre": [], "text": "put chair_2 beside sofa"}
+{"id": "e352", "class": "ambiguous", "world": "apt150", "pre": [], "text": "drop kitchen/jar_1"}
+{"id": "e353", "class": "ambiguous", "world": "apt150", "pre": [], "text": "put table beside fridge"}
+{"id": "e354", "class": "ambiguous", "world": "apt150", "pre": [], "text": "put counter beside bed"}
+{"id": "e355", "class": "ambiguous", "world": "apt150", "pre": [], "text": "drop counter"}
+{"id": "e356", "class": "mixed", "world": "apt150", "pre": [], "text": "world set apt_2/living/table material=oak", "intended": "set apt_2/living/table material=oak"}
+{"id": "e357", "class": "mixed", "world": "apt150", "pre": [], "text": "set apt_3/living/table height: 80cm", "intended": "set apt_3/living/table height=80cm"}
+{"id": "e358", "class": "mixed", "world": "apt150", "pre": [], "text": "place apt_1/living/vase on(apt_1/living/table)", "intended": "put apt_1/living/vase on apt_1/living/table"}
+{"id": "e359", "class": "mixed", "world": "apt150", "pre": [], "text": "set apt_3/living/table mass=30kg material=oak gravity=1.62m/s2", "intended": "set apt_3/living/table mass=30kg material=oak; rule gravity=1.62m/s2"}
+{"id": "e360", "class": "mixed", "world": "apt150", "pre": [], "text": "set apt_2/living/table mass=30kg material=oak gravity=1.62m/s2", "intended": "set apt_2/living/table mass=30kg material=oak; rule gravity=1.62m/s2"}
+{"id": "e361", "class": "mixed", "world": "apt150", "pre": [], "text": "world set apt_1/living/table material=oak", "intended": "set apt_1/living/table material=oak"}
+{"id": "e362", "class": "mixed", "world": "apt150", "pre": [], "text": "world set apt_1/living/table material=oak", "intended": "set apt_1/living/table material=oak"}
+{"id": "e363", "class": "mixed", "world": "apt150", "pre": [], "text": "place apt_3/living/vase on(apt_3/living/table)", "intended": "put apt_3/living/vase on apt_3/living/table"}
+{"id": "e364", "class": "mixed", "world": "apt150", "pre": [], "text": "place apt_3/living/vase on(apt_3/living/table)", "intended": "put apt_3/living/vase on apt_3/living/table"}
+{"id": "e365", "class": "mixed", "world": "apt150", "pre": [], "text": "set apt_3/living/table.mass=30", "intended": "set apt_3/living/table mass=30kg"}
+{"id": "e366", "class": "mixed", "world": "apt150", "pre": [], "text": "place apt_3/living/vase on(apt_3/living/table)", "intended": "put apt_3/living/vase on apt_3/living/table"}
+{"id": "e367", "class": "mixed", "world": "apt150", "pre": [], "text": "set apt_2/living/table pos=(1,2,0)", "intended": "set apt_2/living/table pos=(1,2,0)m"}
+{"id": "e368", "class": "mixed", "world": "apt150", "pre": [], "text": "set apt_3/living/table height: 80cm", "intended": "set apt_3/living/table height=80cm"}
+{"id": "e369", "class": "mixed", "world": "apt150", "pre": [], "text": "set apt_3/living/table pos=(1,2,0)", "intended": "set apt_3/living/table pos=(1,2,0)m"}
+{"id": "e370", "class": "mixed", "world": "apt150", "pre": [], "text": "set apt_3/living/table.mass=30", "intended": "set apt_3/living/table mass=30kg"}
+{"id": "e371", "class": "mixed", "world": "apt150", "pre": [], "text": "set apt_2/living/table pos=(1,2,0)", "intended": "set apt_2/living/table pos=(1,2,0)m"}
+{"id": "e372", "class": "mixed", "world": "apt150", "pre": [], "text": "set apt_3/living/table height: 80cm", "intended": "set apt_3/living/table height=80cm"}
+{"id": "e373", "class": "mixed", "world": "apt150", "pre": [], "text": "place apt_3/living/vase on(apt_3/living/table)", "intended": "put apt_3/living/vase on apt_3/living/table"}
+{"id": "e374", "class": "mixed", "world": "apt150", "pre": [], "text": "set apt_3/living/table pos=(1,2,0)", "intended": "set apt_3/living/table pos=(1,2,0)m"}
+{"id": "e375", "class": "mixed", "world": "apt150", "pre": [], "text": "set apt_2/living/table.mass=30kg", "intended": "set apt_2/living/table mass=30kg"}
+{"id": "e376", "class": "mixed", "world": "apt150", "pre": [], "text": "set apt_2/living/table pos=(1,2,0)", "intended": "set apt_2/living/table pos=(1,2,0)m"}
+{"id": "e377", "class": "mixed", "world": "apt150", "pre": [], "text": "place apt_3/living/vase on(apt_3/living/table)", "intended": "put apt_3/living/vase on apt_3/living/table"}
+{"id": "e378", "class": "mixed", "world": "apt150", "pre": [], "text": "set apt_2/living/table height: 80cm", "intended": "set apt_2/living/table height=80cm"}
+{"id": "e379", "class": "mixed", "world": "apt150", "pre": [], "text": "place apt_1/living/vase on(apt_1/living/table)", "intended": "put apt_1/living/vase on apt_1/living/table"}
+{"id": "e380", "class": "mixed", "world": "apt150", "pre": [], "text": "set apt_2/living/table height: 80cm", "intended": "set apt_2/living/table height=80cm"}
+{"id": "e381", "class": "mixed", "world": "apt150", "pre": [], "text": "set apt_1/living/table.mass=30kg", "intended": "set apt_1/living/table mass=30kg"}
+{"id": "e382", "class": "mixed", "world": "apt150", "pre": [], "text": "set apt_3/living/table mass=30kg material=oak gravity=1.62m/s2", "intended": "set apt_3/living/table mass=30kg material=oak; rule gravity=1.62m/s2"}
+{"id": "e383", "class": "mixed", "world": "apt150", "pre": [], "text": "set apt_3/living/table.mass=30kg", "intended": "set apt_3/living/table mass=30kg"}
+{"id": "e384", "class": "mixed", "world": "apt150", "pre": [], "text": "place apt_1/living/vase on(apt_1/living/table)", "intended": "put apt_1/living/vase on apt_1/living/table"}
+{"id": "e385", "class": "mixed", "world": "apt150", "pre": [], "text": "set apt_2/living/table mass=30kg material=oak gravity=1.62m/s2", "intended": "set apt_2/living/table mass=30kg material=oak; rule gravity=1.62m/s2"}
+{"id": "e386", "class": "mixed", "world": "apt150", "pre": [], "text": "set apt_2/living/table mass=30kg material=oak gravity=1.62m/s2", "intended": "set apt_2/living/table mass=30kg material=oak; rule gravity=1.62m/s2"}
+{"id": "e387", "class": "mixed", "world": "apt150", "pre": [], "text": "set apt_3/living/table mass=30kg material=oak gravity=1.62m/s2", "intended": "set apt_3/living/table mass=30kg material=oak; rule gravity=1.62m/s2"}
+{"id": "e388", "class": "mixed", "world": "apt150", "pre": [], "text": "world set apt_1/living/table material=oak", "intended": "set apt_1/living/table material=oak"}
+{"id": "e389", "class": "mixed", "world": "apt150", "pre": [], "text": "set apt_1/living/table.mass=30kg", "intended": "set apt_1/living/table mass=30kg"}
+{"id": "e390", "class": "mixed", "world": "apt150", "pre": [], "text": "world set apt_1/living/table material=oak", "intended": "set apt_1/living/table material=oak"}
+{"id": "e391", "class": "mixed", "world": "apt150", "pre": [], "text": "set apt_1/living/table.mass=30kg", "intended": "set apt_1/living/table mass=30kg"}
+{"id": "e392", "class": "mixed", "world": "apt150", "pre": [], "text": "place apt_3/living/vase on(apt_3/living/table)", "intended": "put apt_3/living/vase on apt_3/living/table"}
+{"id": "e393", "class": "mixed", "world": "apt150", "pre": [], "text": "set apt_3/living/table height: 80cm", "intended": "set apt_3/living/table height=80cm"}
+{"id": "e394", "class": "mixed", "world": "apt150", "pre": [], "text": "set apt_1/living/table.mass=30kg", "intended": "set apt_1/living/table mass=30kg"}
+{"id": "e395", "class": "mixed", "world": "apt150", "pre": [], "text": "put apt_2/living/vase on(apt_2/living/table)", "intended": "put apt_2/living/vase on apt_2/living/table"}
+{"id": "e396", "class": "mixed", "world": "apt150", "pre": [], "text": "set apt_1/living/table pos=(1,2,0)", "intended": "set apt_1/living/table pos=(1,2,0)m"}
+{"id": "e397", "class": "mixed", "world": "apt150", "pre": [], "text": "set apt_1/living/table.mass=30", "intended": "set apt_1/living/table mass=30kg"}
+{"id": "e398", "class": "mixed", "world": "apt150", "pre": [], "text": "set apt_3/living/table.mass=30", "intended": "set apt_3/living/table mass=30kg"}
+{"id": "e399", "class": "mixed", "world": "apt150", "pre": [], "text": "set apt_1/living/table.mass=30", "intended": "set apt_1/living/table mass=30kg"}
+{"id": "e400", "class": "mixed", "world": "apt150", "pre": [], "text": "set apt_3/living/table pos=(1,2,0)", "intended": "set apt_3/living/table pos=(1,2,0)m"}
+{"id": "e401", "class": "natural", "world": "apt150", "pre": [], "text": "set apt_1/living/table height = 80 cm", "intended": "set apt_1/living/table height=80cm"}
+{"id": "e402", "class": "natural", "world": "apt150", "pre": [], "text": "put apt_2/living/vase on top of apt_2/living/table", "intended": "put apt_2/living/vase on apt_2/living/table"}
+{"id": "e403", "class": "natural", "world": "apt150", "pre": [], "text": "put the vase on the table"}
+{"id": "e404", "class": "natural", "world": "apt150", "pre": [], "text": "Set apt_2/living/table material=oak", "intended": "set apt_2/living/table material=oak"}
+{"id": "e405", "class": "natural", "world": "apt150", "pre": [], "text": "put apt_2/living/vase on top of apt_2/living/table", "intended": "put apt_2/living/vase on apt_2/living/table"}
+{"id": "e406", "class": "natural", "world": "apt150", "pre": [], "text": "set apt_3/living/table material to oak", "intended": "set apt_3/living/table material=oak"}
+{"id": "e407", "class": "natural", "world": "apt150", "pre": [], "text": "put the vase on the table"}
+{"id": "e408", "class": "natural", "world": "apt150", "pre": [], "text": "move apt_2/living/vase onto apt_2/living/table", "intended": "put apt_2/living/vase on apt_2/living/table"}
+{"id": "e409", "class": "natural", "world": "apt150", "pre": [], "text": "move apt_1/living/vase onto apt_1/living/table", "intended": "put apt_1/living/vase on apt_1/living/table"}
+{"id": "e410", "class": "natural", "world": "apt150", "pre": [], "text": "put apt_3/living/vase on top of apt_3/living/table", "intended": "put apt_3/living/vase on apt_3/living/table"}
+{"id": "e411", "class": "natural", "world": "apt150", "pre": [], "text": "please drop apt_1/living/vase", "intended": "drop apt_1/living/vase"}
+{"id": "e412", "class": "natural", "world": "apt150", "pre": [], "text": "put the vase on the table"}
+{"id": "e413", "class": "natural", "world": "apt150", "pre": [], "text": "set apt_1/living/table material to oak", "intended": "set apt_1/living/table material=oak"}
+{"id": "e414", "class": "natural", "world": "apt150", "pre": [], "text": "Set apt_3/living/table material=oak", "intended": "set apt_3/living/table material=oak"}
+{"id": "e415", "class": "natural", "world": "apt150", "pre": [], "text": "set apt_2/living/table material to oak", "intended": "set apt_2/living/table material=oak"}
+{"id": "e416", "class": "natural", "world": "apt150", "pre": [], "text": "set apt_3/living/table height = 80 cm", "intended": "set apt_3/living/table height=80cm"}
+{"id": "e417", "class": "natural", "world": "apt150", "pre": [], "text": "move apt_1/living/vase onto apt_1/living/table", "intended": "put apt_1/living/vase on apt_1/living/table"}
+{"id": "e418", "class": "natural", "world": "apt150", "pre": [], "text": "set apt_1/living/table height = 80 cm", "intended": "set apt_1/living/table height=80cm"}
+{"id": "e419", "class": "natural", "world": "apt150", "pre": [], "text": "remove apt_2/living/vase", "intended": "drop apt_2/living/vase"}
+{"id": "e420", "class": "natural", "world": "apt150", "pre": [], "text": "set apt_2/living/table material to oak", "intended": "set apt_2/living/table material=oak"}
+{"id": "e421", "class": "natural", "world": "apt150", "pre": [], "text": "please drop apt_3/living/vase", "intended": "drop apt_3/living/vase"}
+{"id": "e422", "class": "natural", "world": "apt150", "pre": [], "text": "remove apt_1/living/vase", "intended": "drop apt_1/living/vase"}
+{"id": "e423", "class": "natural", "world": "apt150", "pre": [], "text": "set apt_2/living/table height = 80 cm", "intended": "set apt_2/living/table height=80cm"}
+{"id": "e424", "class": "natural", "world": "apt150", "pre": [], "text": "move apt_3/living/vase onto apt_3/living/table", "intended": "put apt_3/living/vase on apt_3/living/table"}
+{"id": "e425", "class": "natural", "world": "apt150", "pre": [], "text": "set apt_1/living/table height to 80cm", "intended": "set apt_1/living/table height=80cm"}
+{"id": "e426", "class": "natural", "world": "apt150", "pre": [], "text": "set apt_1/living/table material to oak", "intended": "set apt_1/living/table material=oak"}
+{"id": "e427", "class": "natural", "world": "apt150", "pre": [], "text": "set apt_2/living/table height to 80cm", "intended": "set apt_2/living/table height=80cm"}
+{"id": "e428", "class": "natural", "world": "apt150", "pre": [], "text": "Set apt_2/living/table material=oak", "intended": "set apt_2/living/table material=oak"}
+{"id": "e429", "class": "natural", "world": "apt150", "pre": [], "text": "put the vase on the table"}
+{"id": "e430", "class": "natural", "world": "apt150", "pre": [], "text": "please drop apt_2/living/vase", "intended": "drop apt_2/living/vase"}
+{"id": "e431", "class": "natural", "world": "apt150", "pre": [], "text": "set apt_3/living/table height to 80cm", "intended": "set apt_3/living/table height=80cm"}
+{"id": "e432", "class": "natural", "world": "apt150", "pre": [], "text": "put apt_2/living/vase on top of apt_2/living/table", "intended": "put apt_2/living/vase on apt_2/living/table"}
+{"id": "e433", "class": "natural", "world": "apt150", "pre": [], "text": "remove apt_1/living/vase", "intended": "drop apt_1/living/vase"}
+{"id": "e434", "class": "natural", "world": "apt150", "pre": [], "text": "move apt_2/living/vase onto apt_2/living/table", "intended": "put apt_2/living/vase on apt_2/living/table"}
+{"id": "e435", "class": "natural", "world": "apt150", "pre": [], "text": "move apt_1/living/vase onto apt_1/living/table", "intended": "put apt_1/living/vase on apt_1/living/table"}
+{"id": "e436", "class": "natural", "world": "apt150", "pre": [], "text": "put apt_3/living/vase on top of apt_3/living/table", "intended": "put apt_3/living/vase on apt_3/living/table"}
+{"id": "e437", "class": "natural", "world": "apt150", "pre": [], "text": "put apt_1/living/vase on top of apt_1/living/table", "intended": "put apt_1/living/vase on apt_1/living/table"}
+{"id": "e438", "class": "natural", "world": "apt150", "pre": [], "text": "remove apt_1/living/vase", "intended": "drop apt_1/living/vase"}
+{"id": "e439", "class": "natural", "world": "apt150", "pre": [], "text": "put apt_2/living/vase on top of apt_2/living/table", "intended": "put apt_2/living/vase on apt_2/living/table"}
+{"id": "e440", "class": "natural", "world": "apt150", "pre": [], "text": "set apt_2/living/table height = 80 cm", "intended": "set apt_2/living/table height=80cm"}
+{"id": "e441", "class": "natural", "world": "apt150", "pre": [], "text": "set apt_1/living/table height = 80 cm", "intended": "set apt_1/living/table height=80cm"}
+{"id": "e442", "class": "natural", "world": "apt150", "pre": [], "text": "put apt_1/living/vase on top of apt_1/living/table", "intended": "put apt_1/living/vase on apt_1/living/table"}
+{"id": "e443", "class": "natural", "world": "apt150", "pre": [], "text": "set apt_2/living/table height to 80cm", "intended": "set apt_2/living/table height=80cm"}
+{"id": "e444", "class": "natural", "world": "apt150", "pre": [], "text": "move apt_2/living/vase onto apt_2/living/table", "intended": "put apt_2/living/vase on apt_2/living/table"}
+{"id": "e445", "class": "natural", "world": "apt150", "pre": [], "text": "set apt_3/living/table material to oak", "intended": "set apt_3/living/table material=oak"}
