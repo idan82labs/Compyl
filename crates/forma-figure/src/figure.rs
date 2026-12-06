@@ -221,6 +221,7 @@ pub struct Figure {
     pub solve: SolveReport,
     /// Wall-clock milliseconds of the build (asset loading excluded).
     pub build_ms: f64,
+    pub face: crate::face::FaceReport,
 }
 
 impl Figure {
@@ -388,8 +389,18 @@ pub fn build(prep: &Prep, spec: &FigureSpec) -> Result<Figure> {
         rep = r2;
         body1 = b2;
     };
-    let all = solve::morph_all(prep, &rep.params, &targets);
+    let mut all = solve::morph_all(prep, &rep.params, &targets);
     let (mac, meas) = solve::to_model(&rep.params, &targets);
+    // Face: sampled variety, five dimensions solved to the survey (head only; the body's
+    // measures do not change).
+    let face = crate::face::apply(
+        prep,
+        &mut all,
+        targets.sex == crate::spec::Sex::Male,
+        targets.age,
+        targets.stature,
+        spec.seed,
+    );
 
     // Place: soles at z = 0, pelvis (root head) over the origin.
     let body = prep.body_positions(&all);
@@ -450,6 +461,7 @@ pub fn build(prep: &Prep, spec: &FigureSpec) -> Result<Figure> {
         quad_material: vec![0; prep.quads.len()],
         materials: vec!["skin".into()],
         base_positions: all,
+        face,
         skeleton,
         weights: prep.weights.clone(),
         limits: rig::joint_limits(),

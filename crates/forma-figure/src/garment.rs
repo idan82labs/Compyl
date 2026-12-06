@@ -79,7 +79,7 @@ impl Kind {
             "underwear" | "briefs" | "pants_under" => Kind::Underwear,
             "socks" | "sock" => Kind::Socks,
             "t-shirt" | "tshirt" | "tee" => Kind::TShirt,
-            "shirt" | "long-sleeve" | "longsleeve" | "blouse" => Kind::Shirt,
+            "shirt" | "long-sleeve" | "longsleeve" | "long-sleeve shirt" | "blouse" => Kind::Shirt,
             "trousers" | "pants" | "slacks" => Kind::Trousers,
             "jeans" => Kind::Jeans,
             "shorts" => Kind::Shorts,
@@ -360,6 +360,139 @@ fn area(pos: &[V3], quads: &[[u32; 4]]) -> f64 {
 }
 
 /// Smoothed vertex normals of the body.
+/// How a garment hangs instead of following every concavity: (fit 0…1 on limbs, fit on the
+/// trunk, how fast a hanging tube may narrow per metre).
+fn hang(k: Kind) -> (f64, f64, f64) {
+    match k {
+        Kind::Trousers => (1.0, 0.0, 0.08),
+        Kind::Jeans => (0.7, 0.0, 0.15),
+        Kind::Shorts => (1.0, 0.0, 0.0),
+        Kind::TShirt => (0.5, 0.3, 0.15),
+        Kind::Shirt => (0.7, 0.35, 0.15),
+        Kind::Jacket => (1.0, 0.6, 0.1),
+        Kind::Dress => (0.5, 0.5, 0.0),
+        _ => (0.0, 0.0, 0.0),
+    }
+}
+
+/// Extra offset per garment vertex so that the garment hangs: along each limb (hip → knee →
+/// ankle, shoulder → elbow → wrist) and on the trunk below the armpits (per azimuth), the
+/// garment's distance from the axis may shrink going down only at the `hang` slope, so it
+/// bridges the knee hollow, the waist and the small of the back the way cloth does rather
+/// than following them like a second skin. Inner-thigh growth is capped at the midline.
+fn hang_offsets(f: &Figure, c: &Coords, k: Kind, ids: &[u32], normals: &[V3]) -> Vec<f64> {
+    let (fit_limb, fit_trunk, slope) = hang(k);
+    let mut extra = vec![0.0f64; ids.len()];
+    if fit_limb == 0.0 && fit_trunk == 0.0 {
+        return extra;
+    }
+    let sk = &f.skeleton;
+    let head = |n: &str| sk.bone(n).map(|b| b.head).unwrap_or(V3::ZERO);
+    const BIN: f64 = 0.02;
+    // (channel, distal parameter u in metres, distance from the axis) per garment vertex.
+    let mut key: Vec<Option<(usize, f64, f64)>> = vec![None; ids.len()];
+    let arm_top = 0.5 * (head("upperarm01.L").z + head("upperarm01.R").z) - 0.06;
+    for (i, &b) in ids.iter().enumerate() {
+        let v = b as usize;
+        let p = f.positions[v];
+        let sg = c.seg[v];
+        let chain = |a: &str, m: &str, e: &str, first: bool| {
+            let (pa, pm, pe) = (head(a), head(m), head(e));
+            let (s0, s1, off) = if first {
+                (pa, pm, 0.0)
+            } else {
+                (pm, pe, (pm - pa).length())
+            };
+            let d = s1 - s0;
+            let t = ((p - s0).dot(d) / d.length_sq().max(1e-12)).clamp(0.0, 1.0);
+            let q = s0 + d * t;
+            (off + t * d.length(), (p - q).length())
+        };
+        let limb = match sg {
+            Segment::ThighL => Some((0, chain("upperleg01.L", "lowerleg01.L", "foot.L", true))),
+            Segment::ShankL => Some((0, chain("upperleg01.L", "lowerleg01.L", "foot.L", false))),
+            Segment::ThighR => Some((1, chain("upperleg01.R", "lowerleg01.R", "foot.R", true))),
+            Segment::ShankR => Some((1, chain("upperleg01.R", "lowerleg01.R", "foot.R", false))),
+            Segment::UpperArmL => Some((2, chain("upperarm01.L", "lowerarm01.L", "wrist.L", true))),
+            Segment::ForearmL => Some((2, chain("upperarm01.L", "lowerarm01.L", "wrist.L", false))),
+            Segment::UpperArmR => Some((3, chain("upperarm01.R", "lowerarm01.R", "wrist.R", true))),
+            Segment::ForearmR => Some((3, chain("upperarm01.R", "lowerarm01.R", "wrist.R", false))),
+            _ => None,
+        };
+        key[i] = match limb {
+            // The armpit end of a sleeve stays close (it would grow into the trunk).
+            Some((ch, (u, r))) if fit_limb > 0.0 && !(ch >= 2 && u < 0.05) => Some((ch, u, r)),
+            Some(_) => None,
+            None if fit_trunk > 0.0 && p.z < arm_top && p.z > c.hip_z - 0.25 => {
+                let az = p.x.atan2(-p.y);
+                let a =
+                    (((az + std::f64::consts::PI) / std::f64::consts::TAU * 24.0) as usize).min(23);
+                Some((4 + a, arm_top - p.z, 0.0))
+            }
+            None => None,
+        };
+    }
+    // Trunk: distance from the section's vertical axis (centroid of the garment's trunk
+    // vertices in each 2 cm band).
+    let mut band: std::collections::BTreeMap<i64, (V3, usize)> = Default::default();
+    for (i, k) in key.iter().enumerate() {
+        if let Some((ch, u, _)) = k {
+            if *ch >= 4 {
+                let e = band.entry((u / BIN) as i64).or_insert((V3::ZERO, 0));
+                e.0 += f.positions[ids[i] as usize];
+                e.1 += 1;
+            }
+        }
+    }
+    for (i, k) in key.iter_mut().enumerate() {
+        if let Some((ch, u, r)) = k {
+            if *ch >= 4 {
+                let (sum, n) = band[&((*u / BIN) as i64)];
+                let cen = sum / n as f64;
+                let p = f.positions[ids[i] as usize];
+                *r = ((p.x - cen.x).powi(2) + (p.y - cen.y).powi(2)).sqrt();
+            }
+        }
+    }
+    // Profiles: max distance per (channel, bin), then allowed to shrink only at the slope.
+    let mut prof: std::collections::BTreeMap<(usize, i64), f64> = Default::default();
+    for (ch, u, r) in key.iter().flatten() {
+        let e = prof.entry((*ch, (u / BIN) as i64)).or_insert(0.0);
+        *e = e.max(*r);
+    }
+    let mut last: Option<(usize, i64, f64)> = None;
+    for ((ch, b), r) in prof.iter_mut() {
+        if let Some((lc, lb, lr)) = last {
+            if lc == *ch {
+                let sl = if *ch >= 4 { slope.max(0.3) } else { slope };
+                *r = r.max(lr - sl * BIN * (b - lb) as f64);
+            }
+        }
+        last = Some((*ch, *b, *r));
+    }
+    for (i, k) in key.iter().enumerate() {
+        let Some((ch, u, r)) = k else { continue };
+        let target = prof[&(*ch, (u / BIN) as i64)];
+        let fit = if *ch >= 4 { fit_trunk } else { fit_limb };
+        // Cloth drapes in toward the waist faster than a trouser leg narrows.
+        let cap = if *ch >= 4 { 0.035 } else { 0.06 };
+        let mut e = (fit * (target - r)).clamp(0.0, cap);
+        // Leg tubes start at the crotch from the body's own surface (no step at the seam).
+        if *ch < 2 {
+            let x = ((u - 0.04) / 0.12).clamp(0.0, 1.0);
+            e *= x * x * (3.0 - 2.0 * x);
+        }
+        // Inner thigh: stop 6 mm short of the midline.
+        let v = ids[i] as usize;
+        let (p, n) = (f.positions[v], normals[v]);
+        if *ch < 2 && n.x * p.x < 0.0 {
+            e = e.min(((p.x.abs() - 0.006) / n.x.abs().max(1e-3)).max(0.0));
+        }
+        extra[i] = e;
+    }
+    extra
+}
+
 fn body_normals(f: &Figure) -> Vec<V3> {
     let tris = f.tris();
     let nb = crate::contact::neighbours(f.positions.len(), &tris);
@@ -394,6 +527,7 @@ pub fn dress(f: &Figure, kinds: &[Kind]) -> Result<Vec<Worn>> {
     kinds.dedup();
     let c = coords(f);
     let normals = body_normals(f);
+    let body = Bvh::new(&f.positions, &f.tris());
     let nv = f.positions.len();
     // Shell height above the skin already occupied at each body vertex.
     let mut shell = vec![0.0f64; nv];
@@ -443,14 +577,34 @@ pub fn dress(f: &Figure, kinds: &[Kind]) -> Result<Vec<Worn>> {
             .collect();
         border.extend(ring1);
         let radial = ease / (2.0 * std::f64::consts::PI);
+        let mut hangs = hang_offsets(f, &c, k, &ids, &normals);
+        {
+            // Smooth the hang over the garment so bin edges leave no steps.
+            let gt: Vec<[u32; 3]> = quads
+                .iter()
+                .flat_map(|q| [[q[0], q[1], q[2]], [q[0], q[2], q[3]]])
+                .collect();
+            let gnb = crate::contact::neighbours(ids.len(), &gt);
+            for _ in 0..6 {
+                let prev = hangs.clone();
+                for (i, h) in hangs.iter_mut().enumerate() {
+                    if !gnb[i].is_empty() {
+                        let avg = gnb[i].iter().map(|&j| prev[j as usize]).sum::<f64>()
+                            / gnb[i].len() as f64;
+                        *h = 0.5 * prev[i] + 0.5 * avg;
+                    }
+                }
+            }
+        }
         let mut attach = Vec::with_capacity(ids.len());
         let mut pos = Vec::with_capacity(ids.len());
-        for &b in &ids {
-            let off =
-                (radial + fabric.thickness).max(shell[b as usize] + LAYER_GAP + fabric.thickness);
+        for (i, &b) in ids.iter().enumerate() {
+            let off = (radial + fabric.thickness + hangs[i])
+                .max(shell[b as usize] + LAYER_GAP + fabric.thickness);
             attach.push(Some((b, off)));
             pos.push(f.positions[b as usize] + normals[b as usize] * off);
         }
+        smooth_hems(&mut pos, &hems, &body, LAYER_GAP + fabric.thickness);
         for &b in &ids {
             let i = map[b as usize] as usize;
             if let Some((_, off)) = attach[i] {
@@ -676,7 +830,8 @@ pub fn pose(
     body: &Bvh,
 ) -> Vec<V3> {
     let free = skin::dqs(&w.mesh.pos, &w.mesh.weights, mats);
-    w.drape
+    let mut out: Vec<V3> = w
+        .drape
         .attach
         .iter()
         .enumerate()
@@ -703,7 +858,48 @@ pub fn pose(
                 }
             }
         })
-        .collect()
+        .collect();
+    if w.drape.kind != Kind::Skirt {
+        smooth_hems(
+            &mut out,
+            &w.drape.hems,
+            body,
+            LAYER_GAP + w.drape.fabric.thickness,
+        );
+    }
+    out
+}
+
+/// Hem lines follow quad edges in steps; relax each hem loop along itself (four passes of
+/// ½·self + ¼·neighbours) and keep it `want` above the skin.
+fn smooth_hems(pos: &mut [V3], hems: &[Vec<u32>], body: &Bvh, want: f64) {
+    for lp in hems {
+        let n = lp.len();
+        if n < 4 {
+            continue;
+        }
+        for _ in 0..4 {
+            let prev: Vec<V3> = lp.iter().map(|&i| pos[i as usize]).collect();
+            for k in 0..n {
+                pos[lp[k] as usize] =
+                    prev[k] * 0.5 + (prev[(k + n - 1) % n] + prev[(k + 1) % n]) * 0.25;
+            }
+        }
+        for &i in lp {
+            let p = pos[i as usize];
+            if let Some((d, c, _)) = body.nearest(p, &|_| true) {
+                let inside = body.inside(p);
+                if inside || d < want {
+                    let dir = if inside {
+                        (c - p).normalize_or(V3::Z)
+                    } else {
+                        (p - c).normalize_or(V3::Z)
+                    };
+                    pos[i as usize] = c + dir * want;
+                }
+            }
+        }
+    }
 }
 
 /// Skin that shows through the outfit at a pose. A hidden skin vertex shows when the ray

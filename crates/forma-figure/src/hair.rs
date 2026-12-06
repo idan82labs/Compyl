@@ -129,6 +129,92 @@ impl HairSpec {
             seed,
         }
     }
+    /// From the statement's `hair=` words (style, beard as `<kind>_beard`, colour, `length=`
+    /// is not a word: use `long`/`short` styles), with defaults chosen from sex, age and seed:
+    /// a style from the sex's common set, a colour from a dark-weighted mix, greying from
+    /// 35 y and frontal recession for men from 25 y [estimated].
+    /// Separators: space, comma or `+` (`hair=long_curly+auburn`).
+    pub fn from_words(words: Option<&str>, male: bool, age: f64, seed: u64) -> Result<HairSpec> {
+        let mut rng = Rng::stream(seed, 11);
+        let pick = |r: f64, xs: &[Style]| xs[((r * xs.len() as f64) as usize).min(xs.len() - 1)];
+        let style = if male {
+            pick(
+                rng.uniform(),
+                &[
+                    Style::Short,
+                    Style::Short,
+                    Style::Buzz,
+                    Style::ShortCurly,
+                    Style::Medium,
+                ],
+            )
+        } else {
+            pick(
+                rng.uniform(),
+                &[
+                    Style::Long,
+                    Style::Bob,
+                    Style::Medium,
+                    Style::Ponytail,
+                    Style::LongCurly,
+                    Style::Bun,
+                ],
+            )
+        };
+        let mut h = HairSpec::new(style, seed);
+        let c = rng.uniform();
+        let (m, r) = match c {
+            x if x < 0.35 => (0.88, 0.08),
+            x if x < 0.65 => (0.78, 0.14),
+            x if x < 0.82 => (0.62, 0.2),
+            x if x < 0.94 => (0.38, 0.25),
+            _ => (0.6, 0.7),
+        };
+        h.melanin = m;
+        h.redness = r;
+        let grey = ((age - 35.0) / 40.0).clamp(0.0, 0.85);
+        h.melanin *= 1.0 - grey;
+        h.redness *= 1.0 - grey;
+        if male {
+            h.recession = ((age - 25.0) * 0.3).clamp(0.0, 14.0) * rng.uniform();
+        }
+        h.parting = if rng.uniform() < 0.5 { 25.0 } else { -25.0 };
+        if let Some(w) = words {
+            for t in w
+                .split([' ', ',', '+'])
+                .map(str::trim)
+                .filter(|t| !t.is_empty())
+            {
+                if let Some(st) = Style::parse(t) {
+                    h.style = st;
+                } else if let Some(b) = t.strip_suffix("_beard").and_then(Beard::parse) {
+                    h.beard = b;
+                } else if t == "stubble" {
+                    h.beard = Beard::Stubble;
+                } else if let Some((m, r)) = HairSpec::colour(t) {
+                    h.melanin = m;
+                    h.redness = r;
+                } else {
+                    return Err(FigError::Spec(format!(
+                        "unknown hair word '{t}'; styles: {}; beards: stubble short_beard full_beard; colours: black dark_brown brown light_brown blonde platinum red auburn grey white",
+                        Style::ALL.map(|s| s.word()).join(" ")
+                    )));
+                }
+            }
+        }
+        Ok(h)
+    }
+
+    /// The hair a figure's statement asks for (or its defaults).
+    pub fn of(f: &Figure) -> Result<HairSpec> {
+        HairSpec::from_words(
+            f.spec.hair.as_deref(),
+            f.spec.sex == crate::spec::Sex::Male,
+            f.targets.age,
+            f.spec.seed,
+        )
+    }
+
     /// Named colours → (melanin, redness).
     pub fn colour(word: &str) -> Option<(f64, f64)> {
         Some(match word {
@@ -240,6 +326,29 @@ fn head_of(f: &Figure) -> Head {
     }
 }
 
+/// The region in front of the face, below the brows, that scalp hair must not enter.
+struct FaceBox {
+    front_y: f64,
+    brow_z: f64,
+    chin_z: f64,
+    half_w: f64,
+}
+
+impl FaceBox {
+    fn of(h: &Head) -> FaceBox {
+        let eye_z = 0.5 * (h.eye[0].z + h.eye[1].z);
+        FaceBox {
+            front_y: h.centre.y - 0.03,
+            brow_z: eye_z + 0.022,
+            chin_z: h.chin - 0.04,
+            half_w: (h.eye[0].x - h.eye[1].x).abs() * 0.5 + 0.035,
+        }
+    }
+    fn contains(&self, p: V3) -> bool {
+        p.y < self.front_y && p.z < self.brow_z && p.z > self.chin_z && p.x.abs() < self.half_w
+    }
+}
+
 /// Elevation (deg) and azimuth (deg, 0 = front, + = left) of a point about the head centre.
 fn angles(h: &Head, p: V3) -> (f64, f64) {
     let d = p - h.centre;
@@ -347,7 +456,7 @@ fn grow(root: V3, n: V3, dir0: V3, g: &Grow, body: &Bvh, lift: f64, phase: f64, 
     let mut axis_pts = vec![p];
     for i in 1..=g.seg {
         let s = i as f64 / g.seg as f64;
-        let w = (g.gravity * s * s).min(1.0);
+        let w = (g.gravity * s).min(1.0);
         d = (d * (1.0 - w) + V3::new(0.0, 0.0, -1.0) * w).normalize_or(d);
         p += d * step;
         // Stay outside the body by the strand's layer clearance.
@@ -470,11 +579,11 @@ pub fn generate(f: &Figure, h: &HairSpec) -> Result<Hair> {
         Style::Afro => (
             7000,
             Some(Grow {
-                len: 0.09,
-                seg: 12,
-                gravity: 0.05,
-                curl_r: 0.004,
-                curl_pitch: 0.008,
+                len: 0.10,
+                seg: 24,
+                gravity: 0.03,
+                curl_r: 0.009,
+                curl_pitch: 0.012,
                 lift: 0.03,
             }),
         ),
@@ -508,6 +617,7 @@ pub fn generate(f: &Figure, h: &HairSpec) -> Result<Hair> {
             let c = body.nearest(far, &|_| true).map(|x| x.1).unwrap_or(far);
             c + dir.normalize_or(V3::Y) * lift
         };
+        let face = FaceBox::of(&head);
         let tie = match h.style {
             Style::Ponytail => Some(tie_at(V3::new(0.0, 1.0, 0.15), 0.012)),
             Style::Bun => Some(tie_at(V3::new(0.0, 0.6, 0.8), 0.010)),
@@ -517,7 +627,15 @@ pub fn generate(f: &Figure, h: &HairSpec) -> Result<Hair> {
             let (_, az) = angles(&head, *root);
             // Combed away from the parting, down and slightly back.
             let side = if az > h.parting { 1.0 } else { -1.0 };
-            let comb = V3::new(side, 0.35, -0.6).normalize_or(V3::Z);
+            // Front roots are combed back and to the side (off the face), the rest down
+            // and slightly back; the direction is taken in the scalp's tangent plane so the
+            // hair lies on the head before gravity takes it, instead of standing out.
+            let comb = if az.abs() < 60.0 {
+                V3::new(side * 0.8, 0.6, -0.2)
+            } else {
+                V3::new(side * 0.25, 0.35, -1.0)
+            };
+            let comb = (comb - *n * comb.dot(*n)).normalize_or(comb.normalize_or(V3::Z));
             let lift = g.lift * rng.uniform();
             let mut s = Vec::with_capacity(g.seg + 12);
             match tie {
@@ -531,7 +649,7 @@ pub fn generate(f: &Figure, h: &HairSpec) -> Result<Hair> {
                     let d0 = if h.style == Style::Afro {
                         *n
                     } else {
-                        (*n * 0.4 + comb).normalize_or(*n)
+                        (*n * 0.15 + comb).normalize_or(*n)
                     };
                     grow(
                         *root,
@@ -571,9 +689,14 @@ pub fn generate(f: &Figure, h: &HairSpec) -> Result<Hair> {
                             curl_pitch: 1.0,
                             lift: 0.0,
                         };
+                        // The tail is a bundle about 3 cm across, not a single line.
+                        let a = std::f64::consts::TAU * rng.uniform();
+                        let rr = 0.015 * rng.uniform().sqrt();
+                        let start = tail + V3::new(rr * a.cos(), 0.0, rr * a.sin());
+                        s.push(start);
                         let mut tailp = Vec::new();
                         grow(
-                            tail,
+                            start,
                             V3::new(0.0, 1.0, 0.0),
                             V3::new(0.0, 0.8, -0.6),
                             &gg,
@@ -602,6 +725,11 @@ pub fn generate(f: &Figure, h: &HairSpec) -> Result<Hair> {
                         }
                     }
                 }
+            }
+            // Keep the face clear: cut the strand where it first enters the region in front
+            // of the face from the brows down (a bob's fringe ends above the brows).
+            if let Some(i) = s.iter().position(|p| face.contains(*p)) {
+                s.truncate(i.max(2));
             }
             hair.strands.push(s);
             hair.group.push(0);
@@ -691,15 +819,43 @@ pub fn generate(f: &Figure, h: &HairSpec) -> Result<Hair> {
     Ok(hair)
 }
 
+/// Body quads of the scalp under this hair (none when bald): renderers tint them toward the
+/// hair colour, as hair roots and the shadow of the hair do, so partings do not show bare
+/// skin.
+pub fn scalp_quads(f: &Figure, h: &HairSpec) -> Vec<bool> {
+    let mut out = vec![false; f.quads.len()];
+    if h.style == Style::Bald {
+        return out;
+    }
+    let head = head_of(f);
+    let on_head: std::collections::BTreeSet<u32> =
+        head.tris.iter().flat_map(|t| t.iter().copied()).collect();
+    for (qi, q) in f.quads.iter().enumerate() {
+        if !q.iter().all(|v| on_head.contains(v)) {
+            continue;
+        }
+        let c = q.iter().fold(V3::ZERO, |s, &v| s + f.positions[v as usize]) / 4.0;
+        let (e, a) = angles(&head, c);
+        out[qi] = e >= hairline(a, h.recession) + 2.0;
+    }
+    out
+}
+
 /// Ribbon mesh of the strands (two vertices per point), for renderers without curves:
 /// positions and triangles, width tapering from `2·root_radius` to `2·tip_radius`.
 pub fn ribbons(h: &Hair, width_scale: f64) -> (Vec<V3>, Vec<[u32; 3]>) {
     let mut pos = Vec::new();
     let mut tris = Vec::new();
-    for s in &h.strands {
+    for (k, s) in h.strands.iter().enumerate() {
         if s.len() < 2 {
             continue;
         }
+        // Beard, brows and lashes are finer clumps than scalp hair.
+        let width_scale = if h.group.get(k).copied().unwrap_or(0) == 0 {
+            width_scale
+        } else {
+            width_scale * 0.4
+        };
         let base = pos.len() as u32;
         for i in 0..s.len() {
             let t = if i + 1 < s.len() {

@@ -108,6 +108,10 @@ pub struct FigureSpec {
     pub wearing: Option<Vec<String>>,
     /// Hair style word (`None` = a default chosen from sex and seed).
     pub hair: Option<String>,
+    /// Skin tone word or epidermal melanin volume fraction (`None` = sampled from the seed).
+    pub skin: Option<String>,
+    /// Iris colour word (`None` = sampled from skin tone and seed).
+    pub eyes: Option<String>,
     /// 0 = unstated dimensions at their conditional mean; 1 = plus a survey residual.
     pub vary: f64,
     pub seed: u64,
@@ -128,6 +132,8 @@ impl Default for FigureSpec {
             feet: None,
             wearing: None,
             hair: None,
+            skin: None,
+            eyes: None,
             vary: 0.0,
             seed: 0,
         }
@@ -364,6 +370,26 @@ impl FigureSpec {
                     })
                 }
                 "hair" => s.hair = Some(v.trim_matches('"').to_ascii_lowercase()),
+                "skin" => {
+                    let w = v.trim_matches('"').to_ascii_lowercase();
+                    if crate::dermis::melanin_of(&w).is_none() {
+                        return Err(FigError::Spec(format!(
+                            "skin '{w}' unknown; skin: {} or a melanin fraction 0.01-0.45",
+                            crate::dermis::TONES.map(|t| t.0).join(" ")
+                        )));
+                    }
+                    s.skin = Some(w);
+                }
+                "eyes" => {
+                    let w = v.trim_matches('"').to_ascii_lowercase();
+                    if crate::features::iris(Some(&w), 0.0, 0).is_none() {
+                        return Err(FigError::Spec(format!(
+                            "eyes '{w}' unknown; eyes: {}",
+                            crate::features::IRIS.map(|t| t.0).join(" ")
+                        )));
+                    }
+                    s.eyes = Some(w);
+                }
                 "vary" => {
                     s.vary = v
                         .parse::<f64>()
@@ -376,7 +402,7 @@ impl FigureSpec {
                 }
                 _ => {
                     return Err(FigError::Spec(format!(
-                        "unknown key '{k}'; keys: age height mass build shoulders hips legs arms feet wearing hair vary seed"
+                        "unknown key '{k}'; keys: age height mass build shoulders hips legs arms feet wearing hair skin eyes vary seed"
                     )))
                 }
             }
@@ -416,7 +442,17 @@ impl FigureSpec {
             });
         }
         if let Some(h) = &self.hair {
-            out.push(format!("hair={h}"));
+            if h.contains([' ', ',']) {
+                out.push(format!("hair=\"{h}\""));
+            } else {
+                out.push(format!("hair={h}"));
+            }
+        }
+        if let Some(k) = &self.skin {
+            out.push(format!("skin={k}"));
+        }
+        if let Some(e) = &self.eyes {
+            out.push(format!("eyes={e}"));
         }
         if self.vary != 0.0 {
             out.push(format!("vary={}", self.vary));

@@ -417,6 +417,7 @@ pub fn target_names() -> Vec<String> {
             v.push(format!("{m}-{s}"));
         }
     }
+    v.extend(crate::face::target_names());
     v
 }
 

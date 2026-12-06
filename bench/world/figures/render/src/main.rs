@@ -67,6 +67,16 @@ fn mesh(name: &str, id: u32, pos: &[FV3], tris: &[[u32; 3]], material: u32) -> F
     }
 }
 
+fn mesh_multi(name: &str, id: u32, pos: &[FV3], tris: &[[u32; 3]], tri_mat: Vec<u32>) -> FrameMesh {
+    let mut m = mesh(name, id, pos, tris, 0);
+    m.tri_material = Arc::new(tri_mat);
+    m
+}
+
+fn look_mat(l: &forma_figure::features::Look) -> SurfaceMaterial {
+    mat(&l.name, l.srgb, l.roughness as f32)
+}
+
 fn floor(id: u32, half: f32, cx: f32) -> FrameMesh {
     FrameMesh {
         name: "floor".into(),
@@ -86,13 +96,29 @@ fn floor(id: u32, half: f32, cx: f32) -> FrameMesh {
 }
 
 fn render(meshes: Vec<FrameMesh>, cam: FilmCamera, out: &Path, spp: u32) {
-    let scene = FrameScene {
-        frame: 1,
+    render_with(
         meshes,
-        materials: vec![
+        vec![
             mat("skin", forma_figure::clothes::SKIN_SRGB, 0.45),
             mat("floor", [0.55, 0.55, 0.55], 0.8),
         ],
+        cam,
+        out,
+        spp,
+    );
+}
+
+fn render_with(
+    meshes: Vec<FrameMesh>,
+    materials: Vec<SurfaceMaterial>,
+    cam: FilmCamera,
+    out: &Path,
+    spp: u32,
+) {
+    let scene = FrameScene {
+        frame: 1,
+        meshes,
+        materials,
         lights: vec![
             Light::Sun {
                 direction: [0.45, -0.75, 0.62],
@@ -138,6 +164,31 @@ fn main() {
     );
     fs::create_dir_all(&out).expect("out");
     let prep = Prep::load_default().expect("assets");
+    match std::env::args().nth(2).as_deref() {
+        Some("dressed") => {
+            dressed(&prep, &out);
+            hair_styles(&prep, &out);
+            return;
+        }
+        Some("people") => {
+            dressed(&prep, &out);
+            return;
+        }
+        Some("faces") => {
+            faces(&prep, &out);
+            expressions(&prep, &out);
+            return;
+        }
+        Some("expressions") => {
+            expressions(&prep, &out);
+            return;
+        }
+        Some("hair") => {
+            hair_styles(&prep, &out);
+            return;
+        }
+        _ => {}
+    }
 
     // 1. Eight sampled people (same seeds as the T35 samples), front and side.
     for i in 0..8u64 {
@@ -391,4 +442,285 @@ fn skin_pose(
     }
     p.root = root * Xform::new(FQuat::IDENTITY, root_shift);
     p
+}
+
+/// Skin regions, skin materials, and the eye and mouth parts (with their positions).
+struct Extras {
+    skin_looks: Vec<forma_figure::features::Look>,
+    region: Vec<forma_figure::dermis::Region>,
+    parts: Vec<(Vec<FV3>, forma_figure::features::Part)>,
+}
+
+fn extras(prep: &Prep, f: &Figure) -> Extras {
+    use forma_figure::{dermis, features};
+    let sk = dermis::SkinSpec::of(f);
+    let (_, iris) = features::iris(f.spec.eyes.as_deref(), sk.melanin, f.spec.seed).expect("iris");
+    let eyes = features::eyes(prep, f, iris).expect("eyes");
+    let wet = features::wet_line(f, &eyes, 0.0025);
+    let hs = forma_figure::hair::HairSpec::of(f).expect("hair");
+    let scalp = forma_figure::hair::scalp_quads(f, &hs);
+    let region = dermis::regions(f, &wet, &scalp);
+    let mouth = features::mouth(prep, f).expect("mouth");
+    Extras {
+        skin_looks: sk.looks_with_hair(hs.srgb()),
+        region,
+        parts: vec![(eyes.mesh.pos.clone(), eyes), (mouth.mesh.pos.clone(), mouth)],
+    }
+}
+
+/// A dressed, haired figure as meshes and materials (skin 0, floor 1, then one per garment and
+/// the hair); visible skin only.
+fn dressed_meshes(
+    f: &Figure,
+    pos: &[FV3],
+    garments: &[(Vec<FV3>, Vec<[u32; 3]>, [f64; 3], f64)],
+    hair: &(Vec<FV3>, Vec<[u32; 3]>),
+    hair_srgb: [f64; 3],
+    hidden: &[bool],
+    extras: &Extras,
+    id0: u32,
+    meshes: &mut Vec<FrameMesh>,
+    mats: &mut Vec<SurfaceMaterial>,
+) {
+    // Skin: one material per region (appended after the scene's first two materials).
+    let looks = &extras.skin_looks;
+    let m0 = mats.len() as u32;
+    mats.extend(looks.iter().map(look_mat));
+    let mut t = Vec::new();
+    let mut tm = Vec::new();
+    for (qi, q) in f.quads.iter().enumerate() {
+        if hidden[qi] {
+            continue;
+        }
+        let r = forma_figure::dermis::Region::ALL
+            .iter()
+            .position(|x| *x == extras.region[qi])
+            .unwrap_or(0) as u32;
+        t.push([q[0], q[1], q[2]]);
+        t.push([q[0], q[2], q[3]]);
+        tm.push(m0 + r);
+        tm.push(m0 + r);
+    }
+    meshes.push(mesh_multi("body", id0, pos, &t, tm));
+    // Eyes and mouth: per-face materials; clear (transmissive) faces are skipped (the
+    // engine's renderer has no transmission).
+    for (k, (pp, part)) in extras.parts.iter().enumerate() {
+        let m0 = mats.len() as u32;
+        mats.extend(part.looks.iter().map(look_mat));
+        let mut t = Vec::new();
+        let mut tm = Vec::new();
+        for (q, &m) in part.mesh.quads.iter().zip(&part.face_material) {
+            if part.looks[m as usize].transmission > 0.5 {
+                continue;
+            }
+            t.push([q[0], q[1], q[2]]);
+            t.push([q[0], q[2], q[3]]);
+            tm.push(m0 + m as u32);
+            tm.push(m0 + m as u32);
+        }
+        meshes.push(mesh_multi(&format!("part{id0}_{k}"), id0 + 60 + k as u32, pp, &t, tm));
+    }
+    for (k, (p, tr, c, r)) in garments.iter().enumerate() {
+        let m = mats.len() as u32;
+        mats.push(mat(&format!("cloth{id0}_{k}"), *c, *r as f32));
+        meshes.push(mesh(&format!("cloth{id0}_{k}"), id0 + 1 + k as u32, p, tr, m));
+    }
+    if !hair.1.is_empty() {
+        let m = mats.len() as u32;
+        mats.push(mat(&format!("hair{id0}"), hair_srgb, 0.35));
+        meshes.push(mesh(&format!("hair{id0}"), id0 + 40, &hair.0, &hair.1, m));
+    }
+}
+
+/// Slice 2 panels: clothed people with hair (front and three-quarter, 2× resolution), the
+/// hair styles as head close-ups, and a clothed figure in deep poses.
+fn dressed(prep: &Prep, out: &Path) {
+    use forma_figure::garment;
+    use forma_figure::hair::{self, HairSpec};
+    let people = [
+        ("female age=29 height=1.66m seed=201", "jeans, t-shirt, sneakers", "long brown"),
+        ("male age=41 height=1.80m seed=202", "shirt, trousers, jacket, shoes", "short dark_brown short_beard"),
+        ("female age=52 height=1.62m mass=74kg seed=203", "dress, shoes", "bob auburn"),
+        ("male age=24 height=1.76m build=athletic seed=204", "t-shirt, shorts, sneakers", "short_curly black"),
+        ("female age=35 height=1.71m seed=205", "long-sleeve shirt, skirt, shoes", "ponytail blonde"),
+        ("male age=67 height=1.72m mass=88kg seed=206", "shirt, trousers, shoes", "short grey stubble"),
+    ];
+    let base = [0.0f64];
+    let _ = base;
+    for (i, (stmt, wear, hw)) in people.iter().enumerate() {
+        let full = format!("{stmt} wearing=\"{wear}\" hair=\"{hw}\"");
+        let spec = FigureSpec::parse(&full).expect("spec");
+        let f = forma_figure::build(prep, &spec).expect("build");
+        let worn = garment::dress(&f, &spec.outfit()).expect("dress");
+        let mut hidden = vec![false; f.quads.len()];
+        for w in &worn {
+            for &q in &w.drape.hides {
+                hidden[q as usize] = true;
+            }
+        }
+        let hs = HairSpec::of(&f).expect("hair");
+        let hr = hair::generate(&f, &hs).expect("hair");
+        let rib = hair::ribbons(&hr, 2.5);
+        let ex = extras(prep, &f);
+        let gs: Vec<_> = worn
+            .iter()
+            .map(|w| (w.mesh.pos.clone(), w.mesh.tris(), w.drape.fabric.srgb, w.drape.fabric.roughness))
+            .collect();
+        let h = f.anthro.stature;
+        for (view, eye, w, hgt) in [
+            ("front", V3::new(0.0, -5.5, 0.55 * h), 520, 1040),
+            ("threequarter", V3::new(3.2, -4.4, 0.62 * h), 520, 1040),
+            ("head", V3::new(0.35, -0.75, h - 0.08), 520, 520),
+        ] {
+            let mut meshes = Vec::new();
+            let mut mats = vec![
+                mat("skin", forma_figure::clothes::SKIN_SRGB, 0.45),
+                mat("floor", [0.55, 0.55, 0.55], 0.8),
+            ];
+            dressed_meshes(&f, &f.positions, &gs, &rib, hs.srgb(), &hidden, &ex, 1, &mut meshes, &mut mats);
+            meshes.push(floor(99, 3.0, 0.0));
+            let (tgt, lens) = if view == "head" {
+                (V3::new(0.0, 0.0, h - 0.11), 50.0)
+            } else {
+                (V3::new(0.0, 0.0, 0.5 * h), 50.0)
+            };
+            render_with(meshes, mats, cam(eye, tgt, w, hgt, lens), &out.join(format!("dressed_{i}_{view}.png")), 64);
+        }
+        println!("dressed {i}: {full} | garments {} | hair {} strands {:?}", worn.len(), hr.strands.len(), hs.style);
+    }
+}
+
+/// The hair styles on one head, front and back.
+fn hair_styles(prep: &Prep, out: &Path) {
+    use forma_figure::hair::{self, HairSpec, Style};
+    let f = forma_figure::build(prep, &FigureSpec::parse("female age=30 height=1.68m seed=210").expect("spec")).expect("build");
+    let h = f.anthro.stature;
+    let ex = extras(prep, &f);
+    let mut cols = [(0.82, 0.12), (0.28, 0.25), (0.66, 0.62), (0.95, 0.05), (0.48, 0.25), (0.18, 0.02)].into_iter().cycle();
+    for st in Style::ALL {
+        let mut hs = HairSpec::new(st, 5);
+        let (m, r) = cols.next().unwrap_or((0.8, 0.1));
+        hs.melanin = m;
+        hs.redness = r;
+        let hr = hair::generate(&f, &hs).expect("hair");
+        let rib = hair::ribbons(&hr, 2.5);
+        for (view, eye) in [
+            ("front", V3::new(0.25, -0.8, h - 0.06)),
+            ("back", V3::new(-0.45, 0.7, h - 0.04)),
+        ] {
+            let mut meshes = Vec::new();
+            let mut mats = vec![
+                mat("skin", forma_figure::clothes::SKIN_SRGB, 0.45),
+                mat("floor", [0.55, 0.55, 0.55], 0.8),
+            ];
+            let hidden = vec![false; f.quads.len()];
+            dressed_meshes(&f, &f.positions, &[], &rib, hs.srgb(), &hidden, &ex, 1, &mut meshes, &mut mats);
+            render_with(
+                meshes,
+                mats,
+                cam(eye, V3::new(0.0, 0.0, h - 0.14), 400, 400, 50.0),
+                &out.join(format!("hair_{}_{view}.png", st.word())),
+                48,
+            );
+        }
+    }
+    println!("hair styles: {}", Style::ALL.len());
+}
+
+/// Head close-ups over the skin tones (eyes, lips, wet line, hair), front and side.
+fn faces(prep: &Prep, out: &Path) {
+    use forma_figure::hair::{self, HairSpec};
+    let people = [
+        "female age=26 skin=very_light eyes=blue hair=\"long red\" seed=301",
+        "male age=33 skin=light eyes=green hair=\"short light_brown stubble\" seed=302",
+        "female age=45 skin=medium eyes=hazel hair=\"bob dark_brown\" seed=303",
+        "male age=29 skin=olive eyes=brown hair=\"buzz black\" seed=304",
+        "female age=38 skin=brown eyes=dark_brown hair=\"afro black\" seed=305",
+        "male age=58 skin=very_dark eyes=dark_brown hair=\"short grey short_beard\" seed=306",
+    ];
+    for (i, stmt) in people.iter().enumerate() {
+        let f = forma_figure::build(prep, &FigureSpec::parse(stmt).expect("spec")).expect("build");
+        let hs = HairSpec::of(&f).expect("hair");
+        let hr = hair::generate(&f, &hs).expect("hair");
+        let rib = hair::ribbons(&hr, 2.5);
+        let ex = extras(prep, &f);
+        let hidden = vec![false; f.quads.len()];
+        let h = f.anthro.stature;
+        for (view, eye) in [
+            ("front", V3::new(0.12, -0.62, h - 0.09)),
+            ("side", V3::new(0.6, -0.25, h - 0.08)),
+        ] {
+            let mut meshes = Vec::new();
+            let mut mats = vec![
+                mat("skin", forma_figure::clothes::SKIN_SRGB, 0.45),
+                mat("floor", [0.55, 0.55, 0.55], 0.8),
+            ];
+            dressed_meshes(&f, &f.positions, &[], &rib, hs.srgb(), &hidden, &ex, 1, &mut meshes, &mut mats);
+            render_with(
+                meshes,
+                mats,
+                cam(eye, V3::new(0.0, -0.02, h - 0.12), 520, 520, 85.0),
+                &out.join(format!("face_{i}_{view}.png")),
+                64,
+            );
+        }
+        println!("face {i}: {stmt}");
+    }
+}
+
+/// The expressions and two gazes on two faces, skinned (body, eyes, mouth, hair follow the
+/// head and eye bones).
+fn expressions(prep: &Prep, out: &Path) {
+    use forma_figure::face::{self, Expression};
+    use forma_figure::hair::{self, HairSpec};
+    for (k, stmt) in [
+        "female age=31 skin=light eyes=green hair=\"ponytail auburn\" seed=311",
+        "male age=44 skin=brown eyes=brown hair=\"buzz black\" seed=312",
+    ]
+    .iter()
+    .enumerate()
+    {
+        let f = forma_figure::build(prep, &FigureSpec::parse(stmt).expect("spec")).expect("build");
+        let hs = HairSpec::of(&f).expect("hair");
+        let hr = hair::generate(&f, &hs).expect("hair");
+        let rib = hair::ribbons(&hr, 2.5);
+        let ex0 = extras(prep, &f);
+        let hidden = vec![false; f.quads.len()];
+        let h = f.anthro.stature;
+        let mut cases: Vec<(String, Vec<(Expression, f64)>, (f64, f64))> = Expression::ALL
+            .iter()
+            .map(|e| (e.word().to_string(), vec![(*e, 1.0)], (0.0, 0.0)))
+            .collect();
+        cases.push(("gaze_left".into(), vec![], (30.0, 0.0)));
+        cases.push(("gaze_up".into(), vec![], (0.0, 20.0)));
+        for (name, mix, gaze) in cases {
+            let pose = face::expression_pose(&f, &mix, gaze);
+            let mats = skin::matrices(&f.skeleton, &pose);
+            let p = skin::dqs(&f.positions, &f.weights, &mats);
+            let parts: Vec<_> = ex0
+                .parts
+                .iter()
+                .map(|(_, part)| (skin::dqs(&part.mesh.pos, &part.mesh.weights, &mats), part.clone()))
+                .collect();
+            let ex = Extras {
+                skin_looks: ex0.skin_looks.clone(),
+                region: ex0.region.clone(),
+                parts,
+            };
+            let mut meshes = Vec::new();
+            let mut mats_r = vec![
+                mat("skin", forma_figure::clothes::SKIN_SRGB, 0.45),
+                mat("floor", [0.55, 0.55, 0.55], 0.8),
+            ];
+            dressed_meshes(&f, &p, &[], &rib, hs.srgb(), &hidden, &ex, 1, &mut meshes, &mut mats_r);
+            render_with(
+                meshes,
+                mats_r,
+                cam(V3::new(0.1, -0.6, h - 0.1), V3::new(0.0, -0.02, h - 0.13), 400, 400, 85.0),
+                &out.join(format!("expr_{k}_{name}.png")),
+                48,
+            );
+        }
+        println!("expressions {k}: {stmt}");
+    }
 }
