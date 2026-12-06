@@ -232,6 +232,9 @@ pub struct SoftWorld<R: Real> {
     pub unresolved_crossings: usize,
     /// Fail-safe passes run so far.
     pub failsafe_passes: usize,
+    /// Particles put back to their start-of-substep position by the last-resort freeze
+    /// (see `freeze_intersections`), summed over all substeps.
+    pub frozen_particles: usize,
 }
 
 const PAR_MIN: usize = 96;
@@ -328,6 +331,7 @@ impl<R: Real> SoftWorld<R> {
             max_margin_use: 0.0,
             last_contacts: 0,
             unresolved_crossings: 0,
+            frozen_particles: 0,
             failsafe_passes: 0,
         }
     }
@@ -653,6 +657,9 @@ impl<R: Real> SoftWorld<R> {
             if self.params.limit_passes > 0 || self.selfcol.enabled {
                 ext_contacts += self.obstacle_pass();
             }
+            if self.selfcol.enabled {
+                self.frozen_particles += self.freeze_intersections();
+            }
             self.profile.self_contact += t5.elapsed().as_secs_f64();
         }
         self.last_contacts = contacts;
@@ -845,6 +852,107 @@ impl<R: Real> SoftWorld<R> {
             rs.adjust_velocity(b, V3::from_f64(field(r)), V3::from_f64(db), hr);
         }
         self.momentum_projections += 1;
+    }
+
+    /// Last-resort guarantee of an intersection-free end state. The start of the substep is
+    /// intersection-free; for every broad-phase candidate pair the end state is tested both for
+    /// a crossing during the substep (`crossed_between`) and for a static intersection between
+    /// an edge and a triangle incident to the pair (exact segment–triangle predicate). The
+    /// dynamic particles of a failing pair are put back to their start-of-substep positions
+    /// (zero velocity) and the test repeats. It terminates: a pair whose particles are all back
+    /// at the start state cannot fail, and the all-reverted state is the previous, valid one.
+    /// Returns the number of particles reverted. Completeness relies on the broad phase
+    /// covering every pair that can meet within the substep (swept boxes with the stated speed).
+    fn freeze_intersections(&mut self) -> usize {
+        let m = &self.model;
+        let n = m.n();
+        let mut frozen = vec![false; n];
+        let mut total = 0;
+        let f64v = |p: V3<R>| p.cast::<f64>();
+        loop {
+            let mut bad: Vec<u32> = Vec::new();
+            for p in &self.selfcol.pairs {
+                let id = p.v.map(|i| i as usize);
+                let pos = [
+                    m.x.get(id[0]),
+                    m.x.get(id[1]),
+                    m.x.get(id[2]),
+                    m.x.get(id[3]),
+                ];
+                let pre = [
+                    m.x_prev[id[0]],
+                    m.x_prev[id[1]],
+                    m.x_prev[id[2]],
+                    m.x_prev[id[3]],
+                ];
+                let mut fail = crate::selfcol::crossed_between(p.ee, &pre, &pos);
+                if !fail {
+                    // static: edges at the pair against triangles at the pair
+                    let (edge_owners, tri_owners): (&[u32], &[u32]) = if p.ee {
+                        (&p.v[0..2], &p.v[2..4])
+                    } else {
+                        (&p.v[0..1], &p.v[1..4])
+                    };
+                    let tris_of = |v: u32| {
+                        let v = v as usize;
+                        &self.v_tri[self.v_tri_off[v] as usize..self.v_tri_off[v + 1] as usize]
+                    };
+                    'outer: for &ev in edge_owners {
+                        for &ts in tris_of(ev) {
+                            let t = m.tris[ts as usize];
+                            for k in 0..3 {
+                                let (a, b) = (t[k], t[(k + 1) % 3]);
+                                if a != ev && b != ev {
+                                    continue;
+                                }
+                                if p.ee && !(edge_owners.contains(&a) && edge_owners.contains(&b)) {
+                                    continue;
+                                }
+                                for &tv in tri_owners {
+                                    for &tt in tris_of(tv) {
+                                        let tr = m.tris[tt as usize];
+                                        if p.ee && !tri_owners.iter().all(|o| tr.contains(o)) {
+                                            continue;
+                                        }
+                                        if tr.contains(&a) || tr.contains(&b) {
+                                            continue;
+                                        }
+                                        if crate::metrics::segment_crosses_triangle(
+                                            f64v(m.x.get(a as usize)),
+                                            f64v(m.x.get(b as usize)),
+                                            f64v(m.x.get(tr[0] as usize)),
+                                            f64v(m.x.get(tr[1] as usize)),
+                                            f64v(m.x.get(tr[2] as usize)),
+                                            0.0,
+                                        ) {
+                                            fail = true;
+                                            break 'outer;
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+                if fail {
+                    bad.extend_from_slice(&p.v);
+                }
+            }
+            let mut changed = false;
+            for v in bad {
+                let v = v as usize;
+                if self.w_eff[v] > R::ZERO && !frozen[v] && m.x.get(v) != m.x_prev[v] {
+                    frozen[v] = true;
+                    m.x.set(v, m.x_prev[v]);
+                    total += 1;
+                    changed = true;
+                }
+            }
+            if !changed {
+                break;
+            }
+        }
+        total
     }
 
     fn broad_phase(&mut self, h: f64) {
