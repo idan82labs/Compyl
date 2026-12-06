@@ -1,8 +1,8 @@
-release forma elliptic: 2b318c0af9d49c2f; concurrent runs on [1, 2, 4, 8] threads all identical
-release forma pyramidal: c46bbbced1454cea; concurrent runs on [1, 2, 4, 8] threads all identical
+release forma elliptic: 716aaea49c2cb9ca; concurrent runs on [1, 2, 4, 8] threads all identical
+release forma pyramidal: 0f6546f41e5701b5; concurrent runs on [1, 2, 4, 8] threads all identical
 release mujoco elliptic: 2d5eb25f54751586; concurrent runs on [1, 2, 4, 8] threads all identical
 release mujoco pyramidal: 1791d95c99fe434d; concurrent runs on [1, 2, 4, 8] threads all identical
-debug forma elliptic: 2b318c0af9d49c2f; concurrent runs on [1, 2, 4, 8] threads all identical
-debug forma pyramidal: c46bbbced1454cea; concurrent runs on [1, 2, 4, 8] threads all identical
+debug forma elliptic: 716aaea49c2cb9ca; concurrent runs on [1, 2, 4, 8] threads all identical
+debug forma pyramidal: 0f6546f41e5701b5; concurrent runs on [1, 2, 4, 8] threads all identical
 debug mujoco elliptic: 2d5eb25f54751586; concurrent runs on [1, 2, 4, 8] threads all identical
 debug mujoco pyramidal: 1791d95c99fe434d; concurrent runs on [1, 2, 4, 8] threads all identical

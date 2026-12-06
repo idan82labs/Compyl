@@ -97,6 +97,9 @@ pub struct SolverStats {
     pub factorizations: usize,
     pub reuses: usize,
     pub rank1: usize,
+    /// Velocity-level friction: whether the semismooth Newton phase reached the fixed point
+    /// (false: the nested fixed point finished it).
+    pub coupled: bool,
 }
 
 /// Rows, parameters, forces and workspace of the convex solve (MuJoCo's `efc_*` arrays).
@@ -169,6 +172,15 @@ pub struct Efc {
     hzone: Vec<u8>,
     // exact line search: breakpoints (α, row, ΔA, ΔB)
     ls_ev: Vec<(f64, usize, f64, f64)>,
+    ls_disk: Vec<LsDisk>,
+    ls_ev2: Vec<(f64, usize, f64, f64)>,
+    // coupled Newton: per coupled contact its normal row, the columns U = D_n·J_Rᵀ·∂f/∂F and
+    // H⁻¹U (row-major, contact-major), and the small system I + VᵀH⁻¹U
+    cp_rows: Vec<usize>,
+    cp_u: Vec<f64>,
+    cp_z: Vec<f64>,
+    cp_s: Vec<f64>,
+    cp_w: Vec<f64>,
     h_valid: bool,
     h_dep: bool,
     h_updates: usize,
@@ -360,7 +372,13 @@ pub fn solve(m: &Model, d: &mut Data) {
     newton(m, d, &mut e, false);
     let mut solves = 1;
     if has_friction {
-        solves = friction_fixed_point(m, d, &mut e);
+        e.stats.coupled = semismooth(m, d, &mut e);
+        if !e.stats.coupled {
+            // converge the convex solve at the bounds the semismooth phase left, then the
+            // nested fixed point from there
+            newton(m, d, &mut e, true);
+            solves = 1 + friction_fixed_point(m, d, &mut e);
+        }
         d.contact_fn_prev.clear();
         for (ci, c) in d.contacts.iter().enumerate() {
             let adr = e.efc_adr[ci];
@@ -1562,35 +1580,13 @@ fn incremental(m: &Model, e: &mut Efc, pyramid: bool) -> bool {
         if e.zone[i] == e.hzone[i] {
             continue;
         }
-        v.fill(0.0);
-        let mut first = nv;
-        if pyramid && e.typ[i] == EfcType::ContactFriction && e.grp[i].1 == 2 {
-            let b = e.grp[i].0;
-            let s = std::f64::consts::FRAC_1_SQRT_2;
-            let kappa = e.d[b] / (e.fr[b] * e.fr[b]);
-            let sg = if i == b { 1.0 } else { -1.0 };
-            let (ca, cb) = (
-                kappa.sqrt() * s * e.fr[b],
-                sg * kappa.sqrt() * s * e.fr[b + 1],
-            );
-            for (r, c) in [(b, ca), (b + 1, cb)] {
-                for &k in &e.nz[e.nzadr[r]..e.nzadr[r + 1]] {
-                    v[k] += c * e.j[r * nv + k];
-                    first = first.min(k);
-                }
-            }
+        let first = if pyramid && e.typ[i] == EfcType::ContactFriction && e.grp[i].1 == 2 {
+            pyramid_vector(e, nv, i, &mut v)
         } else {
-            let c = e.d[i].sqrt();
-            for &k in &e.nz[e.nzadr[i]..e.nzadr[i + 1]] {
-                v[k] = c * e.j[i * nv + k];
-                first = first.min(k);
-            }
-        }
-        ok = if e.zone[i] == ZONE_QUAD {
-            chol_update(&mut e.h, nv, &mut v, first, 1.0)
-        } else {
-            chol_update(&mut e.h, nv, &mut v, first, -1.0)
+            row_vector(e, nv, i, &mut v)
         };
+        let sign = if e.zone[i] == ZONE_QUAD { 1.0 } else { -1.0 };
+        ok = chol_update(&mut e.h, nv, &mut v, first, sign);
         if !ok {
             break;
         }
@@ -1604,6 +1600,39 @@ fn incremental(m: &Model, e: &mut Efc, pyramid: bool) -> bool {
         e.h_valid = false;
     }
     ok
+}
+
+/// `v = √d·Jᵢ` of a scalar row; returns its first non-zero column.
+fn row_vector(e: &Efc, nv: usize, i: usize, v: &mut [f64]) -> usize {
+    v.fill(0.0);
+    let c = e.d[i].sqrt();
+    let mut first = nv;
+    for &k in &e.nz[e.nzadr[i]..e.nzadr[i + 1]] {
+        v[k] = c * e.j[i * nv + k];
+        first = first.min(k);
+    }
+    first
+}
+
+/// `v = √κ·(μ_a J_a ± μ_b J_b)/√2` of component `i − b` of the pyramid pair starting at `b`.
+fn pyramid_vector(e: &Efc, nv: usize, i: usize, v: &mut [f64]) -> usize {
+    v.fill(0.0);
+    let b = e.grp[i].0;
+    let s = std::f64::consts::FRAC_1_SQRT_2;
+    let kappa = e.d[b] / (e.fr[b] * e.fr[b]);
+    let sg = if i == b { 1.0 } else { -1.0 };
+    let (ca, cb) = (
+        kappa.sqrt() * s * e.fr[b],
+        sg * kappa.sqrt() * s * e.fr[b + 1],
+    );
+    let mut first = nv;
+    for (r, c) in [(b, ca), (b + 1, cb)] {
+        for &k in &e.nz[e.nzadr[r]..e.nzadr[r + 1]] {
+            v[k] += c * e.j[r * nv + k];
+            first = first.min(k);
+        }
+    }
+    first
 }
 
 /// Rank-one update (`sign` = 1: `L Lᵀ + v vᵀ`) or downdate (`sign` = −1: `L Lᵀ − v vᵀ`) of the
@@ -1787,6 +1816,11 @@ fn exact_line_search(m: &Model, e: &mut Efc, pmp: f64, pg: f64) -> Option<f64> {
     let pyramid = m.opt.cone == Cone::Pyramidal;
     let mut ev = std::mem::take(&mut e.ls_ev);
     ev.clear();
+    let mut disks = std::mem::take(&mut e.ls_disk);
+    disks.clear();
+    let mut dev = std::mem::take(&mut e.ls_ev2);
+    dev.clear();
+    let (mut disk_a, mut disk_b) = (0.0, 0.0);
     // slope at α = 0⁺: A·α + B
     let (mut a, mut b) = (pmp, pg);
     // a clamp `g'(x) = clamp(k x, −L, L)` (Huber) or a ramp `k min(x, 0)` or linear `k x`,
@@ -1907,6 +1941,43 @@ fn exact_line_search(m: &Model, e: &mut Efc, pmp: f64, pg: f64) -> Option<f64> {
                 let bound = e.frictionloss[i].max(0.0) * e.fr[i];
                 piece(dd, Some(bound), false, x0, p, i);
             }
+            EfcType::ContactFriction if e.grp[i].1 == 2 => {
+                // a friction disk: in w = D y/fr the cost is Huber(|w|)/κ with radius F,
+                // w(α) = w₀ + α w_p; sticking (|w| ≤ F) its slope is (w·w_p)/κ, linear;
+                // sliding it is (F/κ)(w·w_p)/|w|, handled by the segment solve below
+                let kappa = dd / (e.fr[i] * e.fr[i]);
+                let big_f = e.frictionloss[i].max(0.0);
+                let w0 = [dd * x0 / e.fr[i], e.d[i + 1] * e.jar[i + 1] / e.fr[i + 1]];
+                let wp = [dd * p / e.fr[i], e.d[i + 1] * e.jp[i + 1] / e.fr[i + 1]];
+                let a2 = wp[0] * wp[0] + wp[1] * wp[1];
+                let b2 = w0[0] * wp[0] + w0[1] * wp[1];
+                let c2 = w0[0] * w0[0] + w0[1] * w0[1] - big_f * big_f;
+                if a2 > 0.0 && big_f > 0.0 {
+                    let (la, lb) = (a2 / kappa, b2 / kappa);
+                    let disc = b2 * b2 - a2 * c2;
+                    let (r1, r2) = if disc > 0.0 {
+                        let sq = disc.sqrt();
+                        ((-b2 - sq) / a2, (-b2 + sq) / a2)
+                    } else {
+                        (f64::INFINITY, f64::NEG_INFINITY)
+                    };
+                    let stick0 = c2 < 0.0 || (c2 == 0.0 && b2 <= 0.0);
+                    let id = disks.len();
+                    disks.push((w0, wp, big_f / kappa, !stick0));
+                    if stick0 {
+                        disk_a += la;
+                        disk_b += lb;
+                        if r2 > 0.0 && r2.is_finite() {
+                            dev.push((r2, DISK_EVENT | id, -la, -lb));
+                        }
+                    } else if r1 > 0.0 && r1.is_finite() {
+                        dev.push((r1, DISK_EVENT | id, la, lb));
+                        dev.push((r2, DISK_EVENT | id, -la, -lb));
+                    }
+                }
+                i += 2;
+                continue;
+            }
             _ => {
                 ok = false;
                 break;
@@ -1914,9 +1985,20 @@ fn exact_line_search(m: &Model, e: &mut Efc, pmp: f64, pg: f64) -> Option<f64> {
         }
         i += 1;
     }
+    a += disk_a;
+    b += disk_b;
+    ev.extend_from_slice(&dev);
+    e.ls_ev2 = dev;
     if !ok {
         e.ls_ev = ev;
+        e.ls_disk = disks;
         return None;
+    }
+    if !disks.is_empty() {
+        let r = sweep_with_disks(&mut ev, &mut disks, a, b);
+        e.ls_ev = ev;
+        e.ls_disk = disks;
+        return Some(r.max(0.0));
     }
     let result = if b >= 0.0 {
         0.0
@@ -1943,7 +2025,101 @@ fn exact_line_search(m: &Model, e: &mut Efc, pmp: f64, pg: f64) -> Option<f64> {
         }
     };
     e.ls_ev = ev;
+    e.ls_disk = disks;
     Some(result.max(0.0))
+}
+
+/// Event tag of a friction disk's stick/slide transition (row events carry the row index).
+const DISK_EVENT: usize = 1 << 48;
+
+/// A friction disk along the line: `(w₀, w_p, F/κ, sliding)`.
+type LsDisk = ([f64; 2], [f64; 2], f64, bool);
+
+/// Slope `Aα + B + Σ_{sliding disks} (F/κ)(w·w_p)/|w|` at `α`, and its derivative.
+fn disk_slope(disks: &[LsDisk], a: f64, b: f64, alpha: f64) -> (f64, f64) {
+    let (mut s, mut ds) = (a * alpha + b, a);
+    for &(w0, wp, c, sliding) in disks {
+        if !sliding {
+            continue;
+        }
+        let w = [w0[0] + alpha * wp[0], w0[1] + alpha * wp[1]];
+        let n2 = w[0] * w[0] + w[1] * w[1];
+        if n2 <= 0.0 {
+            continue;
+        }
+        let n = n2.sqrt();
+        let wwp = w[0] * wp[0] + w[1] * wp[1];
+        let pp = wp[0] * wp[0] + wp[1] * wp[1];
+        s += c * wwp / n;
+        ds += c * (pp - wwp * wwp / n2) / n;
+    }
+    (s, ds)
+}
+
+/// Root of the line-search slope with friction disks: the breakpoints are swept in order (row
+/// events change `A`, `B`; disk events also toggle the disk between its linear sticking slope
+/// and its sliding slope), evaluating the slope at each, until it turns non-negative; inside
+/// that segment the slope is smooth and non-decreasing and its root is found by Newton steps
+/// safeguarded by bisection.
+fn sweep_with_disks(
+    ev: &mut Vec<(f64, usize, f64, f64)>,
+    disks: &mut [LsDisk],
+    mut a: f64,
+    mut b: f64,
+) -> f64 {
+    if disk_slope(disks, a, b, 0.0).0 >= 0.0 {
+        return 0.0;
+    }
+    let mut lo = 0.0;
+    let hi = loop {
+        let next = ev
+            .iter()
+            .enumerate()
+            .min_by(|(_, x), (_, y)| x.0.total_cmp(&y.0).then(x.1.cmp(&y.1)))
+            .map(|(k, x)| (k, *x));
+        let Some((k, (t, idx, da, db))) = next else {
+            break f64::INFINITY;
+        };
+        if disk_slope(disks, a, b, t).0 >= 0.0 {
+            break t;
+        }
+        a += da;
+        b += db;
+        if idx & DISK_EVENT != 0 {
+            let dsk = &mut disks[idx & !DISK_EVENT];
+            dsk.3 = !dsk.3;
+        }
+        lo = t;
+        ev.swap_remove(k);
+    };
+    // safeguarded Newton in [lo, hi] (hi may be unbounded: Newton steps from lo bound it)
+    let (mut l, mut h) = (lo, hi);
+    let mut x = lo;
+    let (s0, _) = disk_slope(disks, a, b, lo);
+    for _ in 0..64 {
+        let (s, ds) = disk_slope(disks, a, b, x);
+        if s.abs() <= 1e-15 * s0.abs() {
+            return x;
+        }
+        if s < 0.0 {
+            l = x;
+        } else {
+            h = x;
+        }
+        let mut nx = if ds > 0.0 { x - s / ds } else { f64::NAN };
+        if !(nx > l && nx < h) {
+            nx = if h.is_finite() {
+                0.5 * (l + h)
+            } else {
+                2.0 * x.max(1e-300)
+            };
+        }
+        if h.is_finite() && h - l <= 1e-15 * h {
+            return 0.5 * (l + h);
+        }
+        x = nx;
+    }
+    x
 }
 
 /// Newton's method on the primal cost. `resume`: a re-solve of the same rows with changed
@@ -2060,6 +2236,13 @@ fn newton(m: &Model, d: &mut Data, e: &mut Efc, resume: bool) {
     }
     e.stats.iterations += it;
     e.stats.cost = cost;
+    finish(m, d, e);
+}
+
+/// Copy the solution out: `qacc`, `qfrc_constraint = Jᵀf`, the warm start.
+fn finish(m: &Model, d: &mut Data, e: &mut Efc) {
+    let nv = m.nv;
+    let nefc = e.nefc;
     d.qacc.copy_from_slice(&e.a);
     d.qfrc_constraint.fill(0.0);
     for i in 0..nefc {
@@ -2073,6 +2256,307 @@ fn newton(m: &Model, d: &mut Data, e: &mut Efc, resume: bool) {
     }
     d.qacc_warmstart.copy_from_slice(&e.a);
     d.warm_valid = true;
+}
+
+/// Velocity-level friction bounds `F ← f_n(jar)` from the normal rows' residuals (the normal
+/// force `−D_n min(y_n, 0)` does not depend on the bounds); true when a bound changed.
+fn set_bounds_from_jar(e: &mut Efc) -> bool {
+    let mut changed = false;
+    let mut i = 0;
+    while i < e.nefc {
+        if e.typ[i] == EfcType::ContactNormal {
+            let x = e.jar[i];
+            let f = if x < 0.0 { -e.d[i] * x } else { 0.0 };
+            let mut k = i + 1;
+            while k < e.nefc && e.typ[k] == EfcType::ContactFriction && e.id[k] == e.id[i] {
+                if e.frictionloss[k] != f {
+                    e.frictionloss[k] = f;
+                    changed = true;
+                }
+                k += 1;
+            }
+            i = k;
+        } else {
+            i += 1;
+        }
+    }
+    changed
+}
+
+/// Semismooth Newton on the friction-bound fixed point, after the first (fixed-bound) solve.
+///
+/// With the bounds following the normal forces, `F(a) = f_n(a)`, the fixed point is the root of
+/// `G(a) = ∇ₐℓ(a; F(a)) = M(a − a₀) − Jᵀ f(y(a), F(a))`, a piecewise smooth function. Its
+/// generalised Jacobian is `H + U Vᵀ` (see [`coupled_direction`]); the Newton direction solves
+/// `(H + UVᵀ) p = −G` (Cholesky of `H` and Woodbury), so `p` descends the merit `½|G|²`
+/// wherever `G` is differentiable (`d/dα ½|G(a + αp)|² = Gᵀ(H + UVᵀ)p = −|G|²`). Armijo
+/// backtracking on that merit from `α = 1` (ratio ½, at most [`SEMISMOOTH_BACKTRACKS`]
+/// halvings); full steps give the local quadratic rate. Returns true at `|G| ≤ tolerance`
+/// (scaled as Newton's gradient test) with the bounds equal to the normal forces: the same
+/// point the nested fixed point converges to, a converged convex solve for its own bounds. On
+/// failure (no merit decrease, iteration cap, or the accuracy mode with `tolerance = 0`, where
+/// the nested scheme's own relative test decides) the iterate is left as is and false returned;
+/// the nested fixed point then finishes from it.
+fn semismooth(m: &Model, d: &mut Data, e: &mut Efc) -> bool {
+    let nv = m.nv;
+    let nefc = e.nefc;
+    let tol = m.opt.tolerance;
+    if tol <= 0.0 || nefc == 0 {
+        return false;
+    }
+    let scale = 1.0 / (m.meaninertia * (nv.max(1) as f64));
+    if set_bounds_from_jar(e) {
+        evaluate_rows(m, d, e);
+    }
+    let mut g2 = dotv(&e.grad, &e.grad);
+    let mut sv = std::mem::take(&mut e.ls_x);
+    let mut ok = false;
+    for _ in 0..SEMISMOOTH_ITERATIONS {
+        if scale * g2.sqrt() <= tol {
+            ok = true;
+            break;
+        }
+        if !hessian(m, d, e) {
+            break;
+        }
+        for i in 0..nv {
+            e.p[i] = -e.grad[i];
+        }
+        let mut p = std::mem::take(&mut e.p);
+        chol_solve(&e.h, nv, &mut p);
+        e.p = p;
+        coupled_direction(m, e);
+        crate::smooth::mul_m(m, &d.qm, &e.p, &mut e.mp);
+        for i in 0..nefc {
+            let sp = &e.sp[e.spadr[i]..e.spadr[i + 1]];
+            e.jp[i] = row_dot(&e.j, sp, nv, i, &e.p);
+        }
+        // the iterate: a, da, ma move with p; jar and the bounds are restored from `sv`
+        sv.clear();
+        sv.extend_from_slice(&e.jar);
+        sv.extend_from_slice(&e.frictionloss);
+        let mut alpha = 1.0;
+        let mut taken = 0.0;
+        let mut accepted = false;
+        for _ in 0..=SEMISMOOTH_BACKTRACKS {
+            let step = alpha - taken;
+            for i in 0..nv {
+                e.a[i] += step * e.p[i];
+                e.da[i] += step * e.p[i];
+                e.ma[i] += step * e.mp[i];
+            }
+            for i in 0..nefc {
+                e.jar[i] = sv[i] + alpha * e.jp[i];
+            }
+            taken = alpha;
+            set_bounds_from_jar(e);
+            e.stats.cost = evaluate_rows(m, d, e);
+            e.stats.ls_evals += 1;
+            let g2n = dotv(&e.grad, &e.grad);
+            if g2n.is_finite() && g2n <= (1.0 - 1e-4 * alpha) * g2 {
+                g2 = g2n;
+                accepted = true;
+                break;
+            }
+            alpha *= 0.5;
+        }
+        if !accepted {
+            // undo the last trial: back to the iterate
+            for i in 0..nv {
+                e.a[i] -= taken * e.p[i];
+                e.da[i] -= taken * e.p[i];
+                e.ma[i] -= taken * e.mp[i];
+            }
+            e.jar.copy_from_slice(&sv[..nefc]);
+            e.frictionloss.copy_from_slice(&sv[nefc..2 * nefc]);
+            evaluate_rows(m, d, e);
+            break;
+        }
+        e.stats.iterations += 1;
+    }
+    e.ls_x = sv;
+    e.stats.gradient = scale * g2.sqrt();
+    finish(m, d, e);
+    ok
+}
+
+/// Most semismooth Newton iterations, and backtracking halvings per iteration.
+const SEMISMOOTH_ITERATIONS: usize = 20;
+const SEMISMOOTH_BACKTRACKS: usize = 3;
+
+/// The coupled Newton direction. With the bounds following the normal forces, `F_c(a) =
+/// −D_n (J_n a − aref_n)` while the normal row is active, and the gradient
+/// `G(a) = M(a − a₀) − Jᵀ f(y(a), F(a))` has the Jacobian `H + Σ_c U_c V_cᵀ`: `H` the Hessian
+/// at fixed bounds, `U_c = D_n J_Rᵀ ∂f_R/∂F` over the contact's friction rows `R` (non-zero
+/// only for sliding parts, whose force is proportional to `F`), `V_c = J_nᵀ`. The direction
+/// `p = −(H + UVᵀ)⁻¹ G` comes from `e.p = −H⁻¹G` by Woodbury,
+/// `p ← p − H⁻¹U (I + VᵀH⁻¹U)⁻¹ Vᵀ p` (false, `e.p` unchanged, when the small system is
+/// singular).
+fn coupled_direction(m: &Model, e: &mut Efc) -> bool {
+    let mut taken = false;
+    let nv = m.nv;
+    let pyramid = m.opt.cone == Cone::Pyramidal;
+    let mut rows = std::mem::take(&mut e.cp_rows);
+    let mut u = std::mem::take(&mut e.cp_u);
+    rows.clear();
+    u.clear();
+    let mut q = [0.0f64; 6];
+    let mut i = 0;
+    while i < e.nefc {
+        if e.typ[i] != EfcType::ContactNormal {
+            i += 1;
+            continue;
+        }
+        let n = i;
+        let mut end = i + 1;
+        while end < e.nefc && e.typ[end] == EfcType::ContactFriction && e.id[end] == e.id[n] {
+            end += 1;
+        }
+        i = end;
+        let big_f = e.frictionloss.get(n + 1).copied().unwrap_or(0.0);
+        if end == n + 1 || e.force[n] <= 0.0 || big_f <= 0.0 || rows.len() >= COUPLED_MAX {
+            continue;
+        }
+        // ∂f/∂F of the friction rows n+1..end
+        let mut any = false;
+        let mut r = n + 1;
+        while r < end {
+            let (g0, gn) = e.grp[r];
+            debug_assert_eq!(g0, r);
+            if pyramid && gn == 2 {
+                let pr = PyramidPair::new(&e.d, &e.fr, &e.jar, big_f, r);
+                let s = std::f64::consts::FRAC_1_SQRT_2;
+                let mut dg = [0.0; 2];
+                for k in 0..2 {
+                    if !pr.stuck(k) {
+                        dg[k] = -pr.t[k].signum() * s;
+                    }
+                }
+                q[r - n] = s * pr.mu[0] * (dg[0] + dg[1]);
+                q[r - n + 1] = s * pr.mu[1] * (dg[0] - dg[1]);
+                any |= dg != [0.0; 2];
+            } else {
+                let mut w2 = 0.0;
+                for k in r..r + gn {
+                    let wk = e.d[k] * e.jar[k] / e.fr[k];
+                    w2 += wk * wk;
+                }
+                let wn = w2.sqrt();
+                for k in r..r + gn {
+                    q[k - n] = 0.0;
+                }
+                if wn > big_f && wn > 0.0 {
+                    for k in r..r + gn {
+                        q[k - n] = -e.fr[k] * (e.d[k] * e.jar[k] / e.fr[k]) / wn;
+                    }
+                    any = true;
+                }
+            }
+            r += gn;
+        }
+        if !any {
+            continue;
+        }
+        let base = u.len();
+        u.resize(base + nv, 0.0);
+        let dn = e.d[n];
+        for r in n + 1..end {
+            let c = dn * q[r - n];
+            if c != 0.0 {
+                let row = &e.j[r * nv..(r + 1) * nv];
+                for &(a, b) in &e.sp[e.spadr[r]..e.spadr[r + 1]] {
+                    axpy(&mut u[base + a..base + b], c, &row[a..b]);
+                }
+            }
+        }
+        rows.push(n);
+    }
+    let k = rows.len();
+    if k > 0 {
+        // Z = H⁻¹U; S = I + VᵀZ; w = S⁻¹ Vᵀp; p ← p − Z w
+        let mut z = std::mem::take(&mut e.cp_z);
+        z.clear();
+        z.extend_from_slice(&u);
+        for c in 0..k {
+            chol_solve(&e.h, nv, &mut z[c * nv..(c + 1) * nv]);
+        }
+        let mut sm = std::mem::take(&mut e.cp_s);
+        let mut w = std::mem::take(&mut e.cp_w);
+        sm.clear();
+        sm.resize(k * k, 0.0);
+        w.clear();
+        w.resize(k, 0.0);
+        for (a, &na) in rows.iter().enumerate() {
+            let sp = &e.sp[e.spadr[na]..e.spadr[na + 1]];
+            for b in 0..k {
+                sm[a * k + b] = f64::from(u8::from(a == b))
+                    + row_dot(&e.j, sp, nv, na, &z[b * nv..(b + 1) * nv]);
+            }
+            w[a] = row_dot(&e.j, sp, nv, na, &e.p);
+        }
+        if lu_solve(&mut sm, &mut w, k) {
+            let mut pn = std::mem::take(&mut e.tmp);
+            pn[..nv].copy_from_slice(&e.p);
+            for (c, &wc) in w.iter().enumerate() {
+                axpy(&mut pn[..nv], -wc, &z[c * nv..(c + 1) * nv]);
+            }
+            // the exact generalised Newton direction descends ½|G|² whatever the sign of pᵀG
+            if pn[..nv].iter().all(|x| x.is_finite()) {
+                e.p.copy_from_slice(&pn[..nv]);
+                taken = true;
+            }
+            e.tmp = pn;
+        }
+        (e.cp_z, e.cp_s, e.cp_w) = (z, sm, w);
+    }
+    (e.cp_rows, e.cp_u) = (rows, u);
+    taken
+}
+
+/// Most contacts coupled in one Newton direction (beyond: their coupling is left out).
+const COUPLED_MAX: usize = 64;
+
+/// Solve the `k × k` system `a x = b` in place (Gaussian elimination, partial pivoting); false
+/// when singular.
+fn lu_solve(a: &mut [f64], b: &mut [f64], k: usize) -> bool {
+    for c in 0..k {
+        let mut p = c;
+        for r in c + 1..k {
+            if a[r * k + c].abs() > a[p * k + c].abs() {
+                p = r;
+            }
+        }
+        let piv = a[p * k + c].abs();
+        if piv.is_nan() || piv <= 1e-300 {
+            return false;
+        }
+        if p != c {
+            for q in 0..k {
+                a.swap(c * k + q, p * k + q);
+            }
+            b.swap(c, p);
+        }
+        for r in c + 1..k {
+            let f = a[r * k + c] / a[c * k + c];
+            if f != 0.0 {
+                for q in c..k {
+                    a[r * k + q] -= f * a[c * k + q];
+                }
+                b[r] -= f * b[c];
+            }
+        }
+    }
+    for c in (0..k).rev() {
+        let mut v = b[c];
+        for q in c + 1..k {
+            v -= a[c * k + q] * b[q];
+        }
+        b[c] = v / a[c * k + c];
+        if !b[c].is_finite() {
+            return false;
+        }
+    }
+    true
 }
 
 /// Force of contact `ci` of [`Data::contacts`] in its frame, `[normal, tangent 1, tangent 2,

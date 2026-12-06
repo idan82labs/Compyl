@@ -143,7 +143,7 @@ pub fn stime(a: &[String]) {
         d.time = 0.0;
     };
     let (mut it, mut sv, mut ls, mut rows, mut ncon) = (0, 0, 0, 0, 0);
-    let (mut fac, mut reu, mut r1) = (0, 0, 0);
+    let (mut fac, mut reu, mut r1, mut cpl) = (0, 0, 0, 0);
     for (k, rep) in reps.iter_mut().enumerate() {
         set(&mut d, k);
         forward::forward_with(&m, &mut d, rep).expect("forward");
@@ -154,6 +154,7 @@ pub fn stime(a: &[String]) {
         fac += st.factorizations;
         reu += st.reuses;
         r1 += st.rank1;
+        cpl += usize::from(st.coupled);
         rows += d.efc.nefc;
         ncon += d.contacts.iter().filter(|c| !c.exclude).count();
     }
@@ -195,7 +196,7 @@ pub fn stime(a: &[String]) {
     t_solve /= k_n as f64;
     let kf = k_n as f64;
     println!(
-        "{} {} profile, {:?} cone, {k_n} states: step (replayed contacts, minus state copy) {:.3} µs; solver alone {:.3} µs; per state: {:.2} contacts, {:.1} rows, {:.2} Newton iterations, {:.2} solves, {:.2} line-search evals, {:.2} factorisations, {:.2} reuses, {:.2} rank-one updates; load {la0} -> {}",
+        "{} {} profile, {:?} cone, {k_n} states: step (replayed contacts, minus state copy) {:.3} µs; solver alone {:.3} µs; per state: {:.2} contacts, {:.1} rows, {:.2} Newton iterations, {:.2} solves, {:.2} line-search evals, {:.2} factorisations, {:.2} reuses, {:.2} rank-one updates, coupled solve sufficed in {cpl}/{k_n}; load {la0} -> {}",
         xml.rsplit('/').next().unwrap_or(xml),
         if forma { "Forma" } else { "MuJoCo" },
         m.opt.cone,

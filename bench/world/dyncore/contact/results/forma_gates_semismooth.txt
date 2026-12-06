@@ -1,0 +1,43 @@
+assertion `left == right` failed: forma elliptic: bytes differ from the recorded release run
+hard impact '20 m/s drop' forma elliptic: max (E_mod − E0)/E0 = 0.000e0, max penetration 2.158e-3 m, finite true
+hard impact '20 m/s drop' forma pyramidal: max (E_mod − E0)/E0 = 0.000e0, max penetration 2.158e-3 m, finite true
+hard impact '200 rad/s spin, oblique' forma elliptic: max (E_mod − E0)/E0 = 1.257e-15, max penetration 5.177e-5 m, finite true
+hard impact '200 rad/s spin, oblique' forma pyramidal: max (E_mod − E0)/E0 = 1.257e-15, max penetration 5.177e-5 m, finite true
+hard impact '100 kg on 10 g' forma elliptic: max (E_mod − E0)/E0 = -6.507e-11, max penetration 2.074e-2 m, finite true
+hard impact '100 kg on 10 g' forma pyramidal: max (E_mod − E0)/E0 = -6.507e-11, max penetration 2.074e-2 m, finite true
+random sphere scenes forma elliptic: max (E_mod − E0)/E0 = 5.198e-15 (scene 27)
+random sphere scenes forma pyramidal: max (E_mod − E0)/E0 = 5.198e-15 (scene 27)
+tumbling bodies forma elliptic: max (E_mod − E_mod(touchdown))/|E0| = -4.875e-6 (scene 13: h 0.001 <body pos="-0.25 0 0.4" quat="-0.7378996668091882 -0.6625743)
+tumbling bodies forma pyramidal: max (E_mod − E_mod(touchdown))/|E0| = 3.021e-4 (scene 13: h 0.001 <body pos="-0.25 0 0.4" quat="-0.7378996668091882 -0.6625743)
+contact created energy: ["forma pyramidal: 3.021e-4"]
+forma pyramidal, 45° push |F| = 1.05 μmg: displacement 2.107e-1 m in 0.5 s (Coulomb: 3.066e-2 m)
+forma pyramidal, 45° push |F| = 1.1 μmg: displacement 2.414e-1 m in 0.5 s (Coulomb: 6.131e-2 m)
+forma pyramidal, 45° push |F| = 1.2 μmg: displacement 3.028e-1 m in 0.5 s (Coulomb: 1.226e-1 m)
+forma pyramidal, 45° push |F| = 1.3 μmg: displacement 3.642e-1 m in 0.5 s (Coulomb: 1.839e-1 m)
+forma pyramidal, 45° push |F| = 1.4 μmg: displacement 4.257e-1 m in 0.5 s (Coulomb: 2.452e-1 m)
+forma pyramidal, 45° push |F| = 1.41 μmg: displacement 4.318e-1 m in 0.5 s (Coulomb: 2.514e-1 m)
+forma pyramidal, 45° push |F| = 1.42 μmg: displacement 4.380e-1 m in 0.5 s (Coulomb: 2.575e-1 m)
+forma pyramidal, 45° push |F| = 1.45 μmg: displacement 4.564e-1 m in 0.5 s (Coulomb: 2.759e-1 m)
+forma pyramidal, 45° push |F| = 1.5 μmg: displacement 4.871e-1 m in 0.5 s (Coulomb: 3.066e-1 m)
+forma pyramidal: first slides at |F| = Some(1.05) μmg (Coulomb: 1.0; square bound √2 = 1.414)
+incline forma elliptic μ=0.2 tanθ=1.03μ: a 0.057650 vs 0.057650 (Δ 8.55e-11), final |v_x| 5.76e-2 ok
+incline forma elliptic μ=0.2 tanθ=0.97μ: a -0.000000 vs 0.000000 (Δ -8.37e-13), final |v_x| 5.16e-8 ok
+incline forma elliptic μ=0.6 tanθ=1.03μ: a 0.150210 vs 0.150210 (Δ 1.85e-10), final |v_x| 1.50e-1 ok
+incline forma elliptic μ=0.6 tanθ=0.97μ: a -0.000000 vs 0.000000 (Δ -2.21e-12), final |v_x| 1.67e-7 ok
+incline forma elliptic μ=1.2 tanθ=1.03μ: a 0.222131 vs 0.222131 (Δ 1.33e-10), final |v_x| 2.22e-1 ok
+incline forma elliptic μ=1.2 tanθ=0.97μ: a -0.000000 vs 0.000000 (Δ -3.29e-12), final |v_x| 3.23e-7 ok
+incline forma pyramidal μ=0.2 tanθ=1.03μ: a 0.057650 vs 0.057650 (Δ 8.55e-11), final |v_x| 5.76e-2 ok
+incline forma pyramidal μ=0.2 tanθ=0.97μ: a -0.000000 vs 0.000000 (Δ -8.36e-13), final |v_x| 5.16e-8 ok
+incline forma pyramidal μ=0.6 tanθ=1.03μ: a 0.150210 vs 0.150210 (Δ 1.85e-10), final |v_x| 1.50e-1 ok
+incline forma pyramidal μ=0.6 tanθ=0.97μ: a -0.000000 vs 0.000000 (Δ -2.21e-12), final |v_x| 1.67e-7 ok
+incline forma pyramidal μ=1.2 tanθ=1.03μ: a 0.222131 vs 0.222131 (Δ 1.33e-10), final |v_x| 2.22e-1 ok
+incline forma pyramidal μ=1.2 tanθ=0.97μ: a -0.000000 vs 0.000000 (Δ -3.29e-12), final |v_x| 3.23e-7 ok
+45° push forma elliptic |F| = 0.9 μmg: displacement 3.575e-7 m in 0.50 s, a 0.00000 vs Coulomb 0.00000, direction error 5.5e-15 ok
+45° push forma elliptic |F| = 1.05 μmg: displacement 3.072e-2 m in 0.50 s, a 0.24574 vs Coulomb 0.24525, direction error 0.0e0 ok
+45° push forma pyramidal |F| = 0.9 μmg: displacement 1.185e-1 m in 0.50 s, a 0.94803 vs Coulomb 0.00000, direction error 1.2e-16 (reported)
+45° push forma pyramidal |F| = 1.05 μmg: displacement 2.107e-1 m in 0.50 s, a 1.68526 vs Coulomb 0.24525, direction error 1.3e-16 (reported)
+resting sphere forma elliptic: penetration -2.497265e-6 m (MuJoCo -3.671818e-4, rel 9.93e-1), max |q̇| 2.81e-15
+resting sphere forma pyramidal: penetration -2.497265e-6 m (MuJoCo -3.671818e-4, rel 9.93e-1), max |q̇| 2.81e-15
+staggered 1/10 kg stack forma elliptic: top drift 6.80e-8 m over 20 s, top z 0.449943 (rest 0.45), max |q̇| 3.40e-9 ok
+staggered 1/10 kg stack forma pyramidal: top drift 6.80e-8 m over 20 s, top z 0.449943 (rest 0.45), max |q̇| 3.40e-9 ok
+error: test failed, to rerun pass `-p forma-dyn --test verify_contact`
