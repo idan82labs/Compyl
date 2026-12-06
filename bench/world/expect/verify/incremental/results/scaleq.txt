@@ -1,0 +1,87 @@
+warning: variable does not need to be mutable
+  --> crates/forma-world/tests/expect_verify_scale.rs:57:13
+   |
+57 |         let mut rec = |q: &str, ms: f64, text: &str, lines: &mut Vec<String>| {
+   |             ----^^^
+   |             |
+   |             help: remove this `mut`
+   |
+   = note: `#[warn(unused_mut)]` (part of `#[warn(unused)]`) on by default
+
+warning: `forma-world` (test "expect_verify_scale") generated 1 warning (run `cargo fix --test "expect_verify_scale" -p forma-world` to apply 1 suggestion)
+    Finished `release` profile [optimized] target(s) in 0.99s
+     Running tests/expect_verify_scale.rs (target/release/deps/expect_verify_scale-80e14c82948116c8)
+
+running 1 test
+SCALEQ things=148 build_s=0.00 local `distance {A}/living/chair_1 to {A}/living/table` first-ask median 0.009 ms max 0.055 ms
+SCALEQ things=148 build_s=0.00 local `clearance {A}/living/chair_2` first-ask median 0.011 ms max 0.024 ms
+SCALEQ things=148 build_s=0.00 local `supported {A}/living/vase` first-ask median 0.010 ms max 0.026 ms
+SCALEQ things=148 build_s=0.00 local `touching {A}/living/table tol=0.5m` first-ask median 0.021 ms max 0.034 ms
+SCALEQ things=148 build_s=0.00 local `between {A}/living/sofa and {A}/living/table` first-ask median 0.023 ms max 0.067 ms
+SCALEQ things=148 nonlocal `ask outliers budget=4000` 0.56 ms est_tokens 26 ok=true first: outliers: 0 in 148 things (35 peer groups); highest confidence first
+SCALEQ things=148 nonlocal `ask outliers` 0.53 ms est_tokens 26 ok=true first: outliers: 0 in 148 things (35 peer groups); highest confidence first
+SCALEQ things=148 nonlocal `ask attachments budget=1000` 0.02 ms est_tokens 30 ok=true first: attachments: 0 declared, 0 touching none of their targets (gap > 5 mm)
+SCALEQ things=148 nonlocal `ask loads budget=1000` 0.01 ms est_tokens 27 ok=true first: loads: 0 rated things, 0 over their limit (load carried through supports)
+SCALEQ things=148 nonlocal `ask entry budget=1000` 0.02 ms est_tokens 32 ok=true first: entry: 0 do not fit through any door of their room, 0 fit, 148 in rooms without doors
+SCALEQ things=148 nonlocal `ask agg mean mass of things by kind` 0.09 ms est_tokens 204 ok=true first: mean mass: 35 group(s) of 148 things
+SCALEQ things=148 nonlocal `ask top 5 things by mass` 0.04 ms est_tokens 80 ok=true first: top 5 of 148 by mass
+SCALEQ things=148 nonlocal `ask propose n=12` 1.01 ms est_tokens 499 ok=true first: 12 candidates (accept: world expect accept 1-12 | 2,5):
+SCALEQ things=148 nonlocal `ask brief` 0.07 ms est_tokens 217 ok=true first: apartments r0: 148 obj (book 15, jar 15, chair 12, +22 kinds), FAIL 0 WARN 0
+SCALEQ things=148 nonlocal `ask expects` 0.04 ms est_tokens 156 ok=true first: 4 expects: 4 hold, 0 FAIL, 0 unknown; smallest margins first
+SCALEQ things=148 nonlocal `ask find failing` 0.02 ms est_tokens 20 ok=true first: @q1 = failing: 0 match, 0kg
+SCALEQ things=148 nonlocal `world expect things where stem=chair clear` 0.08 ms est_tokens 37 ok=true first: e5 things where stem=chair clear: holds 0 mm (apt_1/living/chair_1), margin 0.2 mm
+SCALEQ things=985 build_s=0.01 local `distance {A}/living/chair_1 to {A}/living/table` first-ask median 0.012 ms max 0.038 ms
+SCALEQ things=985 build_s=0.01 local `clearance {A}/living/chair_2` first-ask median 0.013 ms max 0.035 ms
+SCALEQ things=985 build_s=0.01 local `supported {A}/living/vase` first-ask median 0.119 ms max 0.402 ms
+SCALEQ things=985 build_s=0.01 local `touching {A}/living/table tol=0.5m` first-ask median 0.021 ms max 0.055 ms
+SCALEQ things=985 build_s=0.01 local `between {A}/living/sofa and {A}/living/table` first-ask median 0.024 ms max 0.181 ms
+SCALEQ things=985 nonlocal `ask outliers budget=4000` 4.01 ms est_tokens 26 ok=true first: outliers: 0 in 985 things (35 peer groups); highest confidence first
+SCALEQ things=985 nonlocal `ask outliers` 3.99 ms est_tokens 26 ok=true first: outliers: 0 in 985 things (35 peer groups); highest confidence first
+SCALEQ things=985 nonlocal `ask attachments budget=1000` 0.04 ms est_tokens 30 ok=true first: attachments: 0 declared, 0 touching none of their targets (gap > 5 mm)
+SCALEQ things=985 nonlocal `ask loads budget=1000` 0.02 ms est_tokens 27 ok=true first: loads: 0 rated things, 0 over their limit (load carried through supports)
+SCALEQ things=985 nonlocal `ask entry budget=1000` 0.09 ms est_tokens 32 ok=true first: entry: 0 do not fit through any door of their room, 0 fit, 985 in rooms without doors
+SCALEQ things=985 nonlocal `ask agg mean mass of things by kind` 0.30 ms est_tokens 204 ok=true first: mean mass: 35 group(s) of 985 things
+SCALEQ things=985 nonlocal `ask top 5 things by mass` 0.09 ms est_tokens 59 ok=true first: top 5 of 985 by mass
+SCALEQ things=985 nonlocal `ask propose n=12` 6.03 ms est_tokens 513 ok=true first: 12 candidates (accept: world expect accept 1-12 | 2,5):
+SCALEQ things=985 nonlocal `ask brief` 0.07 ms est_tokens 244 ok=true first: apartments r0: 985 obj (book 100, jar 100, chair 80, +22 kinds), FAIL 0 WARN 0
+SCALEQ things=985 nonlocal `ask expects` 0.05 ms est_tokens 183 ok=true first: 4 expects: 3 hold, 1 FAIL, 0 unknown; smallest margins first
+SCALEQ things=985 nonlocal `ask find failing` 0.02 ms est_tokens 20 ok=true first: @q1 = failing: 0 match, 0kg
+SCALEQ things=985 nonlocal `world expect things where stem=chair clear` 0.44 ms est_tokens 41 ok=true first: e5 things where stem=chair clear: holds 0 mm (floor_4/apt_1/living/chair_1), margin 0.2 mm
+SCALEQ things=9850 build_s=0.11 local `distance {A}/living/chair_1 to {A}/living/table` first-ask median 0.022 ms max 0.071 ms
+SCALEQ things=9850 build_s=0.11 local `clearance {A}/living/chair_2` first-ask median 0.019 ms max 0.037 ms
+SCALEQ things=9850 build_s=0.11 local `supported {A}/living/vase` first-ask median 0.503 ms max 2.520 ms
+SCALEQ things=9850 build_s=0.11 local `touching {A}/living/table tol=0.5m` first-ask median 0.050 ms max 0.092 ms
+SCALEQ things=9850 build_s=0.11 local `between {A}/living/sofa and {A}/living/table` first-ask median 0.042 ms max 0.105 ms
+SCALEQ things=9850 nonlocal `ask outliers budget=4000` 85.36 ms est_tokens 27 ok=true first: outliers: 0 in 9850 things (35 peer groups); highest confidence first
+SCALEQ things=9850 nonlocal `ask outliers` 79.19 ms est_tokens 27 ok=true first: outliers: 0 in 9850 things (35 peer groups); highest confidence first
+SCALEQ things=9850 nonlocal `ask attachments budget=1000` 0.37 ms est_tokens 30 ok=true first: attachments: 0 declared, 0 touching none of their targets (gap > 5 mm)
+SCALEQ things=9850 nonlocal `ask loads budget=1000` 0.26 ms est_tokens 27 ok=true first: loads: 0 rated things, 0 over their limit (load carried through supports)
+SCALEQ things=9850 nonlocal `ask entry budget=1000` 1.79 ms est_tokens 33 ok=true first: entry: 0 do not fit through any door of their room, 0 fit, 9850 in rooms without doors
+SCALEQ things=9850 nonlocal `ask agg mean mass of things by kind` 4.19 ms est_tokens 205 ok=true first: mean mass: 35 group(s) of 9850 things
+SCALEQ things=9850 nonlocal `ask top 5 things by mass` 1.24 ms est_tokens 85 ok=true first: top 5 of 9850 by mass
+SCALEQ things=9850 nonlocal `ask propose n=12` 173.89 ms est_tokens 513 ok=true first: 12 candidates (accept: world expect accept 1-12 | 2,5):
+SCALEQ things=9850 nonlocal `ask brief` 0.13 ms est_tokens 270 ok=true first: apartments r0: 9850 obj (book 1000, jar 1000, chair 800, +22 kinds), FAIL 0 WARN 0
+SCALEQ things=9850 nonlocal `ask expects` 0.06 ms est_tokens 206 ok=true first: 4 expects: 3 hold, 1 FAIL, 0 unknown; smallest margins first
+SCALEQ things=9850 nonlocal `ask find failing` 0.03 ms est_tokens 20 ok=true first: @q1 = failing: 0 match, 0kg
+SCALEQ things=9850 nonlocal `world expect things where stem=chair clear` 5.26 ms est_tokens 46 ok=true first: e5 things where stem=chair clear: holds 0 mm (building_1/floor_4/apt_1/living/chair_1), margin 0.2 mm
+SCALEQ things=98500 build_s=1.30 local `distance {A}/living/chair_1 to {A}/living/table` first-ask median 0.127 ms max 0.332 ms
+SCALEQ things=98500 build_s=1.30 local `clearance {A}/living/chair_2` first-ask median 0.083 ms max 0.181 ms
+SCALEQ things=98500 build_s=1.30 local `supported {A}/living/vase` first-ask median 7.824 ms max 40.477 ms
+SCALEQ things=98500 build_s=1.30 local `touching {A}/living/table tol=0.5m` first-ask median 0.164 ms max 1.978 ms
+SCALEQ things=98500 build_s=1.30 local `between {A}/living/sofa and {A}/living/table` first-ask median 0.048 ms max 0.089 ms
+SCALEQ things=98500 nonlocal `ask outliers budget=4000` 1527.72 ms est_tokens 27 ok=true first: outliers: 0 in 98500 things (35 peer groups); highest confidence first
+SCALEQ things=98500 nonlocal `ask outliers` 1481.53 ms est_tokens 27 ok=true first: outliers: 0 in 98500 things (35 peer groups); highest confidence first
+SCALEQ things=98500 nonlocal `ask attachments budget=1000` 5.46 ms est_tokens 30 ok=true first: attachments: 0 declared, 0 touching none of their targets (gap > 5 mm)
+SCALEQ things=98500 nonlocal `ask loads budget=1000` 2.76 ms est_tokens 27 ok=true first: loads: 0 rated things, 0 over their limit (load carried through supports)
+SCALEQ things=98500 nonlocal `ask entry budget=1000` 15.22 ms est_tokens 33 ok=true first: entry: 0 do not fit through any door of their room, 0 fit, 98500 in rooms without doors
+SCALEQ things=98500 nonlocal `ask agg mean mass of things by kind` 40.65 ms est_tokens 197 ok=true first: mean mass: 35 group(s) of 98500 things
+SCALEQ things=98500 nonlocal `ask top 5 things by mass` 14.12 ms est_tokens 85 ok=true first: top 5 of 98500 by mass
+SCALEQ things=98500 nonlocal `ask propose n=12` 7579.90 ms est_tokens 513 ok=true first: 12 candidates (accept: world expect accept 1-12 | 2,5):
+SCALEQ things=98500 nonlocal `ask brief` 0.71 ms est_tokens 271 ok=true first: apartments r0: 98500 obj (book 10000, jar 10000, chair 8000, +22 kinds), FAIL 0 WARN 0
+SCALEQ things=98500 nonlocal `ask expects` 0.35 ms est_tokens 206 ok=true first: 4 expects: 3 hold, 1 FAIL, 0 unknown; smallest margins first
+SCALEQ things=98500 nonlocal `ask find failing` 0.08 ms est_tokens 20 ok=true first: @q1 = failing: 0 match, 0kg
+SCALEQ things=98500 nonlocal `world expect things where stem=chair clear` 73.88 ms est_tokens 46 ok=true first: e5 things where stem=chair clear: holds 0 mm (building_1/floor_4/apt_1/living/chair_1), margin 0.2 mm
+test verify_query_scaling ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 12.99s
+

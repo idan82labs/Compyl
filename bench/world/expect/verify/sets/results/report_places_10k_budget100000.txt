@@ -1,0 +1,36 @@
+
+######## bare  (/tmp/claude-0/s/410392369794/scratchpad/scorebig_bare.json)
+defects 192; recall at conf>=0.6: 37/192 (0.19)
+claims: {'TP': 37, 'FP': 456, 'WRONG_KIND': 7, 'DECOY': 320}  precision (TP/claims): 0.045  wrong-kind rate: 0.009
+per kind: {'wrong_size': '5/16 (0.31)', 'mass': '9/16 (0.56)', 'upside_down': '4/16 (0.25)', 'on_side': '4/16 (0.25)', 'facing_away': '6/16 (0.38)', 'out_of_reach': '4/16 (0.25)', 'row_gap': '2/16 (0.12)', 'left_room': '0/16 (0.00)', 'wrong_room_type': '0/16 (0.00)', 'duplicate': '3/16 (0.19)', 'overloaded': '0/8 (0.00)', 'too_big_for_door': '0/16 (0.00)', 'mirror': '0/8 (0.00)'}
+per size: {10000: '37/192 (0.19)'}
+per magnitude: {'blatant': '13/66 (0.20)', 'clear': '16/64 (0.25)', 'marginal': '8/62 (0.13)'}
+per theme: {'clinic': '2/48 (0.04)', 'flat': '28/48 (0.58)', 'school': '6/48 (0.12)', 'warehouse': '1/48 (0.02)'}
+  size 10000: claims 820 TP 37 WK 7 DECOY 320 FP 456 precision 0.045
+claims on clean worlds (size, result): {(10000, 'FP'): 164, (10000, 'DECOY'): 110}
+claims on decoys by class: {'chairs_up_on_desks': 184, 'empty_carton': 136}
+false claims by (attr, name stem): {('mass', 'Wall'): 402, ('size', 'Wall'): 53, ('facing', 'Table'): 1}
+reply tokens o200k (min/median/max): {"(10000, 'clean')": (3636, 3922, 4026), '10000': (3656, 3917, 4033)}
+reliability (all reply lines, stated conf bin -> n, share that is a true finding of the right kind):
+   conf 0.7-0.8: n=172 true=0 (0.00)
+   conf 0.9-1.0: n=648 true=37 (0.06)
+by attribute (all lines):  {'duplicate': '3/3', 'facing': '6/10', 'mass': '9/549', 'reach': '4/4', 'size': '2/57', 'spacing': '2/2', 'tilt:side': '4/4', 'tilt:upside': '4/188', 'units': '3/3'}
+
+######## annotated  (/tmp/claude-0/s/410392369794/scratchpad/scorebig_annotated.json)
+defects 192; recall at conf>=0.6: 91/192 (0.47)
+claims: {'TP': 95, 'FP': 103, 'WRONG_KIND': 10, 'DECOY': 394}  precision (TP/claims): 0.158  wrong-kind rate: 0.017
+per kind: {'wrong_size': '9/16 (0.56)', 'mass': '11/16 (0.69)', 'upside_down': '8/16 (0.50)', 'on_side': '8/16 (0.50)', 'facing_away': '4/16 (0.25)', 'out_of_reach': '7/16 (0.44)', 'row_gap': '2/16 (0.12)', 'left_room': '8/16 (0.50)', 'wrong_room_type': '3/16 (0.19)', 'duplicate': '6/16 (0.38)', 'overloaded': '8/8 (1.00)', 'too_big_for_door': '16/16 (1.00)', 'mirror': '1/8 (0.12)'}
+per size: {10000: '91/192 (0.47)'}
+per magnitude: {'blatant': '33/66 (0.50)', 'clear': '33/64 (0.52)', 'marginal': '25/62 (0.40)'}
+per theme: {'clinic': '35/48 (0.73)', 'flat': '36/48 (0.75)', 'school': '10/48 (0.21)', 'warehouse': '10/48 (0.21)'}
+  size 10000: claims 602 TP 95 WK 10 DECOY 394 FP 103 precision 0.158
+claims on clean worlds (size, result): {(10000, 'FP'): 41, (10000, 'DECOY'): 134}
+claims on decoys by class: {'chairs_up_on_desks': 187, 'empty_carton': 207}
+false claims by (attr, name stem): {('mirror', 'NightStand'): 51, ('mirror', 'Lamp'): 49, ('facing', 'Desk'): 2, ('facing', 'Table'): 1}
+reply tokens o200k (min/median/max): {"(10000, 'clean')": (3440, 3893, 7617), '10000': (3556, 4784, 7769)}
+reliability (all reply lines, stated conf bin -> n, share that is a true finding of the right kind):
+   conf 0.6-0.7: n=103 true=1 (0.01)
+   conf 0.7-0.8: n=2 true=2 (1.00)
+   conf 0.8-0.9: n=3 true=3 (1.00)
+   conf 0.9-1.0: n=494 true=89 (0.18)
+by attribute (all lines):  {'cannot': '16/16', 'duplicate': '6/6', 'facing': '4/7', 'load_over': '8/8', 'mass': '11/220', 'mirror': '1/103', 'reach': '7/7', 'room': '12/12', 'roomtype': '3/3', 'size': '3/9', 'spacing': '2/2', 'tilt:side': '8/8', 'tilt:upside': '8/195', 'units': '6/6'}
