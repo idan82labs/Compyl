@@ -25,11 +25,21 @@ fn latency_lang_vs_graph_entry() {
         let mut l = LangSession::new(a.graph, a.rules);
         let mut g = GraphSession::new(b.graph, b.rules);
         let (mut lt, mut lr, mut gt) = (Vec::new(), Vec::new(), Vec::new());
-        let tables: Vec<String> = l.gs.g.named("table").iter().copied()
-            .filter(|&i| l.gs.g.node(i).alive && !l.gs.g.node(i).library)
-            .map(|i| l.gs.g.path(i)).take(3).collect();
+        let tables: Vec<String> =
+            l.gs.g
+                .named("table")
+                .iter()
+                .copied()
+                .filter(|&i| l.gs.g.node(i).alive && !l.gs.g.node(i).library)
+                .map(|i| l.gs.g.path(i))
+                .take(3)
+                .collect();
         for k in 0..60 {
-            let t = format!("set {} material={}", tables[k % tables.len()], ["oak", "pine", "walnut"][k % 3]);
+            let t = format!(
+                "set {} material={}",
+                tables[k % tables.len()],
+                ["oak", "pine", "walnut"][k % 3]
+            );
             let t0 = Instant::now();
             let r = l.call("world", &t);
             lt.push(t0.elapsed().as_secs_f64() * 1000.0);
@@ -42,6 +52,10 @@ fn latency_lang_vs_graph_entry() {
         }
         let things = l.gs.d.agg(&l.gs.g, l.gs.g.root).things;
         let (a, b) = (med(lt), med(gt));
-        println!("| {things} | {a:.3} | {:.3} | {b:.3} | {:.2} |", med(lr), a / b);
+        println!(
+            "| {things} | {a:.3} | {:.3} | {b:.3} | {:.2} |",
+            med(lr),
+            a / b
+        );
     }
 }

@@ -19,8 +19,24 @@ fn pick<'a, T>(r: &mut Rng, v: &'a [T]) -> &'a T {
 }
 
 const NAMES: &[&str] = &[
-    "table", "chair_3", "küche", "стол", "桌子", "café_2", "Cube.001", "shelf-2", "o'brien",
-    "lamp", "bolt_12", "naïve_bed", "x", "a_b_c_d_e_f", "Sofa", "élan", "kitchen", "ρ_tank",
+    "table",
+    "chair_3",
+    "küche",
+    "стол",
+    "桌子",
+    "café_2",
+    "Cube.001",
+    "shelf-2",
+    "o'brien",
+    "lamp",
+    "bolt_12",
+    "naïve_bed",
+    "x",
+    "a_b_c_d_e_f",
+    "Sofa",
+    "élan",
+    "kitchen",
+    "ρ_tank",
 ];
 
 fn path(r: &mut Rng) -> String {
@@ -86,7 +102,9 @@ fn unit(r: &mut Rng) -> String {
     let a = pick(r, &atoms).to_string();
     match (r.uniform() * 5.0) as u32 {
         0 if a != "%" && a != "°" => format!("{a}{}", 2 + (r.uniform() * 2.0) as u32),
-        1 if a != "%" && a != "°" => format!("{a}/{}", pick(r, &["s", "s2", "m3", "frame", "min"])),
+        1 if a != "%" && a != "°" => {
+            format!("{a}/{}", pick(r, &["s", "s2", "m3", "frame", "min"]))
+        }
         2 if a != "%" && a != "°" => format!("{a}*{}", pick(r, &["m", "s", "kg"])),
         _ => a,
     }
@@ -111,16 +129,42 @@ fn value(r: &mut Rng, nums: &mut Vec<f64>) -> String {
         3 => {
             let (a, b, c) = (number(r), number(r), number(r));
             nums.extend([a, b, c]);
-            format!("({},{},{})m", write_num(r, a), write_num(r, b), write_num(r, c))
+            format!(
+                "({},{},{})m",
+                write_num(r, a),
+                write_num(r, b),
+                write_num(r, c)
+            )
         }
-        4 => format!("normal({}mm,{}mm)", (r.uniform() * 900.0) as u32, (r.uniform() * 30.0) as u32 + 1),
-        5 => pick(r, &["oak", "\"dark oak\"", "pine", "стекло", "static", "choice(oak,beech)"]).to_string(),
+        4 => format!(
+            "normal({}mm,{}mm)",
+            (r.uniform() * 900.0) as u32,
+            (r.uniform() * 30.0) as u32 + 1
+        ),
+        5 => pick(
+            r,
+            &[
+                "oak",
+                "\"dark oak\"",
+                "pine",
+                "стекло",
+                "static",
+                "choice(oak,beech)",
+            ],
+        )
+        .to_string(),
         _ => format!("-40..{}deg", (r.uniform() * 90.0) as u32),
     }
 }
 
 fn selector(r: &mut Rng, nums: &mut Vec<f64>) -> String {
-    let mut s = pick(r, &["things", "all", "parts", "uses", "rooms", "chairs", "floating"]).to_string();
+    let mut s = pick(
+        r,
+        &[
+            "things", "all", "parts", "uses", "rooms", "chairs", "floating",
+        ],
+    )
+    .to_string();
     if r.uniform() < 0.3 {
         s.push_str(&format!(" on {}", path(r)));
     }
@@ -134,11 +178,18 @@ fn selector(r: &mut Rng, nums: &mut Vec<f64>) -> String {
                 if r.uniform() < 0.2 {
                     pick(r, &["floating", "unsupported", "failing"]).to_string()
                 } else {
-                    let k = pick(r, &["mass", "height", "material", "x", "area", "name", "stem"]);
+                    let k = pick(
+                        r,
+                        &["mass", "height", "material", "x", "area", "name", "stem"],
+                    );
                     let op = pick(r, &["=", "!=", ">", "<", ">=", "<="]);
                     let x = number(r);
                     nums.push(x);
-                    format!("{k}{op}{}{}", write_num(r, x), pick(r, &["kg", "m", "m2", "cm", ""]))
+                    format!(
+                        "{k}{op}{}{}",
+                        write_num(r, x),
+                        pick(r, &["kg", "m", "m2", "cm", ""])
+                    )
                 }
             })
             .collect();
@@ -149,7 +200,9 @@ fn selector(r: &mut Rng, nums: &mut Vec<f64>) -> String {
 
 fn statement(r: &mut Rng, nums: &mut Vec<f64>) -> String {
     let w = ws(r);
-    let keys = ["height", "mass", "material", "pos", "yaw", "friction", "label", "density", "scale"];
+    let keys = [
+        "height", "mass", "material", "pos", "yaw", "friction", "label", "density", "scale",
+    ];
     match (r.uniform() * 8.0) as u32 {
         0 => {
             let n = 1 + (r.uniform() * 3.0) as usize;
@@ -158,22 +211,46 @@ fn statement(r: &mut Rng, nums: &mut Vec<f64>) -> String {
                     let k = pick(r, &keys);
                     let eq = pick(r, &["=", "=", "~"]);
                     let v = if *eq == "~" {
-                        format!("uniform({}cm,{}cm)", 1 + (r.uniform() * 9.0) as u32, 10 + (r.uniform() * 9.0) as u32)
+                        format!(
+                            "uniform({}cm,{}cm)",
+                            1 + (r.uniform() * 9.0) as u32,
+                            10 + (r.uniform() * 9.0) as u32
+                        )
                     } else {
                         value(r, nums)
                     };
                     format!("{k}{eq}{v}")
                 })
                 .collect();
-            let t = if r.uniform() < 0.5 { path(r) } else { selector(r, nums) };
+            let t = if r.uniform() < 0.5 {
+                path(r)
+            } else {
+                selector(r, nums)
+            };
             format!("set{w}{t}{w}{}", a.join(w))
         }
         1 => {
-            let rel = pick(r, &["on", "in", "against", "beside", "near", "under", "centred", "facing"]);
-            let gap = if r.uniform() < 0.3 { format!(" gap={}cm", (r.uniform() * 50.0) as u32) } else { String::new() };
+            let rel = pick(
+                r,
+                &[
+                    "on", "in", "against", "beside", "near", "under", "centred", "facing",
+                ],
+            );
+            let gap = if r.uniform() < 0.3 {
+                format!(" gap={}cm", (r.uniform() * 50.0) as u32)
+            } else {
+                String::new()
+            };
             format!("put{w}{}{w}{rel}{w}{}{gap}", path(r), path(r))
         }
-        2 => format!("drop{w}{}", if r.uniform() < 0.5 { path(r) } else { selector(r, nums) }),
+        2 => format!(
+            "drop{w}{}",
+            if r.uniform() < 0.5 {
+                path(r)
+            } else {
+                selector(r, nums)
+            }
+        ),
         3 => {
             let size = match (r.uniform() * 3.0) as u32 {
                 0 => String::new(),
@@ -184,26 +261,53 @@ fn statement(r: &mut Rng, nums: &mut Vec<f64>) -> String {
                 }
                 _ => " 40cm x 30cm x 20cm".into(),
             };
-            let each = if r.uniform() < 0.2 { format!(" for each {}", selector(r, nums)) } else { String::new() };
+            let each = if r.uniform() < 0.2 {
+                format!(" for each {}", selector(r, nums))
+            } else {
+                String::new()
+            };
             format!(
                 "make{w}{}{w}:{w}{}{size}{}{each}",
                 path(r),
-                pick(r, &["table", "box", "чашка", "M8", "room", "books", "group"]),
-                if r.uniform() < 0.4 { " count=12 seed=7 varied" } else { "" }
+                pick(
+                    r,
+                    &["table", "box", "чашка", "M8", "room", "books", "group"]
+                ),
+                if r.uniform() < 0.4 {
+                    " count=12 seed=7 varied"
+                } else {
+                    ""
+                }
             )
         }
         4 => match (r.uniform() * 3.0) as u32 {
-            0 => format!("pattern {} around {} count={} r={}cm", path(r), path(r), 1 + (r.uniform() * 12.0) as u32, (r.uniform() * 200.0) as u32),
+            0 => format!(
+                "pattern {} around {} count={} r={}cm",
+                path(r),
+                path(r),
+                1 + (r.uniform() * 12.0) as u32,
+                (r.uniform() * 200.0) as u32
+            ),
             1 => format!("pattern {} along {} count=5 step=4cm", path(r), path(r)),
             _ => format!("pattern {} grid 4 x 3 x 2 step=50mm", path(r)),
         },
-        5 => format!("fasten {} to {} with 4 x M4 on {}", path(r), path(r), pick(r, &["corners", "edge", "line"])),
+        5 => format!(
+            "fasten {} to {} with 4 x M4 on {}",
+            path(r),
+            path(r),
+            pick(r, &["corners", "edge", "line"])
+        ),
         6 => {
             let x = number(r);
             nums.push(x);
             format!("rule{w}gravity={}m/s2{w}seed=7", write_num(r, x))
         }
-        _ => format!("set {} height{}={}75cm", path(r), pick(r, &[" ", ""]), pick(r, &[" ", ""])),
+        _ => format!(
+            "set {} height{}={}75cm",
+            path(r),
+            pick(r, &[" ", ""]),
+            pick(r, &[" ", ""])
+        ),
     }
 }
 
@@ -212,7 +316,9 @@ fn tree_nums(s: &Stmt) -> Vec<f64> {
     fn v(x: &Value, out: &mut Vec<f64>) {
         match x {
             Value::Num(n) | Value::Qty { n, .. } => out.push(*n),
-            Value::Vec { items, .. } | Value::Dist { args: items, .. } => items.iter().for_each(|i| v(i, out)),
+            Value::Vec { items, .. } | Value::Dist { args: items, .. } => {
+                items.iter().for_each(|i| v(i, out))
+            }
             Value::Range(a, b) => {
                 v(a, out);
                 v(b, out);
@@ -244,7 +350,10 @@ fn verifier_roundtrip_text_first() {
         let mut nums = Vec::new();
         let mut t = statement(&mut r, &mut nums);
         if i % 7 == 0 {
-            t.push_str(&format!("{}# a comment, with: punctuation = 3m", ws(&mut r)));
+            t.push_str(&format!(
+                "{}# a comment, with: punctuation = 3m",
+                ws(&mut r)
+            ));
         }
         if i % 11 == 0 {
             t = format!("  {t}\r");
@@ -254,9 +363,22 @@ fn verifier_roundtrip_text_first() {
         if !errs.is_empty() || pa.stmts.len() != 1 {
             // `<source> on <path>` with a source other than `things`: the doc's EBNF allows
             // it, the parser (and the card) only take `things on`. Counted apart.
-            let other_on = ["all on", "parts on", "uses on", "rooms on", "chairs on", "floating on"]
-                .iter()
-                .any(|k| t.replace(['\t'], " ").split_whitespace().collect::<Vec<_>>().join(" ").contains(k));
+            let other_on = [
+                "all on",
+                "parts on",
+                "uses on",
+                "rooms on",
+                "chairs on",
+                "floating on",
+            ]
+            .iter()
+            .any(|k| {
+                t.replace(['\t'], " ")
+                    .split_whitespace()
+                    .collect::<Vec<_>>()
+                    .join(" ")
+                    .contains(k)
+            });
             if other_on {
                 p1_on += 1;
                 continue;
@@ -265,7 +387,9 @@ fn verifier_roundtrip_text_first() {
             if shown < 25 {
                 fails.push(format!(
                     "P1 {t:?} -> {}",
-                    errs.first().map(|e| e.render()).unwrap_or(format!("{} stmts", pa.stmts.len()))
+                    errs.first()
+                        .map(|e| e.render())
+                        .unwrap_or(format!("{} stmts", pa.stmts.len()))
                 ));
                 shown += 1;
             }
@@ -281,7 +405,10 @@ fn verifier_roundtrip_text_first() {
         if !ok2 {
             p2 += 1;
             if shown < 50 {
-                fails.push(format!("P2 {t:?}\n     printed {printed:?}\n     {}", errs.first().map(|e| e.render()).unwrap_or_default()));
+                fails.push(format!(
+                    "P2 {t:?}\n     printed {printed:?}\n     {}",
+                    errs.first().map(|e| e.render()).unwrap_or_default()
+                ));
                 shown += 1;
             }
             continue;
@@ -289,7 +416,10 @@ fn verifier_roundtrip_text_first() {
         // P3: every number the agent wrote appears bit-exact in the tree.
         let tn = tree_nums(&s1);
         for x in &nums {
-            if !tn.iter().any(|y| y.to_bits() == x.to_bits() || (*y == 0.0 && *x == 0.0)) {
+            if !tn
+                .iter()
+                .any(|y| y.to_bits() == x.to_bits() || (*y == 0.0 && *x == 0.0))
+            {
                 p3 += 1;
                 if shown < 60 {
                     fails.push(format!("P3 {t:?}: {x:e} not in tree {tn:?}"));
@@ -311,8 +441,15 @@ fn verifier_roundtrip_text_first() {
 fn semicolon_inside_comment_is_comment() {
     let (p, errs) = parse::parse_patch("set table height=75cm # keep; drop table");
     let printed: Vec<String> = p.stmts.iter().map(|s| s.stmt.print()).collect();
-    println!("{printed:?} {:?}", errs.iter().map(|e| e.render()).collect::<Vec<_>>());
-    assert_eq!(p.stmts.len(), 1, "comment text became a statement: {printed:?}");
+    println!(
+        "{printed:?} {:?}",
+        errs.iter().map(|e| e.render()).collect::<Vec<_>>()
+    );
+    assert_eq!(
+        p.stmts.len(),
+        1,
+        "comment text became a statement: {printed:?}"
+    );
 }
 
 /// The doc's EBNF (`selector = source [ "on" path ] ...`) allows `on` after any source; the

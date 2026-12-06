@@ -23,14 +23,24 @@ fn office(k: usize, x: f64, y: f64) -> String {
         format!("make {o}/shelf : shelf at=({}m,{}m,0m)", x + 7.2, y + 5.5),
         format!("make {o}/shelf2 : shelf at=({}m,{}m,0m)", x + 6.1, y + 5.5),
         format!("make {o}/shelf/books : books count=4 varied seed={k}"),
-        format!("make {o}/shelf2/books : books count=4 varied seed={}", k + 100),
-        format!("make {o}/cabinet : cabinet at=({}m,{}m,0m)", x + 0.6, y + 5.5),
+        format!(
+            "make {o}/shelf2/books : books count=4 varied seed={}",
+            k + 100
+        ),
+        format!(
+            "make {o}/cabinet : cabinet at=({}m,{}m,0m)",
+            x + 0.6,
+            y + 5.5
+        ),
         format!("make {o}/plant : plant at=({}m,{}m,0m)", x + 7.4, y + 0.8),
         format!("make {o}/crate : crate at=({}m,{}m,0m)", x + 4.0, y + 5.5),
         format!("pattern {o}/crate grid 2 x 1 step=60cm"),
     ];
     // `pattern` keeps the source's name and numbers the new members 1..5.
-    for (d, desk) in ["desk", "desk_1", "desk_2", "desk_3", "desk_4", "desk_5"].iter().enumerate() {
+    for (d, desk) in ["desk", "desk_1", "desk_2", "desk_3", "desk_4", "desk_5"]
+        .iter()
+        .enumerate()
+    {
         p.push(format!("make {o}/lamp_{} : lamp", d + 1));
         p.push(format!("put {o}/lamp_{} on {o}/{desk}", d + 1));
     }
@@ -71,13 +81,25 @@ fn verifier_t32_campus() {
     let t0 = std::time::Instant::now();
     for p in &patches {
         let r = s.call("world", p);
-        log.push_str(&format!(">>> {}\nok={}\n{}\n", p.replace('\n', "; "), r.ok, r.text));
+        log.push_str(&format!(
+            ">>> {}\nok={}\n{}\n",
+            p.replace('\n', "; "),
+            r.ok,
+            r.text
+        ));
         assert!(r.ok, "{p}\n{}", r.text);
     }
     let build_ms = t0.elapsed().as_secs_f64() * 1000.0;
     let a0 = s.gs.d.agg(&s.gs.g, s.gs.g.root).clone();
-    log.push_str(&format!("BUILD fails={} warns={} things={} build_ms={build_ms:.0}\n", a0.fails, a0.warns, a0.things));
-    std::fs::write(out.join("export_0.json"), export_json(&mut s.gs).to_string()).expect("w");
+    log.push_str(&format!(
+        "BUILD fails={} warns={} things={} build_ms={build_ms:.0}\n",
+        a0.fails, a0.warns, a0.things
+    ));
+    std::fs::write(
+        out.join("export_0.json"),
+        export_json(&mut s.gs).to_string(),
+    )
+    .expect("w");
     for (i, e) in edits.iter().enumerate() {
         let r = s.call("world", e);
         log.push_str(&format!(">>> EDIT {e}\nok={}\n{}\n", r.ok, r.text));
@@ -88,8 +110,19 @@ fn verifier_t32_campus() {
         .expect("w");
     }
     let a = s.gs.d.agg(&s.gs.g, s.gs.g.root).clone();
-    log.push_str(&format!("FINAL fails={} warns={} things={} build_ms={build_ms:.0}\n", a.fails, a.warns, a.things));
+    log.push_str(&format!(
+        "FINAL fails={} warns={} things={} build_ms={build_ms:.0}\n",
+        a.fails, a.warns, a.things
+    ));
     std::fs::write(out.join("log.txt"), log).expect("w");
-    let p: Vec<String> = patches.iter().cloned().chain(edits.iter().map(|e| e.to_string())).collect();
-    std::fs::write(out.join("patches.json"), serde_json::to_string(&p).expect("json")).expect("w");
+    let p: Vec<String> = patches
+        .iter()
+        .cloned()
+        .chain(edits.iter().map(|e| e.to_string()))
+        .collect();
+    std::fs::write(
+        out.join("patches.json"),
+        serde_json::to_string(&p).expect("json"),
+    )
+    .expect("w");
 }

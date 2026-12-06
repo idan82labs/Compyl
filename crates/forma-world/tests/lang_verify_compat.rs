@@ -11,28 +11,68 @@ use surface_common::*;
 
 const TEXTS: &[&str] = &[
     // SPEC.md forms (valid)
-    "show", "show mug", "set gravity=1.62", "set gravity=(0,0,-3.7) fps=24 seed=7",
+    "show",
+    "show mug",
+    "set gravity=1.62",
+    "set gravity=(0,0,-3.7) fps=24 seed=7",
     "set mug.mass=0.35 mug.material=ceramic table.role=static crate.friction=0.6",
-    "set mug.mass=auto", "set Armature.bone.LeftFoot=foot.L", "place mug on(table)",
-    "place mug on(table) near(crate, 0.1, 0.4) facing(book)", "check",
-    "place book beside(crate, 0.05)", "place mug in(crate)", "set Cube.001.mass=2",
-    "place Cube.001 on(table)", "set mug.material=glass book.mass=0.5",
+    "set mug.mass=auto",
+    "set Armature.bone.LeftFoot=foot.L",
+    "place mug on(table)",
+    "place mug on(table) near(crate, 0.1, 0.4) facing(book)",
+    "check",
+    "place book beside(crate, 0.05)",
+    "place mug in(crate)",
+    "set Cube.001.mass=2",
+    "place Cube.001 on(table)",
+    "set mug.material=glass book.mass=0.5",
     // malformed old forms (their errors must not change)
-    "plaec mug on(table)", "place mug on table", "set mug.mass=", "set mug mass=0.3",
-    "place mug", "set gravity", "show nosuch", "set nosuch.mass=1", "place nosuch on(table)",
-    "set mug.mass=abc", "place mug on(nosuch)", "", "   ", "set", "place", "drop mug",
-    "put mug", "put mug on", "set mug.mass=0.3; place mug on(table)", "place mug on(table) near(",
-    "set mug.material=ceramic,", "rule", "make mug : cup", "set mug pos=(1,2,0)",
-    "put mug on table", "set mug mass=350g", "rule gravity=1.62", "rule gravity=1.62m/s2",
-    "set table role=static", "put mug in crate", "put mug on table gap=5cm",
-    "set mug mass=0.35kg material=ceramic friction=0.6", "set mug height=10cm",
-    "put mug against table", "set mug yaw=90deg", "rule seed=7 fps=24",
+    "plaec mug on(table)",
+    "place mug on table",
+    "set mug.mass=",
+    "set mug mass=0.3",
+    "place mug",
+    "set gravity",
+    "show nosuch",
+    "set nosuch.mass=1",
+    "place nosuch on(table)",
+    "set mug.mass=abc",
+    "place mug on(nosuch)",
+    "",
+    "   ",
+    "set",
+    "place",
+    "drop mug",
+    "put mug",
+    "put mug on",
+    "set mug.mass=0.3; place mug on(table)",
+    "place mug on(table) near(",
+    "set mug.material=ceramic,",
+    "rule",
+    "make mug : cup",
+    "set mug pos=(1,2,0)",
+    "put mug on table",
+    "set mug mass=350g",
+    "rule gravity=1.62",
+    "rule gravity=1.62m/s2",
+    "set table role=static",
+    "put mug in crate",
+    "put mug on table gap=5cm",
+    "set mug mass=0.35kg material=ceramic friction=0.6",
+    "set mug height=10cm",
+    "put mug against table",
+    "set mug yaw=90deg",
+    "rule seed=7 fps=24",
 ];
 
 #[test]
 fn dump_session_replies() {
     let out = std::env::var("LANG_VERIFY_COMPAT_OUT").unwrap_or_else(|_| {
-        concat!(env!("CARGO_MANIFEST_DIR"), "/../../target/lang_verify/compat_session.txt").into()
+        concat!(
+            env!("CARGO_MANIFEST_DIR"),
+            "/../../target/lang_verify/compat_session.txt"
+        )
+        .into()
     });
     let mut text = String::new();
     for (k, t) in TEXTS.iter().enumerate() {

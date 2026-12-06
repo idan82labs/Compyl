@@ -97,7 +97,10 @@ fn stmt(r: &mut Rng, p: &Paths, k: usize) -> String {
     let t = pick(r, &p.things).to_string();
     let room = pick(r, &p.rooms).to_string();
     match r.next_u64() % 16 {
-        0 => format!("set {s} material={}", ["oak", "steel", "glass", "pine"][k % 4]),
+        0 => format!(
+            "set {s} material={}",
+            ["oak", "steel", "glass", "pine"][k % 4]
+        ),
         1 => format!("set {s} height={}cm", 30 + (r.next_u64() % 150)),
         2 => format!("set {s} mass={}kg", 1 + (r.next_u64() % 90)),
         3 => format!("set {s} pos=({},{},0)m", r.next_u64() % 5, r.next_u64() % 5),
@@ -106,7 +109,10 @@ fn stmt(r: &mut Rng, p: &Paths, k: usize) -> String {
         6 => format!("put {s} beside {t}"),
         7 => format!("drop {s}"),
         8 => format!("drop things on {t}"),
-        9 => format!("make {room}/new_{k} : {}", ["table", "chair", "lamp", "crate"][k % 4]),
+        9 => format!(
+            "make {room}/new_{k} : {}",
+            ["table", "chair", "lamp", "crate"][k % 4]
+        ),
         10 => format!("make {room}/stack_{k} : books count=3"),
         11 => format!("set things in {room} where stem=chair material=oak"),
         12 => format!("rule reach={}cm", 180 + r.next_u64() % 60),
@@ -149,7 +155,10 @@ fn atomic_property_random_patches() {
             0 => s.inject_fail = Some((r.next_u64() % m as u64) as usize),
             1 => {
                 let at = (r.next_u64() % (m as u64 + 1)) as usize;
-                st.insert(at, format!("set {}/zz_missing material=oak", pick(&mut r, &p.rooms)));
+                st.insert(
+                    at,
+                    format!("set {}/zz_missing material=oak", pick(&mut r, &p.rooms)),
+                );
             }
             _ => {
                 let at = (r.next_u64() % (m as u64 + 1)) as usize;
@@ -181,10 +190,16 @@ fn atomic_property_random_patches() {
                 let what = [
                     ("hash", before.hash != after.hash),
                     ("rev", before.rev != after.rev),
-                    ("journals", before.ljournal != after.ljournal || before.gjournal != after.gjournal),
+                    (
+                        "journals",
+                        before.ljournal != after.ljournal || before.gjournal != after.gjournal,
+                    ),
                     ("export", before.export != after.export),
                     ("tallies", before.tallies != after.tallies),
-                    ("mtime", before.mtime != after.mtime || before.sub_mtime != after.sub_mtime),
+                    (
+                        "mtime",
+                        before.mtime != after.mtime || before.sub_mtime != after.sub_mtime,
+                    ),
                 ];
                 notes.push(format!(
                     "STATE DIFF {:?} (apartments n={n} seed={seed}, pre={pre:?}, inject={:?}) after refused: {text}\n   {}",
@@ -195,7 +210,10 @@ fn atomic_property_random_patches() {
             }
         }
         // Follow-up: the same valid patch on the failed session and on a fresh one.
-        let follow = (0..2).map(|k| stmt(&mut r, &p, 50 + k)).collect::<Vec<_>>().join("; ");
+        let follow = (0..2)
+            .map(|k| stmt(&mut r, &p, 50 + k))
+            .collect::<Vec<_>>()
+            .join("; ");
         let mut f = world(n, seed);
         for t in &pre {
             assert!(f.call("world", t).ok, "replay of pre failed: {t}");
@@ -204,7 +222,11 @@ fn atomic_property_random_patches() {
         let a = s.call("world", &follow);
         let b = f.call("world", &follow);
         let (sa, sb) = (snap(&mut s), snap(&mut f));
-        if a.ok != b.ok || strip(&a.text) != strip(&b.text) || sa.hash != sb.hash || sa.export != sb.export {
+        if a.ok != b.ok
+            || strip(&a.text) != strip(&b.text)
+            || sa.hash != sb.hash
+            || sa.export != sb.export
+        {
             follow_diff += 1;
             if notes.len() < 40 {
                 notes.push(format!(
@@ -236,13 +258,19 @@ fn replay_property_random_patches() {
         let p = paths(&s);
         for k in 0..25 {
             let m = 1 + (r.next_u64() % 3) as usize;
-            let text = (0..m).map(|j| stmt(&mut r, &p, k * 10 + j)).collect::<Vec<_>>().join("; ");
+            let text = (0..m)
+                .map(|j| stmt(&mut r, &p, k * 10 + j))
+                .collect::<Vec<_>>()
+                .join("; ");
             let _ = s.call("world", &text);
         }
         let w = gen::generate("apartments", 150, seed, false).expect("gen");
         let h = LangSession::replay(w.graph, w.rules, &s.journal);
         if h != Ok(s.gs.g.content_hash()) {
-            bad.push(format!("trial {trial}: replay {h:?} vs live {:x}", s.gs.g.content_hash()));
+            bad.push(format!(
+                "trial {trial}: replay {h:?} vs live {:x}",
+                s.gs.g.content_hash()
+            ));
         }
     }
     println!("replay mismatches: {} {:?}", bad.len(), bad);
@@ -283,7 +311,11 @@ fn extreme_statements_do_not_panic() {
         let mut s = world(150, 4);
         let res = catch_unwind(AssertUnwindSafe(|| s.call("world", t)));
         match res {
-            Ok(r) => println!("{} | {t}\n    {}", if r.ok { "ok " } else { "ERR" }, r.text.lines().take(3).collect::<Vec<_>>().join(" | ")),
+            Ok(r) => println!(
+                "{} | {t}\n    {}",
+                if r.ok { "ok " } else { "ERR" },
+                r.text.lines().take(3).collect::<Vec<_>>().join(" | ")
+            ),
             Err(_) => {
                 println!("PANIC | {t}");
                 panics.push(t);

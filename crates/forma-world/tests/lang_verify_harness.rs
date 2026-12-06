@@ -60,8 +60,13 @@ fn fresh(world: &str) -> LangSession {
         // `apt<N>@<seed>`: the edit suite's worlds (apartments_150_21, _1000_22, _10000_23).
         other if other.starts_with("apt") && other.contains('@') => {
             let (n, seed) = other[3..].split_once('@').expect("apt<N>@<seed>");
-            let w = gen::generate("apartments", n.parse().expect("n"), seed.parse().expect("seed"), false)
-                .expect("gen");
+            let w = gen::generate(
+                "apartments",
+                n.parse().expect("n"),
+                seed.parse().expect("seed"),
+                false,
+            )
+            .expect("gen");
             LangSession::new(w.graph, w.rules)
         }
         other => panic!("unknown world {other}"),
@@ -93,7 +98,11 @@ fn run_job(j: &Value) -> Value {
     let text = j["text"].as_str().expect("text");
     let pre: Vec<String> = j["pre"]
         .as_array()
-        .map(|a| a.iter().filter_map(|x| x.as_str().map(str::to_string)).collect())
+        .map(|a| {
+            a.iter()
+                .filter_map(|x| x.as_str().map(str::to_string))
+                .collect()
+        })
         .unwrap_or_default();
     let mk = || {
         let mut s = fresh(world);
@@ -135,7 +144,13 @@ fn run_job(j: &Value) -> Value {
                 parts
                     .iter()
                     .enumerate()
-                    .map(|(k, p)| if k == best { t.clone() } else { p.trim().to_string() })
+                    .map(|(k, p)| {
+                        if k == best {
+                            t.clone()
+                        } else {
+                            p.trim().to_string()
+                        }
+                    })
                     .collect::<Vec<_>>()
                     .join("; ")
             } else {
@@ -231,8 +246,8 @@ fn agent_session_sequence() {
     let mut s = fresh("empty");
     let mut out = String::new();
     for (setup, l) in lines {
-        let parses = l.trim().starts_with("ask ")
-            || forma_world::lang::parse::parse_patch(&l).1.is_empty();
+        let parses =
+            l.trim().starts_with("ask ") || forma_world::lang::parse::parse_patch(&l).1.is_empty();
         let h0 = s.gs.g.content_hash();
         let (ok, t) = send(&mut s, &l);
         let mut o = json!({"setup": setup, "text": l, "parses": parses, "ok": ok, "reply": t,

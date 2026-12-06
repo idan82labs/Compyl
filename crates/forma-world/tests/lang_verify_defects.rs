@@ -9,7 +9,10 @@ use forma_world::lang::LangSession;
 use forma_world::math::V3;
 
 fn empty() -> LangSession {
-    LangSession::new(Graph::new("world"), Rules::from_gravity(V3::new(0.0, 0.0, -9.81)))
+    LangSession::new(
+        Graph::new("world"),
+        Rules::from_gravity(V3::new(0.0, 0.0, -9.81)),
+    )
 }
 
 fn apt(n: usize, seed: u64) -> LangSession {
@@ -68,9 +71,19 @@ fn d4_drop_of_a_used_part_is_refused_or_reported() {
     let dangling = (0..s.gs.g.nodes.len() as u32)
         .map(forma_world::graph::NodeId)
         .filter(|&i| s.gs.g.node(i).alive)
-        .filter(|&i| s.gs.g.node(i).params.part.is_some_and(|p| !s.gs.g.node(p).alive))
+        .filter(|&i| {
+            s.gs.g
+                .node(i)
+                .params
+                .part
+                .is_some_and(|p| !s.gs.g.node(p).alive)
+        })
         .count();
-    assert!(!r.ok || dangling == 0, "{dangling} uses point at a dropped part; reply: {}", r.text);
+    assert!(
+        !r.ok || dangling == 0,
+        "{dangling} uses point at a dropped part; reply: {}",
+        r.text
+    );
 }
 
 /// D5. A rule change that makes 81 FAILs appear lists none of them (only the `holds:`
@@ -80,7 +93,11 @@ fn d5_rule_change_names_what_appeared() {
     let mut s = apt(150, 4);
     let r = s.call("world", "rule gravity=(9.81,0,0)m/s2");
     assert!(r.ok, "{}", r.text);
-    assert!(r.text.contains("+FAIL"), "no appeared finding is named:\n{}", r.text);
+    assert!(
+        r.text.contains("+FAIL"),
+        "no appeared finding is named:\n{}",
+        r.text
+    );
 }
 
 /// D6. Atomicity: a refused patch that contains a `rule` leaves the finding tallies
@@ -107,7 +124,11 @@ fn d6_refused_rule_patch_leaves_findings_unchanged() {
     );
     assert!(!r.ok);
     let a1 = s.gs.d.agg(&s.gs.g, root).clone();
-    assert_eq!((a0.fails, a0.warns), (a1.fails, a1.warns), "finding tallies changed by a refused patch");
+    assert_eq!(
+        (a0.fails, a0.warns),
+        (a1.fails, a1.warns),
+        "finding tallies changed by a refused patch"
+    );
 }
 
 /// D7. After `set kitchen name=cookroom` (a card key), `make kitchen/mug` is accepted (the
@@ -124,7 +145,10 @@ fn d7_rename_then_make_then_put() {
         let r = s.call("world", t);
         assert!(r.ok, "{t}: {}", r.text);
     }
-    let r = s.call("world", "make kitchen/mug : cup; put kitchen/mug on kitchen/table");
+    let r = s.call(
+        "world",
+        "make kitchen/mug : cup; put kitchen/mug on kitchen/table",
+    );
     assert!(r.ok, "{}", r.text);
 }
 
@@ -231,6 +255,21 @@ fn d17_small_budget_never_hides_that_fails_appeared() {
     assert!(
         r.text.contains("FAIL") || r.text.contains("more"),
         "five jars float, reply says:\n{}",
+        r.text
+    );
+}
+
+/// D19. `height` means two things on the card: as a `set` key it is the thing's height
+/// (`set table height=75cm`), as a selector key it is the elevation of its bottom. So
+/// `drop things in apt_1/living where height<10cm` ("the small things") matches every
+/// floor-standing thing, walls included (dry run: 14 removed, room mass −100 %).
+#[test]
+fn d19_selector_height_means_the_same_as_set_height() {
+    let mut s = apt(150, 4);
+    let r = s.call("world?", "drop things in apt_1/living where height<10cm");
+    assert!(
+        !r.text.contains("wall_n"),
+        "a 2.75 m wall matched height<10cm:\n{}",
         r.text
     );
 }
