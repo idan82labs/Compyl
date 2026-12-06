@@ -155,7 +155,12 @@ fn header_items(g: &Graph, d: &Diff) -> Vec<String> {
         if v.len() == 1 {
             let mut c = v[0].clone();
             if one {
-                c.subject = c.subject.rsplit('/').next().unwrap_or(&c.subject).to_string();
+                c.subject = c
+                    .subject
+                    .rsplit('/')
+                    .next()
+                    .unwrap_or(&c.subject)
+                    .to_string();
             }
             let c = &c;
             let item = if c.old.is_empty() {

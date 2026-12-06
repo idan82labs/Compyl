@@ -24,7 +24,7 @@ use crate::graph::derive::{is_thing, Derived, Rules};
 use crate::graph::journal::{pose_arr, Op};
 use crate::graph::project::short;
 use crate::graph::select;
-use crate::graph::session::{Entry, GReply, GraphSession, BUDGET_MAX, BUDGET_MIN, BUDGET_WORLD};
+use crate::graph::session::{Entry, GReply, GraphSession, BUDGET_MAX, BUDGET_MIN};
 use crate::graph::store::{stem, Graph, Kind, NodeId};
 use crate::graph::tokens::estimate;
 use crate::math::{Quat, V3};
@@ -101,6 +101,10 @@ pub struct LangSession {
     /// (rebuilding it from scratch could find what the incremental state had not).
     snapshot: Option<Box<Derived>>,
 }
+
+/// Default reply budget (estimated tokens): the header, the most salient lines and the
+/// mandatory findings line; `budget=N` asks for more, `ask changed` gives the details.
+pub const BUDGET_LANG: usize = 100;
 
 /// A bulk `set` over more things than this needs its dry run first.
 pub const CONFIRM_ABOVE: usize = 20;
@@ -437,7 +441,7 @@ impl LangSession {
         p.dry = dry;
         let budget = p
             .budget
-            .unwrap_or(BUDGET_WORLD)
+            .unwrap_or(BUDGET_LANG)
             .clamp(BUDGET_MIN, BUDGET_MAX);
         if !errs.is_empty() {
             let mut errs = errs;
@@ -829,12 +833,12 @@ impl LangSession {
         };
         let t_ref = t0.elapsed().as_secs_f64() * 1000.0;
         let (mut lines, app, clr) = diff::render(&self.gs.g, &mut self.gs.d, &d, budget);
-        if confirmed_now && lines.len() > 2 {
-            // Header and the mandatory findings line; the rest was in the dry run.
+        if confirmed_now && lines.len() >= 2 {
+            // The details were in the dry run: what was applied, and the findings line.
             let last = lines.pop().unwrap_or_default();
-            lines.truncate(1);
-            lines[0].push_str(" · as in the dry run");
-            lines.push(last);
+            let h = lines[0].clone();
+            let tail = h.rfind(" · ").map_or("", |i| &h[i..]).to_string();
+            lines = vec![format!("r{rev_next} applied as in the dry run{tail}"), last];
         }
         self.phase_ms = [
             t_apply,
@@ -845,7 +849,7 @@ impl LangSession {
             self.rollback(undos);
             if need_confirm {
                 let mut l = vec![format!(
-                    "ERR CONFIRM L1 patch: {}; nothing applied; send confirm (or the same patch) to apply",
+                    "ERR CONFIRM L1 patch: {}, not applied; send confirm",
                     why.join(", ")
                 )];
                 l.extend(lines);
@@ -1997,14 +2001,23 @@ impl LangSession {
                         let d = ge.dims();
                         let v0 = a.size[0] * a.size[1] * a.size[2];
                         arch::typical_mass(a.name).map(|m0| {
-                            if v0 > 0.0 { m0 * d.x * d.y * d.z / v0 } else { m0 }
+                            if v0 > 0.0 {
+                                m0 * d.x * d.y * d.z / v0
+                            } else {
+                                m0
+                            }
                         })
                     });
                     (self.gs.g.path(q), m, mass)
-                } else if let Some(ar) = arch::get(&w).filter(|ar| ar.size.iter().all(|x| *x > 0.0)) {
+                } else if let Some(ar) = arch::get(&w).filter(|ar| ar.size.iter().all(|x| *x > 0.0))
+                {
                     let size = V3::new(ar.size[0], ar.size[1], ar.size[2]);
                     let pp = self.lib_part(&mut tmp, ar.name, size, ar.material);
-                    (pp, Some(ar.material.to_string()), arch::typical_mass(ar.name))
+                    (
+                        pp,
+                        Some(ar.material.to_string()),
+                        arch::typical_mass(ar.name),
+                    )
                 } else {
                     let near = super::errors::nearest(&w, arch::words().iter().copied());
                     return Err(err(
@@ -2033,7 +2046,11 @@ impl LangSession {
                     .ok()
                     .and_then(|q| self.gs.g.node(q).params.geom.clone())
                 {
-                    let off = V3::new((ge.lo.x + ge.hi.x) * 0.5, (ge.lo.y + ge.hi.y) * 0.5, ge.lo.z);
+                    let off = V3::new(
+                        (ge.lo.x + ge.hi.x) * 0.5,
+                        (ge.lo.y + ge.hi.y) * 0.5,
+                        ge.lo.z,
+                    );
                     pose.translation = base - pose.rotation * off;
                 }
                 let old_txt = old_part.map_or_else(|| "-".to_string(), |q| self.gs.g.path(q));

@@ -337,12 +337,19 @@ fn expectation_hook_and_registered_heads() {
 fn bulk_and_procedural() {
     let mut s = world(10_000);
     let n0 = s.gs.g.len_alive();
-    let r = s.call("world", "set things where material=wood material=oak");
-    assert!(r.text.starts_with("ERR CONFIRM"), "{}", r.text);
-    let r = s.call("world", "set things where material=wood material=oak");
+    let dry = s.call("world", "set things where material=wood material=oak");
+    assert!(dry.text.starts_with("ERR CONFIRM"), "{}", dry.text);
+    let r = s.call("world", "confirm");
     assert!(r.ok, "{}", r.text);
     assert!(r.tokens <= 300, "{}", r.text);
-    let head = r.text.lines().next().unwrap_or("");
+    assert!(
+        r.text.starts_with("r1 applied as in the dry run"),
+        "{}",
+        r.text
+    );
+    // The dry run's header: `DRY r0 <n> things material -> oak (was wood) …`.
+    let head = dry.text.lines().nth(1).unwrap_or("");
+    let head = head.strip_prefix("DRY ").unwrap_or(head);
     let n: usize = head
         .split_whitespace()
         .nth(1)
