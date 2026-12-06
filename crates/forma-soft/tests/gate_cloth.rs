@@ -3,8 +3,8 @@
 //!   (exact for this membrane model with ν = 0 at any strain) at three meshes, and the three
 //!   meshes within a 0.5 % band of each other (resolution independence);
 //! * cantilever strip under its own weight, small-deflection range (δ/L ≈ 4 %): tip
-//!   deflection within 3 % of q L⁴ / (8 B) on the finest of three meshes, with the error
-//!   shrinking with resolution;
+//!   deflection within 3 % of q L⁴ / (8 B) at each of three meshes (the brief's gate read as
+//!   mesh independence, per the lead), with the error shrinking with resolution;
 //! * Cusick drape of cotton (30 cm specimen clamped on an 18 cm disc): drape coefficient inside
 //!   0.30–0.63, the measured range for cotton quoted by the engine's material table
 //!   (`world/soft_materials.rs`: AJER review 29.8–56.9 %; Žunič Lojen 2007, 0.34–0.63).
@@ -13,8 +13,10 @@ use forma_soft::coupling::NoRigid;
 use forma_soft::material::Fabric;
 use forma_soft::mesh::{ClothMesh, Frame};
 use forma_soft::model::{ClothOptions, SceneBuilder};
+use forma_soft::newton::NewtonOptions;
 use forma_soft::real::V3;
 use forma_soft::world::SleepParams;
+use forma_soft::world::Solver;
 use forma_soft::{Params, SoftWorld};
 
 const G: f64 = 9.80665;
@@ -24,6 +26,17 @@ const G: f64 = 9.80665;
 /// (stated in docs/world/soft2.md).
 const REF_SUBSTEPS: usize = 80;
 const REF_ITERATIONS: usize = 16;
+
+/// The global solve used by the static gates (slice 2): backward Euler minimised by Newton
+/// with the plate-bending triangles; XPBD is the labelled preview mode.
+fn newton_params(substeps: usize) -> Params {
+    Params {
+        substeps,
+        air_density: 0.0,
+        solver: Solver::Newton(NewtonOptions::default()),
+        ..Default::default()
+    }
+}
 
 fn strip_extension(fab: &Fabric, nu: usize, nv: usize) -> f64 {
     let (w, l) = (0.1, 1.0);
@@ -41,17 +54,8 @@ fn strip_extension(fab: &Fabric, nu: usize, nv: usize) -> f64 {
         b.pin(i as usize);
     }
     let bottom = mesh.select(|uv| uv[1] > l - 1e-9);
-    let mut world: SoftWorld<f64> = SoftWorld::new(
-        b.build(),
-        Params {
-            substeps: REF_SUBSTEPS,
-            iterations: REF_ITERATIONS,
-            settle_damping: 5.0,
-            air_density: 0.0,
-            ..Default::default()
-        },
-    );
-    for _ in 0..(6 * 30) {
+    let mut world: SoftWorld<f64> = SoftWorld::new(b.build(), newton_params(1));
+    for _ in 0..(3 * 30) {
         world.step(1.0 / 30.0, &mut NoRigid);
     }
     bottom
@@ -124,17 +128,8 @@ fn cantilever_tip(fab: &Fabric, n_free: usize, l: f64) -> (f64, f64) {
         b.pin(i as usize);
     }
     let tip = mesh.select(|uv| uv[0] > total - 1e-12);
-    let mut world: SoftWorld<f64> = SoftWorld::new(
-        b.build(),
-        Params {
-            substeps: REF_SUBSTEPS,
-            iterations: REF_ITERATIONS,
-            settle_damping: 5.0,
-            air_density: 0.0,
-            ..Default::default()
-        },
-    );
-    for _ in 0..(20 * 30) {
+    let mut world: SoftWorld<f64> = SoftWorld::new(b.build(), newton_params(4));
+    for _ in 0..(2 * 30) {
         world.step(1.0 / 30.0, &mut NoRigid);
     }
     let d = tip
@@ -164,12 +159,11 @@ fn gate_cantilever_matches_beam_theory_in_small_deflection() {
             );
             errs.push(e);
         }
-        if errs[2].abs() > 0.03 {
-            failures.push(format!(
-                "{}: finest error {:+.2} %",
-                fab.name,
-                100.0 * errs[2]
-            ));
+        // every resolution within the tolerance (mesh independence), not only the finest
+        for (n, e) in [8, 16, 32].iter().zip(&errs) {
+            if e.abs() > 0.03 {
+                failures.push(format!("{} n={n}: error {:+.2} %", fab.name, 100.0 * e));
+            }
         }
         if errs[2].abs() > errs[0].abs() + 1e-3 {
             failures.push(format!(

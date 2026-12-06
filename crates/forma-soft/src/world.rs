@@ -55,6 +55,18 @@ pub struct Params {
     pub chain_newton: usize,
     /// Include bending in the warm start (unstable when bending modes are stiff for the step).
     pub warm_bending: bool,
+    /// Elastic solver: XPBD sweeps (preview mode) or the global Newton solve.
+    pub solver: Solver,
+}
+
+/// Which method solves the elastic elements (membranes, hinges, bilateral springs, tets).
+#[derive(Clone, Copy, Debug, PartialEq, Default)]
+pub enum Solver {
+    /// Graph-coloured XPBD sweeps: fast, biased at a finite budget (labelled preview mode).
+    #[default]
+    Xpbd,
+    /// Backward Euler minimised by Newton's method (see `newton`).
+    Newton(crate::newton::NewtonOptions),
 }
 
 impl Default for Params {
@@ -80,7 +92,7 @@ impl Default for Params {
             warm_bending: false,
             settle_damping: 0.0,
             chain_newton: 4,
-            // (env override for experiments)
+            solver: Solver::Xpbd,
         }
     }
 }
@@ -190,6 +202,8 @@ pub struct SoftWorld<R: Real> {
     lam_rb: Vec<V3<R>>,
     lam_c: Vec<Vec<R>>,
     chain_scratch: xpbd::ChainScratch<R>,
+    /// Global solver state (used when `params.solver` is `Newton`).
+    pub newton: crate::newton::NewtonSolver,
     tri_force: Vec<V3<R>>,
     v_tri_off: Vec<u32>,
     v_tri: Vec<u32>,
@@ -278,6 +292,7 @@ impl<R: Real> SoftWorld<R> {
                 .map(|c| vec![R::ZERO; c.links()])
                 .collect(),
             chain_scratch: xpbd::ChainScratch::default(),
+            newton: crate::newton::NewtonSolver::default(),
             tri_force: vec![V3::zero(); model.tris.len()],
             sleep: vec![SleepState::default(); model.objects.len()],
             wake_flags: vec![false; model.objects.len()],
@@ -520,24 +535,41 @@ impl<R: Real> SoftWorld<R> {
                 sor: R::f(self.params.sor),
             };
             let t0 = Instant::now();
-            run_colored(&self.model.membranes, &mut self.lam_m, |c, l| {
-                xpbd::membrane(c, l, &ctx)
-            });
-            let t1 = Instant::now();
-            self.profile.membrane += (t1 - t0).as_secs_f64();
-            run_colored(&self.model.hinges, &mut self.lam_h, |c, l| {
-                xpbd::hinge(c, l, &ctx)
-            });
-            let t2 = Instant::now();
-            self.profile.bending += (t2 - t1).as_secs_f64();
-            run_colored(&self.model.dists, &mut self.lam_d, |c, l| {
-                xpbd::dist(c, l, &ctx)
-            });
-
-            for _ in 0..self.params.solid_sweeps.max(1) {
-                run_colored(&self.model.tets, &mut self.lam_t, |c, l| {
-                    xpbd::tet(c, l, &ctx)
+            let mut t2 = t0;
+            if let Solver::Newton(opts) = self.params.solver {
+                if _it == 0 {
+                    self.newton.options = opts;
+                    self.newton
+                        .solve(&self.model, &self.w_eff, hf, self.params.gravity);
+                }
+                let t1 = Instant::now();
+                self.profile.membrane += (t1 - t0).as_secs_f64();
+                run_colored(&self.model.dists, &mut self.lam_d, |c, l| {
+                    if !crate::newton::newton_owns_dist(c) {
+                        xpbd::dist(c, l, &ctx)
+                    }
                 });
+            } else {
+                let t0 = Instant::now();
+                run_colored(&self.model.membranes, &mut self.lam_m, |c, l| {
+                    xpbd::membrane(c, l, &ctx)
+                });
+                let t1 = Instant::now();
+                self.profile.membrane += (t1 - t0).as_secs_f64();
+                run_colored(&self.model.hinges, &mut self.lam_h, |c, l| {
+                    xpbd::hinge(c, l, &ctx)
+                });
+                t2 = Instant::now();
+                self.profile.bending += (t2 - t1).as_secs_f64();
+                run_colored(&self.model.dists, &mut self.lam_d, |c, l| {
+                    xpbd::dist(c, l, &ctx)
+                });
+
+                for _ in 0..self.params.solid_sweeps.max(1) {
+                    run_colored(&self.model.tets, &mut self.lam_t, |c, l| {
+                        xpbd::tet(c, l, &ctx)
+                    });
+                }
             }
             if !self.model.rod_ss.is_empty() {
                 let wq: Vec<R> = self.model.q_inv_inertia.clone();
