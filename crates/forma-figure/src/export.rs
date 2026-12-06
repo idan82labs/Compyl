@@ -329,7 +329,8 @@ pub fn person_exchange(
             &[look],
             Some(json!({
                 "kind": d.kind.word(),
-                "fabric": {"name": d.fabric.name, "areal_density": d.fabric.areal_density, "thickness": d.fabric.thickness},
+                "fabric": {"name": d.fabric.name, "solver": d.fabric.solver_name(), "areal_density": d.fabric.areal_density, "thickness": d.fabric.thickness},
+                "warp": d.warp.iter().map(|w| v3(*w)).collect::<Vec<_>>(),
                 "mass": d.mass,
                 "attach": d.attach.iter().map(|a| a.map(|(b, off)| json!([b, off])).unwrap_or(Value::Null)).collect::<Vec<_>>(),
                 "pins": d.pins,

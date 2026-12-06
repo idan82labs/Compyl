@@ -232,9 +232,10 @@ under each garment part's `drape`):
 
 | field | meaning |
 |---|---|
-| `kind`, `fabric {name, areal_density kg/m², thickness m}`, `mass` kg | what it is |
+| `kind`, `fabric {name, solver, areal_density kg/m², thickness m}`, `mass` kg | what it is; `solver` is the nearest fabric in `forma-soft`'s KES table (cotton, denim, silk, wool, canvas), for stiffness and damping (stated stand-ins) |
+| `warp[q]` | per quad, the lengthwise grain as a unit vector in the quad's plane (limb axis on sleeves and legs, vertical on the trunk and skirt): the pattern u axis when the solver unfolds each rest triangle |
 | rest mesh | the garment part's `vertices` and quad `faces` (the rest shape on the solved body) |
-| `attach[i]` | `[body_vertex, offset_m]` — vertex i rides on that skin vertex along its smoothed normal (or `null`: free, e.g. the skirt) |
+| `attach[i]` | `[body_vertex, offset_m]` — vertex i rides on that skin vertex along its **current** smoothed normal (skin normals averaged ten times over the one-ring, recomputed on the posed skin; `garment::smooth_normals`), or `null`: free (the skirt) |
 | `pins` | vertices to pin when simulating (waistband, collar/shoulders) |
 | `hems` | open boundary loops (vertex lists) |
 | `seams` | side-seam edges (vertex pairs) |

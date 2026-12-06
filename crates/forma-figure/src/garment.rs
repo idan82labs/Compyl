@@ -203,6 +203,60 @@ pub struct Drape {
     pub seams: Vec<[u32; 2]>,
     /// Body quads hidden under this garment.
     pub hides: Vec<u32>,
+    /// Warp (lengthwise grain) per garment quad, unit vector in the quad's plane: along the
+    /// limb's axis on sleeves and trouser legs, vertical on the trunk and the skirt. The cloth
+    /// solver unfolds each rest triangle with this as its pattern u axis.
+    pub warp: Vec<V3>,
+}
+
+impl Fabric {
+    /// The nearest fabric in the cloth solver's KES table (`forma-soft` `Fabric::by_name`:
+    /// cotton, denim, silk, wool, canvas, polyester), for stiffness and damping, which this
+    /// table does not carry. Knits and shirting map to cotton, crepe to silk (light and
+    /// drapey), leather and shoe mesh to canvas (stiff) — stated stand-ins, not measurements.
+    pub fn solver_name(&self) -> &'static str {
+        match self.name {
+            "denim" => "denim",
+            n if n.starts_with("wool") => "wool",
+            "viscose crepe" => "silk",
+            "leather" | "mesh and rubber" => "canvas",
+            _ => "cotton",
+        }
+    }
+}
+
+/// Warp per quad: the axis of the body part under the quad (limb axis, else vertical),
+/// projected into the quad's plane.
+fn warps(f: &Figure, c: &Coords, pos: &[V3], quads: &[[u32; 4]], skin: &[Option<u32>]) -> Vec<V3> {
+    let sk = &f.skeleton;
+    let head = |n: &str| sk.bone(n).map(|b| b.head).unwrap_or(V3::ZERO);
+    quads
+        .iter()
+        .map(|q| {
+            let axis = skin[q[0] as usize]
+                .map(|b| match c.seg[b as usize] {
+                    Segment::ThighL => head("lowerleg01.L") - head("upperleg01.L"),
+                    Segment::ShankL => head("foot.L") - head("lowerleg01.L"),
+                    Segment::ThighR => head("lowerleg01.R") - head("upperleg01.R"),
+                    Segment::ShankR => head("foot.R") - head("lowerleg01.R"),
+                    Segment::UpperArmL => head("lowerarm01.L") - head("upperarm01.L"),
+                    Segment::ForearmL => head("wrist.L") - head("lowerarm01.L"),
+                    Segment::UpperArmR => head("lowerarm01.R") - head("upperarm01.R"),
+                    Segment::ForearmR => head("wrist.R") - head("lowerarm01.R"),
+                    _ => -V3::Z,
+                })
+                .unwrap_or(-V3::Z)
+                .normalize_or(-V3::Z);
+            let [a, b, cc, d] = q.map(|k| pos[k as usize]);
+            let n = (cc - a).cross(d - b).normalize_or(V3::Z);
+            let w = axis - n * axis.dot(n);
+            if w.length() > 1e-6 {
+                w.normalize_or(-V3::Z)
+            } else {
+                (b - a).normalize_or(V3::X)
+            }
+        })
+        .collect()
 }
 
 /// A worn garment.
@@ -1042,6 +1096,13 @@ pub fn dress(f: &Figure, kinds: &[Kind]) -> Result<Vec<Worn>> {
             // Rubber sole: footprint × 20 mm × 1,100 kg/m³ (footprint ≈ a third of the area).
             mass += area(&pos, &quads) / 3.0 * 0.02 * 1100.0 * 0.5;
         }
+        let warp = warps(
+            f,
+            &c,
+            &pos,
+            &quads,
+            &attach.iter().map(|a| a.map(|x| x.0)).collect::<Vec<_>>(),
+        );
         out.push(Worn {
             mesh: Garment {
                 name: k.word().into(),
@@ -1051,6 +1112,7 @@ pub fn dress(f: &Figure, kinds: &[Kind]) -> Result<Vec<Worn>> {
             },
             drape: Drape {
                 kind: k,
+                warp,
                 fabric,
                 mass,
                 attach,
@@ -1162,6 +1224,7 @@ fn skirt(f: &Figure, c: &Coords, shell: &[f64]) -> Result<Worn> {
     let pins = hems[0].clone();
     let mass = area(&pos, &quads) * fabric.areal_density;
     // Hide the body under the skirt only where nothing else will show (none: legs show below).
+    let warp = warps(f, c, &pos, &quads, &vec![None; pos.len()]);
     Ok(Worn {
         mesh: Garment {
             name: "skirt".into(),
@@ -1171,6 +1234,7 @@ fn skirt(f: &Figure, c: &Coords, shell: &[f64]) -> Result<Worn> {
         },
         drape: Drape {
             kind: Kind::Skirt,
+            warp,
             fabric,
             mass,
             attach: vec![None; rings * n],
