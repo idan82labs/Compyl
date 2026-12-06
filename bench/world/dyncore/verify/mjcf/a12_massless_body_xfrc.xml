@@ -1,0 +1,9 @@
+<mujoco model="a12">
+  <worldbody>
+    <body name="a">
+      <joint name="ja" type="hinge" axis="0 1 0"/>
+      <geom type="capsule" fromto="0 0 0 0.3 0 0" size="0.02"/>
+      <body name="empty" pos="0.3 0.1 0.2"/>
+    </body>
+  </worldbody>
+</mujoco>

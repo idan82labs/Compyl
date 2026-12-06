@@ -436,6 +436,32 @@ pub struct ConWork {
     pub shake_rel: f64,
     /// Whether the last SHAKE-type correction converged (true when none ran).
     pub shake_converged: bool,
+    /// Whether the last position projection brought every row within `projection_tol`
+    /// (true when none ran). When false, [`ConWork::unsatisfied`] lists the equality
+    /// constraints still violated and [`ConWork::rank`] the rank of their Jacobian.
+    pub proj_converged: bool,
+    /// Equality constraints (ids into `Model::constraints`) whose rows exceed the tolerance
+    /// after the last projection; empty when it converged.
+    pub unsatisfied: Vec<usize>,
+    /// Rank of the projection's row Jacobian (`J M⁻¹ Jᵀ`, pivots above 1e-10 of the largest)
+    /// and its row count, computed when the projection did not converge.
+    pub rank: Option<(usize, usize)>,
+    /// Whether a non-converged projection ended at a least-squares point of inconsistent
+    /// constraints (the linearised step cannot reduce the residual) rather than converging
+    /// slowly.
+    pub inconsistent: bool,
+    /// Size of the plain projection's correction relative to the step's motion,
+    /// `‖Δq‖_M / ‖h q̇‖_M` (second-order integrators' step control).
+    pub proj_rel: f64,
+    /// Size of the velocity projection's correction relative to the projected velocity,
+    /// `‖Δq̇‖_M / ‖q̇‖_M` (second-order integrators' step control). Positions can come out of
+    /// an RK4 step accurate while its velocity is not: near a singular (dead-centre)
+    /// configuration of a loop the constraint force peaks within the step and the stages
+    /// sample it too coarsely; the velocity correction is then the visible part of that
+    /// local error.
+    pub vel_rel: f64,
+    /// Substeps of the last [`crate::forward::step`] whose projection did not converge.
+    pub failed_substeps: usize,
     j: Vec<f64>,
     /// `Z = L⁻ᵀ Jᵀ` per row (with `M = LᵀDL`) and `W = D⁻¹ Z`, so that `J M⁻¹ Jᵀ = Zᵀ W`; the
     /// dofs on which each row of `Z` is non-zero (descending, `zpat[r].len` entries from
@@ -483,6 +509,8 @@ pub struct ConWork {
     /// Joints with a limit row in the current solve.
     limrow: Vec<bool>,
     dq_total: Vec<f64>,
+    /// Momentum `[L; p]` of each isolated free tree before the projection, by root body.
+    mom0: Vec<[f64; 6]>,
 }
 
 impl ConWork {
@@ -499,6 +527,13 @@ impl ConWork {
             vel_residual_before: 0.0,
             shake_rel: 0.0,
             shake_converged: true,
+            proj_converged: true,
+            unsatisfied: Vec::with_capacity(m.constraints.len()),
+            rank: None,
+            inconsistent: false,
+            proj_rel: 0.0,
+            vel_rel: 0.0,
+            failed_substeps: 0,
             j: vec![0.0; r * nv],
             z: vec![0.0; r * nv],
             zw: vec![0.0; r * nv],
@@ -532,6 +567,7 @@ impl ConWork {
             spec: vec![false; m.joints.len()],
             limrow: vec![false; m.joints.len()],
             dq_total: vec![0.0; nv],
+            mom0: vec![[0.0; 6]; m.nbody()],
         }
     }
 }
@@ -662,6 +698,50 @@ fn build_rows(m: &Model, d: &Data, w: &mut ConWork, rows: &mut Vec<Row>, build: 
                     } else {
                         ([0.0; 3], [0.0; 3])
                     };
+                    // MuJoCo's soft weld keeps its own rotational residual: the vector part of
+                    // the error quaternion (unflipped, body axes) with the exact Jacobian
+                    // 0.5·vec(neg(q2)·(ω1 − ω2)·q1·relquat); the hard mode keeps the world
+                    // rotation vector, which projects to the same zero set
+                    let mut e = e;
+                    let mut alpha = alpha;
+                    if m.opt.constraint_mode == ConstraintMode::MujocoSoft {
+                        let q2n = neg_quat(&d.xquat[*body2]);
+                        let q1r = mul_quat(&d.xquat[*body1], relquat);
+                        let qm = mul_quat(&q2n, &q1r);
+                        e = [qm[1], qm[2], qm[3]];
+                        let jr = &mut jt[3 * nv..6 * nv];
+                        for c in 0..nv {
+                            let om = [0.0, jr[c], jr[nv + c], jr[2 * nv + c]];
+                            let q3 = mul_quat(&mul_quat(&q2n, &om), &q1r);
+                            jr[c] = 0.5 * q3[1];
+                            jr[nv + c] = 0.5 * q3[2];
+                            jr[2 * nv + c] = 0.5 * q3[3];
+                        }
+                        if accel {
+                            // MuJoCo's mj_Jdotv for the rotational rows: the product rule on
+                            // 0.5·neg(q2)·(ω1 − ω2)·q1·relquat, with the quaternion derivative
+                            // 0.5·(0, ω)·q of the world ω in cvel (mju_derivQuat)
+                            let w1 = d.cvel[*body1];
+                            let w2 = d.cvel[*body2];
+                            let (o1, o2) = ([w1[0], w1[1], w1[2]], [w2[0], w2[1], w2[2]]);
+                            let dw = [0.0, o1[0] - o2[0], o1[1] - o2[1], o1[2] - o2[2]];
+                            let dq = |q: &Quat, o: &V3| mul_quat(&[0.0, o[0], o[1], o[2]], q);
+                            let half = |q: Quat| [0.5 * q[0], 0.5 * q[1], 0.5 * q[2], 0.5 * q[3]];
+                            let qd1r = mul_quat(&half(dq(&d.xquat[*body1], &o1)), relquat);
+                            let nqd2 = neg_quat(&half(dq(&d.xquat[*body2], &o2)));
+                            let t1 = mul_quat(&mul_quat(&nqd2, &dw), &q1r);
+                            let t2 = mul_quat(
+                                &mul_quat(&q2n, &[0.0, alpha[0], alpha[1], alpha[2]]),
+                                &q1r,
+                            );
+                            let t3 = mul_quat(&mul_quat(&q2n, &dw), &qd1r);
+                            alpha = [
+                                0.5 * (t1[1] + t2[1] + t3[1]),
+                                0.5 * (t1[2] + t2[2] + t3[2]),
+                                0.5 * (t1[3] + t2[3] + t3[3]),
+                            ];
+                        }
+                    }
                     let scale = math::norm3(&p1).max(math::norm3(&p2)).max(1.0);
                     for k in 0..6 {
                         let (pos, jd) = if k < 3 {
@@ -1336,7 +1416,8 @@ fn soft_terms(m: &Model, d: &Data, w: &mut ConWork, rows: &[Row]) {
             } else {
                 rows[i].jdotv
             };
-            w.b[i] = -bd * vel - k * imp * rows[i].pos - jd - ja0;
+            w.g[i] = -bd * vel - k * imp * rows[i].pos - jd;
+            w.b[i] = w.g[i] - ja0;
         }
         r += dim;
     }
@@ -1484,7 +1565,324 @@ pub fn fwd_constraint(m: &Model, d: &mut Data) {
     d.con = w;
 }
 
+/// Equality rows in MuJoCo's soft model for the convex solve ([`crate::solver`]): appends,
+/// per active equality row, its dense Jacobian row to `j`, the reference acceleration to
+/// `aref`, the regulariser to `r`, the residual to `pos` and the constraint index to `id`.
+/// Requires the position, velocity and acceleration stages. Returns the number of rows.
+pub(crate) fn soft_equality_rows(
+    m: &Model,
+    d: &mut Data,
+    j: &mut Vec<f64>,
+    aref: &mut Vec<f64>,
+    r: &mut Vec<f64>,
+    pos: &mut Vec<f64>,
+    id: &mut Vec<usize>,
+) -> usize {
+    if !(enabled(m) && equality_on(m)) || !m.constraints.iter().any(|c| c.active) {
+        return 0;
+    }
+    let nv = m.nv;
+    let mut w = std::mem::take(&mut d.con);
+    let mut rows = std::mem::take(&mut w.rows);
+    w.spec.fill(false);
+    bias_acc(m, d, &mut w.cacc);
+    build_rows(m, d, &mut w, &mut rows, Build::Acceleration);
+    let n = rows
+        .iter()
+        .take_while(|r| matches!(r.src, RowSrc::Equality { .. }))
+        .count();
+    rows.truncate(n);
+    soft_terms(m, d, &mut w, &rows);
+    for (i, row) in rows.iter().enumerate() {
+        j.extend_from_slice(&w.j[i * nv..(i + 1) * nv]);
+        aref.push(w.g[i]);
+        r.push(w.rdiag[i]);
+        pos.push(row.pos);
+        let RowSrc::Equality { id: c, .. } = row.src else {
+            unreachable!("equality rows come first")
+        };
+        id.push(c);
+    }
+    rows.clear();
+    w.rows = rows;
+    w.neq0 = 0;
+    d.con = w;
+    n
+}
+
+/// Forget the rows of the last hard solve (when the convex solve replaces it), so that the
+/// post-step correction does not use them.
+pub(crate) fn clear_hard(d: &mut Data) {
+    d.con.neq0 = 0;
+    d.con.rows.clear();
+}
+
 /// Largest equality residual `|g|` at the current `qpos` (runs kinematics).
+/// Whether body `r` is the root of a free-floating tree (a free joint on a child of the
+/// world) whose active equality constraints all join bodies of that tree.
+fn isolated_free_tree(m: &Model, r: usize) -> bool {
+    let b = &m.bodies[r];
+    if b.parent != 0 || b.jntnum != 1 || m.joints[b.jntadr].jtype != JointType::Free {
+        return false;
+    }
+    let mut touched = false;
+    for c in m.constraints.iter().filter(|c| c.active) {
+        let (b1, b2) = match &c.kind {
+            ConstraintKind::Connect { body1, body2, .. }
+            | ConstraintKind::Weld { body1, body2, .. }
+            | ConstraintKind::Hinge { body1, body2, .. } => (*body1, *body2),
+            ConstraintKind::Coupling { a, b, .. } => (
+                m.joints[*a].body,
+                b.map_or(m.joints[*a].body, |j| m.joints[j].body),
+            ),
+        };
+        let (in1, in2) = (
+            b1 != 0 && m.bodies[b1].root == r,
+            b2 != 0 && m.bodies[b2].root == r,
+        );
+        if in1 != in2 {
+            return false;
+        }
+        touched |= in1;
+    }
+    touched
+}
+
+fn any_isolated_free_tree(m: &Model) -> bool {
+    (1..m.nbody()).any(|r| isolated_free_tree(m, r))
+}
+
+/// Angular and linear momentum `[L; p]` of the tree rooted at `r`, about the world origin.
+/// Requires kinematics, com_pos and com_vel.
+fn tree_momentum(m: &Model, d: &Data, r: usize) -> [f64; 6] {
+    let (mut l, mut p) = ([0.0; 3], [0.0; 3]);
+    for i in r..m.nbody() {
+        let b = &m.bodies[i];
+        if b.root != r {
+            continue;
+        }
+        let (v, om) = crate::energy::com_velocity(m, d, i);
+        let mv = math::scl3(&v, b.mass);
+        let wl = math::mat_t_vec(&d.ximat[i], &om);
+        let iw = mat_vec(
+            &d.ximat[i],
+            &[
+                b.inertia[0] * wl[0],
+                b.inertia[1] * wl[1],
+                b.inertia[2] * wl[2],
+            ],
+        );
+        p = add3(&p, &mv);
+        l = add3(&l, &add3(&iw, &cross(&d.xipos[i], &mv)));
+    }
+    [l[0], l[1], l[2], p[0], p[1], p[2]]
+}
+
+/// Give the tree rooted at `r` the rigid twist `(ω, v₀)` (about the world origin) that brings
+/// its momentum back to `h0`, through its free joint's velocity. Requires kinematics, com_pos
+/// and com_vel; leaves cvel stale.
+fn restore_momentum(m: &Model, d: &mut Data, r: usize, h0: &[f64; 6]) {
+    let h = tree_momentum(m, d, r);
+    // composite inertia about the origin: [L; p] = [[Σ I_i − m_i[c_i]×², [Mc]×]; [−[Mc]×, M]] [ω; v₀]
+    let mut k = [[0.0f64; 7]; 6];
+    let (mut mass, mut mc) = (0.0, [0.0; 3]);
+    for i in r..m.nbody() {
+        let b = &m.bodies[i];
+        if b.root != r {
+            continue;
+        }
+        let rm = &d.ximat[i];
+        let iw = math::rotate_diag(rm, &b.inertia);
+        let c = d.xipos[i];
+        let cc = math::dot3(&c, &c);
+        for a in 0..3 {
+            for e in 0..3 {
+                let delta = if a == e { cc } else { 0.0 };
+                k[a][e] += iw[3 * a + e] + b.mass * (delta - c[a] * c[e]);
+            }
+        }
+        mass += b.mass;
+        mc = add3(&mc, &math::scl3(&c, b.mass));
+    }
+    let sk = |v: &V3| [[0.0, -v[2], v[1]], [v[2], 0.0, -v[0]], [-v[1], v[0], 0.0]];
+    let s = sk(&mc);
+    for a in 0..3 {
+        for e in 0..3 {
+            k[a][3 + e] = s[a][e];
+            k[3 + a][e] = -s[a][e];
+        }
+        k[3 + a][3 + a] = mass;
+    }
+    for a in 0..6 {
+        k[a][6] = h0[a] - h[a];
+    }
+    // Gaussian elimination with partial pivoting (6 × 6, symmetric positive definite)
+    for c in 0..6 {
+        let p = (c..6)
+            .max_by(|&x, &y| k[x][c].abs().total_cmp(&k[y][c].abs()))
+            .unwrap_or(c);
+        k.swap(c, p);
+        if k[c][c] == 0.0 {
+            return;
+        }
+        for rr in c + 1..6 {
+            let f = k[rr][c] / k[c][c];
+            for e in c..7 {
+                k[rr][e] -= f * k[c][e];
+            }
+        }
+    }
+    let mut t = [0.0f64; 6];
+    for c in (0..6).rev() {
+        let mut v = k[c][6];
+        for e in c + 1..6 {
+            v -= k[c][e] * t[e];
+        }
+        t[c] = v / k[c][c];
+    }
+    let (om, v0) = ([t[0], t[1], t[2]], [t[3], t[4], t[5]]);
+    let j = &m.joints[m.bodies[r].jntadr];
+    let vb = add3(&v0, &cross(&om, &d.xpos[r]));
+    let wl = math::mat_t_vec(&d.xmat[r], &om);
+    for a in 0..3 {
+        d.qvel[j.dofadr + a] += vb[a];
+        d.qvel[j.dofadr + 3 + a] += wl[a];
+    }
+}
+
+/// Basic solution of `A x = b` (`A = J M⁻¹ Jᵀ` in `w.a`, `b` in `w.b`) on a maximal
+/// well-conditioned row subset: rows are chosen greedily by diagonal pivoting on the Schur
+/// complement while the pivot exceeds 1e-14 of the largest diagonal; the others get x = 0.
+/// Unlike the proximal solve of [`solve_rows`] it takes full Gauss–Newton steps in
+/// directions with tiny but non-zero curvature. Returns the rank found.
+fn solve_pivoted(w: &mut ConWork, n: usize) -> usize {
+    w.x[..n].fill(0.0);
+    if n == 0 {
+        return 0;
+    }
+    let maxdiag = (0..n).fold(0.0f64, |a, i| a.max(w.a[i * n + i]));
+    if maxdiag.is_nan() || maxdiag <= 0.0 {
+        return 0;
+    }
+    // greedy pivot selection on a Schur-complement copy in w.l
+    let l = &mut w.l[..n * n];
+    l.copy_from_slice(&w.a[..n * n]);
+    let used = &mut w.active[..n];
+    used.fill(false);
+    w.idx.clear();
+    loop {
+        let (mut p, mut best) = (n, 1e-14 * maxdiag);
+        for i in 0..n {
+            if !used[i] && l[i * n + i] > best {
+                (p, best) = (i, l[i * n + i]);
+            }
+        }
+        if p == n {
+            break;
+        }
+        used[p] = true;
+        w.idx.push(p);
+        let piv = l[p * n + p];
+        for i in 0..n {
+            if used[i] {
+                continue;
+            }
+            let f = l[i * n + p] / piv;
+            for j in 0..n {
+                if !used[j] {
+                    l[i * n + j] -= f * l[p * n + j];
+                }
+            }
+        }
+    }
+    let k = w.idx.len();
+    let (aa, bb) = (&mut w.aa[..k * k], &mut w.bb[..k]);
+    for (p, &i) in w.idx.iter().enumerate() {
+        for (q, &j) in w.idx.iter().enumerate() {
+            aa[p * k + q] = w.a[i * n + j];
+        }
+        bb[p] = w.b[i];
+    }
+    let lk = &mut w.l[..k * k];
+    lk.copy_from_slice(aa);
+    if cholesky(lk, k) {
+        chol_solve(lk, k, bb);
+        for (p, &i) in w.idx.iter().enumerate() {
+            w.x[i] = bb[p];
+        }
+    }
+    k
+}
+
+/// After a projection that did not converge (`rows` built at the final position): the
+/// violated equality constraints, the rank of `J M⁻¹ Jᵀ`, and whether the linearised
+/// (Gauss–Newton) step can still reduce the residual — if it cannot, the rows are
+/// inconsistent and the state sits at their least-squares point. Runs only on that path.
+fn diagnose_rows(m: &Model, d: &mut Data, w: &mut ConWork, rows: &[Row]) {
+    let tol = m.opt.projection_tol;
+    for r in rows {
+        if let RowSrc::Equality { id, .. } = r.src {
+            if r.pos.abs() > tol + 8.0 * f64::EPSILON * r.scale && !w.unsatisfied.contains(&id) {
+                w.unsatisfied.push(id);
+            }
+        }
+    }
+    let n = rows.len();
+    if n == 0 {
+        return;
+    }
+    form_a(m, d, w, rows, n);
+    // rank: diagonal-pivoted Cholesky of A with a relative pivot threshold
+    let l = &mut w.l[..n * n];
+    l.copy_from_slice(&w.a[..n * n]);
+    let maxdiag = (0..n).fold(0.0f64, |a, i| a.max(l[i * n + i]));
+    let mut rank = 0;
+    let used = &mut w.active[..n];
+    used.fill(false);
+    for _ in 0..n {
+        let (mut p, mut best) = (n, 1e-10 * maxdiag);
+        for i in 0..n {
+            if !used[i] && l[i * n + i] > best {
+                (p, best) = (i, l[i * n + i]);
+            }
+        }
+        if p == n {
+            break;
+        }
+        used[p] = true;
+        rank += 1;
+        let piv = l[p * n + p];
+        for i in 0..n {
+            if used[i] {
+                continue;
+            }
+            let f = l[i * n + p] / piv;
+            for j in 0..n {
+                if !used[j] {
+                    l[i * n + j] -= f * l[p * n + j];
+                }
+            }
+        }
+    }
+    w.rank = Some((rank, n));
+    // can the Gauss–Newton step reduce the residual? predicted g + A·y with A y = −g
+    for (i, r) in rows.iter().enumerate() {
+        w.b[i] = -r.pos;
+        w.rdiag[i] = 0.0;
+    }
+    solve_rows(w, rows, n);
+    let (mut before, mut after) = (0.0f64, 0.0f64);
+    for (i, r) in rows.iter().enumerate() {
+        if r.unilateral {
+            continue;
+        }
+        let ay: f64 = (0..n).map(|j| w.a[i * n + j] * w.x[j]).sum();
+        before = before.max(r.pos.abs());
+        after = after.max((r.pos + ay).abs());
+    }
+    w.inconsistent = after > 0.5 * before;
+}
+
 pub fn max_residual(m: &Model, d: &mut Data) -> f64 {
     smooth::kinematics(m, d);
     smooth::com_pos(m, d);
@@ -1501,7 +1899,7 @@ pub fn max_residual(m: &Model, d: &mut Data) -> f64 {
 }
 
 /// Whether [`crate::forward::step`] controls the step size: hard constraints with full
-/// projection, a first-order integrator, equality rows, and a finite
+/// projection, Euler, implicitfast or RK4, equality rows, and a finite
 /// [`crate::model::Options::substep_tol`].
 pub fn adaptive(m: &Model) -> bool {
     enabled(m)
@@ -1511,7 +1909,7 @@ pub fn adaptive(m: &Model) -> bool {
         && m.opt.substep_max_depth > 0
         && matches!(
             m.opt.integrator,
-            Integrator::Euler | Integrator::ImplicitFast
+            Integrator::Euler | Integrator::ImplicitFast | Integrator::Rk4
         )
         && m.constraints.iter().any(|c| c.active)
         && !m.opt.disable.equality
@@ -1583,6 +1981,24 @@ pub fn post_step(m: &Model, d: &mut Data) {
         m.opt.integrator,
         Integrator::Euler | Integrator::ImplicitFast
     );
+    // Second-order integrators: the position projection moves q at fixed q̇, which changes
+    // the world momentum of a free-floating tree (its base's angular velocity is in body
+    // axes); the velocity projection that follows is an internal impulse and keeps whatever
+    // it is given (and its metric is the M of the step, not of the projected position). Record
+    // each isolated free tree's momentum before projecting and restore it afterwards by a
+    // rigid twist of the whole tree (the projection is instantaneous, so no external impulse
+    // may act).
+    let keep_momentum = !first_order && iters > 0 && any_isolated_free_tree(m);
+    if keep_momentum {
+        smooth::kinematics(m, d);
+        smooth::com_pos(m, d);
+        smooth::com_vel(m, d);
+        for r in 1..m.nbody() {
+            if isolated_free_tree(m, r) {
+                w.mom0[r] = tree_momentum(m, d, r);
+            }
+        }
+    }
     if first_order && iters > 0 && w.neq0 > 0 {
         let neq = w.neq0;
         w.dq_total.fill(0.0);
@@ -1660,7 +2076,24 @@ pub fn post_step(m: &Model, d: &mut Data) {
             *v += x / h;
         }
     }
-    for it in 0..=iters {
+    // Gauss–Newton projection. Near a configuration where the closure Jacobian loses rank
+    // (a "shaky" linkage, first-order mobile and second-order locked) it converges only
+    // linearly; it then continues past `projection_iters` while each iteration still
+    // shrinks the residual by a fixed factor, up to 5 × `projection_iters`.
+    w.proj_converged = true;
+    w.unsatisfied.clear();
+    w.rank = None;
+    w.inconsistent = false;
+    w.proj_rel = 0.0;
+    w.vel_rel = 0.0;
+    let second_order = !first_order;
+    if second_order {
+        w.dq_total.fill(0.0);
+    }
+    let cap = if iters > 0 { 5 * iters } else { 0 };
+    let mut prev_res = f64::INFINITY;
+    let (mut pivoted, mut prev_stall) = (false, f64::INFINITY);
+    for it in 0..=cap {
         smooth::kinematics(m, d);
         smooth::com_pos(m, d);
         smooth::tendon_transmission(m, d);
@@ -1673,23 +2106,57 @@ pub fn post_step(m: &Model, d: &mut Data) {
             w.residual_before = res;
         }
         w.residual_after = res;
-        if rows.iter().all(within) || it == iters {
+        if rows.iter().all(within) {
             break;
         }
+        if iters == 0 || it == cap || (it >= iters && res > 0.75 * prev_res) {
+            w.proj_converged = false;
+            break;
+        }
+        prev_res = res;
         let nr = rows.len();
         form_a(m, d, &mut w, &rows, nr);
         for i in 0..nr {
             w.b[i] = -rows[i].pos;
             w.rdiag[i] = 0.0;
         }
-        solve_rows(&mut w, &rows, nr);
+        // Once the regularised solve stalls (it damps directions of J M⁻¹ Jᵀ below its
+        // proximal weight 1e-9·max diag, which is where a shaky linkage's residual lives),
+        // switch to the rank-revealing basic solution for bilateral rows.
+        if it > 0 && res > 0.75 * prev_stall && rows.iter().all(|r| !r.unilateral) {
+            pivoted = true;
+        }
+        prev_stall = res;
+        if pivoted {
+            solve_pivoted(&mut w, nr);
+        } else {
+            solve_rows(&mut w, &rows, nr);
+        }
         let mut dq = std::mem::take(&mut w.dq);
         dq.fill(0.0);
         apply_y(m, d, &mut w, nr, &mut dq);
         integrate_pos(m, &mut d.qpos, &dq, 1.0);
         normalize_quat(m, &mut d.qpos);
+        if second_order {
+            for (t, x) in w.dq_total.iter_mut().zip(&dq) {
+                *t += x;
+            }
+        }
         w.dq = dq;
         w.proj_iters += 1;
+    }
+    if !w.proj_converged {
+        diagnose_rows(m, d, &mut w, &rows);
+    }
+    if second_order && w.proj_iters > 0 {
+        let h = crate::forward::timestep(m, d);
+        let mut mx = std::mem::take(&mut w.f);
+        smooth::mul_m(m, &d.qm, &w.dq_total, &mut mx);
+        let num = dot(&mx, &w.dq_total);
+        smooth::mul_m(m, &d.qm, &d.qvel, &mut mx);
+        let den = h * h * dot(&mx, &d.qvel);
+        w.f = mx;
+        w.proj_rel = if num > 0.0 { (num / den).sqrt() } else { 0.0 };
     }
     // velocity projection at the projected position
     build_rows(m, d, &mut w, &mut rows, Build::Velocity);
@@ -1711,8 +2178,34 @@ pub fn post_step(m: &Model, d: &mut Data) {
         }
         solve_rows(&mut w, &rows, nr);
         let mut qv = std::mem::take(&mut d.qvel);
+        if second_order {
+            w.dq_total.copy_from_slice(&qv);
+        }
         apply_y(m, d, &mut w, nr, &mut qv);
         d.qvel = qv;
+        if second_order {
+            for (t, v) in w.dq_total.iter_mut().zip(&d.qvel) {
+                *t = v - *t;
+            }
+            let mut mx = std::mem::take(&mut w.f);
+            smooth::mul_m(m, &d.qm, &w.dq_total, &mut mx);
+            let num = dot(&mx, &w.dq_total);
+            smooth::mul_m(m, &d.qm, &d.qvel, &mut mx);
+            let den = dot(&mx, &d.qvel);
+            w.f = mx;
+            w.vel_rel = if num > 0.0 { (num / den).sqrt() } else { 0.0 };
+        }
+    }
+    // after both projections: a rigid twist of the whole tree keeps every internal
+    // constraint's velocity residual (and the projected position) as it is
+    if keep_momentum {
+        smooth::com_vel(m, d);
+        for r in 1..m.nbody() {
+            if isolated_free_tree(m, r) {
+                let h0 = w.mom0[r];
+                restore_momentum(m, d, r, &h0);
+            }
+        }
     }
     w.prow = rows;
     d.con = w;

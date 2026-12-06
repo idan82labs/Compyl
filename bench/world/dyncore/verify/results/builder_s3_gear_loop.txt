@@ -1,0 +1,24 @@
+gear pair k = -2.5, 1000000 steps of 0.001 s, gear 1 turned 10001.3 rev (MuJoCo run); load 3.927, damping 0.01
+MuJoCo soft equality: max |phase| (rad)         1.001e-1          (info)  solref as in the model; final 9.347e-2
+hard (ours): max |phase| (rad)                 5.530e-10  gate   1.0e-9  PASS  final -2.910e-10, gear 1 turned 10001.3 rev
+velocity-level baseline: max |phase| (rad)      4.409e-9          (info)  final 3.696e-9, gear 1 turned 10001.3 rev
+acceleration level only: max |phase| (rad)      1.494e-6          (info)  final 1.494e-6, gear 1 turned 10001.3 rev
+soft (MuJoCo semantics): max |phase| (rad)      1.001e-1          (info)  final 9.347e-2, gear 1 turned 10001.3 rev
+soft vs MuJoCo: max |Δphase| at log points     9.095e-13  gate  1.0e-10  PASS  rel |Δq1| 1.786e-16
+loop model menagerie/agility_cassie/cassie.xml: nv 32, 4 equality constraints (+ pelvis weld), 16 joint-limit rows possible, 100000 steps of 0.0005 s
+ctrl ×1 Euler hard (ours): max loop residual (m)   1.001e-12  gate  1.0e-10  PASS  before projection ≤ 5.63e-4, ≤ 6 Newton iterations, final 4.44e-16; 638 steps subdivided (101402 substeps)
+ctrl ×1 Euler velocity-level baseline: max loop residual (m)    5.009e-1          (info)  final 4.87e-1
+ctrl ×1 Euler acceleration level only: max loop residual (m)     1.759e9          (info)  final 7.15e-1
+ctrl ×1 Rk4 hard (ours): max loop residual (m)   1.002e-12  gate  1.0e-10  PASS  before projection ≤ 1.48e-3, ≤ 5 Newton iterations, final 2.22e-16; 0 steps subdivided (100000 substeps)
+ctrl ×1 Rk4 velocity-level baseline: max loop residual (m)    1.484e-3          (info)  final 1.48e-3
+ctrl ×1 Rk4 acceleration level only: max loop residual (m)     1.193e0          (info)  final 1.34e-1
+ctrl ×0.3 Euler hard (ours): max loop residual (m)   1.001e-12  gate  1.0e-10  PASS  before projection ≤ 1.48e-3, ≤ 5 Newton iterations, final 1.11e-16; 22 steps subdivided (100029 substeps)
+ctrl ×0.3 Euler velocity-level baseline: max loop residual (m)    1.128e-1          (info)  final 1.13e-1
+ctrl ×0.3 Euler acceleration level only: max loop residual (m)     1.417e8          (info)  final 6.82e-1
+ctrl ×0.3 Rk4 hard (ours): max loop residual (m)   1.001e-12  gate  1.0e-10  PASS  before projection ≤ 1.48e-3, ≤ 4 Newton iterations, final 5.55e-16; 0 steps subdivided (100000 substeps)
+ctrl ×0.3 Rk4 velocity-level baseline: max loop residual (m)    1.484e-3          (info)  final 1.48e-3
+ctrl ×0.3 Rk4 acceleration level only: max loop residual (m)    8.482e-1          (info)  final 8.48e-1
+timing (µs per step, best of 7×4000, single thread); load 0.87 0.65 0.37 → 0.87 0.65 0.37
+  step, constraints off                 5.843
+  step, hard (Euler)                   62.550
+  step, soft (Euler)                   12.537

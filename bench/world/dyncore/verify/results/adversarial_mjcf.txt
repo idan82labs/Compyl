@@ -1,0 +1,80 @@
+== a01_defaults_frames_degree [MuJoCo loads]
+model /home/user/Compyl/bench/world/dyncore/verify/mjcf/a01_defaults_frames_degree.xml: n=200 nv=6 worst cond(M)=6.632e3 (qacc rel err there 5.74e-15)
+  joint range                     8.843e1 (state 0) OVER
+  key qpos                       2.338e-2 (state 0) OVER
+== a02_eulerseq_intrinsic [MuJoCo loads]
+model /home/user/Compyl/bench/world/dyncore/verify/mjcf/a02_eulerseq_intrinsic.xml: n=200 nv=2 worst cond(M)=8.656e0 (qacc rel err there 4.73e-15)
+== a03_box_fromto [MuJoCo loads]
+model /home/user/Compyl/bench/world/dyncore/verify/mjcf/a03_box_fromto.xml: n=200 nv=1 worst cond(M)=1.000e0 (qacc rel err there 2.04e-16)
+== a04_ellipsoid_fromto [MuJoCo loads]
+model /home/user/Compyl/bench/world/dyncore/verify/mjcf/a04_ellipsoid_fromto.xml: n=200 nv=1 worst cond(M)=1.000e0 (qacc rel err there 0.00e0)
+== a05_inertiafromgeom_true [MuJoCo loads]
+model /home/user/Compyl/bench/world/dyncore/verify/mjcf/a05_inertiafromgeom_true.xml: n=200 nv=1 worst cond(M)=1.000e0 (qacc rel err there 0.00e0)
+== a06_inertiagrouprange [MuJoCo: WARNING: compiler attribute 'settotalmass' is deprecated and will be removed in a future release: scale the masses and densities in the model, or call mj_setTot]
+model /home/user/Compyl/bench/world/dyncore/verify/mjcf/a06_inertiagrouprange.xml: n=200 nv=3 worst cond(M)=1.377e2 (qacc rel err there 8.02e-4)
+  M (rel)                        3.792e-1 (state 147) OVER
+  bias (rel)                      6.564e0 (state 148) OVER
+  body ipos                      5.000e-1 (state 0) OVER
+  inverse (rel)                   9.230e0 (state 148) OVER
+  qacc rel / max(1e-12, 8 cond eps)   3.210e11 (state 16) OVER
+  xipos (m)                      5.000e-1 (state 15) OVER
+== a06b_boundmass [MuJoCo loads]
+model /home/user/Compyl/bench/world/dyncore/verify/mjcf/a06b_boundmass.xml: n=200 nv=3 worst cond(M)=1.923e3 (qacc rel err there 2.57e-18)
+== a06c_settotalmass [MuJoCo: WARNING: compiler attribute 'settotalmass' is deprecated and will be removed in a future release: scale the masses and densities in the model, or call mj_setTot]
+model /home/user/Compyl/bench/world/dyncore/verify/mjcf/a06c_settotalmass.xml: n=200 nv=3 worst cond(M)=1.923e3 (qacc rel err there 3.56e-19)
+== a07_include_main [MuJoCo loads]
+model /home/user/Compyl/bench/world/dyncore/verify/mjcf/a07_include_main.xml: n=200 nv=2 worst cond(M)=6.268e1 (qacc rel err there 3.98e-16)
+== a08_default_orient_override [MuJoCo loads]
+LOAD-ERROR unsupported: MJCF line 8 <geom>: more than one orientation specifier
+== a09_mesh_inertia [MuJoCo loads]
+LOAD-ERROR unsupported: MJCF line 4 <body>: body inertia would come from a mesh geom; mesh inertia is not supported (give <inertial>)
+== a10_tendon_actuators [MuJoCo loads]
+model /home/user/Compyl/bench/world/dyncore/verify/mjcf/a10_tendon_actuators.xml: n=200 nv=2 worst cond(M)=3.972e1 (qacc rel err there 9.23e-16)
+== a11_joint_actfrc [MuJoCo loads]
+model /home/user/Compyl/bench/world/dyncore/verify/mjcf/a11_joint_actfrc.xml: n=200 nv=1 worst cond(M)=1.000e0 (qacc rel err there 8.95e-3)
+  actuator (rel)                  9.497e0 (state 166) OVER
+  qacc rel / max(1e-12, 8 cond eps)   7.431e13 (state 146) OVER
+== a12_massless_body_xfrc [MuJoCo loads]
+model /home/user/Compyl/bench/world/dyncore/verify/mjcf/a12_massless_body_xfrc.xml: n=200 nv=1 worst cond(M)=1.000e0 (qacc rel err there 1.60e-1)
+  body ipos                      3.000e-1 (state 0) OVER
+  qacc rel / max(1e-12, 8 cond eps)   1.182e14 (state 193) OVER
+  xipos (m)                      3.605e-1 (state 101) OVER
+== a13_axis_unnormalized_ref [MuJoCo loads]
+model /home/user/Compyl/bench/world/dyncore/verify/mjcf/a13_axis_unnormalized_ref.xml: n=200 nv=2 worst cond(M)=8.207e0 (qacc rel err there 5.97e-16)
+== a14_mocap [MuJoCo loads]
+LOAD-ERROR unsupported: MJCF line 3 <body>: attribute 'mocap'='true' is not supported in this slice
+== a15_free_ball_chain [MuJoCo loads]
+model /home/user/Compyl/bench/world/dyncore/verify/mjcf/a15_free_ball_chain.xml: n=200 nv=11 worst cond(M)=5.713e6 (qacc rel err there 5.20e-12)
+== a16_replicate [MuJoCo loads]
+LOAD-ERROR unsupported: MJCF line 3 <replicate>: element <replicate> is not supported
+== a17_angle_on_inertial_euler [MuJoCo loads]
+model /home/user/Compyl/bench/world/dyncore/verify/mjcf/a17_angle_on_inertial_euler.xml: n=200 nv=1 worst cond(M)=1.000e0 (qacc rel err there 2.71e-15)
+  bias (rel)                     2.603e-7 (state 46) OVER
+== a18_geom_frame_childclass [MuJoCo loads]
+model /home/user/Compyl/bench/world/dyncore/verify/mjcf/a18_geom_frame_childclass.xml: n=200 nv=2 worst cond(M)=5.794e1 (qacc rel err there 2.20e-16)
+== a19_actuator_gear_dyn [MuJoCo loads]
+model /home/user/Compyl/bench/world/dyncore/verify/mjcf/a19_actuator_gear_dyn.xml: n=200 nv=1 worst cond(M)=1.000e0 (qacc rel err there 0.00e0)
+== a20_cylinder_fromto_density [MuJoCo loads]
+model /home/user/Compyl/bench/world/dyncore/verify/mjcf/a20_cylinder_fromto_density.xml: n=200 nv=2 worst cond(M)=6.802e1 (qacc rel err there 5.53e-15)
+== b01_equality_forms [MuJoCo loads]
+model /home/user/Compyl/bench/world/dyncore/verify/mjcf/b01_equality_forms.xml: n=200 nv=10 worst cond(M)=3.042e4 (qacc rel err there 2.82e-18)
+== b01b_weld_only [MuJoCo loads]
+model /home/user/Compyl/bench/world/dyncore/verify/mjcf/b01b_weld_only.xml: n=200 nv=10 worst cond(M)=3.042e4 (qacc rel err there 2.82e-18)
+== b01c_joint_poly_only [MuJoCo loads]
+model /home/user/Compyl/bench/world/dyncore/verify/mjcf/b01c_joint_poly_only.xml: n=200 nv=10 worst cond(M)=3.042e4 (qacc rel err there 2.82e-18)
+== b02_connect_sites [MuJoCo loads]
+model /home/user/Compyl/bench/world/dyncore/verify/mjcf/b02_connect_sites.xml: n=200 nv=3 worst cond(M)=5.980e2 (qacc rel err there 0.00e0)
+== b03_weld_sites [MuJoCo loads]
+LOAD-ERROR unsupported: MJCF line 6 <weld>: site-based weld is not supported in this slice
+== b04_frame_free_body [MuJoCo loads]
+model /home/user/Compyl/bench/world/dyncore/verify/mjcf/b04_frame_free_body.xml: n=200 nv=7 worst cond(M)=5.213e3 (qacc rel err there 4.35e-17)
+== b05_inactive_eq_key [MuJoCo loads]
+model /home/user/Compyl/bench/world/dyncore/verify/mjcf/b05_inactive_eq_key.xml: n=200 nv=2 worst cond(M)=4.210e1 (qacc rel err there 3.74e-16)
+== b06_springdamper [MuJoCo loads]
+LOAD-ERROR unsupported: MJCF line 3 <joint>: unsupported attribute 'springdamper'
+== b07_default_main [MuJoCo loads]
+model /home/user/Compyl/bench/world/dyncore/verify/mjcf/b07_default_main.xml: n=200 nv=2 worst cond(M)=1.130e0 (qacc rel err there 2.23e-16)
+== a06d_grouprange_massless
+ValueError: Error: mass and inertia of moving bodies must be larger than mjMINVAL
+Element name '', id 2, line 8
+LOADED nq=3 nv=3 nu=0 nbody=4 neq=0 ignored=0

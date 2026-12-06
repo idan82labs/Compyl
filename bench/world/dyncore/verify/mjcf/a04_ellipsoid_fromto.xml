@@ -1,0 +1,8 @@
+<mujoco model="a04">
+  <worldbody>
+    <body name="b">
+      <joint type="hinge" axis="0 1 0"/>
+      <geom type="ellipsoid" fromto="0 0 0 0.4 0.1 -0.3" size="0.05 0.02"/>
+    </body>
+  </worldbody>
+</mujoco>
