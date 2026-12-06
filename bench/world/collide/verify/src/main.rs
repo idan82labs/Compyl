@@ -298,6 +298,7 @@ fn main() {
         "alloc" => robots::alloc(arg(2), arg(3).parse().expect("n"), arg(4).parse().expect("seed")),
         "dump" => robots::dump(arg(2), arg(3).parse().expect("n"), arg(4).parse().expect("seed")),
         "toi" => toi::run(),
+        "loaders" => robots::loaders(&a[2..]),
         "rays" => robots::rays(arg(2), arg(3)),
         "mix" => robots::mix(arg(2), arg(3).parse().expect("solmix"), arg(4).parse().expect("fricmix")),
         _ => {

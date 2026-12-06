@@ -121,3 +121,31 @@ fn convex_query_sphere_centred_inside_box_face() {
     let exact = -0.059128803925047005;
     assert!((r.dist - exact).abs() <= r.err + 1e-9, "ours {} ± {}, exact {exact}", r.dist, r.err);
 }
+
+/// MuJoCo 4.1 builds the collision hull from every vertex of an OBJ file, including vertices no
+/// face references; forma-collide's reader drops them (src/mesh.rs, read_obj), silently changing
+/// the geometry. A sphere at (30, 30, 30) is inside MuJoCo's hull (1 contact, depth 1.07 m);
+/// ours reports none.
+#[test]
+fn obj_unreferenced_vertices_are_dropped() {
+    let dir = std::env::temp_dir().join("collide_verify_unref");
+    std::fs::create_dir_all(&dir).expect("dir");
+    let obj = dir.join("unref.obj");
+    let cube = "v -1 -1 -1\nv 1 -1 -1\nv 1 1 -1\nv -1 1 -1\nv -1 -1 1\nv 1 -1 1\nv 1 1 1\nv -1 1 1\n";
+    let faces = "f 1 2 3\nf 1 3 4\nf 5 6 7\nf 5 7 8\nf 1 2 6\nf 1 6 5\nf 2 3 7\nf 2 7 6\nf 3 4 8\nf 3 8 7\nf 4 1 5\nf 4 5 8\n";
+    std::fs::write(&obj, format!("{cube}v 50 50 50\n{faces}")).expect("write");
+    let xml = format!(
+        r#"<mujoco><asset><mesh name="m" file="{}"/></asset><worldbody>
+        <body><freejoint/><inertial pos="0 0 0" mass="1" diaginertia="1 1 1"/><geom type="mesh" mesh="m"/></body>
+        <body pos="30 30 30"><freejoint/><geom type="sphere" size="0.5"/></body></worldbody></mujoco>"#,
+        obj.display()
+    );
+    let m = forma_dyn::mjcf::load_str(&xml).expect("model");
+    let mut c = forma_collide::Collider::new(&m, CollideOptions::default()).expect("collider");
+    let mut d = forma_dyn::Data::new(&m);
+    forma_dyn::smooth::kinematics(&m, &mut d);
+    c.update(&d);
+    let mut out = Vec::new();
+    c.collide(&mut out).expect("collide");
+    assert_eq!(out.len(), 1, "MuJoCo reports 1 contact (dist -1.0656)");
+}
