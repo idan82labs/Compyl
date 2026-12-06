@@ -401,20 +401,23 @@ gate, worst (point-load coverage, random-pressure coverage, soundness):
 Coherence gate (S2-B protocol, 10⁴ steps): auto mode 0 flicker steps on all six interfaces
 (resting and sliding; plane–box 8 points, box–box 4), max jump / limit ≤ 0.100.
 
-**Cost gate (≤ 2× the reference manifold): met for plane–mesh only.** Narrow phase per pose,
-shapes built beforehand, 20 repetitions, minimum of 5 timings, µs (shallow set / deep set):
+**Cost gate (≤ 2× the reference manifold): met for plane–box; plane–mesh and box–mesh within
+a factor 1.25–2.7 depending on the run; missed for box–box, plane–capsule, plane–cylinder.**
+Narrow phase per pose, shapes built beforehand, 20 repetitions, minimum of 5 timings, µs
+(shallow set / deep set; load ≈ 3.7, so repeated runs of the same reference vary, e.g.
+plane–mesh deep 0.150–0.414 µs):
 
 | pair | reference | auto | auto / reference |
 |---|---|---|---|
-| plane–box | 0.030 / 0.036 | 0.092 / 0.101 | 3.11 / 2.76 |
-| plane–cylinder | 0.014 / 0.025 | 0.368 / 0.411 | 26.6 / 16.7 |
-| plane–capsule | 0.013 / 0.014 | 0.208 / 0.187 | 16.0 / 13.8 |
-| plane–mesh | 0.078 / 0.414 | 0.134 / 0.694 | **1.71 / 1.68** |
+| plane–box (commit after `4983fac`: written straight to the output) | 0.030 / 0.039 | 0.029 / 0.038 | **0.94 / 0.97** |
+| plane–cylinder | 0.014 / 0.025 | 0.311 / 0.366 | 23.0 / 14.6 |
+| plane–capsule | 0.013 / 0.014 | 0.150 / 0.139 | 11.8 / 9.9 |
+| plane–mesh | 0.077 / 0.150 | 0.096 / 0.408 | **1.25** / 2.72 (1.68 in the run of `4983fac`) |
 | box–box | 0.166 / 0.120 | 0.725 / 0.863 | 4.36 / 7.21 |
 | box–mesh | 1.968 / 1.417 | 4.479 / 3.029 | 2.28 / 2.14 |
 
-The primitive references cost 13–36 ns (one or two contacts written); a patch writes 8–17
-contacts. Whole collision passes, reference / auto manifolds, µs (robots on a plane and four
+The primitive references cost 11–40 ns (one or two contacts written); a capsule or cylinder
+patch writes 16 boundary points, each a closed form with a square root. Whole collision passes, reference / auto manifolds, µs (robots on a plane and four
 boxes, the D4 random configurations; load ≈ 3.7): humanoid 4.63 / 5.59, H1 5.71 / 6.23, Go2
 14.97 / 16.93, ANYmal 26.63 / 30.37, Panda 8.23 / 18.27, G1 88.77 / 188.61, Spot 14.76 / 44.40.
 The mesh robots' extra cost is box–mesh pairs in configurations that bury links deep in the

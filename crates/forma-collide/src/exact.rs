@@ -303,7 +303,7 @@ fn hull_plane(
 /// [`EXACT_DIRS`] in-plane directions (see the module docs).
 #[expect(clippy::too_many_arguments, reason = "a placed capsule and a plane")]
 fn capsule_plane(
-    c: &mut Cands,
+    c: &mut impl FnMut(V3, f64),
     r: f64,
     hl: f64,
     pos: &V3,
@@ -362,7 +362,7 @@ fn capsule_plane(
         let zc = za + best * s;
         let base = add_scl(&add_scl(&a, &e, best), z, -zc);
         let u = add(&scl(t.0, d[0]), &scl(t.1, d[1]));
-        c.push(add_scl(&base, &u, rb), 0.0);
+        c(add_scl(&base, &u, rb), 0.0);
     }
 }
 
@@ -374,7 +374,7 @@ fn capsule_plane(
 /// (if between the caps). All are closed forms.
 #[expect(clippy::too_many_arguments, reason = "a placed cylinder and a plane")]
 fn cylinder_plane(
-    c: &mut Cands,
+    c: &mut impl FnMut(V3, f64),
     r: f64,
     hl: f64,
     pos: &V3,
@@ -467,7 +467,7 @@ fn cylinder_plane(
         }
         if bv > f64::NEG_INFINITY {
             let hb = dot(z, &best) - zoff;
-            c.push(add_scl(&best, z, -hb), 0.0);
+            c(add_scl(&best, z, -hb), 0.0);
         }
     }
 }
@@ -985,6 +985,73 @@ fn polygon_manifold(
     emit(con, kept, out, &normal, (&t1, &t2))
 }
 
+/// Box on a plane, written straight into `con` (at most 8 corners and 6 crossings): the
+/// same points as the general polytope rule, without scratch.
+fn plane_box_direct(
+    con: &mut [PreContact],
+    margin: f64,
+    z: &V3,
+    zoff: f64,
+    half: &V3,
+    pos: &V3,
+    mat: &M3,
+) -> Option<usize> {
+    let zl = mul_mtv(mat, z);
+    let h0 = dot(z, pos) - zoff;
+    let lowest = h0 - (half[0] * zl[0].abs() + half[1] * zl[1].abs() + half[2] * zl[2].abs());
+    if lowest.is_nan() || lowest >= 0.0 {
+        return None;
+    }
+    // corner i = pos + sum_k (+-half_k) col_k
+    let cols = [
+        scl(&col(mat, 0), half[0]),
+        scl(&col(mat, 1), half[1]),
+        scl(&col(mat, 2), half[2]),
+    ];
+    let hz = [half[0] * zl[0], half[1] * zl[1], half[2] * zl[2]];
+    let mut h = [0.0; 8];
+    let mut w = [[0.0; 3]; 8];
+    let mut n = 0;
+    for i in 0..8 {
+        let mut p = *pos;
+        let mut hi = h0;
+        for k in 0..3 {
+            if i & (1 << k) != 0 {
+                p = add(&p, &cols[k]);
+                hi += hz[k];
+            } else {
+                p = sub(&p, &cols[k]);
+                hi -= hz[k];
+            }
+        }
+        h[i] = hi;
+        w[i] = p;
+        if hi <= margin {
+            con[n] = PreContact {
+                dist: hi,
+                pos: add_scl(&p, z, -0.5 * hi),
+                normal: *z,
+                tangent: [0.0; 3],
+            };
+            n += 1;
+        }
+    }
+    for &(i, j) in &BOX_EDGES {
+        let (i, j) = (i as usize, j as usize);
+        if (h[i] < 0.0 && h[j] > 0.0) || (h[i] > 0.0 && h[j] < 0.0) {
+            let t = h[i] / (h[i] - h[j]);
+            con[n] = PreContact {
+                dist: 0.0,
+                pos: add_scl(&w[i], &sub(&w[j], &w[i]), t),
+                normal: *z,
+                tangent: [0.0; 3],
+            };
+            n += 1;
+        }
+    }
+    Some(n)
+}
+
 /// Contacts of a box or a convex mesh (shape 2) on a plane (shape 1) in the default mode,
 /// without the reference manifold: where the solid penetrates the plane, its vertices within
 /// the margin and the crossings of its edges with the plane (see the module docs); `None`
@@ -1001,6 +1068,11 @@ pub fn plane_polytope(
     use crate::Shape;
     let z = col(m1, 2);
     let zoff = dot(&z, p1);
+    if let Shape::Box { half } = s2 {
+        if con.len() >= 14 {
+            return plane_box_direct(con, margin, &z, zoff, half, p2, m2);
+        }
+    }
     SCRATCH.with(|sc| {
         let sc = &mut *sc.borrow_mut();
         sc.pts.clear();
@@ -1042,6 +1114,18 @@ pub fn plane_polytope(
                 );
             }
             _ => return None,
+        }
+        // the frame's tangents only matter when the set must be thinned
+        if sc.pts.len() <= con.len() {
+            for (k, p) in sc.pts.iter().enumerate() {
+                con[k] = PreContact {
+                    dist: p.dist,
+                    pos: p.pos,
+                    normal: z,
+                    tangent: [0.0; 3],
+                };
+            }
+            return Some(sc.pts.len());
         }
         let (t1, t2) = tangents(&z, &[0.0; 3]);
         Some(emit(con, 0, &sc.pts, &z, (&t1, &t2)))
@@ -1086,22 +1170,57 @@ pub fn exact_manifold(
             (Shape::Plane, _) => {
                 let z = col(m1, 2);
                 let zoff = dot(&z, p1);
-                let (t1, t2) = tangents(&z, &[0.0; 3]);
-                let mut c = Cands { p: &mut sc.pts };
+                // the plane's own axes: fixed in-plane directions, continuous in the pose
+                let (t1, t2) = (col(m1, 0), col(m1, 1));
                 // the reference contacts (the exact deepest points, and those within the
-                // margin) are kept; the support points of the patch are added
+                // margin) are kept; the support points of the patch are added, straight into
+                // the output when it has room
+                let direct = con.len() >= n + EXACT_DIRS;
+                let mut k = n;
+                let mut sink = |pos: V3, dist: f64| {
+                    if direct {
+                        con[k] = PreContact {
+                            dist,
+                            pos,
+                            normal: z,
+                            tangent: [0.0; 3],
+                        };
+                        k += 1;
+                    } else {
+                        sc.pts.push(Pt { pos, dist });
+                    }
+                };
                 match s2 {
                     Shape::Capsule {
                         radius,
                         half_length,
-                    } => capsule_plane(&mut c, *radius, *half_length, p2, m2, &z, zoff, (&t1, &t2)),
+                    } => capsule_plane(
+                        &mut sink,
+                        *radius,
+                        *half_length,
+                        p2,
+                        m2,
+                        &z,
+                        zoff,
+                        (&t1, &t2),
+                    ),
                     Shape::Cylinder {
                         radius,
                         half_length,
-                    } => {
-                        cylinder_plane(&mut c, *radius, *half_length, p2, m2, &z, zoff, (&t1, &t2))
-                    }
+                    } => cylinder_plane(
+                        &mut sink,
+                        *radius,
+                        *half_length,
+                        p2,
+                        m2,
+                        &z,
+                        zoff,
+                        (&t1, &t2),
+                    ),
                     _ => return None,
+                }
+                if direct {
+                    return Some(k);
                 }
                 Some(emit(con, n, &sc.pts, &z, (&t1, &t2)))
             }
