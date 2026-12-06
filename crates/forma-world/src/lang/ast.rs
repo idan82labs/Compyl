@@ -418,3 +418,102 @@ impl Patch {
         s
     }
 }
+
+impl Stmt {
+    /// The statement with every span zeroed (structural comparison).
+    pub fn without_spans(&self) -> Stmt {
+        let z = Span::default();
+        let fa = |a: &[Assign]| -> Vec<Assign> {
+            a.iter()
+                .map(|x| Assign {
+                    span: z,
+                    ..x.clone()
+                })
+                .collect()
+        };
+        let ft = |t: &Target| -> Target {
+            match t {
+                Target::Path { path, .. } => Target::Path {
+                    path: path.clone(),
+                    span: z,
+                },
+                Target::Sel(s) => Target::Sel(Sel {
+                    span: z,
+                    ..s.clone()
+                }),
+            }
+        };
+        match self {
+            Stmt::Make {
+                path,
+                arch,
+                size,
+                words,
+                args,
+                each,
+                children,
+                ..
+            } => Stmt::Make {
+                path: path.clone(),
+                path_span: z,
+                arch: arch.clone(),
+                size: size.clone(),
+                words: words.clone(),
+                args: fa(args),
+                each: each.as_ref().map(|s| Sel {
+                    span: z,
+                    ..s.clone()
+                }),
+                children: children.clone(),
+            },
+            Stmt::Set { target, assigns } => Stmt::Set {
+                target: ft(target),
+                assigns: fa(assigns),
+            },
+            Stmt::Put {
+                target,
+                rel,
+                other,
+                args,
+                ..
+            } => Stmt::Put {
+                target: ft(target),
+                rel: rel.clone(),
+                other: other.clone(),
+                other_span: z,
+                args: fa(args),
+            },
+            Stmt::Drop { target } => Stmt::Drop { target: ft(target) },
+            Stmt::Pattern {
+                path, mode, args, ..
+            } => Stmt::Pattern {
+                path: path.clone(),
+                path_span: z,
+                mode: mode.clone(),
+                args: fa(args),
+            },
+            Stmt::Fasten {
+                a,
+                b,
+                n,
+                part,
+                on,
+                args,
+            } => Stmt::Fasten {
+                a: a.clone(),
+                b: b.clone(),
+                n: *n,
+                part: part.clone(),
+                on: on.clone(),
+                args: fa(args),
+            },
+            Stmt::Rule { assigns } => Stmt::Rule {
+                assigns: fa(assigns),
+            },
+            Stmt::Head { head, rest } => Stmt::Head {
+                head: head.clone(),
+                rest: rest.clone(),
+            },
+        }
+    }
+}

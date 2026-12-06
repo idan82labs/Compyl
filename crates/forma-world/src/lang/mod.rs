@@ -9,10 +9,27 @@
 //! - [`parse`]: the hand-written parser with repairs.
 //! - [`errors`]: errors that carry a corrected statement (≤ 60 tokens).
 //! - [`keys`]: parameter keys, their dimensions and typical values.
+//! - [`arch`]: archetypes and the defaults `make` picks.
+//! - [`ops`]: lowered operations (graph ops + add/resize/rule), apply, undo, replay.
+//! - [`place`]: placement (on, in, free spots, moves that carry what rests on a thing).
+//! - [`session`]: [`LangSession`]: patches applied atomically, guards, dry runs, journal.
+//! - [`diff`]: the consequence diff.
+//! - [`registry`]: pass-through heads and the expectation hook other tracks fill.
 
+pub mod arch;
 pub mod ast;
+pub mod card;
+pub mod compat;
+pub mod diff;
 pub mod errors;
 pub mod keys;
 pub mod lex;
+pub mod ops;
 pub mod parse;
+pub mod place;
+pub mod registry;
+pub mod session;
 pub mod units;
+
+pub use registry::{ExpectLine, ExpectLines, ExpectReport, Head, HeadCx, PatchView, Registry};
+pub use session::{LEntry, LangSession};

@@ -408,7 +408,8 @@ impl<'a> P<'a> {
             span,
         };
         let mut structured = false;
-        if src == "things" && self.word() == Some("on") {
+        // In `put`, `on` and `in` are relations, not selector parts.
+        if src == "things" && self.word() == Some("on") && self.head != "put" {
             self.i += 1;
             sel.on = Some(self.name("a path after 'things on'")?.0);
             structured = true;
@@ -1025,7 +1026,7 @@ pub fn with_fix(
     mut e: LangError,
     text: &str,
     line: u32,
-    check: impl Fn(&str) -> Result<(), LangError>,
+    mut check: impl FnMut(&str) -> Result<(), LangError>,
 ) -> LangError {
     let mut cur = e.clone();
     let mut t = text.to_string();

@@ -23,6 +23,17 @@ pub fn run(s: &mut Session, text: &str) -> Out {
     let cmds = match parse_world(text) {
         Ok(c) => c,
         Err(e) => {
+            // CONTRACT CHANGE (lang): a text the old grammar rejects may be a lang patch
+            // that maps onto these forms (`put x on y`, `set x mass=2kg`, `rule …`).
+            match crate::lang::compat::session_text(text) {
+                Some(Ok(old)) if parse_world(&old).is_ok() => return run(s, &old),
+                Some(Err(m)) => {
+                    out.header = format!("WORLD r{}", s.state.revision);
+                    put_err(&mut out, Err::new("NOT_AVAILABLE", m));
+                    return out;
+                }
+                _ => {}
+            }
             out.header = format!("WORLD r{}", s.state.revision);
             put_err(&mut out, Err::parse("world", text, &e));
             return out;
