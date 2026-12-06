@@ -1437,7 +1437,11 @@ fn auto_box_on_plane_spans_the_footprint() {
     assert_eq!(con.len(), 8);
     let fp = footprint([0.3, 0.2], yaw, [0.1, -0.2]);
     let deep = con.iter().filter(|c| (c.dist + d).abs() < 1e-12).count();
-    let on = con.iter().filter(|c| c.dist.abs() < 1e-12).count();
+    // crossings: on the plane, active at half the overlap at the centre (d)
+    let on = con
+        .iter()
+        .filter(|c| (c.dist + 0.5 * d).abs() < 0.01 * d)
+        .count();
     assert_eq!((deep, on), (4, 4));
     for c in &con {
         assert!(
@@ -1477,7 +1481,12 @@ fn auto_capsule_and_cylinder_on_plane_lie_on_the_patch_boundary() {
         [0.0, 0.0, r - d],
         lying,
     );
-    let bnd: Vec<_> = con.iter().filter(|c| c.dist == 0.0).collect();
+    // boundary points: active at half the overlap at the manifold's centre (≈ d: the centre
+    // may sit slightly off the axis)
+    let bnd: Vec<_> = con
+        .iter()
+        .filter(|c| (c.dist + 0.5 * d).abs() < 0.01 * d)
+        .collect();
     assert_eq!(bnd.len(), 16);
     for c in &bnd {
         let dx = (c.pos[0].abs() - hl).max(0.0);
@@ -1506,7 +1515,12 @@ fn auto_capsule_and_cylinder_on_plane_lie_on_the_patch_boundary() {
         [0.2, 0.1, hl - d],
         IDENTITY,
     );
-    let bnd: Vec<_> = con.iter().filter(|c| c.dist == 0.0).collect();
+    // boundary points: active at half the overlap at the manifold's centre (≈ d: the centre
+    // may sit slightly off the axis)
+    let bnd: Vec<_> = con
+        .iter()
+        .filter(|c| (c.dist + 0.5 * d).abs() < 0.01 * d)
+        .collect();
     assert_eq!(bnd.len(), 16);
     for c in &bnd {
         let e = ((c.pos[0] - 0.2).powi(2) + (c.pos[1] - 0.1).powi(2)).sqrt();
@@ -1521,7 +1535,12 @@ fn auto_capsule_and_cylinder_on_plane_lie_on_the_patch_boundary() {
         [0.0, 0.0, r - d],
         lying,
     );
-    let bnd: Vec<_> = con.iter().filter(|c| c.dist == 0.0).collect();
+    // boundary points: active at half the overlap at the manifold's centre (≈ d: the centre
+    // may sit slightly off the axis)
+    let bnd: Vec<_> = con
+        .iter()
+        .filter(|c| (c.dist + 0.5 * d).abs() < 0.01 * d)
+        .collect();
     assert_eq!(bnd.len(), 16);
     for c in &bnd {
         assert!(

@@ -45,7 +45,14 @@ pub const PATCH_REL_TOL: f64 = 1e-7;
 pub const PATCH_PASSES: usize = 4;
 
 /// Interval of the line `o + t n` inside a placed shape (a plane: the half-space below it).
-fn interval(s: &Shape, pos: &V3, mat: &M3, o: &V3, n: &V3, far: f64) -> Option<(f64, f64)> {
+pub(crate) fn interval(
+    s: &Shape,
+    pos: &V3,
+    mat: &M3,
+    o: &V3,
+    n: &V3,
+    far: f64,
+) -> Option<(f64, f64)> {
     if let Shape::Plane = s {
         let z = [mat[2], mat[5], mat[8]];
         let dn = dot(&z, n);

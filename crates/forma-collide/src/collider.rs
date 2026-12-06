@@ -986,6 +986,7 @@ pub fn narrow_shapes(
         )
     {
         if let Some(k) = crate::exact::plane_polytope(con, margin, pos1, mat1, s2, pos2, mat2) {
+            crate::exact::activate(con, k, s1, pos1, mat1, s2, pos2, mat2);
             return Ok(k);
         }
     }
@@ -1025,7 +1026,12 @@ pub fn narrow_shapes(
                 n
             } else {
                 match crate::exact::exact_manifold(con, n, s1, pos1, mat1, s2, pos2, mat2) {
-                    Some(k) => k,
+                    Some(k) => {
+                        if k > n || con[..k].iter().any(|c| c.dist == 0.0) {
+                            crate::exact::activate(con, k, s1, pos1, mat1, s2, pos2, mat2);
+                        }
+                        k
+                    }
                     // beyond the closed forms' scratch sizes: the general construction
                     None => crate::patch::patch_manifold(con, n, s1, pos1, mat1, s2, pos2, mat2),
                 }

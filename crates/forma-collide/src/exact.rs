@@ -1289,3 +1289,55 @@ pub fn exact_manifold(
         }
     })
 }
+
+/// Make the patch's boundary points active contacts. A point on the patch boundary has
+/// overlap 0 there, and a contact with `dist` ≥ its margin is excluded by the solver (MuJoCo's
+/// rule), so it would carry no load. Each point shallower than half the overlap at the
+/// manifold's centre gets that depth: the overlap is concave along the segment from the
+/// boundary to the centre, so half the centre's overlap is a lower bound of the overlap
+/// halfway back (the general patch construction uses the overlap halfway back as well).
+/// Points above the surface (within the margin) are left as they are.
+#[expect(
+    clippy::too_many_arguments,
+    reason = "two placed shapes and a manifold"
+)]
+pub fn activate(
+    con: &mut [PreContact],
+    n: usize,
+    s1: &crate::Shape,
+    p1: &V3,
+    m1: &M3,
+    s2: &crate::Shape,
+    p2: &V3,
+    m2: &M3,
+) {
+    if n < 2 {
+        return;
+    }
+    let normal = con[0].normal;
+    let mut c = [0.0; 3];
+    for k in &con[..n] {
+        c = add_scl(&c, &k.pos, 1.0 / n as f64);
+    }
+    let fin = |s: &crate::Shape, p: &V3| match s {
+        crate::Shape::Plane => 0.0,
+        _ => s.rbound() + crate::math::norm(&sub(&c, p)),
+    };
+    let far = 4.0 * fin(s1, p1).max(fin(s2, p2)) + 1.0;
+    let (Some(a), Some(b)) = (
+        crate::patch::interval(s1, p1, m1, &c, &normal, far),
+        crate::patch::interval(s2, p2, m2, &c, &normal, far),
+    ) else {
+        return;
+    };
+    let overlap = a.1.min(b.1) - a.0.max(b.0);
+    if overlap.is_nan() || overlap <= 0.0 {
+        return;
+    }
+    let half = 0.5 * overlap;
+    for k in &mut con[..n] {
+        if k.dist <= 0.0 && k.dist > -half {
+            k.dist = -half;
+        }
+    }
+}
