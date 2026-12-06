@@ -33,7 +33,9 @@
 //!   at each vertex of its hull, the line along the normal meets the intersection in a vertex
 //!   or an edge parallel to the normal whose ends are intersection vertices, so the local
 //!   overlap there is exact: distance minus the overlap, position midway. The reference
-//!   points inside the patch are kept (they carry the deepest contact).
+//!   points are kept (they carry the deepest contact); one off the patch (an approximate
+//!   multi-contact point) is moved to the nearest point of the patch polygon, keeping its
+//!   depth.
 //!
 //! On meshes, only the triangles whose bounds meet the box are visited (the hull's triangle
 //! hierarchy), the box's corners are tested against the mesh by GJK, and of the mesh vertices
@@ -953,18 +955,45 @@ fn polygon_manifold(
             e[0] * (q[1] - a[1]) - e[1] * (q[0] - a[0]) >= -tol * l
         })
     };
+    // a reference point off the patch (an approximate multi-contact point) is moved to the
+    // nearest point of the patch polygon, keeping its depth: the deepest contacts stay, and no
+    // point lies off the patch
+    let clamp = |q: &[f64; 2]| -> [f64; 2] {
+        let mut best = *q;
+        let mut bd = f64::INFINITY;
+        for i in 0..nh {
+            let (a, b) = (rep[hull[i]].0, rep[hull[(i + 1) % nh]].0);
+            let e = [b[0] - a[0], b[1] - a[1]];
+            let ee = e[0] * e[0] + e[1] * e[1];
+            let t = if ee > 0.0 {
+                (((q[0] - a[0]) * e[0] + (q[1] - a[1]) * e[1]) / ee).clamp(0.0, 1.0)
+            } else {
+                0.0
+            };
+            let c = [a[0] + t * e[0], a[1] + t * e[1]];
+            let d = (c[0] - q[0]).powi(2) + (c[1] - q[1]).powi(2);
+            if d < bd {
+                bd = d;
+                best = c;
+            }
+        }
+        best
+    };
     let mut kept = 0;
     let mut kuv = [[0.0f64; 2]; 8];
     for i in 0..n {
-        let k = con[i];
-        let q = [dot(&k.pos, &t1), dot(&k.pos, &t2)];
-        if inside(&q) {
-            con[kept] = k;
-            if kept < kuv.len() {
-                kuv[kept] = q;
-            }
-            kept += 1;
+        let mut k = con[i];
+        let mut q = [dot(&k.pos, &t1), dot(&k.pos, &t2)];
+        if !inside(&q) {
+            let c = clamp(&q);
+            k.pos = add(&k.pos, &add(&scl(&t1, c[0] - q[0]), &scl(&t2, c[1] - q[1])));
+            q = c;
         }
+        con[kept] = k;
+        if kept < kuv.len() {
+            kuv[kept] = q;
+        }
+        kept += 1;
     }
     // patch polygon vertices (those not already a reference point), with the exact overlap
     // of their cluster

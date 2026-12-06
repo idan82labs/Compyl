@@ -527,9 +527,12 @@ the wrench gate, is the remedy and is not yet cheap enough to be the default.
 Rerun with the closed-form default (`6a19201`, `collide-verify narrow` now uses `Auto`; same
 poses, ours / MuJoCo, CoP error p95 (max)): box–box 46.7 / 49.8 mm (65.6 / 79.0) — **now ≤
 MuJoCo**; mesh–plane 43.9 / 44.5 (53.5 / 53.5) — **now ≤ MuJoCo**; mesh–box 48.9 / 39.6
-(69.2 / 53.5) — **worse than MuJoCo and than the reference mode (39.6)**; mesh–mesh 44.6 / 37.5
+(69.2 / 53.5) at `6a19201`, where reference points off the patch were dropped; since the next
+commit they are moved onto the patch polygon with their depth: mesh–box 39.61 / 39.59
+(53.49 / 53.47), median 19.70 / 19.46 — **0.02 mm above MuJoCo at p95, i.e. not ≤**
+(box–box, mesh–plane unchanged; wrench and coherence gates unchanged: 0 / 0); mesh–mesh 44.6 / 37.5
 (100.2 / 49.3), cylinder–box and capsule–box unchanged (no closed form; reference manifold);
 level poses unchanged. The study weights each contact by its own penetration (a penalty-solver
 proxy): the closed forms' boundary points have depth 0 there (exactly: the patch boundary), so
 they carry no weight in this metric although they carry load under rigid or MuJoCo-style soft
-constraints (the wrench gate, S2-B2). Mesh–box is reported as failing this study.
+constraints (the wrench gate, S2-B2). Mesh–box and mesh–mesh are reported as failing this study.
