@@ -31,7 +31,10 @@ fn body(t: &str) -> Vec<String> {
 #[test]
 fn small_budget_reply_is_not_silently_empty() {
     let mut s = session(WORKSHOP);
-    let r = s.call("ask", "touching site/building_1/hall/floor tol=0.05m budget=4000");
+    let r = s.call(
+        "ask",
+        "touching site/building_1/hall/floor tol=0.05m budget=4000",
+    );
     assert!(body(&r.text).len() > 1, "{}", r.text);
     let mut empty = Vec::new();
     for q in [
@@ -45,7 +48,10 @@ fn small_budget_reply_is_not_silently_empty() {
             empty.push(q);
         }
     }
-    assert!(empty.is_empty(), "empty replies (finding hidden, no marker): {empty:?}");
+    assert!(
+        empty.is_empty(),
+        "empty replies (finding hidden, no marker): {empty:?}"
+    );
 }
 
 /// `top K` and `agg` cut by the budget keep their header but drop rows without a marker.
@@ -70,7 +76,10 @@ fn cut_tables_say_they_are_cut() {
             silent.push((q, b.len(), want));
         }
     }
-    assert!(silent.is_empty(), "rows dropped without a marker: {silent:?}");
+    assert!(
+        silent.is_empty(),
+        "rows dropped without a marker: {silent:?}"
+    );
 }
 
 /// A batch of questions cut by the shared budget: the expand statement must re-ask the cut
@@ -97,14 +106,13 @@ fn batched_cut_points_to_the_cut_question() {
 #[test]
 fn many_truth_changes_in_one_patch_are_all_reported() {
     let mut s = session(OFFICE);
-    let things: Vec<String> = s
-        .gs
-        .g
-        .glob("site/building_1/open_plan_1/*/*/*")
-        .into_iter()
-        .map(|i| s.gs.g.path(i))
-        .take(80)
-        .collect();
+    let things: Vec<String> =
+        s.gs.g
+            .glob("site/building_1/open_plan_1/*/*/*")
+            .into_iter()
+            .map(|i| s.gs.g.path(i))
+            .take(80)
+            .collect();
     let mut n = 0;
     for t in &things {
         let r = s.call(
@@ -139,7 +147,15 @@ fn many_truth_changes_in_one_patch_are_all_reported() {
         "move site/building_1/open_plan_1 by (200,0,0) budget=4000",
     );
     println!("--- same patch, budget=4000 (last lines):");
-    for l in full.text.lines().rev().take(4).collect::<Vec<_>>().into_iter().rev() {
+    for l in full
+        .text
+        .lines()
+        .rev()
+        .take(4)
+        .collect::<Vec<_>>()
+        .into_iter()
+        .rev()
+    {
         println!("{}", &l[..l.len().min(400)]);
     }
     let after = s.call("ask", "expects failing budget=4000");
