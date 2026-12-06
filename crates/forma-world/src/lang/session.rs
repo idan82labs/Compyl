@@ -89,6 +89,9 @@ pub struct LangSession {
     /// The destructive patch whose dry run was shown, at its revision: sending it again
     /// unchanged at that revision applies it.
     confirmed: Option<(String, u64)>,
+    /// The memo layer before a patch that changes rules: a rollback restores it exactly
+    /// (rebuilding it from scratch could find what the incremental state had not).
+    snapshot: Option<Box<Derived>>,
 }
 
 /// A bulk `set` over more things than this needs its dry run first.
@@ -153,6 +156,7 @@ impl LangSession {
             reads: Default::default(),
             destructive: Default::default(),
             confirmed: None,
+            snapshot: None,
             phase_ms: [0.0; 3],
         }
     }
@@ -396,13 +400,12 @@ impl LangSession {
         }
         self.reads.borrow_mut().clear();
         self.destructive.borrow_mut().clear();
-        let mut rule_pre = stmts
-            .iter()
-            .any(|s| matches!(s.stmt, Stmt::Rule { .. }))
-            .then(|| {
-                self.gs.d.refresh(&self.gs.g, self.gs.g.root);
-                all_findings(&self.gs.g, &mut self.gs.d)
-            });
+        let has_rule = stmts.iter().any(|s| matches!(s.stmt, Stmt::Rule { .. }));
+        self.snapshot = has_rule.then(|| Box::new(self.gs.d.clone()));
+        let mut rule_pre = has_rule.then(|| {
+            self.gs.d.refresh(&self.gs.g, self.gs.g.root);
+            all_findings(&self.gs.g, &mut self.gs.d)
+        });
         let c0 = self.gs.d.counters;
         let _ = self.gs.d.take_stale();
         let mut undos: Vec<LUndo> = Vec::new();
@@ -661,10 +664,21 @@ impl LangSession {
     }
 
     fn rollback(&mut self, undos: Vec<LUndo>) {
+        let snap = self.snapshot.take();
         for u in undos.into_iter().rev() {
-            ops::undo(&mut self.gs.g, &mut self.gs.d, u);
+            if snap.is_some() {
+                ops::undo_graph(&mut self.gs.g, &mut self.gs.d, u);
+            } else {
+                ops::undo(&mut self.gs.g, &mut self.gs.d, u);
+            }
         }
-        self.gs.d.refresh(&self.gs.g, self.gs.g.root);
+        if let Some(d) = snap {
+            let counters = self.gs.d.counters;
+            self.gs.d = *d;
+            self.gs.d.counters = counters;
+        } else {
+            self.gs.d.refresh(&self.gs.g, self.gs.g.root);
+        }
         let _ = self.gs.d.take_stale();
     }
 
@@ -1365,6 +1379,12 @@ impl LangSession {
     /// Checks a scalar assignment's dimension; a missing unit is repaired with the unit
     /// that keeps the value nearest `typical`.
     fn scalar(&self, a: &Assign, want: Dim, typical: f64, head: &str) -> LR<f64> {
+        let x = self.scalar_raw(a, want, typical, head)?;
+        bound(&a.key, x, head)?;
+        Ok(x)
+    }
+
+    fn scalar_raw(&self, a: &Assign, want: Dim, typical: f64, head: &str) -> LR<f64> {
         let at = a.span.col as usize - 1 + a.key.chars().count() + 1;
         let end = (a.span.col as usize - 1 + a.span.len as usize).max(at);
         match &a.val {
@@ -1467,6 +1487,17 @@ impl LangSession {
     }
 
     fn vector(&self, a: &Assign, want: Dim, head: &str) -> LR<V3> {
+        let v = self.vector_raw(a, want, head)?;
+        for x in [v.x, v.y, v.z] {
+            bound(&a.key, x, head)?;
+        }
+        if a.key == "gravity" && v.length() > 1000.0 {
+            return Err(err("RANGE", head, "gravity is at most 1000 m/s2"));
+        }
+        Ok(v)
+    }
+
+    fn vector_raw(&self, a: &Assign, want: Dim, head: &str) -> LR<V3> {
         let Some((v, d)) = a.val.si_vec() else {
             return Err(err(
                 "VALUE",
@@ -1777,12 +1808,12 @@ impl LangSession {
             }
             "scale" => {
                 let x = match &a.val {
-                    Value::Num(x) if *x > 0.0 => *x,
+                    Value::Num(x) if *x > 0.0 && *x <= MAX_SCALE => *x,
                     _ => {
                         return Err(err(
                             "VALUE",
                             head,
-                            "scale is a positive number, e.g. scale=1.2",
+                            "scale is a number in (0, 1000], e.g. scale=1.2",
                         ))
                     }
                 };
@@ -1951,6 +1982,13 @@ impl LangSession {
                     .val
                     .word()
                     .ok_or_else(|| err("VALUE", head, "name takes a word"))?;
+                if w.contains('/') || w.contains('*') {
+                    return Err(err(
+                        "VALUE",
+                        head,
+                        "a name is one word without '/' or '*'; to move a thing, put it in a container",
+                    ));
+                }
                 chs.push(ch("name", n.name.clone(), w.to_string()));
                 out.push(LOp::G {
                     op: Op::Rename {
@@ -2578,14 +2616,14 @@ impl LangSession {
             match a.key.as_str() {
                 "at" => at = Some(self.vector(a, Dim::LENGTH, head)?),
                 "count" => match a.val {
-                    Value::Num(x) if x >= 1.0 && x.fract() == 0.0 && x <= 100_000.0 => {
+                    Value::Num(x) if x >= 1.0 && x.fract() == 0.0 && x <= MAX_EXPAND as f64 => {
                         count = Some(x as u32)
                     }
                     _ => {
                         return Err(err(
-                            "VALUE",
+                            "RANGE",
                             head,
-                            "count is a whole number ≥ 1, e.g. count=40",
+                            format!("count is a whole number in 1..={MAX_EXPAND}, e.g. count=40"),
                         ))
                     }
                 },
@@ -3406,6 +3444,18 @@ impl LangSession {
                 }
             }
         }
+        // Cost before expansion: members this statement would make.
+        let members: u64 = match mode {
+            PatMode::Grid(v) => v.iter().map(|&k| u64::from(k)).product(),
+            _ => u64::from(count.unwrap_or(1)),
+        };
+        if members > MAX_EXPAND as u64 {
+            return Err(err(
+                "RANGE",
+                head,
+                format!("{members} members; one statement makes at most {MAX_EXPAND}"),
+            ));
+        }
         let (slo, shi) = place::bounds(&self.gs.g, &mut self.gs.d, src)
             .ok_or_else(|| err("VALUE", head, format!("{path} has no geometry")))?;
         let sc = (slo + shi) * 0.5;
@@ -3585,6 +3635,13 @@ impl LangSession {
         let head = "fasten";
         let ia = self.resolve(a, super::lex::Span::default(), head)?;
         let ib = self.resolve(b, super::lex::Span::default(), head)?;
+        if ia == ib {
+            return Err(err(
+                "VALUE",
+                head,
+                format!("{a} cannot be fastened to itself"),
+            ));
+        }
         if !args.is_empty() {
             return Err(err("UNKNOWN_KEY", head, "fasten takes no key=value yet"));
         }
@@ -4034,4 +4091,43 @@ fn peer_scope(g: &Graph, stale: &[NodeId]) -> Vec<NodeId> {
         }
     }
     out.into_iter().collect()
+}
+
+/// The most members one statement may make (`pattern … grid`, `count=`): the cost is
+/// checked before anything is expanded; above it the statement is refused.
+pub const MAX_EXPAND: usize = 2_000;
+
+/// The largest `scale`.
+pub const MAX_SCALE: f64 = 1000.0;
+
+/// Bounds of physical values, SI: every value is finite; sizes in (0, 1 km], positions within
+/// 100 km of the origin, masses in (0, 10,000 t], angles within ±10 turns, rule lengths in
+/// (0, 100 m]. Outside them the statement is refused (nothing applied, no fix offered).
+pub fn bound(key: &str, x: f64, head: &str) -> LR<()> {
+    let (lo, lo_open, hi, what) = match key {
+        "mass" => (0.0, true, 1e7, "(0, 10000t]"),
+        "height" | "width" | "depth" | "size" | "length" | "radius" | "thickness" => {
+            (0.0, true, 1000.0, "(0, 1km]")
+        }
+        "gap" | "spacing" | "step" | "clearance" => (0.0, false, 1000.0, "[0, 1km]"),
+        "x" | "y" | "z" | "pos" | "elevation" | "at" | "by" => (-1e5, false, 1e5, "±100km"),
+        "yaw" | "angle" => (
+            -20.0 * std::f64::consts::PI,
+            false,
+            20.0 * std::f64::consts::PI,
+            "±3600deg",
+        ),
+        "reach" | "door_clear" => (0.0, true, 100.0, "(0, 100m]"),
+        _ => (-1e9, false, 1e9, "±1e9"),
+    };
+    let ok = x.is_finite() && (if lo_open { x > lo } else { x >= lo }) && x <= hi;
+    if ok {
+        Ok(())
+    } else {
+        Err(err(
+            "RANGE",
+            head,
+            format!("{key}={} is outside {what}", units::num(x)),
+        ))
+    }
 }

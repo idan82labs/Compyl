@@ -304,3 +304,20 @@ pub fn undo(g: &mut Graph, d: &mut Derived, u: LUndo) {
         }
     }
 }
+
+/// Reverts one applied op in the graph only; the caller restores the memo layer from a
+/// snapshot taken before the patch.
+pub fn undo_graph(g: &mut Graph, d: &mut Derived, u: LUndo) {
+    match u {
+        LUndo::Rules(rules, Undo::Params(id, old)) => {
+            *g.params_mut(id) = *old;
+            g.rehash(id);
+            d.rules = *rules;
+        }
+        LUndo::Rules(rules, u) => {
+            journal::undo(g, d, u);
+            d.rules = *rules;
+        }
+        u => undo(g, d, u),
+    }
+}
