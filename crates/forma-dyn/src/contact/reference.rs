@@ -38,8 +38,10 @@ const MINMU: f64 = 1e-5;
 pub struct ReferenceContacts {
     xpos: Vec<V3>,
     xmat: Vec<M3>,
+    pre: Vec<Pre>,
 }
 
+#[derive(Clone, Debug)]
 struct Pre {
     pos: V3,
     normal: V3,
@@ -74,7 +76,7 @@ impl ContactSource for ReferenceContacts {
             }
             b
         };
-        let mut pre: Vec<Pre> = Vec::with_capacity(4);
+        let mut pre = std::mem::take(&mut self.pre);
         for g1 in 0..ng {
             for g2 in g1 + 1..ng {
                 let (a, b) = (&m.geoms[g1], &m.geoms[g2]);
@@ -119,7 +121,10 @@ impl ContactSource for ReferenceContacts {
                     }
                 }
                 pre.clear();
-                self.collide(m, i, j, detect, &mut pre)?;
+                if let Err(err) = self.collide(m, i, j, detect, &mut pre) {
+                    self.pre = pre;
+                    return Err(err);
+                }
                 if pre.is_empty() {
                     continue;
                 }
@@ -153,6 +158,7 @@ impl ContactSource for ReferenceContacts {
                 }
             }
         }
+        self.pre = pre;
         Ok(())
     }
 }

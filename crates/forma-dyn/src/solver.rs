@@ -146,6 +146,14 @@ pub struct Efc {
     fr_buf: Vec<f64>,
     row_buf: Vec<f64>,
     jac_buf: Vec<f64>,
+    // friction fixed point: normal rows, bounds, normal forces, residual, Anderson history
+    // (`ANDERSON_MEMORY + 1` iterates and residuals, row-major, oldest first)
+    fp_normals: Vec<usize>,
+    fp_f: Vec<f64>,
+    fp_g: Vec<f64>,
+    fp_r: Vec<f64>,
+    fp_hf: Vec<f64>,
+    fp_hr: Vec<f64>,
 }
 
 impl Efc {
@@ -345,68 +353,79 @@ pub fn solve(m: &Model, d: &mut Data) {
 /// the residual grows. Returns the number of solves.
 fn friction_fixed_point(m: &Model, d: &mut Data, e: &mut Efc) -> usize {
     // the normal row of each contact that has friction rows, and the bound now in use
-    let normals: Vec<usize> = (0..e.nefc)
-        .filter(|&i| e.typ[i] == EfcType::ContactNormal && i + 1 < e.nefc)
-        .filter(|&i| e.typ[i + 1] == EfcType::ContactFriction)
-        .collect();
+    let mut normals = std::mem::take(&mut e.fp_normals);
+    normals.clear();
+    normals.extend((0..e.nefc).filter(|&i| {
+        e.typ[i] == EfcType::ContactNormal && e.typ.get(i + 1) == Some(&EfcType::ContactFriction)
+    }));
+    let n = normals.len();
     let rel = if m.opt.tolerance <= 0.0 { 1e-13 } else { 1e-9 };
-    let mut f: Vec<f64> = normals.iter().map(|&i| e.frictionloss[i + 1]).collect();
-    // history of iterates and residuals (column-major, newest last)
-    let (mut hf, mut hr): (Vec<Vec<f64>>, Vec<Vec<f64>>) = (Vec::new(), Vec::new());
+    let (mut f, mut g, mut r) = (
+        std::mem::take(&mut e.fp_f),
+        std::mem::take(&mut e.fp_g),
+        std::mem::take(&mut e.fp_r),
+    );
+    let (mut hf, mut hr) = (std::mem::take(&mut e.fp_hf), std::mem::take(&mut e.fp_hr));
+    f.clear();
+    f.extend(normals.iter().map(|&i| e.frictionloss[i + 1]));
+    g.resize(n, 0.0);
+    r.resize(n, 0.0);
+    hf.resize((ANDERSON_MEMORY + 1) * n, 0.0);
+    hr.resize((ANDERSON_MEMORY + 1) * n, 0.0);
+    // history length (iterates stored in hf/hr rows 0..len, oldest first)
+    let mut len = 0usize;
     let mut last_norm = f64::INFINITY;
     let mut solves = 1;
     loop {
-        let g: Vec<f64> = normals.iter().map(|&i| e.force[i].max(0.0)).collect();
-        let r: Vec<f64> = g.iter().zip(&f).map(|(a, b)| a - b).collect();
-        let fmax = g.iter().fold(0.0f64, |a, &b| a.max(b));
-        let change = r.iter().fold(0.0f64, |a, &b| a.max(b.abs()));
+        let (mut fmax, mut change, mut norm) = (0.0f64, 0.0f64, 0.0);
+        for (c, &i) in normals.iter().enumerate() {
+            g[c] = e.force[i].max(0.0);
+            r[c] = g[c] - f[c];
+            fmax = fmax.max(g[c]);
+            change = change.max(r[c].abs());
+            norm += r[c] * r[c];
+        }
         if change <= rel * fmax + 1e-300 || solves >= FIXED_POINT_SOLVES {
             break;
         }
-        let norm = r.iter().map(|x| x * x).sum::<f64>();
         if norm > last_norm {
-            hf.clear();
-            hr.clear();
+            len = 0;
         }
         last_norm = norm;
-        hf.push(g.clone());
-        hr.push(r.clone());
-        if hf.len() > ANDERSON_MEMORY + 1 {
-            hf.remove(0);
-            hr.remove(0);
+        if len == ANDERSON_MEMORY + 1 {
+            hf.copy_within(n.., 0);
+            hr.copy_within(n.., 0);
+            len -= 1;
         }
+        hf[len * n..(len + 1) * n].copy_from_slice(&g);
+        hr[len * n..(len + 1) * n].copy_from_slice(&r);
+        len += 1;
         // F ← g − Σ γ_j Δg_j with γ minimising |r − Σ γ_j Δr_j| (differences of
         // consecutive history entries)
-        let k = hf.len() - 1;
-        let mut next = g.clone();
+        let k = len - 1;
+        f.copy_from_slice(&g);
         if k > 0 {
-            let dr: Vec<Vec<f64>> = (0..k)
-                .map(|j| hr[j + 1].iter().zip(&hr[j]).map(|(a, b)| a - b).collect())
-                .collect();
-            let dg: Vec<Vec<f64>> = (0..k)
-                .map(|j| hf[j + 1].iter().zip(&hf[j]).map(|(a, b)| a - b).collect())
-                .collect();
+            let dif = |h: &[f64], j: usize, x: usize| h[(j + 1) * n + x] - h[j * n + x];
             let mut a = [[0.0f64; ANDERSON_MEMORY]; ANDERSON_MEMORY];
             let mut b = [0.0f64; ANDERSON_MEMORY];
             for p in 0..k {
                 for q in 0..k {
-                    a[p][q] = dotv(&dr[p], &dr[q]);
+                    a[p][q] = (0..n).map(|x| dif(&hr, p, x) * dif(&hr, q, x)).sum();
                 }
                 a[p][p] *= 1.0 + 1e-12;
-                b[p] = dotv(&dr[p], &r);
+                b[p] = (0..n).map(|x| dif(&hr, p, x) * r[x]).sum();
             }
             if let Some(gam) = solve_small(&mut a, &mut b, k) {
                 for (j, gj) in gam.iter().enumerate().take(k) {
-                    axpy(&mut next, -gj, &dg[j]);
+                    for x in 0..n {
+                        f[x] -= gj * dif(&hf, j, x);
+                    }
                 }
-                for x in &mut next {
+                for x in &mut f {
                     *x = x.max(0.0);
                 }
-            } else {
-                next.clone_from(&g);
             }
         }
-        f = next;
         for (c, &i) in normals.iter().enumerate() {
             let mut k2 = i + 1;
             while k2 < e.nefc && e.typ[k2] == EfcType::ContactFriction && e.id[k2] == e.id[i] {
@@ -417,6 +436,7 @@ fn friction_fixed_point(m: &Model, d: &mut Data, e: &mut Efc) -> usize {
         newton(m, d, e, true);
         solves += 1;
     }
+    (e.fp_normals, e.fp_f, e.fp_g, e.fp_r, e.fp_hf, e.fp_hr) = (normals, f, g, r, hf, hr);
     solves
 }
 
@@ -505,7 +525,8 @@ fn assemble(m: &Model, d: &mut Data, e: &mut Efc) {
         e.fr.push(0.0);
         e.grp.push((0, 0));
     }
-    let mut row = vec![0.0; nv];
+    let mut row = std::mem::take(&mut e.row_buf);
+    row.resize(nv, 0.0);
     // dof friction loss: K = 0, pos = 0
     if !m.opt.disable.frictionloss {
         for (i, dof) in m.dofs.iter().enumerate() {
@@ -587,6 +608,7 @@ fn assemble(m: &Model, d: &mut Data, e: &mut Efc) {
             }
         }
     }
+    e.row_buf = row;
     // contacts
     let contacts = std::mem::take(&mut d.contacts);
     if !m.opt.disable.contact {

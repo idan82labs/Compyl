@@ -122,3 +122,26 @@ MuJoCo's non-excluded count, which is 4. Evidence: MuJoCo dump in
 **Stacking under the Forma profile.** The staggered stack's drift is 6.80e-8 m (before:
 6.41e-8), and max |q̇| is 3.4e-9 (before: 3.2e-9); the gate is 1e-3 m / 1e-4. The change comes from the new
 box–box manifold together with the wider band; I did not separate the two.
+
+## 3. No allocation per contact step
+
+**Sources removed:**
+- `assemble`'s per-call row buffer (`vec![0.0; nv]`) now reuses `Efc::row_buf`. This was the
+  verifier's `solver.rs:505`: 1 allocation per step in both profiles.
+- The friction fixed point's per-iteration `Vec`s now live in `Efc` scratch. These were
+  `normals`, `f`, `g`, `r`, the Anderson history and its differences (`solver.rs:346–385`):
+  6 more per step in the Forma profile. The history is a flat ring of `ANDERSON_MEMORY + 1`
+  rows, and the differences are formed on the fly.
+- The reference narrowphase's per-call point buffer now lives in `ReferenceContacts`.
+
+**Result.** `verify_contact_step_allocations` passes. On the verifier's scene, for each of the
+four profiles, 1,000 steps after warm-up allocate 0 times:
+- the full step, with up to 11 contacts and a changing contact set;
+- the narrowphase alone;
+- the forward solve with replayed contacts.
+
+Contact-free stepping stays at 0 (`verify_step_allocations`).
+
+**Rounding.** The Anderson normal equations are now summed sequentially; the previous code used
+four partial sums. This changes the Forma profiles' bytes at the last bit and therefore their
+determinism hashes; see §5.
