@@ -313,3 +313,141 @@ fn small_shadows_on_sliver_triangles() {
     assert!(a > 500);
     assert!(b as f64 >= 0.95 * a as f64, "{b} of {a} shadow pixels remain on the slivers");
 }
+
+// ---------------------------------------------------------------------------------------------
+// Round 3 (builder head cfcd123: per-ray `t_err` rejection in the triangle test, spawn offset
+// from the hit point's own rounding, floating origin).
+
+/// A ray that does not start on a surface must hit it however close it starts. Rays from
+/// 0.2 mm in front of a tilted wall made of two 2 km triangles, straight at it.
+/// Fails: `t_err` scales with `|o − v0|` (the distance to the triangle's far vertex), so hits
+/// closer than ≈ 0.8 mm (1 km half-size; 79 µm at 100 m, 7.9 mm at 10 km) are rejected —
+/// a large wall, floor or roof stops occluding within that band.
+#[test]
+fn large_occluder_is_hit_at_short_range() {
+    let rot = Affine::trs(V3::ZERO, v3(1.0, 0.4, 0.0), 0.3, V3::ONE);
+    let l = 1000.0f32;
+    let mut wall = quad(v3(-l, -l, 0.0), v3(2.0 * l, 0.0, 0.0), v3(0.0, 2.0 * l, 0.0));
+    for p in &mut wall.v {
+        *p = rot.point(*p);
+    }
+    let mut b = Builder::new(scenes::camera(v3(0.0, -3.0, 1.0), V3::ZERO, 35.0, 16, 16));
+    let m = b.mat(scenes::mat("w", [0.5, 0.5, 0.5], 0.0, 1.0));
+    b.add("wall", &wall, m, 1);
+    let prep = instances::prepare_frame(&b.scene, AccelMode::Flat).expect("flat");
+    let g = prep.geo();
+    let n = rot.vector(v3(0.0, 0.0, 1.0)).norm();
+    let mut missed = 0;
+    for j in 0..50 {
+        let p = rot.point(v3(0.02 * j as f32 - 0.5, 0.01 * j as f32, 0.0));
+        let h = g.trace(p + n * 2e-4, -n, f32::MAX, false);
+        missed += usize::from(h.tri == NONE);
+    }
+    println!("rays 0.2 mm in front of a 2 km wall: {missed}/50 miss it");
+    assert_eq!(missed, 0, "the wall is not hit from 0.2 mm");
+}
+
+/// A ground instanced with a rotation must not shadow itself. A 100 m ground mesh, placed by a
+/// rotation-only instance transform (0.05, 0.3 and 1 rad about a tilted axis), camera 5.5 m
+/// away, sun at 30°, direct light. Fails: 18 %, 41 % and 52 % of the ground pixels are darkened
+/// by self-shadowing acne on the two-level path (the flat path and the unrotated instance: 0 %).
+/// The same with a 2 m ground seen from 10 cm: 37 %. Probable cause: `Tlas::world_hit_point`
+/// leaves the rotation's rounding of the hit point (and of the shadow ray's origin taken back
+/// into instance space) to the local `t_err`, which does not cover it once the plane is rotated.
+#[test]
+fn rotated_instanced_ground_has_no_acne() {
+    let darkened = |tilt: f32, flat: bool| {
+        let rot = Affine::trs(V3::ZERO, v3(1.0, 0.4, 0.0), tilt, V3::ONE);
+        let eye = rot.point(v3(0.35, -1.6, 0.9) * 3.0);
+        let mut cam = scenes::camera(eye, V3::ZERO, 35.0, 96, 60);
+        cam.clip = [0.025, 2500.0];
+        let g = 50.0;
+        let mut s = InstancedScene {
+            frame: 0,
+            meshes: vec![md(&quad(v3(-g, -g, 0.0), v3(2.0 * g, 0.0, 0.0), v3(0.0, 2.0 * g, 0.0)))],
+            instances: vec![Instance { mesh: 0, transform: rot, object_id: 1, binding: NONE, visible: true }],
+            bindings: vec![],
+            materials: vec![scenes::mat("g", [0.6, 0.6, 0.6], 0.0, 1.0)],
+            lights: vec![],
+            world: WorldLight { radiance: [0.0; 3] },
+            camera: cam,
+            notes: vec![],
+        };
+        let e = 30f32.to_radians();
+        s.lights.push(Light::Sun {
+            direction: rot.vector(v3(-0.6 * e.cos(), 0.8 * e.cos(), e.sin())).norm().arr(),
+            irradiance: [3.0; 3],
+            angle: 0.0,
+        });
+        let r = forma_render::Renderer::new(forma_render::Backend::Cpu).expect("cpu");
+        let prep = if flat {
+            instances::prepare_frame_at_camera(&s.flatten(), AccelMode::Flat).expect("flat")
+        } else {
+            instances::prepare_at_camera(&s).expect("two-level")
+        };
+        let mut st = forma_render::RenderSettings::tier(forma_render::Tier::Final);
+        st.spp = 4;
+        st.max_bounces = 0;
+        st.denoise = forma_render::Denoise::None;
+        let o = r.render(&prep, &st).expect("render");
+        let ground: Vec<f32> = o.color.iter().zip(&o.object_id).filter(|(_, &id)| id == 1).map(|(c, _)| c[1]).collect();
+        let lit = ground.iter().copied().fold(0.0f32, f32::max);
+        ground.iter().filter(|&&c| c < 0.7 * lit).count() as f64 / ground.len().max(1) as f64
+    };
+    let unrotated = darkened(0.0, false);
+    println!("darkened ground pixels, unrotated instance: {:.2}%", 100.0 * unrotated);
+    assert!(unrotated < 0.01);
+    let mut bad = vec![];
+    for tilt in [0.05f32, 0.3, 1.0] {
+        let (two, flat) = (darkened(tilt, false), darkened(tilt, true));
+        println!("rotation {tilt} rad: darkened ground pixels two-level {:.2}%, flat {:.2}%", 100.0 * two, 100.0 * flat);
+        assert!(flat < 0.01, "flat control");
+        if two >= 0.01 {
+            bad.push(tilt);
+        }
+    }
+    assert!(bad.is_empty(), "self-shadowing acne on the rotated instanced ground at rotations {bad:?}");
+}
+
+/// Long thin triangles must stay visible to camera rays. A ground triangulated as a fan of
+/// 20,000 slivers 100 m long (apex 1e-6 rad), tilted like the other grounds, seen from 6 cm.
+/// Fails: every camera hit is rejected by `t_err` (0 ground pixels; untilted, the fan is seen).
+#[test]
+fn sliver_ground_stays_visible() {
+    let fan = |r: f32, ang: f32, n: u32| {
+        let mut m = scenes::Mesh::default();
+        let piv = v3(-r, 0.0, 0.0);
+        m.v.push(piv);
+        for k in 0..=n {
+            let a = -0.5 * ang + ang * k as f32 / n as f32;
+            m.v.push(piv + v3(a.cos(), a.sin(), 0.0) * (2.0 * r));
+        }
+        for k in 0..n {
+            m.t.push([0, 1 + k, 2 + k]);
+        }
+        m
+    };
+    let visible = |mut g: scenes::Mesh| {
+        for p in &mut g.v {
+            *p = tilt(*p);
+        }
+        let eye = tilt(v3(0.35, -1.6, 0.9) * 0.06);
+        let mut cam = scenes::camera(eye, V3::ZERO, 35.0, 96, 60);
+        cam.clip = [0.003, 50.0];
+        let mut b = Builder::new(cam);
+        let m = b.mat(scenes::mat("g", [0.6, 0.6, 0.6], 0.0, 1.0));
+        b.add("ground", &g, m, 1);
+        let r = forma_render::Renderer::new(forma_render::Backend::Cpu).expect("cpu");
+        let prep = r.prepare(&b.scene).expect("prep");
+        let mut s = forma_render::RenderSettings::tier(forma_render::Tier::Final);
+        s.spp = 1;
+        s.max_bounces = 0;
+        s.denoise = forma_render::Denoise::None;
+        let o = r.render(&prep, &s).expect("render");
+        o.object_id.iter().filter(|&&id| id == 1).count()
+    };
+    let (a, b) = (visible(ground_quad(5.0)), visible(fan(50.0, 0.02, 20_000)));
+    println!("camera rays hitting the ground: two triangles {a}, sliver fan {b}");
+    assert!(a > 1000);
+    assert!(b as f64 >= 0.95 * a as f64, "{b} of {a} pixels see the sliver ground");
+}

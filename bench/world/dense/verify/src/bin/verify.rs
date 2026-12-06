@@ -21,6 +21,7 @@ mod t36;
 
 mod extra;
 mod adv;
+mod r3;
 
 use std::sync::Arc;
 use std::time::Instant;
@@ -1233,6 +1234,14 @@ fn main() {
         "offset-compare" => offset_compare(rest),
         "converge" => extra::converge(rest),
         "adv" => adv::adv(rest),
+        "r3" => r3::r3(rest),
+        "r3-occluder" => r3::r3_occluder(rest),
+        "r3-origin" => r3::r3_origin(rest),
+        "r3-wide" => r3::r3_wide(rest),
+        "r3-acne" => r3::r3_acne(rest),
+        "r3-travel" => r3::r3_travel(rest),
+        "r3-t36-acne" => r3::r3_t36_acne(rest),
+        "r3-bolts" => r3::r3_bolts(rest),
         "adv-coincident" => adv::adv_coincident(rest),
         "furnace" => extra::furnace(rest),
         "leaks" => extra::leaks(rest),

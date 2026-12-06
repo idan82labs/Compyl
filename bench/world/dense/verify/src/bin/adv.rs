@@ -126,7 +126,7 @@ fn shadow_mask(o: &RenderOutput) -> (Vec<Option<bool>>, f32) {
 }
 
 /// (shadow pixels lost %, lit pixels darkened %) of `test` against `reference`.
-fn compare_shadows(reference: &RenderOutput, test: &RenderOutput) -> (f64, f64, usize) {
+pub fn compare_shadows(reference: &RenderOutput, test: &RenderOutput) -> (f64, f64, usize) {
     let (rm, _) = shadow_mask(reference);
     let (tm_, _) = shadow_mask(test);
     let (mut lost, mut acne, mut ns, mut nl) = (0usize, 0usize, 0usize, 0usize);
