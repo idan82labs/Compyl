@@ -82,6 +82,15 @@ pub struct Data {
     pub(crate) aba: crate::aba::AbaWork,
     /// Constraint rows, multipliers and projection statistics of the last step.
     pub con: crate::constraint::ConWork,
+    /// Number of (sub)steps the last [`crate::forward::step`] took: 1 unless an adaptive
+    /// hard-constraint step was subdivided ([`crate::model::Options::substep_tol`]).
+    pub substeps: usize,
+    /// Length of the substep being taken (0: the model's timestep).
+    pub(crate) h_sub: f64,
+    /// Saved `(time, qpos, qvel, act)` per substep depth, for rejecting a substep.
+    pub(crate) save: Vec<Vec<f64>>,
+    /// Workspace and statistics of the variational integrator.
+    pub var: crate::variational::VarWork,
 }
 
 impl Data {
@@ -142,6 +151,10 @@ impl Data {
             rk_dx: z(2 * nv + na),
             aba: crate::aba::AbaWork::new(m),
             con: crate::constraint::ConWork::new(m),
+            substeps: 0,
+            h_sub: 0.0,
+            save: Vec::new(),
+            var: Default::default(),
         };
         // fixed tendon Jacobians are constant
         for (t, ten) in m.tendons.iter().enumerate() {

@@ -6,6 +6,7 @@
 //! cargo run --release -p forma-dyn --example dyncore -- s1 MODEL.xml ORACLE.states.dyno
 //! cargo run --release -p forma-dyn --example dyncore -- s2 MODEL.xml ORACLE.traj.dyno
 //! cargo run --release -p forma-dyn --example dyncore -- timing MODEL.xml [NAME]
+//! cargo run --release -p forma-dyn --example dyncore -- ctiming MODEL.xml
 //! cargo run --release -p forma-dyn --example dyncore -- s3gear ORACLE.dyno RATIO OMEGA LOAD DAMP
 //! cargo run --release -p forma-dyn --example dyncore -- s3loop MODEL.xml [NSTEP]
 //! cargo run --release -p forma-dyn --example dyncore -- s3soft MODEL.xml ORACLE.trajeq.dyno
@@ -22,6 +23,7 @@ use forma_dyn::model::JointType;
 use forma_dyn::{aba, forward, mjcf, smooth, Data, Model};
 
 mod geoms;
+mod perf;
 mod s3;
 
 type Fields = BTreeMap<String, Vec<f64>>;
@@ -426,6 +428,183 @@ fn rel(a: &[f64], b: &[f64]) -> f64 {
     maxdiff(a, b) / maxabs(b).max(1e-300)
 }
 
+/// Spectral condition number `κ₂` of a symmetric positive definite `n × n` matrix (row-major)
+/// from its eigenvalues by cyclic Jacobi rotations.
+fn cond2(a: &[f64], n: usize) -> f64 {
+    let mut a = a.to_vec();
+    let norm = a.iter().fold(0.0f64, |m, x| m.max(x.abs()));
+    for _sweep in 0..100 {
+        let mut off = 0.0f64;
+        for p in 0..n {
+            for q in p + 1..n {
+                off = off.max(a[p * n + q].abs());
+            }
+        }
+        if off <= 1e-300 || off <= 1e-30 * norm {
+            break;
+        }
+        for p in 0..n {
+            for q in p + 1..n {
+                let apq = a[p * n + q];
+                if apq == 0.0 {
+                    continue;
+                }
+                let (app, aqq) = (a[p * n + p], a[q * n + q]);
+                let theta = (aqq - app) / (2.0 * apq);
+                let t = theta.signum() / (theta.abs() + (theta * theta + 1.0).sqrt());
+                let t = if theta == 0.0 { 1.0 } else { t };
+                let c = 1.0 / (t * t + 1.0).sqrt();
+                let sn = t * c;
+                for k in 0..n {
+                    let (akp, akq) = (a[k * n + p], a[k * n + q]);
+                    a[k * n + p] = c * akp - sn * akq;
+                    a[k * n + q] = sn * akp + c * akq;
+                }
+                for k in 0..n {
+                    let (apk, aqk) = (a[p * n + k], a[q * n + k]);
+                    a[p * n + k] = c * apk - sn * aqk;
+                    a[q * n + k] = sn * apk + c * aqk;
+                }
+            }
+        }
+    }
+    let (mut lo, mut hi) = (f64::INFINITY, 0.0f64);
+    for i in 0..n {
+        let l = a[i * n + i];
+        lo = lo.min(l);
+        hi = hi.max(l);
+    }
+    hi / lo
+}
+
+/// `x = A⁻¹ b` to the correctly rounded exact solution for the given (rounded) `A` and `b`:
+/// a solve with our factor, refined with residuals evaluated in double-double arithmetic
+/// (error-free products and sums), so the result is the exact solve of that system, as the
+/// oracle's rational-residual refinement is for MuJoCo's.
+fn exact_solve(m: &Model, d: &Data, a: &[f64], b: &[f64]) -> Vec<f64> {
+    let n = b.len();
+    let mut x = b.to_vec();
+    smooth::solve_m(m, d, &mut x);
+    let mut r = vec![0.0; n];
+    for _ in 0..4 {
+        for i in 0..n {
+            // (hi, lo) = b_i − Σ_j A_ij x_j, accumulated in double-double
+            let (mut hi, mut lo) = (b[i], 0.0f64);
+            for j in 0..n {
+                let p = -a[i * n + j] * x[j];
+                let pe = (-a[i * n + j]).mul_add(x[j], -p);
+                let s = hi + p;
+                let bb = s - hi;
+                let se = (hi - (s - bb)) + (p - bb);
+                hi = s;
+                lo += se + pe;
+            }
+            r[i] = hi + lo;
+        }
+        smooth::solve_m(m, d, &mut r);
+        for (xi, ri) in x.iter_mut().zip(&r) {
+            *xi += ri;
+        }
+    }
+    x
+}
+
+/// Normwise relative backward error of `x` as a solution of `A x = f` (Higham, *Accuracy
+/// and Stability of Numerical Algorithms*, §7.1): `‖A x − f‖∞ / (‖A‖∞ ‖x‖∞ + ‖f‖∞)`, with
+/// the residual evaluated in double-double.
+fn backward_error(a: &[f64], x: &[f64], f: &[f64]) -> f64 {
+    let n = x.len();
+    let (mut rmax, mut anorm) = (0.0f64, 0.0f64);
+    for i in 0..n {
+        let (mut hi, mut lo) = (-f[i], 0.0f64);
+        let mut rowsum = 0.0f64;
+        for j in 0..n {
+            let aij = a[i * n + j];
+            rowsum += aij.abs();
+            let p = aij * x[j];
+            let pe = aij.mul_add(x[j], -p);
+            let s = hi + p;
+            let bb = s - hi;
+            let se = (hi - (s - bb)) + (p - bb);
+            hi = s;
+            lo += se + pe;
+        }
+        rmax = rmax.max((hi + lo).abs());
+        anorm = anorm.max(rowsum);
+    }
+    rmax / (anorm * maxabs(x) + maxabs(f)).max(1e-300)
+}
+
+/// The solve gate of S1 and S2 (lead's decision 1): per state, error ≤ max(1e-12, 8 κ₂(M) ε)
+/// and error ≤ 2 × MuJoCo's own error against the exact result. Records the worst ratio
+/// against each bound and the state where it occurs.
+#[derive(Default)]
+struct SolveGate {
+    states: usize,
+    /// worst `err / max(1e-12, 8κε)`: (ratio, err, κ, state)
+    kappa: (f64, f64, f64, usize),
+    kappa_fail: usize,
+    /// worst `err / (2 err_mj)`: (ratio, err, err_mj, state)
+    mj: (f64, f64, f64, usize),
+    mj_fail: usize,
+    kappa_max: f64,
+}
+
+impl SolveGate {
+    fn bound(kappa: f64) -> f64 {
+        (8.0 * kappa * f64::EPSILON).max(1e-12)
+    }
+    fn add(&mut self, s: usize, err: f64, kappa: f64, err_mj: Option<f64>) {
+        self.states += 1;
+        self.kappa_max = self.kappa_max.max(kappa);
+        let r = err / Self::bound(kappa);
+        if r > 1.0 {
+            self.kappa_fail += 1;
+        }
+        if r > self.kappa.0 || self.states == 1 {
+            self.kappa = (r, err, kappa, s);
+        }
+        if let Some(em) = err_mj {
+            let r = if err == 0.0 { 0.0 } else { err / (2.0 * em) };
+            if r > 1.0 {
+                self.mj_fail += 1;
+            }
+            if r > self.mj.0 || self.states == 1 {
+                self.mj = (r, err, em, s);
+            }
+        }
+    }
+    fn report(&self, g: &mut Gates, what: &str, with_mj: bool) {
+        let (r, e, k, s) = self.kappa;
+        g.check(
+            &format!("{what}: err / max(1e-12, 8κε)"),
+            r,
+            1.0,
+            &format!(
+                "worst state {s}: err {e:.2e}, κ₂(M) {k:.2e}, bound {:.2e}; {} of {} states over; max κ {:.2e}",
+                Self::bound(k),
+                self.kappa_fail,
+                self.states,
+                self.kappa_max
+            ),
+        );
+        if with_mj {
+            // the per-state "≤ 2 × MuJoCo's own error" clause, withdrawn by the lead as
+            // ill-posed (a ratio to an error that is 0 or 1e-20 when the oracle shares
+            // MuJoCo's arithmetic); the measurement stays as information
+            let (r, e, em, s) = self.mj;
+            g.info(
+                &format!("  withdrawn: {what}: err / (2 · MuJoCo err)"),
+                r,
+                &format!(
+                    "worst state {s}: err {e:.2e}, MuJoCo {em:.2e}; {} of {} states over",
+                    self.mj_fail, self.states
+                ),
+            );
+        }
+    }
+}
+
 fn s1(xml: &str, oracle: &str) -> usize {
     let mut m = load(xml);
     m.opt.disable.constraint = true;
@@ -439,6 +618,17 @@ fn s1(xml: &str, oracle: &str) -> usize {
     let mut tmp = vec![0.0; nv];
     let mut tmp2 = vec![0.0; nv];
     let mut tau = vec![0.0; nv];
+    let (mut g_lt, mut g_aba, mut g_rt) = (
+        SolveGate::default(),
+        SolveGate::default(),
+        SolveGate::default(),
+    );
+    // like-for-like: each implementation against the exact solve of its own (M, f)
+    let (mut g_lt2, mut g_aba2) = (SolveGate::default(), SolveGate::default());
+    let mut ratios: Vec<f64> = Vec::new();
+    // lead's gate (b): backward error on our own (M, f); (c) max round-trip error vs MuJoCo's
+    let (mut eta_lt, mut eta_aba) = ((0.0f64, 0usize), (0.0f64, 0usize));
+    let (mut rt_ours, mut rt_mj) = (0.0f64, 0.0f64);
     for s in 0..n {
         let sl = |k: &str, len: usize| &o[k][s * len..(s + 1) * len];
         d.qpos.copy_from_slice(sl("qpos", nq));
@@ -471,6 +661,31 @@ fn s1(xml: &str, oracle: &str) -> usize {
         }
         aba::aba(&m, &mut d, &tau, &mut tmp);
         w[6] = w[6].max(rel(&tmp, sl("qacc_smooth", nv)));
+        let kappa = if has_exact {
+            cond2(sl("M", nv * nv), nv)
+        } else {
+            0.0
+        };
+        if has_exact {
+            let (ex, mj) = (sl("qacc_exact", nv), sl("qacc_smooth", nv));
+            g_lt.add(s, rel(&d.qacc_smooth, ex), kappa, Some(rel(mj, ex)));
+            g_aba.add(s, rel(&tmp, ex), kappa, Some(rel(mj, ex)));
+            let mo = smooth::dense_m(&m, &d.qm);
+            let ours_ex = exact_solve(&m, &d, &mo, &d.qfrc_smooth);
+            g_lt2.add(s, rel(&d.qacc_smooth, &ours_ex), kappa, Some(rel(mj, ex)));
+            g_aba2.add(s, rel(&tmp, &ours_ex), kappa, Some(rel(mj, ex)));
+        }
+        {
+            let mo = smooth::dense_m(&m, &d.qm);
+            let e1 = backward_error(&mo, &d.qacc_smooth, &d.qfrc_smooth);
+            let e2 = backward_error(&mo, &tmp, &d.qfrc_smooth);
+            if e1 > eta_lt.0 {
+                eta_lt = (e1, s);
+            }
+            if e2 > eta_aba.0 {
+                eta_aba = (e2, s);
+            }
+        }
         // inverse dynamics against mj_inverse
         smooth::inverse(&m, &mut d, sl("qacc_in", nv), &mut tmp2);
         w[7] = w[7].max(rel(&tmp2, sl("qfrc_inverse", nv)));
@@ -482,6 +697,15 @@ fn s1(xml: &str, oracle: &str) -> usize {
         d.xfrc_applied.iter_mut().for_each(|x| *x = [0.0; 6]);
         aba::aba(&m, &mut d, &tau, &mut tmp);
         w[8] = w[8].max(rel(&tmp, sl("qacc_in", nv)));
+        if has_exact {
+            // the exact result of the round trip is q̈ itself
+            let mj = rel(sl("mj_roundtrip", nv), sl("qacc_in", nv));
+            let e = rel(&tmp, sl("qacc_in", nv));
+            g_rt.add(s, e, kappa, Some(mj));
+            ratios.push(e / mj.max(1e-300));
+            rt_ours = rt_ours.max(e);
+            rt_mj = rt_mj.max(mj);
+        }
         // RNEA ∘ ABA: backward error of the same round trip, in force space
         smooth::inverse(&m, &mut d, &tmp, &mut tmp3);
         for (t, p) in tmp3.iter_mut().zip(&d.qfrc_passive) {
@@ -546,10 +770,68 @@ fn s1(xml: &str, oracle: &str) -> usize {
     g.check("bias force c(q,q̇) (RNEA)", w[2], 1e-12, "");
     g.check("passive force (abs if smaller)", w[4], 1e-12, "");
     g.check("actuator force (abs if smaller)", w[5], 1e-12, "");
-    g.check("unconstrained qacc (CRBA + LᵀDL)", w[3], 1e-12, "");
-    g.check("unconstrained qacc (ABA)", w[6], 1e-12, "");
     g.check("inverse dynamics vs mj_inverse", w[7], 1e-12, "");
-    g.check("ABA∘RNEA identity", w[8], 1e-12, "‖ABA(RNEA(q̈)) − q̈‖∞/‖q̈‖∞");
+    if has_exact {
+        // decision 1 of slice 2: conditioning-aware solve gates against the exact solve
+        g_lt.report(&mut g, "qacc (CRBA + LᵀDL) vs exact", true);
+        g_aba.report(&mut g, "qacc (ABA) vs exact", true);
+        println!("  (exact = MuJoCo's (M, f) solved exactly: ours carries our M's rounding, MuJoCo's does not)");
+        let bgate = 8.0 * nv as f64 * f64::EPSILON;
+        g.check(
+            "backward error η, LᵀDL on own (M, f)",
+            eta_lt.0,
+            bgate,
+            &format!(
+                "max over states (state {}); η = ‖Mx − f‖∞/(‖M‖∞‖x‖∞ + ‖f‖∞), gate 8·nv·ε",
+                eta_lt.1
+            ),
+        );
+        g.check(
+            "backward error η, ABA on own (M, f)",
+            eta_aba.0,
+            bgate,
+            &format!("max over states (state {}); M from CRBA", eta_aba.1),
+        );
+        g.check(
+            "ABA∘RNEA max error / (2 · MuJoCo max)",
+            rt_ours / (2.0 * rt_mj).max(1e-300),
+            1.0,
+            &format!("ours max {rt_ours:.2e}, MuJoCo's forward(inverse) max {rt_mj:.2e}"),
+        );
+        g_lt2.report(&mut g, "qacc (CRBA + LᵀDL) vs own exact", true);
+        g_aba2.report(&mut g, "qacc (ABA) vs own exact", true);
+        println!("  (own exact = each implementation's own (M, f) solved exactly)");
+        g_rt.report(&mut g, "ABA∘RNEA identity", true);
+        ratios.sort_by(f64::total_cmp);
+        if !ratios.is_empty() {
+            let q = |f: f64| ratios[((ratios.len() - 1) as f64 * f) as usize];
+            println!(
+                "  round trip, ours / MuJoCo per state: median {:.2}, 90% {:.2}, max {:.2}",
+                q(0.5),
+                q(0.9),
+                q(1.0)
+            );
+        }
+        g.info(
+            "  old gate: qacc (CRBA + LᵀDL) vs MuJoCo",
+            w[3],
+            "slice 1 gate 1e-12, superseded",
+        );
+        g.info(
+            "  old gate: qacc (ABA) vs MuJoCo",
+            w[6],
+            "slice 1 gate 1e-12, superseded",
+        );
+        g.info(
+            "  old gate: ABA∘RNEA identity",
+            w[8],
+            "slice 1 gate 1e-12, superseded; ‖ABA(RNEA(q̈)) − q̈‖∞/‖q̈‖∞",
+        );
+    } else {
+        g.check("unconstrained qacc (CRBA + LᵀDL)", w[3], 1e-12, "");
+        g.check("unconstrained qacc (ABA)", w[6], 1e-12, "");
+        g.check("ABA∘RNEA identity", w[8], 1e-12, "‖ABA(RNEA(q̈)) − q̈‖∞/‖q̈‖∞");
+    }
     g.info("  same round trip through CRBA + LᵀDL", w[10], "");
     g.info(
         "  RNEA∘ABA backward error (force space)",
@@ -608,6 +890,7 @@ fn s2(xml: &str, oracle: &str) -> usize {
         .and_then(|s| s.parse().ok())
         .unwrap_or(0);
     let (mut sq, mut sv) = (0.0f64, 0.0f64);
+    let (mut fq1, mut fv1) = (0.0f64, 0.0f64);
     for k in 0..nstep {
         d.ctrl.copy_from_slice(&o["ctrl"][k * nu..(k + 1) * nu]);
         forward::step(&m, &mut d);
@@ -615,6 +898,10 @@ fn s2(xml: &str, oracle: &str) -> usize {
         let rv = &o["qvel"][k * nv..(k + 1) * nv];
         eq = eq.max(maxdiff(&d.qpos, rq));
         ev = ev.max(maxdiff(&d.qvel, rv));
+        if k + 1 == ((1.0 / m.opt.timestep).round() as usize).min(nstep) {
+            fq1 = maxdiff(&d.qpos, rq);
+            fv1 = maxdiff(&d.qvel, rv);
+        }
         if trace > 0 && (k % trace == 0 || k < 3) {
             let (iq, iv) = (argmax_diff(&d.qpos, rq), argmax_diff(&d.qvel, rv));
             println!(
@@ -631,6 +918,85 @@ fn s2(xml: &str, oracle: &str) -> usize {
     }
     let mut g = Gates { fails: 0 };
     let t = nstep as f64 * m.opt.timestep;
+    // decision 2 of slice 2: (ii) free-running error at 1 s against 3× MuJoCo's own one-ulp
+    // divergence, (i) teacher-forced one-step error against the S1 bound; a run on which
+    // MuJoCo itself blows up has no reference
+    let finite = ["qpos", "qvel", "act"]
+        .iter()
+        .all(|k| o[*k].iter().all(|x| x.is_finite()));
+    let warned = o
+        .get("warnings")
+        .is_some_and(|w| w.iter().any(|x| *x != 0.0));
+    let k1 = ((1.0 / m.opt.timestep).round() as usize).min(nstep) - 1;
+    if !finite || warned {
+        println!(
+            "{:<44} {:>11}  {:>14}  MuJoCo {} on this run (warnings {:?}): neither pass nor fail",
+            "trajectory: NO REFERENCE",
+            "-",
+            "",
+            if finite {
+                "raised warnings"
+            } else {
+                "produced non-finite values"
+            },
+            o.get("warnings")
+        );
+    } else if let (Some(pq), Some(pv)) = (o.get("pert_dq"), o.get("pert_dv")) {
+        let rq = &o["qpos"][k1 * nq..(k1 + 1) * nq];
+        let rv = &o["qvel"][k1 * nv..(k1 + 1) * nv];
+        let gq = (3.0 * pq[k1]).max(1e-10);
+        let gv = (3.0 * pv[k1] / sv.max(1.0)).max(1e-10);
+        g.check(
+            "free-running qpos |Δ| at 1 s / gate",
+            fq1 / gq,
+            1.0,
+            &format!(
+                "|Δq| {fq1:.2e}; gate max(1e-10, 3 × MuJoCo 1-ulp {:.2e}) = {gq:.2e}",
+                pq[k1]
+            ),
+        );
+        g.check(
+            "free-running qvel |Δ|/max|v| at 1 s / gate",
+            fv1 / sv.max(1.0) / gv,
+            1.0,
+            &format!(
+                "|Δv|/max|v| {:.2e}; gate max(1e-10, 3 × MuJoCo 1-ulp {:.2e}) = {gv:.2e}",
+                fv1 / sv.max(1.0),
+                pv[k1] / sv.max(1.0)
+            ),
+        );
+        let _ = (rq, rv);
+        // calibrated line (lead): MuJoCo against itself with its initial state perturbed once
+        // by this model's worst teacher-forced one-step difference (median of 16 directions)
+        match std::fs::metadata(format!("{oracle}.calib")) {
+            Ok(_) => {
+                let c = read_dyno(&format!("{oracle}.calib"));
+                let (cq, cv) = (c["div_q"][0], c["div_v"][0] / sv.max(1.0));
+                g.check(
+                    "free-running qpos |Δ| at 1 s / calibrated",
+                    fq1 / (3.0 * cq),
+                    1.0,
+                    &format!(
+                        "|Δq| {fq1:.2e}; 3 × MuJoCo self-divergence {cq:.2e} from δq {:.1e}, δv {:.1e}",
+                        c["dq"][0], c["dv"][0]
+                    ),
+                );
+                g.check(
+                    "free-running qvel |Δ|/max|v| at 1 s / calib.",
+                    fv1 / sv.max(1.0) / (3.0 * cv),
+                    1.0,
+                    &format!(
+                        "|Δv|/max|v| {:.2e}; 3 × MuJoCo self-divergence {cv:.2e}",
+                        fv1 / sv.max(1.0)
+                    ),
+                );
+            }
+            Err(_) => println!("  calibrated free-run line: no {oracle}.calib yet"),
+        }
+        let (tf, tq, tv) = teacher_forced(&m, &o);
+        tf.report(&mut g, "teacher-forced one-step Δv", false);
+        println!("  teacher-forced one-step max |Δq| {tq:.3e}, max |Δv| {tv:.3e} (abs; TFDELTA {tq:e} {tv:e})");
+    }
     if let (Some(pq), Some(pv)) = (o.get("pert_dq"), o.get("pert_dv")) {
         g.info(
             "MuJoCo vs itself, 1-ulp qvel0: max |Δq|",
@@ -648,22 +1014,64 @@ fn s2(xml: &str, oracle: &str) -> usize {
             }
         }
     }
-    g.check(
-        "trajectory qpos max |Δ| (abs)",
+    g.info(
+        "  old gate: trajectory qpos max |Δ| (abs)",
         eq,
-        1e-10,
-        &format!("{nstep} steps, {t:.3} s, max|q| {sq:.2}"),
+        &format!("slice 1 gate 1e-10, superseded; {nstep} steps, {t:.3} s, max|q| {sq:.2}"),
     );
-    g.check(
-        "trajectory qvel max |Δ| / max|qvel|",
+    g.info(
+        "  old gate: trajectory qvel max |Δ| / max|qvel|",
         ev / sv.max(1.0),
-        1e-10,
-        &format!("abs {ev:.2e}, max|v| {sv:.2}"),
+        &format!("slice 1 gate 1e-10, superseded; abs {ev:.2e}, max|v| {sv:.2}"),
     );
     if na > 0 {
         g.check("trajectory act max |Δ|", ea, 1e-10, "");
     }
     g.fails
+}
+
+/// MuJoCo's state before step `k` of a trajectory file.
+fn set_state_before(o: &Fields, d: &mut Data, k: usize) {
+    let (nq, nv, na) = (d.qpos.len(), d.qvel.len(), d.act.len());
+    if k == 0 {
+        d.qpos.copy_from_slice(&o["qpos0"]);
+        d.qvel.copy_from_slice(&o["qvel0"]);
+        d.act.copy_from_slice(&o["act0"]);
+    } else {
+        d.qpos.copy_from_slice(&o["qpos"][(k - 1) * nq..k * nq]);
+        d.qvel.copy_from_slice(&o["qvel"][(k - 1) * nv..k * nv]);
+        d.act.copy_from_slice(&o["act"][(k - 1) * na..k * na]);
+    }
+}
+
+/// Teacher forcing: every step restarts from MuJoCo's state. The one-step error is the
+/// relative error of the velocity increment, ‖v_ours − v_mj‖∞ / ‖v_mj − v_k‖∞ (the
+/// step's acceleration solve), against max(1e-12, 8 κ₂(M) ε) with M at the step's start.
+fn teacher_forced(m: &Model, o: &Fields) -> (SolveGate, f64, f64) {
+    let (nq, nv, nu) = (m.nq, m.nv, m.nu);
+    let (mut wq, mut wv) = (0.0f64, 0.0f64);
+    let nstep = o["nstep"][0] as usize;
+    let mut d = Data::new(m);
+    let mut gate = SolveGate::default();
+    let mut v0 = vec![0.0; nv];
+    for k in 0..nstep {
+        set_state_before(o, &mut d, k);
+        d.ctrl.copy_from_slice(&o["ctrl"][k * nu..(k + 1) * nu]);
+        v0.copy_from_slice(&d.qvel);
+        smooth::fwd_position(m, &mut d);
+        let kappa = cond2(&smooth::dense_m(m, &d.qm), nv);
+        forward::step(m, &mut d);
+        let rv = &o["qvel"][k * nv..(k + 1) * nv];
+        let inc = rv
+            .iter()
+            .zip(&v0)
+            .fold(0.0f64, |a, (x, y)| a.max((x - y).abs()));
+        let e = maxdiff(&d.qvel, rv) / inc.max(1e-300);
+        gate.add(k, e, kappa, None);
+        wq = wq.max(maxdiff(&d.qpos, &o["qpos"][k * nq..(k + 1) * nq]));
+        wv = wv.max(maxdiff(&d.qvel, rv));
+    }
+    (gate, wq, wv)
 }
 
 // ------------------------------------------------------------------------------------- timing
@@ -756,6 +1164,8 @@ fn main() {
     let fails = match args[1].as_str() {
         "s0" => s0(&args[2], &args[3]),
         "s0geom" => geoms::s0geom(&args[2], &args[3]),
+        "ctiming" => perf::ctiming(&args[2]),
+        "cprof" => perf::cprof(&args[2], &args[3], args[4].parse().expect("count")),
         "s1" => s1(&args[2], &args[3]),
         "s2" => s2(&args[2], &args[3]),
         "timing" => timing(&args[2], args.get(3).map(String::as_str).unwrap_or("")),
@@ -769,6 +1179,15 @@ fn main() {
         ),
         "s3soft" => s3::soft(&args[2], &args[3]),
         "s3linkages" => s3::linkages(),
+        "s3energy" => s3::energy_curves(
+            args.get(2).map_or(1_000_000, |s| s.parse().expect("steps")),
+            args.get(3).map_or(".", String::as_str),
+        ),
+        "s3diag" => s3::loop_diag(
+            &args[2],
+            args.get(3).map_or(100_000, |s| s.parse().expect("steps")),
+            args.get(4).map_or("euler", String::as_str),
+        ),
         other => {
             eprintln!("unknown command {other}");
             2
