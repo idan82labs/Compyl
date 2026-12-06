@@ -57,6 +57,8 @@ fn theirs(f: &Figure) -> Value {
         "defects": f.defects().iter().map(|d| format!("{} {}", d.code, d.message)).collect::<Vec<_>>(),
         "limits": f.limits.iter().map(|l| format!("{:?}", l)).collect::<Vec<_>>(),
         "build_ms": f.build_ms,
+        "girths": f.girths.to_vec(),
+        "plausibility": f.plausibility.to_vec(),
     })
 }
 

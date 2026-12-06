@@ -1,11 +1,56 @@
 # Figures track — independent verification (red team), 2026-12-05
 
-Branch verified: `claude/figures-17965066888974` @ `ad3f650`. Machine: 4 CPUs, no GPU, load ≤ 0.7
+Branch verified: `claude/figures-17965066888974` @ `ad3f650` (round 1) and `cd1ce1e` (round 2). Machine: 4 CPUs, no GPU, load ≤ 0.7
 for timings. Scripts: `bench/world/figures/verify/` (own code; the Rust helper only calls the
 track's public API to build and export). Data and pictures: `verify/` beside this file.
 Tokenizer: tiktoken `o200k_base` (and `cl100k_base`).
 
-## Final report (≤ 500 words)
+## Round 2 — figures @ `cd1ce1e` (merged into this branch), 2026-12-06
+
+Fresh inputs: 60 ANSUR II rows (30 per sex) from the odd-id half the builder does not fit on,
+excluding its 250 held-out rows and my 26 round-1 rows (`select_fresh.py`; 6 shape extremes per
+sex + random); body shapes of my own (`verify_r2_shapes.jpg`, `joint_extra.py`). Data:
+`verify/r2_fresh_rows.csv`, `r2_fresh_summary.txt`, `r2_joint_volume.csv`. New failing tests:
+`verify/dump/tests/round2.rs` (3). Round-1 tests: `survey_rows.rs` now passes (2/2);
+`planner_collapse.rs` still fails (3/3, planner untouched).
+
+| item | builder's claim | fresh result (median; p05…p95) | verdict |
+|---|---|---|---|
+| 1a real rows | 0 misses | 60/60 built, 0 refused, 0 defects, max solver residual 0.29 % (mass); my ruler: stature ≤ 0.07 %, hip −0.6…+0.1 %, foot −0.8…−0.5 %, crotch ≤ 0.05 % median (max 3.7 %) | holds (hip now copies my referee's definition — agreement by construction) |
+| 1b bideltoid arms-down | −0.7 % W / −3.1 % M | theirs +0.8 % / −2.5 %; **mine** (own DQS, arms vertical) +0.3 % / −2.9 % | holds |
+| 1c girths vs person | chest +1.2, waist +2.4, buttock −0.8, thigh +2.2, calf +2.1 % | theirs: +2.6/+0.9, +2.8/+2.3, −1.8/−0.6, +1.2/+0.3, +1.9/+1.5 % (W/M); **mine**: waist at each person's omphalion height +3.3/+2.5 %, thigh +2.6/+1.3 %, calf +1.9/+1.4 %, buttock at max protrusion **−5.0 %** W / −1.2 % M; chest not judged (A-pose arms join the trunk loop near chest height). Tails to ±11–17 % | holds, except female buttock on my ruler |
+| 1d refusal > 3 SD | refuses | refuses girth outliers (male 1.95 m 55 kg; hips 0.50 m on 1.60 m woman) but **builds stated lengths/breadths 4–6 SD out**: legs 0.95 m on 1.75 m man (no warning), feet 0.30 m on 1.65 m woman, shoulders 0.52 m on 1.60 m man (WARN only) | partly (failing test) |
+| 2 shoulder ruling | see below | | builder's landmark; mesh shoulder ~2 cm too high (failing test) |
+| 3 sitting height | +4–5 %, unexplained | theirs +3.5/+3.8 %, mine +3.4/+4.0 %; real people sit at stature − crotch + 1.7/1.4 cm, the mesh at + 4.5/4.7 cm; stature − crotch + 1 cm predicts the person within −0.8/−0.4 % | **measure artefact** (≈ 3 cm of uncompressed seat tissue), not a long trunk |
+| 4 joint volume (contact path, my 3 bodies) | knee, hip, wrist ±10 %; elbow 140 +13 %, shoulder 100 +22 % | elbow 140 +6.5…+9.4 %, elbow 105 −2…−7 %, knee/hip/wrist/spine/ankle within ±10 %; **shoulder 100 +34 %, 50 +18 %** (1.55 m 86 kg woman); flipped up to 46 (knee 140), 41 (hip 110), 36 (elbow 140); new poses: spine twist ≈ 0 %, ankle ≤ 0.7 %, neck 60° 12–26 flipped, **index finger 90°: −13…−18 % and 115–182 flipped vs 3–5 with plain DQS** | confirmed; the contact pass *adds* inversions (failing test) |
+| 5 visual | own read | see below | not yet people |
+
+**Shoulder ruling.** ANSUR's acromion is the palpated bony lateral tip of the acromion, marked on
+the skin, measured arms hanging. My 30°-normal point is a slope rule, not that landmark; on the
+rounded female shoulder it is ill-defined and drifts onto the deltoid — the builder is right,
+and my women's +10 % is withdrawn as evidence of a wrong breadth. The builder's point is the
+better reading but is still a construct. Third measurement, independent of both: the survey's
+own acromion point (x = biacromial/2, z = acromial height). The skin there is **+2.4 cm
+(women, +0.4…+4.4) and +1.9 cm (men, −0.4…+4.5) above the person's acromion**; equivalently the
+skin reaches the person's acromial height +12 % / +9 % wider. The mesh shoulder top is about
+2 cm too high/square in both sexes — a shape the solver never sees; part may be the A-pose
+(raised arms lift the girdle), not quantified.
+
+**What makes a viewer reject them** (sheet_twelve, extremes, my renders): clothes are painted
+on — T-shirts show nipples on men and women, sleeves follow deltoid and biceps ("muscle
+suit"), trousers inflate into pillows with knee bulges, hems ragged, shoes are toe-socks; hair
+reads as straw, brooms and wire with a bald parting stripe; one flat face with swollen lips, a
+long nose and small eyes, men and women alike (male rows read female); waxy uniform skin;
+heavy thighs show a horizontal ledge above the knee; an 85-year-old has a young body; hands
+open and stiff while walking. Fixed: heavy women are no longer "hulks".
+
+**Recommendation: merge with conditions** — round-1 conditions on rows, bideltoid, girths and
+eyes are met; open: refuse stated lengths/breadths beyond 3 SD, lower the shoulder top (or
+show it is the A-pose), fix contact-pass inversions (fingers, knee, hip) and shoulder
+abduction volume, keep sitting height out of claims or model seat compression, and no walking
+claim until the COM QP is fixed.
+
+## Round 1 final report (figures @ `ad3f650`, ≤ 500 words)
 
 | # | reproduced | my independent number | verdict |
 |---|---|---|---|
