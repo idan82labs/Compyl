@@ -48,10 +48,8 @@ pub struct NewtonOptions {
     pub tol: f64,
     pub line_search: bool,
     pub linear: Linear,
-    /// Exact membrane Hessians projected to positive semi-definite per element (projected
-    /// Newton) instead of Gauss–Newton. Measured on the Cusick drape: the same iteration
-    /// count at ~7× the assembly cost, so off by default.
-    pub projected: bool,
+    /// Membrane element Hessian: see [`MembraneHessian`].
+    pub hessian: MembraneHessian,
     /// Barrier activation distance of contacts solved inside Newton (m).
     pub contact_dhat: f64,
     /// Obstacle contact (barrier + lagged friction) inside the solve instead of a projection
@@ -74,6 +72,8 @@ pub struct NewtonOptions {
     /// inside the solve, with a conservative step bound (no pair can reach zero distance within
     /// a step). The post-solve self-contact passes are then skipped; the freeze stays as a guard.
     pub self_contact: bool,
+    /// Multiplier on the barrier stiffness κ (all contact kinds).
+    pub barrier_scale: f64,
 }
 
 impl Default for NewtonOptions {
@@ -83,7 +83,7 @@ impl Default for NewtonOptions {
             tol: 1e-9,
             line_search: true,
             linear: Linear::Cholesky,
-            projected: false,
+            hessian: MembraneHessian::Exact,
             contact_dhat: 1e-3,
             obstacles: true,
             limits: true,
@@ -91,6 +91,7 @@ impl Default for NewtonOptions {
             friction_eps_v: 1e-4,
             damping: false,
             self_contact: true,
+            barrier_scale: 1.0,
         }
     }
 }
@@ -101,6 +102,26 @@ enum Want {
     Energy,
     GaussNewton,
     Projected,
+    Exact,
+}
+
+/// How the membrane's element Hessians enter the Newton system.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum MembraneHessian {
+    /// Gauss–Newton plus the stretch curvature in tension (always positive semi-definite).
+    GaussNewton,
+    /// The exact element Hessian projected to positive semi-definite per element (projected
+    /// Newton).
+    Projected,
+    /// The exact element Hessian, unprojected; the global system stays positive definite
+    /// through the mass term in all but strongly compressed states. An iteration whose
+    /// factorisation meets a non-positive pivot, or whose step the line search had to cut,
+    /// makes the next iteration use the projected Hessian (eigenvalue filtering only where
+    /// the exact model fails, after Chen et al. 2024, "Trust-region eigenvalue filtering for
+    /// projected Newton"). Per-element projection drops the negative curvature of compressed
+    /// elements, which leaves Newton converging linearly in drapes (measured: ≥ 50 iterations
+    /// against 13 at the first contact of the 41² sphere drape).
+    Exact,
 }
 
 #[derive(Clone, Copy, Debug, Default)]
@@ -122,6 +143,13 @@ pub struct NewtonStats {
     pub self_active: usize,
     /// Line-search steps shortened by the conservative contact step bound.
     pub ccd_limited: u64,
+    /// Iterations assembled with the projected membrane Hessian under `MembraneHessian::Exact`
+    /// (after an indefinite factorisation or a cut step).
+    pub filtered_iters: u64,
+    /// Contact potential (barrier energy of bodies, obstacles and self-contact, J) at the end
+    /// of the last solve: energy stored in the contact layer, outside the kinetic, gravity
+    /// and elastic terms.
+    pub contact_energy: f64,
     /// Seconds spent assembling, factorising/solving and line-searching.
     pub t_assemble: f64,
     pub t_linear: f64,
@@ -334,10 +362,6 @@ fn proj_perp(n: V, s: f64) -> [[f64; 3]; 3] {
 }
 
 fn membrane_local<R: Real>(m: &Membrane<R>, x: &[V], want: Want) -> Local {
-    membrane_local_opt(m, x, want, true)
-}
-
-fn membrane_local_opt<R: Real>(m: &Membrane<R>, x: &[V], want: Want, project: bool) -> Local {
     let mut l = Local::new(&m.v);
     l.hess = want != Want::Energy;
     let p = [x[m.v[0] as usize], x[m.v[1] as usize], x[m.v[2] as usize]];
@@ -372,7 +396,7 @@ fn membrane_local_opt<R: Real>(m: &Membrane<R>, x: &[V], want: Want, project: bo
         }
         l.constraint(vals[k], &u, m.alpha[k].to_f64());
     }
-    if want != Want::Projected {
+    if want != Want::Projected && want != Want::Exact {
         // Gauss–Newton, plus the positive semi-definite stretch curvature in tension
         for (k, (lk, nk)) in [(l0, n0), (l1, n1)].iter().enumerate() {
             let ck = vals[k];
@@ -434,7 +458,7 @@ fn membrane_local_opt<R: Real>(m: &Membrane<R>, x: &[V], want: Want, project: bo
             full[r * 9 + q] = l.h[r * S + q] + extra[r * 9 + q];
         }
     }
-    if project {
+    if want == Want::Projected {
         psd_project(&mut full, 9);
     }
     for r in 0..9 {
@@ -1017,6 +1041,10 @@ pub struct NewtonSolver {
     /// Element energies at the current iterate (same order as `elements`).
     e_elem: Vec<f64>,
     pattern_limits: Option<bool>,
+    /// Set by the linear solvers when `strict_pd` is on and the matrix is not positive
+    /// definite (no shift is tried then; the caller re-assembles with projected Hessians).
+    strict_pd: bool,
+    indefinite: bool,
 }
 
 impl NewtonSolver {
@@ -1037,7 +1065,8 @@ impl NewtonSolver {
         for m in &model.membranes.items {
             f(membrane_local(m, x, want));
         }
-        for t in &model.tribends {
+        let nobend = std::env::var("NOBEND").is_ok();
+        for t in model.tribends.iter().filter(|_| !nobend) {
             f(tribend_local(t, x, &model.kinematic, want));
         }
         for d in &model.dists.items {
@@ -1285,10 +1314,14 @@ impl NewtonSolver {
         let inv_h2 = 1.0 / (h * h);
         let gl = norm(g);
         let dhat = self.options.contact_dhat;
+        let curv_mode: u32 = std::env::var("CURV")
+            .ok()
+            .and_then(|v| v.parse().ok())
+            .unwrap_or(0);
         // candidates per body (fixed for this solve) and feasibility of the start
         let radius: Vec<f64> = (0..n).map(|i| model.contact[i].radius.to_f64()).collect();
         for b in bodies.iter_mut() {
-            b.kappa = (b.mass * gl.max(1.0)) / dhat;
+            b.kappa = self.options.barrier_scale * (b.mass * gl.max(1.0)) / dhat;
             let bound = b.geom.bound().map(|v| v.to_f64()).unwrap_or(f64::INFINITY);
             b.cand.clear();
             // every particle near the body, dynamic or not: fixed and sleeping particles still
@@ -1336,7 +1369,7 @@ impl NewtonSolver {
                         self.x[i] = add(self.x[i], scale(nw, 0.1 * dhat - dd));
                         dd = 0.1 * dhat;
                     }
-                    let kappa = self.mass[d] * gl.max(1.0) / dhat;
+                    let kappa = self.options.barrier_scale * self.mass[d] * gl.max(1.0) / dhat;
                     let lam = if dd < dhat {
                         kappa * barrier(dd, dhat).1.abs()
                     } else {
@@ -1375,7 +1408,7 @@ impl NewtonSolver {
                     v: p.v,
                     ee: p.ee,
                     thick: p.thick.to_f64(),
-                    kappa: (m / c) * gl.max(1.0) / dhat,
+                    kappa: self.options.barrier_scale * (m / c) * gl.max(1.0) / dhat,
                 });
             }
             let mut active = 0;
@@ -1444,12 +1477,18 @@ impl NewtonSolver {
         self.stats.solves += 1;
         let mut converged = false;
         let mut last = 0.0;
+        let mut filter = false;
         let mut gb = vec![0.0; 6 * nb];
         let mut hbb = vec![0.0; 36 * nb * nb];
         let mut hcb: Vec<(u32, usize, [[f64; 6]; 3])> = Vec::new();
         let mut db = vec![0.0; 6 * nb];
         for _it in 0..self.options.max_iters {
             self.stats.newton_iters += 1;
+            self.strict_pd = self.options.hessian == MembraneHessian::Exact && !filter;
+            self.indefinite = false;
+            if self.options.hessian == MembraneHessian::Exact && filter {
+                self.stats.filtered_iters += 1;
+            }
             let ta = std::time::Instant::now();
             // assemble gradient and Hessian
             self.grad.iter_mut().for_each(|g| *g = 0.0);
@@ -1466,10 +1505,11 @@ impl NewtonSolver {
             let xs = std::mem::take(&mut self.x);
             let mut ee = std::mem::take(&mut self.e_elem);
             ee.clear();
-            let want = if self.options.projected {
-                Want::Projected
-            } else {
-                Want::GaussNewton
+            let want = match self.options.hessian {
+                MembraneHessian::GaussNewton => Want::GaussNewton,
+                MembraneHessian::Projected => Want::Projected,
+                MembraneHessian::Exact if filter => Want::Projected,
+                MembraneHessian::Exact => Want::Exact,
             };
             let opts = self.options;
             Self::elements(model, &opts, &xs, want, |l| {
@@ -1578,11 +1618,37 @@ impl NewtonSolver {
                 let dd = phi - radius[i];
                 if dd < dhat {
                     let (_, b1, b2) = barrier(dd.max(1e-300), dhat);
+                    // full barrier Hessian κ (B'' ∇φ∇φᵀ + B' ∇²φ), ∇²φ by central differences
+                    // of the obstacle normal, projected to positive semi-definite
+                    let mut hm = [0.0f64; 9];
+                    for a in 0..3 {
+                        for q in 0..3 {
+                            hm[3 * a + q] = c.kappa * b2 * nw[a] * nw[q];
+                        }
+                    }
+                    if curv_mode > 0 {
+                        let eps = 1e-6;
+                        for q in 0..3 {
+                            let mut xp = self.x[i];
+                            let mut xm = self.x[i];
+                            xp[q] += eps;
+                            xm[q] -= eps;
+                            let np = obs_query(obstacles[c.o as usize], xp).1;
+                            let nm = obs_query(obstacles[c.o as usize], xm).1;
+                            for a in 0..3 {
+                                hm[3 * a + q] += 0.5 * c.kappa * b1 * (np[a] - nm[a]) / (2.0 * eps);
+                                hm[3 * q + a] += 0.5 * c.kappa * b1 * (np[a] - nm[a]) / (2.0 * eps);
+                            }
+                        }
+                        if curv_mode == 2 {
+                            psd_project(&mut hm, 3);
+                        }
+                    }
                     for a in 0..3 {
                         self.grad[3 * d + a] += c.kappa * b1 * nw[a];
                         for q in a..3 {
                             let sl = self.slot(c.d, c.d, a, q);
-                            self.vals[sl] += c.kappa * b2 * nw[a] * nw[q];
+                            self.vals[sl] += hm[3 * a + q];
                         }
                     }
                 }
@@ -1613,6 +1679,12 @@ impl NewtonSolver {
             }
             let tls = std::time::Instant::now();
             self.stats.t_linear += (tls - tl).as_secs_f64();
+            if self.indefinite {
+                // exact membrane Hessian not positive definite here: re-assemble projected
+                filter = true;
+                continue;
+            }
+            let cuts0 = self.stats.line_search_cuts;
             // line search on E
             let mut gd: f64 = self
                 .grad
@@ -1628,6 +1700,7 @@ impl NewtonSolver {
                 .map(|b| b.energy(&self.x, &self.part, &radius, dhat, inv_h2))
                 .sum();
             let mut alpha: f64 = 1.0;
+            let mut ccd_cap: f64 = 1.0;
             // conservative contact step bound: along a linear motion a pair's distance drops by
             // at most the sum of its two sides' largest displacements, so a step within 0.8 of
             // the current gap cannot reach zero (no root finding)
@@ -1665,6 +1738,7 @@ impl NewtonSolver {
                     self.stats.ccd_limited += 1;
                     alpha = amax;
                 }
+                ccd_cap = amax;
             }
             let mut accepted = false;
             for _ls in 0..40 {
@@ -1760,11 +1834,47 @@ impl NewtonSolver {
                 }
             }
             last = maxd / h;
-            if std::env::var("NEWTON_TRACE").is_ok() && self.stats.solves <= 2 {
-                eprintln!(
-                    "solve {} it {_it}: alpha {alpha} step/h {last:.3e} gd {gd:.3e}",
-                    self.stats.solves
-                );
+            if let Ok(r) = std::env::var("NEWTON_TRACE") {
+                // NEWTON_TRACE=from:to (solve numbers)
+                let mut it = r.split(':').map(|v| v.parse::<u64>().unwrap_or(0));
+                let (lo, hi) = (it.next().unwrap_or(0), it.next().unwrap_or(2));
+                if (lo..=hi).contains(&self.stats.solves) {
+                    let nact = oc
+                        .iter()
+                        .filter(|c| {
+                            let i = self.part[c.d as usize] as usize;
+                            obs_query(obstacles[c.o as usize], self.x[i]).0 - radius[i] < dhat
+                        })
+                        .count();
+                    // where the largest step is: particle, its obstacle gap and its contact
+                    let (mut arg, mut big) = (0usize, 0.0f64);
+                    for d in 0..self.part.len() {
+                        let sn =
+                            norm([self.step[3 * d], self.step[3 * d + 1], self.step[3 * d + 2]]);
+                        if sn > big {
+                            big = sn;
+                            arg = d;
+                        }
+                    }
+                    let pi = self.part[arg] as usize;
+                    let gap = obstacles
+                        .iter()
+                        .map(|o| obs_query(*o, self.x[pi]).0 - radius[pi])
+                        .fold(f64::INFINITY, f64::min);
+                    let incand = oc.iter().any(|c| c.d as usize == arg);
+                    eprintln!(
+                        "solve {} it {_it}: alpha {alpha:.3e} ccd_cap {ccd_cap:.3e} step/h {last:.3e} decrement(gd) {gd:.3e} cuts {} active obstacle contacts {nact} | argmax p{pi} gap {gap:.3e} cand {incand} step {:?}",
+                        self.stats.solves, self.stats.line_search_cuts,
+                        [self.step[3 * arg], self.step[3 * arg + 1], self.step[3 * arg + 2]].map(|v| (v * 1e9).round() / 1e9)
+                    );
+                }
+            }
+            let exact_iter = self.options.hessian == MembraneHessian::Exact && !filter;
+            // a cut or failed step under the exact Hessian: the next iteration is filtered
+            filter = self.options.hessian == MembraneHessian::Exact
+                && (self.stats.line_search_cuts > cuts0 || !accepted);
+            if !accepted && exact_iter {
+                continue;
             }
             if !accepted || last <= self.options.tol {
                 converged = accepted || last <= self.options.tol;
@@ -1775,6 +1885,29 @@ impl NewtonSolver {
             self.stats.unconverged += 1;
         }
         self.stats.last_residual_v = last;
+        let mut ec = 0.0;
+        for b in bodies.iter() {
+            ec += b.barrier_energy(&self.x, &self.part, &radius, dhat, b.p, b.q);
+        }
+        for c in &oc {
+            let i = self.part[c.d as usize] as usize;
+            let dd = obs_query(obstacles[c.o as usize], self.x[i]).0 - radius[i];
+            ec += if dd <= 0.0 {
+                f64::INFINITY
+            } else {
+                c.kappa * barrier(dd, dhat).0
+            };
+        }
+        for q in &sp {
+            let pts = q.v.map(|i| self.x[i as usize]);
+            let de = pair_distance(q.ee, pts).0 - q.thick;
+            ec += if de <= 0.0 {
+                f64::INFINITY
+            } else {
+                q.kappa * barrier(de, dhat).0
+            };
+        }
+        self.stats.contact_energy = ec;
         for &pi in &self.part {
             let p = self.x[pi as usize];
             model.x.set(pi as usize, V3::from_f64([p[0], p[1], p[2]]));
@@ -1848,6 +1981,10 @@ impl NewtonSolver {
                 MemStack::new(&mut mem),
                 Default::default(),
             );
+            if r.is_err() && self.strict_pd {
+                self.indefinite = true;
+                return;
+            }
             if r.is_ok() || shift > dmax {
                 break r.expect("system matrix is positive definite");
             }
@@ -1921,6 +2058,10 @@ impl NewtonSolver {
             );
             match r {
                 Ok(l) => break l,
+                Err(_) if self.strict_pd => {
+                    self.indefinite = true;
+                    return;
+                }
                 Err(e) => {
                     if shift > dmax {
                         panic!("system matrix is positive definite: {e:?}");
@@ -2001,6 +2142,11 @@ impl NewtonSolver {
             );
             let pap: f64 = self.pv.iter().zip(&self.ap).map(|(a, b)| a * b).sum();
             if pap <= 0.0 {
+                if self.strict_pd {
+                    self.indefinite = true;
+                    self.step = x;
+                    return;
+                }
                 break;
             }
             let a = rz / pap;
@@ -2116,5 +2262,59 @@ mod tests {
         });
         let t0 = model.tets.items[1];
         check("tet", &|x| tet_local(&t0, x, Want::GaussNewton));
+    }
+
+    /// The exact (unprojected) membrane Hessian is the derivative of the gradient, in
+    /// compression and in tension.
+    #[test]
+    fn membrane_exact_hessian_matches_finite_differences() {
+        use crate::material::Fabric;
+        use crate::mesh::{ClothMesh, Frame};
+        use crate::model::{ClothOptions, SceneBuilder};
+        let mut b = SceneBuilder::new();
+        b.add_cloth(
+            &ClothMesh::grid(0.2, 0.2, 4, 4, Frame::horizontal([0.0, 0.0, 0.0])),
+            &Fabric::cotton(),
+            &ClothOptions::default(),
+        );
+        let model = b.build::<f64>();
+        for (sx, sy) in [(0.93, 0.97), (1.04, 1.02), (0.95, 1.03)] {
+            let x: Vec<V> = (0..model.n())
+                .map(|i| {
+                    let p = v3(model.x.get(i));
+                    let t = i as f64;
+                    [
+                        p[0] * sx + 1e-3 * (t * 1.3).sin(),
+                        p[1] * sy + 1e-3 * (t * 0.7).cos(),
+                        p[2] + 4e-3 * (t * 2.1).sin(),
+                    ]
+                })
+                .collect();
+            let m0 = model.membranes.items[3];
+            let l = membrane_local(&m0, &x, Want::Exact);
+            let hmax = (0..9).map(|r| l.h[r * S + r].abs()).fold(0.0, f64::max);
+            for b in 0..3 {
+                for q in 0..3 {
+                    let vi = l.ids[b] as usize;
+                    let eps = 1e-7;
+                    let mut xp = x.clone();
+                    let mut xm = x.clone();
+                    xp[vi][q] += eps;
+                    xm[vi][q] -= eps;
+                    let gp = membrane_local(&m0, &xp, Want::Exact).g;
+                    let gm = membrane_local(&m0, &xm, Want::Exact).g;
+                    for a in 0..3 {
+                        for r in 0..3 {
+                            let fd = (gp[a][r] - gm[a][r]) / (2.0 * eps);
+                            let an = l.h[(3 * a + r) * S + 3 * b + q];
+                            assert!(
+                                (fd - an).abs() <= 1e-5 * hmax,
+                                "stretch ({sx},{sy}) H[{a}{r},{b}{q}]: analytic {an:e}, finite difference {fd:e}"
+                            );
+                        }
+                    }
+                }
+            }
+        }
     }
 }

@@ -163,8 +163,39 @@ fn run<R: Real>(a: &Args) {
         s.world.params.solver =
             forma_soft::world::Solver::Newton(forma_soft::newton::NewtonOptions {
                 tol: 1e-5,
+                // diagnostics overrides
+                friction_eps_v: std::env::var("FRIC_EPS")
+                    .ok()
+                    .and_then(|v| v.parse().ok())
+                    .unwrap_or(1e-4),
+                hessian: match std::env::var("HESSIAN").as_deref() {
+                    Ok("gn") => forma_soft::newton::MembraneHessian::GaussNewton,
+                    Ok("projected") => forma_soft::newton::MembraneHessian::Projected,
+                    _ => forma_soft::newton::MembraneHessian::Exact,
+                },
+                barrier_scale: std::env::var("KAPPA")
+                    .ok()
+                    .and_then(|v| v.parse().ok())
+                    .unwrap_or(1.0),
+                contact_dhat: std::env::var("DHAT")
+                    .ok()
+                    .and_then(|v| v.parse().ok())
+                    .unwrap_or(1e-3),
+                obstacles: std::env::var("OBS_OUT").is_err(),
+                limits: std::env::var("NO_LIMITS").is_err(),
+                self_contact: std::env::var("SELF_OUT").is_err(),
                 ..Default::default()
             });
+        if std::env::var("NO_FRICTION").is_ok() {
+            for o in &mut s.world.obstacles {
+                o.mu_k = R::ZERO;
+                o.mu_s = R::ZERO;
+            }
+            for c in &mut s.world.model.contact {
+                c.mu_k = R::ZERO;
+                c.mu_s = R::ZERO;
+            }
+        }
         s.world.params.substeps = 4;
         s.world.params.broad_every = 1;
         s.world.params.joint_rigid = true;
@@ -234,7 +265,7 @@ fn run<R: Real>(a: &Args) {
     println!(
         "summary scene={} vertices={nv} frames={} mean_ms={mean:.2} median_ms={:.2} max_ms={:.2} \
          self_intersections={selfx} obstacle_penetrations={obs} rigid_penetrations={rig} vmax_end={:.5} max_margin_use={:.2} \
-         frozen_particles={} freeze_substeps={} newton_iters={} ccd_limited={}",
+         frozen_particles={} freeze_substeps={} newton_iters={} solves={} iters_per_solve={:.2} unconverged={} filtered_iters={} shifted={} ccd_limited={}",
         s.name,
         a.frames,
         sorted.get(sorted.len() / 2).copied().unwrap_or(0.0),
@@ -244,6 +275,11 @@ fn run<R: Real>(a: &Args) {
         s.world.frozen_particles,
         s.world.freeze_substeps,
         s.world.newton.stats.newton_iters,
+        s.world.newton.stats.solves,
+        s.world.newton.stats.newton_iters as f64 / s.world.newton.stats.solves.max(1) as f64,
+        s.world.newton.stats.unconverged,
+        s.world.newton.stats.filtered_iters,
+        s.world.newton.stats.shifted_factorisations,
         s.world.newton.stats.ccd_limited
     );
     println!(
