@@ -219,3 +219,18 @@ fn d16_move_reports_the_peer_that_became_asymmetric() {
     assert!(r.ok);
     assert!(r.text.contains("lamp_r"), "{}", r.text);
 }
+
+/// D17. At a small budget the reply drops every appeared FAIL *and* the "…N more lines"
+/// marker, and still ends with "holds: no other findings": dropping the counter leaves five
+/// jars floating, the reply at budget=40 does not say so.
+#[test]
+fn d17_small_budget_never_hides_that_fails_appeared() {
+    let mut s = apt(150, 4);
+    let r = s.call("world", "drop apt_1/kitchen/counter budget=40");
+    assert!(r.ok);
+    assert!(
+        r.text.contains("FAIL") || r.text.contains("more"),
+        "five jars float, reply says:\n{}",
+        r.text
+    );
+}
