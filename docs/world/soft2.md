@@ -369,3 +369,23 @@ The WGSL now uses CPU-ordered dot and cross products, and division and square ro
 Bit-identity with the f32 CPU shadow now holds for 69 substeps (it was 65). Then a 1-ulp difference appears in a near-zero coordinate before contact, and friction amplifies it to 3.9 mm RMS at 10 frames. Cause not isolated. Candidate: subnormal flush-to-zero on the software adapter, which the CPU shadow cannot mimic without unsafe code.
 
 The owner's benchmark command is unchanged (§6).
+
+### 10.8 Garments on a moving skinned body: the interface (`forma_soft::garment`)
+
+What the clothed-people builder provides, and what it gets back:
+
+| need | interface | notes |
+|---|---|---|
+| body as a moving collider | `SkinnedBody::new(name, tris, rest_positions, mu_k)`, then `set_frame(positions, dt)` once per frame, before `SoftWorld::step` | Positions are interpolated linearly to every substep end. Contact is a barrier inside the global solve, against the body's closest triangle (BVH, signed by pseudonormals; the body mesh must be closed). Friction is relative to the surface velocity interpolated from the vertex velocities. |
+| garment rest shape and seams | `ClothMesh` with `tri_uv` (each triangle's pattern coordinates): panels sewn by welding vertices, so a tube (skirt, sleeve, shirt) is one mesh and bends across its seams | `garment::tube_garment` builds frustum and cylinder tubes. XPBD hinges need per-vertex coordinates, so these meshes require the global solve (`Solver::Newton`). |
+| attachment to the body | `SoftWorld::body_attach: Vec<BodyAttach { particle, body, vertex, offset }>`, with the particle pinned in the builder | Each substep, the particle is scripted to reach the body vertex plus the offset (waistband, shoulder line). |
+| layered garments | one cloth object per garment; layers meet through self-collision (and the freeze fail-safe) | |
+| sleeping when the body is still | automatic: while any skinned vertex moves faster than 0.1 mm/s, the garments are kept awake; otherwise the usual energy-based sleep applies | |
+| what comes back | `model.positions()` per frame; `SkinnedBody::signed_distance` for checks | |
+
+The test scene is `--example walking_figure` (a capsule figure walking for 3 s, then standing, wearing a skirt and a loose shirt). Its measured numbers are in `soft2_gates.md` (gate E1).
+
+What the clothed-people builder should send:
+- a closed body mesh per character, with per-frame vertex positions;
+- garment patterns as triangle meshes with per-triangle pattern coordinates (or per-vertex coordinates for open panels);
+- the attachment vertices.

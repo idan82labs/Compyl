@@ -404,8 +404,14 @@ impl<R: Real> TriMeshShape<R> {
 
     /// Signed distance by BVH closest-triangle search.
     pub fn sdf(&self, p: V3<R>) -> Hit<R> {
+        self.closest(p).0
+    }
+
+    /// Signed distance with the closest triangle and the closest point on it.
+    pub fn closest(&self, p: V3<R>) -> (Hit<R>, usize, V3<R>) {
         let mut best = R::f(1e30);
         let mut best_pt = V3::zero();
+        let mut best_t = 0usize;
         let mut best_n = V3::new(R::ZERO, R::ZERO, R::ONE);
         let mut stack = [0u32; 64];
         let mut sp = 1usize;
@@ -423,6 +429,7 @@ impl<R: Real> TriMeshShape<R> {
                     if d2 < best {
                         best = d2;
                         best_pt = c;
+                        best_t = t as usize;
                         best_n = self.feature_normal(t as usize, f);
                     }
                 }
@@ -443,7 +450,28 @@ impl<R: Real> TriMeshShape<R> {
         } else {
             best_n
         };
-        Hit { phi: s * d, n }
+        (Hit { phi: s * d, n }, best_t, best_pt)
+    }
+}
+
+/// Anything cloth can touch inside the global solve: signed distance, outward normal and the
+/// surface velocity at a world point, a bounding sphere for culling, and kinetic friction.
+pub trait Collider<R: Real>: Sync {
+    fn query(&self, x: V3<R>) -> (Hit<R>, V3<R>);
+    /// (centre, radius) of a bounding sphere; `None` = unbounded (planes).
+    fn bounds(&self) -> Option<(V3<R>, R)>;
+    fn mu_k(&self) -> R;
+}
+
+impl<R: Real> Collider<R> for Obstacle<R> {
+    fn query(&self, x: V3<R>) -> (Hit<R>, V3<R>) {
+        Obstacle::query(self, x)
+    }
+    fn bounds(&self) -> Option<(V3<R>, R)> {
+        self.geom.bound().map(|b| (self.pose.p, b))
+    }
+    fn mu_k(&self) -> R {
+        self.mu_k
     }
 }
 

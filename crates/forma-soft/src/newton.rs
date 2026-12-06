@@ -634,7 +634,7 @@ struct ObsContact {
     mu: f64,
 }
 
-fn obs_query<R: Real>(o: &crate::collide::Obstacle<R>, x: V) -> (f64, V, V) {
+fn obs_query<R: Real>(o: &dyn crate::collide::Collider<R>, x: V) -> (f64, V, V) {
     let (hit, vel) = o.query(V3::from_f64(x));
     (hit.phi.to_f64(), v3(hit.n), v3(vel))
 }
@@ -665,10 +665,13 @@ fn friction_terms(c: &ObsContact, x: V, xn: V, h: f64, epsh: f64) -> (V, [[f64; 
     (g, p)
 }
 
-#[expect(clippy::too_many_arguments, reason = "a contact energy needs the contact, its obstacle, both positions and three scalars")]
+#[expect(
+    clippy::too_many_arguments,
+    reason = "a contact energy needs the contact, its obstacle, both positions and three scalars"
+)]
 fn obs_energy<R: Real>(
     c: &ObsContact,
-    o: &crate::collide::Obstacle<R>,
+    o: &dyn crate::collide::Collider<R>,
     x: V,
     xn: V,
     radius: f64,
@@ -1177,7 +1180,7 @@ impl NewtonSolver {
         h: f64,
         g: [f64; 3],
         bodies: &mut [JointBody<R>],
-        obstacles: &[crate::collide::Obstacle<R>],
+        obstacles: &[&dyn crate::collide::Collider<R>],
     ) {
         self.prepare(model, w);
         if self.part.is_empty() && bodies.is_empty() {
@@ -1229,17 +1232,16 @@ impl NewtonSolver {
         let mut oc: Vec<ObsContact> = Vec::new();
         if self.options.obstacles {
             for (oi, o) in obstacles.iter().enumerate() {
-                let bound = o.geom.bound().map(|b| b.to_f64());
-                let centre = v3(o.pose.p);
+                let bound = o.bounds().map(|(c, b)| (v3(c), b.to_f64()));
                 for (d, &pi) in self.part.iter().enumerate() {
                     let i = pi as usize;
                     let travel = norm(sub(self.xt[i], self.x[i])) + 0.02;
-                    if let Some(b) = bound {
+                    if let Some((centre, b)) = bound {
                         if norm(sub(self.x[i], centre)) > b + radius[i] + dhat + travel {
                             continue;
                         }
                     }
-                    let (phi, nw, vo) = obs_query(o, self.x[i]);
+                    let (phi, nw, vo) = obs_query(*o, self.x[i]);
                     let mut dd = phi - radius[i];
                     if dd > dhat + travel {
                         continue;
@@ -1254,7 +1256,7 @@ impl NewtonSolver {
                     } else {
                         0.0
                     };
-                    let mu = 0.5 * (o.mu_k.to_f64() + model.contact[i].mu_k.to_f64());
+                    let mu = 0.5 * (o.mu_k().to_f64() + model.contact[i].mu_k.to_f64());
                     oc.push(ObsContact {
                         o: oi as u32,
                         d: d as u32,
@@ -1384,7 +1386,7 @@ impl NewtonSolver {
             for c in &oc {
                 let d = c.d as usize;
                 let i = self.part[d] as usize;
-                let (phi, nw, _) = obs_query(&obstacles[c.o as usize], self.x[i]);
+                let (phi, nw, _) = obs_query(obstacles[c.o as usize], self.x[i]);
                 let dd = phi - radius[i];
                 if dd < dhat {
                     let (_, b1, b2) = barrier(dd.max(1e-300), dhat);
@@ -1461,7 +1463,7 @@ impl NewtonSolver {
                         let i = self.part[d] as usize;
                         e_new += obs_energy(
                             c,
-                            &obstacles[c.o as usize],
+                            obstacles[c.o as usize],
                             self.xtrial[i],
                             xn[d],
                             radius[i],
@@ -1471,7 +1473,7 @@ impl NewtonSolver {
                         );
                         e_old += obs_energy(
                             c,
-                            &obstacles[c.o as usize],
+                            obstacles[c.o as usize],
                             self.x[i],
                             xn[d],
                             radius[i],

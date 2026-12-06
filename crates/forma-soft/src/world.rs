@@ -193,6 +193,12 @@ pub struct SoftWorld<R: Real> {
     pub model: Model<R>,
     pub params: Params,
     pub obstacles: Vec<Obstacle<R>>,
+    /// Skinned bodies (garments): positions set per frame with `SkinnedBody::set_frame`.
+    pub skinned: Vec<crate::garment::SkinnedBody<R>>,
+    /// Garment particles that follow a skinned-body vertex (kinematic).
+    pub body_attach: Vec<crate::garment::BodyAttach>,
+    /// Fraction of the frame reached at the end of the current substep.
+    sub_frac: f64,
     pub selfcol: SelfCollision<R>,
     pub attachments: Vec<Attachment<R>>,
     /// Velocity of each kinematic particle (scripted motion).
@@ -311,6 +317,9 @@ impl<R: Real> SoftWorld<R> {
                 .collect(),
             chain_scratch: xpbd::ChainScratch::default(),
             newton: crate::newton::NewtonSolver::default(),
+            skinned: Vec::new(),
+            body_attach: Vec::new(),
+            sub_frac: 1.0,
             mom_target: None,
             momentum_projections: 0,
             joint_bodies: Vec::new(),
@@ -410,7 +419,16 @@ impl<R: Real> SoftWorld<R> {
         }
         let ns = self.params.substeps.max(1);
         let h = dt / ns as f64;
-        for _ in 0..ns {
+        // a moving skinned body keeps the garments on it awake
+        if self.skinned.iter().any(|b| b.max_speed() > 1e-4) {
+            for o in 0..self.model.objects.len() {
+                if self.sleep.get(o).is_some_and(|s| s.asleep) {
+                    self.wake(o);
+                }
+            }
+        }
+        for k in 0..ns {
+            self.sub_frac = (k + 1) as f64 / ns as f64;
             self.substep(h, rs);
         }
         self.time += dt;
@@ -450,6 +468,16 @@ impl<R: Real> SoftWorld<R> {
         rs.begin_substep(h, g);
         for o in &mut self.obstacles {
             o.advance(h);
+        }
+        for sb in &mut self.skinned {
+            sb.at(self.sub_frac);
+        }
+        // attached garment particles reach their body vertex (plus offset) at the substep end
+        for a in &self.body_attach {
+            let sb = &self.skinned[a.body as usize];
+            let target = sb.vertex(a.vertex as usize) + V3::from_f64(a.offset);
+            let i = a.particle as usize;
+            self.kin_vel[i] = (target - self.model.x.get(i)) * (R::ONE / h);
         }
         self.aero(hf);
         {
@@ -588,14 +616,22 @@ impl<R: Real> SoftWorld<R> {
                         }
                     }
                     self.joint_bodies.clone_from(&ids);
-                    let obs: &[Obstacle<R>] = if opts.obstacles { &self.obstacles } else { &[] };
+                    let mut obs: Vec<&dyn crate::collide::Collider<R>> = Vec::new();
+                    if opts.obstacles {
+                        for o in &self.obstacles {
+                            obs.push(o);
+                        }
+                        for sb in &self.skinned {
+                            obs.push(sb);
+                        }
+                    }
                     self.newton.solve_joint(
                         &self.model,
                         &self.w_eff,
                         hf,
                         self.params.gravity,
                         &mut bodies,
-                        obs,
+                        &obs,
                     );
                     if opts.obstacles {
                         ext_contacts += self.newton.stats.obstacle_candidates;

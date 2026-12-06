@@ -303,8 +303,11 @@ impl SceneBuilder {
         let e0 = self.edges.len();
         let beta_m = rayleigh(fab.membrane_damping_ratio, OMEGA_MEMBRANE);
         let beta_b = rayleigh(fab.bend_damping_ratio, OMEGA_BEND);
-        for t in &mesh.tris {
-            let uv = |k: usize| mesh.uv[t[k] as usize];
+        for (ti, t) in mesh.tris.iter().enumerate() {
+            let uv = |k: usize| match &mesh.tri_uv {
+                Some(tu) => tu[ti][k],
+                None => mesh.uv[t[k] as usize],
+            };
             let (a, b, c) = (uv(0), uv(1), uv(2));
             let e1 = [b[0] - a[0], b[1] - a[1]];
             let e2 = [c[0] - a[0], c[1] - a[1]];
@@ -340,7 +343,9 @@ impl SceneBuilder {
             self.edges.push([e[0] + base as u32, e[1] + base as u32]);
         }
         if opt.bending {
-            for tb in tri_bend_elements(&mesh.tris, &mesh.uv, &mesh.pos, fab) {
+            for tb in
+                tri_bend_elements(&mesh.tris, &mesh.uv, mesh.tri_uv.as_deref(), &mesh.pos, fab)
+            {
                 let mut tb = tb;
                 for v in &mut tb.v {
                     if *v != u32::MAX {
@@ -349,7 +354,13 @@ impl SceneBuilder {
                 }
                 self.tribends.push(tb);
             }
-            for h in &hinges {
+            // XPBD hinges need per-vertex rest coordinates (not available for welded tubes)
+            let hinge_list = if mesh.tri_uv.is_some() {
+                &[][..]
+            } else {
+                &hinges[..]
+            };
+            for h in hinge_list {
                 if let Some(hg) = hinge_element(&mesh.uv, h.v, fab, beta_b) {
                     let mut hg = hg;
                     for v in &mut hg.v {
@@ -937,6 +948,7 @@ pub fn dihedral(a: V3<f64>, b: V3<f64>, c: V3<f64>, d: V3<f64>) -> (f64, [V3<f64
 pub fn tri_bend_elements(
     tris: &[[u32; 3]],
     uv: &[[f64; 2]],
+    tri_uv: Option<&[[[f64; 2]; 3]]>,
     pos: &[[f64; 3]],
     fab: &Fabric,
 ) -> Vec<TriBend<f64>> {
@@ -959,7 +971,10 @@ pub fn tri_bend_elements(
     };
     let mut out = Vec::with_capacity(tris.len());
     for (ti, t) in tris.iter().enumerate() {
-        let q = |k: usize| uv[t[k] as usize];
+        let q = |k: usize| match tri_uv {
+            Some(tu) => tu[ti][k],
+            None => uv[t[k] as usize],
+        };
         let area = 0.5
             * ((q(1)[0] - q(0)[0]) * (q(2)[1] - q(0)[1])
                 - (q(1)[1] - q(0)[1]) * (q(2)[0] - q(0)[0]))
@@ -979,7 +994,7 @@ pub fn tri_bend_elements(
                     rest[i] = dihedral(p3(a), p3(b), p3(t[i]), p3(d)).0;
                 }
             }
-            let (pa, pb) = (uv[a as usize], uv[b as usize]);
+            let (pa, pb) = (q((i + 1) % 3), q((i + 2) % 3));
             let ev = [pb[0] - pa[0], pb[1] - pa[1]];
             let len = (ev[0] * ev[0] + ev[1] * ev[1]).sqrt();
             let tn = [-ev[1] / len, ev[0] / len];
