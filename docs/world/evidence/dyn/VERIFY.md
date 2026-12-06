@@ -1,6 +1,6 @@
 # forma-dyn: independent verification
 
-Round 2 (contact, fixes, re-timing) comes first; round 1 follows unchanged.
+Newest round first: round 3 (contact side), round 2 (contact, fixes, re-timing), round 1.
 
 The verifier did not build forma-dyn. This report checks the builder's claims about the
 code on branch `claude/world-verify-dyn`, which was branched from `26e2a32`. That commit
@@ -25,6 +25,181 @@ else was running.
 - `results/`: the raw outputs.
 - Tests in `crates/forma-dyn/tests/verify_{loader,mechanisms,conservation,alloc}.rs`. Tests
   that fail demonstrate defects. The engine was not modified.
+
+## Round 3: contact side at `1b044ec` (builder branch `claude/world-dyn-contact`)
+
+The verify branch merges `1b044ec`, a fast-forward that already contains round 2 with this
+harness untouched.
+
+Material, conditions and outputs:
+- **Fresh material**:
+  - box-pair models `mjcf/e01–e04` with 4 pose generators (`vor.py cset`, `vharness cset`);
+  - scenes `c07` (box toss) and `c08` (cylinders);
+  - a knocked-over ANYmal C state (wrapper scene in the scratch checkout, not committed);
+  - new tests in `verify_contact.rs`;
+  - `cachecheck/`, built against this code and against the pre-cache commit `f797620`.
+- **Machine**: 4 vCPU, a freshly started container. Load during timings: 0.8–0.9 (humanoid)
+  and 1.4–2.0 (pile, with my other jobs running; stated per row).
+- **Outputs**: `results/r3/`.
+
+### Summary
+
+| # | Item | Verdict | Numbers |
+|---|---|---|---|
+| 1 | Elliptic default is Coulomb-true in every direction; nothing silently selects the pyramid | **HOLDS** | See 1 |
+| 1b | Forma pyramid is ≤ Coulomb (inscribed) | **HOLDS** (named approximation) | Slides at 1.02 μmg in every direction, so it never holds more than Coulomb. It also slides at 0.98 μmg off-axis, and its sliding direction departs from F by up to 0.5 rad (anisotropic, as MuJoCo's pyramid is). My round-2 off-axis test passes (slides at 1.05) |
+| 2 | Box–box equals MuJoCo, including dist = 0, edge–edge, coplanar faces, extreme aspect ratios | **HOLDS** | See 2 |
+| 3 | 0 allocations per step, all four profiles | **HOLDS** | Full step, narrowphase alone and forward with replayed contacts: 0 per 1,000 steps each. Contact-free: 0. `verify_alloc` is stable with 4 test threads (5/5 runs) and fmt-clean |
+| 4 | Speed (targets NOT met, as the builder says) | **Reproduced** | See 4 |
+| 5 | ANYmal C parity; plane–cylinder | **HOLDS** | See 5 |
+| 6 | Determinism | **HOLDS** | Debug = release for all four profiles; 4 threads identical; values equal the builder's (`2b318c0a…`, `c46bbbce…`, `2d5eb25f…`, `1791d95c…`); recorded hashes re-recorded (dispute ii). Humanoid contact, 1000 steps, both profiles: debug = release, 4 threads equal |
+
+**1. Default cone.** The test is `verify_default_cone_coulomb_isotropic`. The model is loaded
+with `mjcf::load_str`, which gives no profile, and the test asserts `Cone::Elliptic`. The box
+is pushed at 4 yaws × 12 directions:
+
+| Push | Measured |
+|---|---|
+| 0.98 μmg | sticks, slip ≤ 5.8e-7 m |
+| 1.02 μmg | \|a − a₀\| ≤ 2.0e-4 m/s²; end velocity within 1.7e-9 rad of F |
+
+The pyramid is selected only by the profile or by an explicit `<option cone="pyramidal">`; the
+defaults of `Options`, the Forma profile and the URDF loader are elliptic.
+
+**2. Box–box contact sets.** 960 poses, 5,632 MuJoCo contacts, over 4 size sets × 4
+categories:
+
+| Size sets | Categories |
+|---|---|
+| normal; 0.5 × 0.005 × 0.2 plate with a 0.002 × 0.3 × 0.3 slab; 1 m box with a 5 mm box; margins 0.01 + gaps 0.003 | flush stacks at dist = 0, side-by-side coplanar faces at 0 / ±1e-6 / −1e-4, crossed edges just penetrating, random overlaps |
+
+- 0 count, order or exclude-flag mismatches;
+- worst \|Δdist\| 4.4e-16, \|Δpos\| 4.4e-16, \|Δnormal\| 2.2e-16.
+
+Trajectories, accuracy mode, both cones:
+
+| Scene | Teacher-forced q̈ | Free run | Count mismatches |
+|---|---|---|---|
+| c06 three-box stack | 1.4e-10 / 7.8e-11 | 7.1e-14 m | 0 |
+| c07 four tossed, spinning boxes (fresh) | 4.7e-13 | 7.9e-14 m | 0 |
+
+**4. Speed.**
+
+| Workload | Ours | MuJoCo | Ratio (ours / MuJoCo) | Builder |
+|---|---|---|---|---|
+| Humanoid, MuJoCo profile pyramidal (replayed states; MuJoCo `mj_step − mj_collision`; load 0.8–0.9, 3 rounds) | 25.1–26.1 µs | 18.0–18.2 µs | **1.38–1.45** | 1.4 |
+| Humanoid, MuJoCo profile elliptic | 26.1–26.9 µs | 17.7–18.5 µs | 1.41–1.52 | — |
+| Humanoid, Forma pyramidal | 57.4–58.2 µs | — | **3.15–3.23** | 3.0 |
+| Humanoid, Forma elliptic | 83.4–91.2 µs | — | **4.5–5.2** | 4.8 |
+| 100-box pile (nv 600), load 1.4–2.0: Forma elliptic | **1173 ms** | 0.34–0.36 ms (MuJoCo alone, full `mj_step`, Python loop, load 1.1) | ≈ 3,400 | 885 ms |
+| Pile, Forma pyramidal | 49.6 ms | — | — | 41.8 ms |
+| Pile, MuJoCo profile pyramidal / elliptic | 13.8 / 29.8 ms | — | **≈ 38 / 88** | 11.4 / 23.8 ms |
+
+- Energy on the pile: the Forma profiles never rise (0); the MuJoCo profile tracks MuJoCo's
+  own rise (9.2e-3 against 9.6e-3).
+- These targets are not met, and the builder says so.
+
+**5. ANYmal C and plane–cylinder.**
+- **ANYmal C**, `scene.xml`, from `qpos0`: the builder's figures reproduce exactly. Teacher-forced
+  q̈ is 7.94e-10 (elliptic) and 9.80e-12 (pyramidal); the free run is 4.1e-11 / 1.0e-15 m;
+  0 count mismatches. Only the feet touch here.
+- **Fresh: ANYmal C knocked over**, with a base roll velocity of 7 rad/s. MuJoCo makes 1519
+  plane–cylinder, 211 plane–sphere and 197 plane–box contact-steps.
+  - Pyramidal: q̈ 6.1e-13, free run 4.2e-13 m, 0 mismatches.
+  - Elliptic: its trajectory reaches a leg-on-leg cylinder–cylinder pair, which the reference
+    narrowphase rejects (`Unsupported`; documented as missing).
+- **`c08`**: three cylinders tumbling, one condim 4 and one condim 6, 6,300 contact-steps.
+  q̈ ≤ 9.0e-13, free run ≤ 8.6e-15 m, 0 mismatches, both cones.
+
+### The three disputed tests (decided on the evidence)
+
+1. **`verify_box_box_contact_sets_match_mujoco`, initial pose: the builder is right.**
+   - MuJoCo 4.1.0 itself returns 12 contacts there, 8 of them at dist = 0.0 with
+     `exclude = 1`, and `nefc` = 16.
+   - My round-2 assertion compared MuJoCo's total (12) with our *active* count.
+   - The test now compares (total, active) like for like: (12, 4) against (12, 4), and at step
+     150 (13, 13) against (13, 13). It passes.
+   - My round-2 description ("drops contacts at exactly dist = 0") was imprecise. MuJoCo keeps
+     those contacts but excludes them. The real round-2 difference was the missing fifth
+     box–box point.
+2. **Determinism hashes: re-recorded after independent confirmation** (row 6). The round-2
+   values are kept in the comments.
+3. **`verify_contact_energy_tumbling_bodies`: the builder is right.**
+   - Split per step from the same state, the contact-free step itself gains energy while
+     spinning bodies are in contact: up to 2.0e-2 J in one step, in every profile. This is
+     semi-implicit Euler's explicit gyroscopic term (MuJoCo's Euler does the same; round 1,
+     §5).
+   - The round-2 metric booked that gain to the contact. The test now books to the contact
+     only `E(step) − E(contact-free step from the same state)`, summed since the last state
+     without contact force.
+   - Under that metric the Forma profile never creates energy: elliptic −4.2e-6, pyramidal
+     −6.0e-6 (the round-2 metric read +3.0e-4 for pyramidal).
+   - The MuJoCo profile is reported: elliptic +4.5e-5, pyramidal +5.2e-3. This metric carries
+     a second-order cross term, so for MuJoCo's soft spring it is not a clean creation
+     measure; the exact-correction metric gave +1.58e-5, equal to MuJoCo's own.
+   - **Separate finding:** the integrator's gain on spinning bodies (Euler, explicit
+     gyroscopic term) is real and the same as MuJoCo's. Use the variational integrator or
+     implicitfast-with-gyroscopic where it matters.
+
+### What is new
+
+- **Hessian factor cache with rank-one updates: no accuracy loss.**
+  - The cache is reset at every assembly. It lives within one solve, with at most 2·nv updates
+    per factor and a rebuild on a pivot below 1e-8.
+  - On 200 humanoid-fall states, q̈ at the default tolerance against the optimum (tolerance 0)
+    is identical between this code (5,746 rank-one updates) and the pre-cache commit
+    `f797620`, built in a worktree: Forma pyramidal median 2.4e-11, max 4.8e-8. The MuJoCo
+    profile is slightly better with the cache (max 2.1e-13 against 3.4e-13).
+  - On 50 pile states (50,879 rank-one updates) the median is better (4.8e-11 against
+    2.4e-10).
+- **Fixed-point cap of 20: hit, and invisible.**
+  - On the humanoid it is never hit (0 of 200 states).
+  - On the 100-box pile, Forma pyramidal, it is hit on 2 of 50 states (old code: 1 of 50).
+  - On those states q̈ at the default tolerance is up to **1.8e-2 (relative) from the
+    optimum** (old code: 3.4e-3).
+  - The capped exit is silent: there is no flag and no residual. The only trace is
+    `efc.stats.solves == 20`.
+- **Joint limits in the Forma profile.**
+  - The humanoid-fall rise reproduces: with limits, step rise 1.5e-4 and rise above the
+    running minimum 9.6e-4 of \|E₀\|; with limits disabled, 0 / 0.
+  - My own pendulum-into-limit case (`verify_forma_joint_limit_passive_and_consistent`) is
+    passive. Each bottom-crossing speed stays up to 12 % below a no-limit control. The result
+    is bit-identical with and without an unrelated contact elsewhere.
+  - The reason: in hard mode a limit enters the convex solve only when the step *starts*
+    beyond it (`dist < margin`, margin 0). Otherwise the post-step projection stops the joint
+    inelastically.
+  - So the humanoid's rise comes from limit rows that start a step already violated, while in
+    contact. I did not isolate that path further.
+
+### Overall verdict, contact side
+
+**Mergeable as the engine's contact solve for correctness.** It covers:
+- Coulomb-true default friction;
+- MuJoCo parity to ≤ 1e-12 on plane, sphere, capsule, box, cylinder and humanoid/ANYmal
+  scenes;
+- box–box contact sets point for point;
+- no energy creation under the engine's profile;
+- no allocation per step;
+- determinism.
+
+It is **not ready as a production default for large or fast scenes**. Blockers, in order:
+1. **Scaling of the dense solve**: 38× MuJoCo at nv = 600 under the MuJoCo profile, and about
+   3,400× under the Forma elliptic default. This needs the sparse, island-wise Hessian; the
+   builder agrees.
+2. **The Forma profile's friction fixed point**: 3–5× MuJoCo on the humanoid, 12–13 convex
+   solves per step on piles. And a **silent cap**: expose a status and the bound residual,
+   and gate the capped accuracy (1.8e-2 seen).
+3. **Narrowphase coverage**: cylinder–cylinder, capsule–box, capsule–cylinder, ellipsoid and
+   meshes (the collide track's collider). Until then, only the humanoid and ANYmal C run end
+   to end.
+4. **Limit rows that start a step violated while in contact** raise energy on the humanoid
+   (9.6e-4 of \|E₀\|). A velocity-level limit model in the Forma profile is the lead's
+   decision.
+
+The constraint-side failures (`verify_fresh_overconstrained_linkages`,
+`verify_dead_centre_acceleration_continuous`) are unchanged and belong to the next round.
+
+---
 
 ## Round 2: re-verification at `b08c876`
 

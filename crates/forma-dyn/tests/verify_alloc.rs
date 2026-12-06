@@ -65,7 +65,9 @@ fn count(m: &Model, label: &str) -> usize {
 
 #[test]
 fn verify_step_allocations() {
-    let _g = SERIAL.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
+    let _g = SERIAL
+        .lock()
+        .unwrap_or_else(std::sync::PoisonError::into_inner);
     let mut total = 0;
     for (name, i) in [
         ("Euler", Integrator::Euler),
@@ -112,7 +114,9 @@ fn verify_step_allocations() {
 /// after a warm-up, 1,000 steps allocate nothing.
 #[test]
 fn verify_contact_step_allocations() {
-    let _g = SERIAL.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
+    let _g = SERIAL
+        .lock()
+        .unwrap_or_else(std::sync::PoisonError::into_inner);
     use forma_dyn::contact::reference::ReferenceContacts;
     use forma_dyn::model::{Cone, ContactProfile};
     let xml = r#"<mujoco><option timestep="0.002"/><worldbody><geom type="plane" size="0 0 1" contype="3" conaffinity="3"/>

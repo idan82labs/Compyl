@@ -228,7 +228,7 @@ if __name__ == "__main__":
         eqres_cmd(sys.argv[2], int(sys.argv[3]), int(sys.argv[4]), sys.argv[5])
     elif c == "chain":
         chain_cmd(sys.argv[2], sys.argv[3], int(sys.argv[4]), int(sys.argv[5]), sys.argv[6])
-    elif c not in ("growth", "ctraj"):
+    elif c not in ("growth", "ctraj", "cset"):
         sys.exit("unknown command")
 
 
@@ -287,7 +287,7 @@ def ctraj_main():
                   "pyramidal": mujoco.mjtCone.mjCONE_PYRAMIDAL}[cone]
     d = mujoco.MjData(m)
     key = int(sys.argv[6]) if len(sys.argv) > 6 else 0
-    if m.nkey:
+    if m.nkey and key >= 0:
         mujoco.mj_resetDataKeyframe(m, d, key)
     q0, v0 = d.qpos.copy(), d.qvel.copy()
     n = int(round(secs / m.opt.timestep))
@@ -313,3 +313,67 @@ def ctraj_main():
 
 if __name__ == "__main__" and sys.argv[1] == "ctraj":
     ctraj_main()
+
+
+def cset_main():
+    """cset XML N SEED CAT OUT: two free boxes (bodies 1, 2) over a floor plane; N poses of
+    category CAT (flush | side | edge | random); MuJoCo 4.1.0's full contact list per pose
+    (geom1, geom2, dist, pos, frame, exclude), for point-by-point comparison."""
+    xml, n, seed, cat, out = sys.argv[2], int(sys.argv[3]), int(sys.argv[4]), sys.argv[5], sys.argv[6]
+    m = mujoco.MjModel.from_xml_path(xml)
+    d = mujoco.MjData(m)
+    rng = np.random.default_rng(seed)
+    hA, hB = m.geom_size[1].copy(), m.geom_size[2].copy()
+
+    def quat_axis(ax, ang):
+        ax = np.asarray(ax, float); ax = ax / np.linalg.norm(ax)
+        return np.r_[np.cos(ang / 2), np.sin(ang / 2) * ax]
+
+    Q, C = [], []
+    for _ in range(n):
+        q = m.qpos0.copy()
+        if cat == "flush":
+            ya, yb = rng.uniform(-np.pi, np.pi, 2)
+            q[0:3] = [rng.uniform(-0.1, 0.1), rng.uniform(-0.1, 0.1), hA[2]]
+            q[3:7] = quat_axis([0, 0, 1], ya)
+            off = rng.uniform(-0.5, 0.5, 2) * min(hA[0], hA[1])
+            q[7:10] = [q[0] + off[0], q[1] + off[1], 2 * hA[2] + hB[2]]
+            q[10:14] = quat_axis([0, 0, 1], yb) if rng.uniform() < 0.5 else quat_axis([0, 0, 1], ya)
+        elif cat == "side":
+            q[0:3] = [0.0, 0.0, hA[2]]
+            q[3:7] = [1, 0, 0, 0]
+            q[7:10] = [hA[0] + hB[0] + rng.choice([0.0, -1e-6, 1e-6, -1e-4]), rng.uniform(-1, 1) * hA[1], hB[2]]
+            q[10:14] = [1, 0, 0, 0]
+        elif cat == "edge":
+            a = rng.uniform(0.6, 0.9)
+            q[0:3] = [0, 0, 0.5]
+            q[3:7] = quat_axis([1, 0, 0], a)
+            q[10:14] = quat_axis([0, 1, 0], rng.uniform(0.6, 0.9))
+            # B above A, lowered until it just penetrates: search the touching height
+            lo, hi = 0.5, 0.5 + 2 * (np.linalg.norm(hA) + np.linalg.norm(hB))
+            for _ in range(80):
+                mid = 0.5 * (lo + hi)
+                q[7:10] = [rng.uniform(-1e-3, 1e-3) * 0, 0, mid]
+                d.qpos[:] = q; mujoco.mj_forward(m, d)
+                pen = any(c.geom1 == 1 and c.geom2 == 2 and c.dist < 0 for c in d.contact[:d.ncon])
+                lo, hi = (mid, hi) if pen else (lo, mid)
+            q[7:10] = [0, 0, lo - rng.uniform(1e-6, 1e-3)]
+        else:
+            q[0:3] = [0, 0, rng.uniform(0.0, 0.3)]
+            u = rng.normal(size=4); q[3:7] = u / np.linalg.norm(u)
+            q[7:10] = q[0:3] + rng.normal(0, 0.6, 3) * np.linalg.norm(hA)
+            u = rng.normal(size=4); q[10:14] = u / np.linalg.norm(u)
+        d.qpos[:] = q
+        mujoco.mj_forward(m, d)
+        Q.append(q.copy())
+        rows = []
+        for c in d.contact[:d.ncon]:
+            rows.append([c.geom1, c.geom2, c.dist, *c.pos, *c.frame, c.exclude])
+        C.append(rows)
+    nc = [len(r) for r in C]
+    flat = [x for r in C for row in r for x in row]
+    wr(out, [("n", [n]), ("ncon", nc), ("qpos", np.array(Q)), ("con", flat if flat else [0.0])])
+
+
+if __name__ == "__main__" and sys.argv[1] == "cset":
+    cset_main()

@@ -490,6 +490,7 @@ const DET_SCENE: &str = r#"<mujoco><option timestep="0.002"/><worldbody><geom ty
 /// the printed hashes are compared between `cargo test` and `cargo test --release`.
 #[test]
 fn verify_contact_determinism_threads() {
+    let mut differ = Vec::new();
     for (label, p, _) in profiles() {
         let m = std::sync::Arc::new(mjcf::load_str_with(DET_SCENE, &p).expect("scene"));
         let h0 = hash_run(&m, 2000);
@@ -507,18 +508,23 @@ fn verify_contact_determinism_threads() {
             hs.iter().all(|h| *h == h0),
             "{label}: thread results differ"
         );
-        // recorded from the release build; the debug build must give the same bytes
+        // recorded from the release build; the debug build must give the same bytes.
+        // Round 3 (1b044ec): re-recorded after the solver changes, once debug = release and
+        // 4 threads were confirmed for every profile (round-2 values in the comments).
         let want = match label {
-            "forma elliptic" => 0x54de_bfe7_f456_0165u64,
-            "forma pyramidal" => 0x6e21_0fef_57b4_aad7,
-            "mujoco elliptic" => 0x6118_ae22_31f9_a80f,
-            _ => 0x169e_af68_7dad_ae5e,
+            "forma elliptic" => 0x2b31_8c0a_f9d4_9c2fu64, // was 54debfe7f4560165
+            "forma pyramidal" => 0xc46b_bbce_d145_4cea,   // was 6e210fef57b4aad7
+            "mujoco elliptic" => 0x2d5e_b25f_5475_1586,   // was 6118ae2231f9a80f
+            _ => 0x1791_d95c_99fe_434d,                   // was 169eaf687dadae5e
         };
-        assert_eq!(
-            h0, want,
-            "{label}: bytes differ from the recorded release run"
-        );
+        if h0 != want {
+            differ.push(format!("{label}: {h0:016x} vs recorded {want:016x}"));
+        }
     }
+    assert!(
+        differ.is_empty(),
+        "bytes differ from the recorded release run: {differ:?}"
+    );
 }
 
 /// Coulomb's law is isotropic: a box pushed at 45° to the contact tangents must slide once
@@ -609,10 +615,15 @@ fn step_flight_correction(m: &Model, d: &mut Data, src: &mut ReferenceContacts) 
 }
 
 /// Thrown, spinning boxes and capsules (single bodies and pairs of capsules colliding with
-/// each other), with and without friction, condim 1/3/4/6, Euler at h = 0.5/1/2 ms, 2 s: with
-/// the exact free-flight correction above, the mechanical energy may never exceed its value at
-/// the last contact-free state (gate 1e-12 of E₀ under the Forma profile; MuJoCo's profile
-/// reported — its soft friction rows are not passive).
+/// each other), with and without friction, condim 1/3/4/6, Euler at h = 0.5/1/2 ms, 2 s.
+///
+/// Round 3 metric: the contact is booked only `E(step) − E(contact-free step from the same
+/// state)`, summed since the last state without contact force; gate (Forma profile) ≤ 1e-12 of
+/// |E₀|. The round-2 metric (`E_mod`: exact free-flight correction only for bodies without
+/// contact force) is printed too: it books the explicit integrator's own gyroscopic gain on a
+/// body in contact to the contact, which is what made the Forma pyramidal scene read +3.0e-4.
+/// The integrator's own largest one-step gain while in contact is printed as a separate
+/// finding. MuJoCo's profile is reported.
 #[test]
 fn verify_contact_energy_tumbling_bodies() {
     let mut rng = Rng(0x007a_110f_be11);
@@ -698,6 +709,7 @@ fn verify_contact_energy_tumbling_bodies() {
     let mut fails = Vec::new();
     for (label, p, gated) in profiles() {
         let (mut worst, mut worst_s) = (f64::NEG_INFINITY, 0);
+        let (mut old_worst, mut integ_gain) = (f64::NEG_INFINITY, f64::NEG_INFINITY);
         for (si, (h, body, v)) in scenes.iter().enumerate() {
             let xml = format!(
                 r#"<mujoco><option timestep="{h}" integrator="Euler"/><worldbody><geom type="plane" size="0 0 1" friction="0.8 0.01 0.001"/>{body}</worldbody></mujoco>"#
@@ -707,31 +719,47 @@ fn verify_contact_energy_tumbling_bodies() {
             d.qvel.copy_from_slice(v);
             let mut src = ReferenceContacts::new();
             let e0 = total_energy(&m, &d);
-            let (mut corr, mut eref, mut up) = (0.0, e0, f64::NEG_INFINITY);
+            // round 3: book to the contact only E(step) − E(contact-free step from the same
+            // state); the integrator's own change on that step is reported separately
+            let mut mfree = m.clone();
+            mfree.opt.disable.contact = true;
+            let (mut work, mut up, mut old_up) = (0.0f64, f64::NEG_INFINITY, f64::NEG_INFINITY);
+            let (mut corr, mut eref) = (0.0, e0);
             for _ in 0..(2.0 / h) as usize {
+                let mut dfree = d.clone();
+                let mut s2 = ReferenceContacts::new();
+                step(&mfree, &mut dfree, &mut s2);
+                let e_before = total_energy(&m, &d);
                 corr += step_flight_correction(&m, &mut d, &mut src);
-                let em = total_energy(&m, &d) + corr;
+                let (e_after, e_free) = (total_energy(&m, &d), total_energy(&m, &dfree));
                 let forced = (0..d.contacts.len()).any(|i| {
                     forma_dyn::solver::contact_force(&m, &d, i)
                         .iter()
                         .any(|f| *f != 0.0)
                 });
+                let em = e_after + corr;
                 if !forced {
+                    work = 0.0;
                     eref = em;
                 } else {
-                    up = up.max((em - eref) / e0.abs());
+                    work += e_after - e_free;
+                    up = up.max(work / e0.abs());
+                    old_up = old_up.max((em - eref) / e0.abs());
+                    integ_gain = integ_gain.max(e_free - e_before);
                 }
             }
+            old_worst = old_worst.max(old_up);
             if up > worst {
                 worst = up;
                 worst_s = si;
             }
         }
         println!(
-            "tumbling bodies {label}: max (E_mod − E_mod(touchdown))/|E0| = {worst:.3e} (scene {worst_s}: h {} {}){}",
+            "tumbling bodies {label}: max contact work since touchdown Σ[E(step) − E(contact-free step)]/|E0| = {worst:.3e} (scene {worst_s}: h {} {}){}; round-2 metric E_mod − E_mod(touchdown): {old_worst:.3e}; largest one-step gain of the contact-free integrator step while in contact {:.3e} J",
             scenes[worst_s].0,
             &scenes[worst_s].1[..60],
-            if gated { "" } else { " (reported)" }
+            if gated { "" } else { " (reported)" },
+            integ_gain
         );
         if let Ok(dir) = std::env::var("VERIFY_DUMP") {
             let (h, body, v) = &scenes[worst_s];
@@ -751,9 +779,11 @@ fn verify_contact_energy_tumbling_bodies() {
 
 /// The reference narrowphase against MuJoCo 4.1.0's contact sets on a box stack
 /// (`bench/world/dyncore/verify/mjcf/c06_box_stack.xml`): (a) at the initial pose, where the
-/// boxes rest exactly on each other and on the floor (dist = 0.0), MuJoCo makes 12 contacts
-/// (4 per pair; it keeps dist = 0); (b) at step 150 of MuJoCo's own run (elliptic, accuracy
-/// setting) MuJoCo makes 13 (its box–box routine adds a fifth, edge point on the lower pair).
+/// boxes rest exactly on each other and on the floor, MuJoCo makes 12 contacts, 8 of them at
+/// dist = 0.0 marked exclude (round 3: the round-2 assertion compared MuJoCo's total with
+/// our active count; it now compares both counts like for like); (b) at step 150 of MuJoCo's
+/// own run (elliptic, accuracy setting) MuJoCo makes 13 (its box–box routine adds a fifth,
+/// edge point on the lower pair).
 /// Different contact sets give different accelerations (q̈ off by O(1) there), so trajectories
 /// of box stacks are not comparable with MuJoCo's.
 #[test]
@@ -792,7 +822,9 @@ fn verify_box_box_contact_sets_match_mujoco() {
     let mut d = Data::new(&m);
     let mut out = Vec::new();
     let mut counts = Vec::new();
-    for (q, mj) in [(None, 12usize), (Some(q150), 13usize)] {
+    // (all contacts, active ones) per MuJoCo 4.1.0: at the initial pose 8 of its 12 are at
+    // dist = 0.0 and marked exclude (dist >= margin = 0); at step 150 all 13 are active
+    for (q, mj) in [(None, (12usize, 4usize)), (Some(q150), (13usize, 13usize))] {
         if let Some(q) = q {
             d.qpos.copy_from_slice(&q);
         }
@@ -800,9 +832,9 @@ fn verify_box_box_contact_sets_match_mujoco() {
         ReferenceContacts::new()
             .contacts(&m, &d, &mut out)
             .expect("contacts");
-        let ours = out.iter().filter(|c| !c.exclude).count();
+        let ours = (out.len(), out.iter().filter(|c| !c.exclude).count());
         println!(
-            "box stack {}: contacts ours {ours}, MuJoCo {mj}",
+            "box stack {}: contacts (all, active) ours {ours:?}, MuJoCo {mj:?}",
             if q.is_none() {
                 "initial (touching)"
             } else {
@@ -814,4 +846,199 @@ fn verify_box_box_contact_sets_match_mujoco() {
     for (ours, mj) in counts {
         assert_eq!(ours, mj, "contact set differs from MuJoCo's");
     }
+}
+
+/// Round 3: Coulomb's law in every direction under the engine default. The box is loaded with
+/// `mjcf::load_str` (no profile given: the default must be the elliptic cone), yawed by
+/// several angles so the contact frame's tangents vary, and pushed along 12 directions:
+/// at 0.98 μmg it must stick (≤ 1e-5 m in 0.5 s), at 1.02 μmg slide along F with
+/// a = (|F| − μmg)/m (≤ 1e-3 m/s²; end velocity within 1e-6 rad of F). The same scan under the Forma pyramidal
+/// cone checks the named approximation never holds more than Coulomb (slides at 1.02 in every
+/// direction); its sticking range is reported.
+#[test]
+fn verify_default_cone_coulomb_isotropic() {
+    let (mu, mass) = (0.5, 2.0);
+    let mut fails = Vec::new();
+    let pyr = ContactProfile {
+        cone: Cone::Pyramidal,
+        ..ContactProfile::forma()
+    };
+    for (label, prof) in [("default", None), ("forma pyramidal", Some(pyr))] {
+        let (mut worst_stick, mut worst_a, mut worst_dir) = (0.0f64, 0.0f64, 0.0f64);
+        let mut pyr_stick_max = 0.0f64;
+        let (mut min_slide, mut yaw_at_worst) = (f64::INFINITY, 0.0f64);
+        let mut worst_at = String::new();
+        for yaw in [0.0f64, 0.3, std::f64::consts::FRAC_PI_4, 1.1] {
+            let (qw, qz) = ((yaw / 2.0).cos(), (yaw / 2.0).sin());
+            let xml = format!(
+                r#"<mujoco><option timestep="0.001"/><worldbody>
+<geom type="plane" size="0 0 1" friction="{mu} 0.005 0.0001"/>
+<body pos="0 0 0.05" quat="{qw} 0 0 {qz}"><freejoint/><geom type="box" size="0.06 0.04 0.05" mass="{mass}" friction="{mu} 0.005 0.0001"/></body>
+</worldbody></mujoco>"#
+            );
+            let m = match prof {
+                None => mjcf::load_str(&xml).expect("scene"),
+                Some(p) => mjcf::load_str_with(&xml, &p).expect("scene"),
+            };
+            if prof.is_none() {
+                assert_eq!(m.opt.cone, Cone::Elliptic, "default cone is not elliptic");
+            }
+            for k in 0..12 {
+                let phi = k as f64 * std::f64::consts::PI / 12.0;
+                for kf in [0.98f64, 1.02] {
+                    let mut d = Data::new(&m);
+                    let mut src = ReferenceContacts::new();
+                    for _ in 0..300 {
+                        step(&m, &mut d, &mut src);
+                    }
+                    let (x0, y0, t0) = (d.qpos[0], d.qpos[1], d.time);
+                    let q0 = [d.qpos[3], d.qpos[4], d.qpos[5], d.qpos[6]];
+                    let f = kf * mu * mass * G;
+                    for _ in 0..500 {
+                        d.xfrc_applied[1] = [f * phi.cos(), f * phi.sin(), 0.0, 0.0, 0.0, 0.0];
+                        step(&m, &mut d, &mut src);
+                    }
+                    let dt = d.time - t0;
+                    let (dx, dy) = (d.qpos[0] - x0, d.qpos[1] - y0);
+                    let dist = (dx * dx + dy * dy).sqrt();
+                    if kf < 1.0 {
+                        worst_stick = worst_stick.max(dist);
+                        if prof.is_some() && dist <= 1e-5 {
+                            pyr_stick_max = pyr_stick_max.max(kf);
+                        }
+                    } else {
+                        let a = 2.0 * dist / (dt * dt);
+                        let a0 = (kf - 1.0) * mu * G;
+                        worst_a = worst_a.max((a - a0).abs());
+                        // direction of the end velocity against F (the displacement also holds
+                        // the settle's sub-micrometre creep)
+                        let vn = d.qvel[0].hypot(d.qvel[1]);
+                        let dir = if vn > 0.0 {
+                            (d.qvel[0] * phi.sin() - d.qvel[1] * phi.cos()).abs() / vn
+                        } else {
+                            1.0
+                        };
+                        // yaw turned during the push (rotation about z between q0 and q)
+                        let q = [d.qpos[3], d.qpos[4], d.qpos[5], d.qpos[6]];
+                        let dw = q0[0] * q[0] + q0[1] * q[1] + q0[2] * q[2] + q0[3] * q[3];
+                        let dz = q0[0] * q[3] - q0[3] * q[0] + q0[2] * q[1] - q0[1] * q[2];
+                        let turn = 2.0 * dz.atan2(dw);
+                        if dir > worst_dir {
+                            worst_dir = dir;
+                            yaw_at_worst = turn;
+                            // lateral speed now, and the lateral displacement, against F
+                            let vl = d.qvel[0] * phi.sin() - d.qvel[1] * phi.cos();
+                            let vf = d.qvel[0] * phi.cos() + d.qvel[1] * phi.sin();
+                            worst_at = format!("yaw {yaw:.3}, φ {:.0}°: lateral speed {vl:.2e} m/s vs along-F {vf:.3e}", phi.to_degrees());
+                        }
+                        min_slide = min_slide.min(dist);
+                    }
+                }
+            }
+        }
+        println!(
+            "{label}: 4 yaws × 12 directions: 0.98 μmg max slip {worst_stick:.3e} m; 1.02 μmg max |a − a0| {worst_a:.3e} m/s², direction error {worst_dir:.1e} (box turned {yaw_at_worst:.2e} rad about z there), smallest slide {min_slide:.3e} m; worst at {worst_at}"
+        );
+        match prof {
+            None => {
+                if worst_stick > 1e-5 || worst_a > 1e-3 || worst_dir > 1e-6 {
+                    fails.push(format!("default elliptic not Coulomb-isotropic: {worst_stick:.2e} / {worst_a:.2e} / {worst_dir:.1e}"));
+                }
+            }
+            Some(_) => {
+                // never above Coulomb: at 1.02 μmg it slides in every direction (its sliding
+                // direction may depart from F: the inscribed pyramid is anisotropic)
+                if min_slide < 1e-3 {
+                    fails.push(format!(
+                        "forma pyramidal holds at 1.02 μmg: slide {min_slide:.2e} m"
+                    ));
+                }
+                println!(
+                    "  (pyramidal sticks at 0.98 μmg in some direction: {})",
+                    pyr_stick_max > 0.0
+                );
+            }
+        }
+    }
+    assert!(fails.is_empty(), "{fails:?}");
+}
+
+/// Round 3: joint limits under the engine profile. A pendulum (hinge, range ±0.6 rad) swings
+/// into its limit, with and without an unrelated sphere resting on the floor elsewhere.
+/// (a) Passivity: the speed at each bottom crossing (θ = 0) may not exceed the no-limit control's
+/// speed at the same crossing (gate ≤ 1e-9 relative; the control carries the same Euler drift). (b) The pendulum's motion
+/// does not depend on an unrelated contact elsewhere in the scene.
+#[test]
+fn verify_forma_joint_limit_passive_and_consistent() {
+    let mut fails = Vec::new();
+    let mut trajs = Vec::new();
+    let mut crossings: Vec<Vec<f64>> = Vec::new();
+    for (case, range, with_ball) in [
+        ("limit, no contact in the scene", "-0.6 0.6", false),
+        ("limit, an unrelated contact in the scene", "-0.6 0.6", true),
+        ("control: no limit", "-3 3", false),
+    ] {
+        let ball =
+            r#"<body pos="1 0 0.1"><freejoint/><geom type="sphere" size="0.1" mass="1"/></body>"#;
+        let xml = format!(
+            r#"<mujoco><compiler angle="radian"/><option timestep="0.002"/><worldbody><geom type="plane" size="0 0 1"/>
+<body name="p" pos="0 0 1"><joint type="hinge" axis="0 1 0" range="{range}"/>
+<geom type="capsule" fromto="0 0 0 0 0 -0.4" size="0.02" mass="1" contype="0" conaffinity="0"/></body>{}</worldbody></mujoco>"#,
+            if with_ball { ball } else { "" }
+        );
+        let m = mjcf::load_str(&xml).expect("scene");
+        let mut d = Data::new(&m);
+        d.qpos[0] = 0.0;
+        d.qvel[0] = 4.0; // peak ≈ 0.65 rad without the limit
+        let mut src = ReferenceContacts::new();
+        let mut speeds = Vec::new();
+        let mut traj = Vec::new();
+        let mut prev = d.qpos[0];
+        for _ in 0..3000 {
+            step(&m, &mut d, &mut src);
+            if prev * d.qpos[0] < 0.0 {
+                speeds.push(d.qvel[0].abs());
+            }
+            prev = d.qpos[0];
+            traj.push(d.qpos[0]);
+        }
+        let worst_gain = speeds
+            .windows(2)
+            .fold(0.0f64, |a, w| a.max((w[1] - w[0]) / w[0]));
+        println!(
+            "pendulum, Forma profile, {case}: {} bottom crossings, speeds {:.6} → {:.6}, largest crossing-to-crossing gain {worst_gain:.3e}",
+            speeds.len(),
+            speeds.first().copied().unwrap_or(0.0),
+            speeds.last().copied().unwrap_or(0.0)
+        );
+        crossings.push(speeds);
+        trajs.push(traj);
+    }
+    // passivity against the no-limit control, crossing by crossing (the control has no loss
+    // and the same Euler drift)
+    for (k, case) in [(0, "no contact"), (1, "unrelated contact")] {
+        let gain = crossings[k]
+            .iter()
+            .zip(&crossings[2])
+            .fold(f64::NEG_INFINITY, |a, (x, c)| a.max((x - c) / c));
+        println!(
+            "pendulum with limit ({case}) vs control: largest crossing-speed excess {gain:.3e}"
+        );
+        if gain > 1e-9 {
+            fails.push(format!(
+                "limit ({case}) returns more speed than a free swing: {gain:.3e}"
+            ));
+        }
+    }
+    let diff = trajs[0]
+        .iter()
+        .zip(&trajs[1])
+        .fold(0.0f64, |a, (x, y)| a.max((x - y).abs()));
+    println!("pendulum with vs without the unrelated contact: max |Δθ| {diff:.3e} rad");
+    if diff > 1e-9 {
+        fails.push(format!(
+            "limit behaviour depends on an unrelated contact: {diff:.3e} rad"
+        ));
+    }
+    assert!(fails.is_empty(), "{fails:?}");
 }

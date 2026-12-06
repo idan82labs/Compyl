@@ -511,6 +511,76 @@ fn cmd_chash(model: &str, n: usize, profile: &str, threads: usize) -> i32 {
     i32::from(!same)
 }
 
+/// Contact sets against MuJoCo (`vor.py cset`): count, exclusion flags and, point by point
+/// in MuJoCo's order (falling back to nearest-point matching), geoms, dist, pos and frame.
+fn cmd_cset(model: &str, refp: &str) -> i32 {
+    use forma_dyn::contact::{reference::ReferenceContacts, ContactSource};
+    let m = contact_model(model, "mujoco");
+    let r = read_ref(refp);
+    let n = r["n"][0] as usize;
+    let nq = m.nq;
+    let mut d = Data::new(&m);
+    let mut out = Vec::new();
+    let mut src = ReferenceContacts::new();
+    let (mut count_bad, mut order_bad, mut excl_bad, mut total, mut unsupported) =
+        (0usize, 0usize, 0usize, 0usize, 0usize);
+    let (mut wd, mut wp, mut wf) = (0.0f64, 0.0f64, 0.0f64);
+    let mut first_bad = String::new();
+    let mut off = 0usize;
+    for s in 0..n {
+        let nc = r["ncon"][s] as usize;
+        let mj: Vec<&[f64]> = (0..nc)
+            .map(|i| &r["con"][(off + i) * 16..(off + i + 1) * 16])
+            .collect();
+        off += nc;
+        d.qpos.copy_from_slice(&r["qpos"][s * nq..(s + 1) * nq]);
+        smooth::fwd_position(&m, &mut d);
+        if let Err(e) = src.contacts(&m, &d, &mut out) {
+            unsupported += 1;
+            if first_bad.is_empty() {
+                first_bad = format!("pose {s}: {e}");
+            }
+            continue;
+        }
+        total += nc;
+        if out.len() != nc {
+            count_bad += 1;
+            if first_bad.is_empty() {
+                first_bad = format!("pose {s}: ours {} contacts, MuJoCo {nc}", out.len());
+            }
+            continue;
+        }
+        let in_order = out.iter().zip(&mj).all(|(c, x)| {
+            c.geom[0] as f64 == x[0] && c.geom[1] as f64 == x[1] && maxdiff(&c.pos, &x[3..6]) < 1e-9
+        });
+        if !in_order {
+            order_bad += 1;
+        }
+        for x in &mj {
+            // the matching contact: same index when in order, else the nearest point of the pair
+            let c = out
+                .iter()
+                .filter(|c| c.geom[0] as f64 == x[0] && c.geom[1] as f64 == x[1])
+                .min_by(|a, b| maxdiff(&a.pos, &x[3..6]).total_cmp(&maxdiff(&b.pos, &x[3..6])));
+            let Some(c) = c else {
+                count_bad += 1;
+                continue;
+            };
+            wd = wd.max((c.dist - x[2]).abs());
+            wp = wp.max(maxdiff(&c.pos, &x[3..6]));
+            wf = wf.max(maxdiff(&c.frame[..3], &x[6..9]));
+            if f64::from(u8::from(c.exclude)) != x[15] {
+                excl_bad += 1;
+            }
+        }
+    }
+    println!(
+        "cset {model}: {n} poses, {total} MuJoCo contacts; count mismatches {count_bad}, out-of-order poses {order_bad}, exclude-flag mismatches {excl_bad}, unsupported {unsupported}; worst |Δdist| {wd:.2e}, |Δpos| {wp:.2e}, |Δnormal| {wf:.2e}{}",
+        if first_bad.is_empty() { String::new() } else { format!("; first: {first_bad}") }
+    );
+    i32::from(count_bad + excl_bad + unsupported > 0 || wd > 1e-12 || wp > 1e-12 || wf > 1e-12)
+}
+
 fn main() {
     let a: Vec<String> = std::env::args().collect();
     let code = match a[1].as_str() {
@@ -518,6 +588,7 @@ fn main() {
         "eqres" => cmd_eqres(&a[2], &a[3]),
         "chain" => cmd_chain(&a[2], &a[3]),
         "ctraj" => cmd_ctraj(&a[2], &a[3]),
+        "cset" => cmd_cset(&a[2], &a[3]),
         "chash" => cmd_chash(
             &a[2],
             a[3].parse().expect("n"),
