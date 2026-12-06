@@ -264,7 +264,7 @@ fn query_local(o1: &Placed, o2: &Placed, opt: &ConvexOptions, cutoff: f64) -> Co
         } else {
             [0.0, 0.0, 1.0]
         };
-        return ConvexResult {
+        let res = ConvexResult {
             dist: g.dist,
             normal: n,
             p1: g.a,
@@ -272,10 +272,86 @@ fn query_local(o1: &Placed, o2: &Placed, opt: &ConvexOptions, cutoff: f64) -> Co
             err: g.err,
             iterations: g.iters,
         };
+        // GJK stalled with an interval that contains 0 (contact undecided): EPA from its
+        // simplex (certified only if the origin ends inside) and restarts from generic
+        // directions; the narrowest certified interval wins
+        if g.dist - g.err < 0.0 && g.err > tol && cutoff >= 0.0 {
+            let mut best = res;
+            let mut iters = g.iters;
+            if let Some(r) = epa(&f1, &f2, &g.simplex[..g.n], opt.max_epa, tol) {
+                if r.err < best.err {
+                    best = r;
+                }
+            }
+            for d in RESTARTS {
+                if best.err <= tol {
+                    break;
+                }
+                let g2 = gjk_from(&f1, &f2, opt.max_gjk, tol, cutoff, false, Some(d));
+                iters += g2.iters;
+                let cand = if g2.inside {
+                    epa(&f1, &f2, &g2.simplex[..g2.n], opt.max_epa, tol)
+                } else {
+                    Some(ConvexResult {
+                        dist: g2.dist,
+                        normal: if g2.dist > 0.0 {
+                            separation_normal(&g2)
+                        } else {
+                            [0.0, 0.0, 1.0]
+                        },
+                        p1: g2.a,
+                        p2: g2.b,
+                        err: g2.err,
+                        iterations: 0,
+                    })
+                };
+                if let Some(r) = cand {
+                    if r.err < best.err {
+                        best = r;
+                    }
+                }
+            }
+            best.iterations = iters;
+            return best;
+        }
+        return res;
     }
-    match epa(&f1, &f2, &g.simplex[..g.n], opt.max_epa, tol) {
+    let mut first = epa(&f1, &f2, &g.simplex[..g.n], opt.max_epa, tol);
+    let mut iters = g.iters;
+    // EPA could not finish from GJK's simplex (degenerate in symmetric poses): restart GJK
+    // from generic directions and take the first certified answer
+    if first.is_none() {
+        for d in RESTARTS {
+            let g2 = gjk_from(&f1, &f2, opt.max_gjk, tol, cutoff, false, Some(d));
+            iters += g2.iters;
+            if !g2.inside {
+                // certified separated (or touching) from this start
+                if g2.err < g.err {
+                    let n = if g2.dist > 0.0 {
+                        separation_normal(&g2)
+                    } else {
+                        [0.0, 0.0, 1.0]
+                    };
+                    return ConvexResult {
+                        dist: g2.dist,
+                        normal: n,
+                        p1: g2.a,
+                        p2: g2.b,
+                        err: g2.err,
+                        iterations: iters,
+                    };
+                }
+                continue;
+            }
+            if let Some(r) = epa(&f1, &f2, &g2.simplex[..g2.n], opt.max_epa, tol) {
+                first = Some(r);
+                break;
+            }
+        }
+    }
+    match first {
         Some(mut r) => {
-            r.iterations += g.iters;
+            r.iterations += iters;
             r
         }
         // the origin is not strictly inside EPA's initial polytope: the shapes touch or nearly
@@ -343,6 +419,22 @@ struct Gjk {
     n: usize,
 }
 
+thread_local! {
+    static UNDECIDED: std::cell::Cell<u64> = const { std::cell::Cell::new(0) };
+}
+
+/// Count a pair whose certified interval straddles the contact margin (see
+/// [`undecided_pairs`]).
+pub(crate) fn note_undecided() {
+    UNDECIDED.with(|c| c.set(c.get() + 1));
+}
+
+/// Number of convex pairs on this thread whose certified distance interval could not decide
+/// contact at the margin (they were given a contact at the interval's deepest end).
+pub fn undecided_pairs() -> u64 {
+    UNDECIDED.with(std::cell::Cell::get)
+}
+
 /// Whether `p` lies inside a placed shape: GJK between the point and the shape ends with the
 /// origin inside their difference. Points within rounding of the surface may go either way.
 pub(crate) fn point_inside(obj: &Placed, p: &V3) -> bool {
@@ -359,10 +451,43 @@ pub(crate) fn point_inside(obj: &Placed, p: &V3) -> bool {
 }
 
 fn gjk(c1: &Core, c2: &Core, max_iter: usize, tol: f64, cutoff: f64, nesterov: bool) -> Gjk {
+    gjk_from(c1, c2, max_iter, tol, cutoff, nesterov, None)
+}
+
+/// Generic start directions for a restart (no two components equal, none aligned with an
+/// axis or a diagonal): a symmetric pose cannot make the restart's simplex degenerate the
+/// same way.
+const RESTARTS: [V3; 3] = [
+    [
+        0.267_261_241_912_424_4,
+        0.534_522_483_824_848_8,
+        0.801_783_725_737_273_2,
+    ],
+    [
+        -0.861_640_436_855_329_1,
+        0.123_091_490_979_332_7,
+        0.492_365_963_917_330_8,
+    ],
+    [
+        0.329_690_236_697_738_1,
+        -0.879_173_964_527_301_6,
+        0.344_101_163_808_168_3,
+    ],
+];
+
+fn gjk_from(
+    c1: &Core,
+    c2: &Core,
+    max_iter: usize,
+    tol: f64,
+    cutoff: f64,
+    nesterov: bool,
+    start: Option<V3>,
+) -> Gjk {
     let wide = scale_of(c1, c2);
     let mut s = [SV::default(); 4];
     let mut n = 0usize;
-    let mut v = sub(&c1.center(), &c2.center());
+    let mut v = start.unwrap_or_else(|| sub(&c1.center(), &c2.center()));
     if dot(&v, &v) == 0.0 {
         v = [1.0, 0.0, 0.0];
     }
@@ -938,6 +1063,10 @@ fn epa_impl(
     let mut best_face = faces[0];
     let mut best_fd = f64::MIN;
     let mut iters = 0;
+    // A later face with the origin on its outer side means the polytope degenerated (an
+    // inverted sliver in symmetric poses); the closest face popped before that was the minimum
+    // over all live faces of a polytope with the origin inside, so its bound stands.
+    let mut degenerate = false;
     loop {
         iters += 1;
         let mut fi = usize::MAX;
@@ -955,6 +1084,7 @@ fn epa_impl(
         // in exact arithmetic the closest-face distance never decreases; a drop beyond
         // rounding means the polytope has degenerated: keep the best certified iterate
         if fd < best_fd - 1e3 * tol {
+            degenerate = true;
             break;
         }
         let s = sup(&f.n);
@@ -988,7 +1118,9 @@ fn epa_impl(
             for e in 0..3 {
                 let h = faces[g as usize].adj[e];
                 let hf = &faces[h as usize];
-                if hf.alive && mark[h as usize] != tag && dot(&hf.n, &s.w) - hf.d > 0.0 {
+                // a face whose plane holds the new point (to rounding) is visible too: kept,
+                // it would be joined to the new point by an inverted sliver face
+                if hf.alive && mark[h as usize] != tag && dot(&hf.n, &s.w) - hf.d > -round {
                     mark[h as usize] = tag;
                     stack.push(h);
                 }
@@ -1051,11 +1183,15 @@ fn epa_impl(
             break;
         }
     }
-    let min_alive = faces
-        .iter()
-        .filter(|f| f.alive)
-        .map(|f| f.d)
-        .fold(f64::INFINITY, f64::min);
+    let min_alive = if degenerate {
+        best_fd
+    } else {
+        faces
+            .iter()
+            .filter(|f| f.alive)
+            .map(|f| f.d)
+            .fold(f64::INFINITY, f64::min)
+    };
     if min_alive.is_nan() || min_alive < -round {
         return None;
     }

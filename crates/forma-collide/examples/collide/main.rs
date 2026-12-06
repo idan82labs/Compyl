@@ -779,6 +779,88 @@ fn convexstats(path: &str) -> usize {
     0
 }
 
+/// Our convex query on poses in the verifier's line format (type, size 3, pos 3, mat 9, n, n
+/// points; two geoms per line): signed distance, certified width, iterations, contacts.
+fn missdiag(path: &str) -> usize {
+    let text = std::fs::read_to_string(path).expect("file");
+    for (i, line) in text.lines().filter(|l| !l.trim().is_empty()).enumerate() {
+        let v: Vec<f64> = line
+            .split_whitespace()
+            .map(|x| x.parse().expect("num"))
+            .collect();
+        let mut k = 0;
+        let mut geo = || {
+            let t = v[k] as usize;
+            let size = [v[k + 1], v[k + 2], v[k + 3]];
+            let pos = [v[k + 4], v[k + 5], v[k + 6]];
+            let mut mat = [0.0; 9];
+            mat.copy_from_slice(&v[k + 7..k + 16]);
+            let np = v[k + 16] as usize;
+            let pts: Vec<V3> = (0..np)
+                .map(|j| [v[k + 17 + 3 * j], v[k + 18 + 3 * j], v[k + 19 + 3 * j]])
+                .collect();
+            k += 17 + 3 * np;
+            let s = match t {
+                2 => Shape::Sphere { radius: size[0] },
+                3 => Shape::Capsule {
+                    radius: size[0],
+                    half_length: size[1],
+                },
+                4 => Shape::Ellipsoid { radii: size },
+                5 => Shape::Cylinder {
+                    radius: size[0],
+                    half_length: size[1],
+                },
+                6 => Shape::Box { half: size },
+                _ => Shape::Convex(Arc::new(ConvexHull::new(&pts).expect("hull"))),
+            };
+            (t, pos, mat, s)
+        };
+        let a = geo();
+        let b = geo();
+        let (a, b) = if a.0 > b.0 { (b, a) } else { (a, b) };
+        let r = forma_collide::convex::query(
+            &forma_collide::convex::Placed {
+                shape: &a.3,
+                pos: a.1,
+                mat: a.2,
+            },
+            &forma_collide::convex::Placed {
+                shape: &b.3,
+                pos: b.1,
+                mat: b.2,
+            },
+            &forma_collide::convex::ConvexOptions {
+                max_gjk: std::env::var("MAXGJK").map_or(200, |x| x.parse().expect("n")),
+                ..Default::default()
+            },
+        );
+        let mut c = [PreContact::default(); MAX_CONTACT_PAIR];
+        let n = narrow_shapes(
+            &mut c,
+            0.0,
+            &a.3,
+            &a.1,
+            &a.2,
+            &b.3,
+            &b.1,
+            &b.2,
+            &CollideOptions::default(),
+        )
+        .expect("narrow");
+        println!(
+            "{i}: {}-{} dist {:.6e} err {:.3e} it {} contacts {n} scale {:.3e}",
+            type_name(a.0),
+            type_name(b.0),
+            r.dist,
+            r.err,
+            r.iterations,
+            a.3.rbound() + b.3.rbound()
+        );
+    }
+    0
+}
+
 /// Narrow phase alone on a pose set in one manifold mode (`reference`, `patch`, `auto`),
 /// for profiling.
 fn narrowbench(path: &str, mode: &str, reps: usize) -> usize {
@@ -1317,6 +1399,7 @@ fn main() {
         "ccd" => ccd::gate(args.get(2).map_or(2_000, |a| a.parse().expect("bullets"))),
         "coherence" => coherence::gate(args.get(2).map_or(10_000, |a| a.parse().expect("steps"))),
         "convexstats" => convexstats(&args[2]),
+        "missdiag" => missdiag(&args[2]),
         "narrowbench" => narrowbench(&args[2], &args[3], args[4].parse().expect("reps")),
         "closed" => closed::run(args[2].parse().expect("N"), args[3].parse().expect("SEED")),
         "robot" => robot::run(&args[2], &args[3], &args[4]),

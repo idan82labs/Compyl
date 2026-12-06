@@ -557,11 +557,20 @@ impl Ctx<'_> {
             mat: *g2.mat,
         };
         let r = query_cutoff(&o1, &o2, &self.opts.convex, margin);
-        if r.dist >= margin || r.dist.is_nan() {
+        // a contact unless the certified interval lies at or beyond the margin: a pair whose
+        // interval reaches below it is never dropped (undecided pairs get the interval's
+        // deepest end and are counted, `crate::convex::undecided_pairs`)
+        if r.dist.is_nan() || r.dist - r.err >= margin {
             return 0;
         }
+        let dist = if r.dist < margin {
+            r.dist
+        } else {
+            crate::convex::note_undecided();
+            r.dist - r.err
+        };
         con[0] = PreContact {
-            dist: r.dist,
+            dist,
             pos: scl(&add(&r.p1, &r.p2), 0.5),
             normal: r.normal,
             tangent: [0.0; 3],
