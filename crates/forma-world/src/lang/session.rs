@@ -648,65 +648,134 @@ impl LangSession {
     // ---------------------------------------------------------------------------------
 
     /// Resolves one path written at `span` in the statement; a miss carries a repair.
-    fn resolve(&self, path: &str, span: super::lex::Span, head: &str) -> LR<NodeId> {
-        match self.gs.g.resolve(path) {
-            Ok(i) => Ok(i),
-            Err(m) => {
-                let a = span.col.saturating_sub(1) as usize;
-                let b = a + span.len as usize;
-                // `kitchen.chair_1`: dots for slashes.
-                if path.contains('.') && !path.contains('/') {
-                    let alt = path.replace('.', "/");
-                    if self.gs.g.resolve(&alt).is_ok() {
-                        return Err(
-                            err("SEPARATOR", head, "paths use '/', not '.'").repair(a, b, alt)
-                        );
+    /// Whether a node is a library definition (or below one): reachable by its explicit
+    /// path, never by a short name or a suggestion.
+    pub fn is_lib(&self, id: NodeId) -> bool {
+        let g = &self.gs.g;
+        g.node(id).library || g.ancestors(id).iter().any(|a| g.node(*a).library)
+    }
+
+    /// Alive nodes whose path ends with the segments of `path` (segment-aligned).
+    fn suffix_candidates(&self, path: &str) -> Vec<NodeId> {
+        let g = &self.gs.g;
+        let segs: Vec<&str> = path.trim_matches('/').split('/').collect();
+        let Some(last) = segs.last() else {
+            return Vec::new();
+        };
+        g.named(last)
+            .iter()
+            .copied()
+            .filter(|&i| {
+                let mut cur = Some(i);
+                for s in segs.iter().rev() {
+                    match cur {
+                        Some(c) if c != g.root && g.node(c).name == *s => cur = g.node(c).parent,
+                        _ => return false,
                     }
                 }
-                let ambiguous = m.why.contains("match");
-                let m = if ambiguous {
-                    m
-                } else {
-                    crate::graph::store::Miss {
-                        nearest: {
-                            let v = suggest_path(&self.gs.g, path);
-                            if v.is_empty() {
-                                m.nearest.clone()
-                            } else {
-                                v
-                            }
-                        },
-                        ..m
-                    }
-                };
-                let mut e = err(
-                    if ambiguous {
-                        "AMBIGUOUS"
-                    } else {
-                        "UNKNOWN_NAME"
-                    },
-                    head,
-                    if ambiguous {
-                        format!("{} '{path}'", m.why)
-                    } else {
-                        format!("no node '{path}'")
-                    },
-                )
-                .near(m.nearest.iter().map(|n| self.short_path(n)).collect());
-                if let Some(n0) = m.nearest.first() {
-                    if span.len > 0 && !ambiguous {
-                        // Keep the agent's own prefix when the suggestion extends it.
-                        let fix = if self.gs.g.resolve(n0).is_ok() && n0.contains('/') {
-                            n0.clone()
-                        } else {
-                            self.short_path(n0)
-                        };
-                        e = e.repair(a, b, fix);
+                g.node(i).alive
+            })
+            .collect()
+    }
+
+    /// A path whose prefix resolves (also through a rename) and whose rest is a child walk.
+    fn walk_from_prefix(&self, path: &str) -> Option<NodeId> {
+        let g = &self.gs.g;
+        let segs: Vec<&str> = path.trim_matches('/').split('/').collect();
+        for i in (1..segs.len()).rev() {
+            if let Ok(mut cur) = g.resolve(&segs[..i].join("/")) {
+                let mut ok = true;
+                for s in &segs[i..] {
+                    match g.child_or_member(cur, s) {
+                        Some(c) => cur = c,
+                        None => {
+                            ok = false;
+                            break;
+                        }
                     }
                 }
-                Err(e)
+                if ok {
+                    return Some(cur);
+                }
             }
         }
+        None
+    }
+
+    /// Resolves one path written at `span`. Library definitions never shadow world things
+    /// (`table` is the table in the room, not `lib/table`). A miss offers a corrected path
+    /// only when the correction passes the confidence test of [`confident_fix`]; otherwise
+    /// it lists the nearest names and asks.
+    fn resolve(&self, path: &str, span: super::lex::Span, head: &str) -> LR<NodeId> {
+        if let Ok(i) = self.gs.g.resolve(path) {
+            // A short name that happens to be unique only because… it is a library part:
+            // fine when written as a library path, else look for a world thing first.
+            if !self.is_lib(i) || path.contains('/') && self.is_lib_path(path) {
+                return Ok(i);
+            }
+            let world: Vec<NodeId> = self
+                .suffix_candidates(path)
+                .into_iter()
+                .filter(|&c| !self.is_lib(c))
+                .collect();
+            if world.len() == 1 {
+                return Ok(world[0]);
+            }
+            return Ok(i);
+        }
+        let cands = self.suffix_candidates(path);
+        let world: Vec<NodeId> = cands.iter().copied().filter(|&c| !self.is_lib(c)).collect();
+        if world.len() == 1 && cands.len() > 1 {
+            return Ok(world[0]);
+        }
+        if let Some(i) = self.walk_from_prefix(path) {
+            return Ok(i);
+        }
+        let a = span.col.saturating_sub(1) as usize;
+        let b = a + span.len as usize;
+        // `kitchen.chair_1`: dots for slashes.
+        if path.contains('.') && !path.contains('/') {
+            let alt = path.replace('.', "/");
+            if self.gs.g.resolve(&alt).is_ok() {
+                return Err(err("SEPARATOR", head, "paths use '/', not '.'").repair(a, b, alt));
+            }
+        }
+        if world.len() > 1 {
+            let mut near: Vec<NodeId> = world;
+            near.sort_by_key(|&i| (self.gs.g.depth(i), self.gs.g.order_key(i)));
+            let n = near.len();
+            return Err(err("AMBIGUOUS", head, format!("{n} nodes match '{path}'; name one"))
+                .near(near.iter().take(4).map(|&i| self.gs.g.path(i)).collect()));
+        }
+        let lib_ok = self.is_lib_path(path);
+        let near: Vec<String> = suggest_path(&self.gs.g, path)
+            .into_iter()
+            .filter(|p| {
+                lib_ok
+                    || self
+                        .gs
+                        .g
+                        .resolve(p)
+                        .map_or(true, |i| !self.is_lib(i))
+            })
+            .collect();
+        let mut e = err("UNKNOWN_NAME", head, format!("no node '{path}'"))
+            .near(near.iter().map(|n| self.short_path(n)).collect());
+        if span.len > 0 {
+            if let Some(fix) = confident_fix(path, &near) {
+                e = e.repair(a, b, fix);
+            }
+        }
+        Err(e)
+    }
+
+    /// Whether a written path starts in a library container.
+    fn is_lib_path(&self, path: &str) -> bool {
+        let first = path.trim_matches('/').split('/').next().unwrap_or("");
+        self.gs
+            .g
+            .child(self.gs.g.root, first)
+            .is_some_and(|c| self.gs.g.node(c).library)
     }
 
     fn short_path(&self, full: &str) -> String {
@@ -3476,4 +3545,39 @@ pub fn suggest_path(g: &Graph, path: &str) -> Vec<String> {
         return Vec::new();
     }
     v.into_iter().map(|x| x.0).take(3).collect()
+}
+
+/// The confidence test for a name repair: exactly one candidate is nearest (by edit distance
+/// on the last segment, at most 2, and strictly nearer than the next), it is in the scope
+/// the agent wrote (same prefix), and it is not a different member of a numbered family or
+/// one of several suffixed variants (`chair_9` → `chair_1`, `lamp` → `lamp_l`): those are
+/// other objects, so the error lists them instead.
+pub fn confident_fix(written: &str, near: &[String]) -> Option<String> {
+    let (wdir, wname) = split_path(written);
+    let scored: Vec<(usize, &String)> = near
+        .iter()
+        .filter(|c| split_path(c).0 == wdir || wdir.is_empty())
+        .map(|c| (super::errors::osa(wname, split_path(c).1), c))
+        .collect();
+    let best = scored.iter().map(|x| x.0).min()?;
+    let tops: Vec<&String> = scored.iter().filter(|x| x.0 == best).map(|x| x.1).collect();
+    if best == 0 || best > 2 || tops.len() != 1 {
+        return None;
+    }
+    let cname = split_path(tops[0]).1;
+    let digits = |s: &str| -> String { s.chars().filter(char::is_ascii_digit).collect() };
+    let (ws, cs) = (stem(wname), stem(cname));
+    // A numbered family: same stem, different number → another object.
+    if !digits(wname).is_empty() && ws.eq_ignore_ascii_case(cs) && digits(wname) != digits(cname) {
+        return None;
+    }
+    // The written name is the stem of a suffixed variant (`lamp` → `lamp_l`).
+    if cname.to_ascii_lowercase().starts_with(&format!("{}_", wname.to_ascii_lowercase())) {
+        return None;
+    }
+    // Digits must agree when both have them.
+    if !digits(wname).is_empty() && !digits(cname).is_empty() && digits(wname) != digits(cname) {
+        return None;
+    }
+    Some(tops[0].clone())
 }
