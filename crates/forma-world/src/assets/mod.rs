@@ -9,6 +9,7 @@
 //!
 //! See `docs/world/assets.md`.
 
+pub mod afford;
 pub mod body;
 pub mod catalog;
 pub mod facts;

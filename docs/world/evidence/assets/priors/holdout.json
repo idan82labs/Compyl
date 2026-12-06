@@ -1,0 +1,53 @@
+{
+ "split": "sha256(id)[0] % 2",
+ "train_half_0": {
+  "train": 296,
+  "test": 319,
+  "coverage": {
+   "dims": {
+    "inside": 721,
+    "n": 816,
+    "share": 0.884
+   },
+   "mass_kg": {
+    "inside": 12,
+    "n": 18,
+    "share": 0.667
+   },
+   "bulk_density_kg_m3": {
+    "inside": 16,
+    "n": 18,
+    "share": 0.889
+   }
+  },
+  "skipped_test_values_no_range": 141,
+  "gate": "90 % ranges must cover 85-95 % of held-out values",
+  "coverage_all": 0.879,
+  "gate_met": true
+ },
+ "train_half_1": {
+  "train": 319,
+  "test": 296,
+  "coverage": {
+   "dims": {
+    "inside": 722,
+    "n": 795,
+    "share": 0.908
+   },
+   "mass_kg": {
+    "inside": 25,
+    "n": 25,
+    "share": 1.0
+   },
+   "bulk_density_kg_m3": {
+    "inside": 24,
+    "n": 25,
+    "share": 0.96
+   }
+  },
+  "skipped_test_values_no_range": 93,
+  "gate": "90 % ranges must cover 85-95 % of held-out values",
+  "coverage_all": 0.912,
+  "gate_met": true
+ }
+}

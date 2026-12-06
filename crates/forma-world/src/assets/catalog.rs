@@ -53,6 +53,9 @@ pub struct Entry {
     pub surfaces: Vec<(String, f64)>,
     pub grasp: bool,
     pub scale: String,
+    /// Support patches: (height, short side, long side, headroom or −1 when open), metres.
+    #[serde(default)]
+    pub patches: Vec<[f64; 4]>,
 }
 
 impl Entry {
@@ -84,6 +87,11 @@ impl Entry {
                 .collect(),
             grasp: !r.grasp.is_empty(),
             scale: r.scale.verdict.clone(),
+            patches: r
+                .surfaces
+                .iter()
+                .map(|s| [s.height, s.size[1], s.size[0], s.headroom.unwrap_or(-1.0)])
+                .collect(),
         }
     }
 }
@@ -214,9 +222,27 @@ impl Catalog {
         let qw: Vec<String> = q.text.iter().flat_map(|w| words(w)).collect();
         let mut hits: Vec<(usize, f64)> = (0..self.entries.len())
             .filter(|&i| q.filters.iter().all(|f| f.test(&self.entries[i])))
+            .filter(|&i| q.needs.iter().all(|n| n.test(&self.entries[i])))
             .map(|i| (i, self.score(i, &qw)))
             .filter(|(_, s)| qw.is_empty() || *s > 0.0)
             .collect();
+        // Needs without words: best measured fit first.
+        if qw.is_empty() && !q.needs.is_empty() {
+            let named: Vec<String> = q
+                .needs
+                .iter()
+                .flat_map(|n| n.words().iter().map(|w| w.to_string()))
+                .collect();
+            for h in &mut hits {
+                let fit = -q
+                    .needs
+                    .iter()
+                    .map(|n| n.cost(&self.entries[h.0]))
+                    .sum::<f64>();
+                let made_for = self.score(h.0, &named) > 0.0;
+                h.1 = fit + if made_for { 1e3 } else { 0.0 };
+            }
+        }
         hits.sort_by(|a, b| {
             b.1.total_cmp(&a.1)
                 .then_with(|| {
@@ -303,6 +329,10 @@ pub struct Query {
     pub text: Vec<String>,
     pub filters: Vec<Filter>,
     pub limit: usize,
+    /// Functional needs read from plain language ([`super::afford`]).
+    pub needs: Vec<super::afford::Need>,
+    /// How plain-language needs were read (shown in the reply header).
+    pub note: Vec<String>,
 }
 
 const NUM_FIELDS: &[&str] = &[
@@ -354,12 +384,22 @@ pub fn parse(q: &str) -> std::result::Result<Query, String> {
         Some(i) if i == 0 || lower.as_bytes()[i - 1] == b' ' => (&rest[..i], &rest[i + 5..]),
         _ => (rest, ""),
     };
+    let mut plain: Vec<&str> = Vec::new();
     for w in head.split_whitespace() {
         if let Some(n) = w.strip_prefix("limit=") {
             out.limit = n.parse::<usize>().map_err(|_| "bad limit")?.clamp(1, 5);
         } else {
-            out.text.push(w.to_string());
+            plain.push(w);
         }
+    }
+    match super::afford::interpret(&plain.join(" ")) {
+        Some(f) => {
+            out.text.extend(f.text);
+            out.filters.extend(f.filters);
+            out.needs = f.needs;
+            out.note = f.note;
+        }
+        None => out.text.extend(plain.iter().map(|w| w.to_string())),
     }
     let mut conds: Vec<String> = Vec::new();
     for part in cond.split_whitespace() {
@@ -531,7 +571,11 @@ pub fn reply(cat: &Catalog, q: &Query, raw: &str) -> (Vec<String>, Vec<String>) 
     if raw.chars().count() > 32 {
         qtxt.push('…');
     }
-    let header = format!("{} match {qtxt}", hits.len());
+    let header = if q.note.is_empty() {
+        format!("{} match {qtxt}", hits.len())
+    } else {
+        format!("{} match {qtxt} [{}]", hits.len(), q.note.join(" "))
+    };
     let ids = shown.iter().map(|e| e.id.clone()).collect();
     // Each line is rendered after one space of indentation and ends with a newline.
     let cost = |ls: &[String]| {

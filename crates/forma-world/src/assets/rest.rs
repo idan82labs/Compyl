@@ -86,13 +86,17 @@ fn static_how(m: f64, h: f64) -> String {
     )
 }
 
-struct Facet {
-    normal: V3,
-    margin: f64,
-    com_h: f64,
+/// A face of the convex hull (coplanar triangles merged) with the centre of mass's margin
+/// inside it and its height above it.
+pub struct Facet {
+    /// Outward normal (asset frame): the down direction when resting on this facet.
+    pub normal: V3,
+    pub margin: f64,
+    pub com_h: f64,
 }
 
-fn facets(points: &[V3], com: V3) -> Vec<Facet> {
+/// Hull facets of `points` with their static margins for `com`.
+pub fn facets(points: &[V3], com: V3) -> Vec<Facet> {
     let Some((_, hp, ht)) = hull_integrals(points) else {
         return Vec::new();
     };

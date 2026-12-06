@@ -50,12 +50,26 @@ QUERIES = [
     "ball", "shoe", "rug",
 ]
 
+# Plain-language needs read as tests on measured affordances (assets::afford); labelled by
+# the lead like the main sheet.
+FUNCTIONAL = [
+    "something a child can sit on", "something an adult can sit on", "somewhere to lie down",
+    "holds 2 litres", "holds 300 ml", "a basket that holds 300 ml", "fits under a 0.7 m desk",
+    "a stool that fits under a 0.75 m counter", "something to put a lamp on",
+    "something I can carry with one hand that holds 0.5 l", "something one person can carry",
+    "a box that fits under a 0.4 m bed",
+]
+
 
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--bin", required=True)
     ap.add_argument("--out", required=True)
+    ap.add_argument("--functional", action="store_true",
+                    help="run the 12 plain-language need queries instead of the 60")
     a = ap.parse_args()
+    queries = FUNCTIONAL if a.functional else QUERIES
+    tag = "functional_" if a.functional else ""
     os.makedirs(a.out, exist_ok=True)
     try:
         import tiktoken
@@ -64,7 +78,7 @@ def main():
         enc = None
     assert len(QUERIES) == 60, len(QUERIES)
     rows, sizes = [], []
-    for qi, q in enumerate(QUERIES):
+    for qi, q in enumerate(queries):
         p = subprocess.run([a.bin, "ask", f"assets {q}", "--session", os.path.join(a.out, "s")],
                            capture_output=True, text=True)
         lines = p.stdout.rstrip("\n").splitlines()
@@ -80,12 +94,12 @@ def main():
             rows.append({"q": qi + 1, "query": q, "rank": rank + 1,
                          "asset": line.split(" ")[0] if line else "", "line": line,
                          "relevant (lead: y/n)": ""})
-    with open(os.path.join(a.out, "search_sheet.csv"), "w", newline="") as f:
+    with open(os.path.join(a.out, f"{tag}search_sheet.csv"), "w", newline="") as f:
         w = csv.DictWriter(f, fieldnames=list(rows[0]))
         w.writeheader()
         w.writerows(rows)
     summary = {
-        "queries": len(QUERIES),
+        "queries": len(queries),
         "empty_results": sum(1 for s in sizes if s["lines"] <= 1),
         "max_budget_units": max(s["budget_units"] for s in sizes),
         "mean_budget_units": round(sum(s["budget_units"] for s in sizes) / len(sizes), 1),
@@ -97,7 +111,7 @@ def main():
         if enc else None,
         "sizes": sizes,
     }
-    json.dump(summary, open(os.path.join(a.out, "search_summary.json"), "w"), indent=1)
+    json.dump(summary, open(os.path.join(a.out, f"{tag}search_summary.json"), "w"), indent=1)
     print(json.dumps({k: v for k, v in summary.items() if k != "sizes"}, indent=1))
 
 

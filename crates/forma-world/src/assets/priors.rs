@@ -908,6 +908,136 @@ pub fn scale_verdict(category: &str, height: f64, max_dim: f64) -> ScaleVerdict 
     }
 }
 
+// ---------------------------------------------------------------------------------------
+// Knowledge for world checks: `priors.json` (built by `bench/world/assets/priors_build.py`
+// from the measured library, published listings and cited sources; every number carries
+// its basis and n).
+
+/// A 90 % range with its sample size.
+#[derive(Clone, Debug, PartialEq, serde::Serialize, serde::Deserialize)]
+pub struct Range {
+    pub lo: f64,
+    pub hi: f64,
+    pub median: f64,
+    pub n: usize,
+}
+
+impl Range {
+    pub fn contains(&self, v: f64) -> bool {
+        (self.lo..=self.hi).contains(&v)
+    }
+}
+
+#[derive(Clone, Debug, PartialEq, serde::Serialize, serde::Deserialize)]
+pub struct UpPrior {
+    pub axis: String,
+    pub default_rests: usize,
+    pub n: usize,
+    pub basis: String,
+}
+
+#[derive(Clone, Debug, PartialEq, serde::Serialize, serde::Deserialize)]
+pub struct FrontPrior {
+    pub mode: String,
+    pub share: f64,
+    pub counts: std::collections::BTreeMap<String, usize>,
+    pub n: usize,
+    pub basis: String,
+}
+
+#[derive(Clone, Debug, PartialEq, serde::Serialize, serde::Deserialize)]
+pub struct LoadPrior {
+    pub test_load_n: Option<f64>,
+    pub what: String,
+    pub source: String,
+    /// Whether the figure was found in the cited source when the file was built.
+    pub checked: bool,
+}
+
+/// Knowledge about one category.
+#[derive(Clone, Debug, PartialEq, serde::Serialize, serde::Deserialize)]
+pub struct CategoryPrior {
+    pub n: usize,
+    /// `length` (longer horizontal side), `width`, `height`, metres.
+    pub dims_m: std::collections::BTreeMap<String, Range>,
+    pub dims_basis: String,
+    pub mass_kg: Option<Range>,
+    pub bulk_density_kg_m3: Option<Range>,
+    pub mass_basis: String,
+    pub up: UpPrior,
+    pub front: FrontPrior,
+    /// `floor`, `on_table`, `on_wall`, `hangs` or `inside`.
+    pub support: String,
+    pub support_basis: String,
+    pub rooms: Vec<String>,
+    pub rooms_basis: String,
+    pub load: Option<LoadPrior>,
+}
+
+#[derive(Clone, Debug, PartialEq, serde::Serialize, serde::Deserialize)]
+pub struct MassPrior {
+    pub value: f64,
+    pub lo: f64,
+    pub hi: f64,
+    pub basis: String,
+}
+
+/// Knowledge about one asset.
+#[derive(Clone, Debug, PartialEq, serde::Serialize, serde::Deserialize)]
+pub struct AssetPrior {
+    pub category: String,
+    /// Length, width, height, metres (measured).
+    pub dims_m: [f64; 3],
+    pub mass_kg: MassPrior,
+    pub front: Option<String>,
+    pub rests_as_authored: bool,
+}
+
+#[derive(Clone, Debug, PartialEq, serde::Serialize, serde::Deserialize)]
+pub struct Knowledge {
+    pub schema: String,
+    pub categories: std::collections::BTreeMap<String, CategoryPrior>,
+    pub assets: std::collections::BTreeMap<String, AssetPrior>,
+}
+
+/// The built-in knowledge file.
+pub fn knowledge() -> &'static Knowledge {
+    static K: std::sync::OnceLock<Knowledge> = std::sync::OnceLock::new();
+    K.get_or_init(|| {
+        serde_json::from_str(include_str!("priors.json")).unwrap_or(Knowledge {
+            schema: String::new(),
+            categories: Default::default(),
+            assets: Default::default(),
+        })
+    })
+}
+
+/// Category knowledge, if any.
+pub fn category_prior(category: &str) -> Option<&'static CategoryPrior> {
+    knowledge().categories.get(category)
+}
+
+/// Asset knowledge, if any.
+pub fn asset_prior(id: &str) -> Option<&'static AssetPrior> {
+    knowledge().assets.get(id)
+}
+
+/// Dimensions (length, width, height) outside the category's 90 % ranges, as
+/// `(name, value, range)`. Empty when all are inside or the category has no ranges.
+pub fn dims_outside(category: &str, lwh: [f64; 3]) -> Vec<(&'static str, f64, &'static Range)> {
+    let Some(c) = category_prior(category) else {
+        return Vec::new();
+    };
+    ["length", "width", "height"]
+        .into_iter()
+        .zip(lwh)
+        .filter_map(|(k, v)| {
+            let r = c.dims_m.get(k)?;
+            (!r.contains(v)).then_some((k, v, r))
+        })
+        .collect()
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -934,5 +1064,22 @@ mod tests {
         assert_eq!(v.verdict, "wrong_scale");
         assert_eq!(v.likely_factor.map(|f| f.0), Some(0.01));
         assert_eq!(scale_verdict("chair", 0.9, 0.9).verdict, "ok");
+    }
+
+    #[test]
+    fn knowledge_file_parses_with_bases() {
+        let k = knowledge();
+        assert_eq!(k.schema, "forma.priors/1");
+        assert!(k.categories.len() >= 25, "{}", k.categories.len());
+        assert!(k.assets.len() >= 300, "{}", k.assets.len());
+        let c = category_prior("chair").expect("chair");
+        let h = &c.dims_m["height"];
+        assert!(h.n >= 3 && h.lo < h.median && h.median < h.hi);
+        assert!(dims_outside("chair", [0.6, 0.55, 0.9]).is_empty());
+        assert_eq!(dims_outside("chair", [60.0, 55.0, 90.0]).len(), 3);
+        for a in k.assets.values() {
+            assert!(!a.mass_kg.basis.is_empty());
+            assert!(a.mass_kg.lo <= a.mass_kg.value && a.mass_kg.value <= a.mass_kg.hi);
+        }
     }
 }

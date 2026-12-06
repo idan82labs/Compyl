@@ -64,8 +64,9 @@ or decoded. `.blend` sources go through the existing pull path (`world open`) as
 **Frame normalisation.** glTF +Y up / +Z front → engine +Z up / −Y front, i.e.
 `(x, y, z) → (x, −z, y)` (Blender's importer does the same, which the spot check confirms to
 0.003 mm); OBJ scans keep Z up. The asset frame has its base centred on the origin and its
-lowest point at z = 0; the offset is recorded. The front is the source's convention and is
-marked "not verified".
+lowest point at z = 0; the offset is recorded. `frame.front` is the source's convention
+("not verified"); `frame.front_measured` is the engine's own answer from the shape alone
+(§5, error rate in §9.7).
 
 **Units and scale.** Never changed. The height (furniture) or largest extent (objects) is
 judged against a category range (`assets/priors.rs`: Neufert *Architects' Data*; Panero &
@@ -89,7 +90,7 @@ a forced re-ingest is byte-identical (test `reingest_is_idempotent_and_determini
 |---|---|
 | `id name category source source_id licence tags main` | identity; `main` relative to the cache folder |
 | `content_hash ingest_version` | idempotency |
-| `frame` | `up_from`, `offset`, `front` |
+| `frame` | `up_from`, `offset`, `front` (source convention), `front_measured` (`+x -x +y -y none`, mirror IoUs, access depths, margin) |
 | `mesh` | vertices, triangles, watertight, boundary / non-manifold edges, overlapping shells, cause, components |
 | `dims` | `aabb` (x, y, z), upright `obb` (long, short, height) and its yaw, published dimensions and the largest difference (mm) |
 | `scale` | verdict, dimension used, measured value, range, likely factor and cause, source of the range |
@@ -114,7 +115,8 @@ a forced re-ingest is byte-identical (test `reingest_is_idempotent_and_determini
 | Volume | closed, non-overlapping mesh → polyhedral integrals; otherwise a voxel solid (edge `L/128`, closing radius 2 voxels, surface voxels at half weight); open shells without a basin → the collision proxy's convex parts (capped by the hull) | exact; voxel ± h³·(½·surface + closing-filled voxels); convex parts: the range down to the shell-only volume |
 | Mass | `ρ · min(V, A/2 · t)`, ρ and wall t per category or a name hint (cardboard, cushion…) | always `estimated:DENSITY_PRIOR`; measured against ABO product weights (§9) |
 | COM, inertia | same integrals / voxels at uniform density, scaled to the mass | follows the volume method |
-| Resting poses | hull facets with COM margin > 1 mm, each confirmed by a Rapier settle (convex hull on a static floor, 1° perturbed start, `settle_profile`) to ≤ 2° tilt; plus 12 seeded drops clustered by facet (curved resting regions merged within 20°: `rolls`) | `simulated`; agrees with Blender's rigid-body solver on 26 of 30 (§9.2) |
+| Resting poses | hull facets with COM margin > 1 mm and the as-authored pose. **Static test first** (no simulation): hull points within 1 mm of the floor span the contact polygon; stable when the COM projects ≥ 5 mm inside it *and* the tipping angle atan(margin / COM height) ≥ 5° (`static:margin=…,tip_deg=…`). Only poses that fail it are confirmed by a Rapier settle (convex hull on a static floor, 1° perturbed start, `settle_profile`) to ≤ 2° tilt; plus 12 seeded drops clustered by facet (curved resting regions merged within 20°: `rolls`) | `static` exact for a rigid body on a plane; agrees with Blender's rigid-body solver on 30 of 30 (§9.2) |
+| Front direction | shape only, never the source axes (`assets/front.rs`): mirror IoU of the solid voxels across the two vertical centre planes picks the left–right axis (when one is ≥ 0.03 better); along the other axis, horizontal rays into the silhouette measure the access depth from each side (seat space, open shelves, knee space, handles); the more open side is the front when it beats the opposite by ≥ 2 % of the extent, else `none` | error rate against 100 picture labels in §9.7 |
 | Support surfaces | vertical ray stacks on a grid (`c = extent/96`, 2–20 mm): every up-facing hit (≤ 15°) with ≥ 3 mm clearance above, merged by 4-neighbour continuity within 6 mm; kept when ≥ 4×4 cm, ≥ 2 % of the footprint, RMS ≤ 1 cm, short side ≥ 3 cm, headroom ≥ 3 cm, and not sealed inside the solid (shelves behind doors); outline through cell centres | heights to the grid cell / ray precision (synthetic shelf: 0.02 m found at 0.020; table top 0.75 ± 1 mm) |
 | Containers | liquid fill on the voxel grid: priority flood from the sides and bottom; an air voxel holds liquid when its spill level is above it | under-estimate ≤ opening area × h (stated per container) |
 | Grasp | `whole` when an OBB side ≤ 8.5 cm (Garrett 1971 grip breadth) for portable items; `loop` = tunnels of the voxel solid (β1 = components − Euler characteristic) | location of loops not resolved |
@@ -154,6 +156,19 @@ count on the 60-query sheet. When a reply would exceed it, fields are dropped in
 order (surface and capacity, then triangles and poses, then mass), then lines. Property
 test: 500 seeded queries over 400 synthetic entries with long ids never exceed it.
 
+**Functional needs** (`assets/afford.rs`): plain language is read into tests on measured
+affordances, and the remaining words stay search text. `something a child can sit on` → a
+support patch 0.20–0.40 m high with nothing of the asset above it, short side ≥ 22 cm, on an
+asset that rests as authored (adult 0.38–0.55 m, ≥ 30 cm; seat heights of EN 1729-1 sizes,
+quoted from memory, and Neufert); `somewhere to lie down` → a patch ≥ 1.70 × 0.60 m at
+0.15–0.80 m; `something to put a lamp on` → a patch 0.30–1.20 m (nearest 0.6 m first);
+`holds 2 litres` → measured container capacity ≥ 2 L (closest capacity first);
+`fits under a 0.7 m desk` → height ≤ 0.69 m (tallest first; the desk is not searched for);
+`carry` → ≤ 23 kg (NIOSH 1991 load constant), `with one hand` → a grasp site and ≤ 5 kg.
+Without other words, assets whose catalogue words name things made for the need (chair,
+stool, bed, table…) rank first, then by measured fit. The header states the reading:
+`17 match something a child can sit on [seat 20-40cm]`.
+
 One line reads: `chair_24 cm68x57x101 kg11 tris6k poses5 seat50` — alias (`<category>_<k>`,
 accepted by every statement in place of the source id), upright box in cm, mass (always
 estimated), thousands of triangles, stable resting poses, a support surface and its height
@@ -179,10 +194,20 @@ pose). Fit checks give the limiting number: `does not fit: needs 1.80 m, largest
 m`, `needs 0.752 m height, headroom on bookcase.shelf_2 is 0.391 m`, `holds nothing`.
 Candidate positions (2 cm grid or along the wall) are free when the rotated footprint hull
 does not overlap another item's at an overlapping height and avoids door swing zones
-(0.9 m deep). The item, as its convex hull (contains the mesh), is dropped 2 mm onto
-exact-triangle statics and simulated to rest; the solver's ≤ 1 mm vertical contact slop is
-then removed analytically (lowest hull point onto the support, reported as `snap`). It is
-verified — penetration with every item and the room ≤ 1 mm (vertex and voxel-solid depth,
+(0.9 m deep). **The resting pose is computed, not simulated**: the item's convex hull is
+dropped along gravity onto the support's exact geometry (vertical rays from every hull
+vertex onto the owner's triangles, or the floor plane) to first contact, zero penetration;
+the hull points within 1 mm of the surface form the contact polygon; the pose is statically
+stable when the COM projects ≥ 5 mm inside it, the tipping angle is ≥ 5° and every contact's
+slope is within the friction cone (tan θ ≤ μ of the item/support material pair). An item
+whose contact band misses its COM on a level support (uneven legs) is rocked geometrically
+onto the nearest statically stable hull facet within 5° (`static, rocked 0.3 deg onto its
+base`). Only when the static test fails is the item simulated (convex hull, 2 mm above,
+exact-triangle statics, earlier items fixed), and the reply says so with how far it moved and
+why: `MOVED 3.1 mm, 2.0 deg while settling: centre of mass 4.4 mm inside its contact, tipping
+angle 8.6 deg (needs 5 mm and 5 deg)`; the solver's vertical slop is then removed against the
+exact surface (`snap`). Wall contact is exact by projection of the hull along the wall
+normal. It is verified — penetration with every item and the room ≤ 1 mm (vertex and voxel-solid depth,
 both ways), resting on its support within 2 mm with the COM over it — or the statement is
 refused and nothing changes. Scatter draws positions and yaws (quarter turns ± 15° to the
 surface) from `Rng::stream(seed, …)`: same seed, same bytes.

@@ -998,7 +998,62 @@ fn static_rest(
     } else {
         None
     };
+    // Rocking: on a level support, an item whose contact band misses its centre of mass
+    // (uneven legs, a base off by a degree) tips onto the nearest statically stable hull
+    // facet. Done geometrically when that facet is within ROCK_DEG of the current down.
+    if unstable.is_some() && c.gap.is_finite() && c.slope < 1f64.to_radians() {
+        if let Some(p2) = rock(g, &p) {
+            let mut q = p2;
+            let c1 = contact_state(scene, lib, g, &q, support);
+            if c1.gap.is_finite() {
+                q.translation.z -= c1.gap;
+                let c2 = contact_state(scene, lib, g, &q, support);
+                let low = g
+                    .hull
+                    .iter()
+                    .map(|v| q.transform_point(*v).z)
+                    .fold(f64::MAX, f64::min);
+                let h = q.transform_point(v3(g.rec.com)).z - low;
+                if c2.contacts.len() >= 3
+                    && super::rest::statically_stable(c2.com_margin, h)
+                    && c2.slope.tan() <= mu
+                {
+                    return StaticRest {
+                        pose: q,
+                        unstable: None,
+                    };
+                }
+            }
+        }
+    }
     StaticRest { pose: p, unstable }
+}
+
+/// Largest tilt the geometric rock may apply, degrees.
+pub const ROCK_DEG: f64 = 5.0;
+
+/// The pose rocked onto the statically stable hull facet nearest the current down
+/// direction (within [`ROCK_DEG`]), keeping the centre of mass's horizontal position.
+fn rock(g: &super::scene::AssetGeom, p: &Pose) -> Option<Pose> {
+    let com = v3(g.rec.com);
+    let down = p.rotation.inverse() * V3::new(0.0, 0.0, -1.0);
+    let f = super::rest::facets(&g.hull, com)
+        .into_iter()
+        .filter(|f| super::rest::statically_stable(f.margin, f.com_h))
+        .max_by(|a, b| a.normal.dot(down).total_cmp(&b.normal.dot(down)))?;
+    let ang = libm::acos(f.normal.dot(down).clamp(-1.0, 1.0)).to_degrees();
+    if ang > ROCK_DEG {
+        return None;
+    }
+    let n_world = p.rotation * f.normal;
+    let delta = Quat::from_rotation_arc(n_world, V3::new(0.0, 0.0, -1.0));
+    let rot = (delta * p.rotation).normalize();
+    let c0 = p.transform_point(com);
+    let mut q = Pose::from_parts(p.translation, rot);
+    let c1 = q.transform_point(com);
+    q.translation.x += c0.x - c1.x;
+    q.translation.y += c0.y - c1.y;
+    Some(q)
 }
 
 /// Places one asset (or a row of them) and settles; the scene is changed only on success.
@@ -1176,6 +1231,9 @@ fn settle_and_check(
             notes.push(format!("snap {:.2} mm", snap * 1000.0));
         }
         match why {
+            None if tilt > 0.05 => {
+                notes.push(format!("static, rocked {tilt:.1} deg onto its base"))
+            }
             None => notes.push("static".into()),
             Some(w) => notes.push(format!(
                 "MOVED {:.1} mm, {tilt:.1} deg while settling: {w}",
