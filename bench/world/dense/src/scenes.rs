@@ -530,7 +530,9 @@ pub fn warehouse(w: u32, h: u32, seed: u64) -> Dense {
         // Racks run along y (rack-local x), 0.8 m deep (rack-local y → world −x), lining an
         // aisle x ∈ (−2, 2): left racks span x ∈ [−2.8, −2], right ones [2, 2.8].
         let ox = if rk % 2 == 0 { -2.0 } else { 2.8 };
-        let oy = -27.0 + (rk / 2) as f32 * 5.4;
+        // 10 m racks one rack length + 0.8 m apart: the first statement used 5.4 m, which overlapped
+        // neighbouring racks by 4.6 m (coincident shelf faces, which Cycles shadows black).
+        let oy = -27.0 + (rk / 2) as f32 * 10.8;
         let rack_t = Affine::translate(v3(ox, oy, 0.0)).compose(&rot_z(PI / 2.0));
         b.inst(rack_m, rack_t);
         for s in 0..5 {
