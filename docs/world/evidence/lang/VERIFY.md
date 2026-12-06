@@ -161,7 +161,8 @@ failed session and on a fresh one.
   `pos=(1e308,0,0)m` → `inf`, `height=1e308m` → "mass inf kg … holds: no findings",
   `mass=-5kg`, `rule reach=-1m`, `fasten table to table`, `name=apt_1/kitchen/fridge` (a name
   with slashes) (D12).
-* Guard: refuses a changed touched node (9/9) and passes an untouched one (9/9); **accepts a
+* Guard: refuses a changed touched node (9/9) and a selector that gained a member after r0
+  (9/9), passes an untouched one (9/9); **accepts a
   revision that does not exist yet** (`@r9` at r1, 9/9, D11); does not refuse `@r0 put vase on
   table` after the table changed (the table is read, not touched — consistent with
   LANGUAGE.md's "a node the patch touches", noted as a limit).
