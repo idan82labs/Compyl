@@ -166,6 +166,7 @@ fn run<R: Real>(a: &Args) {
                     .ok()
                     .and_then(|v| v.parse().ok())
                     .unwrap_or(1e-5),
+                self_budget: std::env::var("SELF_BUDGET").is_ok(),
                 accel_tol: std::env::var("ACCEL_TOL")
                     .ok()
                     .and_then(|v| v.parse().ok())
@@ -182,9 +183,9 @@ fn run<R: Real>(a: &Args) {
                 hessian: match std::env::var("HESSIAN").as_deref() {
                     Ok("gn") => forma_soft::newton::MembraneHessian::GaussNewton,
                     Ok("projected") => forma_soft::newton::MembraneHessian::Projected,
-                    Ok("bounded") => forma_soft::newton::MembraneHessian::Bounded,
                     Ok("kinetic") => forma_soft::newton::MembraneHessian::Kinetic,
-                    _ => forma_soft::newton::MembraneHessian::Exact,
+                    Ok("exact") => forma_soft::newton::MembraneHessian::Exact,
+                    _ => forma_soft::newton::MembraneHessian::GaussNewton,
                 },
                 barrier_scale: std::env::var("KAPPA")
                     .ok()
@@ -294,7 +295,7 @@ fn run<R: Real>(a: &Args) {
     println!(
         "summary scene={} vertices={nv} frames={} mean_ms={mean:.2} median_ms={:.2} max_ms={:.2} \
          self_intersections={selfx} obstacle_penetrations={obs} rigid_penetrations={rig} vmax_end={:.5} max_margin_use={:.2} \
-         frozen_particles={} freeze_substeps={} newton_iters={} solves={} iters_per_solve={:.2} unconverged={} filtered_iters={} shifted={} kinetic_retries={} ccd_limited={}",
+         frozen_particles={} freeze_substeps={} newton_iters={} solves={} iters_per_solve={:.2} unconverged={} filtered_iters={} shifted={} kinetic_retries={} ccd_limited={} budget_limited={} self_infeasible={} self_thinned={} selfcol_overflow={}",
         s.name,
         a.frames,
         sorted.get(sorted.len() / 2).copied().unwrap_or(0.0),
@@ -310,7 +311,11 @@ fn run<R: Real>(a: &Args) {
         s.world.newton.stats.filtered_iters,
         s.world.newton.stats.shifted_factorisations,
         s.world.newton.stats.kinetic_retries,
-        s.world.newton.stats.ccd_limited
+        s.world.newton.stats.ccd_limited,
+        s.world.newton.stats.budget_limited,
+        s.world.newton.stats.self_infeasible,
+        s.world.newton.stats.self_thinned,
+        s.world.selfcol.stats.overflow
     );
     println!(
         "profile_pct predict={:.1} broad={:.1} membrane={:.1} bending={:.1} other={:.1} obstacles={:.1} rigid={:.1} self={:.1} velocity={:.1}",

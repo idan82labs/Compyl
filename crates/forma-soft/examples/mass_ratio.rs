@@ -31,10 +31,11 @@ fn main() {
     s.world.params.solver = Solver::Newton(NewtonOptions {
         tol: 1e-5,
         hessian: match std::env::var("HESSIAN").as_deref() {
-            Ok("gn") => MembraneHessian::GaussNewton,
+            Ok("exact") => MembraneHessian::Exact,
             Ok("kinetic") => MembraneHessian::Kinetic,
-            _ => MembraneHessian::Exact,
+            _ => MembraneHessian::GaussNewton,
         },
+        self_contact: std::env::var("SELF_OUT").is_err(),
         ..Default::default()
     });
     s.world.params.substeps = 4;

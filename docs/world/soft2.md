@@ -447,3 +447,107 @@ The settings are matched where the two solvers allow it:
 - `dyn-stack` `0.13`: the workspace buffers faer's low-level API needs.
 
 Both were accepted by the lead (2026-12-06). Default features are off except `std`, `sparse-linalg` (faer) and `alloc` (dyn-stack).
+
+## 11. Slice 3: contact convergence and energy at impact (2026-12-06)
+
+### 11.1 Why the solve converges slowly in contact (diagnosis)
+
+Every number here is from `soft2-bench drape_sphere --n 41 --newton` (4 substeps per frame at
+30 fps, tol 1e-5 m/s), traced with `NEWTON_TRACE=from:to`. It prints, per iteration, the
+line-search α, the contact step bound, the step in velocity units, the decrement ∇E·p, the
+active obstacle contacts, and the particle with the largest step.
+
+At the first contact solve (solve 14, 9 active contacts), every step is full (α = 1, no cuts,
+step bound 1), yet the step shrinks only linearly, from 1.2e-1 m/s to 1.4e-4 m/s after 50
+iterations. Changes that left this unchanged (the iteration-49 step stayed at 1–5e-5 m/s, or
+the solve still ended at 48–50 iterations):
+- friction off;
+- friction ε_v ×10 and ×100;
+- self-contact out;
+- barrier stiffness κ ×0.01, ×100 and ×10⁴;
+- d̂ = 1e-4;
+- adding the obstacle curvature term κB'∇²φ, projected or not;
+- bending removed.
+
+Two changes helped only partly:
+- d̂ = 1e-2: 25 iterations;
+- stretch limits off: faster at first, then a plateau at about 4e-5 m/s.
+
+The cause is the **membrane Hessian in compression**. The Gauss–Newton Hessian, and the
+per-element PSD projection of the exact one, drop the negative curvature of compressed elements.
+With the exact, unprojected membrane Hessian the same solve converges quadratically in 13
+iterations. This is the failure Longva et al. 2023 ("Pitfalls of projection: a study of
+Newton-type solvers for incremental potentials", arXiv 2311.14526 [opened]) describe:
+projected Newton loses Newton's rate, and its shortened steps make a step-length criterion
+misleading.
+
+Once the cloth folds, the exact system is genuinely indefinite: compressed elements buckle,
+since the negative curvature k·c/|f| ≈ 10 N/m is far above m/h² ≈ 1.4 N/m. So exact Newton
+cannot be used throughout. Implemented as `MembraneHessian`:
+- `Exact`: project on demand, the paper's Algorithm 1 (exact, then 4 projected iterations after
+  a failed factorisation; project after a cut step).
+- `Kinetic`: Kinetic Newton, the paper's Algorithm 2 (inertia regularised as M/(βh)²).
+- An acceleration-residual stopping test `accel_tol`, max |∇E_i|/m_i in m/s² (the paper's §8.3).
+
+Variants measured worse and removed:
+- absolute-value eigenvalue filtering: 50 iterations every contact solve;
+- an inertia-bounded projection: linear, rate about 0.95.
+
+| 41² sphere drape | iterations / solve | mean ms / frame | unconverged solves |
+|---|---|---|---|
+| 6 frames, Gauss–Newton, acceleration tol 0.01 | 20.4 | 1,625 | 6 / 24 |
+| 6 frames, project on demand | 15.1 | 2,147 | 3 / 24 |
+| 6 frames, Kinetic Newton | 18.8 | 1,599 | 5 / 24 |
+| 20 frames, Gauss–Newton, self-contact out, acceleration tol 1 m/s² | 28.7 | 2,291 | 14 / 80 |
+| 20 frames, project on demand, same | 28.6 | 4,268 | 11 / 80 |
+| 20 frames, Kinetic Newton, same | 38.6 | 3,585 | 48 / 80 (392 particles frozen) |
+| box on held cloth 41², 60 frames, Gauss–Newton | 12.9 | 1,089 | 1 / 240 |
+| box on held cloth 41², 60 frames, project on demand | 12.8 | 1,095 | 2 / 240 |
+
+**Target (≤ 5–8 iterations per substep in sustained contact): not met.** Project on demand saves
+iterations at first contact but costs more per iteration, so Gauss–Newton stays the default.
+The 6-frame and box rows were measured before the convergence-measure fix below.
+
+### 11.2 Two defects found on the way
+
+1. **Convergence measured on the cut step.** The stopping test compared α·p, not the Newton
+   direction p, against `tol·h`. A step shortened by the contact step bound read as converged.
+   From frame 11 of the drape (self-contact pairs present), every solve stopped after 1
+   iteration with an acceleration residual of 3e7 → 7e9 m/s². Fixed: ‖p‖∞/h, as in IPC.
+2. **Self-contact pairs that start inside their thickness.** The broad phase bounds motion from
+   the start-of-substep velocities. The solve can move further, so a pair missing from the list
+   can fold inside its thickness unseen; seen at the free corner (vertex 41 over triangle
+   0-1-42, 0.09 mm against 0.61 mm). Its barrier is then infinite at every trial point, the line
+   search fails, and the cloth stays where it is. This is also why the **10,000:1 box falls
+   through** when self-contact is on (box z = −27 m at 3 s, at 7e0412f and now). The B2 row's
+   "stable at every ratio" was measured before self-contact moved into the solve (78be4c3).
+   Changes:
+   - Such pairs now get a reduced thickness for that solve (`self_thinned`), which keeps the
+     distance above zero.
+   - A per-particle displacement budget with the matching step bound (`self_budget`) was built
+     and measured worse (62k pairs, 67/80 unconverged), so it is off.
+
+   **Open:** with self-contact inside the solve, the drape's acceleration residual still grows to
+   about 1e9 m/s² once the cloth folds, and the freeze guard fires (2,109 particles in 20 frames).
+   Without it (self-contact projected after the solve) the residual stays at about 0.2 m/s², with
+   0 freezes and 0 crossings at frame 20.
+
+### 11.3 Energy at impact (box on held cloth)
+
+`--example mass_ratio` now prints the change of each term over the worst frame: cloth kinetic,
+gravity and elastic, box kinetic and gravity, and the contact potential stored in the barriers
+(`NewtonStats::contact_energy`).
+
+The large rises came from the **accounting**. Hard stretch limits are one-sided springs
+(k = 1e5) inside the solve, but `SoftWorld::energy` skipped them. At 10,000:1 the worst frame
+(0.37 s) showed box kinetic +796 J and box gravity +346 J while the counted elastic energy fell
+by 78 J: energy released from the unlisted limit springs. With the limit springs counted
+(self-contact out, Gauss–Newton, 3 s):
+
+| ratio | before (largest one-frame rise) | after |
+|---|---|---|
+| 1:1 | 1.45e-7 J (60 s) | not re-run yet |
+| 100:1 | 4.04 J at 0.27 s | 2.2e-5 J at 2.17 s (with the contact potential: 8.9e-5 J) |
+| 10,000:1 | 1,064 J at 0.37 s | 0 J |
+
+Gate: ≤ 1e-9 J. Still not met at 100:1.
