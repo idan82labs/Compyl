@@ -24,6 +24,10 @@ gpu = ["dep:wgpu", "dep:bytemuck", "dep:pollster"]
 name = "gpu_shadow"
 required-features = ["gpu"]
 
+[[example]]
+name = "gpu_diff"
+required-features = ["gpu"]
+
 [dependencies]
 rayon    = { version = "1.12", optional = true }
 wgpu     = { version = "=31.0.1", optional = true, default-features = false, features = ["std", "wgsl", "vulkan", "metal", "dx12", "gles"] }

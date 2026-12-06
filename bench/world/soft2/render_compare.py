@@ -18,19 +18,24 @@ from PIL import Image, ImageDraw
 
 
 def read_obj(path):
-    verts, faces, lines = [], [], []
+    """Vertices, cloth faces, rope segments, and faces of an object named "body" (drawn grey)."""
+    verts, faces, lines, body = [], [], [], []
+    in_body = False
     with open(path) as f:
         for l in f:
             p = l.split()
             if not p:
                 continue
-            if p[0] == "v":
+            if p[0] == "o":
+                in_body = len(p) > 1 and p[1] == "body"
+            elif p[0] == "v":
                 verts.append(tuple(float(x) for x in p[1:4]))
             elif p[0] == "f":
-                faces.append(tuple(int(x.split("/")[0]) - 1 for x in p[1:]))
+                face = tuple(int(x.split("/")[0]) - 1 for x in p[1:])
+                (body if in_body else faces).append(face)
             elif p[0] == "l":
                 lines.append(tuple(int(x) - 1 for x in p[1:3]))
-    return verts, faces, lines
+    return verts, faces, lines, body
 
 
 def mat(name, rgb, rough=0.8):
@@ -125,17 +130,18 @@ CAMS = {
     "stack": ((1.5, -1.5, 1.3), (0, 0, 0.35)),
     "hanging_sign": ((1.4, -2.0, 1.9), (0, 0, 1.6)),
     "box_on_held_cloth": ((1.6, -1.8, 1.8), (0, 0, 0.85)),
+    "walking_figure": ((2.2, -1.6, 1.3), (0, 0, 0.85)),
 }
 
 
-def render_cell(scene, obj_path, bodies, out_png):
+def render_cell(scene, obj_path, bodies, out_png, scale=1):
     bpy.ops.wm.read_factory_settings(use_empty=True)
     s = bpy.context.scene
     s.render.engine = "CYCLES"
     s.cycles.device = "CPU"
     s.cycles.samples = 32
-    s.render.resolution_x = 480
-    s.render.resolution_y = 360
+    s.render.resolution_x = 480 * scale
+    s.render.resolution_y = 360 * scale
     s.render.film_transparent = False
     world = bpy.data.worlds.new("w")
     s.world = world
@@ -146,9 +152,11 @@ def render_cell(scene, obj_path, bodies, out_png):
     cloth = mat("cloth", (0.75, 0.25, 0.2), 0.85)
     rope = mat("rope", (0.85, 0.8, 0.6), 0.8)
     scene_props(scene, grey)
-    verts, faces, lines = read_obj(obj_path)
+    verts, faces, lines, body = read_obj(obj_path)
     if faces:
         add_mesh("cloth", verts, faces, cloth)
+    if body:
+        add_mesh("body", verts, body, grey)
     if lines:
         add_ropes(verts, lines, rope)
     for (name, p, q, h) in bodies:
@@ -194,6 +202,7 @@ def main():
     ap.add_argument("--frames", nargs="+", type=int, required=True)
     ap.add_argument("--fps", type=float, default=30.0)
     ap.add_argument("--out", required=True)
+    ap.add_argument("--scale", type=int, default=1, help="2 = contact sheet at 2x (960x720 cells)")
     a = ap.parse_args()
     tmp = tempfile.mkdtemp()
     cells = []
@@ -203,14 +212,14 @@ def main():
         for f in a.frames:
             obj = os.path.join(d, f"f{f:04d}.obj")
             png = os.path.join(tmp, f"{label}_{f}.png")
-            render_cell(a.scene, obj, bodies_of(obj), png)
+            render_cell(a.scene, obj, bodies_of(obj), png, a.scale)
             im = Image.open(png).convert("RGB")
             dr = ImageDraw.Draw(im)
-            dr.rectangle([0, 0, 479, 22], fill=(255, 255, 255))
-            dr.text((6, 5), f"{label}  t = {f / a.fps:.2f} s", fill=(0, 0, 0))
+            dr.rectangle([0, 0, 480 * a.scale - 1, 22 * a.scale], fill=(255, 255, 255))
+            dr.text((6 * a.scale, 5 * a.scale), f"{label}  t = {f / a.fps:.2f} s", fill=(0, 0, 0))
             line.append(im)
         cells.append(line)
-    W, H = 480, 360
+    W, H = 480 * a.scale, 360 * a.scale
     sheet = Image.new("RGB", (W * len(a.frames), H * len(cells)), (255, 255, 255))
     for r, line in enumerate(cells):
         for c, im in enumerate(line):
