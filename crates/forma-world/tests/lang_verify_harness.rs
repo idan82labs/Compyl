@@ -57,6 +57,13 @@ fn fresh(world: &str) -> LangSession {
             }
             s
         }
+        // `apt<N>@<seed>`: the edit suite's worlds (apartments_150_21, _1000_22, _10000_23).
+        other if other.starts_with("apt") && other.contains('@') => {
+            let (n, seed) = other[3..].split_once('@').expect("apt<N>@<seed>");
+            let w = gen::generate("apartments", n.parse().expect("n"), seed.parse().expect("seed"), false)
+                .expect("gen");
+            LangSession::new(w.graph, w.rules)
+        }
         other => panic!("unknown world {other}"),
     }
 }
