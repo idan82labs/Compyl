@@ -7,7 +7,9 @@ use forma_soft::coupling::NoRigid;
 use forma_soft::material::{Fabric, Rope, Solid};
 use forma_soft::mesh::{rope_line, ClothMesh, Frame, TetMesh};
 use forma_soft::model::{ClothOptions, SceneBuilder};
+use forma_soft::newton::NewtonOptions;
 use forma_soft::real::V3;
+use forma_soft::world::Solver;
 use forma_soft::{Params, SoftWorld};
 
 fn spin_up(w: &mut SoftWorld<f64>, seed: u64) {
@@ -83,40 +85,38 @@ fn zero_g() -> Params {
     }
 }
 
+/// Both elastic solvers are held to the momentum gates: the global solve and the preview.
+fn solvers() -> [(&'static str, Solver); 2] {
+    [
+        ("newton", Solver::Newton(NewtonOptions::default())),
+        ("xpbd", Solver::Xpbd),
+    ]
+}
+
+fn with_solver(mut w: SoftWorld<f64>, s: Solver) -> SoftWorld<f64> {
+    w.params.solver = s;
+    w
+}
+
 #[test]
 fn gate_momentum_free_cloth() {
-    let mut b = SceneBuilder::new();
-    b.add_cloth(
-        &ClothMesh::grid(0.5, 0.4, 21, 17, Frame::horizontal([0.1, -0.2, 0.3])),
-        &Fabric::cotton(),
-        &ClothOptions {
-            aero: false,
-            ..Default::default()
-        },
-    );
-    check("cloth", SoftWorld::new(b.build(), zero_g()));
+    for (sn, sv) in solvers() {
+        check(&format!("cloth ({sn})"), with_solver(free_cloth(), sv));
+    }
 }
 
 #[test]
 fn gate_momentum_free_rope() {
-    let mut b = SceneBuilder::new();
-    b.add_rope(
-        &rope_line([0.0, 0.0, 0.0], [1.0, 0.3, 0.2], 30),
-        &Rope::nylon_10mm(),
-        "rope",
-    );
-    check("rope", SoftWorld::new(b.build(), zero_g()));
+    for (sn, sv) in solvers() {
+        check(&format!("rope ({sn})"), with_solver(free_rope(), sv));
+    }
 }
 
 #[test]
 fn gate_momentum_free_solid() {
-    let mut b = SceneBuilder::new();
-    b.add_solid(
-        &TetMesh::block([0.0, 0.0, 0.0], [0.2, 0.1, 0.1], [4, 2, 2]),
-        &Solid::rubber(),
-        "block",
-    );
-    check("solid", SoftWorld::new(b.build(), zero_g()));
+    for (sn, sv) in solvers() {
+        check(&format!("solid ({sn})"), with_solver(free_solid(), sv));
+    }
 }
 
 #[test]
@@ -135,10 +135,12 @@ fn gate_energy_never_increases_without_input() {
     for i in mesh.select(|uv| uv[0] < 1e-9) {
         b.pin(i as usize);
     }
+    // the global solve (slice 2); the XPBD preview is reported in docs/world/soft2_gates.md
     let mut w: SoftWorld<f64> = SoftWorld::new(
         b.build(),
         Params {
             air_density: 0.0,
+            solver: Solver::Newton(NewtonOptions::default()),
             ..Default::default()
         },
     );
