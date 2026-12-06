@@ -1,0 +1,789 @@
+{
+ "summary": {
+  "distance": {
+   "ok": 220
+  },
+  "clearance": {
+   "ok": 208,
+   "bad": 12
+  },
+  "touching": {
+   "ok": 220
+  },
+  "on": {
+   "ok": 183,
+   "bad": 37
+  },
+  "reach": {
+   "ok": 219,
+   "bad": 1
+  },
+  "size": {
+   "ok": 220
+  },
+  "volume": {
+   "ok": 220
+  },
+  "mass": {
+   "ok": 220
+  },
+  "com": {
+   "ok": 220
+  },
+  "contents": {
+   "ok": 220
+  },
+  "between": {
+   "ok": 220
+  },
+  "corridor": {
+   "ok": 220
+  },
+  "door": {
+   "ok": 220
+  },
+  "sees": {
+   "bad": 42,
+   "ok": 178
+  },
+  "visible": {
+   "ok": 220
+  },
+  "top": {
+   "ok": 220
+  },
+  "agg": {
+   "ok": 220
+  }
+ },
+ "fails": {
+  "sees": [
+   {
+    "seed": 0,
+    "stmt": "sees site/room/cam budget=4000",
+    "why": "site/room/sheet: ref 0.0000 engine 0.0010 \u00b10.0000",
+    "reply": "ASK r0\n cam sees 8 things at 160x90 px (share \u00b1boundary/2): background 0%\n room/floor 73% \u00b11.7%\n ground 12.4% \u00b10.9%\n notch_a 6.6% \u00b10.5%\n notch_b 3.2% \u00b10.3%\n pair_a 2.4% \u00b10.2%\n vault 1.3% \u00b10.2%\n pair_b 1.1% \u00b10.2%\n sheet 0.1% \u00b10%"
+   },
+   {
+    "seed": 7,
+    "stmt": "sees site/room/cam budget=4000",
+    "why": "site/room/sheet: ref 0.0000 engine 0.0030 \u00b10.0010",
+    "reply": "ASK r0\n cam sees 8 things at 160x90 px (share \u00b1boundary/2): background 0%\n room/floor 62% \u00b12.3%\n table_2 27.6% \u00b10.8%\n pair_b 4% \u00b10.2%\n pair_a 3.9% \u00b10.2%\n crate_5 2.1% \u00b10.2%\n sheet 0.3% \u00b10.1%\n crate_4 0% \u00b10%\n table_2_item_1 0% \u00b10%"
+   },
+   {
+    "seed": 11,
+    "stmt": "sees site/room/cam budget=4000",
+    "why": "site/room/sheet: ref 0.0000 engine 0.0020 \u00b10.0010",
+    "reply": "ASK r0\n cam sees 10 things at 160x90 px (share \u00b1boundary/2): background 9.4%\n room/floor 46% \u00b11.6%\n notch_a 38.7% \u00b11%\n wall_w 3.6% \u00b10.3%\n vault 1.4% \u00b10.2%\n crate_3 0.4% \u00b10.1%\n notch_b 0.2% \u00b10.1%\n sheet 0.2% \u00b10.1%\n table_2 0.1% \u00b10%\n pair_b 0.1% \u00b10%\n vault_pin 0% \u00b10%"
+   },
+   {
+    "seed": 16,
+    "stmt": "sees site/room/cam budget=4000",
+    "why": "site/room/sheet: ref 0.0000 engine 0.0020 \u00b10.0010",
+    "reply": "ASK r0\n cam sees 7 things at 160x90 px (share \u00b1boundary/2): background 5.5%\n table_2 40.5% \u00b11.1%\n room/floor 33.5% \u00b11.9%\n notch_b 10.9% \u00b10.6%\n notch_a 8.6% \u00b10.5%\n pair_a 0.6% \u00b10.1%\n sheet 0.2% \u00b10.1%\n pair_b 0.1% \u00b10%"
+   },
+   {
+    "seed": 17,
+    "stmt": "sees site/room/cam budget=4000",
+    "why": "site/room/sheet: ref 0.0000 engine 0.0010 \u00b10.0000",
+    "reply": "ASK r0\n cam sees 15 things at 160x90 px (share \u00b1boundary/2): background 19.3%\n room/floor 24.8% \u00b11.4%\n wall_w 23.4% \u00b11%\n notch_a 18.8% \u00b10.8%\n crate_3 8.2% \u00b10.4%\n table_1 2.1% \u00b10.2%\n vault 1.4% \u00b10.2%\n crate_1 0.5% \u00b10.1%\n table_1_item_1 0.3% \u00b10.1%\n notch_b 0.3% \u00b10.2%\n table_1_item_3 0.2% \u00b10.1%\n table_2_item_1 0.2% \u00b10.1%\n table_2 0.1% \u00b10.1%\n table_2_item_3 0.1% \u00b10%\n sheet 0.1% \u00b10%\n vault_pin 0.1% \u00b10%"
+   },
+   {
+    "seed": 21,
+    "stmt": "sees site/room/cam budget=4000",
+    "why": "site/room/sheet: ref 0.0000 engine 0.0030 \u00b10.0010",
+    "reply": "ASK r0\n cam sees 8 things at 160x90 px (share \u00b1boundary/2): background 0%\n room/floor 63.3% \u00b12.2%\n table_3 23.1% \u00b10.8%\n notch_a 6.5% \u00b10.6%\n vault 2.5% \u00b10.2%\n table_2 2.1% \u00b10.2%\n notch_b 1.5% \u00b10.2%\n ground 0.7% \u00b10.1%\n sheet 0.3% \u00b10.1%"
+   },
+   {
+    "seed": 22,
+    "stmt": "sees site/room/cam budget=4000",
+    "why": "site/room/sheet: ref 0.0000 engine 0.0020 \u00b10.0010",
+    "reply": "ASK r0\n cam sees 7 things at 160x90 px (share \u00b1boundary/2): background 21.9%\n room/floor 57% \u00b11.6%\n notch_b 8.3% \u00b10.5%\n notch_a 5.9% \u00b10.4%\n crate_3 4.3% \u00b10.4%\n vault 2.3% \u00b10.2%\n sheet 0.2% \u00b10.1%\n vault_pin 0.1% \u00b10%"
+   },
+   {
+    "seed": 23,
+    "stmt": "sees site/room/cam budget=4000",
+    "why": "site/room/sheet: ref 0.0000 engine 0.0070 \u00b10.0010",
+    "reply": "ASK r0\n cam sees 12 things at 160x90 px (share \u00b1boundary/2): background 2.2%\n room/floor 37.7% \u00b12.3%\n notch_a 32.1% \u00b10.9%\n crate_6 8.6% \u00b10.5%\n crate_1 6.4% \u00b10.5%\n crate_3 5.2% \u00b10.4%\n wall_w 2.7% \u00b10.3%\n vault 2.6% \u00b10.2%\n pair_b 1.1% \u00b10.2%\n sheet 0.7% \u00b10.1%\n pair_a 0.4% \u00b10.1%\n notch_b 0.3% \u00b10.1%\n vault_pin 0% \u00b10%"
+   },
+   {
+    "seed": 25,
+    "stmt": "sees site/room/cam budget=4000",
+    "why": "site/room/sheet: ref 0.0000 engine 0.0010 \u00b10.0000",
+    "reply": "ASK r0\n cam sees 14 things at 160x90 px (share \u00b1boundary/2): background 19.1%\n room/floor 38.9% \u00b11.8%\n notch_a 14.7% \u00b10.6%\n notch_b 12.7% \u00b10.6%\n crate_2 4.7% \u00b10.3%\n hall/floor 2.8% \u00b10.3%\n crate_1 2.6% \u00b10.2%\n pair_a 1.5% \u00b10.2%\n wall_b 0.9% \u00b10.2%\n pair_b 0.7% \u00b10.1%\n crate_5 0.6% \u00b10.2%\n door_1 0.3% \u00b10.1%\n crate_6 0.2% \u00b10.1%\n wall_a 0.1% \u00b10.1%\n sheet 0.1% \u00b10%"
+   },
+   {
+    "seed": 31,
+    "stmt": "sees site/room/cam budget=4000",
+    "why": "site/room/sheet: ref 0.0000 engine 0.0020 \u00b10.0010",
+    "reply": "ASK r0\n cam sees 6 things at 160x90 px (share \u00b1boundary/2): background 2.2%\n room/floor 67.2% \u00b11.9%\n notch_a 15.6% \u00b10.8%\n crate_1 13.2% \u00b10.6%\n crate_4 1.4% \u00b10.2%\n notch_b 0.2% \u00b10.1%\n sheet 0.2% \u00b10.1%"
+   },
+   {
+    "seed": 41,
+    "stmt": "sees site/room/cam budget=4000",
+    "why": "site/room/sheet: ref 0.0000 engine 0.0050 \u00b10.0020",
+    "reply": "ASK r0\n cam sees 9 things at 160x90 px (share \u00b1boundary/2): background 0%\n room/floor 93.3% \u00b12.2%\n crate_1 2.3% \u00b10.2%\n notch_b 1.3% \u00b10.2%\n crate_5 1.2% \u00b10.2%\n notch_a 0.7% \u00b10.1%\n crate_4 0.7% \u00b10.2%\n sheet 0.5% \u00b10.2%\n vault 0.1% \u00b10%\n pair_a 0% \u00b10%"
+   },
+   {
+    "seed": 45,
+    "stmt": "sees site/room/cam budget=4000",
+    "why": "site/room/sheet: ref 0.0000 engine 0.0050 \u00b10.0020",
+    "reply": "ASK r0\n cam sees 10 things at 160x90 px (share \u00b1boundary/2): background 0.7%\n room/floor 73.5% \u00b12.4%\n crate_3 7% \u00b10.4%\n pair_a 4.8% \u00b10.3%\n pair_b 4.8% \u00b10.3%\n vault 4.3% \u00b10.3%\n table_2 1.3% \u00b10.2%\n wall_w 1.3% \u00b10.3%\n crate_1 1% \u00b10.2%\n table_2_item_2 0.8% \u00b10.2%\n sheet 0.5% \u00b10.2%"
+   },
+   {
+    "seed": 47,
+    "stmt": "sees site/room/cam budget=4000",
+    "why": "site/room/sheet: ref 0.0000 engine 0.0010 \u00b10.0000",
+    "reply": "ASK r0\n cam sees 5 things at 160x90 px (share \u00b1boundary/2): background 3%\n room/floor 87.9% \u00b11.9%\n vault 6.5% \u00b10.4%\n notch_a 1.7% \u00b10.3%\n notch_b 0.8% \u00b10.4%\n sheet 0.1% \u00b10%"
+   },
+   {
+    "seed": 51,
+    "stmt": "sees site/room/cam budget=4000",
+    "why": "site/room/sheet: ref 0.0000 engine 0.0040 \u00b10.0010",
+    "reply": "ASK r0\n cam sees 6 things at 160x90 px (share \u00b1boundary/2): background 0.6%\n room/floor 78.8% \u00b12%\n notch_a 9.7% \u00b10.5%\n crate_3 5.6% \u00b10.4%\n vault 2.6% \u00b10.2%\n notch_b 2.2% \u00b10.3%\n sheet 0.4% \u00b10.1%"
+   },
+   {
+    "seed": 54,
+    "stmt": "sees site/room/cam budget=4000",
+    "why": "site/room/sheet: ref 0.0000 engine 0.0070 \u00b10.0030",
+    "reply": "ASK r0\n cam sees 6 things at 160x90 px (share \u00b1boundary/2): background 0.4%\n room/floor 67.9% \u00b12.1%\n crate_5 14.3% \u00b10.6%\n table_2 12.2% \u00b10.7%\n wall_w 3.6% \u00b10.4%\n vault 1% \u00b10.2%\n sheet 0.7% \u00b10.3%"
+   },
+   {
+    "seed": 55,
+    "stmt": "sees site/room/cam budget=4000",
+    "why": "site/room/sheet: ref 0.0000 engine 0.0020 \u00b10.0010",
+    "reply": "ASK r0\n cam sees 4 things at 160x90 px (share \u00b1boundary/2): background 21.8%\n room/floor 51% \u00b11.5%\n notch_a 26.5% \u00b10.9%\n notch_b 0.5% \u00b10.2%\n sheet 0.2% \u00b10.1%"
+   },
+   {
+    "seed": 60,
+    "stmt": "sees site/room/cam budget=4000",
+    "why": "site/room/sheet: ref 0.0000 engine 0.0010 \u00b10.0000",
+    "reply": "ASK r0\n cam sees 11 things at 160x90 px (share \u00b1boundary/2): background 28.7%\n room/floor 29.9% \u00b11.7%\n crate_6 10% \u00b10.5%\n notch_b 9.1% \u00b10.5%\n crate_1 6.8% \u00b10.3%\n notch_a 6.7% \u00b10.5%\n table_2 4.5% \u00b10.3%\n hall/floor 1.2% \u00b10.2%\n pair_a 1.1% \u00b10.2%\n pair_b 1.1% \u00b10.2%\n crate_2 0.7% \u00b10.1%\n sheet 0.1% \u00b10%"
+   },
+   {
+    "seed": 65,
+    "stmt": "sees site/room/cam budget=4000",
+    "why": "site/room/sheet: ref 0.0000 engine 0.0040 \u00b10.0020",
+    "reply": "ASK r0\n cam sees 9 things at 160x90 px (share \u00b1boundary/2): background 0%\n table_2 37.3% \u00b11%\n room/floor 36.2% \u00b11.9%\n table_3 10.9% \u00b10.7%\n table_1 8.2% \u00b10.5%\n vault 2.9% \u00b10.3%\n wall_w 2.7% \u00b10.7%\n table_2_item_1 0.8% \u00b10.1%\n pair_b 0.6% \u00b10.1%\n sheet 0.4% \u00b10.2%"
+   },
+   {
+    "seed": 89,
+    "stmt": "sees site/room/cam budget=4000",
+    "why": "site/room/sheet: ref 0.0000 engine 0.0020 \u00b10.0010",
+    "reply": "ASK r0\n cam sees 8 things at 160x90 px (share \u00b1boundary/2): background 21.5%\n room/floor 40.7% \u00b11.6%\n notch_b 16.9% \u00b10.7%\n notch_a 16.1% \u00b10.7%\n hall/floor 2.3% \u00b10.2%\n vault 1.5% \u00b10.2%\n pair_a 0.5% \u00b10.1%\n sheet 0.2% \u00b10.1%\n pair_b 0.2% \u00b10.1%"
+   },
+   {
+    "seed": 90,
+    "stmt": "sees site/room/cam budget=4000",
+    "why": "site/room/sheet: ref 0.0000 engine 0.0010 \u00b10.0000",
+    "reply": "ASK r0\n cam sees 6 things at 160x90 px (share \u00b1boundary/2): background 11.8%\n room/floor 56.3% \u00b11.6%\n notch_a 20.2% \u00b10.9%\n notch_b 9.2% \u00b10.5%\n crate_6 1.5% \u00b10.2%\n pair_a 1% \u00b10.2%\n sheet 0.1% \u00b10%"
+   },
+   {
+    "seed": 101,
+    "stmt": "sees site/room/cam budget=4000",
+    "why": "site/room/sheet: ref 0.0000 engine 0.0040 \u00b10.0010",
+    "reply": "ASK r0\n cam sees 7 things at 160x90 px (share \u00b1boundary/2): background 17.6%\n room/floor 42.6% \u00b11.7%\n wall_w 27.6% \u00b10.9%\n crate_2 6.3% \u00b10.4%\n vault 4.9% \u00b10.3%\n table_2_item_2 0.4% \u00b10.1%\n sheet 0.4% \u00b10.1%\n vault_pin 0.2% \u00b10.1%"
+   },
+   {
+    "seed": 102,
+    "stmt": "sees site/room/cam budget=4000",
+    "why": "site/room/sheet: ref 0.0000 engine 0.0010 \u00b10.0000",
+    "reply": "ASK r0\n cam sees 5 things at 160x90 px (share \u00b1boundary/2): background 12%\n room/floor 59.3% \u00b11.6%\n wall_w 16.3% \u00b10.7%\n vault 11.9% \u00b10.5%\n vault_pin 0.3% \u00b10.1%\n sheet 0.1% \u00b10%"
+   },
+   {
+    "seed": 106,
+    "stmt": "sees site/room/cam budget=4000",
+    "why": "site/room/sheet: ref 0.0000 engine 0.0010 \u00b10.0000",
+    "reply": "ASK r0\n cam sees 7 things at 160x90 px (share \u00b1boundary/2): background 14.2%\n room/floor 40.3% \u00b11.6%\n notch_b 18.2% \u00b10.9%\n notch_a 16.7% \u00b10.7%\n crate_4 6.5% \u00b10.4%\n crate_1 3.9% \u00b10.3%\n sheet 0.1% \u00b10%\n table_1 0% \u00b10%"
+   },
+   {
+    "seed": 108,
+    "stmt": "sees site/room/cam budget=4000",
+    "why": "site/room/sheet: ref 0.0000 engine 0.0010 \u00b10.0000",
+    "reply": "ASK r0\n cam sees 12 things at 160x90 px (share \u00b1boundary/2): background 18%\n notch_a 29% \u00b11%\n crate_3 20.3% \u00b10.7%\n table_3 14.8% \u00b10.6%\n room/floor 11.7% \u00b11.2%\n wall_w 2.9% \u00b10.4%\n table_3_item_2 1.1% \u00b10.2%\n table_3_item_3 0.7% \u00b10.1%\n table_3_item_1 0.6% \u00b10.2%\n vault 0.5% \u00b10.2%\n notch_b 0.3% \u00b10.2%\n vault_pin 0.1% \u00b10%\n sheet 0.1% \u00b10%"
+   },
+   {
+    "seed": 118,
+    "stmt": "sees site/room/cam budget=4000",
+    "why": "site/room/sheet: ref 0.0000 engine 0.0030 \u00b10.0010",
+    "reply": "ASK r0\n cam sees 11 things at 160x90 px (share \u00b1boundary/2): background 19.6%\n room/floor 49.6% \u00b11.9%\n notch_a 13.4% \u00b10.6%\n notch_b 5.8% \u00b10.4%\n crate_3 3.3% \u00b10.3%\n pair_b 3.1% \u00b10.3%\n vault 1.8% \u00b10.2%\n table_2_item_1 1.3% \u00b10.2%\n pair_a 1.3% \u00b10.2%\n crate_1 0.4% \u00b10.1%\n sheet 0.3% \u00b10.1%\n vault_pin 0.1% \u00b10%"
+   },
+   {
+    "seed": 129,
+    "stmt": "sees site/room/cam budget=4000",
+    "why": "site/room/sheet: ref 0.0000 engine 0.0040 \u00b10.0020",
+    "reply": "ASK r0\n cam sees 7 things at 160x90 px (share \u00b1boundary/2): background 20.5%\n room/floor 53.7% \u00b11.8%\n notch_a 17.5% \u00b10.7%\n notch_b 4.8% \u00b10.4%\n pair_a 1.7% \u00b10.2%\n pair_b 1% \u00b10.1%\n sheet 0.4% \u00b10.2%\n hall/floor 0.4% \u00b10.1%"
+   },
+   {
+    "seed": 142,
+    "stmt": "sees site/room/cam budget=4000",
+    "why": "site/room/sheet: ref 0.0000 engine 0.0050 \u00b10.0020",
+    "reply": "ASK r0\n cam sees 8 things at 160x90 px (share \u00b1boundary/2): background 8.6%\n room/floor 74.7% \u00b11.8%\n notch_a 5.5% \u00b10.4%\n notch_b 4.1% \u00b10.3%\n wall_w 2.7% \u00b10.3%\n vault 2.2% \u00b10.2%\n crate_2 1.5% \u00b10.2%\n sheet 0.5% \u00b10.2%\n vault_pin 0.1% \u00b10%"
+   },
+   {
+    "seed": 148,
+    "stmt": "sees site/room/cam budget=4000",
+    "why": "site/room/sheet: ref 0.0000 engine 0.0030 \u00b10.0010",
+    "reply": "ASK r0\n cam sees 8 things at 160x90 px (share \u00b1boundary/2): background 15.9%\n room/floor 56.6% \u00b11.6%\n notch_a 14.4% \u00b10.6%\n notch_b 5.8% \u00b10.4%\n crate_1 3.8% \u00b10.3%\n vault 3% \u00b10.3%\n sheet 0.3% \u00b10.1%\n crate_2 0.1% \u00b10%\n vault_pin 0.1% \u00b10%"
+   },
+   {
+    "seed": 154,
+    "stmt": "sees site/room/cam budget=4000",
+    "why": "site/room/sheet: ref 0.0000 engine 0.0010 \u00b10.0000",
+    "reply": "ASK r0\n cam sees 11 things at 160x90 px (share \u00b1boundary/2): background 0%\n room/floor 49.8% \u00b11.7%\n ground 17.8% \u00b10.9%\n table_2 13.8% \u00b10.7%\n notch_b 8.1% \u00b10.4%\n wall_w 5% \u00b10.4%\n vault 2.9% \u00b10.3%\n crate_5 1.2% \u00b10.2%\n table_2_item_2 0.6% \u00b10.1%\n notch_a 0.5% \u00b10.1%\n sheet 0.1% \u00b10%\n vault_pin 0.1% \u00b10%"
+   },
+   {
+    "seed": 155,
+    "stmt": "sees site/room/cam budget=4000",
+    "why": "site/room/sheet: ref 0.0000 engine 0.0010 \u00b10.0000",
+    "reply": "ASK r0\n cam sees 5 things at 160x90 px (share \u00b1boundary/2): background 2%\n room/floor 47.9% \u00b11.6%\n table_3 38.8% \u00b11.1%\n notch_a 8.1% \u00b10.6%\n notch_b 3% \u00b10.3%\n sheet 0.1% \u00b10%"
+   },
+   {
+    "seed": 156,
+    "stmt": "sees site/room/cam budget=4000",
+    "why": "site/room/sheet: ref 0.0000 engine 0.0020 \u00b10.0010",
+    "reply": "ASK r0\n cam sees 17 things at 160x90 px (share \u00b1boundary/2): background 7.9%\n wall_w 28.1% \u00b11.5%\n crate_5 21.7% \u00b10.8%\n room/floor 16.5% \u00b11.2%\n table_1 8.3% \u00b10.6%\n pair_a 4.2% \u00b10.4%\n table_2 3.4% \u00b10.4%\n vault 2.8% \u00b10.3%\n crate_4 2.7% \u00b10.3%\n crate_3 1.1% \u00b10.4%\n table_2_item_3 1.1% \u00b10.2%\n table_1_item_3 0.9% \u00b10.1%\n table_1_item_2 0.4% \u00b10.1%\n table_2_item_4 0.4% \u00b10.1%\n table_2_item_1 0.3% \u00b10.1%\n sheet 0.2% \u00b10.1%\n vault_pin 0.1% \u00b10.1%\n table_1_item_1 0.1% \u00b10%"
+   },
+   {
+    "seed": 158,
+    "stmt": "sees site/room/cam budget=4000",
+    "why": "site/room/sheet: ref 0.0000 engine 0.0030 \u00b10.0010",
+    "reply": "ASK r0\n cam sees 7 things at 160x90 px (share \u00b1boundary/2): background 1%\n room/floor 77.4% \u00b11.8%\n notch_a 9.5% \u00b10.5%\n pair_b 5% \u00b10.3%\n notch_b 4.2% \u00b10.4%\n crate_3 2.8% \u00b10.2%\n sheet 0.3% \u00b10.1%\n pair_a 0% \u00b10%"
+   },
+   {
+    "seed": 166,
+    "stmt": "sees site/room/cam budget=4000",
+    "why": "site/room/sheet: ref 0.0000 engine 0.0010 \u00b10.0000",
+    "reply": "ASK r0\n cam sees 15 things at 160x90 px (share \u00b1boundary/2): background 26.4%\n room/floor 39.6% \u00b11.8%\n notch_b 10.1% \u00b10.5%\n table_2 9.8% \u00b10.5%\n notch_a 7% \u00b10.4%\n hall/floor 2.4% \u00b10.3%\n vault 1.2% \u00b10.2%\n table_2_item_1 0.7% \u00b10.1%\n pair_a 0.6% \u00b10.1%\n wall_b 0.5% \u00b10.2%\n crate_5 0.5% \u00b10.1%\n thing_2 0.5% \u00b10.1%\n wall_a 0.4% \u00b10.1%\n pair_b 0.3% \u00b10.1%\n door_1 0.2% \u00b10.1%\n sheet 0.1% \u00b10%"
+   },
+   {
+    "seed": 170,
+    "stmt": "sees site/room/cam budget=4000",
+    "why": "site/room/sheet: ref 0.0000 engine 0.0020 \u00b10.0010",
+    "reply": "ASK r0\n cam sees 14 things at 160x90 px (share \u00b1boundary/2): background 15.6%\n room/floor 36.6% \u00b11.9%\n wall_s 15.9% \u00b10.8%\n table_2 10.2% \u00b10.5%\n notch_b 7.7% \u00b10.5%\n notch_a 6.6% \u00b10.4%\n hall/floor 2% \u00b10.3%\n crate_3 2% \u00b10.2%\n vault 1.6% \u00b10.2%\n crate_1 0.9% \u00b10.1%\n wall_a 0.4% \u00b10.2%\n sheet 0.2% \u00b10.1%\n wall_b 0.2% \u00b10.1%\n thing_3 0% \u00b10%\n door_1 0% \u00b10%"
+   },
+   {
+    "seed": 187,
+    "stmt": "sees site/room/cam budget=4000",
+    "why": "site/room/sheet: ref 0.0000 engine 0.0010 \u00b10.0000",
+    "reply": "ASK r0\n cam sees 8 things at 160x90 px (share \u00b1boundary/2): background 17%\n notch_a 35.7% \u00b11%\n room/floor 23% \u00b11.3%\n table_3 9.1% \u00b10.6%\n crate_5 8.4% \u00b10.5%\n notch_b 3.4% \u00b10.5%\n pair_b 3% \u00b10.3%\n pair_a 0.2% \u00b10.1%\n sheet 0.1% \u00b10%"
+   },
+   {
+    "seed": 190,
+    "stmt": "sees site/room/cam budget=4000",
+    "why": "site/room/sheet: ref 0.0000 engine 0.0030 \u00b10.0010",
+    "reply": "ASK r0\n cam sees 13 things at 160x90 px (share \u00b1boundary/2): background 1%\n room/floor 61.4% \u00b12.4%\n notch_a 14.6% \u00b10.6%\n table_2 5.2% \u00b10.4%\n crate_2 5.1% \u00b10.3%\n wall_w 3.1% \u00b10.6%\n vault 3% \u00b10.3%\n pair_b 3% \u00b10.2%\n crate_6 1.2% \u00b10.2%\n pair_a 1.1% \u00b10.2%\n crate_3 1% \u00b10.2%\n sheet 0.3% \u00b10.1%\n notch_b 0% \u00b10%\n vault_pin 0% \u00b10%"
+   },
+   {
+    "seed": 191,
+    "stmt": "sees site/room/cam budget=4000",
+    "why": "site/room/sheet: ref 0.0000 engine 0.0020 \u00b10.0010",
+    "reply": "ASK r0\n cam sees 16 things at 160x90 px (share \u00b1boundary/2): background 9.5%\n room/floor 40.8% \u00b12.3%\n notch_a 17.3% \u00b10.7%\n wall_w 10.6% \u00b10.7%\n table_2 10.2% \u00b10.5%\n pair_a 3.2% \u00b10.3%\n crate_5 3% \u00b10.3%\n pair_b 1.6% \u00b10.2%\n vault 0.9% \u00b10.2%\n crate_2 0.9% \u00b10.2%\n table_2_item_1 0.5% \u00b10.1%\n notch_b 0.4% \u00b10.2%\n table_1_item_3 0.3% \u00b10.1%\n table_1 0.3% \u00b10.1%\n sheet 0.2% \u00b10.1%\n crate_6 0.1% \u00b10.1%\n vault_pin 0% \u00b10%"
+   },
+   {
+    "seed": 198,
+    "stmt": "sees site/room/cam budget=4000",
+    "why": "site/room/sheet: ref 0.0000 engine 0.0010 \u00b10.0000",
+    "reply": "ASK r0\n cam sees 17 things at 160x90 px (share \u00b1boundary/2): background 31.6%\n room/floor 38.4% \u00b12.1%\n notch_b 10.7% \u00b10.5%\n notch_a 7.1% \u00b10.5%\n vault 2.8% \u00b10.2%\n hall/floor 2.1% \u00b10.3%\n crate_1 1.5% \u00b10.2%\n crate_3 1.4% \u00b10.3%\n crate_2 1.4% \u00b10.2%\n pair_a 1.3% \u00b10.1%\n pair_b 0.6% \u00b10.1%\n thing_2 0.6% \u00b10.1%\n wall_b 0.2% \u00b10.1%\n sheet 0.1% \u00b10%\n vault_pin 0.1% \u00b10%\n door_1 0% \u00b10%\n thing_1 0% \u00b10%\n wall_a 0% \u00b10%"
+   },
+   {
+    "seed": 202,
+    "stmt": "sees site/room/cam budget=4000",
+    "why": "site/room/sheet: ref 0.0000 engine 0.0010 \u00b10.0000",
+    "reply": "ASK r0\n cam sees 8 things at 160x90 px (share \u00b1boundary/2): background 21.5%\n room/floor 21.6% \u00b11.7%\n notch_b 17.4% \u00b10.7%\n notch_a 13.8% \u00b10.8%\n crate_1 11% \u00b10.5%\n table_2_item_2 6.4% \u00b10.4%\n crate_2 4.4% \u00b10.4%\n crate_3 3.8% \u00b10.3%\n sheet 0.1% \u00b10%"
+   },
+   {
+    "seed": 210,
+    "stmt": "sees site/room/cam budget=4000",
+    "why": "site/room/sheet: ref 0.0000 engine 0.0030 \u00b10.0010",
+    "reply": "ASK r0\n cam sees 4 things at 160x90 px (share \u00b1boundary/2): background 0%\n room/floor 93.1% \u00b11.8%\n notch_a 5% \u00b10.6%\n notch_b 1.6% \u00b10.2%\n sheet 0.3% \u00b10.1%"
+   },
+   {
+    "seed": 215,
+    "stmt": "sees site/room/cam budget=4000",
+    "why": "site/room/sheet: ref 0.0000 engine 0.0010 \u00b10.0000",
+    "reply": "ASK r0\n cam sees 5 things at 160x90 px (share \u00b1boundary/2): background 18.8%\n room/floor 44.4% \u00b11.5%\n notch_a 26.9% \u00b10.9%\n notch_b 9.5% \u00b10.5%\n pair_b 0.3% \u00b10.1%\n sheet 0.1% \u00b10%"
+   },
+   {
+    "seed": 219,
+    "stmt": "sees site/room/cam budget=4000",
+    "why": "site/room/sheet: ref 0.0000 engine 0.0020 \u00b10.0010",
+    "reply": "ASK r0\n cam sees 15 things at 160x90 px (share \u00b1boundary/2): background 14.9%\n room/floor 36.2% \u00b11.6%\n wall_w 23.3% \u00b11.2%\n table_3 7.7% \u00b10.5%\n table_2 6.2% \u00b10.6%\n crate_2 4.7% \u00b10.3%\n wall_s 3.1% \u00b10.4%\n vault 1.4% \u00b10.2%\n table_1 0.9% \u00b10.2%\n table_2_item_1 0.5% \u00b10.1%\n table_2_item_2 0.4% \u00b10.1%\n table_2_item_3 0.3% \u00b10.1%\n sheet 0.2% \u00b10.1%\n vault_pin 0% \u00b10%\n notch_b 0% \u00b10%\n notch_a 0% \u00b10%"
+   }
+  ],
+  "on": [
+   {
+    "seed": 2,
+    "stmt": "on site/room/table_1",
+    "why": "ref [] engine ['site/room/table_1_item_1']",
+    "reply": "ASK r0\n on table_1: table_1_item_1 (1)"
+   },
+   {
+    "seed": 7,
+    "stmt": "on site/room/table_1",
+    "why": "ref [] engine ['site/room/table_1_item_1']",
+    "reply": "ASK r0\n on table_1: table_1_item_1 (1)"
+   },
+   {
+    "seed": 12,
+    "stmt": "on site/room/table_1",
+    "why": "ref [] engine ['site/room/table_1_item_1']",
+    "reply": "ASK r0\n on table_1: table_1_item_1 (1)"
+   },
+   {
+    "seed": 22,
+    "stmt": "on site/room/table_1",
+    "why": "ref ['site/room/table_1_item_1'] engine ['site/room/table_1_item_1', 'site/room/table_1_item_2']",
+    "reply": "ASK r0\n on table_1: table_1_item_1, table_1_item_2 (2)"
+   },
+   {
+    "seed": 29,
+    "stmt": "on site/room/table_3",
+    "why": "ref [] engine ['site/room/table_3_item_1']",
+    "reply": "ASK r0\n on table_3: table_3_item_1 (1)"
+   },
+   {
+    "seed": 35,
+    "stmt": "on site/room/table_1",
+    "why": "ref ['site/room/table_1_item_1', 'site/room/table_1_item_3'] engine ['site/room/table_1_item_1', 'site/room/table_1_item_2', 'site/room/table_1_item_3']",
+    "reply": "ASK r0\n on table_1: table_1_item_1, table_1_item_2, table_1_item_3 (3)"
+   },
+   {
+    "seed": 55,
+    "stmt": "on site/room/table_1",
+    "why": "ref ['site/room/table_1_item_1'] engine ['site/room/table_1_item_1', 'site/room/table_1_item_2']",
+    "reply": "ASK r0\n on table_1: table_1_item_1, table_1_item_2 (2)"
+   },
+   {
+    "seed": 58,
+    "stmt": "on site/room/table_1",
+    "why": "ref ['site/room/table_1_item_2', 'site/room/table_1_item_4'] engine ['site/room/table_1_item_1', 'site/room/table_1_item_2', 'site/room/table_1_item_4']",
+    "reply": "ASK r0\n on table_1: table_1_item_1, table_1_item_2, table_1_item_4 (3)"
+   },
+   {
+    "seed": 62,
+    "stmt": "on site/room/table_1",
+    "why": "ref [] engine ['site/room/table_1_item_2']",
+    "reply": "ASK r0\n on table_1: table_1_item_2 (1)"
+   },
+   {
+    "seed": 64,
+    "stmt": "on site/room/table_3",
+    "why": "ref ['site/room/table_3_item_2', 'site/room/table_3_item_3'] engine ['site/room/table_3_item_1', 'site/room/table_3_item_2', 'site/room/table_3_item_3']",
+    "reply": "ASK r0\n on table_3: table_3_item_1, table_3_item_2, table_3_item_3 (3)"
+   },
+   {
+    "seed": 68,
+    "stmt": "on site/room/table_3",
+    "why": "ref ['site/room/table_3_item_2', 'site/room/table_3_item_3'] engine ['site/room/table_3_item_1', 'site/room/table_3_item_2', 'site/room/table_3_item_3']",
+    "reply": "ASK r0\n on table_3: table_3_item_1, table_3_item_2, table_3_item_3 (3)"
+   },
+   {
+    "seed": 71,
+    "stmt": "on site/room/table_1",
+    "why": "ref [] engine ['site/room/table_1_item_1']",
+    "reply": "ASK r0\n on table_1: table_1_item_1 (1)"
+   },
+   {
+    "seed": 78,
+    "stmt": "on site/room/table_2",
+    "why": "ref ['site/room/table_2_item_1'] engine ['site/room/table_2_item_1', 'site/room/table_2_item_2']",
+    "reply": "ASK r0\n on table_2: table_2_item_1, table_2_item_2 (2)"
+   },
+   {
+    "seed": 85,
+    "stmt": "on site/room/table_1",
+    "why": "ref ['site/room/table_1_item_1', 'site/room/table_1_item_2', 'site/room/table_1_item_3'] engine ['site/room/table_1_item_1', 'site/room/table_1_item_2', 'site/room/table_1_item_3', 'site/room/table_1_item_4']",
+    "reply": "ASK r0\n on table_1: table_1_item_1, table_1_item_2, table_1_item_3, table_1_item_4 (4)"
+   },
+   {
+    "seed": 106,
+    "stmt": "on site/room/table_1",
+    "why": "ref ['site/room/table_1_item_1', 'site/room/table_1_item_3'] engine ['site/room/table_1_item_1', 'site/room/table_1_item_3', 'site/room/table_1_item_4']",
+    "reply": "ASK r0\n on table_1: table_1_item_1, table_1_item_3, table_1_item_4 (3)"
+   },
+   {
+    "seed": 118,
+    "stmt": "on site/room/table_1",
+    "why": "ref ['site/room/table_1_item_1', 'site/room/table_1_item_2'] engine ['site/room/table_1_item_1', 'site/room/table_1_item_2', 'site/room/table_1_item_3']",
+    "reply": "ASK r0\n on table_1: table_1_item_1, table_1_item_2, table_1_item_3 (3)"
+   },
+   {
+    "seed": 119,
+    "stmt": "on site/room/table_2",
+    "why": "ref ['site/room/table_2_item_1'] engine ['site/room/table_2_item_1', 'site/room/table_2_item_4']",
+    "reply": "ASK r0\n on table_2: table_2_item_1, table_2_item_4 (2)"
+   },
+   {
+    "seed": 124,
+    "stmt": "on site/room/table_1",
+    "why": "ref ['site/room/table_1_item_2'] engine ['site/room/table_1_item_1', 'site/room/table_1_item_2']",
+    "reply": "ASK r0\n on table_1: table_1_item_1, table_1_item_2 (2)"
+   },
+   {
+    "seed": 136,
+    "stmt": "on site/room/table_2",
+    "why": "ref ['site/room/table_2_item_2'] engine ['site/room/table_2_item_1', 'site/room/table_2_item_2']",
+    "reply": "ASK r0\n on table_2: table_2_item_1, table_2_item_2 (2)"
+   },
+   {
+    "seed": 141,
+    "stmt": "on site/room/table_1",
+    "why": "ref ['site/room/table_1_item_1', 'site/room/table_1_item_3'] engine ['site/room/table_1_item_1', 'site/room/table_1_item_2', 'site/room/table_1_item_3']",
+    "reply": "ASK r0\n on table_1: table_1_item_1, table_1_item_2, table_1_item_3 (3)"
+   },
+   {
+    "seed": 143,
+    "stmt": "on site/room/table_1",
+    "why": "ref ['site/room/table_1_item_1', 'site/room/table_1_item_3'] engine ['site/room/table_1_item_1', 'site/room/table_1_item_2', 'site/room/table_1_item_3']",
+    "reply": "ASK r0\n on table_1: table_1_item_1, table_1_item_2, table_1_item_3 (3)"
+   },
+   {
+    "seed": 151,
+    "stmt": "on site/room/table_2",
+    "why": "ref [] engine ['site/room/table_2_item_1']",
+    "reply": "ASK r0\n on table_2: table_2_item_1 (1)"
+   },
+   {
+    "seed": 156,
+    "stmt": "on site/room/table_2",
+    "why": "ref ['site/room/table_2_item_1', 'site/room/table_2_item_2', 'site/room/table_2_item_3'] engine ['site/room/table_2_item_1', 'site/room/table_2_item_2', 'site/room/table_2_item_3', 'site/room/table_2_item_4']",
+    "reply": "ASK r0\n on table_2: table_2_item_1, table_2_item_2, table_2_item_3, table_2_item_4 (4)"
+   },
+   {
+    "seed": 161,
+    "stmt": "on site/room/table_1",
+    "why": "ref ['site/room/table_1_item_3', 'site/room/table_1_item_4'] engine ['site/room/table_1_item_1', 'site/room/table_1_item_2', 'site/room/table_1_item_3', 'site/room/table_1_item_4']",
+    "reply": "ASK r0\n on table_1: table_1_item_1, table_1_item_2, table_1_item_3, table_1_item_4 (4)"
+   },
+   {
+    "seed": 167,
+    "stmt": "on site/room/table_1",
+    "why": "ref ['site/room/table_1_item_1', 'site/room/table_1_item_3'] engine ['site/room/table_1_item_1', 'site/room/table_1_item_2', 'site/room/table_1_item_3', 'site/room/table_1_item_4']",
+    "reply": "ASK r0\n on table_1: table_1_item_1, table_1_item_2, table_1_item_3, table_1_item_4 (4)"
+   },
+   {
+    "seed": 171,
+    "stmt": "on site/room/table_1",
+    "why": "ref ['site/room/table_1_item_2'] engine ['site/room/table_1_item_1', 'site/room/table_1_item_2']",
+    "reply": "ASK r0\n on table_1: table_1_item_1, table_1_item_2 (2)"
+   },
+   {
+    "seed": 178,
+    "stmt": "on site/room/table_2",
+    "why": "ref [] engine ['site/room/table_2_item_3']",
+    "reply": "ASK r0\n on table_2: table_2_item_3 (1)"
+   },
+   {
+    "seed": 181,
+    "stmt": "on site/room/table_1",
+    "why": "ref ['site/room/table_1_item_2'] engine ['site/room/table_1_item_1', 'site/room/table_1_item_2']",
+    "reply": "ASK r0\n on table_1: table_1_item_1, table_1_item_2 (2)"
+   },
+   {
+    "seed": 182,
+    "stmt": "on site/room/table_1",
+    "why": "ref [] engine ['site/room/table_1_item_1', 'site/room/table_1_item_2', 'site/room/table_1_item_3']",
+    "reply": "ASK r0\n on table_1: table_1_item_1, table_1_item_2, table_1_item_3 (3)"
+   },
+   {
+    "seed": 184,
+    "stmt": "on site/room/table_1",
+    "why": "ref ['site/room/table_1_item_4'] engine ['site/room/table_1_item_1', 'site/room/table_1_item_4']",
+    "reply": "ASK r0\n on table_1: table_1_item_1, table_1_item_4 (2)"
+   },
+   {
+    "seed": 185,
+    "stmt": "on site/room/table_1",
+    "why": "ref ['site/room/table_1_item_1', 'site/room/table_1_item_2'] engine ['site/room/table_1_item_1', 'site/room/table_1_item_2', 'site/room/table_1_item_3']",
+    "reply": "ASK r0\n on table_1: table_1_item_1, table_1_item_2, table_1_item_3 (3)"
+   },
+   {
+    "seed": 194,
+    "stmt": "on site/room/table_1",
+    "why": "ref ['site/room/table_1_item_3'] engine ['site/room/table_1_item_3', 'site/room/table_1_item_4']",
+    "reply": "ASK r0\n on table_1: table_1_item_3, table_1_item_4 (2)"
+   },
+   {
+    "seed": 195,
+    "stmt": "on site/room/table_3",
+    "why": "ref ['site/room/table_3_item_1'] engine ['site/room/table_3_item_1', 'site/room/table_3_item_2']",
+    "reply": "ASK r0\n on table_3: table_3_item_1, table_3_item_2 (2)"
+   },
+   {
+    "seed": 197,
+    "stmt": "on site/room/table_1",
+    "why": "ref ['site/room/table_1_item_1'] engine ['site/room/table_1_item_1', 'site/room/table_1_item_2']",
+    "reply": "ASK r0\n on table_1: table_1_item_1, table_1_item_2 (2)"
+   },
+   {
+    "seed": 200,
+    "stmt": "on site/room/table_3",
+    "why": "ref ['site/room/table_3_item_1'] engine ['site/room/table_3_item_1', 'site/room/table_3_item_2']",
+    "reply": "ASK r0\n on table_3: table_3_item_1, table_3_item_2 (2)"
+   },
+   {
+    "seed": 205,
+    "stmt": "on site/room/table_3",
+    "why": "ref ['site/room/table_3_item_1'] engine ['site/room/table_3_item_1', 'site/room/table_3_item_2']",
+    "reply": "ASK r0\n on table_3: table_3_item_1, table_3_item_2 (2)"
+   },
+   {
+    "seed": 211,
+    "stmt": "on site/room/table_1",
+    "why": "ref ['site/room/table_1_item_1', 'site/room/table_1_item_4'] engine ['site/room/table_1_item_1', 'site/room/table_1_item_2', 'site/room/table_1_item_4']",
+    "reply": "ASK r0\n on table_1: table_1_item_1, table_1_item_2, table_1_item_4 (3)"
+   }
+  ],
+  "clearance": [
+   {
+    "seed": 12,
+    "stmt": "clearance site/room/crate_2",
+    "why": "ref 0.434331 to site/room/sheet, engine 0.829000 to site/room/pair_a",
+    "reply": "ASK r0\n clearance crate_2 to pair_a: gap 0.829 m exact at (-0.383,-0.911,0.189) -> (0.423,-0.718,0.189)\n touching (excluded): room/floor"
+   },
+   {
+    "seed": 14,
+    "stmt": "clearance site/room/table_2_item_1",
+    "why": "ref 0.120960 to site/room/table_2, engine 0.154000 to site/room/table_2",
+    "reply": "ASK r0\n clearance table_2_item_1 to table_2: gap 0.154 m exact at (-0.683,-2.61,0.683) -> (-0.783,-2.541,0.683)"
+   },
+   {
+    "seed": 72,
+    "stmt": "clearance site/room/table_1",
+    "why": "ref 0.084981 to site/room/table_1_item_2, engine -0.027000 to site/room/pair_b",
+    "reply": "ASK r0\n clearance table_1 to pair_b: overlap 27 mm exact at (-2.32,-1.476,0.153) -> (-2.347,-1.414,0.306)\n separate: move pair_b by (0.0271,0,0)\n touching (excluded): room/floor, table_1_item_1"
+   },
+   {
+    "seed": 76,
+    "stmt": "clearance site/room/table_1",
+    "why": "ref 0.236554 to site/room/wall_w, engine -0.166000 to site/room/pair_a",
+    "reply": "ASK r0\n clearance table_1 to pair_a: overlap 0.166 m exact at (-2.984,0.256,0.242) -> (-2.922,0.543,0.426)\n separate: move pair_a by (0.1139,-0.1204,0)\n touching (excluded): room/floor"
+   },
+   {
+    "seed": 100,
+    "stmt": "clearance site/room/pair_b",
+    "why": "ref 0.227506 to site/room/sheet, engine 1.535000 to site/room/wall_s",
+    "reply": "ASK r0\n clearance pair_b to wall_s: gap 1.535 m exact at (-3.099,-1.627,0.283) -> (-4.316,-0.692,0.283)\n touching (excluded): pair_a, room/floor"
+   },
+   {
+    "seed": 127,
+    "stmt": "clearance site/room/crate_4",
+    "why": "ref 0.437115 to site/room/wall_s, engine 0.640000 to site/room/crate_3",
+    "reply": "ASK r0\n clearance crate_4 to crate_3: gap 0.64 m exact at (-0.074,-2.001,0.383) -> (-0.319,-1.41,0.383)\n touching (excluded): room/floor"
+   },
+   {
+    "seed": 132,
+    "stmt": "clearance site/room/pair_a",
+    "why": "ref 0.708292 to site/room/sheet, engine 1.147000 to site/room/table_1",
+    "reply": "ASK r0\n clearance pair_a to table_1: gap 1.147 m exact at (-1.086,0.878,0.159) -> (-2.229,0.776,0.159)\n touching (excluded): pair_b, room/floor"
+   },
+   {
+    "seed": 134,
+    "stmt": "clearance site/room/table_3",
+    "why": "ref 0.362994 to site/room/wall_s, engine 0.651000 to site/room/table_2",
+    "reply": "ASK r0\n clearance table_3 to table_2: gap 0.651 m exact at (0.199,-2.016,0.378) -> (-0.452,-2.016,0.378)\n touching (excluded): room/floor, table_3_item_1, table_3_item_2"
+   },
+   {
+    "seed": 137,
+    "stmt": "clearance site/room/pair_a",
+    "why": "ref 0.492351 to site/room/point, engine 1.048000 to site/room/table_1",
+    "reply": "ASK r0\n clearance pair_a to table_1: gap 1.048 m exact at (1.009,0.75,0.292) -> (1.591,1.622,0.292)\n touching (excluded): pair_b, room/floor"
+   },
+   {
+    "seed": 164,
+    "stmt": "clearance site/room/pair_a",
+    "why": "ref 0.015176 to site/room/sheet, engine 1.155000 to site/room/table_2",
+    "reply": "ASK r0\n clearance pair_a to table_2: gap 1.155 m exact at (-1.069,0.124,0.264) -> (-0.115,0.775,0.264)\n touching (excluded): pair_b, room/floor"
+   },
+   {
+    "seed": 187,
+    "stmt": "clearance site/room/crate_5",
+    "why": "ref 0.221584 to site/room/point, engine 0.274000 to site/room/floor",
+    "reply": "ASK r0\n clearance crate_5 to room/floor: gap 0.274 m exact at (0.61,-2.405,0.274) -> (0.61,-2.405,0)"
+   },
+   {
+    "seed": 201,
+    "stmt": "clearance site/room/pair_b",
+    "why": "ref 0.320241 to site/room/sheet, engine 0.614000 to site/room/table_2",
+    "reply": "ASK r0\n clearance pair_b to table_2: gap 0.614 m exact at (0.673,0.684,0.213) -> (0.351,1.207,0.213)\n touching (excluded): pair_a, room/floor"
+   }
+  ],
+  "reach": [
+   {
+    "seed": 92,
+    "stmt": "reach site/room/table_3 by ann",
+    "why": "ref 0.084825 engine 0.083200",
+    "reply": "ASK r0\n ann can reach table_3: margin 83.2 mm exact (arm 0.7 m, shoulder 1.45 m)"
+   }
+  ]
+ },
+ "edge": {
+  "distance:huge": {
+   "ok": 32
+  },
+  "clearance:touch": {
+   "ok": 31,
+   "bad": 5
+  },
+  "clearance:huge": {
+   "ok": 31,
+   "bad": 1
+  },
+  "touching:huge": {
+   "ok": 32
+  },
+  "on:on": {
+   "ok": 183,
+   "bad": 37
+  },
+  "on:huge": {
+   "ok": 27,
+   "bad": 5
+  },
+  "reach:touch": {
+   "ok": 29
+  },
+  "reach:huge": {
+   "ok": 32
+  },
+  "size:huge": {
+   "ok": 32
+  },
+  "volume:nested": {
+   "ok": 220
+  },
+  "volume:huge": {
+   "ok": 32
+  },
+  "mass:nested": {
+   "ok": 220
+  },
+  "mass:huge": {
+   "ok": 32
+  },
+  "com:nested": {
+   "ok": 220
+  },
+  "com:huge": {
+   "ok": 32
+  },
+  "contents:inside": {
+   "ok": 220
+  },
+  "contents:huge": {
+   "ok": 32
+  },
+  "between:huge": {
+   "ok": 32
+  },
+  "corridor:touch": {
+   "ok": 88
+  },
+  "corridor:huge": {
+   "ok": 32
+  },
+  "door:door": {
+   "ok": 220
+  },
+  "door:huge": {
+   "ok": 32
+  },
+  "sees:view": {
+   "bad": 42,
+   "ok": 178
+  },
+  "sees:huge": {
+   "bad": 5,
+   "ok": 27
+  },
+  "visible:huge": {
+   "ok": 32
+  },
+  "top:agg": {
+   "ok": 220
+  },
+  "top:huge": {
+   "ok": 32
+  },
+  "agg:agg": {
+   "ok": 220
+  },
+  "agg:huge": {
+   "ok": 32
+  },
+  "size:touch": {
+   "ok": 29
+  },
+  "between:touch": {
+   "ok": 84
+  },
+  "corridor:tilt?": {
+   "ok": 59
+  },
+  "touching:touch": {
+   "ok": 51
+  },
+  "reach:tilt?": {
+   "ok": 26
+  },
+  "between:tilt?": {
+   "ok": 52
+  },
+  "visible:touch": {
+   "ok": 30
+  },
+  "clearance:zero": {
+   "ok": 29
+  },
+  "touching:tilt?": {
+   "ok": 27
+  },
+  "distance:zero": {
+   "ok": 34
+  },
+  "visible:zero": {
+   "ok": 15
+  },
+  "clearance:tilt?": {
+   "ok": 30,
+   "bad": 3
+  },
+  "distance:tilt?": {
+   "ok": 36
+  },
+  "size:tilt?": {
+   "ok": 25
+  },
+  "visible:tilt?": {
+   "ok": 29
+  },
+  "reach:zero": {
+   "ok": 19
+  },
+  "size:zero": {
+   "ok": 22
+  },
+  "distance:touch": {
+   "ok": 32
+  },
+  "distance:tilt?,touch": {
+   "ok": 6
+  },
+  "touching:zero": {
+   "ok": 18
+  },
+  "corridor:tilt?,touch": {
+   "ok": 24
+  },
+  "between:tilt?,touch": {
+   "ok": 28
+  },
+  "distance:tilt?,zero": {
+   "ok": 10
+  },
+  "distance:touch,zero": {
+   "ok": 5
+  }
+ }
+}

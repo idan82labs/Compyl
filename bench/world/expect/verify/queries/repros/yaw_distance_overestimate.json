@@ -1,0 +1,74 @@
+{
+ "schema": "forma.graph-export/1",
+ "title": "w",
+ "units": "m, kg",
+ "gravity": [
+  0,
+  0,
+  -9.80665
+ ],
+ "rules": {
+  "reach_m": 2.0,
+  "door_clear_m": 0.9,
+  "contact_tol_m": 0.002,
+  "penetration_tol_m": 0.001
+ },
+ "nodes": [
+  {
+   "path": "s",
+   "kind": "place"
+  },
+  {
+   "path": "s/c65",
+   "kind": "group"
+  },
+  {
+   "path": "s/c65/wall",
+   "kind": "part",
+   "box_min": [
+    -4,
+    -0.05,
+    0
+   ],
+   "box_max": [
+    4,
+    0.05,
+    2.6
+   ],
+   "position": [
+    100.0,
+    60.0,
+    0
+   ],
+   "role": "static",
+   "mass_kg": 500
+  },
+  {
+   "path": "s/c65/box",
+   "kind": "part",
+   "box_min": [
+    -0.0622248775804054,
+    -0.3714907699976934,
+    -0.32700893202835085
+   ],
+   "box_max": [
+    0.0622248775804054,
+    0.3714907699976934,
+    0.32700893202835085
+   ],
+   "position": [
+    96.39258840010086,
+    58.947341029841695,
+    0.4620027366973037
+   ],
+   "role": "dynamic",
+   "rotation_xyzw": [
+    0.0,
+    0.0,
+    0.4164267729202935,
+    0.9091692597064588
+   ],
+   "mass_kg": 1
+  }
+ ]
+}

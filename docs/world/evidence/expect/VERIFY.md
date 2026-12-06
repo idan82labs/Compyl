@@ -15,14 +15,14 @@ Per claim: (1) reproduce, (2) independent test with the verifier's own material,
 
 | # | claim | verdict |
 |---|---|---|
-| 1 | 24 query verbs vs brute-force references ≥ 200 cases | QUERY_VERDICT |
+| 1 | 24 query verbs vs brute-force references ≥ 200 cases | **HOLDS WITH LIMITS**: 6 of 24 verbs have no reference; agreement on 13 of 17 independent checks; 5 confirmed defects (distance over-stated for turned boxes, false `on`, zero-size things missed by clearance, resting read as inside, groups) |
 | 2 | incremental re-check = full re-check (1,000 edits × 500 expectations, 1.37 units/edit) | **DOES NOT HOLD** in general; holds with limits for path subjects under leaf edits |
 | 3 | set queries 52/54, 0 false, 0 decoys, 0 on clean worlds | reproduced exactly on the dev split; **DOES NOT HOLD** on independent worlds (recall 0.36 / precision 0.09 without the dev author's keys; 0.64 / 0.26 with them) |
 | 4 | confidence 0.5–0.91 while bins held ≥ 0.97 (not calibrated) | reproduced; on independent worlds the outlier confidence is **not calibrated and over-confident** (≥ 0.9 bin: 0.13–0.28 true) |
 | 5 | `propose`: 0.975 held in clean; symmetry 140/185 | reproduced; **HOLDS WITH LIMITS** — the 0.975 is mostly proposals unrelated to any defect; 4.0 % of proposals are false on the world they were made on |
-| 6 | T31 resume ≤ 477 tokens, 11/11; T30 30/30, 20/20 | T30T31_VERDICT |
+| 6 | T31 resume ≤ 477 tokens, 11/11; T30 30/30, 20/20 | numbers reproduce; **the comparison is not fair** (image arm cannot name things, duplicate and leading questions, 16/30 from names alone, fixes by construction) |
 | 7 | local queries flat 10²→10⁵ | **HOLDS WITH LIMITS**: repeated questions only; first questions grow 6–66×; set queries and `propose` are linear (1.5 s / 7.6 s at 10⁵) |
-| 8 | no reply over budget; no finding hidden without counts + handle | BUDGET_VERDICT |
+| 8 | no reply over budget; no finding hidden without counts + handle | no reply over budget (252 probed); **DOES NOT HOLD** for hiding: 30 silent cuts, unexpandable pointers, truth changes behind `ask changed` |
 | 9 | honesty audit | no test loosened, removed or ignored; thresholds tuned on the dev split (disclosed); rules keyed to the dev author's property keys (not disclosed as such) |
 
 **Recommendation: do not merge as "verified".** Merge with conditions is possible for the
@@ -31,7 +31,39 @@ query layer and the expectation store if the conditions in §10 are met; the set
 
 ## 1. Query verbs (claim 1)
 
-QUERY_SECTION
+**Reproduce.** `cargo test --release -p forma-world --test query_measure --test query_relate
+--test query_view --test query_sets -- --nocapture` is green and prints the documented numbers.
+
+**Audit of the builder's references** (`tests/query_ref/mod.rs`): own triangle distance, ray
+casting, voxel integration — genuinely separate code. But: 6 of the 24 verbs have **no
+reference** (size, touching, on, uses, depends, compare); `supported` shares are checked against
+the **same elastic-foundation model** (numerics, not physics); clearance over a motion has 65
+cases and the Blender view check 38 (< 200); every reference calls the inner Rust function,
+never the `ask` text an agent sends (so parsing, selection and formatting are untested).
+
+**Independent test** (`bench/world/expect/verify/queries/`, Python + numpy, engine driven only
+by `ask` text through `expect_bench foreign`): 17 checks over 220 generated scenes with turned
+and L-shaped rooms, nested groups, exact face/edge contact, zero-size things and a 1 km slab.
+Full agreement: distance (aligned and tilted), touching, size, volume, mass, centre of mass,
+contents, between, corridor, door swing, visible, top, agg. Disagreements, each with a minimal
+repro in `queries/repros/`:
+
+| defect | rate | repro |
+|---|---|---|
+| distance / clearance between **yaw-turned boxes over-stated** and labelled `exact` (witness points correct: they are 0.713 m apart, the reply says 1.198 m) | 8 of ≈ 89 separated turned pairs, up to +0.90 m | `yaw_distance_overestimate` |
+| `on` / `supported`: a thing near a table corner "rests on" a table it does not touch (gap up to 161 mm; one reported "stable, support margin 60.9 mm" at 41 mm gap) | 37/220 scenes; 49/299 corner cases | `on_yaw_false_support` |
+| `ask clearance A` never finds a zero-size neighbour (`distance` does) | 0/100 | `zero_size_clearance` |
+| a thing resting on a block is reported "inside block: 50 % of its points" | 100/100 | `resting_reads_inside` |
+| `on desk` / `touching desk` on an object made of parts: "nothing" | 0/50 | `group_relations` |
+
+`sees` disagreed on 42/220, all one ambiguous case (a zero-thickness sheet flat on the floor);
+not counted against the engine. The verifier's own 20 spatial questions (§6) were answered
+19/20.
+
+**Verdict: HOLDS WITH LIMITS.** Most families agree with independent geometry, but "every verb
+against a reference on ≥ 200 cases" is not true (6 verbs none, two families < 200, references
+bypass the text surface), and distance between turned boxes — the most basic query — is wrong
+in ≈ 9 % of separated turned pairs while marked exact.
 
 ## 2. Incremental re-check (claim 2)
 
@@ -209,7 +241,32 @@ proposals on the clean fixture fail the moment they are accepted).
 
 ## 6. T30 / T31 packages (claim 6)
 
-T30T31_SECTION
+**Reproduce.** `expect_bench package OUT`; `cargo test --release -p forma-world --test
+expect_t30 --test expect_t31 -- --nocapture`: T30 30/30 questions, 20/20 fixes; T31 resume
+briefs 92–477 tokens (estimator; the last one 411 o200k), 0 of 11 checks broken; negative
+control breaks 7 of 11.
+
+**Fairness** (`bench/world/expect/verify/t30t31/`):
+* The **image arm cannot answer** as posed: the views carry no labels while the questions name
+  things by full path; the whole world is squeezed into 1,024 px; the camera views are square
+  while the questions' cameras are 16:9; Q28 asks about a can outside the frame.
+* **Duplicates / leading wording:** Q25 = Q29 and Q26 = Q30 (28 distinct questions); the
+  no-image brief lists `touching A tol=0.5m`, the exact form of the "within 0.5 m" question.
+* **Names alone:** a script using only node paths, no geometry, answers **16/30**; all three
+  distance answers equal 0.125 m, so a constant guess lifts it to 19/30.
+* **Fixes by construction:** the scripted reference is handed the subject path or the engine's
+  own finding code; the agents' briefs carry no path. 20/20 is the floor of the surface, not an
+  agent result (the builder says so).
+* T31: several threats are undone by the next session's own scripted edits; the negative
+  control still breaks 7/11, so the package does discriminate.
+* **20 new spatial questions** (occlusion from a camera, behind / under, what fits where, what
+  blocks a door or path, between) with own truth: **19/20** answered by the queries, 1 has no
+  verb ("what is behind the table from this camera"), 21 calls, 2,197 o200k tokens. Caveat: the
+  verifier wrote them after reading the verb list, so most map onto one verb.
+
+**Verdict:** numbers reproduce; T31 is a reasonable package; **T30 is not a fair three-arm
+comparison** as packaged (fix: label views or give the image arm a name ↔ pixel key, use the
+cameras' aspect, de-duplicate, remove verb-shaped wording, add questions names cannot answer).
 
 ## 7. Scaling (claim 7)
 
@@ -237,7 +294,24 @@ world size for every query (≤ 461) because of budgets — which is the source 
 
 ## 8. Budgets (claim 8)
 
-BUDGET_SECTION
+**Reproduce.** No reply over its budget among the builder's tests.
+
+**Independent** (`queries/budget_probe.py`, 252 replies at budgets 24–400; plus §2, §3):
+* Over budget: **0/252** by the estimator and by o200k (one expectation reply 301 > 300 in §2).
+* **Silent cuts: 30/252** — 27 replies completely empty at budgets 24–48 (no answer, count or
+  marker), 3 keep a header but drop rows unmarked (`top 60 … budget=64` shows 3 of 60).
+* **Pointers that do not expand:** `ask outliers` cut lines point to `budget=8000`, clamped to
+  4,000 → the same lines and the same pointer; `ask propose` points to `ask expects`; a batched
+  `outliers; attachments; loads; entry budget=160` drops `entry` and points to `ask expects`
+  (none exist in that session).
+* **Patch replies:** 80 expectations failing in one patch → at the default budget 1 FAIL line
+  and a pointer to `ask changed`, which does not list expectations; the id list appears only at
+  budget 4,000. This contradicts expect.md §4 "no truth change is ever dropped by the budget".
+* Failing tests: `crates/forma-world/tests/expect_verify_queries.rs` (4),
+  `verify_outliers_cut_pointer_expands`, `verify_truth_change_hidden_in_multi_statement_reply`.
+
+**Verdict:** budgets are respected; **DOES NOT HOLD** for "no finding hidden without counts
+and a handle".
 
 ## 9. Honesty audit (claim 9)
 
@@ -253,7 +327,7 @@ BUDGET_SECTION
   `max_top_load_kg`, `fixed_to`, `hangs_from`, `mounted_on`, `connects`, `note`, `reach_m`,
   `category: structure`) decide rooms, loads, attachments, structure and reach. They appear in
   the repository first with the dev split.
-* "References independent" (§2 of expect.md): REFS_NOTE
+* "References independent" (§2 of expect.md): separate code for 18 verbs, none for 6; `supported` checked against its own model; references bypass the `ask` surface (§1).
 * Numbers the code does not reproduce: none found — every builder number I re-ran matched
   (foreign split, own worlds, propose-eval, incremental gate, scale table within 1.5×).
 * Silent skips: the cut line of `ask outliers` / `ask propose` points to statements that do
@@ -275,7 +349,7 @@ BUDGET_SECTION
    conventions as an input schema (or infer rooms / structure / doors / mirror pairs from
    geometry); handle rotated rooms; run the held-out split before quoting any recall.
 5. Do not publish the outlier / propose confidences as probabilities.
-6. QUERY_CONDITION
+6. Fix distance/clearance for turned boxes (marked `exact` while wrong), false `on` near corners, zero-size clearance, resting-as-inside and group relations; add references for size, touching, on, uses, depends, compare through the `ask` text; make T30 fair (§6).
 
 ## Commands
 
@@ -287,5 +361,7 @@ target/release/examples/expect_bench own 1000; target/release/examples/expect_be
 bench/world/expect/verify/incremental/run.sh OUT                                                      # claims 2, 7
 cargo test --release -p forma-world --test expect_verify_sets --test expect_verify_incremental       # failing tests (expected)
 cd bench/world/expect/verify/sets && python3 gen_places.py OUT && ...                                 # claims 3-5, see README
-QUERY_COMMANDS
+cargo test --release -p forma-world --test expect_verify_queries                                      # budget/cut failing tests
+cd bench/world/expect/verify/queries && cat README.md   # Python references (ref_verbs.py, pair_distance.py, on_yaw.py, edge_cases.py, budget_probe.py)
+cd bench/world/expect/verify/t30t31 && cat README.md    # names_only.py, own_questions.py
 ```

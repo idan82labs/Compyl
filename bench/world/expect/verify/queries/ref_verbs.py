@@ -220,7 +220,8 @@ def main():
     worst = collections.defaultdict(float)
     fails = collections.defaultdict(list)
     edge = collections.defaultdict(lambda: collections.Counter())
-    for seed in range(N):
+    seeds = [int(x) for x in os.environ["SEEDS"].split(",")] if os.environ.get("SEEDS") else range(N)
+    for seed in seeds:
         s, things, tables = build(seed)
         w = world(s.nodes, title=f"verify_q_{seed}")
         ob = things_of(s)
@@ -239,7 +240,7 @@ def main():
             if not m: return False, f"unparsed {rep!r}"
             v, tol = parse_len(m.group(2)); v = -v if m.group(1) == "overlap" else v
             d0, _, _ = dist(ob[a], ob[b])
-            if d0 == 0.0:  # overlapping or touching: engine gives depth; only check sign/zero
+            if d0 < 1e-9:  # overlapping or touching: engine gives depth; only check sign/zero
                 return v <= tol + 1e-6, f"ref meets, engine {v}"
             return abs(v - d0) <= tol + 1e-6, f"ref {d0:.6f} engine {v:.6f}"
         ask(f"distance {a} to {b}", g_dist, edge_tag(a, b))
@@ -279,7 +280,7 @@ def main():
                 elif d0 <= TOL_C + 1e-6: band.add(o)
             ok = (ref <= got) and (got <= ref | band)
             return ok, f"ref {sorted(ref)} engine {sorted(got)}"
-        ask(f"touching {a}", g_touch, edge_tag(a))
+        ask(f"touching {a} budget=4000", g_touch, edge_tag(a))
         # 4 on (who rests on a table / the floor) -- exact footprints (all yaw-only here)
         tb = r.choice([t[0]["path"] for t in tables])
         def g_on(rep, tb=tb):
@@ -390,7 +391,7 @@ def main():
                 elif meets([(H[0], H[1] + 0.0005), ob[o].halfspaces(0.0005)]): band.add(o)
             ok = ref <= got and got <= ref | band
             return ok, f"ref {sorted(ref)} band {sorted(band)} engine {sorted(got)}"
-        ask(f"between {a} and {b}", g_between, edge_tag(a, b))
+        ask(f"between {a} and {b} budget=4000", g_between, edge_tag(a, b))
         # 10 corridor from one floor thing to another (width 0.6-1.2 m)
         a, b = r.sample(fl, 2); wd = round(r.uniform(0.6, 1.2), 2)
         def g_corr(rep, a=a, b=b, wd=wd):
@@ -415,7 +416,7 @@ def main():
                 elif meets([C.halfspaces(0.0005), ob[o].halfspaces(0.0005)]): band.add(o)
             ok = ref <= got and got <= ref | band
             return ok, f"ref {sorted(ref)} band {sorted(band)} engine {sorted(got)}"
-        ask(f"in way of corridor from {a} to {b} width={wd}m", g_corr, edge_tag(a, b))
+        ask(f"in way of corridor from {a} to {b} width={wd}m budget=4000", g_corr, edge_tag(a, b))
         # 11 door swing (4 ways) in the hall
         def g_door(rep):
             lines = rep.splitlines()[2:]
@@ -459,7 +460,7 @@ def main():
                 if not res[-1]:
                     return False, f"{line.strip()}: ref {sorted(ref)} band {sorted(band)}"
             return len(res) == 4 and all(res), "4 swings"
-        ask("in way of site/hall/door_1", g_door, "door")
+        ask("in way of site/hall/door_1 budget=4000", g_door, "door")
         # 12 view: sees and visible
         cam = [n for n in s.nodes if n["path"] == "site/room/cam"][0]
         ids, names = ray_cast(cam, ob)
