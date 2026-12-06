@@ -200,9 +200,9 @@ vertex onto the owner's triangles, or the floor plane) to first contact, zero pe
 the hull points within 1 mm of the surface form the contact polygon; the pose is statically
 stable when the COM projects ≥ 5 mm inside it, the tipping angle is ≥ 5° and every contact's
 slope is within the friction cone (tan θ ≤ μ of the item/support material pair). An item
-whose contact band misses its COM on a level support (uneven legs) is rocked geometrically
-onto the nearest statically stable hull facet within 5° (`static, rocked 0.3 deg onto its
-base`). Only when the static test fails is the item simulated (convex hull, 2 mm above,
+whose contact band misses its COM on a level support (uneven legs) is tipped quasi-statically
+about the contact edge nearest the COM until the next hull point touches, repeated until the
+COM is over the contact (pivot fixed, ≤ 5° in total; `static, rocked 0.4 deg onto its base`). Only when the static test fails is the item simulated (convex hull, 2 mm above,
 exact-triangle statics, earlier items fixed), and the reply says so with how far it moved and
 why: `MOVED 3.1 mm, 2.0 deg while settling: centre of mass 4.4 mm inside its contact, tipping
 angle 8.6 deg (needs 5 mm and 5 deg)`; the solver's vertical slop is then removed against the

@@ -999,8 +999,8 @@ fn static_rest(
         None
     };
     // Rocking: on a level support, an item whose contact band misses its centre of mass
-    // (uneven legs, a base off by a degree) tips onto the nearest statically stable hull
-    // facet. Done geometrically when that facet is within ROCK_DEG of the current down.
+    // (uneven legs, a base off by a degree) tips quasi-statically about its contact edge
+    // until it rests; done geometrically when the tilt stays within ROCK_DEG.
     if unstable.is_some() && c.gap.is_finite() && c.slope < 1f64.to_radians() {
         if let Some(p2) = rock(g, &p) {
             let mut q = p2;
@@ -1032,27 +1032,72 @@ fn static_rest(
 /// Largest tilt the geometric rock may apply, degrees.
 pub const ROCK_DEG: f64 = 5.0;
 
-/// The pose rocked onto the statically stable hull facet nearest the current down
-/// direction (within [`ROCK_DEG`]), keeping the centre of mass's horizontal position.
+/// The pose after quasi-static tipping on a level plane: while the centre of mass is not
+/// over the contact polygon (hull points within 0.1 mm of the lowest), the body turns about
+/// the contact edge or point nearest the centre of mass, toward it, until the next hull
+/// point touches. `None` when the total tilt would exceed [`ROCK_DEG`] (then it is
+/// simulated). The first pivot keeps its world position.
 fn rock(g: &super::scene::AssetGeom, p: &Pose) -> Option<Pose> {
     let com = v3(g.rec.com);
-    let down = p.rotation.inverse() * V3::new(0.0, 0.0, -1.0);
-    let f = super::rest::facets(&g.hull, com)
-        .into_iter()
-        .filter(|f| super::rest::statically_stable(f.margin, f.com_h))
-        .max_by(|a, b| a.normal.dot(down).total_cmp(&b.normal.dot(down)))?;
-    let ang = libm::acos(f.normal.dot(down).clamp(-1.0, 1.0)).to_degrees();
-    if ang > ROCK_DEG {
-        return None;
+    let mut d = (p.rotation.inverse() * V3::new(0.0, 0.0, -1.0)).normalize();
+    let d0 = d;
+    let mut pivot_local: Option<V3> = None;
+    for _ in 0..32 {
+        let low = g.hull.iter().map(|v| v.dot(d)).fold(f64::MIN, f64::max);
+        let u = d.any_orthonormal_vector();
+        let w = d.cross(u);
+        let to2 = |v: V3| P2::new(v.dot(u), v.dot(w));
+        let c: Vec<P2> = g
+            .hull
+            .iter()
+            .filter(|v| v.dot(d) >= low - 1e-4)
+            .map(|v| to2(*v))
+            .collect();
+        let poly = poly2::convex_hull(&c);
+        let c2 = to2(com);
+        let (m, q2) = if poly.is_empty() {
+            (f64::NEG_INFINITY, c2)
+        } else {
+            poly2::signed_distance(c2, &poly)
+        };
+        if poly.len() >= 3 && m >= 0.0 {
+            break;
+        }
+        let tv = c2 - q2;
+        if tv.length() < 1e-9 {
+            return None;
+        }
+        let tv = tv / tv.length();
+        let t = (u * tv.x + w * tv.y).normalize();
+        let q3 = u * q2.x + w * q2.y + d * low;
+        if pivot_local.is_none() {
+            pivot_local = Some(q3);
+        }
+        // Smallest tip angle that brings another hull point down to the plane.
+        let mut best = f64::MAX;
+        for v in &g.hull {
+            let r = (*v - q3).dot(t);
+            let h = low - v.dot(d);
+            if r > 1e-6 && h > 1e-6 {
+                best = best.min(libm::atan2(h, r));
+            }
+        }
+        if !best.is_finite() || best == f64::MAX {
+            return None;
+        }
+        d = (d * best.cos() + t * best.sin()).normalize();
+        if libm::acos(d.dot(d0).clamp(-1.0, 1.0)).to_degrees() > ROCK_DEG {
+            return None;
+        }
     }
-    let n_world = p.rotation * f.normal;
-    let delta = Quat::from_rotation_arc(n_world, V3::new(0.0, 0.0, -1.0));
+    let pivot_local = pivot_local?;
+    let delta = Quat::from_rotation_arc(p.rotation * d, V3::new(0.0, 0.0, -1.0));
     let rot = (delta * p.rotation).normalize();
-    let c0 = p.transform_point(com);
+    let a = p.transform_point(pivot_local);
     let mut q = Pose::from_parts(p.translation, rot);
-    let c1 = q.transform_point(com);
-    q.translation.x += c0.x - c1.x;
-    q.translation.y += c0.y - c1.y;
+    let b2 = q.transform_point(pivot_local);
+    q.translation.x += a.x - b2.x;
+    q.translation.y += a.y - b2.y;
     Some(q)
 }
 
@@ -1134,10 +1179,30 @@ fn settle_and_check(
             &r.support,
             mu,
         );
-        if let Some(it) = trial.items.iter_mut().find(|i| &i.name == nm) {
-            it.pose = pose_arr(&st.pose);
+        let mut pose = st.pose;
+        // Wall contact by projection along the wall normal (a rock can move the back).
+        if st.unstable.is_none() {
+            let wall = trial.item(nm).and_then(|i| i.against_wall.clone());
+            if let (Some((w, want)), Some(room)) = (wall, trial.room.as_ref()) {
+                if let Some((wp, n, _, _)) = wall_frame(room, &w) {
+                    let back = g
+                        .hull
+                        .iter()
+                        .map(|v| {
+                            let q = pose.transform_point(*v);
+                            (P2::new(q.x, q.y) - wp).dot(n)
+                        })
+                        .fold(f64::MAX, f64::min);
+                    let shift = want + 1e-3 - back;
+                    pose.translation.x += n.x * shift;
+                    pose.translation.y += n.y * shift;
+                }
+            }
         }
-        poses.push(st.pose);
+        if let Some(it) = trial.items.iter_mut().find(|i| &i.name == nm) {
+            it.pose = pose_arr(&pose);
+        }
+        poses.push(pose);
         reasons.push(st.unstable);
     }
     // 2. Dynamic settle only for the statically unstable ones (the rest stay fixed).
