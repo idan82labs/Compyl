@@ -20,6 +20,14 @@ use crate::world::materials;
 
 pub fn run(s: &mut Session, text: &str) -> Out {
     let mut out = Out::new("world");
+    // CONTRACT CHANGE (model): `world edit <edits>` changes a model (.fp) program in place.
+    if let Some(edits) = text.trim_start().strip_prefix("edit") {
+        if edits.starts_with(char::is_whitespace) || edits.is_empty() {
+            crate::model::surface::world_edit(s, edits.trim(), &mut out);
+            out.header = format!("WORLD r{}", s.state.revision);
+            return out;
+        }
+    }
     let cmds = match parse_world(text) {
         Ok(c) => c,
         Err(e) => {
@@ -81,6 +89,12 @@ fn open(s: &mut Session, path: &str, out: &mut Out) -> R<()> {
         x
     })?;
     let ing = ingested(s)?;
+    // CONTRACT CHANGE (model): a model's parts are one rigid assembly, not loose bodies;
+    // its checks are `ask critique`, so the loose-body static findings are not shown.
+    if crate::model::surface::is_model(s) {
+        crate::model::surface::opened(s);
+        return Ok(());
+    }
     for f in &ing.report.findings {
         out.finding(f);
     }
