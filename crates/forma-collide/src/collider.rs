@@ -622,6 +622,12 @@ impl Collider {
 
     /// Candidate geom pairs at the current pose, after the broadphase and bounding filters, in
     /// processing order.
+    /// Number of broadphase boxes from which the uniform grid replaces sweep and prune
+    /// ([`crate::broadphase::GRID_MIN`] by default; `usize::MAX`: never).
+    pub fn set_grid_min(&mut self, n: usize) {
+        self.sap.grid_min = n;
+    }
+
     pub fn candidate_pairs(&mut self) -> Result<Vec<Candidate>, CollideError> {
         self.gather()?;
         Ok(self

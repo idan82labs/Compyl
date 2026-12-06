@@ -516,6 +516,9 @@ pub fn timing(xml: &str, contacts: &str, meshes: &str) -> usize {
     let opts = opts_from_flags(cf["disableflags"][0]);
     let hulls = reference_hulls(&mf, m.meshes.len());
     let mut col = Collider::with_hulls(&m, &hulls, opts).expect("collider");
+    if let Ok(g) = std::env::var("COLLIDE_GRID_MIN") {
+        col.set_grid_min(g.parse().expect("COLLIDE_GRID_MIN"));
+    }
     let (confs, _) = configs(&cf);
     let mut out: Vec<Contact> = Vec::with_capacity(4096);
     // warm up

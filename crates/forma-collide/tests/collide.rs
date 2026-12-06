@@ -1328,3 +1328,53 @@ fn deep_penetration_in_symmetric_poses() {
         );
     }
 }
+
+// ------------------------------------------------------------------------------ broadphase
+
+#[test]
+fn grid_and_sweep_find_the_same_pairs() {
+    use forma_collide::broadphase::Sap;
+    let mut s = 0x1357_9bdf_2468_ace1u64;
+    for scene in 0..20 {
+        let n = 200 + 150 * scene;
+        let (mut lo, mut hi) = (Vec::new(), Vec::new());
+        for k in 0..n {
+            let c = [
+                10.0 * (lcg(&mut s) - 0.5),
+                10.0 * (lcg(&mut s) - 0.5),
+                3.0 * lcg(&mut s),
+            ];
+            // mixed sizes, a few huge and a few empty or unbounded boxes
+            let e = if k % 97 == 0 {
+                4.0
+            } else {
+                0.05 + 0.2 * (1.0 + lcg(&mut s))
+            };
+            if k % 131 == 0 {
+                lo.push([f64::INFINITY; 3]);
+                hi.push([f64::NEG_INFINITY; 3]);
+            } else if k % 173 == 0 {
+                lo.push([f64::NEG_INFINITY, c[1] - e, c[2] - e]);
+                hi.push([f64::INFINITY, c[1] + e, c[2] + e]);
+            } else {
+                lo.push([c[0] - e, c[1] - e, c[2] - e]);
+                hi.push([c[0] + e, c[1] + 0.5 * e, c[2] + 2.0 * e]);
+            }
+        }
+        let mut sweep = Sap::default();
+        sweep.grid_min = usize::MAX;
+        let mut grid = Sap::default();
+        grid.grid_min = 2;
+        let (mut a, mut b) = (Vec::new(), Vec::new());
+        sweep.pairs(&lo, &hi, &mut a);
+        grid.pairs(&lo, &hi, &mut b);
+        assert!(!a.is_empty());
+        assert_eq!(
+            a,
+            b,
+            "scene {scene}: {} sweep pairs, {} grid pairs",
+            a.len(),
+            b.len()
+        );
+    }
+}
