@@ -1,0 +1,98 @@
+== female n=30
+solve_stature_pct                      median   +0.004  p05   +0.001  p95   +0.023  max|.|   0.029
+solve_mass_pct                         median   -0.035  p05   -0.251  p95   +0.198  max|.|   0.273
+solve_shoulders_pct                    median   -0.012  p05   -0.052  p95   +0.030  max|.|   0.119
+solve_hips_pct                         median   +0.051  p05   -0.007  p95   +0.094  max|.|   0.151
+solve_legs_pct                         median   -0.026  p05   -0.072  p95   +0.001  max|.|   0.122
+solve_arms_pct                         median   -0.016  p05   -0.050  p95   +0.003  max|.|   0.065
+solve_feet_pct                         median   -0.005  p05   -0.028  p95   +0.013  max|.|   0.048
+r1_stature_vs_person                   median   +0.005  p05   -0.002  p95   +0.023  max|.|   0.054
+r1_crotch_height_vs_person             median   -0.014  p05   -3.269  p95   +0.027  max|.|   3.660
+r1_hip_breadth_vs_person               median   +0.025  p05   -0.302  p95   +0.094  max|.|   0.530
+r1_foot_length_vs_person               median   -0.772  p05   -0.840  p95   -0.711  max|.|   0.849
+r1_biacromial_vs_person                median  +19.697  p05  +14.112  p95  +21.947  max|.|  22.299
+r1_biacromial_30_vs_person             median  +10.382  p05   -0.026  p95  +11.521  max|.|  11.561
+r1_acromion_radiale_30_vs_person       median  -10.250  p05  -13.519  p95   -1.511  max|.|  14.049
+theirs_biacromial_vs_person            median   -0.022  p05   -0.060  p95   +0.013  max|.|   0.119
+ah_biacromial_vs_person                median  +11.908  p05   +0.399  p95  +26.604  max|.|  28.863
+theirs_bideltoid_vs_person             median   +0.810  p05   -8.081  p95   +6.423  max|.|  14.859
+mine_bideltoid_vs_person               median   +0.333  p05   -8.472  p95   +5.992  max|.|  15.312
+ratio_biac_bidelt_person               median   +0.826  p05   +0.726  p95   +0.880  max|.|   0.937
+ratio_biac30_bideltdown_mesh           median   +0.888  p05   +0.825  p95   +0.910  max|.|   0.912
+ratio_theirs_mesh                      median   +0.821  p05   +0.789  p95   +0.840  max|.|   0.840
+theirs_sitting_vs_person               median   +3.511  p05   +1.700  p95   +7.302  max|.|   8.289
+mine_sitting_vs_person                 median   +3.363  p05   +1.485  p95   +7.124  max|.|   8.197
+proxy_sitting_vs_person                median   -0.810  p05   -2.638  p95   +1.258  max|.|   3.433
+person_sit_minus_trunk_cm              median   +1.700  p05   -0.010  p95   +3.300  max|.|   3.900
+mesh_sit_minus_trunk_cm                median   +4.545  p05   +3.608  p95   +6.611  max|.|   6.949
+theirs_chest_vs_person                 median   +2.567  p05   -4.275  p95   +8.437  max|.|  10.557
+mine_chest_vs_person                   median   +5.947  p05   -2.865  p95  +16.793  max|.|  22.501
+theirs_waist_vs_person                 median   +2.789  p05   -5.995  p95  +11.962  max|.|  16.283
+mine_waist_vs_person                   median   +0.148  p05  -11.300  p95  +10.556  max|.|  16.916
+theirs_buttock_vs_person               median   -1.810  p05   -4.753  p95   +0.347  max|.|   7.006
+mine_buttock_vs_person                 median   -5.035  p05   -8.343  p95   -0.631  max|.|  10.575
+theirs_thigh_vs_person                 median   +1.226  p05   -4.353  p95   +7.747  max|.|   8.324
+mine_thigh_vs_person                   median   +2.643  p05   -2.938  p95   +9.482  max|.|  10.215
+theirs_calf_vs_person                  median   +1.859  p05   -5.642  p95  +13.534  max|.|  14.839
+mine_calf_vs_person                    median   +1.884  p05   -5.539  p95  +13.645  max|.|  15.025
+mine_chest_at_height_vs_person         median   -3.827  p05  -13.620  p95  +14.134  max|.|  17.516
+mine_waist_at_height_vs_person         median   +3.275  p05   -4.403  p95  +11.010  max|.|  12.340
+mine_chestmax_vs_person                median   +5.532  p05   -3.015  p95  +15.643  max|.|  17.471
+acromion_dz_cm                         median   +2.383  p05   +0.406  p95   +4.388  max|.|   4.801
+navel_height_ratio                     median   +0.614  p05   +0.593  p95   +0.632  max|.|   0.636
+bust_height_ratio                      median   +0.736  p05   +0.717  p95   +0.753  max|.|   0.753
+person_chest_height_ratio              median   +0.716  p05   +0.693  p95   +0.744  max|.|   0.751
+person_omphalion_ratio                 median   +0.597  p05   +0.576  p95   +0.616  max|.|   0.620
+== male n=30
+solve_stature_pct                      median   +0.002  p05   -0.003  p95   +0.020  max|.|   0.058
+solve_mass_pct                         median   -0.078  p05   -0.253  p95   +0.140  max|.|   0.285
+solve_shoulders_pct                    median   +0.004  p05   -0.020  p95   +0.129  max|.|   0.162
+solve_hips_pct                         median   +0.024  p05   -0.044  p95   +0.056  max|.|   0.091
+solve_legs_pct                         median   -0.010  p05   -0.038  p95   +0.042  max|.|   0.258
+solve_arms_pct                         median   -0.019  p05   -0.039  p95   +0.013  max|.|   0.057
+solve_feet_pct                         median   +0.004  p05   -0.018  p95   +0.050  max|.|   0.054
+r1_stature_vs_person                   median   +0.002  p05   -0.050  p95   +0.022  max|.|   0.071
+r1_crotch_height_vs_person             median   -0.002  p05   -2.394  p95   +0.049  max|.|   3.434
+r1_hip_breadth_vs_person               median   -0.628  p05   -1.458  p95   +0.001  max|.|   1.740
+r1_foot_length_vs_person               median   -0.519  p05   -0.588  p95   -0.471  max|.|   0.618
+r1_biacromial_vs_person                median  +15.038  p05   +8.367  p95  +18.383  max|.|  20.457
+r1_biacromial_30_vs_person             median   -1.798  p05   -6.838  p95   -0.012  max|.|   9.554
+r1_acromion_radiale_30_vs_person       median   -2.185  p05   -3.693  p95   -1.668  max|.|   4.662
+theirs_biacromial_vs_person            median   +0.001  p05   -0.049  p95   +0.126  max|.|   0.135
+ah_biacromial_vs_person                median   +8.923  p05   -7.378  p95  +18.896  max|.|  21.675
+theirs_bideltoid_vs_person             median   -2.460  p05  -11.852  p95   +3.957  max|.|  12.748
+mine_bideltoid_vs_person               median   -2.892  p05  -12.322  p95   +3.420  max|.|  13.156
+ratio_biac_bidelt_person               median   +0.814  p05   +0.732  p95   +0.892  max|.|   0.949
+ratio_biac30_bideltdown_mesh           median   +0.830  p05   +0.779  p95   +0.870  max|.|   0.873
+ratio_theirs_mesh                      median   +0.845  p05   +0.822  p95   +0.870  max|.|   0.873
+theirs_sitting_vs_person               median   +3.812  p05   +0.332  p95   +6.699  max|.|   7.766
+mine_sitting_vs_person                 median   +4.016  p05   +0.545  p95   +6.715  max|.|   7.947
+proxy_sitting_vs_person                median   -0.419  p05   -2.352  p95   +2.842  max|.|   3.647
+person_sit_minus_trunk_cm              median   +1.400  p05   -1.575  p95   +3.120  max|.|   4.500
+mesh_sit_minus_trunk_cm                median   +4.659  p05   +3.021  p95   +6.405  max|.|   6.608
+theirs_chest_vs_person                 median   +0.857  p05   -3.448  p95   +5.344  max|.|   7.801
+mine_chest_vs_person                   median   -2.908  p05   -9.001  p95   +4.459  max|.|  10.977
+theirs_waist_vs_person                 median   +2.280  p05   -5.366  p95  +10.411  max|.|  13.723
+mine_waist_vs_person                   median   +2.271  p05   -5.586  p95  +10.485  max|.|  13.447
+theirs_buttock_vs_person               median   -0.597  p05   -3.074  p95   +3.514  max|.|   5.950
+mine_buttock_vs_person                 median   -1.209  p05   -4.354  p95   +3.517  max|.|   5.977
+theirs_thigh_vs_person                 median   +0.255  p05   -3.370  p95   +6.227  max|.|   6.971
+mine_thigh_vs_person                   median   +1.297  p05   -2.592  p95   +7.213  max|.|   7.350
+theirs_calf_vs_person                  median   +1.456  p05   -3.937  p95   +9.239  max|.|  13.715
+mine_calf_vs_person                    median   +1.434  p05   -3.915  p95   +9.251  max|.|  13.744
+mine_chest_at_height_vs_person         median   +3.325  p05   -3.199  p95  +31.394  max|.|  35.989
+mine_waist_at_height_vs_person         median   +2.486  p05   -5.970  p95  +10.572  max|.|  13.513
+mine_chestmax_vs_person                median   +4.104  p05   -2.780  p95   +7.744  max|.|   9.447
+acromion_dz_cm                         median   +1.914  p05   -0.391  p95   +4.480  max|.|   5.156
+navel_height_ratio                     median   +0.609  p05   +0.583  p95   +0.628  max|.|   0.630
+bust_height_ratio                      median   +0.691  p05   +0.683  p95   +0.738  max|.|   0.742
+person_chest_height_ratio              median   +0.735  p05   +0.718  p95   +0.755  max|.|   0.760
+person_omphalion_ratio                 median   +0.604  p05   +0.578  p95   +0.621  max|.|   0.630
+solve_stature_pct over gate: []
+solve_mass_pct over gate: []
+solve_shoulders_pct over gate: []
+solve_hips_pct over gate: []
+solve_legs_pct over gate: []
+solve_arms_pct over gate: []
+solve_feet_pct over gate: []
+defects: 0  extrapolated rows: 41
