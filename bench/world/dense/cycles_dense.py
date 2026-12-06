@@ -40,6 +40,7 @@ import cycles_ref as cr  # noqa: E402
 
 # Time to first pixel starts here: Python start-up and `import bpy` (≈ 0.4 s) are not the
 # renderer's work, and ours is a native binary with nothing comparable to import.
+NO_GN = "--no-gn" in sys.argv
 T0 = time.time()
 IMPORT_MS = (T0 - T_START) * 1e3
 
@@ -93,6 +94,17 @@ def build(export_dir):
     statics = []
     for k, ob in src.items():
         sel = np.nonzero((inst_mesh == k) & ~is_moving)[0]
+        if NO_GN and sel.size > 1:
+            # Diagnostic: one linked-duplicate object per instance instead of Geometry Nodes.
+            ob.hide_render = True
+            ob.hide_viewport = True
+            for i in sel:
+                d = bpy.data.objects.new(f"st{i}", ob.data)
+                d.matrix_world = matrix(inst_m[i])
+                d.pass_index = int(inst_obj[i])
+                sc.collection.objects.link(d)
+                statics.append(d)
+            continue
         if sel.size == 1:
             i = sel[0]
             ob.matrix_world = matrix(inst_m[i])

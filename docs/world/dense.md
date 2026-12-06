@@ -120,7 +120,7 @@ Measured (`cargo test --release --test dense_perf`, loadavg ≈ 1):
   instances); every camera ray of the updated scene hits the same object at the same `t`
   (1e-4) as a flat BVH of that frame (0 / 19,200 rays differ, 5 frames).
 * **500-part mechanism over 100 frames**: T36 `machine` (936 moving parts): acceleration
-  updates are **0.50 %** of frame time (0.68 ms of 136 ms at 1 spp). Gate (< 2 %): met.
+  updates are **0.54 %** of frame time (0.93 ms of 172 ms at 1 spp, 2026-12-06). Gate (< 2 %): met.
 * **Deforming meshes** (80k-triangle cloth, `dense_perf`): refit + record repack **2.92 ms**
   per frame against **23.7 ms** for a fresh preparation; worst refit SAH 1.15× the build under a
   gentle wave; the guard (rebuild when the refit tree's SAH exceeds **1.6×** the last build, the
@@ -137,9 +137,9 @@ Measured (`cargo test --release --test dense_perf`, loadavg ≈ 1):
   axes with an in-place partition; the root and the first levels partition sequentially
   (binning is parallel), so 4 threads give 3.6×. What closes it: Morton-code presplitting of the
   top levels (LBVH-style, ≥ 30 M tris/s published on 4 cores) with SAH below, and SIMD binning.
-* **10⁷ unique** (street, 10,471,394): load 366 ms, build 1.78 s, peak RSS 1,355 MB, first pixel
-  2.46 s. **10⁹ instanced** (warehouse, 1,041,734,162 from 41,846 unique): build 57 ms, peak RSS
-  85 MB, first pixel 171 ms. Both well inside 15 GiB.
+* **10⁷ unique** (street, 10,471,394; T36 2026-12-06): load 565 ms, build 2.38 s, peak RSS
+  1,347 MB, first pixel 3.35 s. **10⁹ instanced** (warehouse, 1,041,734,162 from 41,846
+  unique): build 72 ms, peak RSS 84 MB, first pixel 214 ms. Both well inside 15 GiB.
 
 ### 3.4 Level of detail (`tests/dense_lod.rs`, T36 `--lod-eval`)
 
@@ -257,80 +257,114 @@ ran on Metal or RTX; no GPU speed is claimed.
 
 ## 5. T36: ours (flat, two-level, two-level + LOD) against Cycles CPU
 
-Run: `bench/world/dense/run.sh` then `report.py` (README there), 2026-12-05, 480×270, 16 spp,
-4 bounces, 100-frame animations at 1 spp, one process per run, loadavg 0.6–3.8 at start (the
-batch itself; nothing else ran). Blender 5.3.0 (`pip install bpy`), Cycles CPU, 4 threads,
-instancing on (Geometry Nodes for repeated static meshes, shared mesh data for moving parts,
-persistent data). Raw rows: `docs/world/evidence/dense/summary.json`.
+**Restated 2026-12-06** after verification. The first statement (2026-12-05) measured Cycles'
+time to first pixel with `import bpy` (≈ 0.5 s) inside it and every Cycles animation frame with
+an EXR write + reload (≈ 140 ms), and compared noise without bias. Those claims (TTFP 4.5×,
+machine animation 1.47×, warehouse equal noise 5.1×) are withdrawn.
+
+Run: `bench/world/dense/run.sh` (`--ref-spp 1024`) then `report.py`, 480×270, 16 spp, 4 bounces,
+100-frame animations at 1 spp, one process per run, 4 threads both, loadavg 3–4 during the batch
+(the batch itself). Blender 5.3.0, Cycles CPU, instancing on, persistent data, no denoiser,
+adaptive sampling, clamping or light threshold. Every Cycles timing is render-only
+(`bpy.ops.render.render` without writing a file; ours also keeps the image in memory); TTFP
+starts after Python's imports. This machine ran 10–30 % slower today than on 2026-12-05 for
+both renderers, so compare within a day only. Raw rows: `docs/world/evidence/dense/summary.json`.
 
 Scene equivalence: instance and triangle counts from Blender's evaluated depsgraph equal ours
-on all three (1,337 / 952,332; 103,021 / 1,041,734,162; 378 / 10,592,174). Moving-part
-silhouette (ours object-id mask vs Cycles' 16-spp alpha with everything else held out):
-0.13 %, 0.010 %, 0.022 % of pixels disagree (IoU 0.998, 0.998, 0.996). Mean luminance ours /
-Cycles: 0.999, 1.007, 1.009; in the warehouse bins (lower-right quarter) ours is 3.3 % darker
-at 16 spp with Cycles showing heavier fireflies on the metal bolts — not resolved (bias or
-heavy-tailed noise; a converged comparison was not run).
+(1,337 / 952,332; 103,021 / 1,041,734,162; 378 / 10,592,174); moving-part silhouettes disagree
+on 0.13 %, 0.010 %, 0.022 % of pixels (IoU 0.998, 0.998, 0.996).
 
 | scene | renderer | load ms | build ms | peak RSS MB | TTFP ms | ms/spp | noise@16 | time to Cycles' noise ms | anim frame ms (mean) | accel share |
 |---|---|---|---|---|---|---|---|---|---|---|
-| machine | ours flat | 6.4 | 896.9 | 406 | 1079.6 | 133.8 | 0.3086 | 3294 | 328.9 | 0.3813 |
-| machine | ours two | 7.2 | 2.5 | 40 | 148.2 | 101.3 | 0.3086 | 1817 | 135.8 | 0.0050 |
-| machine | ours lod | 5.9 | 16.3 | 60 | 145.8 | 91.3 | 0.3106 | 1672 | 127.5 | 0.0058 |
-| machine | Cycles CPU | 119.1 | 67.6 (sync+BVH) | 383 | 667.2 | 62.7 | 0.2917 | 1072 | 199.7 | — |
+| machine | ours flat | 9.5 | 1298.2 | 423 | 1511.2 | 148.8 | 0.3085 | 3962 | 382.3 | 0.4115 |
+| machine | ours two | 22.1 | 4.0 | 40 | 211.7 | 126.2 | 0.3084 | 2262 | 172.2 | 0.0054 |
+| machine | ours lod | 9.5 | 180.2 | 75 | 361.0 | 123.0 | 0.3108 | 2415 | 163.2 | 0.0063 |
+| machine | Cycles CPU | 165.5 | 1107.7 (sync+BVH) | 378 | 1356.3 | 82.4 | 0.2917 | 2426 | 124.8 | — |
 | warehouse | ours flat | skipped: flat BVH of 1041734162 triangles needs ≈240 GB (230 B/triangle measured peak), 15.8 GB available | | | | | | | | |
-| warehouse | ours two | 15.6 | 56.8 | 85 | 170.5 | 67.8 | 0.0675 | 308 | 117.1 | 0.2965 |
-| warehouse | ours lod | 14.9 | 269.6 | 147 | 424.5 | 61.4 | 0.0675 | 497 | 121.8 | 0.3239 |
-| warehouse | Cycles CPU | 374.0 | 418.7 (sync+BVH) | 579 | 1232.2 | 71.4 | 0.1402 | 1561 | 698.3 | — |
-| street | ours flat | 413.5 | 10282.4 | 3526 | 11101.7 | 343.2 | 0.2127 | 15416 | 1414.8 | 0.7222 |
-| street | ours two | 366.4 | 1780.3 | 1355 | 2460.2 | 258.9 | 0.2128 | 5656 | 310.7 | 0.0008 |
-| street | ours lod | 371.1 | 25455.1 | 3290 | 27896.5 | 269.8 | 0.2128 | 29495 | 312.6 | 0.0011 |
-| street | Cycles CPU | 6396.9 | 1344.8 (sync+BVH) | 2766 | 8297.3 | 181.9 | 0.2200 | 4255 | 1429.9 | — |
+| warehouse | ours two | 22.8 | 72.0 | 84 | 214.2 | 86.7 | 0.0715 | 433 | 155.8 | 0.2879 |
+| warehouse | ours lod | 23.5 | 1051.7 | 182 | 1259.6 | 82.5 | 0.0715 | 1395 | 162.3 | 0.3137 |
+| warehouse | Cycles CPU | 495.4 | 649.9 (sync+BVH) | 570 | 1240.6 | 94.7 | 0.1402 | 2164 | 698.6 | — |
+| street | ours flat | 428.6 | 12538.6 | 3528 | 13473.1 | 406.3 | 0.2144 | 18714 | 2001.3 | 0.7831 |
+| street | ours two | 565.0 | 2379.8 | 1347 | 3347.6 | 357.2 | 0.2144 | 7808 | 398.0 | 0.0008 |
+| street | ours lod | 456.4 | 44919.4 | 3276 | 48007.9 | 333.8 | 0.2144 | 49993 | 393.6 | 0.0011 |
+| street | Cycles CPU | 8446.2 | 1900.3 (sync+BVH) | 2870 | 10582.0 | 233.6 | 0.2200 | 5638 | 1353.1 | — |
 
-Pictures: `{machine,warehouse,street}_ours_vs_cycles.png` (ours two-level | Cycles, 16 spp each)
-and `{scene}_lod_levels.png` (level per pixel: green 0 → yellow 1 → orange 2 → red 3 → magenta 4+).
+Equal error against converged references (16 spp, Cycles' error as the target):
 
-Against the targets (faster than Cycles CPU on every row, ≥ 3× on animation frames and time
-to first pixel):
+| scene | ours mode | converged mean ratio ours/Cycles | systematic RMS (rel.) | spp to Cycles' error (own ref) | ratio (own ref) | spp to Cycles' error (Cycles ref) | ratio (Cycles ref) |
+|---|---|---|---|---|---|---|---|
+| machine | flat | 1.0002 | 0.0000 | 16.6 | 0.64× | 17.1 | 0.63× |
+| machine | two | 1.0001 | 0.0000 | 16.6 | 1.15× | 17.1 | 1.12× |
+| machine | lod | 1.0001 | 0.0575 | 16.6 | 1.09× | 18.0 | 1.01× |
+| machine | lod (converged) | noise-free LOD MSE 1.90e-04, loss at the reference spp 3.55 dB | | | | | |
+| warehouse | two | 1.0080 | 0.1216 | 4.1 | 5.11× | 18.9 | 1.26× |
+| warehouse | lod | 1.0081 | 0.1215 | 4.0 | 1.57× | 18.8 | 0.83× |
+| street | flat | 1.0037 | 0.0291 | 15.4 | 0.30× | 15.6 | 0.30× |
+| street | two | 1.0038 | 0.0282 | 15.4 | 0.72× | 15.6 | 0.71× |
+| street | lod | 1.0036 | 0.0282 | 15.4 | 0.11× | 15.6 | 0.11× |
+| street | lod (converged) | noise-free LOD MSE 0.00e+00, loss at the reference spp -0.12 dB | | | | | |
+
+Notes on the table: the machine's Cycles row in the batch had a cold first render (1,190 ms
+render-only; repeated runs 158–176 ms), which inflates its "sync+BVH" and TTFP; the TTFP and
+build ratios below use three repeated runs. The "time to Cycles' noise" column is the old
+seed-to-seed metric, kept for comparison; the second table is the one that counts.
+
+Restated against the targets (faster than Cycles CPU on every row, ≥ 3× on animation frames and
+time to first pixel):
 
 | | machine | warehouse | street |
 |---|---|---|---|
-| TTFP | **4.5×** (148 vs 667 ms) | **7.2×** (171 vs 1,232) | **3.4×** (2,460 vs 8,297) |
-| animation frame | **1.47× — miss** (136 vs 200 ms) | **6.0×** (117 vs 698) | **4.6×** (311 vs 1,430) |
-| load | 16× | 24× | 17× |
-| build | 27× (2.5 vs 68 ms) | 7.4× | **0.76× — miss** (1,780 vs 1,345 ms) |
-| peak RSS | 9.6× less (40 vs 383 MB) | 6.8× less (85 vs 579) | 2.0× less (1,355 vs 2,766) |
-| time to Cycles' noise | **0.59× — miss** (1,817 vs 1,072 ms) | 5.1× (308 vs 1,561) | **0.75× — miss** (5,656 vs 4,255) |
+| TTFP (median of 3, no `import bpy`) | **1.68× — miss** (192 vs 322 ms) | **6.0×** (201 vs 1,212) | **3.2×** (3,395 vs 10,914) |
+| animation frame (render-only) | **0.73× — miss, ours slower** (172 vs 125 ms) | **4.5×** (156 vs 699) | **3.4×** (398 vs 1,353) |
+| time to Cycles' 16-spp error, own converged reference | **0.67× — miss** (2,099 vs 1,402 ms) | 5.1× (433 vs 2,164) | **0.72× — miss** (7,808 vs 5,638) |
+| time to Cycles' 16-spp error, Cycles' converged reference | **0.65× — miss** | **1.26×** (18.9 spp, not 4.1) | **0.71× — miss** |
+| load | 7.5× | 22× | 15× |
+| build | 21× (4 vs ≈ 84 ms) | 9.0× (72 vs 650) | **0.80× — miss** (2,380 vs 1,900 ms) |
+| peak RSS | 9.5× less (40 vs 378 MB) | 6.8× less (84 vs 570) | 2.1× less (1,347 vs 2,870) |
 
-Causes of the misses, measured: **per-sample cost** — Cycles (Embree, wide SIMD BVH) takes
-62.7 ms/spp on the machine and 181.9 on the street against our 101.3 and 258.9 (scalar BVH2
-traversal); noise per sample is equal there (0.309 vs 0.292; 0.213 vs 0.220), so time to equal
-noise follows ms/spp. The machine's animation frame at 1 spp is one sample plus overhead, so
-the same cost caps it at 1.47× (our acceleration update is 0.68 ms of 136 ms). In the
-warehouse our noise at 16 spp is half Cycles' (0.068 vs 0.140, the metal fireflies above), which
-is what makes that row a win — not traversal speed (67.8 vs 71.4 ms/spp). **Build** on the
-street: 10.5 M unique triangles at our 3.6 M tris/s parallel binned SAH (§3.3) against Embree.
-What would close them: a wide (4/8) BVH with SIMD traversal and ray streams (R12 roadmap #6:
-1.3–2× published), a Morton presplit for the build.
+(Machine equal-error times use Cycles' warm build, 84 ms = first render 158 ms − one sample 74 ms,
+from the repeated runs; with the batch's cold build the ratios would read 1.15× / 1.12×.)
 
-Other rows:
+**Why we are slower on the machine** (measured, `dense-bench ours … --frames 100`, two-level):
+* **Per-sample cost**: 125–126 ms per sample against Cycles' 74–82 (1.5–1.7×) at equal noise per
+  sample (0.308 vs 0.292). Cycles traverses Embree's wide SIMD BVH; ours is a scalar BVH2. This
+  alone caps the machine's animation and equal-error rows below 1×.
+* **Per frame**: a 1-spp frame is 172 ms, of which the acceleration update is 1.0 ms (0.6 %)
+  and the render call 171.9 ms (169.2 ms inside the renderer). 26 ms of it is the centre ray
+  traced per pixel on the first sample for the depth and object-id outputs, which Cycles does
+  not compute (measured by disabling it: 175 → 149 ms). The remaining ≈ 24 ms over a warm sample
+  is per-render fixed cost, about the same as Cycles' (105 ms frame vs 82 ms per sample).
+* What would close it: a wide BVH with SIMD traversal (R12 roadmap #6), AOV rays only when the
+  AOVs are requested.
+
+**Bias: the warehouse's converged images differ by 12 % RMS** (mean ratio 1.008; lower-left
+quadrant +8.5 %, lower-right −2.9 %; machine 0.0 %, street 2.8 % RMS). It is not noise: against
+Cycles' converged image ours needs 18.9 spp, not 4.1, to match Cycles' 16-spp error, so the
+warehouse's equal-error win is 1.26×, not 5.1×. Localised (256 spp, ours vs Cycles,
+`warehouse_direct_ours_minus_cycles.png`: red = ours brighter):
+* by object class with direct light only: floor 1.0001, crates 1.0001, sky 1.0000 — equal;
+  **racks 1.43**, **bins 1.09**, **bolts 0.84**;
+* the same with the sun alone (racks 1.56, bins 1.10) and the sky alone (1.36, 1.09), and with
+  the racks' metallic set to 0 or 1 (+5.6 → +6.2 % / +4.2 % in the lower-left quadrant) — not the
+  light type, not the fractional-metallic material;
+* the classes that differ are exactly the static meshes Cycles receives through Geometry Nodes
+  "Instance on Points" (racks, bins, bolts); the floor is a plain object and the crates are
+  linked-duplicate objects, and both match to 1e-4.
+* Check in progress: Cycles with one linked-duplicate object per static instance instead of
+  Geometry Nodes (`cycles_dense.py --no-gn`).
 
 * **Flat cannot hold the warehouse**: 1.04 × 10⁹ triangles at the measured 230 B/triangle peak
-  of the flat path ≈ 240 GB; skipped with that reason. Two-level holds it in 85 MB peak RSS
-  (BLAS 8.9 MB, instance tables 16.5 MB).
+  ≈ 240 GB; skipped with that reason. Two-level: 84 MB peak RSS.
 * **Acceleration share of frame time** (100 frames): machine (936 moving parts, gate < 2 %)
-  **0.50 %** two-level vs 38 % flat (refit of 952k world-space triangles + re-pack per frame);
-  street 0.08 % vs 72 %; warehouse 30 % (35 ms TLAS rebuild of 103k instances per frame at
-  1 spp, 68 ms/spp; within the 50 ms gate for 100k, but large against a 1-spp frame).
-* **LOD** (`--lod-eval`, default 1 px / 2°): warehouse 1.04 × 10⁹ → 3.17 × 10⁸ rendered
-  triangles (69,873 bolts at their coarsest level), PSNR loss **−0.02 dB** (within noise), 0
-  silhouette pixels;
-  machine 952k → 821k, loss **0.14 dB**; street 10.59 M → 10.50 M, loss **0.00 dB**. Gate
-  (≤ 1 dB per scene): met on all three. Flicker over the 100 animated frames: level switches
-  0 / 0 / 19 (street: cars), ratio of the LOD sequence's frame-to-frame change to the
-  full-detail sequence's mean 0.994–1.003, max 1.006–1.021 (no popping spike). Cost: chain
-  building 14 ms (machine), 209 ms (warehouse), **25.5 s (street, 10.5 M unique triangles)** —
-  the street gains nothing from LOD (normal criterion, all buildings near) and its TTFP grows to
-  27.9 s; LOD should be off for unique-geometry scenes or its chains built lazily (next slice).
+  **0.54 %** two-level (0.93 ms) vs 41 % flat; street 0.08 % vs 78 %; warehouse 29 % (45 ms TLAS
+  rebuild of 103k instances per frame against a 1-spp frame; within the 50 ms gate for 100k).
+* **LOD** (`--lod-eval`): warehouse loss against a 64-spp reference −0.03 dB, machine 0.16 dB,
+  street 0.00 dB — noise-relative (§3.4). Converged, 1,024 spp at 480×270: **machine 3.55 dB
+  (miss)**, street −0.12 dB (no LOD error; nothing coarsens there); warehouse not computable here
+  (no flat reference; `dense_lod` measures 0.36 dB at 320×180). Flicker over 100 frames: level
+  switches 0 / 0 / 19, ratio of the LOD sequence's frame-to-frame change to full detail's mean
+  0.994–1.003, max 1.006–1.021. Chain building: 180 ms (machine), 1.05 s (warehouse), **44.9 s
+  (street, 10.5 M unique triangles, no saving)** — LOD must be off or lazy for unique geometry.
 
 ## 6. Limits
 

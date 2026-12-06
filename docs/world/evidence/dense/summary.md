@@ -1,14 +1,29 @@
 | scene | renderer | load ms | build ms | peak RSS MB | TTFP ms | ms/spp | noise@16 | time to Cycles' noise ms | anim frame ms (mean) | accel share |
 |---|---|---|---|---|---|---|---|---|---|---|
-| machine | ours flat | 6.4 | 896.9 | 406 | 1079.6 | 133.8 | 0.3086 | 3294 | 328.9 | 0.3813 |
-| machine | ours two | 7.2 | 2.5 | 40 | 148.2 | 101.3 | 0.3086 | 1817 | 135.8 | 0.0050 |
-| machine | ours lod | 5.9 | 16.3 | 60 | 145.8 | 91.3 | 0.3106 | 1672 | 127.5 | 0.0058 |
-| machine | Cycles CPU | 119.1 | 67.6 (sync+BVH) | 383 | 667.2 | 62.7 | 0.2917 | 1072 | 199.7 | — |
+| machine | ours flat | 9.5 | 1298.2 | 423 | 1511.2 | 148.8 | 0.3085 | 3962 | 382.3 | 0.4115 |
+| machine | ours two | 22.1 | 4.0 | 40 | 211.7 | 126.2 | 0.3084 | 2262 | 172.2 | 0.0054 |
+| machine | ours lod | 9.5 | 180.2 | 75 | 361.0 | 123.0 | 0.3108 | 2415 | 163.2 | 0.0063 |
+| machine | Cycles CPU | 165.5 | 1107.7 (sync+BVH) | 378 | 1356.3 | 82.4 | 0.2917 | 2426 | 124.8 | — |
 | warehouse | ours flat | skipped: flat BVH of 1041734162 triangles needs ≈240 GB (230 B/triangle measured peak), 15.8 GB available | | | | | | | | |
-| warehouse | ours two | 15.6 | 56.8 | 85 | 170.5 | 67.8 | 0.0675 | 308 | 117.1 | 0.2965 |
-| warehouse | ours lod | 14.9 | 269.6 | 147 | 424.5 | 61.4 | 0.0675 | 497 | 121.8 | 0.3239 |
-| warehouse | Cycles CPU | 374.0 | 418.7 (sync+BVH) | 579 | 1232.2 | 71.4 | 0.1402 | 1561 | 698.3 | — |
-| street | ours flat | 413.5 | 10282.4 | 3526 | 11101.7 | 343.2 | 0.2127 | 15416 | 1414.8 | 0.7222 |
-| street | ours two | 366.4 | 1780.3 | 1355 | 2460.2 | 258.9 | 0.2128 | 5656 | 310.7 | 0.0008 |
-| street | ours lod | 371.1 | 25455.1 | 3290 | 27896.5 | 269.8 | 0.2128 | 29495 | 312.6 | 0.0011 |
-| street | Cycles CPU | 6396.9 | 1344.8 (sync+BVH) | 2766 | 8297.3 | 181.9 | 0.2200 | 4255 | 1429.9 | — |
+| warehouse | ours two | 22.8 | 72.0 | 84 | 214.2 | 86.7 | 0.0715 | 433 | 155.8 | 0.2879 |
+| warehouse | ours lod | 23.5 | 1051.7 | 182 | 1259.6 | 82.5 | 0.0715 | 1395 | 162.3 | 0.3137 |
+| warehouse | Cycles CPU | 495.4 | 649.9 (sync+BVH) | 570 | 1240.6 | 94.7 | 0.1402 | 2164 | 698.6 | — |
+| street | ours flat | 428.6 | 12538.6 | 3528 | 13473.1 | 406.3 | 0.2144 | 18714 | 2001.3 | 0.7831 |
+| street | ours two | 565.0 | 2379.8 | 1347 | 3347.6 | 357.2 | 0.2144 | 7808 | 398.0 | 0.0008 |
+| street | ours lod | 456.4 | 44919.4 | 3276 | 48007.9 | 333.8 | 0.2144 | 49993 | 393.6 | 0.0011 |
+| street | Cycles CPU | 8446.2 | 1900.3 (sync+BVH) | 2870 | 10582.0 | 233.6 | 0.2200 | 5638 | 1353.1 | — |
+
+Equal error against converged references (16 spp, Cycles' error as the target):
+
+| scene | ours mode | converged mean ratio ours/Cycles | systematic RMS (rel.) | spp to Cycles' error (own ref) | ratio (own ref) | spp to Cycles' error (Cycles ref) | ratio (Cycles ref) |
+|---|---|---|---|---|---|---|---|
+| machine | flat | 1.0002 | 0.0000 | 16.6 | 0.64× | 17.1 | 0.63× |
+| machine | two | 1.0001 | 0.0000 | 16.6 | 1.15× | 17.1 | 1.12× |
+| machine | lod | 1.0001 | 0.0575 | 16.6 | 1.09× | 18.0 | 1.01× |
+| machine | lod (converged) | noise-free LOD MSE 1.90e-04, loss at the reference spp 3.55 dB | | | | | |
+| warehouse | two | 1.0080 | 0.1216 | 4.1 | 5.11× | 18.9 | 1.26× |
+| warehouse | lod | 1.0081 | 0.1215 | 4.0 | 1.57× | 18.8 | 0.83× |
+| street | flat | 1.0037 | 0.0291 | 15.4 | 0.30× | 15.6 | 0.30× |
+| street | two | 1.0038 | 0.0282 | 15.4 | 0.72× | 15.6 | 0.71× |
+| street | lod | 1.0036 | 0.0282 | 15.4 | 0.11× | 15.6 | 0.11× |
+| street | lod (converged) | noise-free LOD MSE 0.00e+00, loss at the reference spp -0.12 dB | | | | | |
