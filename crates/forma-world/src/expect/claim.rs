@@ -299,9 +299,14 @@ fn take_kv(w: &mut Vec<String>, key: &str) -> Result<Option<f64>, String> {
     }
 }
 
+/// The tolerance of `=` when none is written: 1 % of the limit, at least 0.1 mm.
+pub fn default_tol(limit: f64) -> f64 {
+    (limit.abs() * 0.01).max(1e-4)
+}
+
 fn eq_tol(op: Op, limit: f64, within: Option<f64>) -> Op {
     match op {
-        Op::Eq(_) => Op::Eq(within.unwrap_or((limit.abs() * 0.01).max(1e-4))),
+        Op::Eq(_) => Op::Eq(within.unwrap_or(default_tol(limit))),
         o => o,
     }
 }
@@ -667,9 +672,12 @@ pub fn singular(s: &str) -> String {
     s.strip_suffix('s').unwrap_or(s).to_string()
 }
 
-fn opv(op: Op, v: String) -> String {
+/// `<op> <value>`, with `within` only when the tolerance is not the default for `limit`.
+fn opv(op: Op, v: String, limit: f64) -> String {
     match op {
-        Op::Eq(t) if t.is_finite() => format!("= {v} within {}", len_stmt(t)),
+        Op::Eq(t) if t.is_finite() && (t - default_tol(limit)).abs() > 1e-15 => {
+            format!("= {v} within {}", len_stmt(t))
+        }
         o => format!("{} {v}", o.word()),
     }
 }
@@ -695,15 +703,15 @@ pub fn print(c: &Claim) -> String {
             b: Some(b),
             op,
             limit,
-        } => format!("gap {a} to {b} {}", opv(*op, len_stmt(*limit))),
+        } => format!("gap {a} to {b} {}", opv(*op, len_stmt(*limit), *limit)),
         Claim::Gap {
             a,
             b: None,
             op,
             limit,
-        } => format!("{a} gap {}", opv(*op, len_stmt(*limit))),
+        } => format!("{a} gap {}", opv(*op, len_stmt(*limit), *limit)),
         Claim::Travel { a, op, limit, over } => {
-            format!("{a} travel {} over {over}", opv(*op, len_stmt(*limit)))
+            format!("{a} travel {} over {over}", opv(*op, len_stmt(*limit), *limit))
         }
         Claim::Ratio {
             a,
@@ -760,7 +768,9 @@ pub fn print(c: &Claim) -> String {
         Claim::Mass { a, op, kg } => format!(
             "{a} mass {}",
             match op {
-                Op::Eq(t) => format!("= {}kg within {}kg", trim(*kg, 4), trim(*t, 4)),
+                Op::Eq(t) if (t - default_tol(*kg)).abs() > 1e-15 => {
+                    format!("= {}kg within {}kg", trim(*kg, 4), trim(*t, 4))
+                }
                 o => format!("{} {}kg", o.word(), trim(*kg, 4)),
             }
         ),
@@ -774,7 +784,9 @@ pub fn print(c: &Claim) -> String {
                     len_stmt(v.z)
                 );
                 if let Op::Eq(tol) = op {
-                    t.push_str(&format!(" within {}", len_stmt(*tol)));
+                    if (tol - default_tol(v.max_element())).abs() > 1e-15 {
+                        t.push_str(&format!(" within {}", len_stmt(*tol)));
+                    }
                 }
                 t
             }
@@ -785,7 +797,7 @@ pub fn print(c: &Claim) -> String {
                     SizeKey::Width => "width",
                     _ => "depth",
                 },
-                opv(*op, len_stmt(v.x))
+                opv(*op, len_stmt(v.x), v.x)
             ),
         },
         Claim::Count { c, every, n, stem } => {
@@ -824,7 +836,7 @@ pub fn print(c: &Claim) -> String {
         Claim::Inside { a, b } => format!("{a} inside {b}"),
         Claim::Unchanged { a } => format!("{a} unchanged"),
         Claim::DoorClear { s } => format!("{s} doorway clear"),
-        Claim::Top { s, op, limit } => format!("{s} top {}", opv(*op, len_stmt(*limit))),
+        Claim::Top { s, op, limit } => format!("{s} top {}", opv(*op, len_stmt(*limit), *limit)),
         Claim::Uniform { c, every } => {
             if *every {
                 format!("every {c} uniform material")

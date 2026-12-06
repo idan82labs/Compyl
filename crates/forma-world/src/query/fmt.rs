@@ -158,7 +158,7 @@ mod tests {
         assert_eq!(len(0.0012), "1.2 mm");
         assert_eq!(len(0.42), "0.42 m");
         assert_eq!(len(0.0003), "0.3 mm");
-        assert_eq!(num_unit("8.4mm"), Some(0.0084));
+        assert!((num_unit("8.4mm").expect("mm") - 0.0084).abs() < 1e-15);
         assert_eq!(num_unit("30%"), Some(0.3));
         assert!((num_unit("90deg").expect("deg") - std::f64::consts::FRAC_PI_2).abs() < 1e-12);
         assert_eq!(num_unit("1e-3"), Some(0.001));

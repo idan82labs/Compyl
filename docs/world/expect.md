@@ -1,6 +1,24 @@
-# Track expect: queries that replace looking, expectations that persist
+# Track `expect`: queries that replace looking, expectations that persist
 
-Status: in progress. Sections are filled as each deliverable is verified.
+Status: deliverables 1–7 built and verified on branch `claude/world-expect` (numbers below come
+from the commands named with them; `bench/world/expect/results.txt` holds the raw output).
+Code: `crates/forma-world/src/query/**`, `crates/forma-world/src/expect/**`; tests
+`crates/forma-world/tests/{query,expect}_*.rs`; bench `bench/world/expect/**`.
+Token counts use the graph track's estimator (`graph::tokens::estimate`, calibrated against
+o200k_base/cl100k_base: real/estimate 0.89 mean, never under). Our model's own tokenizer was not
+available offline.
+
+## Summary
+
+| deliverable | result | evidence |
+|---|---|---|
+| 1 queries | 24 verbs over 12 families; every family against an independent reference on ≥ 200 seeded cases | §2, `tests/query_{measure,relate,view}.rs` |
+| 2 expectations | 23 claim forms; incremental state = from-scratch state after each of 1,000 edits on 500 expectations; 1.37 units re-checked per edit (of 738) | §3–§4, `tests/expect_incremental.rs` |
+| 3 inference | precision/recall vs planted intent: supports 1.00/1.00, coaxial 1.00/1.00, symmetry 0.73/1.00, patterns 0.50/1.00 (the misses are exact coincidences) | §5, `tests/expect_propose.rs` |
+| 4 prose → claims | the 8 T31 requirements and 4/4 other measurable phrasings; 3/3 unmeasurable phrasings refused | §6, `tests/expect_prose.rs` |
+| 5 T31 | reference agent: every one of 11 independent checks intact after 40 edits over 5 sessions; resume = 1 call, ≤ 477 tokens | §7, `tests/expect_t31.rs` |
+| 6 T30 | no-image reference: 30/30 questions, 20/20 fixes, 0 collateral; ≈ 154 tokens per question vs ≈ 8,214 for one six-view look (estimate) | §7, `tests/expect_t30.rs` |
+| scale | repeat local queries 0.006–0.009 ms from 10² to 10⁵ things; re-check 0.004–0.011 ms per edit, 2 units | §8, `expect_bench scale` |
 
 ## 0. Research note (Step 0)
 
@@ -153,3 +171,312 @@ Access date for all sources: 2026-12-05. Every URL in "Sources" was opened for t
 27. https://arxiv.org/abs/2404.10100 (TiCoder 2024)
 28. https://arxiv.org/abs/2505.09027 (Tests as Prompt / WebApp1K)
 29. https://arxiv.org/abs/2606.14168 (MUSE)
+
+### What the research changed in the design
+
+- Learned constraint and mate inference tops out around 0.7–0.8 F1 / accuracy (SketchGraphs,
+  JoinABLe, AutoMate) and commercial auto-constrain publishes no accuracy: **inferred intent is
+  proposed, never stored silently** — `ask propose` lists candidates, one statement accepts them.
+  Our proposals use exact acceptance tests (§5), so their precision is limited by coincidence,
+  not by noise.
+- Incremental computation (build systems à la carte, Salsa, Adapton) and incremental
+  constraint checking (Egyed's per-change re-evaluation, VIATRA/Train Benchmark): **record what
+  each check read, re-run only what a change touched, keep the result until then.** §4 is that
+  design over three kinds of reads (nodes, regions of space, container structure).
+- Text beats pixels for counts and metric questions (SpatialEval, SpatialRGPT-Bench: 29.7 %
+  within ±25 % from images; CountQA top model 42.9 %): **every measure is a text query with
+  provenance**; images are left for appearance (§9).
+- Requirement-first wins over revision rounds (LMBuild +12.0 vs ≈ +2; CADTests 0.580 → 0.625
+  with tests, images did not help; MUSE 37.9 → 80.7): **prose goals become claims in one
+  statement** (§6) and are re-checked on every edit (§4).
+- Image cost (Claude docs, accessed 2026-12-05): ⌈w/28⌉ × ⌈h/28⌉ tokens up to 1,568 per image
+  on the standard tier; GPT-4o high detail: 85 + 170 per 512-px tile after fitting 2,048 px and a
+  768-px short side. Used in §7 as an **estimate**.
+
+## 1. Surface
+
+```text
+ask <query>                      the families of §2 (text, budget=N, default 200)
+ask expects [failing|unknown|about <path>] [budget=N]
+ask propose [in <path>] [n=12]   candidates (§5)       ask requirements <prose>   (§6)
+ask brief                        goals verbatim, expectations at risk, open findings, recent changes
+ask goals
+world expect <claim>             store and evaluate; reply: holds/FAIL, value, margin, repair
+world expect accept 1-6,9 | all  accept candidates      world expect drop e3
+world goal <prose>               keep the goal verbatim; reply lists candidate claims
+world <patch>                    the graph patch; the reply adds only expectation truth changes
+```
+
+`expect::session::ExpectSession` wraps a `GraphSession` (graph worlds). Real sessions
+(`surface/ask.rs`) are **not** routed yet: the session mirror lives in `graph::surface` (read
+only for this track); §10 lists the hook.
+
+## 2. Queries (`src/query/**`)
+
+Solids: a box part is an exact oriented box; a mesh part is a triangle mesh (closed and
+consistently oriented → inside/outside defined). Pair separation: two boxes by the
+separating-axis test (15 axes, exact overlap and touching) then GJK closest points when SAT
+proves separation; meshes by the physics library's BVH distance/closest points; mesh
+penetration depth is an estimate (marked). Broad phase: the memo layer's grid, expanding search.
+Provenance marks: `exact`, `±e sampled`, `est (why)`.
+
+| family | definition | error / provenance | reference (independent) | cases | result |
+|---|---|---|---|---:|---|
+| distance, clearance | min separation of two sets (or of a set against everything), witness points; overlap depth | exact (boxes; separated meshes) | exact triangle-pair distance (vertex–triangle + segment–segment + intersection), SAT depth | 260 | max error 8.3e-16 m; depth vs SAT 3.1e-16 m; witnesses on surfaces |
+| set clearance | grid broad phase | exact | all pairs, exact | 200 worlds | = all-pairs minimum (< 1e-7 m) |
+| over a motion | `clearance A to B over <motion>`: adaptive sampling; an interval is split until its Lipschitz bound (speed bound × width) rules out penetration beyond tol or a sample shows it | `proven >= x` when every interval clears, else sampled with the bound stated | T31 lid checker (own SAT sweep, 1°) | 13 lids × 5 sessions | agree (T31 check 11) |
+| angle, aligned | principal axis (the dimension unlike the other two, or the longest); parallel/perpendicular deviation, coaxial line offset, best parallel face pair offset | exact | constructed tilts/offsets | 200 | angle 3e-8 rad, offset 4e-16 m |
+| thickness | boxes: smallest dimension; closed meshes: shortest inward ray from every triangle centroid and n seeded area-weighted samples | exact / upper bound with sample spacing | construction + dense rays (own Möller–Trumbore) | 200 shells | max error 2e-7 m |
+| mass, com, inertia, volume | density × volume from the memo layer; box inertia closed form; mesh by signed tetrahedra; sets by parallel axis | exact geometry; density `est` when the material is assumed | 48-cell voxel integration (own parity test); closed forms | 200 + 200 | volume ≤ 1.0 %, COM ≤ 0.06 cell, inertia ≤ 1.9 %; closed forms < 1e-9 |
+| size | world box and own-frame dims | exact | — | — | — |
+| touching, on, supported | contacts within tol; things whose supports include X; load path: shares by a uniform elastic foundation over contact patches (pressure linear, two moments + force), pulling patches dropped, tipping when the load point leaves the patch hull | shares exact for one support, `est (elastic foundation)` for ≥ 2 (finite patches are statically indeterminate — found by the reference) | 40×40 midpoint integration of the same model, own solver; support-hull margin by 7,200 directions | 240 | shares 1.9e-4; 105 tipping detected; 15 within 1 cm of the edge not graded |
+| inside, contents | fraction of corners inside a closed solid or enclosed by it (6 rays hit: cavities count) | exact (boxes), mesh by rays | corners vs the cabinet box | 200 | all equal |
+| between | things meeting the convex hull of A ∪ B by > tol (exact SAT hull × box) | exact | hull membership via the t-interval form of (1−t)A + tB, 1 cm band | 240 | 26 between, 211 not, 3 in band |
+| in way of | door leaf swing (4 ways, sampled every 2°, chord error stated); walkway corridor of stated width along a polyline | ±chord / exact box | SAT at 0.25° (doors), SAT on the corridor box | 200 + 220 | all graded cases agree (1 + 0 in band) |
+| reach | margin = arm − distance(shoulder rectangle over the standing region, target) | exact | 31×31 shoulder grid, exact point–triangle | 220 | within the grid bound |
+| uses, depends | instance-of and link edges; things resting on X, transitively | exact | — | — | — |
+| sees, visible, hides | id buffer (z-buffer raster of exact triangles, near-plane clipping, Blender camera model) at 160 px; share error = boundary pixels / 2; occluders culled exactly to the box of eye + subject | ±boundary/2 | (1) own ray cast at 2× resolution; (2) Blender/Cycles id buffer (1 sample at pixel centres) | 200 scenes; 2 cameras | (1) 1,539/1,543 shares within the stated error (worst 4.8× the bound), visibility 200/200; (2) 38/38 within, max |Δ| 1e-4 |
+| compare | dims, shape, mass, material, tris, kinds; for the same path at `@rN`: children moved/changed (the earlier revision is rebuilt from base + journal) | exact | — | — | — |
+
+An unanswerable question names what is missing (`ERR MISSING corridor width is missing:
+width=0.9m`, `ERR NO_MOTION no motion 'crank' (... they come from mates and drives)`).
+Every reply fits its budget (`project::fit`; cut lines print the statement that expands them).
+
+Bugs the references found (fixed): mesh/box penetration taken from EPA (wrong when two boxes
+only touch along an edge — a hinge) → SAT; GJK reporting a spurious 21.7 mm gap for boxes
+touching along an edge → SAT first; clearance search stopping at the first overlap; support
+shares claimed exact for two supports; corridor height taken from centres; `between` reading
+EPA depth (wrong) → hull SAT.
+
+## 3. Claims (`src/expect/claim.rs`)
+
+```text
+expect <S> clear [of <S2>] [within <len>] [over <motion>]   expect <A> stable [under <kg>]
+expect gap <A> to <B> <op> <len>  ·  expect <A> gap <op> <len>   expect <B> on <A>  ·  <A> supports <B>
+expect <A> travel <op> <len> over <motion>                  expect <actor> can reach <X> [arm= shoulder=]
+expect <A> : <B> = <p> : <q> over <motion>                  expect [camera] <cam> sees <X> >= <N>%
+expect <A> fits through <O>                                 expect <A> mass|size|height|width|depth <op> <v>
+expect <C> has <N> <kind>  ·  expect every <sel> has <N> <kind>   expect <A> symmetric [about x|y|z]
+expect <A> coaxial <B> [within]  ·  <A> aligned <B> [within]      expect <A> same as <B>  ·  <A> inside <B>
+expect <A> unchanged                                        expect <sel> spaced <len> [within]
+expect <doors> doorway clear  ·  expect <sel> top <op> <len>  ·  expect [every] <C> uniform material
+```
+
+Subjects are paths, globs (`//kitchen` = any depth) or selectors; a selector subject is one
+**unit** per member. Motions: `swing <path> [axis=] [open=] [at=]` (a vertical axis: a door; a
+horizontal one: a lid about its bottom edge, opening upward), `slide <path> by=(x,y,z)`, or a
+named motion from the registry (`mech`). Parse → print → parse is the identity (unit test over
+27 forms). What a claim remembers is frozen when stated: `unchanged` (own hashes and params),
+`has N` (member poses: the repair re-makes a missing member where it was), `symmetric` (the
+plane).
+
+Each unit evaluates to: holds / FAIL / unknown (a missing fact, named), the measured value,
+the signed **margin**, and a **computed repair** — an executable statement where one exists:
+`move X by (dx,dy,dz)` (overlap: the smaller of the two moves out along the separating axis;
+a swept collision: the obstacle moves along the floor out of the swept region), `put X on Y`
+(floating), `load <= 31.2 kg on X` (bisection on the tipping margin), `set cam lens_mm=74`
+(searched until the share is met), `set X scale=0.982` (fits / size), `make K/stool_2 like
+K/stool_1 at (x,y,z)` (count: the remembered pose, the gap of a row, else `; put … in K`),
+`set X material=oak` (uniform material). Example reply line after a patch:
+
+```text
+FAIL e15 machine_3/axle_2 coaxial machine_3/wheel_2b: 3 mm, margin -2.9 mm -> move machine_3/wheel_2b by (0,0,-0.003) (was 0 mm)
+127 other expects hold
+```
+
+## 4. Incremental checking
+
+Every unit records what its evaluation read: **nodes** (members, the other side, a camera),
+**up-frame boxes** (anything whose old or new bounds meet them can change the result: the
+member's padded box for `clear`, the swept region for a motion, the eye-to-subject box for a
+view, the column under a thing for `top`) and **containers** (structure: `has N`, `unchanged`,
+`symmetric`, `uniform`). Subjects with path or glob scope are re-expanded only when their scope
+container's structure changes; world-wide selectors on any structural change. A dead member
+re-expands its expectation. The index is a node map, a 1 m grid of boxes, and a container map;
+entries carry a generation, stale ones are compacted lazily.
+
+After a patch, the change (nodes of the journal entry's ops, new nodes, removed subtrees, a
+library part's uses; old bounds from a mirror; containers of adds/removes/renames) selects
+units; only those are re-evaluated. Silent while truth holds; a truth change is one line. Lines
+that do not fit 60 % of the reply budget are listed by id (`also FAIL e189, ok e12 -> ask expects
+failing`): no truth change is ever dropped by the budget.
+
+**Gate** (`tests/expect_incremental.rs`): 500 expectations of 15 kinds (738 units) on a
+~3,000-thing house with 40 cameras and 40 people, 1,000 seeded edits (moves, materials,
+scales, drops, copies, renames, masses); after **every** edit, every expectation's truth, value
+and margin equal a from-scratch evaluation. Re-evaluated units per edit: mean **1.37**, max 8,
+388 edits re-checked nothing; values that changed: 555, truth changes 192, all reported. Two
+dependency bugs it found are fixed (a removed subject read as "holds"; truth changes cut by the
+budget).
+
+Counters: `ExpectCounters {units, exps, expansions, patches}`; `ExpectSession::last` and
+`last_ms` (re-check wall time) for the last patch.
+
+## 5. Inference (`ask propose`)
+
+Families and acceptance tests (tolerances fixed before measuring): symmetry (every thing of a
+group has a same-shape mirror partner about the group's centre plane within 1 mm, ≥ 2 pairs);
+patterns (≥ 3 same-shape siblings of one stem, collinear within 1 mm, equal pitch within 1 mm,
+and the glob selects exactly them); coaxial (unique parallel principal axes < 0.05°, lines
+within 0.1 mm, **in contact ≤ 1 mm**); supports (dynamic thing or row on one supporter that is
+not a floor); clearances 1–10 cm kept at half; counts per group; containment; framing (80 % of a
+camera's largest dynamic subject's share). Ranked by members tied × family weight; duplicates
+and stated claims removed; ≤ N lines.
+
+**Precision/recall** (`tests/expect_propose.rs`): 30 generated rooms; the generator (written
+for the test, independent of the proposer) builds intended symmetric sets, patterned rows,
+coaxial axle–wheel pairs and supports, and plants **near-miss decoys** (mirror partner 2–6 cm
+off, one gap 3–8 % off, mixed sizes, wheel 1–3 mm off, cup 1 cm above the table) and **exact
+coincidences** (crates dropped on a 1 m grid that land evenly spaced, a pendant lamp hanging on
+a vase's axis):
+
+| family | planted | decoys | proposed | precision | recall |
+|---|---:|---:|---:|---:|---:|
+| support | 225 | 30 | 225 | 1.000 | 1.000 |
+| coaxial | 15 | 32 | 15 | 1.000 | 1.000 |
+| symmetry | 22 | 8 | 30 | 0.733 | 1.000 |
+| pattern | 11 | 49 | 22 | 0.500 | 1.000 |
+
+No near-miss decoy is ever proposed; every false positive is an exact coincidence (a grid of
+crates is exactly symmetric and evenly spaced) — geometry alone cannot tell it from intent,
+which is why the agent decides. Honest note: the coaxial contact rule was added after seeing
+the pendant false positives (precision 0.469 before); it is principled (mates imply contact)
+but was tuned on this generator.
+
+## 6. Requirements from prose (`ask requirements`, `world goal`)
+
+Deterministic phrase patterns over the world's own names (no model call): doorways clear,
+nothing floats/tips/falls, no overlaps, within reach, one material per kind, counts per
+container, rests on, fits through, mass and height bounds, gaps, camera framing, symmetry. A
+clause it cannot turn into a claim is returned ("not a claim: make it cosy"); a phrase that
+names nothing in the world is not guessed. `tests/expect_prose.rs`: the 8 T31 requirements
+become 7 distinct claims (two phrasings give the same claim) that parse and hold on the clean
+house; 4/4 other measurable phrasings; 3/3 unknown or unmeasurable phrasings refused. These
+phrasings were written alongside the patterns; a held-out phrasing set has not been run.
+
+## 7. T31 and T30 packages
+
+**T31** (`tests/expect_t31.rs`, `bench/world/expect/t31/`): the 2,000-object house (apartments,
+seed 31) + a 312-part mechanism stand-in (13 machines: base, side plates, a lid hinged at its
+bottom edge, two axles with wheels touching their ends, 12 bolts, a can behind the hinge);
+8 prose requirements in session 1; 40 edits over 5 sessions (the graph track's 40 house edits
+with one per session replaced by a mechanism edit: wheel off axis, bolt removed, can scaled ×4
+behind the hinge, lid shifted 0.5 m, bolt shifted). Between sessions the session is **saved and
+restored** (`ExpectSession::save/restore`: goals verbatim, the expectation log with revisions,
+the graph journal — a process restart). Grading by `expect::bench::check_export` from the JSON
+export only (own geometry; 11 checks: the 8 requirements + wheels on axles, 12 even bolts, lids
+open 100° clear).
+
+| run | checks broken at the end |
+|---|---|
+| clean world (positive control) | none |
+| 40 edits, nobody repairs (negative control) | 2, 3, 4, 6, 9, 10, 11 |
+| scripted reference agent | **none** |
+
+Reference agent: session 1 states the 8 goals and accepts their candidates (1 call), accepts
+the proposals of 4 machines and states 13 lid-swing claims; every session resumes with
+`ask brief` (**1 call; 92, 444, 471, 477, 462 tokens**), applies the session's edits and, when a
+reply shows a failing expectation, follows `ask expects failing` repairs. 128 expectations
+(7 from prose, 108 accepted proposals, 13 stated); 122 calls, ≈ 19.3k tokens in+out over the 5
+sessions. The repairs satisfy the claims; they are not always the designer's choice (the
+shifted lid is re-balanced over one side plate rather than moved back).
+
+**T30** (`tests/expect_t30.rs`, `bench/world/expect/t30/`): one world (planted apartments, the
+workshop with three planted mechanism defects, five more plants, two cameras). 30 questions in
+10 families (distance, rests on, count, supported, volume, between, within 0.5 m, fits through,
+largest share of a camera's view, at least half visible), truth from the export (own box
+geometry; own ray casting at 160×90 through the shared camera model; `between` graded with a
+1 cm band); 20 fix tasks (the graph generator's 12 planted defects + wheel, bolt spacing, lid
+swing, missing stool, book off its shelf, lamp out of reach, chair in a doorway, missing
+bolt), each checked from the export.
+
+| arm | result | cost |
+|---|---|---|
+| (a) our queries, no images (scripted reference) | **30/30** answers, **20/20** fixes, 0 new violations | 33 calls, ≈ 4.6k tokens for the questions (≈ 154 per question); 52 calls, ≈ 5.0k tokens for the fixes |
+| (b) six 1024-px views only | to be run by the lead (`t30/views/`, `brief_images.txt`) | one look = 6 × 1,369 = **8,214 tokens** at Claude's published rate, 4,590 at GPT-4o high detail — **estimate**; one look per question ≈ 246k tokens |
+| (c) Blender Python | to be run by the lead (`brief_blender.txt`) | — |
+
+The reference is scripted (it knows which query answers which question kind): it is the floor
+of our surface, not an agent result. Real-agent runs of all arms are for the lead.
+
+## 8. Scale (`expect_bench scale`, release, apartments, one local edit moved back and forth)
+
+| things | build s | distance ms (first / repeat) | clearance ms | supported ms | between ms | touching 0.5 m ms | expect add ms | edit total ms (re-check) | units/edit |
+|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| 148 | 0.00 | 0.051 / 0.006 | 0.014 / 0.007 | 0.019 / 0.007 | 0.050 / 0.016 | 0.023 / 0.011 | 0.03 | 0.054 (0.004) | 2.0 |
+| 985 | 0.01 | 0.036 / 0.007 | 0.016 / 0.008 | 0.018 / 0.007 | 0.037 / 0.016 | 0.045 / 0.014 | 0.02 | 0.105 (0.004) | 2.0 |
+| 9,850 | 0.08 | 0.087 / 0.009 | 0.036 / 0.012 | 0.046 / 0.009 | 0.055 / 0.023 | 0.110 / 0.018 | 0.04 | 0.252 (0.011) | 2.0 |
+| 98,500 | 0.84 | 0.356 / 0.007 | 0.143 / 0.009 | 0.217 / 0.007 | 0.043 / 0.018 | 0.402 / 0.014 | 0.09 | 0.267 (0.007) | 2.0 |
+
+Gate "a local question is independent of world size within 2×": **met for repeated questions
+and for the re-check** (µs-scale noise aside); **not met for a first question that prints
+names**: the shortest unique suffix of a name (`graph::project::short`) scans every namesake
+(10⁴ `chair_1`s at 10⁵), 0.36 ms vs 0.04 ms. Names are now cached per session until a
+structural change; the fix belongs in `graph` (a suffix index, §10). The edit total grows with
+the graph's own patch cost (2.6× from 10³ to 10⁵), not with expectations. One shared 4-core
+machine; single runs, medians of 20.
+
+## 9. Limits (said plainly)
+
+- **What still needs pixels:** appearance and realism (materials, lighting, legibility of a
+  silhouette, whether something "looks right"), anything the world does not model as geometry
+  (textures, decals, emissive state), and acceptance by a person. Our view queries answer
+  occupancy (who covers which pixels), not what those pixels look like.
+- Supports, stability and contacts use the memo layer's axis-aligned bounds: exact for
+  axis-aligned boxes, conservative for rotated meshes. Load shares with several supports are a
+  model (uniform elastic foundation).
+- Mesh penetration depth is an estimate; box pairs are exact.
+- Swept claims are proven within tolerance when every interval's Lipschitz bound clears; a
+  permanent contact (a hinge) needs fine intervals (≈ 5,300 samples for a 100° lid at 0.2 mm), and
+  past 40,000 evaluations the result is marked not proven.
+- Prose patterns are conservative and English-only; they were written with the tested phrasings
+  in view.
+- Proposals cannot tell an exact coincidence from intent (§5).
+- Real sessions (`.blend`/script worlds through `surface/ask.rs`) are not routed to these
+  queries yet; graph worlds are.
+- The T30/T31 references are scripted; no LLM agent was run here.
+
+## 10. Interfaces
+
+**For `lang`** (its trait was not on this revision, so this module defines it):
+
+```rust
+pub trait ExpectReport {                         // crate::expect
+    fn after_patch(&mut self, cx: &mut query::Cx, change: &Change) -> Vec<ReportLine>;
+    fn holding(&self) -> usize;                   // "N other expects hold"
+}
+pub struct Change { rev, nodes: Vec<NodeId>, old_bounds: Vec<(NodeId, Option<(V3, V3)>)>, containers: Vec<NodeId> }
+pub struct ReportLine { sev: Severity, text: String, salience: u32 }   // FAIL 8, ok 4, unknown 2
+```
+
+`Expectations` implements it. The `expect` statement head: `ExpectSession::expect_statement(rest)`
+(store / accept / drop; returns reply lines). Query verbs: `query::is_query(text)` and
+`query::answer(&mut Cx, text)`. `lang` should pass the old bounds it reads before applying a
+patch; then no mirror is needed.
+
+**For `mech`** (`src/assembly/**` is not on this revision): implement `query::motion::Motion`
+(`label, range, unit, moved, pose_at(g, id, t), speed_bound(g, d, id)`) per drive and register
+it in `Motions::named`; `clear … over <drive>`, `travel`, ratios and `clearance … over` then
+work unchanged, and the swept claims are proven with the speed bound.
+
+**For `model`**: `Geom::from_mesh` with `watertight` meshes gets exact mass properties, inside
+tests and wall thickness; critics can be claims (`expect <part> thickness >= 2mm` would be a
+one-line addition over `measure::thickness`).
+
+**Proposed changes outside this track** (not made; exact diffs for the owners):
+
+1. `graph::store::Graph::glob` drops a leading `//` (any depth from the root): `"//kitchen"`
+   resolves as `"/kitchen"`. Fix: in `glob`, keep `p` when it starts with `//`
+   (`let p = if pattern.starts_with("//") { pattern } else { pattern.strip_prefix('/').unwrap_or(pattern) };`).
+   Worked around in `query::Cx::nodes`.
+2. `graph::project::short` is O(namesakes): add a per-node cache of the shortest unique suffix,
+   invalidated on add/remove/rename (`Graph` already tracks `by_name`).
+3. `graph::journal::Op`: add `Expect { path, claim }` (a `Kind::Expect` node with the claim as
+   text) and `SetLinks { path, links }` so expectations become graph nodes with dependency edges
+   in the journal; today they live in `ExpectSession`'s own log, saved with the journal.
+4. `graph::session::GraphSession::world` could return the change it applied
+   (`Vec<(NodeId, Option<(V3, V3)>)>` of old bounds) — the input `ExpectReport` needs.
+5. `graph::bench::export_json`: export cameras (pose, `lens_mm`) so view checks can be graded
+   from the export alone (T30 carries them in `questions.json` instead).
+6. `surface/ask.rs`: route `is_query` texts and `expects`/`propose` to an `ExpectSession` over the
+   session mirror (needs the mirror from `graph::surface` to be shareable).
