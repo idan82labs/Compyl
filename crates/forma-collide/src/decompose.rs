@@ -36,6 +36,10 @@ pub struct Decomposition {
     pub converged: bool,
 }
 
+/// A queued piece: surface polygons, cell vertices, depth, and the bound of its parent when
+/// that was cut along a reflex plane.
+type Work = (Vec<Vec<V3>>, Vec<V3>, usize, f64);
+
 /// A plane `n·x = d` (unit `n`).
 type Plane = (V3, f64);
 
@@ -69,12 +73,37 @@ fn clip_plane(poly: &[V3], pl: &Plane, below: bool) -> Vec<V3> {
     out
 }
 
-fn clip_polys(polys: &[Vec<V3>], pl: &Plane, below: bool) -> Vec<Vec<V3>> {
+/// The surface polygons on one side of a cutting plane. A polygon lying in the plane belongs
+/// only to the side the solid is on (opposite its outward normal): in the other piece it would
+/// pull the hull across the face.
+fn clip_polys(polys: &[Vec<V3>], pl: &Plane, below: bool, eps: f64) -> Vec<Vec<V3>> {
     polys
         .iter()
+        .filter(|p| {
+            let on = p.iter().all(|v| (dot(&pl.0, v) - pl.1).abs() <= eps);
+            if !on || p.len() < 3 {
+                return true;
+            }
+            let n = cross(&sub(&p[1], &p[0]), &sub(&p[2], &p[0]));
+            // outward along +n: the solid is below
+            (dot(&n, &pl.0) > 0.0) == below
+        })
         .map(|p| clip_plane(p, pl, below))
-        .filter(|q| q.len() >= 3)
+        // a part of zero area (a triangle touching the plane along an edge or at a vertex)
+        // lies in the plane; where the solid continues on this side, its points belong to
+        // the neighbouring polygons anyway
+        .filter(|q| q.len() >= 3 && area(q) > eps * eps)
         .collect()
+}
+
+/// Area of a planar polygon.
+fn area(q: &[V3]) -> f64 {
+    let mut a = [0.0; 3];
+    for i in 1..q.len().saturating_sub(1) {
+        let c = cross(&sub(&q[i], &q[0]), &sub(&q[i + 1], &q[0]));
+        a = [a[0] + c[0], a[1] + c[1], a[2] + c[2]];
+    }
+    0.5 * norm(&a)
 }
 
 /// The vertices of the two parts of a convex cell (given by its vertices) cut by a plane:
@@ -110,7 +139,10 @@ fn split_cell(verts: &[V3], pl: &Plane) -> Option<(Vec<V3>, Vec<V3>)> {
     Some((a, b))
 }
 
-/// Reflex (concave) edges of a closed mesh: the segment and the planes of its two faces.
+/// Cosine of the smallest fold angle of a reflex edge used as a cut (20°).
+const SHARP_COS: f64 = 0.939_692_620_785_908_4;
+
+/// Sharp reflex (concave) edges of a closed mesh: the segment and the planes of its two faces.
 fn reflex_edges(mesh: &TriMesh) -> Vec<(V3, V3, [Plane; 2])> {
     let mut by_edge: std::collections::HashMap<(u32, u32), Vec<usize>> =
         std::collections::HashMap::new();
@@ -147,7 +179,9 @@ fn reflex_edges(mesh: &TriMesh) -> Vec<(V3, V3, [Plane; 2])> {
             .find(|&&v| v != i && v != j)
             .map(|&v| mesh.verts[v as usize]);
         let Some(far) = far else { continue };
-        if dot(&p1.0, &far) - p1.1 > 1e-9 * size {
+        // sharp folds only (normals more than 20 degrees apart): the shallow folds of a
+        // tessellated curved surface are better cut at the middle
+        if dot(&p1.0, &far) - p1.1 > 1e-9 * size && dot(&p1.0, &p2.0) < SHARP_COS {
             out.push((mesh.verts[i as usize], mesh.verts[j as usize], [p1, p2]));
         }
     }
@@ -156,7 +190,12 @@ fn reflex_edges(mesh: &TriMesh) -> Vec<(V3, V3, [Plane; 2])> {
 
 /// The best reflex-edge plane cutting a cell: the reflex edge with the longest part inside
 /// the cell, and of its two face planes the one that cuts the cell most evenly.
-fn reflex_split(cell: &[V3], reflex: &[(V3, V3, [Plane; 2])], size: f64) -> Option<Plane> {
+fn reflex_split(
+    cell: &[V3],
+    pts: &[V3],
+    reflex: &[(V3, V3, [Plane; 2])],
+    size: f64,
+) -> Option<Plane> {
     let h = ConvexHull::new(cell).ok()?;
     let mut best: Option<(f64, Plane)> = None;
     for (a, b, planes) in reflex {
@@ -184,12 +223,13 @@ fn reflex_split(cell: &[V3], reflex: &[(V3, V3, [Plane; 2])], size: f64) -> Opti
             continue;
         }
         for pl in planes {
-            let s: Vec<f64> = h.verts.iter().map(|v| dot(&pl.0, v) - pl.1).collect();
-            let (mn, mx) = s
+            // the piece's own points on both sides, at least a tenth of its extent each
+            let (mn, mx) = pts
                 .iter()
-                .fold((0.0f64, 0.0f64), |(a, b), &x| (a.min(x), b.max(x)));
+                .map(|v| dot(&pl.0, v) - pl.1)
+                .fold((0.0f64, 0.0f64), |(a, b), x| (a.min(x), b.max(x)));
             let even = mn.abs().min(mx);
-            if even <= 1e-9 * size {
+            if even <= 1e-9 * size || even < 0.1 * (mx - mn) {
                 continue;
             }
             let score = len + 1e-3 * even;
@@ -201,6 +241,52 @@ fn reflex_split(cell: &[V3], reflex: &[(V3, V3, [Plane; 2])], size: f64) -> Opti
     best.map(|(_, p)| p)
 }
 
+/// Certified bound for a hull lying inside the solid: if no surface triangle enters the hull
+/// shrunk by `δ` (its face planes moved in by `δ`) and the hull's centroid `c` is inside the
+/// solid, the shrunk hull is in the solid; it contains the hull scaled about `c` by
+/// `1 − δ / r` (`r`: the smallest distance from `c` to a face plane), so every hull point is
+/// within `δ · max_v |v − c| / r` of it. `None` if the test does not apply.
+fn inside_bound(hull: &ConvexHull, mesh: &TriMesh) -> Option<f64> {
+    let (lo, hi) = mesh.aabb();
+    let delta = 1e-9 * norm(&sub(&hi, &lo));
+    let c = hull.centroid;
+    let r = hull
+        .tri_normals
+        .iter()
+        .zip(&hull.tri_offsets)
+        .map(|(n, d)| d - dot(n, &c))
+        .fold(f64::INFINITY, f64::min);
+    if r.is_nan() || r <= 2.0 * delta || !mesh.distance_inside(&c).1 {
+        return None;
+    }
+    let (hc, he) = hull.aabb;
+    for t in 0..mesh.tris.len() {
+        let tri = mesh.triangle(t);
+        // bounds first
+        if (0..3).any(|k| {
+            tri.iter().all(|v| v[k] < hc[k] - he[k]) || tri.iter().all(|v| v[k] > hc[k] + he[k])
+        }) {
+            continue;
+        }
+        let mut q = tri.to_vec();
+        for (n, d) in hull.tri_normals.iter().zip(&hull.tri_offsets) {
+            q = clip_plane(&q, &(*n, d - delta), true);
+            if q.len() < 3 {
+                break;
+            }
+        }
+        if q.len() >= 3 && area(&q) > 0.0 {
+            return None;
+        }
+    }
+    let far = hull
+        .verts
+        .iter()
+        .map(|v| norm(&sub(v, &c)))
+        .fold(0.0, f64::max);
+    Some(delta * far / r)
+}
+
 /// Certified upper bound of how far `hull` extends outside the solid of `mesh`, to within
 /// `eps` of the true value: branch and bound over an octree of the hull's bounds.
 /// `dist⁺(·, M)` (distance outside the solid) is 1-Lipschitz, so over a cube of half-diagonal
@@ -208,6 +294,11 @@ fn reflex_split(cell: &[V3], reflex: &[(V3, V3, [Plane; 2])], size: f64) -> Opti
 /// found by more than `eps` are dropped, others split. Cubes are kept when they meet the
 /// hull's face planes moved out by `ρ` (a superset of the cubes meeting the hull).
 pub fn hull_excess_bound(hull: &ConvexHull, mesh: &TriMesh, eps: f64) -> f64 {
+    if let Some(b) = inside_bound(hull, mesh) {
+        if b <= eps {
+            return b;
+        }
+    }
     use std::cmp::Ordering;
     #[derive(PartialEq)]
     struct Cell(f64, V3, f64); // upper bound, centre, half side
@@ -257,6 +348,10 @@ pub fn hull_excess_bound(hull: &ConvexHull, mesh: &TriMesh, eps: f64) -> f64 {
             }
             evals += 1;
             let (d, inside) = mesh.distance_inside(&q);
+            if inside && d >= rho {
+                // no surface within the cube's radius: the whole cube is inside the solid
+                continue;
+            }
             let mut v = d;
             if d > best {
                 if inside {
@@ -304,10 +399,10 @@ pub fn decompose(
     let mut done: Vec<(Arc<ConvexHull>, f64)> = Vec::new();
     let mut converged = true;
     // breadth-first, so a piece budget is spent evenly over the mesh
-    let mut queue: std::collections::VecDeque<(Vec<Vec<V3>>, Vec<V3>, usize)> =
-        std::collections::VecDeque::new();
-    queue.push_back((polys, cell0, 0));
-    while let Some((ps, cell, depth)) = queue.pop_front() {
+    // (surface, cell, depth, bound of the parent if it was cut along a reflex plane)
+    let mut queue: std::collections::VecDeque<Work> = std::collections::VecDeque::new();
+    queue.push_back((polys, cell0, 0, f64::INFINITY));
+    while let Some((ps, cell, depth, reflex_parent)) = queue.pop_front() {
         // the solid inside the cell is bounded by the clipped surface and by cell faces, whose
         // parts inside the solid end on the surface or at cell vertices inside the solid:
         // those vertices join the piece (a cell with no surface but inside the solid is its
@@ -330,7 +425,14 @@ pub fn decompose(
         if bound > tol && depth < max_depth && room {
             // a reflex edge's face plane if one crosses the cell (exact), else the middle of
             // the longest side of the piece's bounds
-            let pl = reflex_split(&cell, &reflex, size).unwrap_or_else(|| {
+            // a reflex cut that did not lower the bound is not repeated on this branch
+            let rs = if bound < 0.99 * reflex_parent {
+                reflex_split(&cell, &pts, &reflex, size)
+            } else {
+                None
+            };
+            let by_reflex = rs.is_some();
+            let pl = rs.unwrap_or_else(|| {
                 let mut plo = [f64::INFINITY; 3];
                 let mut phi = [f64::NEG_INFINITY; 3];
                 for p in &pts {
@@ -347,8 +449,10 @@ pub fn decompose(
                 (n, 0.5 * (plo[ax] + phi[ax]))
             });
             if let Some((ca, cb)) = split_cell(&cell, &pl) {
-                queue.push_back((clip_polys(&ps, &pl, true), ca, depth + 1));
-                queue.push_back((clip_polys(&ps, &pl, false), cb, depth + 1));
+                let eps = 1e-12 * size;
+                let tag = if by_reflex { bound } else { f64::INFINITY };
+                queue.push_back((clip_polys(&ps, &pl, true, eps), ca, depth + 1, tag));
+                queue.push_back((clip_polys(&ps, &pl, false, eps), cb, depth + 1, tag));
                 continue;
             }
         }
