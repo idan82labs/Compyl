@@ -42,7 +42,17 @@ pub enum EdgeSelector {
     TopRim,
     BottomRim,
     OuterRim,
-    Sharp { min_deg: f64 },
+    Sharp {
+        min_deg: f64,
+    },
+    /// Edges whose two faces meet at an outside corner turning at least `min_deg`.
+    Convex {
+        min_deg: f64,
+    },
+    /// Edges whose two faces meet at an inside corner (a valley) turning at least `min_deg`.
+    Concave {
+        min_deg: f64,
+    },
     Boundary,
     OnFaces(FaceSelector),
     Between(FaceSelector, FaceSelector),
@@ -157,14 +167,28 @@ impl EdgeSelector {
             "bottom_rim" | "bottom" | "bot_rim" => Ok(Self::BottomRim),
             "outer_rim" | "rim" | "rims" | "top_and_bottom" => Ok(Self::OuterRim),
             "sharp" => Ok(Self::Sharp { min_deg: 35.0 }),
+            "convex" => Ok(Self::Convex { min_deg: 35.0 }),
+            "concave" => Ok(Self::Concave { min_deg: 35.0 }),
             "boundary" => Ok(Self::Boundary),
             _ => {
-                if let Some(rest) = s.strip_prefix("sharp:") {
-                    rest.parse::<f64>().map(|min_deg| Self::Sharp { min_deg }).map_err(|e| e.to_string())
+                if let Some(rest) = s.strip_prefix("convex:") {
+                    rest.parse::<f64>()
+                        .map(|min_deg| Self::Convex { min_deg })
+                        .map_err(|e| e.to_string())
+                } else if let Some(rest) = s.strip_prefix("concave:") {
+                    rest.parse::<f64>()
+                        .map(|min_deg| Self::Concave { min_deg })
+                        .map_err(|e| e.to_string())
+                } else if let Some(rest) = s.strip_prefix("sharp:") {
+                    rest.parse::<f64>()
+                        .map(|min_deg| Self::Sharp { min_deg })
+                        .map_err(|e| e.to_string())
                 } else if let Some(rest) = s.strip_prefix("dihedral>") {
-                    rest.parse::<f64>().map(|min_deg| Self::Sharp { min_deg }).map_err(|e| e.to_string())
+                    rest.parse::<f64>()
+                        .map(|min_deg| Self::Sharp { min_deg })
+                        .map_err(|e| e.to_string())
                 } else {
-                    Err(format!("unknown edge selector '{s}' (valid: all, vertical, horizontal, top_rim, bottom_rim, outer_rim, sharp, sharp:<deg>, boundary)"))
+                    Err(format!("unknown edge selector '{s}' (valid: all, vertical, horizontal, top_rim, bottom_rim, outer_rim, sharp, sharp:<deg>, convex, convex:<deg>, concave, concave:<deg>, boundary)"))
                 }
             }
         }
@@ -233,13 +257,33 @@ impl EdgeSelector {
                     false
                 }
             }
-            Self::Boundary => faces.len() == 1,
-            Self::OnFaces(fs) => {
-                faces.iter().any(|&fi| fs.matches(mesh, fi, bmin, bmax, 1e-4))
+            Self::Convex { min_deg } | Self::Concave { min_deg } => {
+                if faces.len() != 2
+                    || mesh.dihedral_angle(faces[0], faces[1]).to_degrees() < *min_deg
+                {
+                    return false;
+                }
+                // Outside corner: the second face, followed from the edge into its interior,
+                // goes below the first face's plane.
+                let fv = &mesh.faces[faces[1]].verts;
+                let n = fv.len();
+                let fwd = (0..n).any(|i| fv[i] == u && fv[(i + 1) % n] == v);
+                let d = if fwd { pv - pu } else { pu - pv };
+                let into_f1 = mesh.face_normal(faces[1]).cross(d.normalized());
+                let below = into_f1.dot(mesh.face_normal(faces[0])) < 0.0;
+                below == matches!(self, Self::Convex { .. })
             }
+            Self::Boundary => faces.len() == 1,
+            Self::OnFaces(fs) => faces
+                .iter()
+                .any(|&fi| fs.matches(mesh, fi, bmin, bmax, 1e-4)),
             Self::Between(a, b) => {
-                faces.iter().any(|&fi| a.matches(mesh, fi, bmin, bmax, 1e-4))
-                    && faces.iter().any(|&fi| b.matches(mesh, fi, bmin, bmax, 1e-4))
+                faces
+                    .iter()
+                    .any(|&fi| a.matches(mesh, fi, bmin, bmax, 1e-4))
+                    && faces
+                        .iter()
+                        .any(|&fi| b.matches(mesh, fi, bmin, bmax, 1e-4))
             }
             Self::And(a, b) => {
                 a.matches(mesh, u, v, faces, bmin, bmax, eps)

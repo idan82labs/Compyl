@@ -109,6 +109,7 @@ struct SceneSnapshot {
     last_modified: Option<String>,
     op_counter: u32,
     unit: Unit,
+    model: crate::model::ModelInfo,
 }
 
 /// Full transactional savepoint for `eval_script`, isolated from `undo_stack` and `snapshots`
@@ -154,6 +155,8 @@ pub struct Scene {
     pub assets: BTreeMap<String, Vec<u8>>,
     pub query_notes: Vec<String>,
     pub eval_warnings: Vec<String>,
+    /// Parts, connectors, relations, parameters and finishes (see [`crate::model`]).
+    pub model: crate::model::ModelInfo,
 }
 
 impl Default for Scene {
@@ -185,6 +188,7 @@ impl Scene {
             assets: BTreeMap::new(),
             query_notes: Vec::new(),
             eval_warnings: Vec::new(),
+            model: crate::model::ModelInfo::default(),
         }
     }
 
@@ -614,6 +618,7 @@ impl Scene {
             last_modified: self.last_modified.clone(),
             op_counter: self.op_counter,
             unit: self.unit,
+            model: self.model.clone(),
         }
     }
 
@@ -649,6 +654,7 @@ impl Scene {
         self.op_counter = tx.pre_snapshot.op_counter;
         self.revision = tx.pre_revision;
         self.unit = tx.pre_snapshot.unit;
+        self.model = tx.pre_snapshot.model;
         self.snapshots = tx.snapshots;
         self.undo_stack = tx.undo_stack;
         self.query_notes.clear();
@@ -692,6 +698,7 @@ impl Scene {
         self.op_counter = snap.op_counter;
         self.revision += 1;
         self.unit = snap.unit;
+        self.model = snap.model;
         self.query_notes.clear();
         self.eval_warnings.clear();
         Ok(())
@@ -707,6 +714,7 @@ impl Scene {
         self.op_counter = snap.op_counter;
         self.revision += 1;
         self.unit = snap.unit;
+        self.model = snap.model;
         self.query_notes.clear();
         self.eval_warnings.clear();
         Ok(())
@@ -843,6 +851,7 @@ impl Scene {
         let removed_part = self.parts.remove(name).is_some();
         let removed_inst = self.instances.remove(name).is_some();
         self.part_groups.remove(name);
+        self.model.forget_part(name);
         if removed_part || removed_inst {
             if self.last_modified.as_deref() == Some(name) {
                 self.last_modified = self.parts.keys().next_back().cloned();

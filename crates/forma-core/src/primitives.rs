@@ -594,6 +594,148 @@ pub fn make_loft_ext(
     align: bool,
     op_id: u32,
 ) -> Result<PolyMesh, String> {
+    make_loft_smooth(
+        sections,
+        segs,
+        thickness,
+        align,
+        LoftSmooth::Linear,
+        0,
+        op_id,
+    )
+}
+
+/// How a loft interpolates between its sections.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum LoftSmooth {
+    /// Straight ruled bands between consecutive sections (the original loft).
+    Linear,
+    /// Catmull-Rom (non-uniform, parameterised by z) through the sections: C1.
+    C1,
+    /// Natural cubic spline through the sections: C2.
+    C2,
+}
+
+/// Loft sections: height and 2D profile.
+type Rings = Vec<(f64, Vec<(f64, f64)>)>;
+
+/// Every section point's track across the sections, densified with `steps` rings between
+/// each pair of sections by the chosen spline (parameter: section z).
+fn densify_rings(
+    rings: &[(f64, Vec<(f64, f64)>)],
+    smooth: LoftSmooth,
+    steps: usize,
+) -> Result<Rings, String> {
+    let n = rings.len();
+    if smooth == LoftSmooth::Linear || steps == 0 || n < 2 {
+        return Ok(rings.to_vec());
+    }
+    let zs: Vec<f64> = rings.iter().map(|r| r.0).collect();
+    for k in 1..n {
+        if zs[k] - zs[k - 1] <= 1e-12 {
+            return Err(format!(
+                "smooth loft needs strictly increasing section z (two sections at z={}); fix: merge them, or use smooth=false for a step",
+                zs[k]
+            ));
+        }
+    }
+    let m = rings[0].1.len();
+    // Per coordinate (x or y of point i): spline values at the knots -> interpolant.
+    let eval = |vals: &[f64], z: f64, seg: usize| -> f64 {
+        let (z0, z1) = (zs[seg], zs[seg + 1]);
+        let h = z1 - z0;
+        let t = (z - z0) / h;
+        match smooth {
+            LoftSmooth::C1 => {
+                let tan = |k: usize| -> f64 {
+                    if k == 0 {
+                        (vals[1] - vals[0]) / (zs[1] - zs[0])
+                    } else if k == n - 1 {
+                        (vals[n - 1] - vals[n - 2]) / (zs[n - 1] - zs[n - 2])
+                    } else {
+                        (vals[k + 1] - vals[k - 1]) / (zs[k + 1] - zs[k - 1])
+                    }
+                };
+                let (m0, m1) = (tan(seg) * h, tan(seg + 1) * h);
+                let t2 = t * t;
+                let t3 = t2 * t;
+                (2.0 * t3 - 3.0 * t2 + 1.0) * vals[seg]
+                    + (t3 - 2.0 * t2 + t) * m0
+                    + (-2.0 * t3 + 3.0 * t2) * vals[seg + 1]
+                    + (t3 - t2) * m1
+            }
+            _ => {
+                // natural cubic spline second derivatives (computed per call; n is small)
+                let mut a = vec![0.0; n];
+                let mut b = vec![0.0; n];
+                let mut c = vec![0.0; n];
+                let mut d = vec![0.0; n];
+                b[0] = 1.0;
+                b[n - 1] = 1.0;
+                for k in 1..n - 1 {
+                    let h0 = zs[k] - zs[k - 1];
+                    let h1 = zs[k + 1] - zs[k];
+                    a[k] = h0;
+                    b[k] = 2.0 * (h0 + h1);
+                    c[k] = h1;
+                    d[k] = 6.0 * ((vals[k + 1] - vals[k]) / h1 - (vals[k] - vals[k - 1]) / h0);
+                }
+                // Thomas algorithm
+                for k in 1..n {
+                    let w = a[k] / b[k - 1];
+                    b[k] -= w * c[k - 1];
+                    d[k] -= w * d[k - 1];
+                }
+                let mut mm = vec![0.0; n];
+                mm[n - 1] = d[n - 1] / b[n - 1];
+                for k in (0..n - 1).rev() {
+                    mm[k] = (d[k] - c[k] * mm[k + 1]) / b[k];
+                }
+                let (y0, y1) = (vals[seg], vals[seg + 1]);
+                let (s0, s1) = (mm[seg], mm[seg + 1]);
+                (1.0 - t) * y0
+                    + t * y1
+                    + h * h / 6.0 * (((1.0 - t).powi(3) - (1.0 - t)) * s0 + (t.powi(3) - t) * s1)
+            }
+        }
+    };
+    let mut xs: Vec<Vec<f64>> = vec![Vec::with_capacity(n); m];
+    let mut ys: Vec<Vec<f64>> = vec![Vec::with_capacity(n); m];
+    for (_, ring) in rings {
+        for i in 0..m {
+            xs[i].push(ring[i].0);
+            ys[i].push(ring[i].1);
+        }
+    }
+    let mut out = Vec::with_capacity((n - 1) * (steps + 1) + 1);
+    for seg in 0..n - 1 {
+        for st in 0..=steps {
+            if st == 0 {
+                out.push(rings[seg].clone());
+                continue;
+            }
+            let z = zs[seg] + (zs[seg + 1] - zs[seg]) * st as f64 / (steps + 1) as f64;
+            let ring: Vec<(f64, f64)> = (0..m)
+                .map(|i| (eval(&xs[i], z, seg), eval(&ys[i], z, seg)))
+                .collect();
+            out.push((z, ring));
+        }
+    }
+    out.push(rings[n - 1].clone());
+    Ok(out)
+}
+
+/// Loft with optional smooth (C1 / C2) interpolation between sections: `steps` extra rings
+/// are inserted between each pair of sections along a spline through every section point.
+pub fn make_loft_smooth(
+    sections: &[(f64, Vec<(f64, f64)>)],
+    segs: usize,
+    thickness: f64,
+    align: bool,
+    smooth: LoftSmooth,
+    steps: usize,
+    op_id: u32,
+) -> Result<PolyMesh, String> {
     if sections.len() < 2 {
         return Err("loft requires at least 2 (z, profile) sections".into());
     }
@@ -619,6 +761,7 @@ pub fn make_loft_ext(
         }
         rings_2d.push((*z, resampled));
     }
+    let rings_2d = densify_rings(&rings_2d, smooth, steps)?;
 
     if thickness > 1e-9 {
         let n_rings = rings_2d.len();

@@ -251,3 +251,121 @@ no equivalent run).
   instead of end-of-substep projection.
 - Heavy rigid on light cloth: solve contact, tethers and the body jointly (a small Schur system
   per body) instead of Gauss–Seidel exchanges at 4,000:1 mass ratios.
+
+## 10. Slice 2: global solve, momentum, coupling, self-collision, GPU (2026-12-06)
+
+Gate-by-gate numbers are in `docs/world/soft2_gates.md`. This section explains the method behind them.
+
+### 10.1 Choosing the solver by measured error against time
+
+Two static gates, both on this machine, single-threaded (`--example solver_compare`):
+
+| case | solver | wall | error |
+|---|---|---|---|
+| cotton strip, 9 × 41 | XPBD, 80 substeps × 16 iterations | 8.36 s | +111.8 % |
+| cotton strip, 9 × 41 | Newton, 1 substep | 0.31 s | +0.001 % |
+| cotton cantilever, n = 16 | XPBD, 80 × 16 | 1.73 s | +2,090 % |
+| cotton cantilever, n = 16 | Newton, 4 substeps | 0.24 s | −2.18 % |
+
+**Chosen:** backward Euler as the minimisation of the incremental potential, solved by Newton's method. The details:
+- **Line search:** Armijo, in difference form, so that rounding of the two energy totals does not decide it.
+- **Hessians:** Gauss–Newton element Hessians. A projected exact membrane Hessian is available, but on the drape it measured the same iteration count at about 7× the assembly cost.
+- **Linear solve:** sparse supernodal LLᵀ with an AMD ordering, run sequentially, so results are identical at any thread count.
+- **Momentum:** the closed-system projection below.
+
+XPBD stays as the labelled preview mode.
+
+Not measured against Newton on these gates: VBD (our prototype from step 0) and projective dynamics / ADMM. The comparison for them rests on the literature (§10.6).
+
+The Newton solve converges in 1 iteration per step at a static state. On the falling drape it converges linearly at a ratio of ½ per iteration (a near-singular Hessian in the buckling directions), so the velocity tolerance is 1e-9 m/s for the static gates and 1e-5 m/s for the dynamic drape. At 1e-5 m/s that is about 14 iterations per solve and about 1 s per frame for the 2,791-vertex drape.
+
+### 10.2 Bending: the hinge energy is inconsistent; plate triangles replace it
+
+A direct linear solve of the hinge bending energy alone (no dynamics, no membrane) puts the cantilever tip at +57 / +43 / +34 % (n = 8 / 16 / 32). It tends to about +25–30 %, not to zero. The energy of smooth shapes is right (cylinder, saddle and dome match a ν = 0 plate; twist is 2× stiff), but the equilibrium exploits a zigzag curvature mode along the strip. This is an operator-consistency failure, not a solver failure.
+
+The global solve therefore uses **rotation-free plate triangles** (basic plate triangle, Oñate & Zárate, IJNME 2000 [unverified]):
+- **Curvature:** constant per triangle, S = Σᵢ θᵢ|eᵢ|/(2A) tᵢtᵢᵀ, from the three edge dihedral angles.
+- **Plate:** orthotropic ν = 0, with Huber's twist term 2D66 = √(D11·D22).
+- **Clamped edges:** an edge next to a fully pinned triangle counts its jump twice. There the mid-edge slope is the rigid side's slope (Morley's mid-edge condition), not the average.
+
+Gradients are checked against finite differences.
+
+Cantilever result: −3.43 / −2.18 / −1.27 % at n = 8 / 16 / 32, shrinking. The remaining error is first order and comes from the diagonal-edge jumps of the linear interpolant. A Morley element with mid-edge rotation unknowns would remove it.
+
+### 10.3 Momentum by construction
+
+At the end of each substep of a closed system (no pins, no obstacle or ground contact, no kinematic body, no air or settle damping), the velocities are corrected by the least-kinetic-metric rigid field δv = a + b × (xₙ − o). The correction makes P and L equal Pₙ + hMg and Lₙ about the centre of mass o.
+
+Since xₙ₊₁ = xₙ + h vₙ₊₁, Lₙ₊₁ = Σ (xₙ − o) × m vₙ₊₁ (+ body spins). So these six linear conditions on vₙ₊₁ conserve both quantities to rounding, whatever the elastic solver did. Backward Euler alone loses L by h Σ m vₙ₊₁ × vₙ per step, and the first-order rigid rotation loses more.
+
+Internal forces conserve P and L in the continuum, so the correction removes integration and rounding error only. Rigid bodies take part through `RigidSide::momentum_state` and `RigidSide::adjust_velocity`.
+
+### 10.4 Rigid coupling (not met)
+
+Exchanging contact impulses every substep fails for a heavy body on light cloth, with either cloth solver: the box falls through.
+
+`NewtonSolver::solve_joint` makes each body six unknowns of the same Newton system:
+- **Inertia:** translational and rotational inertia terms.
+- **Contact:** an incremental-potential-contact log barrier on every nearby vertex's distance to the body surface, with exact gradients in the vertex, translation and rotation.
+- **Linear solve:** block elimination. The cloth factor is solved for 6B + 1 right-hand sides, then the bodies' dense Schur complement.
+- **Line search:** rejects any step with a distance ≤ 0.
+
+As measured, the box bounces off. The XPBD tether and freeze passes that still run after the solve undo its feasibility every substep. It is therefore off by default (`Params::joint_rigid`).
+
+What is needed: tethers and cloth–obstacle contact as barriers inside the same solve, and friction as a lagged dissipative potential (as in incremental potential contact).
+
+### 10.5 Self-collision: a guaranteed last resort
+
+After the final obstacle pass of each substep, every broad-phase candidate pair is tested in two ways: for a crossing during the substep, and for a static edge–triangle intersection between features incident to the pair at the end state. The particles of a failing pair are put back to their start-of-substep positions, and the test repeats.
+
+This terminates, because a fully reverted pair cannot fail and the fully reverted state is the previous, valid one.
+
+Measured: 0 crossings on the 41² drape after every substep, on the 20k drape every frame, and on the five-sheet stack. The cost is high and reverted particles stick (the tablecloth needs about 35k reverts in 4 s). The interactive answer is a method guaranteed by construction at lower cost (§10.6), on the GPU.
+
+### 10.6 Literature (tags: [opened] full text read; [abstract]; [unverified] from memory)
+
+**Implicit solvers:**
+- Baraff & Witkin 1998 [opened]: one Newton step per frame, 50–100 CG iterations at 6k nodes.
+- IPC (Li et al. 2020) and codimensional IPC (Li, Kaufman, Jiang 2021) [opened]:
+  - projected Newton with CHOLMOD and a CCD-bounded line search;
+  - intersection-free at every iterate;
+  - third-party CPU timings of 1.85–2.23 min/frame at 103–224k elements.
+
+**Preconditioners:**
+- Smoothed-aggregation multigrid (Tamstorf, Jones, McCormick 2015) [opened]: 0.39× block-Jacobi PCG at 961 vertices, 2.2× at 90k, 9–11.6× at 1M.
+- GPU multilevel additive Schwarz (Wu, Wang, Wang 2022) [opened]:
+  - about 4× Jacobi-PCG;
+  - 25.9 ms at 76k vertices on an RTX 3080.
+
+**VBD (Chen, Liu, Yang, Yuksel 2024)** [opened]:
+- Newton is far superior per iteration.
+- 230k vertices in 15 ms on an RTX 4090.
+- Poor convergence at stiffness ratios of 1:10,000.
+- Contact is not guaranteed penetration-free.
+
+**Position-based and projective methods:**
+- Projective dynamics [opened]: linear convergence, implicit damping.
+- XPBD [opened]: "artificial compliance" at low iteration counts.
+- Small Steps [opened]: only an O(Δt) error remains.
+
+**Bending against measurement:**
+- Clyde, Teran, Tamstorf 2017 [opened]: tensile fits within 0.8–5.1 %, but cantilever angles of 23.7–54.6° against a 41.5° target.
+- Feng et al. 2022 [opened]: 0.7–2.6 mm drape error with nonlinear dihedral bending.
+
+**Penetration-free self-contact:**
+- Tight Inclusion CCD [opened]: 0 false negatives at about 0.75 µs per query.
+- Offset geometric contact (Chen et al. 2025) [project page]: 246k vertices over 50 layers at 6.3 ms per step on an RTX 4090.
+- GPU repulsion (Wu et al. 2020) [opened]: 56k vertices at 38–72 FPS.
+
+**Mass-ratio coupling:** no paper I opened reports Newton-type stability across rigid–cloth mass ratios of 100:1 to 10,000:1.
+
+### 10.7 GPU
+
+The WGSL now uses CPU-ordered dot and cross products, and division and square root corrected to the correctly rounded result:
+- error-free two-product and two-sum transforms;
+- an exact sign test at the midpoint between neighbouring floats;
+- the `exact_math` override.
+
+Bit-identity with the f32 CPU shadow now holds for 69 substeps (it was 65). Then a 1-ulp difference appears in a near-zero coordinate before contact, and friction amplifies it to 3.9 mm RMS at 10 frames. Cause not isolated. Candidate: subnormal flush-to-zero on the software adapter, which the CPU shadow cannot mimic without unsafe code.
+
+The owner's benchmark command is unchanged (§6).

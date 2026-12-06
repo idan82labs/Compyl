@@ -343,12 +343,17 @@ pub fn bevel_edges_with_warning(
         }
     }
 
-    // General path: chamfer/bevel arbitrary selected edges via vertex-split & corner bridging
+    // General path, segs > 1: a true constant-radius rounded fillet (rolling ball of radius
+    // `width`) on any closed polyhedral or swept solid, convex and concave edges alike. Where
+    // it cannot fillet it fails with the place and the largest radius that fits; it never
+    // substitutes a chamfer.
     if segments > 1 {
-        warnings.push(format!(
-            "bevel: segs={segments} is only supported on prism/rim edges; fell back to 1-segment chamfer"
-        ));
+        let (out, rep) = crate::fillet::fillet_edges(mesh, &edges, width, segments, op_id)
+            .map_err(|e| e.replacen("fillet:", "bevel:", 1))?;
+        warnings.extend(rep.notes);
+        return Ok((out, join_warnings(warnings)));
     }
+    // General path, segs = 1: chamfer arbitrary selected edges via vertex-split & corner bridging
     let (out, clamped_w) = bevel_general_polyhedron(mesh, &edges, width, op_id)?;
     if let Some(w_used) = clamped_w {
         warnings.push(format!(
