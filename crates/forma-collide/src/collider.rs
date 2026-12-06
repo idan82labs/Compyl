@@ -104,6 +104,7 @@ pub struct PassStats {
 }
 
 /// The collision layer for one model: geometry, filters and per-pass scratch.
+#[derive(Clone)]
 pub struct Collider {
     pub geoms: Vec<CGeom>,
     pub pairs: Vec<CPair>,

@@ -17,6 +17,7 @@
               reference colliders they transcribe"
 )]
 
+pub mod batch;
 pub mod boxes;
 pub mod broadphase;
 pub mod collider;

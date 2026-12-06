@@ -28,6 +28,7 @@ use forma_collide::mesh::ConvexHull;
 use forma_collide::{CollideOptions, Collider, PreContact, Shape};
 use forma_dyn::{mjcf, Model};
 
+mod ccd;
 mod closed;
 mod coherence;
 mod robot;
@@ -1116,6 +1117,8 @@ fn main() {
         "mixing" => mixing(&args[2]),
         "worstcase" => worstcase(),
         "wrench" => wrench_gate(&args[2]),
+        "batch" => robot::batch(&args[2], &args[3], &args[4]),
+        "ccd" => ccd::gate(args.get(2).map_or(2_000, |a| a.parse().expect("bullets"))),
         "coherence" => coherence::gate(args.get(2).map_or(10_000, |a| a.parse().expect("steps"))),
         "convexstats" => convexstats(&args[2]),
         "closed" => closed::run(args[2].parse().expect("N"), args[3].parse().expect("SEED")),

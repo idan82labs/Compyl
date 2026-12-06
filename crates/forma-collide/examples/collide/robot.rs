@@ -605,3 +605,80 @@ pub fn timing(xml: &str, contacts: &str, meshes: &str) -> usize {
     );
     0
 }
+
+fn contact_bytes(c: &[Contact]) -> Vec<u8> {
+    let mut b = Vec::new();
+    for k in c {
+        for x in k.pos.iter().chain(k.frame.iter()).chain([k.dist].iter()) {
+            b.extend_from_slice(&x.to_bits().to_le_bytes());
+        }
+        b.extend_from_slice(&(k.geom[0] as u64).to_le_bytes());
+        b.extend_from_slice(&(k.geom[1] as u64).to_le_bytes());
+    }
+    b
+}
+
+/// Batched environments of one scene: environment `e` takes recorded configuration
+/// `e mod n`; time 1, 64 and 4,096 environments on 1 and all threads; check bit-identical
+/// contacts across thread counts and against a single collider.
+pub fn batch(xml: &str, contacts: &str, meshes: &str) -> usize {
+    let cf = read_dyno(contacts);
+    let mf = read_dyno(meshes);
+    let m = load(xml);
+    let opts = opts_from_flags(cf["disableflags"][0]);
+    let hulls = reference_hulls(&mf, m.meshes.len());
+    let mut col = Collider::with_hulls(&m, &hulls, opts).expect("collider");
+    let (confs, _) = configs(&cf);
+    let ng = col.geoms.len();
+    let cores = std::thread::available_parallelism().map_or(1, |n| n.get());
+    let name = std::path::Path::new(xml)
+        .file_name()
+        .and_then(|s| s.to_str())
+        .unwrap_or(xml);
+    let mut fails = 0;
+    for nenv in [1usize, 64, 4096] {
+        let mut xpos = Vec::with_capacity(nenv * ng);
+        let mut xmat = Vec::with_capacity(nenv * ng);
+        for e in 0..nenv {
+            let c = &confs[e % confs.len()];
+            xpos.extend_from_slice(&c.gxpos);
+            xmat.extend_from_slice(&c.gxmat);
+        }
+        // reference: one collider, environment by environment
+        let mut single: Vec<Vec<u8>> = Vec::with_capacity(nenv);
+        let mut o = Vec::new();
+        for e in 0..nenv {
+            col.set_geom_poses(&xpos[e * ng..(e + 1) * ng], &xmat[e * ng..(e + 1) * ng]);
+            col.collide(&mut o).expect("collide");
+            single.push(contact_bytes(&o));
+        }
+        let mut line = format!("batch {name} {nenv} environments:");
+        for threads in [1, cores] {
+            let mut b = forma_collide::batch::Batch::new(&col, threads);
+            let mut out: Vec<Vec<Contact>> = vec![Vec::new(); nenv];
+            b.collide(&xpos, &xmat, &mut out).expect("warm up");
+            let same = out.iter().zip(&single).all(|(a, s)| contact_bytes(a) == *s);
+            if !same {
+                fails += 1;
+            }
+            let reps = (4096 / nenv).clamp(3, 200);
+            let mut best = f64::INFINITY;
+            for _ in 0..5 {
+                let t0 = Instant::now();
+                for _ in 0..reps {
+                    b.collide(&xpos, &xmat, &mut out).expect("pass");
+                }
+                best = best.min(t0.elapsed().as_secs_f64() / reps as f64);
+            }
+            let ncon: usize = out.iter().map(Vec::len).sum();
+            line += &format!(
+                " {threads} thread(s): {:.1} us per batch pass, {:.2} us per environment, {:.0} environment-passes/s, {ncon} contacts, identical to single collider: {same};",
+                best * 1e6,
+                best * 1e6 / nenv as f64,
+                nenv as f64 / best
+            );
+        }
+        println!("{line}");
+    }
+    usize::from(fails > 0)
+}

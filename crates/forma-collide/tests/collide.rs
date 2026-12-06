@@ -983,3 +983,43 @@ fn patch_mode_does_not_allocate_per_pass() {
     }
     assert_eq!(best, 0, "a collision pass allocated");
 }
+
+// ------------------------------------------------------------------------------- batches
+
+#[test]
+fn batch_is_identical_for_any_thread_count() {
+    let (m, mut d) = scene();
+    let mut c = Collider::new(&m, CollideOptions::default()).expect("collider");
+    let ng = c.geoms.len();
+    // 37 environments: the scene shifted and tilted a little per environment
+    let mut xpos = Vec::new();
+    let mut xmat = Vec::new();
+    let mut single = Vec::new();
+    let mut o = Vec::new();
+    for e in 0..37 {
+        let q0 = d.qpos.clone();
+        for (k, q) in d.qpos.iter_mut().enumerate() {
+            *q += 1e-3 * ((e * 7 + k) % 5) as f64;
+        }
+        forma_dyn::smooth::kinematics(&m, &mut d);
+        c.update(&d);
+        c.collide(&mut o).expect("single");
+        single.push(bytes(&o));
+        xpos.extend_from_slice(&c.geom_xpos);
+        xmat.extend_from_slice(&c.geom_xmat);
+        d.qpos = q0;
+    }
+    assert_eq!(xpos.len(), 37 * ng);
+    for threads in [1, 2, 3, 8] {
+        let mut b = forma_collide::batch::Batch::new(&c, threads);
+        let mut out = vec![Vec::new(); 37];
+        b.collide(&xpos, &xmat, &mut out).expect("batch");
+        for (a, s) in out.iter().zip(&single) {
+            assert_eq!(bytes(a), *s, "{threads} threads");
+        }
+    }
+    let mut b = forma_collide::batch::Batch::new(&c, 2);
+    assert!(b
+        .collide(&xpos[1..], &xmat, &mut vec![Vec::new(); 37])
+        .is_err());
+}
