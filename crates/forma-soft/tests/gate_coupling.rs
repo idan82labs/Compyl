@@ -11,7 +11,7 @@ use forma_soft::model::{ClothOptions, SceneBuilder};
 use forma_soft::{Params, SoftWorld, V3};
 
 #[test]
-fn coupled_linear_momentum_through_impact() {
+fn gate_coupled_linear_momentum_through_impact() {
     let mut b = SceneBuilder::new();
     b.add_cloth(
         &ClothMesh::grid(0.6, 0.6, 25, 25, Frame::horizontal([-0.3, -0.3, 0.0])),

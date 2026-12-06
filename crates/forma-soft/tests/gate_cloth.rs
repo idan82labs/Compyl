@@ -62,7 +62,7 @@ fn strip_extension(fab: &Fabric, nu: usize, nv: usize) -> f64 {
 }
 
 #[test]
-fn hanging_strip_static_stretch_matches_closed_form() {
+fn gate_strip_static_stretch_matches_closed_form() {
     // Every mesh of both fabrics is held to the gate; all numbers print before the asserts so
     // an unmet case shows its measured value (cotton at 41 rows: not met, docs/world/soft2_gates.md).
     let mut failures = Vec::new();
@@ -147,7 +147,7 @@ fn cantilever_tip(fab: &Fabric, n_free: usize, l: f64) -> (f64, f64) {
 }
 
 #[test]
-fn cantilever_matches_beam_theory_in_small_deflection() {
+fn gate_cantilever_matches_beam_theory_in_small_deflection() {
     let mut failures = Vec::new();
     for fab in [Fabric::cotton(), Fabric::denim()] {
         let c = fab.bending_length_u(G);
@@ -215,7 +215,7 @@ fn projected_area(pos: &[V3<f64>], tris: &[[u32; 3]], half: f64, res: usize) -> 
 }
 
 #[test]
-fn cusick_drape_coefficient_of_cotton_in_measured_range() {
+fn gate_cusick_drape_coefficient_of_cotton_in_measured_range() {
     let fab = Fabric::cotton();
     let (r, rd) = (0.15, 0.09);
     let mut mesh = ClothMesh::disc(r, 30, Frame::horizontal([0.0, 0.0, 0.5]));

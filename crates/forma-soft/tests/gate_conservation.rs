@@ -84,7 +84,7 @@ fn zero_g() -> Params {
 }
 
 #[test]
-fn momentum_of_free_cloth() {
+fn gate_momentum_free_cloth() {
     let mut b = SceneBuilder::new();
     b.add_cloth(
         &ClothMesh::grid(0.5, 0.4, 21, 17, Frame::horizontal([0.1, -0.2, 0.3])),
@@ -98,7 +98,7 @@ fn momentum_of_free_cloth() {
 }
 
 #[test]
-fn momentum_of_free_rope() {
+fn gate_momentum_free_rope() {
     let mut b = SceneBuilder::new();
     b.add_rope(
         &rope_line([0.0, 0.0, 0.0], [1.0, 0.3, 0.2], 30),
@@ -109,7 +109,7 @@ fn momentum_of_free_rope() {
 }
 
 #[test]
-fn momentum_of_free_solid() {
+fn gate_momentum_free_solid() {
     let mut b = SceneBuilder::new();
     b.add_solid(
         &TetMesh::block([0.0, 0.0, 0.0], [0.2, 0.1, 0.1], [4, 2, 2]),
@@ -120,7 +120,7 @@ fn momentum_of_free_solid() {
 }
 
 #[test]
-fn energy_never_increases_without_input() {
+fn gate_energy_never_increases_without_input() {
     let fab = Fabric::cotton();
     let mesh = ClothMesh::grid(0.6, 0.4, 25, 17, Frame::horizontal([0.0, 0.0, 1.0]));
     let mut b = SceneBuilder::new();
@@ -163,7 +163,7 @@ fn energy_never_increases_without_input() {
 /// Additional measurement, not a brief gate: the per-frame energy rises shrink as the substeps
 /// grow, i.e. the discrete dynamics converge to a dissipative limit.
 #[test]
-fn energy_rises_shrink_with_substeps() {
+fn regress_energy_rises_shrink_with_substeps() {
     let run = |sub: usize| {
         let fab = Fabric::cotton();
         let mesh = ClothMesh::grid(0.6, 0.4, 25, 17, Frame::horizontal([0.0, 0.0, 1.0]));
@@ -204,7 +204,7 @@ fn energy_rises_shrink_with_substeps() {
 }
 
 #[test]
-fn solid_spin_stays_finite_and_bounded() {
+fn regress_solid_spin_stays_finite_and_bounded() {
     let mut b = SceneBuilder::new();
     b.add_solid(
         &TetMesh::block([0.0, 0.0, 0.0], [0.2, 0.1, 0.1], [4, 2, 2]),
@@ -224,4 +224,54 @@ fn solid_spin_stays_finite_and_bounded() {
         }
         assert!(e.total().is_finite());
     }
+}
+
+fn free_cloth() -> SoftWorld<f64> {
+    let mut b = SceneBuilder::new();
+    b.add_cloth(
+        &ClothMesh::grid(0.5, 0.4, 21, 17, Frame::horizontal([0.1, -0.2, 0.3])),
+        &Fabric::cotton(),
+        &ClothOptions {
+            aero: false,
+            ..Default::default()
+        },
+    );
+    SoftWorld::new(b.build(), zero_g())
+}
+
+fn free_rope() -> SoftWorld<f64> {
+    let mut b = SceneBuilder::new();
+    b.add_rope(
+        &rope_line([0.0, 0.0, 0.0], [1.0, 0.3, 0.2], 30),
+        &Rope::nylon_10mm(),
+        "rope",
+    );
+    SoftWorld::new(b.build(), zero_g())
+}
+
+fn free_solid() -> SoftWorld<f64> {
+    let mut b = SceneBuilder::new();
+    b.add_solid(
+        &TetMesh::block([0.0, 0.0, 0.0], [0.2, 0.1, 0.1], [4, 2, 2]),
+        &Solid::rubber(),
+        "block",
+    );
+    SoftWorld::new(b.build(), zero_g())
+}
+
+/// Regression guards at the measured levels (not gates; the gates above stay at 1e-12):
+/// cloth 4.2e-13 / 5.9e-10, rope 4.9e-13 / 8.0e-8, solid 2.0e-12 / 8.2e-12.
+#[test]
+fn regress_momentum_free_cloth_measured_level() {
+    check_with("cloth", free_cloth(), 1e-12, 1e-9);
+}
+
+#[test]
+fn regress_momentum_free_rope_measured_level() {
+    check_with("rope", free_rope(), 1e-12, 1e-7);
+}
+
+#[test]
+fn regress_momentum_free_solid_measured_level() {
+    check_with("solid", free_solid(), 1e-11, 1e-11);
 }

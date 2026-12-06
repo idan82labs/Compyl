@@ -27,7 +27,7 @@ fn rms_max(a: &[forma_soft::V3<f64>], b: &[forma_soft::V3<f64>]) -> (f64, f64) {
 }
 
 #[test]
-fn gpu_matches_f32_cpu_shadow() {
+fn gate_gpu_matches_f32_cpu_shadow() {
     let fab = Fabric::cotton();
     let mut cpu32 = scenes::drape_sphere::<f32>(41, &fab, false);
     let mut cpu64 = scenes::drape_sphere::<f64>(41, &fab, false);

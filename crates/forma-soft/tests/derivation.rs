@@ -37,7 +37,7 @@ fn bend_energy_on_cylinder(n: usize, radius: f64, along_u: bool) -> (f64, f64) {
 }
 
 #[test]
-fn quadratic_bending_matches_plate_energy_on_a_cylinder() {
+fn regress_quadratic_bending_matches_plate_energy_on_a_cylinder() {
     for &n in &[16usize, 31, 61] {
         for &u in &[true, false] {
             let (e, ex) = bend_energy_on_cylinder(n, 0.25, u);

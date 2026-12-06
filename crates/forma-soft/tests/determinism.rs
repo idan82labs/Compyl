@@ -20,7 +20,7 @@ fn run<R: Real>(threads: usize) -> u64 {
 }
 
 #[test]
-fn bitwise_identical_across_threads_and_repeats_f64() {
+fn gate_determinism_bitwise_identical_across_threads_and_repeats_f64() {
     let a = run::<f64>(1);
     let b = run::<f64>(4);
     let c = run::<f64>(2);
@@ -32,7 +32,7 @@ fn bitwise_identical_across_threads_and_repeats_f64() {
 }
 
 #[test]
-fn bitwise_identical_across_threads_f32() {
+fn gate_determinism_bitwise_identical_across_threads_f32() {
     let a = run::<f32>(1);
     let b = run::<f32>(4);
     println!("f32 hashes: 1t {a:016x} 4t {b:016x}");
