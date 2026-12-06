@@ -363,56 +363,72 @@ pub fn render(
         body.push((*s, n.clone()));
     }
     body.sort_by_key(|b| std::cmp::Reverse(b.0));
-    // Holds.
+    // Holds: the mandatory line. Counts of appeared and cleared findings by kind, the world's
+    // totals and a handle; a budget may drop body lines, never this line. "no findings" only
+    // when the world has none.
     let root = dv.agg(g, g.root).clone();
-    let open_f = root
-        .fails
-        .saturating_sub(appeared.iter().filter(|f| f.sev == Severity::Fail).count() as u64);
-    let open_w = root
-        .warns
-        .saturating_sub(appeared.iter().filter(|f| f.sev != Severity::Fail).count() as u64);
-    let mut holds = if open_f == 0 && open_w == 0 {
-        if appeared.is_empty() {
-            "holds: no findings".to_string()
-        } else {
-            "holds: no other findings".to_string()
+    let by_kind = |v: &[&GFinding], sign: char| -> Vec<String> {
+        let mut m: BTreeMap<(bool, &str), usize> = BTreeMap::new();
+        for f in v {
+            *m.entry((f.sev != Severity::Fail, f.code)).or_default() += 1;
         }
-    } else {
-        format!("holds: {open_f} FAIL {open_w} WARN")
+        m.into_iter()
+            .map(|((w, c), n)| format!("{sign}{n} {} {c}", if w { "WARN" } else { "FAIL" }))
+            .collect()
     };
-    if d.ex.holding > 0 || d.ex.rechecked > 0 {
-        holds.push_str(&format!(" · {} expects", d.ex.holding));
+    let mut kinds = by_kind(&appeared, '+');
+    kinds.extend(by_kind(&cleared, '-'));
+    if kinds.len() > 4 {
+        let n = kinds.len() - 3;
+        kinds.truncate(3);
+        kinds.push(format!("+{n} kinds"));
     }
+    let now = if root.fails == 0 && root.warns == 0 {
+        "no findings".to_string()
+    } else {
+        format!("{} FAIL {} WARN", root.fails, root.warns)
+    };
+    let holds_with = |handle: bool| -> String {
+        let mut h = if kinds.is_empty() {
+            format!("holds: {now}")
+        } else {
+            format!("findings: {}; now {now}", kinds.join(", "))
+        };
+        if d.ex.holding > 0 || d.ex.rechecked > 0 {
+            h.push_str(&format!(" · {} expects", d.ex.holding));
+        }
+        if handle {
+            h.push_str(" · ask changed");
+        }
+        h
+    };
     let body_lines: Vec<String> = body.into_iter().map(|x| x.1).collect();
-    // Tiny budgets: drop the counters, then the holds line, then shorten the header.
+    let n_body = body_lines.len();
+    // Tiny budgets: shorten the header; the holds line stays whole.
     let cost = |v: &[String]| -> usize { v.iter().map(|l| estimate(l) + 1).sum() };
-    let mut holds = Some(holds);
-    let fixed =
-        |h: &str, o: &Option<String>| estimate(h) + 1 + o.as_ref().map_or(0, |x| estimate(x) + 1);
-    if fixed(&head, &holds) > budget {
+    let holds = holds_with(!appeared.is_empty() || !cleared.is_empty());
+    let fixed = |h: &str| estimate(h) + 1 + estimate(&holds) + 1;
+    if fixed(&head) > budget {
         if let Some(i) = head.rfind(" · ") {
             head.truncate(i);
         }
     }
-    if fixed(&head, &holds) > budget {
-        holds = None;
-    }
-    while fixed(&head, &holds) > budget && head.contains(' ') {
+    while fixed(&head) > budget && head.contains(' ') {
         let i = head.rfind(' ').unwrap_or(0);
         head.truncate(i);
     }
-    let rest = budget.saturating_sub(fixed(&head, &holds));
+    let rest = budget.saturating_sub(fixed(&head));
     let mut lines = vec![head];
     let body_fit = if rest >= 8 {
         crate::graph::project::fit(body_lines, rest, "ask changed budget=1000")
     } else {
         Vec::new()
     };
+    let all_shown = body_fit.len() == n_body;
     lines.extend(body_fit);
-    if let Some(h) = holds {
-        lines.push(h);
-    }
-    debug_assert!(cost(&lines) <= budget.max(estimate(&lines[0]) + 1));
+    // When every appeared line is shown, the handle is not needed.
+    lines.push(if all_shown { holds_with(false) } else { holds });
+    let _ = cost;
     let app = appeared
         .iter()
         .map(|f| format!("{} {} {}", sev(f), f.code, name_of(f.subject)))

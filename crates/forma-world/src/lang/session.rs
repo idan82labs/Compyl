@@ -396,6 +396,13 @@ impl LangSession {
         }
         self.reads.borrow_mut().clear();
         self.destructive.borrow_mut().clear();
+        let mut rule_pre = stmts
+            .iter()
+            .any(|s| matches!(s.stmt, Stmt::Rule { .. }))
+            .then(|| {
+                self.gs.d.refresh(&self.gs.g, self.gs.g.root);
+                all_findings(&self.gs.g, &mut self.gs.d)
+            });
         let c0 = self.gs.d.counters;
         let _ = self.gs.d.take_stale();
         let mut undos: Vec<LUndo> = Vec::new();
@@ -543,9 +550,21 @@ impl LangSession {
         }
         let t_apply = t0.elapsed().as_secs_f64() * 1000.0;
         let stale = self.gs.d.take_stale();
-        let fb = diff::findings_before(&self.gs.g, &self.gs.d, &stale);
-        self.gs.d.refresh(&self.gs.g, self.gs.g.root);
-        let fa = diff::findings_after(&self.gs.g, &mut self.gs.d, &stale);
+        // Peers: the things beside a changed thing (a symmetric pair, a row) can gain or lose
+        // findings although they did not change; they are compared too.
+        let scope = peer_scope(&self.gs.g, &stale);
+        let (fb, fa) = match rule_pre.take() {
+            // A rule changes what every thing is judged by: all things are compared.
+            Some(pre) => {
+                self.gs.d.refresh(&self.gs.g, self.gs.g.root);
+                (pre, all_findings(&self.gs.g, &mut self.gs.d))
+            }
+            None => {
+                let fb = diff::findings_before(&self.gs.g, &self.gs.d, &scope);
+                self.gs.d.refresh(&self.gs.g, self.gs.g.root);
+                (fb, diff::findings_after(&self.gs.g, &mut self.gs.d, &scope))
+            }
+        };
         let dc = self.gs.d.counters.since(&c0);
         let ms = t0.elapsed().as_secs_f64() * 1000.0;
         let rev_next = if dry { self.rev() } else { self.rev() + 1 };
@@ -3986,4 +4005,33 @@ pub fn confident_word(w: &str, vocab: &[String]) -> Option<String> {
         [(a, v)] if *a > 0 && *a <= 2 => Some((*v).clone()),
         _ => None,
     }
+}
+
+/// Every finding of every alive thing.
+fn all_findings(g: &Graph, d: &mut Derived) -> Vec<crate::graph::GFinding> {
+    let ids: Vec<NodeId> = (0..g.nodes.len() as u32)
+        .map(NodeId)
+        .filter(|&i| g.node(i).alive && g.node(i).kind.is_thing())
+        .collect();
+    ids.into_iter().flat_map(|i| d.findings_of(g, i)).collect()
+}
+
+/// The stale nodes and the things beside them (children of their containers), at most 2,000.
+fn peer_scope(g: &Graph, stale: &[NodeId]) -> Vec<NodeId> {
+    let mut out: BTreeSet<NodeId> = stale.iter().copied().collect();
+    let parents: BTreeSet<NodeId> = stale.iter().filter_map(|&x| g.node(x).parent).collect();
+    for p in parents {
+        if !g.node(p).alive || p == g.root {
+            continue;
+        }
+        for &c in &g.node(p).children {
+            if out.len() >= 2_000 {
+                break;
+            }
+            if g.node(c).alive && g.node(c).kind.is_thing() {
+                out.insert(c);
+            }
+        }
+    }
+    out.into_iter().collect()
 }
