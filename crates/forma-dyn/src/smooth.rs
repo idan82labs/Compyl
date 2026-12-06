@@ -207,52 +207,71 @@ pub fn factor_ldl(m: &Model, mat: &mut [f64], diaginv: &mut [f64]) -> Option<usi
         }
         let inv_d = 1.0 / mat[end];
         diaginv[k] = inv_d;
-        // update the triangle above row k: L(i, 0..=i) −= L(k, i)/D(k) · L(k, 0..=i)
+        // update the triangle above row k: L(i, 0..=i) −= L(k, i)/D(k) · L(k, 0..=i).
+        // Row i (an ancestor of k) is stored before row k and holds exactly the ancestors of
+        // k up to i, in the same order.
+        let (before, rowk) = mat.split_at_mut(start);
+        let rowk = &rowk[..diag];
+        let cols = &m.m_colind[start..end];
         for t in (0..diag).rev() {
-            let i = m.m_colind[start + t];
-            let tmp = mat[start + t] * inv_d;
+            let i = cols[t];
+            let tmp = rowk[t] * inv_d;
             let iadr = m.m_rowadr[i];
-            // row i holds exactly the ancestors of k up to i, in the same order
-            for s in 0..=t {
-                mat[iadr + s] -= tmp * mat[start + s];
+            let (dst, src) = (&mut before[iadr..=iadr + t], &rowk[..=t]);
+            let (mut dc, mut sc) = (dst.chunks_exact_mut(2), src.chunks_exact(2));
+            for (a, b) in (&mut dc).zip(&mut sc) {
+                let v = [a[0] - tmp * b[0], a[1] - tmp * b[1]];
+                a.copy_from_slice(&v);
+            }
+            if let (Some(a), Some(b)) = (dc.into_remainder().first_mut(), sc.remainder().first()) {
+                *a -= tmp * b;
             }
         }
-        for t in 0..diag {
-            mat[start + t] *= inv_d;
+        for v in &mut mat[start..end] {
+            *v *= inv_d;
         }
     }
     clamped
 }
 
-/// Solve `(LᵀDL) x = x` in place with a factor from [`factor_ldl`].
-pub fn solve_ldl(m: &Model, mat: &[f64], diaginv: &[f64], x: &mut [f64]) {
-    let nv = m.nv;
-    // x ← L⁻ᵀ x
-    for i in (0..nv).rev() {
+/// `x ← L⁻ᵀ x` with a factor from [`factor_ldl`] (the first half of [`solve_ldl`]). For a
+/// right-hand side supported on some dofs, the result is supported on those dofs and their
+/// ancestors.
+pub fn solve_lt(m: &Model, mat: &[f64], x: &mut [f64]) {
+    for i in (0..m.nv).rev() {
         let dg = m.m_rownnz[i] - 1;
         let xi = x[i];
         if dg > 0 && xi != 0.0 {
             let adr = m.m_rowadr[i];
-            for t in 0..dg {
-                x[m.m_colind[adr + t]] -= mat[adr + t] * xi;
+            for (&c, &l) in m.m_colind[adr..adr + dg].iter().zip(&mat[adr..adr + dg]) {
+                x[c] -= l * xi;
             }
         }
     }
-    for i in 0..nv {
-        x[i] *= diaginv[i];
-    }
-    // x ← L⁻¹ x
-    for i in 0..nv {
+}
+
+/// `x ← L⁻¹ x` with a factor from [`factor_ldl`] (the last half of [`solve_ldl`]).
+pub fn solve_l(m: &Model, mat: &[f64], x: &mut [f64]) {
+    for i in 0..m.nv {
         let dg = m.m_rownnz[i] - 1;
         if dg > 0 {
             let adr = m.m_rowadr[i];
             let mut s = 0.0;
-            for t in 0..dg {
-                s += mat[adr + t] * x[m.m_colind[adr + t]];
+            for (&c, &l) in m.m_colind[adr..adr + dg].iter().zip(&mat[adr..adr + dg]) {
+                s += l * x[c];
             }
             x[i] -= s;
         }
     }
+}
+
+/// Solve `(LᵀDL) x = x` in place with a factor from [`factor_ldl`].
+pub fn solve_ldl(m: &Model, mat: &[f64], diaginv: &[f64], x: &mut [f64]) {
+    solve_lt(m, mat, x);
+    for (v, di) in x.iter_mut().zip(diaginv) {
+        *v *= di;
+    }
+    solve_l(m, mat, x);
 }
 
 /// Factor the joint-space inertia `qm` into `qld`.
