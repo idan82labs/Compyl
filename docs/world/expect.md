@@ -19,7 +19,7 @@ available offline.
 | 5 T31 | reference agent: every one of 11 independent checks intact after 40 edits over 5 sessions; resume = 1 call, ≤ 477 tokens | §7, `tests/expect_t31.rs` |
 | 6 T30 | no-image reference: 30/30 questions, 20/20 fixes, 0 collateral; ≈ 154 tokens per question vs ≈ 8,214 for one six-view look (estimate) | §7, `tests/expect_t30.rs` |
 | scale | repeat local queries 0.006–0.009 ms from 10² to 10⁵ things; re-check 0.004–0.011 ms per edit, 2 units | §8, `expect_bench scale` |
-| set questions (phase 2) | foreign dev split, 12 worlds: 52/54 planted defects of the 16 kinds they cover, 52/52 claims true, 0 on decoys, 0 on the 4 clean worlds; 4 calls, 637–1,666 reply tokens per defective 10³ world. Own worlds 52/52 at every size 10²–10⁵, tokens flat (502–626), 0.2–0.4 s at 10⁵. Tuned on this split (§11) | §11, `expect_bench foreign`/`own`, `tests/query_sets.rs` |
+| set questions (phase 2) | foreign dev split, 12 worlds: 52/54 planted defects of the 16 kinds they cover, 52/52 claims true, 0 on decoys, 0 on the 4 clean worlds; 4 calls, 748–1,871 reply tokens per defective 10³ world; one more call applies the lines' fixes and repairs 33 defects with no new problem. Hidden set (lead, 48 worlds, `1a8e0c9`): 267/291 in the covered kinds, precision 0.85. Own worlds 52/52 at every size 10²–10⁵, tokens flat, ≤ 0.44 s at 10⁵. Tuned on the dev split (§11) | §11, `expect_bench foreign`/`own`, `tests/query_sets.rs` |
 | inference on foreign worlds | proposals made on the defective world that hold in the author's clean world: 0.994 foreign vs 0.999 own; 0 contradicted by a decoy; confidence fitted per family on one set, checked on another (§11) | §11, `expect_bench propose-eval` |
 
 ## 0. Research note (Step 0)
@@ -501,7 +501,7 @@ output `bench/world/expect/results.txt`.
 | `ask attachments [<sel>]` | `fixed_to` / `hangs_from` / `mounted_on` / `connects` gaps; a thing touching none of its targets is listed |
 | `ask entry [<sel>]` | does each movable unit fit a way into its room (§11.2) |
 | `ask agg F ATTR of <sel> [by kind\|parent] [top K]`, `ask top K <sel> by ATTR [asc]` | count/sum/mean/min/max/median and sorting over mass, volume, density, height, top, size, tilt, x, y, z |
-| `ask help` | the question card (≈ 300 tokens); `ask brief` carries a one-line pointer to it |
+| `ask help` | the question card (≈ 350 tokens), led by the four calls to make first; `ask brief` carries the same first line |
 | `ask A; B; C budget=N` | one budget shared by the questions that state none, each answer labelled |
 
 Units are things and *objects* (groups whose children are all things, e.g. a chair of four
@@ -537,6 +537,51 @@ against a 0.8 × 2.1 m leaf in a wall gap) and the clean worlds give no entry cl
 room gets an opening this way (e.g. 165 of 1,013 units in `office_1000_c29` are in rooms where
 none was found); those units are counted, not judged.
 
+### 11.2b Lines carry their fix
+
+Where the repair is determinate and the `world` grammar can say it, the line ends
+`-> world <statement>` before its `conf`; an agent applies all of them in one `world` call.
+
+| attribute | fix |
+|---|---|
+| units | `set X scale=S`: the peers' scale when they are made from the same part, else ×10ⁿ (or ×25.4) undoing the ratio; then `put X on S` if it rested on S (a rescale pivots about the part origin) |
+| size | the same, with the peers' scale or ÷ the ratio |
+| mass | `set X mass=<peers' median>` |
+| material | `set X material=<majority>` (when the name has no space) |
+| reach | `move X by (…)`: onto the nearest free spot of a fixed support (or one rated to carry it) in its room whose top is within reach |
+| room | `move X by (…)`: the whole object, to the nearest free spot inside its room's floor |
+| spacing | `make <name> like <neighbour> at (…)`: the missing member at the gap's middle |
+| mirror | `move <stray member> by (…)` onto the mirror image of its partner (two or more pairs set the plane) |
+| duplicate | `drop <copy>` |
+| load | `move <largest contributor> by (…)` to a free support, when that alone brings the load under the limit |
+
+No fix for tilt and facing: the `world` grammar has no rotation edit (proposed to the graph
+track: `turn X upright`, `turn X by Ndeg about z`). None for an overload that needs several
+moves, a loose connector, or a misfit for a door.
+
+Measured on the foreign split: the bench writes the given JSON back with only what the session
+changed (poses, scales, materials, masses, dropped and made nodes; the author's props kept) and
+the author's scorer grades it. **33 defects repaired, 0 new problems, 0 collateral changes, 0
+decoys touched**, at 71–285 tokens for the repair reply (duplicate 3/3, mass 4/4, left_room 4/4,
+out_of_reach 5/5, pattern_gap 4/4, set_mismatch 4/4, wrong_units 3/3, heavy_on_fragile 3/3,
+mirror 3/4). On own worlds every fix applies (39 of 39 per size).
+
+### 11.2c Rules added after the hidden-set run
+
+The lead's first hidden-set run (48 worlds, 4 themes, two unseen) gave 267/291 in the covered
+kinds and precision 0.85. It reported 12 false "too big for the door" claims in one unseen
+theme and wrong-kind claims growing at 10⁴. Changes (none looks at those worlds; the hidden
+set is not here):
+- **door fit:** the cross-section is turned in the opening's plane (a tilt about the long
+  axis, 0.5° steps); a way in is at least 0.6 × 1.8 m; an assembly, or a part of one, may have
+  come in as parts (conf 0.3); a shortfall under 5 cm (0.3) and a way found only as a bare wall
+  gap (0.35) are weak. None of these is claimed at 0.5.
+- **reach** is said only of a thing that rests on something; one hanging above its support is
+  floating (a graph kind), which removes one way to name the wrong kind.
+- **facing** in a room: the partner is the nearest larger non-structure thing within 2 m.
+- **size** from 15 % off the peers (was 25 %); a movable thing over 30 m alone is a unit
+  error.
+
 ### 11.3 Detection on the foreign development split (scripted reference)
 
 Reference: `ask outliers`, `ask attachments`, `ask loads`, `ask entry`. Every reply line with
@@ -556,7 +601,13 @@ the clean seed 29.
 | too_big_for_door | 1/1 | | wrong_room_type | 0/1 (ambiguous, §11.1) |
 
 Claims: **52, all true; 0 on decoys; 0 on the four clean worlds.** Reply tokens per 10³
-world: 637–1,666 (defective), 273 and 949 (clean). The miss: in a room jittered by 1.5 cm, a
+world: 748–1,871 (defective, fixes included), 273 and 949 (clean).
+
+**Hidden set** (lead's run of `1a8e0c9`, before this round): 412 defects in 48 worlds; 267
+found, 0.92 of the 291 in the covered kinds; 323 claims = 275 true + 33 right object, wrong
+kind + 15 false, 0 on decoys (precision 0.85; seen themes 0.94 / 0.91, unseen 0.88 / 0.70);
+recall flat with size (0.66 / 0.61 / 0.67 of all kinds at 10² / 10³ / 10⁴); reply tokens
+median 397 / 948 / 1,654. The miss: in a room jittered by 1.5 cm, a
 6 cm move of one chair whose mirror partner is also shrunk (another defect) stays inside the
 band the other pairs set. Not covered: overlap, embedded, floating, topple, door_blocked,
 egress_narrow (0/23). These are the graph track's detectors.
@@ -578,18 +629,19 @@ independent JSON planter adds 8–9 defects per world: upside down, on side, ×0
 ×1000 mass, ×0.6 size, glass among paper, a removed row member, a copy, and an item raised so
 its bottom sits 0.1 m above the world's own reach rule. Release build:
 
-| things | found | claims true | claims on clean | reply tokens | open (ms) | four questions (ms) |
+| things | found | claims true | claims on clean | reply tokens (with fixes) | open (ms) | four questions (ms) |
 |---:|---:|---:|---:|---:|---:|---:|
-| 10² | 52/52 | 52/52 | 0 | 502–539 | ≤ 1 | ≤ 1 |
-| 10³ | 52/52 | 52/52 | 0 | 543–613 | 3–5 | 2 |
-| 10⁴ | 52/52 | 52/52 | 0 | 565–626 | 26–78 | 18–25 |
-| 10⁵ | 52/52 | 52/52 | 0 | 565–626 | 279–833 | 219–389 |
+| 10² | 52/52 | 52/52 | 0 | 648–731 | ≤ 1 | ≤ 1 |
+| 10³ | 52/52 | 52/52 | 0 | 724–884 | 2–4 | 2–5 |
+| 10⁴ | 52/52 | 52/52 | 0 | 775–897 | 24–74 | 15–25 |
+| 10⁵ | 52/52 | 52/52 | 0 | 775–896 | 265–826 | 251–435 |
 
 Recall does not fall with size and reply tokens stay flat: the reply carries the outliers, not
 the world. At 10⁵, `ask outliers` takes ≈ 0.36 s of that. It was 17 s before two quadratic
 steps in `facing` were removed. Earlier misses here came from the planter, not the queries: an
 item raised 2.2 m in a warehouse whose reach rule is 5 m, and a jar raised into the flat above.
-The planter now uses the world's reach rule. Foreign worlds at 10⁴ are on the lead's side.
+The planter now puts the item on a thin wall shelf planted at the world's reach (it rests out of
+reach rather than hanging in the air). Foreign worlds at 10⁴ are on the lead's side.
 
 ### 11.5 Confidence, fitted and checked
 

@@ -49,10 +49,11 @@ use crate::graph::tokens::estimate;
 use crate::math::V3;
 
 /// One line of `ask brief` that points at the set questions (a fresh agent finds them there).
-pub const CARD_LINE: &str = "whole-set questions (one call each): ask outliers | loads | attachments | entry | agg F ATTR of SEL | top K SEL by ATTR; batch with ';'; ask help";
+pub const CARD_LINE: &str = "first: ask outliers; loads; entry; attachments budget=2000 -- whole-set check in one call; a line's `-> world ...` is its fix; ask help";
 
 /// `ask help`: the question card.
 pub const CARD: &str = "\
+first: ask outliers; loads; entry; attachments budget=2000 -- one call checks the whole world: odd ones among peers, overloads, misfits for doors, loose attachments; each line ends `-> world FIX` where the fix is determinate (apply them all in one `world` call), then `conf`
 set: ask outliers [SEL] [by size,units,mass,density,material,tilt,facing,reach,spacing,room,roomtype,mirror,duplicate,height] -- odd ones among peers, with conf
 set: ask loads [SEL] (load on capacity_kg/max_top_load_kg) | ask attachments [SEL] (fixed_to/hangs_from/connects gaps) | ask entry [SEL] (fits a way into its room)
 set: ask agg count|sum|mean|min|max|median ATTR of SEL [by kind|parent] [top K] | ask top K SEL by ATTR [asc]; ATTR: mass volume density height top size tilt x y z
@@ -1312,9 +1313,21 @@ fn q_loads(cx: &mut Cx, ws: &Words) -> QR<Vec<String>> {
         v.len()
     )];
     for (t, load, lim, which, top) in v {
+        // Moving the largest contributor off, when that alone brings the load under the limit:
+        // onto the nearest free support within reach that can carry it.
+        let fix = match top {
+            Some((x, k)) if load > lim && load - k <= lim => {
+                let floor = sets::floor_under(cx, x).map_or(cx.d.rules.ground, |f| f.1);
+                let lim_up = floor + sets::reach_limit(cx, x);
+                sets::free_spot(cx, x, lim_up, &[t])
+                    .map(|(_, d)| format!(" -> world move {} by {}", cx.name(x), sets::vec_txt(d)))
+            }
+            _ => None,
+        }
+        .unwrap_or_default();
         let most = match top {
             Some((x, k)) if load > lim => format!(
-                " OVER; largest share {} from {} conf {}",
+                " OVER; largest share {} from {}{fix} conf {}",
                 pct(k / load),
                 cx.name(x),
                 trim(sets::calibrated("load"), 2)
@@ -1346,11 +1359,12 @@ fn q_entry(cx: &mut Cx, ws: &Words) -> QR<Vec<String>> {
                     fits.push(i);
                 } else {
                     l.push(format!(
-                        "{} cannot pass {}: {t} (short by {}) conf {}",
+                        "{} cannot pass {}: {} (short by {}) conf {}",
                         cx.name(i),
                         cx.name(d),
+                        t.rsplit_once("; conf ").map_or(t.as_str(), |x| x.0),
                         len(-m),
-                        trim(sets::calibrated("entry"), 2)
+                        t.rsplit_once("; conf ").map_or("0.5", |x| x.1)
                     ));
                 }
             }

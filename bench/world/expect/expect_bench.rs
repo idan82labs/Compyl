@@ -162,15 +162,21 @@ fn foreign(world: &str, out: &str) {
         }
         return;
     }
-    let (claims, stats) = reference(&v);
+    let (claims, stats, fixed) = reference(&v);
     std::fs::write(out, format!("{}\n", claims.join("\n"))).expect("write");
+    std::fs::write(
+        format!("{out}.fixed.json"),
+        serde_json::to_string(&fixed).expect("json"),
+    )
+    .expect("write");
     println!("{stats}");
 }
 
 /// The scripted reference on a plain export: four set questions; claims read off the reply
 /// lines as an agent would (the first word names the thing, the second the attribute).
-fn reference(v: &Value) -> (Vec<String>, Value) {
+fn reference(v: &Value) -> (Vec<String>, Value, Value) {
     let (g, rules) = forma_world::query::import::from_export(v).expect("import");
+    let before = g.clone();
     let t0 = Instant::now();
     let mut s = ExpectSession::new(GraphSession::new(g, rules), None);
     let open_ms = t0.elapsed().as_secs_f64() * 1000.0;
@@ -179,6 +185,7 @@ fn reference(v: &Value) -> (Vec<String>, Value) {
     let mut tokens = 0;
     let mut low = 0;
     let mut per_q: Vec<(String, f64)> = Vec::new();
+    let mut fixes: Vec<String> = Vec::new();
     let t1 = Instant::now();
     for q in [
         "outliers budget=4000",
@@ -217,6 +224,16 @@ fn reference(v: &Value) -> (Vec<String>, Value) {
             if conf < min {
                 low += 1;
                 continue;
+            }
+            if let Some(f) = line.split(" -> world ").nth(1) {
+                let f = f
+                    .rsplit_once(" conf ")
+                    .map_or(f, |x| x.0)
+                    .trim()
+                    .to_string();
+                if !fixes.contains(&f) {
+                    fixes.push(f);
+                }
             }
             let kind = match attr {
                 a if !a.ends_with(':') && a != "cannot" => continue,
@@ -296,10 +313,35 @@ fn reference(v: &Value) -> (Vec<String>, Value) {
         }
     }
     let ask_ms = t1.elapsed().as_secs_f64() * 1000.0;
+    // Repair in one more call: every fix the lines carry, as one patch. If the patch is
+    // refused as a whole, the statements are applied one by one (counted separately).
+    let mut fix_calls = 0;
+    let mut fix_tokens = 0;
+    let mut applied = 0;
+    if !fixes.is_empty() {
+        let r = s.call("world", &fixes.join("; "));
+        fix_calls += 1;
+        fix_tokens += forma_world::graph::tokens::estimate(&r.text);
+        if std::env::var("FOREIGN_TRACE").is_ok() {
+            println!("> world {}\n{}", fixes.join("; "), r.text);
+        }
+        if r.ok {
+            applied = fixes.len();
+        } else {
+            for f in &fixes {
+                let r = s.call("world", f);
+                fix_calls += 1;
+                fix_tokens += forma_world::graph::tokens::estimate(&r.text);
+                applied += usize::from(r.ok);
+            }
+        }
+    }
+    let fixed = patched(v, &before, &s.gs.g);
     let stats = json!({"calls": calls, "reply_tokens": tokens, "claims": claims.len(),
            "below_conf": low, "open_ms": open_ms, "ask_ms": ask_ms,
+           "fixes": fixes.len(), "fixes_applied": applied, "fix_calls": fix_calls, "fix_tokens": fix_tokens,
            "per_question_ms": per_q.iter().map(|(q, t)| json!([q, (t * 10.0).round() / 10.0])).collect::<Vec<_>>()});
-    (claims, stats)
+    (claims, stats, fixed)
 }
 
 /// One proposal checked in the clean world.
@@ -436,6 +478,101 @@ fn propose_eval(dir: &str) {
     }
     println!("{}", reliability("own (6 worlds, 10^3)", &own));
     println!("{}", reliability("foreign (12 worlds)", &foreign));
+}
+
+/// The given world with what the session changed written back into it: changed poses,
+/// scales, materials and masses; dropped nodes removed; new nodes cloned from the node they
+/// were made like (same part, or same shape). Everything else, props included, as given.
+fn patched(
+    orig: &Value,
+    before: &forma_world::graph::store::Graph,
+    after: &forma_world::graph::store::Graph,
+) -> Value {
+    use forma_world::graph::store::Kind;
+    let mut out = orig.clone();
+    let nodes = out["nodes"].as_array_mut().expect("nodes");
+    let mut keep = Vec::new();
+    let pose_of = |g: &forma_world::graph::store::Graph, id| {
+        let p = &g.node(id).params;
+        (
+            p.pose.translation,
+            p.pose.rotation,
+            p.scale,
+            p.material.clone(),
+            p.mass,
+        )
+    };
+    let write = |n: &mut Value, g: &forma_world::graph::store::Graph, id| {
+        let (t, q, sc, m, kg) = pose_of(g, id);
+        if n.get("position").is_some() {
+            n["position"] = json!([t.x, t.y, t.z]);
+            n["rotation_xyzw"] = json!([q.x, q.y, q.z, q.w]);
+        }
+        if (sc - 1.0).abs() > 1e-12 || n.get("scale").is_some() {
+            n["scale"] = json!(sc);
+        }
+        if let Some(m) = m {
+            n["material"] = json!(m);
+        }
+        if let Some(kg) = kg {
+            n["mass_kg"] = json!(kg);
+        }
+    };
+    for n in nodes.iter() {
+        let p = n["path"]
+            .as_str()
+            .unwrap_or("")
+            .trim_matches('/')
+            .to_string();
+        let (Ok(b), Ok(a)) = (before.resolve(&p), after.resolve(&p)) else {
+            if before.resolve(&p).is_ok() {
+                continue; // dropped
+            }
+            keep.push(n.clone());
+            continue;
+        };
+        let mut n = n.clone();
+        if pose_of(before, b) != pose_of(after, a) {
+            write(&mut n, after, a);
+        }
+        keep.push(n);
+    }
+    // New things: a node of `after` that `before` does not have.
+    let mut added = Vec::new();
+    for i in 0..after.nodes.len() as u32 {
+        let id = forma_world::graph::store::NodeId(i);
+        if !after.node(id).alive || id == after.root {
+            continue;
+        }
+        let p = after.path(id);
+        if before.resolve(&p).is_ok() || !matches!(after.node(id).kind, Kind::Part | Kind::Use) {
+            continue;
+        }
+        let pa = &after.node(id).params;
+        let src = keep.iter().find(|n| {
+            let Ok(b) = before.resolve(n["path"].as_str().unwrap_or("")) else {
+                return false;
+            };
+            let pb = &before.node(b).params;
+            match (pa.part, pb.part) {
+                (Some(x), Some(y)) => after.path(x) == before.path(y),
+                (None, None) => match (&pa.geom, &pb.geom) {
+                    (Some(x), Some(y)) => std::sync::Arc::ptr_eq(x, y),
+                    _ => false,
+                },
+                _ => false,
+            }
+        });
+        if let Some(src) = src {
+            let mut n = src.clone();
+            n["path"] = json!(p);
+            write(&mut n, after, id);
+            added.push(n);
+        }
+    }
+    keep.extend(added);
+    *nodes = keep;
+    out
 }
 
 /// Seeded generator for the own-world planter (splitmix64).
@@ -666,7 +803,27 @@ fn plant_own(mut w: Value, seed: u64) -> (Value, Vec<(String, String)>) {
             }
             "set_mismatch_size" => n["scale"] = json!(0.6 * n["scale"].as_f64().unwrap_or(1.0)),
             "set_mismatch_material" => n["material"] = json!("glass"),
-            "out_of_reach" => n["position"][2] = json!(raise_to + 0.1),
+            "out_of_reach" => {
+                // Put up on a thin wall shelf planted under it (it rests, out of reach).
+                n["position"][2] = json!(raise_to + 0.1);
+                let p = |k: usize| n["position"][k].as_f64().unwrap_or(0.0);
+                let sc = bx["scale"].as_f64().unwrap_or(1.0);
+                let f = |k: &str, i: usize| bx[k][i].as_f64().unwrap_or(0.0) * sc;
+                let base = f("box_min", 2);
+                let shelf = json!({
+                    "path": format!("{}/shelf_planted", path.rsplit_once('/').map_or("", |x| x.0)),
+                    "kind": "part",
+                    "box_min": [f("box_min", 0) - 0.05, f("box_min", 1) - 0.05, -0.02],
+                    "box_max": [f("box_max", 0) + 0.05, f("box_max", 1) + 0.05, 0.0],
+                    "position": [p(0), p(1), p(2) + base],
+                    "role": "static",
+                    "material": "plywood",
+                    "mass_kg": 2.0
+                });
+                if let Some(a) = w["nodes"].as_array_mut() {
+                    a.push(shelf);
+                }
+            }
             "duplicate" => {
                 let mut c = n.clone();
                 c["path"] = json!(format!("{path}_copy"));
@@ -693,7 +850,7 @@ fn own(n: usize) {
             let gw = generate(theme, n, seed, false).expect("theme");
             let mut gs = GraphSession::new(gw.graph, gw.rules);
             let clean = export_json(&mut gs);
-            let (c0, _) = reference(&clean);
+            let (c0, _, _) = reference(&clean);
             let (w, truth) = plant_own(clean, seed * 7919 + n as u64);
             if let Ok(d) = std::env::var("OWN_DUMP") {
                 write(
@@ -702,7 +859,7 @@ fn own(n: usize) {
                     &w,
                 );
             }
-            let (claims, stats) = reference(&w);
+            let (claims, stats, _) = reference(&w);
             fn kind_of(k: &str) -> &str {
                 match k {
                     "set_mismatch_size" | "set_mismatch_material" => "set_mismatch",
