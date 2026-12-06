@@ -708,20 +708,53 @@ fn no_allocation_per_pass_after_warm_up() {
     let before = alloc_count::count();
     let v: Vec<u64> = std::hint::black_box(Vec::with_capacity(16));
     assert!(alloc_count::count() > before && v.capacity() >= 16);
-    let (m, d) = scene();
-    let mut c = Collider::new(&m, CollideOptions::default()).expect("collider");
+    let (n, ncon) = count_pass_allocations(CollideOptions::default());
+    assert!(ncon > 0);
+    assert_eq!(n, 0, "{n} allocations in 72 passes over 24 moving poses");
+}
+
+/// Poses of the test scene with the free bodies moved: spread along x, then y, then z (the
+/// sweep axis switches), with rotations; returned as `Data` after kinematics.
+fn moving_states(m: &forma_dyn::Model, d0: &forma_dyn::Data, n: usize) -> Vec<forma_dyn::Data> {
+    (0..n)
+        .map(|k| {
+            let mut d = d0.clone();
+            let mut q = 0;
+            let ax = k % 3;
+            for b in 0..4 {
+                // free joint: position then quaternion
+                d.qpos[q + ax] += 0.6 * b as f64 * ((k / 3) % 2) as f64 + 0.01 * k as f64;
+                let a = 0.3 * k as f64 + b as f64;
+                d.qpos[q + 3] = (0.5 * a).cos();
+                d.qpos[q + 4] = (0.5 * a).sin();
+                d.qpos[q + 5] = 0.0;
+                d.qpos[q + 6] = 0.0;
+                q += 7;
+            }
+            forma_dyn::smooth::kinematics(m, &mut d);
+            d
+        })
+        .collect()
+}
+
+fn count_pass_allocations(opts: CollideOptions) -> (usize, usize) {
+    let (m, d0) = scene();
+    let states = moving_states(&m, &d0, 24);
+    let mut c = Collider::new(&m, opts).expect("collider");
     let mut out = Vec::new();
+    for d in &states {
+        c.contacts(&m, d, &mut out).expect("warm up");
+    }
+    // every pass counted (the counter is per thread)
+    let before = alloc_count::count();
+    let mut ncon = 0;
     for _ in 0..3 {
-        c.contacts(&m, &d, &mut out).expect("warm up");
+        for d in &states {
+            c.contacts(&m, d, &mut out).expect("pass");
+            ncon += out.len();
+        }
     }
-    let mut best = usize::MAX;
-    for _ in 0..20 {
-        let before = alloc_count::count();
-        c.contacts(&m, &d, &mut out).expect("pass");
-        let after = alloc_count::count();
-        best = best.min(after - before);
-    }
-    assert_eq!(best, 0, "a collision pass allocated");
+    (alloc_count::count() - before, ncon)
 }
 
 // ------------------------------------------------------------------------------ queries
@@ -981,25 +1014,15 @@ fn patch_of_resting_box_spans_its_footprint() {
 
 #[test]
 fn patch_mode_does_not_allocate_per_pass() {
-    let (m, d) = scene();
-    let opts = CollideOptions {
+    let (n, ncon) = count_pass_allocations(CollideOptions {
         manifold: forma_collide::patch::ManifoldMode::Patch,
         ..CollideOptions::default()
-    };
-    let mut c = Collider::new(&m, opts).expect("collider");
-    let mut out = Vec::new();
-    for _ in 0..3 {
-        c.contacts(&m, &d, &mut out).expect("warm up");
-    }
-    assert!(!out.is_empty());
-    let mut best = usize::MAX;
-    for _ in 0..20 {
-        let before = alloc_count::count();
-        c.contacts(&m, &d, &mut out).expect("pass");
-        let after = alloc_count::count();
-        best = best.min(after - before);
-    }
-    assert_eq!(best, 0, "a collision pass allocated");
+    });
+    assert!(ncon > 0);
+    assert_eq!(
+        n, 0,
+        "{n} allocations in 72 patch-mode passes over 24 moving poses"
+    );
 }
 
 // ------------------------------------------------------------------------------- batches

@@ -57,10 +57,13 @@ impl Sap {
             2
         };
         if self.order.len() != n || axis != self.axis {
-            self.order = (0..n as u32).collect();
+            // rebuilt in place (no allocation once the capacity is reached); the unstable sort
+            // does not allocate, and the index tie-break makes its order total and deterministic
+            self.order.clear();
+            self.order.extend(0..n as u32);
             self.axis = axis;
             let a = axis;
-            self.order.sort_by(|&x, &y| {
+            self.order.sort_unstable_by(|&x, &y| {
                 lo[x as usize][a]
                     .total_cmp(&lo[y as usize][a])
                     .then(x.cmp(&y))
