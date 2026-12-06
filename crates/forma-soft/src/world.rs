@@ -249,6 +249,8 @@ pub struct SoftWorld<R: Real> {
     /// Particles put back to their start-of-substep position by the last-resort freeze
     /// (see `freeze_intersections`), summed over all substeps.
     pub frozen_particles: usize,
+    /// Substeps in which the freeze guard reverted at least one particle.
+    pub freeze_substeps: usize,
 }
 
 const PAR_MIN: usize = 96;
@@ -350,6 +352,7 @@ impl<R: Real> SoftWorld<R> {
             last_contacts: 0,
             unresolved_crossings: 0,
             frozen_particles: 0,
+            freeze_substeps: 0,
             failsafe_passes: 0,
         }
     }
@@ -632,6 +635,11 @@ impl<R: Real> SoftWorld<R> {
                         self.params.gravity,
                         &mut bodies,
                         &obs,
+                        if opts.self_contact && self.selfcol.enabled {
+                            &self.selfcol.pairs
+                        } else {
+                            &[]
+                        },
                     );
                     if opts.obstacles {
                         ext_contacts += self.newton.stats.obstacle_candidates;
@@ -727,7 +735,11 @@ impl<R: Real> SoftWorld<R> {
             }
             let t5 = Instant::now();
             self.profile.obstacles += (t5 - t4).as_secs_f64();
-            if self.selfcol.enabled {
+            let newton_self = match self.params.solver {
+                Solver::Newton(o) => o.self_contact,
+                Solver::Xpbd => false,
+            };
+            if self.selfcol.enabled && !newton_self {
                 for _ in 0..self.params.self_passes.max(1) {
                     // sleeping particles do not move: the effective masses are used
                     contacts += self.selfcol.project(&self.model, &self.w_eff, R::ONE).0;
@@ -752,13 +764,18 @@ impl<R: Real> SoftWorld<R> {
             if (self.params.limit_passes > 0 || self.selfcol.enabled) && !newton_obstacles {
                 ext_contacts += self.obstacle_pass();
             }
-            if newton_obstacles && self.selfcol.enabled {
+            if newton_obstacles && self.selfcol.enabled && !newton_self {
                 // the self-contact passes ran after the solve: clamp what they pushed into a
                 // collider (obstacles and skinned bodies); the freeze below then re-checks
                 ext_contacts += self.collider_clamp();
             }
             if self.selfcol.enabled {
-                self.frozen_particles += self.freeze_intersections();
+                // last-resort guard only: reported, never how a gate is met
+                let f = self.freeze_intersections();
+                if f > 0 {
+                    self.freeze_substeps += 1;
+                }
+                self.frozen_particles += f;
             }
             self.profile.self_contact += t5.elapsed().as_secs_f64();
         }

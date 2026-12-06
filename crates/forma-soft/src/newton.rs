@@ -70,6 +70,10 @@ pub struct NewtonOptions {
     /// the figure stops (Δx includes each element's finite rotation, which H(xₙ) penalises at
     /// second order); a corotated form is needed.
     pub damping: bool,
+    /// Self-contact (vertex–triangle and edge–edge pairs from the broad phase) as barriers
+    /// inside the solve, with a conservative step bound (no pair can reach zero distance within
+    /// a step). The post-solve self-contact passes are then skipped; the freeze stays as a guard.
+    pub self_contact: bool,
 }
 
 impl Default for NewtonOptions {
@@ -86,6 +90,7 @@ impl Default for NewtonOptions {
             limit_stiffness: 1e5,
             friction_eps_v: 1e-4,
             damping: false,
+            self_contact: true,
         }
     }
 }
@@ -113,6 +118,10 @@ pub struct NewtonStats {
     pub shifted_factorisations: u64,
     /// Obstacle contact candidates of the last solve.
     pub obstacle_candidates: usize,
+    /// Self-contact pairs inside the barrier distance at the start of the last solve.
+    pub self_active: usize,
+    /// Line-search steps shortened by the conservative contact step bound.
+    pub ccd_limited: u64,
     /// Seconds spent assembling, factorising/solving and line-searching.
     pub t_assemble: f64,
     pub t_linear: f64,
@@ -662,6 +671,38 @@ impl Damped {
     }
 }
 
+/// Distance of a self-contact pair (VT: [v, a, b, c]; EE: [a0, a1, b0, b1]) with its unit
+/// direction and the per-vertex coefficients of ∂d/∂x_k = coef_k · n (closest-point parameters
+/// held fixed: the envelope theorem).
+fn pair_distance(ee: bool, p: [V; 4]) -> (f64, V, [f64; 4]) {
+    let pv = |a: V| V3::new(a[0], a[1], a[2]);
+    let (diff, coef) = if ee {
+        let (s, t) = crate::collide::closest_segments(pv(p[0]), pv(p[1]), pv(p[2]), pv(p[3]));
+        let a = add(p[0], scale(sub(p[1], p[0]), s));
+        let b = add(p[2], scale(sub(p[3], p[2]), t));
+        (sub(a, b), [1.0 - s, s, -(1.0 - t), -t])
+    } else {
+        let w = crate::collide::closest_bary(pv(p[0]), pv(p[1]), pv(p[2]), pv(p[3]));
+        let c = add(add(scale(p[1], w[0]), scale(p[2], w[1])), scale(p[3], w[2]));
+        (sub(p[0], c), [1.0, -w[0], -w[1], -w[2]])
+    };
+    let d = norm(diff);
+    let n = if d > 1e-300 {
+        scale(diff, 1.0 / d)
+    } else {
+        [0.0, 0.0, 1.0]
+    };
+    (d, n, coef)
+}
+
+/// A self-contact pair inside the solve.
+struct SelfPair {
+    v: [u32; 4],
+    ee: bool,
+    thick: f64,
+    kappa: f64,
+}
+
 /// An obstacle contact inside the Newton solve (normal force and normal lagged from the start
 /// of the solve, as in IPC's friction).
 struct ObsContact {
@@ -1199,7 +1240,7 @@ impl NewtonSolver {
     /// inertial guess without the gravity drop, which would otherwise pull every free particle
     /// away from its fixed neighbours by h² g). Writes the minimiser back into `model.x`.
     pub fn solve<R: Real>(&mut self, model: &Model<R>, w: &[R], h: f64, g: [f64; 3]) {
-        self.solve_joint(model, w, h, g, &mut [], &[]);
+        self.solve_joint(model, w, h, g, &mut [], &[], &[]);
     }
 
     /// The same solve with rigid bodies as unknowns of the same Newton system (joint
@@ -1221,6 +1262,7 @@ impl NewtonSolver {
         g: [f64; 3],
         bodies: &mut [JointBody<R>],
         obstacles: &[&dyn crate::collide::Collider<R>],
+        self_pairs: &[crate::selfcol::Pair<R>],
     ) {
         self.prepare(model, w);
         if self.part.is_empty() && bodies.is_empty() {
@@ -1308,6 +1350,38 @@ impl NewtonSolver {
                     });
                 }
             }
+        }
+        let mut sp: Vec<SelfPair> = Vec::new();
+        if self.options.self_contact {
+            for p in self_pairs {
+                let ids = p.v.map(|i| i as usize);
+                // at least one dynamic particle
+                if ids.iter().all(|&i| self.dof[i] == NONE) {
+                    continue;
+                }
+                let mut m = 0.0;
+                let mut c = 0.0;
+                for &i in &ids {
+                    if self.dof[i] != NONE {
+                        m += self.mass[self.dof[i] as usize];
+                        c += 1.0;
+                    }
+                }
+                sp.push(SelfPair {
+                    v: p.v,
+                    ee: p.ee,
+                    thick: p.thick.to_f64(),
+                    kappa: (m / c) * gl.max(1.0) / dhat,
+                });
+            }
+            let mut active = 0;
+            for q in &sp {
+                let pts = q.v.map(|i| self.x[i as usize]);
+                if pair_distance(q.ee, pts).0 - q.thick < dhat {
+                    active += 1;
+                }
+            }
+            self.stats.self_active = active;
         }
         let xn: Vec<V> = self
             .part
@@ -1454,6 +1528,29 @@ impl NewtonSolver {
                     }
                 }
             }
+            // self-contact barriers (block-diagonal Hessian approximation: fixed pattern)
+            for q in &sp {
+                let pts = q.v.map(|i| self.x[i as usize]);
+                let (d, nw, coef) = pair_distance(q.ee, pts);
+                let de = d - q.thick;
+                if de >= dhat || de <= 0.0 {
+                    continue;
+                }
+                let (_, b1, b2) = barrier(de, dhat);
+                for k in 0..4 {
+                    let dk = self.dof[q.v[k] as usize];
+                    if dk == NONE {
+                        continue;
+                    }
+                    for a in 0..3 {
+                        self.grad[3 * dk as usize + a] += q.kappa * b1 * coef[k] * nw[a];
+                        for c in a..3 {
+                            let sl = self.slot(dk, dk, a, c);
+                            self.vals[sl] += q.kappa * b2 * coef[k] * coef[k] * nw[a] * nw[c];
+                        }
+                    }
+                }
+            }
             // Rayleigh damping (constant quadratic potential per element)
             for dm in &damped {
                 let (_, gl) = dm.eval(&self.x, &xs0);
@@ -1526,7 +1623,45 @@ impl NewtonSolver {
                 .iter()
                 .map(|b| b.energy(&self.x, &self.part, &radius, dhat, inv_h2))
                 .sum();
-            let mut alpha = 1.0;
+            let mut alpha: f64 = 1.0;
+            // conservative contact step bound: along a linear motion a pair's distance drops by
+            // at most the sum of its two sides' largest displacements, so a step within 0.8 of
+            // the current gap cannot reach zero (no root finding)
+            if !sp.is_empty() {
+                let disp = |i: u32| {
+                    let dk = self.dof[i as usize];
+                    if dk == NONE {
+                        0.0
+                    } else {
+                        let k = 3 * dk as usize;
+                        norm([self.step[k], self.step[k + 1], self.step[k + 2]])
+                    }
+                };
+                let mut amax: f64 = 1.0;
+                for q in &sp {
+                    let pts = q.v.map(|i| self.x[i as usize]);
+                    let gap = pair_distance(q.ee, pts).0 - q.thick;
+                    let (s1, s2) = if q.ee {
+                        (
+                            disp(q.v[0]).max(disp(q.v[1])),
+                            disp(q.v[2]).max(disp(q.v[3])),
+                        )
+                    } else {
+                        (
+                            disp(q.v[0]),
+                            disp(q.v[1]).max(disp(q.v[2])).max(disp(q.v[3])),
+                        )
+                    };
+                    let rate = s1 + s2;
+                    if rate > 0.0 && gap > 0.0 {
+                        amax = amax.min(0.8 * gap / rate);
+                    }
+                }
+                if amax < 1.0 {
+                    self.stats.ccd_limited += 1;
+                    alpha = amax;
+                }
+            }
             let mut accepted = false;
             for _ls in 0..40 {
                 self.xtrial.copy_from_slice(&self.x);
@@ -1544,6 +1679,18 @@ impl NewtonSolver {
                 let mut de = self.energy_change(model, inv_h2);
                 for dm in &damped {
                     de += dm.eval(&self.xtrial, &xs0).0 - dm.eval(&self.x, &xs0).0;
+                }
+                for q in &sp {
+                    let e = |x: &[V]| {
+                        let pts = q.v.map(|i| x[i as usize]);
+                        let de = pair_distance(q.ee, pts).0 - q.thick;
+                        if de <= 0.0 {
+                            f64::INFINITY
+                        } else {
+                            q.kappa * barrier(de, dhat).0
+                        }
+                    };
+                    de += e(&self.xtrial) - e(&self.x);
                 }
                 if !oc.is_empty() {
                     let mut e_new = 0.0;
