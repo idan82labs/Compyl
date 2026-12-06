@@ -367,10 +367,12 @@ fn hang(k: Kind) -> (f64, f64, f64) {
         Kind::Trousers => (1.0, 0.0, 0.08),
         Kind::Jeans => (0.7, 0.0, 0.15),
         Kind::Shorts => (1.0, 0.0, 0.0),
-        Kind::TShirt => (0.5, 0.3, 0.15),
-        Kind::Shirt => (0.7, 0.35, 0.15),
-        Kind::Jacket => (1.0, 0.6, 0.1),
-        Kind::Dress => (0.5, 0.5, 0.0),
+        // Tops hang from the bust and the shoulder blades (trunk fit 1): fabric does not
+        // follow the chest wall under the bust or the small of the back.
+        Kind::TShirt => (0.5, 1.0, 0.15),
+        Kind::Shirt => (0.7, 1.0, 0.15),
+        Kind::Jacket => (1.0, 1.0, 0.1),
+        Kind::Dress => (0.5, 1.0, 0.0),
         _ => (0.0, 0.0, 0.0),
     }
 }
@@ -493,6 +495,206 @@ fn hang_offsets(f: &Figure, c: &Coords, k: Kind, ids: &[u32], normals: &[V3]) ->
     extra
 }
 
+/// 2D convex hull (counter-clockwise, Andrew's monotone chain).
+fn hull2(mut p: Vec<(f64, f64)>) -> Vec<(f64, f64)> {
+    p.sort_by(|a, b| a.0.total_cmp(&b.0).then(a.1.total_cmp(&b.1)));
+    p.dedup();
+    if p.len() < 3 {
+        return p;
+    }
+    let cross = |o: (f64, f64), a: (f64, f64), b: (f64, f64)| {
+        (a.0 - o.0) * (b.1 - o.1) - (a.1 - o.1) * (b.0 - o.0)
+    };
+    let mut h: Vec<(f64, f64)> = Vec::new();
+    for pass in 0..2 {
+        let start = h.len();
+        let it: Box<dyn Iterator<Item = &(f64, f64)>> = if pass == 0 {
+            Box::new(p.iter())
+        } else {
+            Box::new(p.iter().rev())
+        };
+        for &q in it {
+            while h.len() >= start + 2 && cross(h[h.len() - 2], h[h.len() - 1], q) <= 0.0 {
+                h.pop();
+            }
+            h.push(q);
+        }
+        h.pop();
+    }
+    h
+}
+
+/// Distance from `c` along unit direction `d` to the boundary of convex polygon `h` (0 if
+/// `c` is outside or the polygon is degenerate).
+fn ray_hull(h: &[(f64, f64)], c: (f64, f64), d: (f64, f64)) -> f64 {
+    let mut best = 0.0f64;
+    for i in 0..h.len() {
+        let a = h[i];
+        let b = h[(i + 1) % h.len()];
+        let e = (b.0 - a.0, b.1 - a.1);
+        let den = d.0 * e.1 - d.1 * e.0;
+        if den.abs() < 1e-12 {
+            continue;
+        }
+        let w = (a.0 - c.0, a.1 - c.1);
+        let t = (w.0 * e.1 - w.1 * e.0) / den;
+        let u = (w.0 * d.1 - w.1 * d.0) / den;
+        if t > 0.0 && (-1e-9..=1.0 + 1e-9).contains(&u) {
+            best = best.max(t);
+        }
+    }
+    best
+}
+
+/// Cloth bridges hollows: a tape around a section goes over the section's convex hull, not
+/// into the cleavage, the navel or the grooves between muscles. Per section — horizontal
+/// on the trunk, normal to the limb's axis on arms and legs — each garment vertex gets the
+/// extra offset that puts it on the convex hull of the body section under the garment
+/// (divided by how squarely its normal faces outward, at most 3 cm). Sections are 1 cm.
+fn hull_offsets(f: &Figure, c: &Coords, ids: &[u32], normals: &[V3]) -> Vec<f64> {
+    section_deficits(f, c, ids, &f.positions, Some(normals))
+}
+
+/// Per vertex `i` of a set laid over body vertices `ids[i]` at positions `at[ids[i]]` (body)
+/// or `at[i]` (a garment, when `at.len() == ids.len()` and `normals` is `None`): how far
+/// inside the convex hull of its section it lies (along the section's radial direction;
+/// with `normals`, divided by how squarely the normal faces out, capped at 3 cm).
+fn section_deficits(
+    f: &Figure,
+    c: &Coords,
+    ids: &[u32],
+    at: &[V3],
+    normals: Option<&[V3]>,
+) -> Vec<f64> {
+    let pos_of = |i: usize| -> V3 {
+        if normals.is_none() && at.len() == ids.len() {
+            at[i]
+        } else {
+            at[ids[i] as usize]
+        }
+    };
+    let sk = &f.skeleton;
+    let head = |n: &str| sk.bone(n).map(|b| b.head).unwrap_or(V3::ZERO);
+    const BIN: f64 = 0.01;
+    let arm_z = 0.5 * (head("upperarm01.L").z + head("upperarm01.R").z) - 0.06;
+    // Per garment vertex: channel, section index, a 2D frame (origin, u axis, v axis) in which
+    // the point is expressed.
+    let frame = |v: usize, p: V3| -> (usize, i64, V3, V3, V3) {
+        let limb = |a: &str, b: &str, ch: usize| {
+            let (pa, pb) = (head(a), head(b));
+            let ax = (pb - pa).normalize_or(V3::Z);
+            let u0 = if ax.x.abs() < 0.9 { V3::X } else { V3::Y };
+            let u = (u0 - ax * u0.dot(ax)).normalize_or(V3::X);
+            let w = ax.cross(u);
+            let t = (p - pa).dot(ax);
+            (ch, (t / BIN).floor() as i64, pa + ax * t, u, w)
+        };
+        match c.seg[v] {
+            Segment::ThighL => limb("upperleg01.L", "lowerleg01.L", 1),
+            Segment::ShankL => limb("lowerleg01.L", "foot.L", 2),
+            Segment::ThighR => limb("upperleg01.R", "lowerleg01.R", 3),
+            Segment::ShankR => limb("lowerleg01.R", "foot.R", 4),
+            Segment::UpperArmL => limb("upperarm01.L", "lowerarm01.L", 5),
+            Segment::ForearmL => limb("lowerarm01.L", "wrist.L", 6),
+            Segment::UpperArmR => limb("upperarm01.R", "lowerarm01.R", 7),
+            Segment::ForearmR => limb("lowerarm01.R", "wrist.R", 8),
+            Segment::Trunk => (
+                0,
+                (p.z / BIN).floor() as i64,
+                V3::new(0.0, 0.0, p.z),
+                V3::X,
+                V3::Y,
+            ),
+            _ => (99, 0, V3::ZERO, V3::X, V3::Y),
+        }
+    };
+    let fr: Vec<_> = ids
+        .iter()
+        .enumerate()
+        .map(|(i, &b)| frame(b as usize, pos_of(i)))
+        .collect();
+    let mut sect: std::collections::BTreeMap<(usize, i64), Vec<(f64, f64)>> = Default::default();
+    for (i, &(ch, k, o, u, w)) in fr.iter().enumerate() {
+        if ch == 99 {
+            continue;
+        }
+        let d = pos_of(i) - o;
+        sect.entry((ch, k)).or_default().push((d.dot(u), d.dot(w)));
+    }
+    // Each section's hull and centroid.
+    type Hull = (Vec<(f64, f64)>, (f64, f64));
+    let hulls: std::collections::BTreeMap<(usize, i64), Hull> = sect
+        .into_iter()
+        .filter(|(_, pts)| pts.len() >= 6)
+        .map(|(key, pts)| {
+            let n = pts.len() as f64;
+            let cen = (
+                pts.iter().map(|p| p.0).sum::<f64>() / n,
+                pts.iter().map(|p| p.1).sum::<f64>() / n,
+            );
+            (key, (hull2(pts), cen))
+        })
+        .collect();
+    ids.iter()
+        .enumerate()
+        .map(|(i, &b)| {
+            let (ch, k, o, u, w) = fr[i];
+            let Some((h, cen)) = hulls.get(&(ch, k)) else {
+                return 0.0;
+            };
+            // Trunk: between the waist and the armpits only (a garment goes between the legs
+            // and under the arms, it does not bridge them).
+            let z = f.positions[b as usize].z;
+            if ch == 0 && (z < c.hip_z + 0.05 || z > arm_z) {
+                return 0.0;
+            }
+            let d3 = pos_of(i) - o;
+            let p = (d3.dot(u), d3.dot(w));
+            let dir = (p.0 - cen.0, p.1 - cen.1);
+            let r = (dir.0 * dir.0 + dir.1 * dir.1).sqrt();
+            if r < 1e-6 {
+                return 0.0;
+            }
+            let dn = (dir.0 / r, dir.1 / r);
+            let deficit = (ray_hull(h, *cen, dn) - r).max(0.0);
+            match normals {
+                Some(nr) => {
+                    let n = nr[b as usize];
+                    let facing = (n.dot(u) * dn.0 + n.dot(w) * dn.1).max(0.3);
+                    (deficit / facing).min(0.03)
+                }
+                None => deficit,
+            }
+        })
+        .collect()
+}
+
+/// Deepest hollow a worn garment still has at rest, metres: over its sections (trunk
+/// horizontal, limbs normal to their axes), how far any garment vertex lies inside the
+/// section's convex hull. Cloth stretched over a body leaves none narrower than its bending
+/// length; 3 mm is the stated gate (`examples/outfit.rs`).
+pub fn hollow_depth(f: &Figure, w: &Worn) -> f64 {
+    hollow_depth_at(f, w).0
+}
+
+/// [`hollow_depth`] and the garment vertex where it is.
+pub fn hollow_depth_at(f: &Figure, w: &Worn) -> (f64, usize) {
+    if w.drape.kind == Kind::Skirt {
+        return (0.0, 0);
+    }
+    let c = coords(f);
+    let ids: Vec<u32> = w
+        .drape
+        .attach
+        .iter()
+        .map(|a| a.map_or(0, |x| x.0))
+        .collect();
+    section_deficits(f, &c, &ids, &w.mesh.pos, None)
+        .into_iter()
+        .enumerate()
+        .fold((0.0, 0), |a, (i, d)| if d > a.0 { (d, i) } else { a })
+}
+
 fn body_normals(f: &Figure) -> Vec<V3> {
     let tris = f.tris();
     let nb = crate::contact::neighbours(f.positions.len(), &tris);
@@ -504,7 +706,9 @@ fn body_normals(f: &Figure) -> Vec<V3> {
 pub fn smooth_normals(pos: &[V3], tris: &[[u32; 3]], nb: &[Vec<u32>]) -> Vec<V3> {
     let n = skin::normals(pos, tris);
     let mut s = n;
-    for _ in 0..2 {
+    // Ten passes (about 3 cm on the trunk): in a crease (cleavage, gluteal fold, armpit
+    // front) the offset direction points out of the crease, not across it.
+    for _ in 0..10 {
         let prev = s.clone();
         for v in 0..s.len() {
             let mut a = prev[v] * 2.0;
@@ -596,6 +800,15 @@ pub fn dress(f: &Figure, kinds: &[Kind]) -> Result<Vec<Worn>> {
                 }
             }
         }
+        // After the hang's blur, so the hull's sharp needs (the cleavage) are not averaged away.
+        if !matches!(
+            k,
+            Kind::Underwear | Kind::Socks | Kind::Shoes | Kind::Sneakers
+        ) {
+            for (h, x) in hangs.iter_mut().zip(hull_offsets(f, &c, &ids, &normals)) {
+                *h = h.max(x);
+            }
+        }
         let mut attach = Vec::with_capacity(ids.len());
         let mut pos = Vec::with_capacity(ids.len());
         for (i, &b) in ids.iter().enumerate() {
@@ -603,6 +816,46 @@ pub fn dress(f: &Figure, kinds: &[Kind]) -> Result<Vec<Worn>> {
                 .max(shell[b as usize] + LAYER_GAP + fabric.thickness);
             attach.push(Some((b, off)));
             pos.push(f.positions[b as usize] + normals[b as usize] * off);
+        }
+        // Bending: woven and knitted fabric cannot follow relief much finer than its bending
+        // length (nipples, navel, muscle grooves). Laplacian smoothing of the garment surface,
+        // outward only (never closer to the skin than its own offset), hems held; the result
+        // is kept as each vertex's offset along its skin normal so posing keeps it.
+        if !matches!(
+            k,
+            Kind::Underwear | Kind::Socks | Kind::Shoes | Kind::Sneakers
+        ) {
+            let gt: Vec<[u32; 3]> = quads
+                .iter()
+                .flat_map(|q| [[q[0], q[1], q[2]], [q[0], q[2], q[3]]])
+                .collect();
+            let gnb = crate::contact::neighbours(ids.len(), &gt);
+            let on_hem: std::collections::BTreeSet<u32> = hems.iter().flatten().copied().collect();
+            let passes = if matches!(k, Kind::TShirt) { 60 } else { 80 };
+            for _ in 0..passes {
+                let prev = pos.clone();
+                for i in 0..ids.len() {
+                    if on_hem.contains(&(i as u32)) || gnb[i].is_empty() {
+                        continue;
+                    }
+                    let avg = gnb[i].iter().fold(V3::ZERO, |a, &j| a + prev[j as usize])
+                        / gnb[i].len() as f64;
+                    let b = ids[i] as usize;
+                    let (sk, n) = (f.positions[b], normals[b]);
+                    let min = attach[i].map_or(0.0, |a| a.1);
+                    let q = prev[i] * 0.4 + avg * 0.6;
+                    let d = (q - sk).dot(n);
+                    pos[i] = if d < min { q + n * (min - d) } else { q };
+                }
+            }
+            for i in 0..ids.len() {
+                let b = ids[i] as usize;
+                let d = (pos[i] - f.positions[b]).dot(normals[b]);
+                if let Some(a) = attach[i].as_mut() {
+                    a.1 = a.1.max(d);
+                }
+                pos[i] = f.positions[b] + normals[b] * attach[i].map_or(0.0, |a| a.1);
+            }
         }
         smooth_hems(&mut pos, &hems, &body, LAYER_GAP + fabric.thickness);
         for &b in &ids {

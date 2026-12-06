@@ -46,7 +46,7 @@ def stmts(src, out):
 
 
 def table(src, st, rows_csv, out):
-    labels = [l.split("\t")[1] for l in open(st) if l.strip()]
+    labels = [l.rstrip("\n").split("\t")[1] for l in open(st) if l.strip()]
     rows = list(csv.DictReader(open(rows_csv)))
     lines = ["# Shape sheet: the survey's medians and ±1 SD, as built\n",
              "Each value with its percentile among the survey's people of the same sex (ANSUR II, "

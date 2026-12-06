@@ -28,3 +28,13 @@ All produced on this machine (4 CPUs, no GPU) from the commands named in each fi
 Baseline package for the Blender-agent trials: `bench/world/figures/baseline/briefs.md` (eight
 people, variants with and without MPFB) and `bench/world/figures/check_blend.py` (any .blend).
 The agent trials themselves are the lead's to run.
+| `survey_rows.md`, `survey_rows.csv` | 250 held-out real ANSUR II rows (never fitted): solver residuals, misses, defects | `bench/world/figures/fit_survey.py <ansur> <dir>`; `cargo run --release -p forma-figure --example survey_rows -- <dir>/holdout.stmts <out> 5` |
+| `referee_holdout.md` | the verifier's `measure_indep.py` (unchanged) on every 5th held-out row vs the person's own values | `python3 -I bench/world/figures/referee_holdout.py <holdout.json> <out>/xchg <md>` |
+| `plausibility.md` | girths vs each held-out person's own; 200 sampled figures' z; extremes grid with refusals | `cargo run --release -p forma-figure --example plausibility -- <dir> <md>` |
+| `shape_truth.md` | bideltoid and sitting height vs each held-out person; ratio distributions vs ANSUR II | `cargo run --release -p forma-figure --example shape_truth -- <holdout.stmts> <dir> 200`; `python3 -I bench/world/figures/shape_truth.py` |
+| `shape_sheet.md`, `sheet_shape_medians.jpg` | six people per sex at the survey's medians and ±1 SD, with percentiles | `bench/world/figures/shape_sheet.py stmts/table`; render `list` |
+| `joint_volume.md`, `joint_volume.csv` | local joint volume, depth, flipped triangles by the verifier's `deform_indep.metrics` (unchanged) | `python3 -I bench/world/figures/joint_volume.py <stmts> <dir> <md>` |
+| `shoulder_landmarks.md` | our acromion vs the referee's, with shoulder profiles | (see file) |
+| `sheet_extremes_before_after.jpg`, `extremes.tsv` | 5 lightest, 5 heaviest, 5 most extrapolated per sex (held-out rows), before (4ba1b4e) and after | `bench/world/figures/extremes.py`; render `list`; `compose_compare.py beforeafter` |
+| `sheet_twelve.jpg`, `comparison_brief.md` | the twelve-person comparison (4 tones × 3 builds, both sexes, 2 ages; A-pose front/side, walk, seated, smile) and the brief for a fresh agent | render `twelve`; `compose_compare.py twelve` |
+| `build_time.md` | build time over 100 sampled figures | `figure-verify-dump time <stmts>` |

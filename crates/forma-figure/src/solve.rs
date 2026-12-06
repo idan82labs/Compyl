@@ -30,7 +30,7 @@ pub const NAMES: [&str; N] = [
 /// , arms and legs to ±2, feet to ±1.6 — real survey rows need them) and hips, girth, belly, chest
 /// (to ±1.3), which may extrapolate linearly (flagged `EXTRAPOLATED` in the report).
 pub const LO: [f64; N] = [
-    0.0, 0.0, 0.0, -2.0, -1.3, -2.0, -2.0, -1.0, 0.0, -1.6, -1.3, -2.0, -2.0, -2.0,
+    0.0, -0.15, 0.0, -2.0, -1.3, -2.0, -2.0, -1.0, 0.0, -1.6, -1.3, -2.0, -2.0, -2.0,
 ];
 pub const HI: [f64; N] = [
     1.0, 1.15, 1.0, 2.0, 1.3, 2.0, 2.0, 1.3, 1.3, 1.6, 1.3, 1.3, 2.0, 2.0,
@@ -53,12 +53,13 @@ pub const TARGETS: [(&str, f64); NT] = [
     ("legs", 0.002),
     ("arms", 0.002),
     ("feet", 0.002),
-    // Soft: one unit = 3 cm (about one residual SD of the survey's girths).
-    ("chest girth", 0.03),
-    ("waist girth", 0.03),
-    ("buttock girth", 0.03),
-    ("thigh girth", 0.03),
-    ("calf girth", 0.03),
+    // Soft: one unit = the girth's own residual SD in the survey at a given stature and mass
+    // (training half: chest 3.3, waist 4.3, buttock 2.7, thigh 2.3, calf 1.6 cm, men).
+    ("chest girth", 0.033),
+    ("waist girth", 0.043),
+    ("buttock girth", 0.027),
+    ("thigh girth", 0.023),
+    ("calf girth", 0.016),
 ];
 
 #[derive(Clone, Debug)]

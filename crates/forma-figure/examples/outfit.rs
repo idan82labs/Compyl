@@ -59,8 +59,8 @@ fn main() {
             ],
         ),
     ];
-    println!("| body | outfit | garments (mass g) | hidden skin quads | poses | worst poke mm (pose) | poke > 3 mm |");
-    println!("|---|---|---|---|---|---|---|");
+    println!("| body | outfit | garments (mass g) | hidden skin quads | poses | worst poke mm (pose) | poke > 3 mm | deepest hollow mm (garment; gate 3) |");
+    println!("|---|---|---|---|---|---|---|---|");
     for (bn, stmt) in bodies {
         let f = forma_figure::build(&prep, &FigureSpec::parse(stmt).expect("spec")).expect("build");
         let dfm = Deformer::new(&f);
@@ -107,11 +107,20 @@ fn main() {
                 .iter()
                 .map(|w| format!("{} {:.0}", w.mesh.name, w.drape.mass * 1e3))
                 .collect();
+            let hollow = worn
+                .iter()
+                .map(|w| (garment::hollow_depth(&f, w), w.mesh.name.clone()))
+                .fold(
+                    (0.0f64, String::new()),
+                    |a, b| if b.0 > a.0 { b } else { a },
+                );
             println!(
-                "| {bn} | {on} | {} | {hq} | {poses} | {:.1} ({}) | {over} | dress {dress_ms:.0} ms",
+                "| {bn} | {on} | {} | {hq} | {poses} | {:.1} ({}) | {over} | {:.1} ({}) | dress {dress_ms:.0} ms",
                 list.join(", "),
                 worst.0 * 1e3,
-                if worst.1.is_empty() { "-".into() } else { worst.1.clone() }
+                if worst.1.is_empty() { "-".into() } else { worst.1.clone() },
+                hollow.0 * 1e3,
+                hollow.1
             );
             for w in &worn {
                 forma_figure::export::write_obj(

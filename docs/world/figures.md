@@ -96,14 +96,36 @@ went through, both sides meet near the middle; the displacement is smoothed over
 re-settled, the lost volume returned as a bulge on the ring, and a final one-sided settle
 handles the armpit.
 
-Population result, 200 sampled figures × 22 standard poses (`examples/deform_pop.rs`,
-`evidence/figures/deformation_population.md`): **contact 4,392 of 4,400 pose samples pass
-(99.8 %)**, DQS alone 3,025 (68.8 %). Gates: |ΔV| ≤ 10 %, penetration ≤ 25 mm at elbow/knee
-≥ 120°, ≤ 10 mm elsewhere. Worst with contact: knee 140° 23.8 mm, elbow 140° 13.6 mm (both
-under their 25 mm gate), |ΔV| ≤ 7.1 %. **Misses (8):** arm adducted to 0° on six heavy-armed
-figures (10–18 mm: the upper arm and the flank are both soft and the settle stops at its
-iteration cap) and hip flexion 110° on two (19 and 23 mm: thigh into a large abdomen). DQS
-alone reaches 37 mm at the same poses.
+**Local joint volume** (the verifier's finding: the contact pass alone left −21…−24 % at
+elbow/knee 140° and +26…+28 % at hip/shoulder, measured on a region around the joint, which our
+earlier gate on whole segments missed). After the contact pass, the skin within R = 0.6 × the
+longer adjacent segment of each bent joint moves along its normals until the fan volume between
+the skin and the joint centre equals rest **both within R/2 and within R** (a disc and an
+annulus field, solved jointly; the contact surface held), then the contact settles once more
+(`contact::restore_local_volume`). Measured with the verifier's own `deform_indep.metrics`
+(unchanged; the engine's posed skin fed in through `bench/world/figures/joint_volume.py`), 6
+figures (both sexes, 50–120 kg), 16 standard poses (`evidence/figures/joint_volume.md`):
+
+| pose | shipping path dV_local (min…max) | DQS alone | gate ±10 % |
+|---|---|---|---|
+| elbow 140° | +1.3 … +13.1 % | −26.2 … −7.0 % | miss (4 of 6) |
+| elbow 105° | −10.3 … −2.0 % | −19.9 … −5.0 % | miss (1) |
+| knee 140° | −1.5 … +1.2 % | −17.9 … −1.7 % | met |
+| knee 105° | −0.4 … 0.0 % | −12.8 … −0.5 % | met |
+| hip 110° | −7.1 … +6.1 % | −11.2 … +20.9 % | met |
+| hip 55° | −2.9 … +3.5 % | −4.9 … +11.1 % | met |
+| shoulder 100° | −4.5 … +22.2 % | +11.1 … +25.3 % | **miss** |
+| shoulder 50° | −2.3 … +11.3 % | +6.0 … +13.1 % | miss (1) |
+| wrist twist ±80° | 0.0 % | −1.5 … +0.8 % | met |
+
+**Not met:** flipped triangles (normal turned > 120° from its bone's rigid rotation) are 0 at
+wrist twist and shoulder 50° but up to 35–41 at elbow, knee and hip ≥ 105° (DQS alone 22–33),
+against the verifier's gate of 0; a relaxation pass (`Deformer::untangle`) removes about two
+thirds of them but collapses knee volume (−31 % at 140°), so it is not in the shipping path.
+Self-penetration depth (the verifier's measure): elbow 140° up to 36.5 mm, knee 140° 21 mm.
+
+Population result before this step (200 sampled figures × 22 poses, own metrics on whole
+segments, `deformation_population.md`): contact 4,392 of 4,400 samples within those gates.
 
 ## 4. Segments, mass, build time
 
@@ -117,13 +139,14 @@ glenohumeral joint centre with the deltoid in the trunk), male thigh 0.78 (our h
 leaves the buttock in the trunk; de Leva's thigh includes it), trunk 1.07–1.10 (the
 complement), female hand 0.69 (the asset's female hand is small for its forearm).
 
-Build time (single thread, 200 figures, `t35.md`): **median 151 ms, p95 224 ms, max 259 ms —
-the 200 ms p95 gate is missed**. Before the face it was 132 ms p95. The face itself costs
-about 6 ms twice (one Jacobian, then Gauss–Newton steps), but re-solving it on the solved
-body moves the head's volume, and in about one figure in ten the fine mass check then needs a
-second 6 mm voxel pass (≈ 40 ms) and a solve; the chest lever adds a Jacobian column. Solving the face only once on the starting
-body met the gate (p95 158 ms) at the price of head dimensions off by 2–6 mm on average;
-accuracy was kept.
+Build time (one thread, 100 sampled survey figures, `evidence/figures/build_time.md`):
+**median 188 ms, p95 256 ms, max 270 ms — the 200 ms p95 gate is missed** (224 ms p95 before
+this slice). Changes made toward it: the face's second solve starts from the first (its levers
+and Jacobian; no new Jacobian), the mass is corrected before the single fine voxel pass (coarse
+model, mesh volume, one secant step) so a second voxel pass is rare, and the solver stops once
+the gated targets are within one unit and a step gains under 2 %. Added cost: three more
+levers (14), five soft girths for every adult, and eyes plus skin regions on every build
+(about 10 ms).
 
 ## 5. Head: hair, skin, eyes, mouth, faces, expressions
 
@@ -185,6 +208,14 @@ skin under a garment is hidden only where the garment covers it (ray check, two 
 kept); mass from area × areal density (+ soles). Clothed by default
 (underwear, socks, t-shirt, trousers, sneakers); **nudity is the explicit opt-in
 `wearing=none`**.
+
+**Bridging (in progress, next slice's first item).** Each garment section now wraps the convex
+hull of the body section under it (1 cm sections, horizontal on the trunk between waist and
+armpits, normal to the axis on the limbs), tops hang from the bust and shoulder blades, offsets
+ride on normals smoothed over ~3 cm, and a constrained Laplacian pass stands in for fabric
+bending. Diagnostic (`garment::hollow_depth`, the deepest point of a garment inside its own
+section hull; gate 3 mm): jeans 2.6 mm, underwear 6.0 mm, t-shirt **22.8 mm** in the cleavage —
+the garment still follows the bust; not met.
 
 Poke-through (visible skin through the outfit, 3 bodies × 4 outfits × 22 poses with contact
 skinning, `evidence/figures/outfits.md`): **0 of 264 cases above 3 mm** (gate 3 mm). Garment
@@ -279,23 +310,38 @@ within **4.4e-7 m** of the engine (gate 1e-4).
 
 ## 10. Results and what is not met
 
-Met: anthropometry over 200 survey figures (stature max 0.64 %, mass max 0.49 %, others max
-2.6 %; gates 1 / 3 / 3 %); 0 rig defects; contact skinning 99.8 % of 4,400 pose samples; garment
-poke-through 0 of 264 cases; 11 hair styles + beards, ≤ 0.08 % of points inside; skin tones
-across the ITA categories; five face dimensions solved (means 0.05–2.5 mm); expressions
-measured; 12 garment kinds with mass and drape data; grasp ≤ 1.66 mm; person exchange to
-Blender within 4.4e-7 m; statement 21 tokens; children 1–17 at the CDC medians; 8 of 9
-extreme silhouettes within 2 survey SD; elderly stance; limb difference; a non-human biped
-through the engine's rig path.
+**Solver residuals vs independent measurements.** The anthropometry gates (stature 1 %, others
+3 %) are the solver's residuals on its own ruler. The independent results are separate:
 
-Not met / open: build time p95 224 ms (§4); the ratite does not walk with the human planner
-(§7); average female chest +2.3 SD (§7); `tests/figure_walk.rs` fails again on the short
-(1.52 m) figure climbing stairs — the planner's pelvis collapse of slice 1, re-triggered by this
-slice's change of body shape (it passed at 25c6a77); the test is left as it is; 8 of 4,400 deformation samples (§3); upper arm,
-thigh and female hand segment masses (§4); face maxima in the tails and bizygomatic breadth
-(§5); smile shape (§5); hair up to 0.9 s for long curly styles (the person build is outside the
-body's 200 ms gate); walking — the planner collapses the pelvis for some imported figures
-(outside this track; reported to the motion owner).
+- **Held-out real people** (250 ANSUR II rows, odd subject ids, every dimension stated; the
+  regressions are fitted on the even ids): 0 misses, 0 refused, 0 rig defects; residual maxima
+  stature 0.11 %, mass 0.40 %, others ≤ 0.75 % (`survey_rows.md`). The verifier's
+  `survey_rows.rs` tests pass.
+- **The verifier's ruler** (`verify/measure_indep.py`, unchanged) on 50 of them
+  (`referee_holdout.md`): stature ≤ 0.12 %, crotch height median −0.01 % (one row 3.9 %), hip
+  breadth −0.04 % (max 1.5 %), foot −0.59 %; biacromial (30° point) −0.07 % median, but women
+  +10…+12 % — open, for the verifier to rule (`shoulder_landmarks.md`: on women's rounded
+  shoulder the 30°-normal point is not determined).
+- **Unstated girths** vs each held-out person's own (`plausibility.md`): chest +1.2 %, waist
+  +2.4 %, buttock −0.8 %, thigh +2.2 %, calf +2.1 % median.
+- **Shape the solver never sees** (`shape_truth.md`, `shape_sheet.md`): bideltoid breadth
+  (standing, arms down) −0.7 % (women) and −3.1 % (men) median against each person's own;
+  shoulder/hip, bideltoid/hip and leg-length ratios of sampled figures at the survey's 27th–59th
+  percentile. **Sitting height is +4–5 % too high** (our sampled figures' ratio at the survey's
+  96th–98th percentile): our seated measurement does not compress the buttocks, and the trunk
+  may be long — open.
+
+Met: the above; children 1–17 at the CDC medians; plausibility referee and refusal; contact
+skinning; local joint volume at knee, hip, wrist; garments 0 poke-through at rest poses; hair,
+skin, eyes, faces, expressions; grasp ≤ 1.66 mm; person exchange to Blender 4.4e-7 m;
+statement 21 tokens.
+
+Not met / open: build time p95 256 ms (§4); local volume at elbow 140° and shoulder 100° and
+flipped triangles at deep bends (§3); women's shoulder landmark (above); sitting height
+(above); **no walking claim** — `tests/figure_walk.rs` fails and is left as it is, the planner
+collapses the pelvis for some imported figures (`evidence/figures/walk.md`; reported to the
+motion owner); the ratite is not walked; upper arm and thigh segment masses against de Leva
+(§4); face maxima in the tails (§5); clothes still read as close-fitting shells (§6, next).
 
 ## 11. Pictures and critique (F)
 

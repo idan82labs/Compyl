@@ -4,15 +4,15 @@ Solver residuals on our own ruler (|realised − requested| / requested); gates:
 
 | dimension | median | p95 | max | over gate |
 |---|---|---|---|---|
-| stature | 0.003 % | 0.017 % | 0.069 % | 0 |
-| mass | 0.137 % | 0.401 % | 0.498 % | 0 |
-| shoulders | 0.030 % | 0.106 % | 0.197 % | 0 |
-| hips | 0.029 % | 0.069 % | 0.258 % | 0 |
-| legs | 0.021 % | 0.073 % | 0.213 % | 0 |
-| arms | 0.019 % | 0.042 % | 0.076 % | 0 |
-| feet | 0.013 % | 0.039 % | 0.104 % | 0 |
+| stature | 0.004 % | 0.019 % | 0.111 % | 0 |
+| mass | 0.106 % | 0.275 % | 0.401 % | 0 |
+| shoulders | 0.024 % | 0.104 % | 0.745 % | 0 |
+| hips | 0.038 % | 0.105 % | 0.452 % | 0 |
+| legs | 0.023 % | 0.069 % | 0.210 % | 0 |
+| arms | 0.017 % | 0.045 % | 0.255 % | 0 |
+| feet | 0.009 % | 0.041 % | 0.124 % | 0 |
 
-Rig defects over all rows: 0. Rows using extrapolated levers: 207 of 250.
+Rig defects over all rows: 0. Rows using extrapolated levers: 174 of 250.
 
 Misses (0):
 
