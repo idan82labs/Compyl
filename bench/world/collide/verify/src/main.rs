@@ -215,9 +215,14 @@ fn narrow(path: &str) {
             .expect("narrow");
         let mut s = format!("{n}");
         for c in &con[..n] {
+            // the contact frame as the collision pass completes it (normal row normalised)
+            let mut f = [0.0; 9];
+            f[0..3].copy_from_slice(&c.normal);
+            f[3..6].copy_from_slice(&c.tangent);
+            forma_collide::math::make_frame(&mut f);
             s += &format!(
                 " {:e} {:e} {:e} {:e} {:e} {:e} {:e}",
-                c.dist, c.pos[0], c.pos[1], c.pos[2], c.normal[0], c.normal[1], c.normal[2]
+                c.dist, c.pos[0], c.pos[1], c.pos[2], f[0], f[1], f[2]
             );
         }
         if a.t != 0 {
@@ -293,6 +298,8 @@ fn main() {
         "alloc" => robots::alloc(arg(2), arg(3).parse().expect("n"), arg(4).parse().expect("seed")),
         "dump" => robots::dump(arg(2), arg(3).parse().expect("n"), arg(4).parse().expect("seed")),
         "toi" => toi::run(),
+        "rays" => robots::rays(arg(2), arg(3)),
+        "mix" => robots::mix(arg(2), arg(3).parse().expect("solmix"), arg(4).parse().expect("fricmix")),
         _ => {
             eprintln!("usage: see the module documentation");
             std::process::exit(2);

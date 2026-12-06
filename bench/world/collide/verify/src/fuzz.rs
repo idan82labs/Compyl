@@ -110,6 +110,8 @@ pub struct Stats {
     pub max_true_err: f64,
     pub unconverged: usize,
     pub worst_line: String,
+    /// violations whose excess exceeds 1e-6 of the problem scale (not rounding)
+    pub gross: usize,
 }
 
 /// `out`: optional path to write the violating poses (pose records, for the failing test).
@@ -122,8 +124,16 @@ pub fn run(n: usize, seed: u64, out: &str) {
         let t2 = TYPES[(rng.next() % 6) as usize];
         let s1 = rng.logu(1e-4, 1e3);
         let s2 = if rng.u() < 0.6 { s1 * rng.logu(0.3, 3.0) } else { rng.logu(1e-4, 1e3) };
-        let mut a = rand_geo(&mut rng, t1, s1);
-        let mut b = rand_geo(&mut rng, t2, s2);
+        // a point cloud whose hull is degenerate (coplanar) is rejected loudly by both
+        // engines: draw again
+        let mut draw = |rng: &mut Rng, t: usize, s: f64| loop {
+            let g = rand_geo(rng, t, s);
+            if t != 7 || forma_collide::mesh::ConvexHull::new(&g.pts).is_ok() {
+                break g;
+            }
+        };
+        let mut a = draw(&mut rng, t1, s1);
+        let mut b = draw(&mut rng, t2, s2);
         let aligned = rng.u() < 0.3;
         if aligned {
             a.mat = near_aligned(&mut rng);
@@ -200,6 +210,7 @@ pub fn run(n: usize, seed: u64, out: &str) {
             max_true_err: 0.0,
             unconverged: 0,
             worst_line: String::new(),
+            gross: 0,
         });
         st.n += 1;
         if !iv.converged {
@@ -218,6 +229,9 @@ pub fn run(n: usize, seed: u64, out: &str) {
         // violation: true value (in [lo, hi]) cannot be within dist ± err
         let excess = off_int - r.err;
         let nan = !r.dist.is_finite() || !r.err.is_finite();
+        if excess > 1e-6 * (r1 + r2) || nan {
+            st.gross += 1;
+        }
         if excess > 0.0 || nan {
             st.viol += 1;
             let line = format!("{} {} {:e}", fmt_geo(&a), fmt_geo(&b), 0.0);
@@ -232,25 +246,30 @@ pub fn run(n: usize, seed: u64, out: &str) {
         }
     }
     println!(
-        "{:<22} {:>6} {:>6} {:>6} {:>11} {:>11} {:>11}",
-        "pair/regime", "n", "unconv", "VIOL", "max err", "max |off|", "worst exc"
+        "{:<22} {:>6} {:>6} {:>6} {:>6} {:>11} {:>11} {:>11}",
+        "pair/regime", "n", "unconv", "VIOL", "GROSS", "max err", "max |off|", "worst exc"
     );
-    let mut tot = (0, 0);
+    let mut tot = (0, 0, 0);
     for ((t1, t2, reg), s) in &stats {
         tot.0 += s.n;
         tot.1 += s.viol;
+        tot.2 += s.gross;
         println!(
-            "{:<22} {:>6} {:>6} {:>6} {:>11.2e} {:>11.2e} {:>11.2e}",
+            "{:<22} {:>6} {:>6} {:>6} {:>6} {:>11.2e} {:>11.2e} {:>11.2e}",
             format!("{}-{} {}", name(*t1), name(*t2), reg),
             s.n,
             s.unconverged,
             s.viol,
+            s.gross,
             s.max_err_claimed,
             s.max_true_err,
             s.worst_excess
         );
     }
-    println!("total {} pairs, {} certificate violations", tot.0, tot.1);
+    println!(
+        "total {} pairs, {} certificate violations, {} gross (excess > 1e-6 x scale)",
+        tot.0, tot.1, tot.2
+    );
     if !out.is_empty() {
         std::fs::write(out, bad).expect("write");
     }

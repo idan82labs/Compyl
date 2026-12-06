@@ -3,7 +3,7 @@
     python -I mjpose.py POSES.txt OUT_PREFIX [key=value ...]
 
 Options (MuJoCo <option> attributes / flags): ccd_tolerance, ccd_iterations, nativeccd=0|1,
-multiccd=0|1, margin (geom margin for both geoms), distmax (mj_geomDistance cutoff; default
+multiccd=0|1, margin (geom margin for both geoms; default: half the record's pair margin), distmax (mj_geomDistance cutoff; default
 1e6·scale).
 
 Each record becomes a two-body model (free joints; a plane is a world geom); MuJoCo's own geom
@@ -43,8 +43,7 @@ def geom_xml(k, g, margin):
     return f'<geom name="g{k}" type="{t}" size="{" ".join(repr(float(x)) for x in s)}"{mg}/>'
 
 
-def build(a, b, opts):
-    margin = float(opts.get("margin", 0.0))
+def build(a, b, opts, margin):
     assets = ""
     for k, g in enumerate((a, b)):
         if g["t"] == 7:
@@ -80,7 +79,10 @@ def main():
         if not line.strip():
             continue
         a, b, margin = parse(line)
-        m = build(a, b, opts)
+        # the record's margin is the pair's: MuJoCo adds the two geom margins
+        if "margin" in opts:
+            margin = 2.0 * float(opts["margin"])
+        m = build(a, b, opts, 0.5 * margin)
         d = mujoco.MjData(m)
         k = 0
         for g in (a, b):
@@ -107,7 +109,7 @@ def main():
                 v = m.mesh_vert[m.mesh_vertadr[mid]:m.mesh_vertadr[mid] + m.mesh_vertnum[mid]]
                 h["pts"] = v.astype(float).tolist()
             new.append(h)
-        poses_out.append(fmt(new[0]) + " " + fmt(new[1]) + f" {float(opts.get('margin', 0.0))!r}")
+        poses_out.append(fmt(new[0]) + " " + fmt(new[1]) + f" {margin!r}")
         scale = 1.0 + np.linalg.norm(d.geom_xpos[gi[0]] - d.geom_xpos[gi[1]]) + 2 * float(np.max(m.geom_rbound))
         dm = float(opts.get("distmax", 1e6 * scale))
         gd = np.nan if a["t"] == 0 else mujoco.mj_geomDistance(m, d, gi[0], gi[1], dm, None)

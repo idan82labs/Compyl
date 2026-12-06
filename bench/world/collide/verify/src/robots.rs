@@ -82,6 +82,8 @@ fn configs(m: &Model, n: usize, seed: u64) -> Vec<Vec<f64>> {
 
 /// Allocations per `collide()` after one warm-up sweep over the same configurations, and after
 /// a warm-up on a *different* set (a pass that meets more contacts than any warm-up pass).
+static REPEAT: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(0);
+
 pub fn alloc(path: &str, n: usize, seed: u64) {
     let m = load(path);
     let mut c = Collider::new(&m, CollideOptions::default()).expect("collider");
@@ -99,6 +101,14 @@ pub fn alloc(path: &str, n: usize, seed: u64) {
             let a0 = crate::ALLOCS.load(Ordering::Relaxed);
             c.collide(out).expect("collide");
             allocs += crate::ALLOCS.load(Ordering::Relaxed) - a0;
+            // the identical pose once more: allocations here cannot come from growth caused by
+            // a new pose's contact count
+            let a1 = crate::ALLOCS.load(Ordering::Relaxed);
+            c.collide(out).expect("collide");
+            let rep = crate::ALLOCS.load(Ordering::Relaxed) - a1;
+            if rep > 0 {
+                REPEAT.fetch_add(rep, Ordering::Relaxed);
+            }
             maxc = maxc.max(out.len());
             tot += out.len();
         }
@@ -110,8 +120,10 @@ pub fn alloc(path: &str, n: usize, seed: u64) {
     let (a3, mx3, _) = run(&cf2[1 + m.keyframes.len()..], &mut c, &mut out);
     println!(
         "{path}: {} configs, contacts {tot} (max {mx}/pass); allocations: warm-up sweep {a1}, \
-         same configurations again {a2}, new configurations {a3} (max {mx3}/pass)",
-        cf.len()
+         same configurations again {a2}, new configurations {a3} (max {mx3}/pass); \
+         immediate repeats of an identical pose {}",
+        cf.len(),
+        REPEAT.load(Ordering::Relaxed)
     );
 }
 
@@ -153,4 +165,50 @@ pub fn dump(path: &str, n: usize, seed: u64) {
         }
     }
     println!("{path}: {ncon} contacts, hash {h:016x}");
+}
+
+/// Contacts with their parameters at qpos0 (`solmix` 0 average / 1 series, `fricmix`
+/// 0 max / 1 geometric / 2 min, which forma-dyn does not carry).
+pub fn mix(path: &str, solmix: u8, fricmix: u8) {
+    use forma_collide::params::{FricMix, SolMix};
+    let m = load(path);
+    let opts = CollideOptions {
+        solmix: if solmix == 1 { SolMix::Series } else { SolMix::Average },
+        fricmix: match fricmix {
+            1 => FricMix::Geometric,
+            2 => FricMix::Min,
+            _ => FricMix::Max,
+        },
+        ..CollideOptions::default()
+    };
+    let mut c = Collider::new(&m, opts).expect("collider");
+    let mut d = Data::new(&m);
+    smooth::kinematics(&m, &mut d);
+    c.update(&d);
+    let mut out = Vec::new();
+    c.collide(&mut out).expect("collide");
+    for k in &out {
+        let mut s = format!("{} {} {}", k.geom[0], k.geom[1], k.dim);
+        for x in k.friction.iter().chain(k.solref.iter()).chain(k.solreffriction.iter()).chain(k.solimp.iter()) {
+            s += &format!(" {x:e}");
+        }
+        s += &format!(" {:e} {} {:e}", k.includemargin, u8::from(k.exclude), k.dist);
+        println!("{s}");
+    }
+}
+
+/// Ray casts: for every pose record (shape 1 only) and the ray on the same line of RAYS
+/// (`ox oy oz dx dy dz`), print `t nx ny nz` or `none`.
+pub fn rays(poses: &str, rays: &str) {
+    let p = std::fs::read_to_string(poses).expect("poses");
+    let r = std::fs::read_to_string(rays).expect("rays");
+    for (pl, rl) in p.lines().zip(r.lines()) {
+        let Some((a, _, _)) = crate::parse_line(pl) else { continue };
+        let v: Vec<f64> = rl.split_whitespace().map(|x| x.parse().expect("num")).collect();
+        let s = crate::our_shape(&a);
+        match forma_collide::query::ray_shape(&s, &a.pos, &a.mat, &[v[0], v[1], v[2]], &[v[3], v[4], v[5]], 1e9) {
+            Some((t, n)) => println!("{t:e} {:e} {:e} {:e}", n[0], n[1], n[2]),
+            None => println!("none"),
+        }
+    }
 }
