@@ -14,6 +14,98 @@ use super::ast::{Assign, Stmt, Target, Value};
 use super::parse;
 use super::units::{self, Dim};
 
+/// A lang patch of mechanism statements on a session (`make engine : assembly …`, parts,
+/// `mate …`, `for` blocks): the assembly text it produces, built and checked by a lang
+/// session that holds the session's current assembly (`current`, its text form). `None`
+/// when the text is not such a patch; `Some(Err(lines))` with lang's errors.
+pub fn session_assembly(text: &str, current: Option<&str>) -> Option<Result<String, Vec<String>>> {
+    use crate::graph::derive::Rules;
+    use crate::graph::store::Graph;
+    let (p, errs) = parse::parse_patch(text);
+    if !errs.is_empty() || p.stmts.is_empty() {
+        return None;
+    }
+    // Names the session's assembly knows: itself and its parts.
+    let known: Vec<String> = current
+        .map(|t| {
+            t.lines()
+                .filter_map(|l| {
+                    l.strip_prefix("assembly ")
+                        .or_else(|| {
+                            l.strip_prefix("part ")
+                                .and_then(|r| r.split_once(" =").map(|x| x.0))
+                        })
+                        .map(|x| x.trim().to_string())
+                })
+                .collect()
+        })
+        .unwrap_or_default();
+    let ours = |p: &str| {
+        known
+            .iter()
+            .any(|k| p.split(['/', '.']).next() == Some(k.as_str()))
+    };
+    let asm_like = |st: &Stmt| match st {
+        Stmt::Make { arch, .. } => arch == "assembly" || crate::lang::asm::is_generator(arch),
+        Stmt::Head { head, .. } => crate::lang::asm::ASM_HEADS.contains(&head.as_str()),
+        Stmt::Fasten { a, .. } => ours(a),
+        Stmt::Set {
+            target: Target::Path { path, .. },
+            ..
+        }
+        | Stmt::Drop {
+            target: Target::Path { path, .. },
+        } => ours(path),
+        _ => false,
+    };
+    let starts = p
+        .stmts
+        .iter()
+        .any(|s| matches!(&s.stmt, Stmt::Make { arch, .. } if arch == "assembly"));
+    if !(starts || current.is_some()) || !p.stmts.iter().all(|s| asm_like(&s.stmt)) {
+        return None;
+    }
+    let mut ls = crate::lang::LangSession::new(
+        Graph::new("session"),
+        Rules::from_gravity(crate::math::V3::new(0.0, 0.0, -9.81)),
+    );
+    // The session's assembly, as an assembly node of the lang session.
+    let mut name = None;
+    if let Some(t) = current.filter(|_| !starts) {
+        let n = t
+            .lines()
+            .find_map(|l| l.strip_prefix("assembly "))
+            .map(|x| x.trim().to_string())
+            .unwrap_or_else(|| "assembly".into());
+        let mut spec = crate::lang::ops::Spec::default();
+        spec.text.insert("kind".into(), "assembly".into());
+        spec.text.insert("asm".into(), t.to_string());
+        let op = crate::lang::ops::LOp::Add {
+            path: n.clone(),
+            kind: "group".into(),
+            spec: Box::new(spec),
+        };
+        if crate::lang::ops::apply(&mut ls.gs.g, &mut ls.gs.d, &op).is_err() {
+            return None;
+        }
+        name = Some(n);
+    }
+    let r = ls.call("world", text);
+    let r = if r.text.starts_with("ERR CONFIRM") {
+        // A session call is one shot: a destructive mechanism edit is answered by its dry
+        // run, and `confirm` on the next call applies it (kept by the caller).
+        return Some(Err(r.text.lines().map(str::to_string).collect()));
+    } else {
+        r
+    };
+    if !r.ok {
+        return Some(Err(r.text.lines().map(str::to_string).collect()));
+    }
+    let path = ls.assemblies().into_iter().next().or(name)?;
+    let id = ls.gs.g.resolve(&path).ok()?;
+    ls.gs.g.node(id).params.text.get("asm").cloned().map(Ok)
+}
+
 /// For a text the old `world` grammar rejected: `None` when it is not a lang patch either
 /// (the old error stands), `Some(Ok(old_text))` when it translates to old forms, or
 /// `Some(Err(message))` when it is lang the session cannot carry yet.

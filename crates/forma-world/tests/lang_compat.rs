@@ -282,3 +282,52 @@ fn lang_on_sessions_maps_to_old_forms() {
     let r = surface::call(&mut a, "world", "plaec mug on(table)");
     assert!(!r.ok && !r.text.contains("NOT_AVAILABLE"), "{}", r.text);
 }
+
+/// On a Blender-backed session the `world` tool takes mechanism statements in lang: the
+/// assembly is built by the mech track's `world assemble` path and answers `ask assembly`;
+/// the same mechanism as the mech text gives the same reply.
+#[test]
+fn lang_mechanisms_on_sessions() {
+    let lang = "make sc : assembly frames=1..49 ground=base
+make base : plate x=20mm y=20mm z=5mm
+make crank : link l=40mm
+make rod : link l=120mm
+make slider : plate x=30mm y=20mm z=10mm
+connector base.pivot at=(0,0,0)mm axis=z
+connector base.rail at=(0,0,0)mm axis=x ref=z
+connector slider.pin at=(0,0,0)mm axis=z
+connector slider.rail at=(0,0,0)mm axis=x ref=z
+mate base.pivot to crank.a revolute name=crank
+mate crank.b to rod.a revolute
+mate rod.b to slider.pin revolute
+mate base.rail to slider.rail prismatic
+drive crank speed=7.5deg/frame
+expect slider travel=80mm";
+    let mech = "assembly sc\nframes 1 49\nground base\npart base = plate x=20 y=20 z=5\n\
+                part crank = link l=40\npart rod = link l=120\npart slider = plate x=30 y=20 z=10\n\
+                connector base.pivot at 0,0,0 axis z\nconnector base.rail at 0,0,0 axis x ref z\n\
+                connector slider.pin at 0,0,0 axis z\nconnector slider.rail at 0,0,0 axis x ref z\n\
+                mate base.pivot to crank.a revolute as crank\nmate crank.b to rod.a revolute\n\
+                mate rod.b to slider.pin revolute\nmate base.rail to slider.rail prismatic\n\
+                drive crank at 7.5 deg/frame\nexpect slider travel 80mm\n";
+    let (mut a, pa) = session("lang_mech_a");
+    let (mut b, pb) = session("lang_mech_b");
+    open(&mut a, &pa);
+    open(&mut b, &pb);
+    let ra = surface::call(&mut a, "world", lang);
+    let f = b.dir.join("mech.asm");
+    std::fs::write(&f, mech).expect("write");
+    let rb = surface::call(&mut b, "world", &format!("assemble {}", f.display()));
+    assert!(ra.ok, "{}", ra.text);
+    assert_eq!(ra.text, rb.text);
+    let qa = surface::call(&mut a, "ask", "assembly dof");
+    let qb = surface::call(&mut b, "ask", "assembly dof");
+    assert!(qa.ok, "{}", qa.text);
+    assert_eq!(qa.text, qb.text);
+    // An edit in lang on the session's assembly.
+    let r = surface::call(&mut a, "world", "set sc/rod l=130mm");
+    assert!(r.ok, "{}", r.text);
+    // Lang errors are lang's.
+    let r = surface::call(&mut a, "world", "mate base.nope to crank.a revolute");
+    assert!(!r.ok && r.text.contains("ERR ASSEMBLY"), "{}", r.text);
+}

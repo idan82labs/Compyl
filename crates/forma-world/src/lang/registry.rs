@@ -90,7 +90,7 @@ pub struct Registry {
 }
 
 /// Reserved heads and the track that fills each.
-pub const OWNERS: [(&str, &str); 14] = [
+pub const OWNERS: [(&str, &str); 15] = [
     ("mate", "mech"),
     ("couple", "mech"),
     ("drive", "mech"),
@@ -105,6 +105,7 @@ pub const OWNERS: [(&str, &str); 14] = [
     ("cam", "mech"),
     ("spring", "mech"),
     ("chain", "mech"),
+    ("connector", "mech"),
 ];
 
 impl Default for Registry {

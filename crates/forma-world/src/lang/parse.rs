@@ -9,9 +9,22 @@ use super::units;
 /// Heads this track parses.
 pub const CORE: [&str; 7] = ["make", "set", "put", "drop", "pattern", "fasten", "rule"];
 /// Heads routed to the registry other tracks fill (mech, expect, model).
-pub const PASS: [&str; 14] = [
-    "mate", "couple", "drive", "expect", "profile", "sweep", "boss", "hole", "round", "split",
-    "extrude", "cam", "spring", "chain",
+pub const PASS: [&str; 15] = [
+    "mate",
+    "couple",
+    "drive",
+    "expect",
+    "profile",
+    "sweep",
+    "boss",
+    "hole",
+    "round",
+    "split",
+    "extrude",
+    "cam",
+    "spring",
+    "chain",
+    "connector",
 ];
 /// Old graph-world forms with no lang equivalent yet; delegated unchanged.
 pub const LEGACY: [&str; 4] = ["move", "rename", "goal", "dry"];
@@ -1347,6 +1360,31 @@ pub fn within(st: Stmt, scope: &str) -> Stmt {
         },
         other => other,
     }
+}
+
+/// The first whitespace-separated word of `s` and the rest.
+pub fn split_first_word(s: &str) -> (&str, &str) {
+    match s.find(char::is_whitespace) {
+        Some(i) => (&s[..i], s[i..].trim_start()),
+        None => (s, ""),
+    }
+}
+
+/// `key=value …` assignments alone (the options of a pass-through head).
+pub fn parse_assigns(s: &str) -> Result<Vec<Assign>, LangError> {
+    let lx = lex::lex(s, 1, 1).map_err(|e| LangError::new("PARSE", "", e.msg))?;
+    let mut p = P {
+        t: &lx,
+        i: 0,
+        head: String::new(),
+        src: s,
+    };
+    let mut out = Vec::new();
+    p.assigns(&mut out)?;
+    if !p.done() {
+        return Err(p.err("PARSE", "expected key=value"));
+    }
+    Ok(out)
 }
 
 /// Parses every statement of `t` (a repair may split one statement into two).

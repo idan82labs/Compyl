@@ -444,3 +444,18 @@ fn form_statements_route_with_their_part() {
         Some("small_end d=20mm")
     );
 }
+
+/// `dry_ops`: the ops a patch would apply, nothing applied.
+#[test]
+fn dry_ops_returns_the_ops_without_applying() {
+    let mut s = world(150);
+    let h = s.gs.g.content_hash();
+    let ops = s
+        .dry_ops(&format!(
+            "set {L}/table material=oak; set {L}/sofa pos+=(0.2,0,0)m"
+        ))
+        .expect("ops");
+    assert!(ops.len() >= 2, "{ops:?}");
+    assert_eq!(s.gs.g.content_hash(), h);
+    assert!(s.dry_ops("set nothing_here material=oak").is_err());
+}

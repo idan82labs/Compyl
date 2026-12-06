@@ -933,6 +933,62 @@ target and its 10 global edits are the next step on this base.
    mates and couplings it ends) — lang now edits the text, which is correct but rebuilds
    everything.
 
+## 13. The agent-facing surface
+
+What an agent can reach today, and how the language gets there (tools `world`, `ask`, `act`
+of `crates/forma-world/src/surface/**` on a session; the graph mirror of `graph/surface.rs`):
+
+| text sent | on a session (Blender-backed, the agent surface today) | on a graph world |
+|---|---|---|
+| old forms (`open`, `show`, `set a.mass=…`, `place …`, `check`, `assemble FILE`) | unchanged, first (replies byte-identical) | graph's own grammar |
+| lang mapped to old forms (`put`, physical `set`, `rule`) | **done**: `lang::compat::session_text`, reply = the old form's reply (test) | `LangSession` |
+| lang mechanism statements (`make X : assembly`, parts, `connector`, `mate`, …, `for` blocks, edits `set X/part k=v`, `drop X/part`) | **done**: `lang::compat::session_assembly` builds the assembly text with a lang session holding the session's current assembly, then the mech track's `world assemble` path builds, stores and reports it; `ask assembly …` answers on it (test `lang_mechanisms_on_sessions`: same reply as `world assemble` of the mech text, byte for byte; an edit; a lang error) | `LangSession` (`tests/lang_asm.rs`) |
+| any other lang (`make` of things, `drop`, selectors, `pattern`, relative moves) | refused `NOT_AVAILABLE` naming what a session takes | `LangSession` |
+| `ask resume`, `ask defaults`, `ask assembly` | `ask assembly` via the mech surface; `resume`/`defaults` not yet | `LangSession` |
+| `act …` | the simulation tool; no lang statements (by design: lang changes the world, `act` runs it) | — |
+
+Two things a session lacks, each needing a change outside my files:
+
+1. **The graph builder: one write language on graph worlds.** In `graph/session.rs`, exactly:
+
+   ```rust
+   /// Called by `GraphSession::call("world", t)` when the graph grammar rejects `t`; returns
+   /// the reply that replaces the parse error, or None to keep it.
+   pub type WorldFallback = fn(&mut GraphSession, &str) -> Option<GReply>;
+   impl GraphSession {
+       pub fn set_world_fallback(&mut self, f: WorldFallback);
+   }
+   ```
+
+   lang registers `lang::session::graph_fallback` (to be added on my side once the hook
+   exists): it runs the patch on the same `g`, `d`, journal and memory (a `LangSession` view
+   over `&mut GraphSession`, no copy), so the old forms keep their replies (tested:
+   `delegated_graph_forms_reply_identically`, `graph_forms_have_the_same_effect_in_lang`) and
+   every other text is lang. For the view, `LangSession` needs `GraphSession` by `&mut`
+   instead of by value: I will make `LangSession<'a>` borrow it, or keep both by value and
+   swap them in for the call (`std::mem::take` needs `GraphSession: Default` — a one-line
+   derive on their side).
+2. **The graph builder: lang on Blender-backed sessions beyond the mapped forms.** The graph
+   mirror is private (`graph/surface.rs::live`). Needed, exactly:
+
+   ```rust
+   /// Runs `f` on the session's graph mirror at the session's revision (rebuilt if stale).
+   pub fn with_mirror<R>(s: &mut Session, f: impl FnOnce(&mut GraphSession) -> R) -> Result<R, Out>;
+   /// Applies graph ops to the session as engine overrides (moves → placements, material/
+   /// mass/role/scale → overrides); refuses what a session cannot hold (Add, Remove) by name.
+   pub fn lower_to_session(s: &mut Session, ops: &[Op]) -> Result<(), String>;
+   ```
+
+   Then the `world` hook runs a lang patch on the mirror in dry mode (`LangSession::dry_ops`
+   returns the ops it would apply, nothing applied; tested), lowers them with
+   `lower_to_session`, and replies with lang's consequence diff; selectors, relative moves,
+   `part=` (on uses) and bulk edits reach real scenes.
+
+A destructive mechanism edit on a session is answered by its dry run; the `confirm` must be
+carried across calls by the session (today `session_assembly` makes a fresh lang session per
+call, so the confirmation is not kept): needs the same `with_mirror`-style persistent lang
+state, or a `lang` field on `Session` (surface code, not mine).
+
 ## 11. Limits, said plainly
 
 * Real agents have not been run; every token and call number here is a scripted minimum.

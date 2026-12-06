@@ -36,6 +36,28 @@ pub fn run(s: &mut Session, text: &str) -> Out {
         Err(e) => {
             // CONTRACT CHANGE (lang): a text the old grammar rejects may be a lang patch
             // that maps onto these forms (`put x on y`, `set x mass=2kg`, `rule …`).
+            // CONTRACT CHANGE (lang): mechanism statements in lang build the session's
+            // assembly (the same file `world assemble` keeps), then report as it does.
+            let cur = std::fs::read_to_string(s.dir.join(crate::assembly::surface::SIDE_FILE)).ok();
+            match crate::lang::compat::session_assembly(text, cur.as_deref()) {
+                Some(Ok(asm)) => {
+                    let f = s.dir.join("lang_assembly.asm");
+                    if std::fs::write(&f, asm).is_ok() {
+                        let p = f.to_string_lossy().to_string();
+                        return crate::assembly::surface::world_assemble(
+                            &s.dir,
+                            &p,
+                            s.state.revision,
+                        );
+                    }
+                }
+                Some(Err(lines)) => {
+                    out.header = format!("WORLD r{}", s.state.revision);
+                    put_err(&mut out, Err::new("LANG", lines.join(" | ")));
+                    return out;
+                }
+                None => {}
+            }
             match crate::lang::compat::session_text(text) {
                 Some(Ok(old)) if parse_world(&old).is_ok() => return run(s, &old),
                 Some(Err(m)) => {

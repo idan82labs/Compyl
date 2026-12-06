@@ -100,6 +100,8 @@ pub struct LangSession {
     /// The memo layer before a patch that changes rules: a rollback restores it exactly
     /// (rebuilding it from scratch could find what the incremental state had not).
     snapshot: Option<Box<Derived>>,
+    /// The ops of the last dry run (for a caller that applies them elsewhere).
+    pub last_dry_ops: Vec<LOp>,
 }
 
 /// Default reply budget (estimated tokens): the header, the most salient lines and the
@@ -179,6 +181,7 @@ impl LangSession {
             confirm_text: None,
             cur_text: String::new(),
             snapshot: None,
+            last_dry_ops: Vec::new(),
             phase_ms: [0.0; 3],
         }
     }
@@ -429,6 +432,19 @@ impl LangSession {
         let mut out = vec![format!("ASK r{} assembly {a}", self.rev())];
         out.extend(lines);
         self.reply(out, true)
+    }
+
+    /// The ops a patch would apply, without applying it: for a caller that lowers them onto
+    /// another world (a Blender-backed session, through the graph builder's
+    /// `lower_to_session`). Errors as the reply lines.
+    pub fn dry_ops(&mut self, text: &str) -> Result<Vec<LOp>, Vec<String>> {
+        self.last_dry_ops.clear();
+        let r = self.call("world?", text);
+        if r.ok {
+            Ok(std::mem::take(&mut self.last_dry_ops))
+        } else {
+            Err(r.text.lines().map(str::to_string).collect())
+        }
     }
 
     fn ask_defaults(&mut self, path: &str) -> GReply {
@@ -946,6 +962,7 @@ impl LangSession {
             t0.elapsed().as_secs_f64() * 1000.0 - t_ref,
         ];
         if dry {
+            self.last_dry_ops = all.ops.clone();
             self.rollback(undos);
             if need_confirm {
                 let mut l = vec![format!(

@@ -27,8 +27,15 @@ use super::errors::LangError;
 use super::units::{self, Dim};
 
 /// Heads that, inside an assembly, are mechanism statements.
-pub const ASM_HEADS: [&str; 7] = [
-    "mate", "couple", "cam", "drive", "spring", "chain", "expect",
+pub const ASM_HEADS: [&str; 8] = [
+    "mate",
+    "couple",
+    "cam",
+    "drive",
+    "spring",
+    "chain",
+    "expect",
+    "connector",
 ];
 
 /// Generator parameters that take plain numbers (the mech text's list, plus `_ratio`).
@@ -313,6 +320,9 @@ fn local<'a>(w: &'a str, asm: &str) -> &'a str {
 /// One mechanism head (`mate couple cam drive spring chain expect`) → its mech text line.
 /// Options are `key=value` with units; the line keeps the head's word order.
 pub fn head_line(head: &str, rest: &str, asm: &str) -> Result<String, LangError> {
+    if head == "connector" {
+        return connector_line(rest, asm);
+    }
     let toks: Vec<String> = rest
         .split_whitespace()
         .map(|t| local(t, asm).to_string())
@@ -418,6 +428,35 @@ pub fn head_line(head: &str, rest: &str, asm: &str) -> Result<String, LangError>
     }
     // `expect clear=0.2mm` is `expect clear 0.2mm`: drop a doubled word.
     Ok(out.join(" "))
+}
+
+/// `connector base.pivot at=(0,0,0)mm axis=z ref=x` → `connector base.pivot at 0,0,0 axis z ref x`
+/// (axis and ref: `x y z -x …` or a direction `(a,b,c)`).
+fn connector_line(rest: &str, asm: &str) -> Result<String, LangError> {
+    let head = "connector";
+    let (p, rest) = super::parse::split_first_word(rest.trim());
+    let mut out = format!("connector {}", local(p, asm));
+    let assigns = super::parse::parse_assigns(rest)?;
+    for a in &assigns {
+        match a.key.as_str() {
+            "at" => out.push_str(&format!(" at {}", vec_mm(&a.val, "at", head)?)),
+            "axis" | "ref" => {
+                let v = match &a.val {
+                    Value::Word(w) => w.clone(),
+                    v => value(v, &a.key, None, head)?,
+                };
+                out.push_str(&format!(" {} {v}", a.key));
+            }
+            k => {
+                return Err(err(
+                    "UNKNOWN_KEY",
+                    head,
+                    format!("connector takes at= axis= ref=, not '{k}'"),
+                ))
+            }
+        }
+    }
+    Ok(out)
 }
 
 /// Expands `for k in 1..4 [name=(a,b,c,d)]` blocks: the indented lines below are written once
