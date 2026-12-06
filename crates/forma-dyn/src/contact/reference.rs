@@ -4,14 +4,25 @@
 //! **Test and reference implementation only — not a production collision path.** Production
 //! contacts come from the collision layer (`forma-collide`), which implements
 //! [`ContactSource`] with MuJoCo-identical candidate pairs and manifolds. This one follows
-//! MuJoCo's conventions where it is simple to (pair filter, parameter mixing at the default
-//! `solmix`/`fricmix`, geom order, plane–sphere/capsule/box, sphere–sphere and
-//! sphere–capsule manifolds, `mju_makeFrame`) and is deliberately simpler elsewhere:
-//! capsule–capsule gives one point (MuJoCo gives two for near-parallel axes); box–box tests
-//! only the six face axes and takes the incident face's corners, clamped to the reference
-//! face (exact for faces in contact, approximate for edge contacts); there are no explicit
-//! pairs, no `solmix = series`, and no ellipsoid, cylinder or mesh geoms. Anything outside
-//! that fails loudly ([`DynError::Unsupported`]) instead of being skipped.
+//! MuJoCo 4.1.0 where it is simple to:
+//! - the pair filter, and parameter mixing at the default `solmix`/`fricmix`;
+//! - margins and gaps: the pair's are the sums of the geoms'; points are generated up to
+//!   `margin + gap` and are active below `margin` (`includemargin`). Points at or beyond
+//!   `margin` (`dist = 0` at zero margin included) are kept, marked `exclude`, as MuJoCo keeps
+//!   them;
+//! - geom order and `mju_makeFrame`;
+//! - the plane–sphere/capsule/box, sphere–sphere and sphere–capsule manifolds;
+//! - box–box: `mjraw_BoxBox` statement for statement (separating axes over faces and edges,
+//!   one edge–edge point or the clipped incident face, up to 8 points). It matches MuJoCo's
+//!   point list to 2e-15 (`tests/contact_sets.rs`).
+//!
+//! It is deliberately simpler elsewhere:
+//! - capsule–capsule gives one point (MuJoCo gives two for near-parallel axes);
+//! - there are no explicit pairs and no `solmix = series`;
+//! - there are no ellipsoid, cylinder, mesh or height-field geoms, and no capsule–box,
+//!   sphere–box or cylinder pairs.
+//!
+//! Anything outside that fails loudly ([`DynError::Unsupported`]) instead of being skipped.
 
 use super::{Contact, ContactKey, ContactSource};
 use crate::geom::GeomType;
@@ -87,8 +98,12 @@ impl ContactSource for ReferenceContacts {
                 {
                     continue;
                 }
-                let margin = a.margin.max(b.margin);
-                let gap = a.gap.max(b.gap);
+                // MuJoCo 4.1 (`getMargin`, `getGap`): the pair's margin and gap are the sums
+                // of the geoms'; contacts are generated up to `margin + gap` and active below
+                // `margin` (`includemargin`)
+                let margin = a.margin + b.margin;
+                let gap = a.gap + b.gap;
+                let detect = margin + gap;
                 // MuJoCo order: smaller type first; equal types keep (g1, g2)
                 let (i, j) = if (a.gtype as u8) <= (b.gtype as u8) {
                     (g1, g2)
@@ -99,20 +114,19 @@ impl ContactSource for ReferenceContacts {
                 let (ri, rj) = (self.rbound(m, i), self.rbound(m, j));
                 if ri.is_finite() && rj.is_finite() {
                     let dd = sub3(&self.xpos[i], &self.xpos[j]);
-                    if math::norm3(&dd) > ri + rj + margin {
+                    if math::norm3(&dd) > ri + rj + detect {
                         continue;
                     }
                 }
                 pre.clear();
-                self.collide(m, i, j, margin, &mut pre)?;
+                self.collide(m, i, j, detect, &mut pre)?;
                 if pre.is_empty() {
                     continue;
                 }
                 let (condim, friction, solref, solimp) = mix(m, i, j);
+                // every point the pair routine returns is kept (MuJoCo keeps `dist` up to
+                // `margin + gap`, the points at or beyond `margin` as excluded)
                 for (slot, p) in pre.iter().enumerate() {
-                    if p.dist >= margin {
-                        continue;
-                    }
                     let mut frame = [0.0; 9];
                     frame[..3].copy_from_slice(&p.normal);
                     frame[3..6].copy_from_slice(&p.tangent);
@@ -122,13 +136,13 @@ impl ContactSource for ReferenceContacts {
                         pos: p.pos,
                         frame,
                         dist: p.dist,
-                        includemargin: margin - gap,
+                        includemargin: margin,
                         dim: condim,
                         friction,
                         solref,
                         solreffriction: [0.0, 0.0],
                         solimp,
-                        exclude: p.dist >= margin - gap,
+                        exclude: p.dist >= margin,
                         pair: None,
                         key: ContactKey {
                             geom1: i as u32,
@@ -306,88 +320,363 @@ fn closest_segments(p1: &V3, a1: &V3, h1: f64, p2: &V3, a2: &V3, h2: f64) -> (V3
     (add3(p1, &scl3(a1, s)), add3(p2, &scl3(a2, t)))
 }
 
-/// Face-axis box–box: the least-penetrating of the six face normals, then the incident face's
-/// corners clamped to the reference face (up to four points).
-#[expect(clippy::too_many_arguments, reason = "poses and sizes of two boxes")]
+// MuJoCo 4.1.0's `mjraw_BoxBox` tolerances (engine_collision_box.c)
+const BOXBOX_SEPEPS: f64 = 1e-13;
+const BOXBOX_PAREPS: f64 = 1e-16;
+const BOXBOX_SGNEPS: f64 = 1e-9;
+const BOXBOX_DUPEPS: f64 = 1e-14;
+const BOXBOX_EDGEBIAS: f64 = 1e-6;
+const BOXBOX_MAXVERT: usize = 12;
+/// MuJoCo's `mjMAXVAL`.
+const MAXVAL: f64 = 1e10;
+
+type Poly = [[f64; 3]; BOXBOX_MAXVERT];
+
+/// MuJoCo's `clipHalfPlane`: clips `poly[*cur]` (`nin` vertices) against
+/// `sign·v[coord] ≤ limit` (Sutherland–Hodgman, `z` interpolated as an attribute); swaps the
+/// buffers only when some vertex is outside.
+fn clip_half_plane(
+    nin: usize,
+    poly: &mut [Poly; 2],
+    cur: &mut usize,
+    coord: usize,
+    sign: f64,
+    limit: f64,
+) -> usize {
+    let mut d = [0.0; BOXBOX_MAXVERT];
+    let mut all_inside = true;
+    for k in 0..nin {
+        d[k] = sign * poly[*cur][k][coord] - limit;
+        all_inside &= d[k] <= 0.0;
+    }
+    if all_inside {
+        return nin;
+    }
+    let input = poly[*cur];
+    let out = &mut poly[1 - *cur];
+    let mut nout = 0;
+    for k in 0..nin {
+        let p = input[k];
+        let k1 = if k + 1 == nin { 0 } else { k + 1 };
+        let (dp, dq) = (d[k], d[k1]);
+        if dp <= 0.0 && nout < BOXBOX_MAXVERT {
+            out[nout] = p;
+            nout += 1;
+        }
+        if ((dp < 0.0 && dq > 0.0) || (dp > 0.0 && dq < 0.0)) && nout < BOXBOX_MAXVERT {
+            let q = input[k1];
+            let t = dp / (dp - dq);
+            out[nout] = [
+                p[0] + t * (q[0] - p[0]),
+                p[1] + t * (q[1] - p[1]),
+                p[2] + t * (q[2] - p[2]),
+            ];
+            nout += 1;
+        }
+    }
+    *cur = 1 - *cur;
+    nout
+}
+
+/// MuJoCo 4.1.0's `mjraw_BoxBox`, statement for statement: separating-axis test over the 6
+/// face and 9 edge axes (with its tie rules: an edge axis must beat the best face by a relative
+/// 1e-6, and a winning edge nearly parallel to the best face within 5 % of its depth is
+/// replaced by the face), then either one edge–edge point or the incident face clipped against
+/// the reference face's four side planes (Sutherland–Hodgman), every clipped vertex within
+/// `margin` a contact (up to 8; near-duplicates dropped). Matrices are row-major
+/// (`world = mat · local`), as MuJoCo's.
+#[expect(clippy::too_many_arguments, reason = "MuJoCo's raw box–box signature")]
 fn box_box(
-    p1: &V3,
-    m1: &M3,
-    s1: &[f64; 3],
-    p2: &V3,
-    m2: &M3,
-    s2: &[f64; 3],
+    pos1: &V3,
+    mat1: &M3,
+    size1: &[f64; 3],
+    pos2: &V3,
+    mat2: &M3,
+    size2: &[f64; 3],
     margin: f64,
     out: &mut Vec<Pre>,
 ) {
-    let col = |r: &M3, k: usize| [r[k], r[3 + k], r[6 + k]];
-    let dpos = sub3(p2, p1);
-    let radius = |r: &M3, s: &[f64; 3], n: &V3| {
-        (0..3)
-            .map(|k| s[k] * dot3(&col(r, k), n).abs())
-            .sum::<f64>()
+    let mt_v = |m: &M3, v: &V3| {
+        [
+            m[0] * v[0] + m[3] * v[1] + m[6] * v[2],
+            m[1] * v[0] + m[4] * v[1] + m[7] * v[2],
+            m[2] * v[0] + m[5] * v[1] + m[8] * v[2],
+        ]
     };
-    let mut best = (f64::NEG_INFINITY, 0usize, 0usize);
-    for (bi, (r, _)) in [(m1, s1), (m2, s2)].iter().enumerate() {
-        for k in 0..3 {
-            let n = col(r, k);
-            let sep = dot3(&dpos, &n).abs() - radius(m1, s1, &n) - radius(m2, s2, &n);
-            if sep > best.0 + 1e-12 {
-                best = (sep, bi, k);
+    let pos21 = mt_v(mat1, &sub3(pos2, pos1));
+    let pos12 = mt_v(mat2, &sub3(pos1, pos2));
+    // rot = mat1ᵀ mat2: box 2's axes (columns) in box 1's frame
+    let mut rot = [0.0; 9];
+    for i in 0..3 {
+        for j in 0..3 {
+            rot[3 * i + j] =
+                mat1[i] * mat2[j] + mat1[3 + i] * mat2[3 + j] + mat1[6 + i] * mat2[6 + j];
+        }
+    }
+    let rotabs = rot.map(f64::abs);
+
+    // stage 1: separating-axis test
+    let septol =
+        margin + BOXBOX_SEPEPS * (size1[0] + size1[1] + size1[2] + size2[0] + size2[1] + size2[2]);
+    let mut sep_best = -MAXVAL;
+    let mut code: i32 = -1;
+    for i in 0..3 {
+        let radius2 =
+            rotabs[3 * i] * size2[0] + rotabs[3 * i + 1] * size2[1] + rotabs[3 * i + 2] * size2[2];
+        let sep = pos21[i].abs() - size1[i] - radius2;
+        if sep > septol {
+            return;
+        }
+        if sep > sep_best {
+            sep_best = sep;
+            code = i as i32;
+        }
+    }
+    for j in 0..3 {
+        let radius1 = rotabs[j] * size1[0] + rotabs[3 + j] * size1[1] + rotabs[6 + j] * size1[2];
+        let sep = pos12[j].abs() - size2[j] - radius1;
+        if sep > septol {
+            return;
+        }
+        if sep > sep_best {
+            sep_best = sep;
+            code = 3 + j as i32;
+        }
+    }
+    let sep_face = sep_best;
+    let code_face = code;
+    for i in 0..3 {
+        for j in 0..3 {
+            let (i1, i2) = ((i + 1) % 3, (i + 2) % 3);
+            let (mut ax1, mut ax2) = (-rot[3 * i2 + j], rot[3 * i1 + j]);
+            let norm2 = ax1 * ax1 + ax2 * ax2;
+            if norm2 < BOXBOX_PAREPS {
+                continue;
+            }
+            let inv = 1.0 / norm2.sqrt();
+            ax1 *= inv;
+            ax2 *= inv;
+            let radius1 = size1[i1] * ax1.abs() + size1[i2] * ax2.abs();
+            let (j1, j2) = ((j + 1) % 3, (j + 2) % 3);
+            let a2_1 = ax1 * rot[3 * i1 + j1] + ax2 * rot[3 * i2 + j1];
+            let a2_2 = ax1 * rot[3 * i1 + j2] + ax2 * rot[3 * i2 + j2];
+            let radius2 = size2[j1] * a2_1.abs() + size2[j2] * a2_2.abs();
+            let sep = (ax1 * pos21[i1] + ax2 * pos21[i2]).abs() - radius1 - radius2;
+            if sep > septol {
+                return;
+            }
+            if sep - BOXBOX_EDGEBIAS * sep.abs() > sep_best && sep > sep_face {
+                sep_best = sep;
+                code = 6 + 3 * i as i32 + j as i32;
             }
         }
     }
-    if best.0 > margin {
+    if code < 0 {
         return;
     }
-    let (_, bi, k) = best;
-    // reference box (rp, rm, rs), incident box (ip, im, is); n points from reference to incident
-    let (rp, rm, rs, ip, im, is) = if bi == 0 {
-        (p1, m1, s1, p2, m2, s2)
-    } else {
-        (p2, m2, s2, p1, m1, s1)
+    let edge_axis = |i: usize, j: usize| {
+        let (i1, i2) = ((i + 1) % 3, (i + 2) % 3);
+        let mut axis = [0.0; 3];
+        axis[i1] = -rot[3 * i2 + j];
+        axis[i2] = rot[3 * i1 + j];
+        math::normalize3(&mut axis);
+        axis
     };
-    let mut n = col(rm, k);
-    if dot3(&sub3(ip, rp), &n) < 0.0 {
-        n = scl3(&n, -1.0);
-    }
-    let face_c = add3(rp, &scl3(&n, rs[k]));
-    let (u1, u2) = ((k + 1) % 3, (k + 2) % 3);
-    let (e1, e2) = (col(rm, u1), col(rm, u2));
-    // incident face: most anti-parallel to n
-    let mut ik = 0;
-    let mut best_d = 0.0;
-    for kk in 0..3 {
-        let dd = dot3(&col(im, kk), &n);
-        if dd.abs() > best_d {
-            best_d = dd.abs();
-            ik = kk;
+    if code >= 6 {
+        let (i, j) = (((code - 6) / 3) as usize, ((code - 6) % 3) as usize);
+        let axis = edge_axis(i, j);
+        let face_dot = if code_face < 3 {
+            axis[code_face as usize].abs()
+        } else {
+            let f = (code_face - 3) as usize;
+            (axis[0] * rot[f] + axis[1] * rot[3 + f] + axis[2] * rot[6 + f]).abs()
+        };
+        if face_dot > 0.99 && sep_best < sep_face + 0.05 * sep_face.abs() + math::MINVAL {
+            code = code_face;
         }
     }
-    let sgn = if dot3(&col(im, ik), &n) > 0.0 {
+
+    // stage 2a: edge–edge contact
+    if code >= 6 {
+        let (i, j) = (((code - 6) / 3) as usize, ((code - 6) % 3) as usize);
+        let (i1, i2) = ((i + 1) % 3, (i + 2) % 3);
+        let (j1, j2) = ((j + 1) % 3, (j + 2) % 3);
+        let mut axis = edge_axis(i, j);
+        if dot3(&axis, &pos21) < 0.0 {
+            axis = scl3(&axis, -1.0);
+        }
+        let a2 = [
+            axis[0] * rot[0] + axis[1] * rot[3] + axis[2] * rot[6],
+            axis[0] * rot[1] + axis[1] * rot[4] + axis[2] * rot[7],
+            axis[0] * rot[2] + axis[1] * rot[5] + axis[2] * rot[8],
+        ];
+        let amb1 = if axis[i1].abs() < BOXBOX_SGNEPS {
+            Some(i1)
+        } else if axis[i2].abs() < BOXBOX_SGNEPS {
+            Some(i2)
+        } else {
+            None
+        };
+        let amb2 = if a2[j1].abs() < BOXBOX_SGNEPS {
+            Some(j1)
+        } else if a2[j2].abs() < BOXBOX_SGNEPS {
+            Some(j2)
+        } else {
+            None
+        };
+        let d2 = [rot[j], rot[3 + j], rot[6 + j]];
+        let b = d2[i];
+        let denom = 1.0 - b * b;
+        let (mut w1, mut w2) = ([0.0; 3], [0.0; 3]);
+        let mut best_d2 = MAXVAL;
+        for v1 in 0..if amb1.is_some() { 2 } else { 1 } {
+            for v2 in 0..if amb2.is_some() { 2 } else { 1 } {
+                let mut c1 = [0.0; 3];
+                c1[i1] = if axis[i1] >= 0.0 {
+                    size1[i1]
+                } else {
+                    -size1[i1]
+                };
+                c1[i2] = if axis[i2] >= 0.0 {
+                    size1[i2]
+                } else {
+                    -size1[i2]
+                };
+                if let (Some(a), 1) = (amb1, v1) {
+                    c1[a] = -c1[a];
+                }
+                let mut cc = [0.0; 3];
+                cc[j1] = if a2[j1] >= 0.0 { -size2[j1] } else { size2[j1] };
+                cc[j2] = if a2[j2] >= 0.0 { -size2[j2] } else { size2[j2] };
+                if let (Some(a), 1) = (amb2, v2) {
+                    cc[a] = -cc[a];
+                }
+                let c2 = add3(&mat_vec(&rot, &cc), &pos21);
+                let e = sub3(&c2, &c1);
+                let d1e = e[i];
+                let d2e = dot3(&d2, &e);
+                let mut s = if denom < math::MINVAL {
+                    0.0
+                } else {
+                    (d1e - b * d2e) / denom
+                };
+                s = s.clamp(-size1[i], size1[i]);
+                let t = (b * s - d2e).clamp(-size2[j], size2[j]);
+                s = (d1e + b * t).clamp(-size1[i], size1[i]);
+                let mut p1 = c1;
+                p1[i] += s;
+                let p2 = add3(&c2, &scl3(&d2, t));
+                let gap = sub3(&p2, &p1);
+                let gap2 = dot3(&gap, &gap);
+                if gap2 < best_d2 {
+                    best_d2 = gap2;
+                    w1 = p1;
+                    w2 = p2;
+                }
+            }
+        }
+        let dist = dot3(&sub3(&w2, &w1), &axis);
+        if dist > septol {
+            return;
+        }
+        let mid = [
+            0.5 * (w1[0] + w2[0]),
+            0.5 * (w1[1] + w2[1]),
+            0.5 * (w1[2] + w2[2]),
+        ];
+        out.push(Pre {
+            pos: add3(&mat_vec(mat1, &mid), pos1),
+            normal: mat_vec(mat1, &axis),
+            tangent: [0.0; 3],
+            dist,
+        });
+        return;
+    }
+
+    // stage 2b: face contact
+    let ref1 = code < 3;
+    let a = if ref1 {
+        code as usize
+    } else {
+        (code - 3) as usize
+    };
+    let (sizeref, sizeinc, posref, matref, posoi) = if ref1 {
+        (size1, size2, pos1, mat1, pos21)
+    } else {
+        (size2, size1, pos2, mat2, pos12)
+    };
+    // rinc(r, c): component r of incident axis c, in the reference frame
+    let rinc = if ref1 { rot } else { math::transpose(&rot) };
+    let sgn = if posoi[a] >= 0.0 { 1.0 } else { -1.0 };
+    let mut binc = 0usize;
+    for k in 1..3 {
+        if rinc[3 * a + k].abs() > rinc[3 * a + binc].abs() {
+            binc = k;
+        }
+    }
+    let tinc = if sgn * rinc[3 * a + binc] > 0.0 {
         -1.0
     } else {
         1.0
     };
-    let ic = add3(ip, &scl3(&col(im, ik), sgn * is[ik]));
-    let (v1, v2) = ((ik + 1) % 3, (ik + 2) % 3);
-    let (f1, f2) = (scl3(&col(im, v1), is[v1]), scl3(&col(im, v2), is[v2]));
-    // normal from geom[0] (box 1) to geom[1] (box 2)
-    let normal = if bi == 0 { n } else { scl3(&n, -1.0) };
-    for (a, b) in [(1.0, 1.0), (1.0, -1.0), (-1.0, -1.0), (-1.0, 1.0)] {
-        let v = add3(&ic, &add3(&scl3(&f1, a), &scl3(&f2, b)));
-        let rel = sub3(&v, &face_c);
-        let dist = dot3(&rel, &n);
-        if dist > margin {
+    let (ax, ay) = ((a + 1) % 3, (a + 2) % 3);
+    let (bu, bv) = ((binc + 1) % 3, (binc + 2) % 3);
+    let (mut cx, mut du, mut dv) = ([0.0; 3], [0.0; 3], [0.0; 3]);
+    for r in 0..3 {
+        let c = [ax, ay, a][r];
+        cx[r] = posoi[c] + tinc * sizeinc[binc] * rinc[3 * c + binc];
+        du[r] = sizeinc[bu] * rinc[3 * c + bu];
+        dv[r] = sizeinc[bv] * rinc[3 * c + bv];
+    }
+    cx[2] = sgn * cx[2] - sizeref[a];
+    du[2] *= sgn;
+    dv[2] *= sgn;
+    let mut poly: [Poly; 2] = [[[0.0; 3]; BOXBOX_MAXVERT]; 2];
+    for (k, (su, sv)) in [(1.0, 1.0), (-1.0, 1.0), (-1.0, -1.0), (1.0, -1.0)]
+        .into_iter()
+        .enumerate()
+    {
+        poly[0][k] = std::array::from_fn(|r| cx[r] + su * du[r] + sv * dv[r]);
+    }
+    let mut cur = 0usize;
+    let mut nvert = 4;
+    nvert = clip_half_plane(nvert, &mut poly, &mut cur, 0, 1.0, sizeref[ax]);
+    nvert = clip_half_plane(nvert, &mut poly, &mut cur, 0, -1.0, sizeref[ax]);
+    nvert = clip_half_plane(nvert, &mut poly, &mut cur, 1, 1.0, sizeref[ay]);
+    nvert = clip_half_plane(nvert, &mut poly, &mut cur, 1, -1.0, sizeref[ay]);
+    let nsign = if ref1 { sgn } else { -sgn };
+    let normal = [
+        nsign * matref[a],
+        nsign * matref[3 + a],
+        nsign * matref[6 + a],
+    ];
+    let dupe2 = BOXBOX_DUPEPS * (sizeref[ax] * sizeref[ax] + sizeref[ay] * sizeref[ay]);
+    let mut accepted = [[0.0f64; 2]; BOXBOX_MAXVERT];
+    let mut naccept = 0;
+    for k in 0..nvert {
+        let v = poly[cur][k];
+        if v[2] > margin {
             continue;
         }
-        let x1 = dot3(&rel, &e1).clamp(-rs[u1], rs[u1]);
-        let x2 = dot3(&rel, &e2).clamp(-rs[u2], rs[u2]);
-        let on_ref = add3(&face_c, &add3(&scl3(&e1, x1), &scl3(&e2, x2)));
+        // near-duplicates (clipping at the polygon's corners), in the face plane
+        let dupe = accepted[..naccept].iter().any(|q| {
+            let (dx, dy) = (q[0] - v[0], q[1] - v[1]);
+            dx * dx + dy * dy < dupe2
+        });
+        if dupe {
+            continue;
+        }
+        accepted[naccept] = [v[0], v[1]];
+        naccept += 1;
+        let mut posc = [0.0; 3];
+        posc[ax] = v[0];
+        posc[ay] = v[1];
+        posc[a] = sgn * (sizeref[a] + 0.5 * v[2]);
         out.push(Pre {
-            pos: add3(&on_ref, &scl3(&n, dist / 2.0)),
+            pos: add3(&mat_vec(matref, &posc), posref),
             normal,
             tangent: [0.0; 3],
-            dist,
+            dist: v[2],
         });
     }
 }

@@ -63,3 +63,62 @@ profile.
   friction set changed.
 - 4 threads still agree, and debug = release (checked in §5).
 - The other three profiles are unchanged by this item.
+
+## 2. Box–box contacts against MuJoCo
+
+**Changes to the reference narrowphase** (`src/contact/reference.rs`; it stays a thin
+reference, and the production collider is the collide track's):
+1. **dist = 0.** The narrowphase used to drop every point with `dist ≥ margin` before it
+   reached the contact list. MuJoCo keeps every point its pair routine returns, up to
+   `margin + gap`, and marks those at or beyond `margin` as `exclude`. They are now kept and
+   marked the same way.
+2. **Margins and gaps follow MuJoCo 4.1** (changelog: "semantics of the contact margin and gap
+   redesigned"; `getMargin`/`getGap` in `engine_collision_driver.c`), as the collide track's
+   collider already does:
+   - the pair's margin is the *sum* of the geoms' margins (it was the max), and likewise the gap;
+   - detection is at `margin + gap`;
+   - `includemargin = margin` (it was `max margin − max gap`).
+
+   No parity scene and no Menagerie model checked here sets a margin, so the old rule was
+   never exercised. **Under the Forma profile this widens the speculative band of a pair of
+   default geoms from 1 cm to 2 cm** (0.01 m per geom, summed), exactly as the production
+   collider already has it. The profile's doc (`model.rs`, not this track's file) still says
+   "1 cm"; that is for the lead.
+3. **Box–box is MuJoCo 4.1.0's `mjraw_BoxBox`, statement for statement**:
+   - separating axes over the 6 faces and 9 edge pairs, with MuJoCo's tie rules (edge bias
+     1e-6, and a face substituted for a near-parallel edge within 5 %);
+   - then one edge–edge point, or the incident face clipped against the reference face's side
+     planes (Sutherland–Hodgman), with every clipped vertex within the margin a point (up to 8).
+
+   This is MuJoCo's "fifth point": on the c06 stack at step 150 the upper box's face is
+   clipped at the lower box's flush edge into a pentagon. The previous routine took only the
+   incident face's four corners, clamped to the reference face.
+
+**Results.**
+
+| Check | Before | Now |
+|---|---|---|
+| `tests/contact_sets.rs`: 200 random two-box + floor states (flush, tilted, rotated stacks; arbitrary poses; random margins/gaps), MuJoCo 4.1.0's full list, point for point | — | 1061 contacts (151 excluded), same order, geoms, flags; worst \|Δ\| of dist/pos/normal **2.0e-15** |
+| c06 three-box stack, teacher-forced q̈ (relative), elliptic / pyramidal (verifier's `vor.py ctraj` + `vharness ctraj`) | 2.4 | **1.4e-10 / 7.8e-11**; contact-count mismatches 0 / 750 steps |
+| c06 free run, max \|Δq\| over 1.5 s | 5.4e-4 m | **7.1e-14 / 4.9e-14 m** |
+| c01–c05 and the humanoid (keyframes 1, 2), both cones | ≤ 2.8e-12 q̈, ≤ 7e-14 m | unchanged class: ≤ 2.8e-12, 0 count mismatches |
+| `verify_box_box_contact_sets_match_mujoco`, step 150 | 12 vs 13 | **13 vs 13** |
+| same test, initial pose | 4 vs 12 | **4 vs 12: still fails (see below)** |
+
+**Why the initial-pose assertion still fails.** At the initial pose MuJoCo 4.1.0 itself returns
+12 contacts. 8 of them are at dist = 0.0 with `exclude = 1`: the floor–box pair and the upper
+pair. The middle pair is at dist = −1.4e-17. MuJoCo builds `nefc = 16` rows (4 contacts ×
+4 pyramid rows).
+
+The test compares MuJoCo's `ncon` (all 12) with our count of *non-excluded* contacts. Ours now
+returns the same 12, with the same 8 marked excluded, so our non-excluded count is 4. Passing
+the assertion as written would require marking dist = 0 contacts active, which MuJoCo does not
+do.
+
+Proposed fix for the verifier: compare `out.len()` with `ncon`, or our non-excluded count with
+MuJoCo's non-excluded count, which is 4. Evidence: MuJoCo dump in
+`bench/world/dyncore/contact/data/c06_initial_mujoco.txt`.
+
+**Stacking under the Forma profile.** The staggered stack's drift is 6.80e-8 m (before:
+6.41e-8), and max |q̇| is 3.4e-9 (before: 3.2e-9); the gate is 1e-3 m / 1e-4. The change comes from the new
+box–box manifold together with the wider band; I did not separate the two.
