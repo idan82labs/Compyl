@@ -6,7 +6,8 @@
 //!
 //! Thresholds and their basis:
 //! - **sit, child**: a surface 0.20–0.40 m high, short side ≥ 0.22 m — seat heights of
-//!   EN 1729-1 size marks 1–3 (0.26–0.35 m), widened by 6 cm each way; seat depth ≥ 0.22 m.
+//!   EN 1729-1 size marks 1–3 (0.26–0.35 m), widened by 6 cm each way; seat depth ≥ 0.22 m;
+//!   on a piece ≤ 0.9 m tall and ≤ 0.7 m long (child-sized furniture).
 //! - **sit, adult**: 0.38–0.55 m (EN 1729-1 sizes 4–7, 0.38–0.51 m; Neufert 0.42–0.46 m),
 //!   short side ≥ 0.30 m.
 //! - Seats and beds must rest as authored and have ≥ 0.5 m free height above the patch
@@ -74,7 +75,9 @@ impl Need {
                 }
                 Need::Sit { child } => {
                     let (lo, hi, s, _) = Need::seat_range(child);
-                    e.default_stable && free && (lo..=hi).contains(&h) && short >= s
+                    // A child's seat is also a small piece: ≤ 0.9 m tall, ≤ 0.7 m long.
+                    let small = !child || (e.obb[2] <= 0.9 && e.obb[0] <= 0.7);
+                    e.default_stable && free && small && (lo..=hi).contains(&h) && short >= s
                 }
                 Need::Lie => {
                     e.default_stable

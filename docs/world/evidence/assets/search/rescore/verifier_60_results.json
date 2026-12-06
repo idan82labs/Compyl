@@ -3,26 +3,22 @@
   "q": 1,
   "query": "something to sit on for a child",
   "results": [
-   "dining_table_14",
-   "chair_12",
-   "sofa_11",
-   "sofa_2",
-   "chair_19"
+   "cookware_8"
   ],
-  "reply": " 13 match something to sit on for a child [seat 20-40cm]\n dining_table_14 cm302x224x75 kg125 tris11k poses2 top74\n chair_12 cm133x76x149 kg41 tris5k poses6 top77\n sofa_11 cm157x66x80 kg37 tris5k poses5 top38\n sofa_2 cm213x99x70 kg72 tris47k poses5 top39\n chair_19 cm172x72x86 kg25 tris10k poses6 top73",
+  "reply": " 1 match something to sit on for a child [seat 20-40cm]\n cookware_8 cm54x50x37 kg10 tris4k poses5 top31",
   "rc": 0
  },
  {
   "q": 2,
   "query": "chair without arms",
   "results": [
-   "ottoman_4",
-   "stool_6",
-   "sofa_12",
-   "sofa_11",
-   "bench_4"
+   "chair_24",
+   "chair_14",
+   "chair_16",
+   "chair_26",
+   "chair_12"
   ],
-  "reply": " 9 match chair without arms\n ottoman_4 cm100x96x90 kg50 tris25k poses5 top62\n stool_6 cm48x48x75 kg12 tris15k poses7 top69\n sofa_12 cm181x82x71 kg34 tris3k poses4 top70\n sofa_11 cm157x66x80 kg37 tris5k poses5 top38\n bench_4 cm436x76x95 kg95 tris26k poses5 shelf75",
+  "reply": " 17 match chair without arms\n chair_24 cm68x57x101 kg11 tris6k poses5 seat50\n chair_14 cm58x43x97 kg11 tris23k poses5 top97\n chair_16 cm67x66x106 kg13 tris5k poses5 seat45\n chair_26 cm69x66x227 kg29 tris20k poses5 top66\n chair_12 cm133x76x149 kg41 tris5k poses6 top77",
   "rc": 0
  },
  {
@@ -31,11 +27,11 @@
   "results": [
    "sofa_9",
    "sofa_12",
-   "bed_8",
    "bed_1",
-   "bed_4"
+   "bed_4",
+   "bed_6"
   ],
-  "reply": " 16 match seat for two people [seat>=0.5m each]\n sofa_9 cm229x97x86 kg114 tris1k poses6 seat48\n sofa_12 cm181x82x71 kg34 tris3k poses4 top70\n bed_8 cm198x84x113 kg62 tris3k poses6 top52\n bed_1 cm196x100x80 kg55 tris14k poses6 top45\n bed_4 cm196x100x80 kg54 tris16k poses6 top45",
+  "reply": " 16 match seat for two people [seat>=0.5m each]\n sofa_9 cm229x97x86 kg114 tris1k poses6 seat48\n sofa_12 cm181x82x71 kg34 tris3k poses4 top70\n bed_1 cm196x100x80 kg55 tris14k poses6 top45\n bed_4 cm196x100x80 kg54 tris16k poses6 top45\n bed_6 cm204x149x153 kg167 tris19k poses5 top43",
   "rc": 0
  },
  {
@@ -48,7 +44,7 @@
    "lamp_4",
    "lamp_3"
   ],
-  "reply": " 23 match reading lamp\n lamp_9 cm25x18x36 kg0.49 tris9k poses5 top35\n lamp_6 cm25x25x46 kg1.5 tris25k poses7 top27\n lamp_2 cm21x21x41 kg0.74 tris12k poses6 top6\n lamp_4 cm43x25x153 kg1.5 tris41k poses3 top4\n lamp_3 cm24x24x54 kg1.7 tris10k poses9",
+  "reply": " 9 match reading lamp\n lamp_9 cm25x18x36 kg0.49 tris9k poses5 top35\n lamp_6 cm25x25x46 kg1.5 tris25k poses7 top27\n lamp_2 cm21x21x41 kg0.74 tris12k poses6 top6\n lamp_4 cm43x25x153 kg1.5 tris41k poses3 top4\n lamp_3 cm24x24x54 kg1.7 tris10k poses9",
   "rc": 0
  },
  {
@@ -57,37 +53,37 @@
   "results": [
    "side_table_3",
    "side_table_4",
-   "side_table_2",
-   "side_table_7",
-   "side_table_8"
+   "dining_table_7",
+   "dining_table_8",
+   "dining_table_6"
   ],
-  "reply": " 13 match nightstand\n side_table_3 cm57x42x70 kg17 tris3k poses6 top70\n side_table_4 cm51x50x62 kg11 tris1k poses6 top62\n side_table_2 cm154x59x95 kg22 tris8k poses4 top95\n side_table_7 cm92x44x53 kg11 tris4k poses6 top53\n side_table_8 cm30x30x42 kg2.6 tris2k poses10 top42",
+  "reply": " 7 match nightstand\n side_table_3 cm57x42x70 kg17 tris3k poses6 top70\n side_table_4 cm51x50x62 kg11 tris1k poses6 top62\n dining_table_7 cm60x49x63 kg32 tris19k poses6 top63\n dining_table_8 cm56x45x61 kg23 tris8k poses6 top61 holds17.2L\n dining_table_6 cm77x54x75 kg36 tris7k poses6 top74",
   "rc": 0
  },
  {
   "q": 6,
   "query": "couch",
   "results": [
-   "sofa_3",
    "sofa_12",
    "sofa_11",
-   "sofa_2",
-   "sofa_10"
+   "sofa_10",
+   "sofa_13",
+   "sofa_9"
   ],
-  "reply": " 16 match couch\n sofa_3 cm209x94x86 kg115 tris64k poses6 seat48\n sofa_12 cm181x82x71 kg34 tris3k poses4 top70\n sofa_11 cm157x66x80 kg37 tris5k poses5 top38\n sofa_2 cm213x99x70 kg72 tris47k poses5 top39\n sofa_10 cm245x79x128 kg73 tris6k poses6 seat62",
+  "reply": " 13 match couch\n sofa_12 cm181x82x71 kg34 tris3k poses4 top70\n sofa_11 cm157x66x80 kg37 tris5k poses5 top38\n sofa_10 cm245x79x128 kg73 tris6k poses6 seat62\n sofa_13 cm273x93x112 kg163 tris9k poses6 seat56\n sofa_9 cm229x97x86 kg114 tris1k poses6 seat48",
   "rc": 0
  },
  {
   "q": 7,
   "query": "bookshelf",
   "results": [
-   "shelving_12",
-   "shelving_11",
    "shelving_7",
-   "shelving_9",
-   "shelving_8"
+   "shelving_11",
+   "shelving_1",
+   "shelving_12",
+   "shelving_9"
   ],
-  "reply": " 14 match bookshelf\n shelving_12 cm108x37x156 kg67 tris4k poses6 top154\n shelving_11 cm137x58x206 kg100 tris11k poses6 top206\n shelving_7 cm100x26x208 kg52 tris1k poses6 top208\n shelving_9 cm59x50x214 kg28 tris5k poses6 top213\n shelving_8 cm1097x502x2141 kg4556 tris5k poses9 top2131",
+  "reply": " 10 match bookshelf\n shelving_7 cm100x26x208 kg52 tris1k poses6 top208\n shelving_11 cm137x58x206 kg100 tris11k poses6 top206\n shelving_1 cm54x40x173 kg54 tris16k poses6 top173\n shelving_12 cm108x37x156 kg67 tris4k poses6 top154\n shelving_9 cm59x50x214 kg28 tris5k poses6 top213",
   "rc": 0
  },
  {
@@ -108,12 +104,9 @@
   "query": "chest of drawers",
   "results": [
    "cabinet_2",
-   "cabinet_1",
-   "box_19",
-   "box_22",
-   "box_20"
+   "cabinet_1"
   ],
-  "reply": " 32 match chest of drawers\n cabinet_2 cm107x51x151 kg125 tris14k poses6 top151\n cabinet_1 cm468x225x186 kg403 tris34k poses5 top185\n box_19 cm96x52x62 kg18 tris104k poses6 top61\n box_22 cm124x52x46 kg18 tris23k poses6 top44\n box_20 cm83x41x35 kg8.1 tris7k poses5 top34",
+  "reply": " 2 match chest of drawers\n cabinet_2 cm107x51x151 kg125 tris14k poses6 top151\n cabinet_1 cm468x225x186 kg403 tris34k poses5 top185",
   "rc": 0
  },
  {
@@ -121,74 +114,63 @@
   "query": "coffee mug",
   "results": [
    "tableware_1",
-   "tableware_19",
-   "tableware_11",
-   "tableware_3",
-   "tableware_14"
+   "tableware_19"
   ],
-  "reply": " 21 match coffee mug\n tableware_1 cm12x9x13 kg0.44 tris12k poses5\n tableware_19 cm92x48x16 kg3.0 tris41k poses2\n tableware_11 cm15x13x9 kg0.50 tris9k poses6\n tableware_3 cm10x10x35 kg0.75 tris11k poses6\n tableware_14 cm12x12x3 kg0.21 tris7k poses2",
+  "reply": " 2 match coffee mug\n tableware_1 cm12x9x13 kg0.44 tris12k poses5 holds0.4L\n tableware_19 cm92x48x16 kg3.0 tris41k poses2 top1",
   "rc": 0
  },
  {
   "q": 11,
   "query": "saucepan",
   "results": [
-   "cookware_1",
-   "cookware_3",
-   "cookware_4",
    "cookware_9",
-   "cookware_8"
+   "cookware_6",
+   "cookware_7",
+   "cookware_8",
+   "cookware_5"
   ],
-  "reply": " 9 match saucepan\n cookware_1 cm31x23x4 kg0.85 tris7k poses2 top1\n cookware_3 cm34x20x6 kg1.2 tris10k poses1 holds0.8L\n cookware_4 cm26x26x10 kg2.5 tris17k poses2 holds3.1L\n cookware_9 cm25x18x18 kg2.8 tris12k poses7 top15\n cookware_8 cm54x50x37 kg10 tris4k poses5 top31",
+  "reply": " 9 match saucepan\n cookware_9 cm25x18x18 kg2.8 tris12k poses7 top15\n cookware_6 cm30x30x29 kg7.2 tris4k poses8 top23\n cookware_7 cm30x30x11 kg3.6 tris4k poses3 holds6.2L\n cookware_8 cm54x50x37 kg10 tris4k poses5 top31\n cookware_5 cm44x19x5 kg1.1 tris5k poses2 holds0.9L",
   "rc": 0
  },
  {
   "q": 12,
   "query": "baking tin",
   "results": [
-   "can_bottle_12",
-   "can_bottle_20",
-   "can_bottle_1",
-   "can_bottle_3",
-   "can_bottle_4"
+   "cookware_4",
+   "cookware_2"
   ],
-  "reply": " 28 match baking tin\n can_bottle_12 cm9x9x13 kg0.43 tris4k poses8\n can_bottle_20 cm15x11x21 kg1.8 tris3k poses6\n can_bottle_1 cm5x5x10 kg0.11 tris9k poses9\n can_bottle_3 cm7x7x13 kg0.23 tris9k poses7\n can_bottle_4 cm6x5x11 kg0.17 tris8k poses6",
+  "reply": " 2 match baking tin\n cookware_4 cm26x26x10 kg2.5 tris17k poses2 holds3.1L\n cookware_2 cm25x25x5 kg1.0 tris5k poses2 holds1.5L",
   "rc": 0
  },
  {
   "q": 13,
   "query": "drinking glass",
   "results": [
+   "tableware_15",
    "desk_2",
    "electronics_20",
    "small_light_5",
-   "ceiling_light_11",
-   "small_light_6"
+   "ceiling_light_11"
   ],
-  "reply": " 5 match drinking glass\n desk_2 cm119x118x61 kg19 tris16k poses6 top61\n electronics_20 cm13x3x27 kg0.34 tris8k poses5\n small_light_5 cm10x10x29 kg0.40 tris34k poses5\n ceiling_light_11 cm43x43x95 kg3.2 tris6k poses9 top95\n small_light_6 cm6x6x10 kg0.05 tris5k poses9",
+  "reply": " 6 match drinking glass\n tableware_15 cm37x36x27 kg1.8 tris10k poses6 holds1.4L\n desk_2 cm119x118x61 kg19 tris16k poses6 top61\n electronics_20 cm13x3x27 kg0.34 tris8k poses5\n small_light_5 cm10x10x29 kg0.40 tris34k poses5\n ceiling_light_11 cm43x43x95 kg3.2 tris6k poses9 top95",
   "rc": 0
  },
  {
   "q": 14,
   "query": "cutting board",
   "results": [
-   "utensil_1",
-   "toy_17",
-   "toy_22",
-   "toy_23",
-   "toy_9"
+   "utensil_1"
   ],
-  "reply": " 27 match cutting board\n utensil_1 cm45x25x4 kg2.6 tris4k poses3 top4\n toy_17 cm50x6x26 kg0.52 tris5k poses4 top26\n toy_22 cm60x14x4 kg0.25 tris8k poses2 top4\n toy_23 cm93x18x3 kg0.56 tris43k poses2 top3 holds0.1L\n toy_9 cm36x15x11 kg0.25 tris11k poses5 top4",
+  "reply": " 1 match cutting board\n utensil_1 cm45x25x4 kg2.6 tris4k poses3 top4",
   "rc": 0
  },
  {
   "q": 15,
   "query": "spoon",
   "results": [
-   "utensil_2",
-   "utensil_1"
+   "utensil_2"
   ],
-  "reply": " 2 match spoon\n utensil_2 cm27x9x3 kg0.07 tris7k poses1 holds0.0L\n utensil_1 cm45x25x4 kg2.6 tris4k poses3 top4",
+  "reply": " 1 match spoon\n utensil_2 cm27x9x3 kg0.07 tris7k poses1 holds0.0L",
   "rc": 0
  },
  {
@@ -204,13 +186,9 @@
   "q": 17,
   "query": "citrus fruit",
   "results": [
-   "produce_6",
-   "produce_9",
-   "produce_3",
-   "produce_5",
-   "produce_8"
+   "produce_6"
   ],
-  "reply": " 16 match citrus fruit\n produce_6 cm6x6x8 kg0.13 tris9k poses4\n produce_9 cm11x11x11 kg0.71 tris9k poses9\n produce_3 cm9x9x14 kg0.58 tris8k poses7\n produce_5 cm7x7x9 kg0.22 tris8k poses7\n produce_8 cm14x12x7 kg0.21 tris13k poses5",
+  "reply": " 1 match citrus fruit\n produce_6 cm6x6x8 kg0.13 tris9k poses4",
   "rc": 0
  },
  {
@@ -219,11 +197,9 @@
   "results": [
    "produce_10",
    "produce_12",
-   "produce_11",
-   "produce_3",
-   "produce_5"
+   "produce_11"
   ],
-  "reply": " 12 match vegetable\n produce_10 cm7x7x10 kg0.21 tris5k poses6\n produce_12 cm7x7x9 kg0.16 tris6k poses4\n produce_11 cm6x5x10 kg0.17 tris3k poses5\n produce_3 cm9x9x14 kg0.58 tris8k poses7\n produce_5 cm7x7x9 kg0.22 tris8k poses7",
+  "reply": " 3 match vegetable\n produce_10 cm7x7x10 kg0.21 tris5k poses6\n produce_12 cm7x7x9 kg0.16 tris6k poses4\n produce_11 cm6x5x10 kg0.17 tris3k poses5",
   "rc": 0
  },
  {
@@ -268,22 +244,22 @@
   "q": 23,
   "query": "telephone",
   "results": [
-   "wall_decor_10"
+   "wall_decor_10",
+   "electronics_19"
   ],
-  "reply": " 1 match telephone\n wall_decor_10 cm34x19x50 kg3.8 tris16k poses6 top50",
+  "reply": " 2 match telephone\n wall_decor_10 cm34x19x50 kg3.8 tris16k poses6 top50\n electronics_19 cm40x30x74 kg6.3 tris49k poses6 top74",
   "rc": 0
  },
  {
   "q": 24,
   "query": "electric fan",
   "results": [
-   "appliance_8",
    "appliance_5",
    "appliance_2",
    "appliance_3",
    "appliance_1"
   ],
-  "reply": " 9 match electric fan\n appliance_8 cm27x27x30 kg0.95 tris15k poses4\n appliance_5 cm107x107x52 kg5.0 tris17k poses7 top52\n appliance_2 cm103x103x40 kg5.0 tris88k poses6 top11\n appliance_3 cm103x103x40 kg5.0 tris88k poses6 top11\n appliance_1 cm116x116x54 kg5.1 tris21k poses6 top10",
+  "reply": " 4 match electric fan\n appliance_5 cm107x107x52 kg5.0 tris17k poses7 top52\n appliance_2 cm103x103x40 kg5.0 tris88k poses6 top11\n appliance_3 cm103x103x40 kg5.0 tris88k poses6 top11\n appliance_1 cm116x116x54 kg5.1 tris21k poses6 top10",
   "rc": 0
  },
  {
@@ -311,11 +287,9 @@
   "results": [
    "hand_tool_14",
    "hand_tool_21",
-   "hand_tool_7",
-   "hand_tool_2",
-   "hand_tool_10"
+   "hand_tool_7"
   ],
-  "reply": " 22 match saw\n hand_tool_14 cm50x3x11 kg1.5 tris7k poses2\n hand_tool_21 cm16x5x63 kg4.1 tris4k poses3 top61\n hand_tool_7 cm63x4x17 kg3.9 tris3k poses4\n hand_tool_2 cm34x6x2 kg0.26 tris2k poses4 top1\n hand_tool_10 cm86x24x96 kg71 tris16k poses4",
+  "reply": " 3 match saw\n hand_tool_14 cm50x3x11 kg1.5 tris7k poses2\n hand_tool_21 cm16x5x63 kg4.1 tris4k poses3 top61\n hand_tool_7 cm63x4x17 kg3.9 tris3k poses4",
   "rc": 0
  },
  {
@@ -323,12 +297,9 @@
   "query": "pliers",
   "results": [
    "hand_tool_13",
-   "hand_tool_18",
-   "hand_tool_2",
-   "hand_tool_10",
-   "hand_tool_17"
+   "hand_tool_18"
   ],
-  "reply": " 22 match pliers\n hand_tool_13 cm6x2x18 kg0.19 tris5k poses4\n hand_tool_18 cm24x6x1 kg0.38 tris3k poses4 top1\n hand_tool_2 cm34x6x2 kg0.26 tris2k poses4 top1\n hand_tool_10 cm86x24x96 kg71 tris16k poses4\n hand_tool_17 cm21x9x101 kg18 tris3k poses5 top101",
+  "reply": " 2 match pliers\n hand_tool_13 cm6x2x18 kg0.19 tris5k poses4\n hand_tool_18 cm24x6x1 kg0.38 tris3k poses4 top1",
   "rc": 0
  },
  {
@@ -338,23 +309,19 @@
    "hand_tool_20",
    "hand_tool_19",
    "hand_tool_21",
-   "hand_tool_8",
-   "hand_tool_2"
+   "hand_tool_8"
   ],
-  "reply": " 22 match axe\n hand_tool_20 cm23x5x70 kg6.3 tris3k poses3\n hand_tool_19 cm21x5x63 kg4.4 tris4k poses2\n hand_tool_21 cm16x5x63 kg4.1 tris4k poses3 top61\n hand_tool_8 cm10x3x29 kg0.47 tris6k poses3\n hand_tool_2 cm34x6x2 kg0.26 tris2k poses4 top1",
+  "reply": " 4 match axe\n hand_tool_20 cm23x5x70 kg6.3 tris3k poses3\n hand_tool_19 cm21x5x63 kg4.4 tris4k poses2\n hand_tool_21 cm16x5x63 kg4.1 tris4k poses3 top61\n hand_tool_8 cm10x3x29 kg0.47 tris6k poses3",
   "rc": 0
  },
  {
   "q": 30,
   "query": "shovel",
   "results": [
-   "garden_tool_5",
-   "garden_tool_6",
-   "garden_tool_10",
-   "garden_tool_1",
+   "garden_tool_7",
    "garden_tool_8"
   ],
-  "reply": " 10 match shovel\n garden_tool_5 cm57x42x120 kg14 tris19k poses4 top7\n garden_tool_6 cm17x17x42 kg3.3 tris4k poses5 top7\n garden_tool_10 cm49x11x145 kg23 tris15k poses5 top9\n garden_tool_1 cm37x33x10 kg0.14 tris5k poses2 top1\n garden_tool_8 cm35x10x10 kg0.66 tris6k poses3",
+  "reply": " 2 match shovel\n garden_tool_7 cm17x5x110 kg4.2 tris12k poses2\n garden_tool_8 cm35x10x10 kg0.66 tris6k poses3",
   "rc": 0
  },
  {
@@ -362,12 +329,9 @@
   "query": "broom",
   "results": [
    "garden_tool_5",
-   "garden_tool_10",
-   "garden_tool_6",
-   "garden_tool_1",
-   "garden_tool_8"
+   "garden_tool_10"
   ],
-  "reply": " 10 match broom\n garden_tool_5 cm57x42x120 kg14 tris19k poses4 top7\n garden_tool_10 cm49x11x145 kg23 tris15k poses5 top9\n garden_tool_6 cm17x17x42 kg3.3 tris4k poses5 top7\n garden_tool_1 cm37x33x10 kg0.14 tris5k poses2 top1\n garden_tool_8 cm35x10x10 kg0.66 tris6k poses3",
+  "reply": " 2 match broom\n garden_tool_5 cm57x42x120 kg14 tris19k poses4 top7\n garden_tool_10 cm49x11x145 kg23 tris15k poses5 top9",
   "rc": 0
  },
  {
@@ -375,25 +339,18 @@
   "query": "bucket",
   "results": [
    "basket_8",
-   "basket_9",
-   "basket_5",
-   "basket_2",
-   "basket_4"
+   "basket_9"
   ],
-  "reply": " 9 match bucket\n basket_8 cm34x34x55 kg1.1 tris6k poses6\n basket_9 cm62x61x35 kg2.7 tris8k poses5\n basket_5 cm11x9x11 kg0.05 tris16k poses7\n basket_2 cm21x16x24 kg0.13 tris40k poses8\n basket_4 cm19x18x13 kg0.06 tris13k poses7",
+  "reply": " 2 match bucket\n basket_8 cm34x34x55 kg1.1 tris6k poses6 holds18.1L\n basket_9 cm62x61x35 kg2.7 tris8k poses5 holds64.0L",
   "rc": 0
  },
  {
   "q": 33,
   "query": "cardboard box",
   "results": [
-   "box_11",
-   "outdoor_prop_20",
-   "outdoor_prop_21",
-   "box_10",
-   "packaged_food_5"
+   "box_11"
   ],
-  "reply": " 62 match cardboard box\n box_11 cm52x38x34 kg0.23 tris17k poses6\n outdoor_prop_20 cm52x43x112 kg43 tris5k poses5\n outdoor_prop_21 cm92x43x112 kg63 tris7k poses6\n box_10 cm26x9x18 kg0.72 tris5k poses6\n packaged_food_5 cm18x17x17 kg1.2 tris14k poses7",
+  "reply": " 1 match cardboard box\n box_11 cm52x38x34 kg0.23 tris17k poses6 top34 holds1.5L",
   "rc": 0
  },
  {
@@ -406,7 +363,7 @@
    "box_5",
    "box_12"
   ],
-  "reply": " 62 match storage box with lid\n box_11 cm52x38x34 kg0.23 tris17k poses6\n box_10 cm26x9x18 kg0.72 tris5k poses6\n box_15 cm90x63x43 kg7.3 tris5k poses6\n box_5 cm29x19x13 kg0.26 tris87k poses6\n box_12 cm24x11x7 kg0.50 tris1k poses6",
+  "reply": " 22 match storage box with lid\n box_11 cm52x38x34 kg0.23 tris17k poses6\n box_10 cm26x9x18 kg0.72 tris5k poses6\n box_15 cm90x63x43 kg7.3 tris5k poses6\n box_5 cm29x19x13 kg0.26 tris87k poses6\n box_12 cm24x11x7 kg0.50 tris1k poses6",
   "rc": 0
  },
  {
@@ -431,7 +388,7 @@
    "potted_plant_4",
    "potted_plant_2"
   ],
-  "reply": " 7 match succulent\n potted_plant_1 cm216x95x27 kg140 tris83k poses3\n potted_plant_3 cm231x81x32 kg88 tris386k poses2\n potted_plant_7 cm18x17x27 kg1.5 tris9k poses7 holds0.1L\n potted_plant_4 cm397x179x197 kg2571 tris119k poses4\n potted_plant_2 cm170x73x8 kg15 tris14k poses2",
+  "reply": " 5 match succulent\n potted_plant_1 cm216x95x27 kg140 tris83k poses3\n potted_plant_3 cm231x81x32 kg88 tris386k poses2\n potted_plant_7 cm18x17x27 kg1.5 tris9k poses7 holds0.1L\n potted_plant_4 cm397x179x197 kg2571 tris119k poses4\n potted_plant_2 cm170x73x8 kg15 tris14k poses2",
   "rc": 0
  },
  {
@@ -444,7 +401,7 @@
    "wall_decor_6",
    "wall_decor_8"
   ],
-  "reply": " 24 match picture frame\n wall_decor_4 cm60x2x46 kg2.3 tris1k poses5\n wall_decor_5 cm66x9x77 kg9.5 tris36k poses2\n wall_decor_7 cm75x3x50 kg4.7 tris4k poses3\n wall_decor_6 cm59x2x84 kg3.4 tris3k poses5\n wall_decor_8 cm38x3x50 kg1.8 tris25k poses2",
+  "reply": " 8 match picture frame\n wall_decor_4 cm60x2x46 kg2.3 tris1k poses5\n wall_decor_5 cm66x9x77 kg9.5 tris36k poses2\n wall_decor_7 cm75x3x50 kg4.7 tris4k poses3\n wall_decor_6 cm59x2x84 kg3.4 tris3k poses5\n wall_decor_8 cm38x3x50 kg1.8 tris25k poses2",
   "rc": 0
  },
  {
@@ -454,10 +411,9 @@
    "wall_decor_9",
    "wall_decor_1",
    "wall_decor_2",
-   "wall_decor_3",
-   "wall_decor_7"
+   "wall_decor_3"
   ],
-  "reply": " 11 match mirror\n wall_decor_9 cm49x3x74 kg2.7 tris15k poses3\n wall_decor_1 cm81x3x203 kg21 tris1k poses3\n wall_decor_2 cm38x2x38 kg1.2 tris9k poses3\n wall_decor_3 cm108x4x108 kg12 tris7k poses3\n wall_decor_7 cm75x3x50 kg4.7 tris4k poses3",
+  "reply": " 4 match mirror\n wall_decor_9 cm49x3x74 kg2.7 tris15k poses3\n wall_decor_1 cm81x3x203 kg21 tris1k poses3\n wall_decor_2 cm38x2x38 kg1.2 tris9k poses3\n wall_decor_3 cm108x4x108 kg12 tris7k poses3",
   "rc": 0
  },
  {
@@ -467,10 +423,9 @@
    "pillow_4",
    "pillow_2",
    "pillow_3",
-   "pillow_1",
-   "stool_3"
+   "pillow_1"
   ],
-  "reply": " 6 match cushion\n pillow_4 cm89x45x45 kg2.8 tris7k poses4\n pillow_2 cm44x17x42 kg0.62 tris33k poses2\n pillow_3 cm67x14x32 kg0.53 tris9k poses2\n pillow_1 cm33x32x42 kg0.91 tris9k poses2\n stool_3 cm67x65x86 kg0.98 tris41k poses6 seat50",
+  "reply": " 4 match cushion\n pillow_4 cm89x45x45 kg2.8 tris7k poses4\n pillow_2 cm44x17x42 kg0.62 tris33k poses2\n pillow_3 cm67x14x32 kg0.53 tris9k poses2\n pillow_1 cm33x32x42 kg0.91 tris9k poses2",
   "rc": 0
  },
  {
@@ -490,13 +445,9 @@
   "q": 41,
   "query": "boots",
   "results": [
-   "shoe_11",
-   "shoe_8",
-   "shoe_9",
-   "shoe_1",
-   "shoe_2"
+   "shoe_11"
   ],
-  "reply": " 11 match boots\n shoe_11 cm89x27x37 kg3.8 tris57k poses5\n shoe_8 cm30x11x14 kg0.49 tris35k poses4\n shoe_9 cm27x11x12 kg0.39 tris32k poses3\n shoe_1 cm28x10x12 kg0.43 tris38k poses2\n shoe_2 cm28x10x12 kg0.52 tris39k poses2",
+  "reply": " 1 match boots\n shoe_11 cm89x27x37 kg3.8 tris57k poses5 holds1.8L",
   "rc": 0
  },
  {
@@ -516,13 +467,9 @@
   "q": 43,
   "query": "lego",
   "results": [
-   "toy_13",
-   "toy_9",
-   "toy_16",
-   "toy_18",
-   "toy_3"
+   "toy_13"
   ],
-  "reply": " 23 match lego\n toy_13 cm10x2x11 kg0.03 tris15k poses3\n toy_9 cm36x15x11 kg0.25 tris11k poses5 top4\n toy_16 cm20x6x27 kg0.26 tris2k poses6 top27\n toy_18 cm34x26x9 kg0.18 tris29k poses4\n toy_3 cm5x5x17 kg0.03 tris11k poses9",
+  "reply": " 1 match lego\n toy_13 cm10x2x11 kg0.03 tris15k poses3",
   "rc": 0
  },
  {
@@ -540,11 +487,9 @@
   "results": [
    "sports_1",
    "sports_5",
-   "sports_4",
-   "sports_2",
-   "sports_3"
+   "sports_4"
   ],
-  "reply": " 5 match soccer ball\n sports_1 cm45x26x26 kg0.50 tris5k poses7 top25\n sports_5 cm51x22x22 kg0.49 tris5k poses3 top22\n sports_4 cm22x22x22 kg0.26 tris20k poses13 top22\n sports_2 cm8x7x8 kg0.03 tris11k poses10\n sports_3 cm6x6x91 kg0.24 tris3k poses8",
+  "reply": " 3 match soccer ball\n sports_1 cm45x26x26 kg0.50 tris5k poses7 top25\n sports_5 cm51x22x22 kg0.49 tris5k poses3 top22\n sports_4 cm22x22x22 kg0.26 tris20k poses13 top22",
   "rc": 0
  },
  {
@@ -552,12 +497,9 @@
   "query": "wooden chair where height<90cm",
   "results": [
    "stool_6",
-   "stool_12",
-   "chair_22",
-   "chair_19",
-   "chair_5"
+   "stool_12"
   ],
-  "reply": " 8 match wooden chair where height<90cm\n stool_6 cm48x48x75 kg12 tris15k poses7 top69\n stool_12 cm41x38x58 kg8.0 tris1k poses6 seat58\n chair_22 cm64x63x88 kg1.5 tris4k poses6 seat45\n chair_19 cm172x72x86 kg25 tris10k poses6 top73\n chair_5 cm80x74x88 kg33 tris19k poses6 top60",
+  "reply": " 2 match wooden chair where height<90cm\n stool_6 cm48x48x75 kg12 tris15k poses7 top69\n stool_12 cm41x38x58 kg8.0 tris1k poses6 seat58",
   "rc": 0
  },
  {
@@ -566,11 +508,9 @@
   "results": [
    "dining_table_9",
    "dining_table_11",
-   "dining_table_14",
-   "desk_7",
-   "desk_4"
+   "dining_table_14"
   ],
-  "reply": " 7 match dining table where length>1.8m\n dining_table_9 cm226x134x88 kg81 tris2k poses6 top81\n dining_table_11 cm241x114x96 kg57 tris1k poses6 top96\n dining_table_14 cm302x224x75 kg125 tris11k poses2 top74\n desk_7 cm200x95x79 kg114 tris7k poses6 top79\n desk_4 cm180x69x76 kg98 tris16k poses6 top76",
+  "reply": " 3 match dining table where length>1.8m\n dining_table_9 cm226x134x88 kg81 tris2k poses6 top81\n dining_table_11 cm241x114x96 kg57 tris1k poses6 top96\n dining_table_14 cm302x224x75 kg125 tris11k poses2 top74",
   "rc": 0
  },
  {
@@ -581,9 +521,9 @@
    "desk_2",
    "desk_3",
    "desk_5",
-   "lamp_6"
+   "desk_6"
   ],
-  "reply": " 18 match desk where length<1.3m\n desk_8 cm71x55x88 kg13 tris5k poses6 top88\n desk_2 cm119x118x61 kg19 tris16k poses6 top61\n desk_3 cm120x57x85 kg18 tris14k poses5 top76\n desk_5 cm107x42x79 kg25 tris11k poses6 top78\n lamp_6 cm25x25x46 kg1.5 tris25k poses7 top27",
+  "reply": " 5 match desk where length<1.3m\n desk_8 cm71x55x88 kg13 tris5k poses6 top88\n desk_2 cm119x118x61 kg19 tris16k poses6 top61\n desk_3 cm120x57x85 kg18 tris14k poses5 top76\n desk_5 cm107x42x79 kg25 tris11k poses6 top78\n desk_6 cm66x61x62 kg16 tris8k poses6 top62",
   "rc": 0
  },
  {
@@ -596,19 +536,16 @@
    "lamp_3",
    "lamp_5"
   ],
-  "reply": " 13 match lamp where height<60cm\n lamp_9 cm25x18x36 kg0.49 tris9k poses5 top35\n lamp_6 cm25x25x46 kg1.5 tris25k poses7 top27\n lamp_2 cm21x21x41 kg0.74 tris12k poses6 top6\n lamp_3 cm24x24x54 kg1.7 tris10k poses9\n lamp_5 cm28x28x50 kg2.2 tris11k poses8",
+  "reply": " 6 match lamp where height<60cm\n lamp_9 cm25x18x36 kg0.49 tris9k poses5 top35\n lamp_6 cm25x25x46 kg1.5 tris25k poses7 top27\n lamp_2 cm21x21x41 kg0.74 tris12k poses6 top6\n lamp_3 cm24x24x54 kg1.7 tris10k poses9\n lamp_5 cm28x28x50 kg2.2 tris11k poses8",
   "rc": 0
  },
  {
   "q": 50,
   "query": "bowl where capacity>2l",
   "results": [
-   "tableware_7",
-   "tableware_17",
-   "tableware_18",
-   "tableware_4"
+   "tableware_7"
   ],
-  "reply": " 4 match bowl where capacity>2l\n tableware_7 cm28x28x15 kg0.41 tris16k poses3 holds5.9L\n tableware_17 cm24x17x21 kg1.2 tris6k poses5 holds3.1L\n tableware_18 cm20x20x29 kg1.4 tris7k poses6 holds6.4L\n tableware_4 cm15x15x18 kg1.0 tris15k poses8 holds2.1L",
+  "reply": " 1 match bowl where capacity>2l\n tableware_7 cm28x28x15 kg0.41 tris16k poses3 holds5.9L",
   "rc": 0
  },
  {
@@ -651,24 +588,20 @@
   "results": [
    "stool_10",
    "stool_9",
-   "stool_11",
-   "stool_13",
-   "stool_8"
+   "stool_11"
   ],
-  "reply": " 15 match metal stool\n stool_10 cm43x43x46 kg3.5 tris7k poses7 seat45\n stool_9 cm32x32x88 kg4.4 tris9k poses9 top88\n stool_11 cm47x46x102 kg9.3 tris7k poses6 top70\n stool_13 cm44x43x44 kg2.6 tris11k poses7 seat42\n stool_8 cm55x53x44 kg6.0 tris7k poses6 top44",
+  "reply": " 3 match metal stool\n stool_10 cm43x43x46 kg3.5 tris7k poses7 seat45\n stool_9 cm32x32x88 kg4.4 tris9k poses9 top88\n stool_11 cm47x46x102 kg9.3 tris7k poses6 top70",
   "rc": 0
  },
  {
   "q": 55,
   "query": "leather sofa",
   "results": [
-   "sofa_8",
    "sofa_12",
-   "sofa_13",
-   "sofa_9",
-   "sofa_11"
+   "sofa_8",
+   "sofa_13"
   ],
-  "reply": " 15 match leather sofa\n sofa_8 cm198x104x88 kg101 tris25k poses5 top54\n sofa_12 cm181x82x71 kg34 tris3k poses4 top70\n sofa_13 cm273x93x112 kg163 tris9k poses6 seat56\n sofa_9 cm229x97x86 kg114 tris1k poses6 seat48\n sofa_11 cm157x66x80 kg37 tris5k poses5 top38",
+  "reply": " 3 match leather sofa\n sofa_12 cm181x82x71 kg34 tris3k poses4 top70\n sofa_8 cm198x104x88 kg101 tris25k poses5 top54\n sofa_13 cm273x93x112 kg163 tris9k poses6 seat56",
   "rc": 0
  },
  {
@@ -681,20 +614,16 @@
    "vase_13",
    "vase_12"
   ],
-  "reply": " 19 match glass vase\n vase_6 cm23x23x69 kg3.1 tris22k poses9\n vase_11 cm22x22x31 kg3.5 tris12k poses8\n vase_5 cm25x25x44 kg5.5 tris10k poses11\n vase_13 cm18x18x34 kg2.0 tris9k poses7\n vase_12 cm11x11x41 kg1.7 tris12k poses6",
+  "reply": " 14 match glass vase\n vase_6 cm23x23x69 kg3.1 tris22k poses9\n vase_11 cm22x22x31 kg3.5 tris12k poses8\n vase_5 cm25x25x44 kg5.5 tris10k poses11\n vase_13 cm18x18x34 kg2.0 tris9k poses7\n vase_12 cm11x11x41 kg1.7 tris12k poses6",
   "rc": 0
  },
  {
   "q": 57,
   "query": "outdoor bench",
   "results": [
-   "bench_4",
-   "bench_5",
-   "bench_1",
-   "bench_2",
-   "bench_3"
+   "bench_4"
   ],
-  "reply": " 8 match outdoor bench\n bench_4 cm436x76x95 kg95 tris26k poses5 shelf75\n bench_5 cm116x50x89 kg33 tris1k poses6 top65\n bench_1 cm102x49x47 kg32 tris16k poses6 seat47\n bench_2 cm99x48x47 kg33 tris8k poses5 seat47\n bench_3 cm99x50x50 kg35 tris7k poses5 seat50",
+  "reply": " 1 match outdoor bench\n bench_4 cm436x76x95 kg95 tris26k poses5 shelf75",
   "rc": 0
  },
  {
@@ -702,12 +631,9 @@
   "query": "street lamp",
   "results": [
    "street_light_3",
-   "street_light_4",
-   "street_light_2",
-   "street_light_1",
-   "lamp_9"
+   "street_light_4"
   ],
-  "reply": " 23 match street lamp\n street_light_3 cm70x39x387 kg66 tris31k poses2\n street_light_4 cm81x39x168 kg44 tris21k poses4\n street_light_2 cm41x32x53 kg21 tris5k poses6 top50\n street_light_1 cm462x200x181 kg226 tris77k poses5\n lamp_9 cm25x18x36 kg0.49 tris9k poses5 top35",
+  "reply": " 2 match street lamp\n street_light_3 cm70x39x387 kg66 tris31k poses2\n street_light_4 cm81x39x168 kg44 tris21k poses4",
   "rc": 0
  },
  {
@@ -724,12 +650,10 @@
   "query": "mug where height<12cm and mass<1kg",
   "results": [
    "tableware_11",
-   "tableware_14",
-   "tableware_8",
-   "tableware_13",
-   "tableware_9"
+   "tableware_5",
+   "planter_5"
   ],
-  "reply": " 8 match mug where height<12cm and mass<1\u2026\n tableware_11 cm15x13x9 kg0.50 tris9k poses6\n tableware_14 cm12x12x3 kg0.21 tris7k poses2\n tableware_8 cm11x11x6 kg0.19 tris11k poses7\n tableware_13 cm23x23x4 kg0.63 tris5k poses2\n tableware_9 cm12x11x9 kg0.25 tris35k poses8",
+  "reply": " 3 match mug where height<12cm and mass<1\u2026\n tableware_11 cm15x13x9 kg0.50 tris9k poses6 holds0.8L\n tableware_5 cm9x9x4 kg0.17 tris17k poses5 holds0.1L\n planter_5 cm10x10x7 kg0.09 tris8k poses5 holds0.3L",
   "rc": 0
  }
 ]

@@ -2,8 +2,8 @@
  "summary": {
   "queries": 60,
   "scored": 59,
-  "P@1": 0.932,
-  "P@5": 0.684,
+  "P@1": 0.915,
+  "P@5": 0.837,
   "answerless": 1,
   "answerless_returning_nothing": 0
  },
@@ -33,15 +33,13 @@
     "chair_13",
     "chair_6",
     "chair_8",
-    "chair_9",
-    "chair_25"
+    "chair_9"
    ],
    "hits": [
     true,
     true,
     true,
-    true,
-    false
+    true
    ]
   },
   {
@@ -66,27 +64,27 @@
    "q": 4,
    "query": "bar stool",
    "results": [
-    "stool_6",
     "stool_1",
-    "stool_7",
-    "stool_13",
-    "stool_8"
+    "stool_3",
+    "stool_2",
+    "stool_4",
+    "stool_6"
    ],
    "hits": [
     true,
     true,
-    false,
-    false,
-    false
+    true,
+    true,
+    true
    ]
   },
   {
    "q": 5,
    "query": "sofa where length>2m",
    "results": [
-    "sofa_9",
     "sofa_10",
     "sofa_13",
+    "sofa_9",
     "sofa_3",
     "sofa_2"
    ],
@@ -105,15 +103,13 @@
     "sofa_11",
     "sofa_6",
     "sofa_7",
-    "sofa_4",
-    "toy_6"
+    "sofa_4"
    ],
    "hits": [
     true,
     true,
     true,
-    true,
-    false
+    true
    ]
   },
   {
@@ -212,16 +208,12 @@
    "results": [
     "side_table_5",
     "side_table_7",
-    "side_table_8",
-    "coffee_table_3",
-    "dining_table_10"
+    "side_table_8"
    ],
    "hits": [
     true,
     true,
-    true,
-    false,
-    false
+    true
    ]
   },
   {
@@ -230,25 +222,23 @@
    "results": [
     "desk_7",
     "desk_4",
-    "desk_1",
-    "coffee_table_8"
+    "desk_1"
    ],
    "hits": [
     true,
     true,
-    true,
-    false
+    true
    ]
   },
   {
    "q": 14,
    "query": "bookcase where height>1.5m",
    "results": [
+    "shelving_7",
+    "shelving_11",
     "shelving_1",
-    "shelving_5",
-    "shelving_2",
-    "shelving_3",
-    "shelving_7"
+    "shelving_12",
+    "shelving_9"
    ],
    "hits": [
     true,
@@ -301,13 +291,11 @@
     "cart_4",
     "cart_1",
     "cart_3",
-    "cart_2",
-    "workshop_4"
+    "cart_2"
    ],
    "hits": [
     false,
     true,
-    false,
     false,
     false
    ]
@@ -317,28 +305,22 @@
    "query": "floor lamp where height>1.2m",
    "results": [
     "lamp_4",
-    "lamp_7",
-    "street_light_3",
-    "street_light_4",
-    "ceiling_light_9"
+    "lamp_7"
    ],
    "hits": [
     true,
-    true,
-    false,
-    false,
-    false
+    true
    ]
   },
   {
    "q": 19,
    "query": "desk lamp",
    "results": [
-    "lamp_9",
     "lamp_6",
     "lamp_2",
     "lamp_3",
-    "lamp_1"
+    "lamp_1",
+    "lamp_5"
    ],
    "hits": [
     true,
@@ -352,11 +334,11 @@
    "q": 20,
    "query": "ceiling light",
    "results": [
+    "ceiling_light_1",
     "ceiling_light_11",
     "ceiling_light_5",
     "ceiling_light_6",
-    "ceiling_light_7",
-    "ceiling_light_4"
+    "ceiling_light_7"
    ],
    "hits": [
     true,
@@ -371,11 +353,9 @@
    "query": "wall sconce",
    "results": [
     "wall_light_3",
-    "wall_light_2",
     "wall_light_1"
    ],
    "hits": [
-    true,
     true,
     true
    ]
@@ -405,14 +385,12 @@
     "small_light_5",
     "small_light_16",
     "small_light_4",
-    "small_light_15",
-    "small_light_7"
+    "ceiling_light_10"
    ],
    "hits": [
     true,
     true,
     true,
-    false,
     false
    ]
   },
@@ -423,14 +401,12 @@
     "cookware_9",
     "cookware_6",
     "cookware_7",
-    "cookware_5",
-    "planter_6"
+    "cookware_5"
    ],
    "hits": [
     true,
     true,
     true,
-    false,
     false
    ]
   },
@@ -442,7 +418,7 @@
     "cookware_4",
     "cookware_5",
     "cookware_7",
-    "cookware_1"
+    "can_bottle_12"
    ],
    "hits": [
     false,
@@ -456,16 +432,16 @@
    "q": 26,
    "query": "mug",
    "results": [
-    "tableware_11",
     "tableware_1",
     "tableware_3",
-    "tableware_14",
-    "tableware_17"
+    "tableware_11",
+    "tableware_2",
+    "tableware_6"
    ],
    "hits": [
     true,
-    true,
     false,
+    true,
     false,
     false
    ]
@@ -474,36 +450,20 @@
    "q": 27,
    "query": "bowl where capacity>0.5l",
    "results": [
-    "tableware_7",
-    "tableware_17",
-    "tableware_11",
-    "tableware_12",
-    "tableware_13"
+    "tableware_7"
    ],
    "hits": [
-    true,
-    false,
-    false,
-    false,
-    false
+    true
    ]
   },
   {
    "q": 28,
    "query": "plate",
    "results": [
-    "tableware_16",
-    "tableware_3",
-    "tableware_14",
-    "tableware_17",
-    "tableware_20"
+    "tableware_16"
    ],
    "hits": [
-    true,
-    false,
-    true,
-    false,
-    false
+    true
    ]
   },
   {
@@ -518,14 +478,10 @@
    "results": [
     "bottle_3",
     "bottle_2",
-    "bottle_1",
-    "can_bottle_19",
-    "can_bottle_27"
+    "bottle_1"
    ],
    "hits": [
     true,
-    false,
-    false,
     false,
     false
    ]
@@ -562,40 +518,26 @@
    "q": 33,
    "query": "bread",
    "results": [
-    "baked_food_3",
-    "baked_food_2",
-    "baked_food_1",
-    "baked_food_4"
+    "baked_food_3"
    ],
    "hits": [
-    true,
-    true,
-    false,
-    false
+    true
    ]
   },
   {
    "q": 34,
    "query": "cereal box",
    "answerless": true,
-   "returned": 5
+   "returned": 1
   },
   {
    "q": 35,
    "query": "kettle",
    "results": [
-    "appliance_8",
-    "appliance_6",
-    "appliance_5",
-    "appliance_9",
-    "appliance_4"
+    "appliance_8"
    ],
    "hits": [
-    true,
-    false,
-    false,
-    false,
-    false
+    true
    ]
   },
   {
@@ -603,17 +545,11 @@
    "query": "radio",
    "results": [
     "electronics_29",
-    "electronics_8",
-    "electronics_3",
-    "electronics_5",
-    "electronics_7"
+    "electronics_8"
    ],
    "hits": [
     true,
-    true,
-    false,
-    false,
-    false
+    true
    ]
   },
   {
@@ -633,17 +569,11 @@
    "query": "camera",
    "results": [
     "electronics_10",
-    "electronics_31",
-    "electronics_3",
-    "electronics_5",
-    "electronics_7"
+    "electronics_31"
    ],
    "hits": [
     true,
-    true,
-    false,
-    false,
-    false
+    true
    ]
   },
   {
@@ -651,13 +581,9 @@
    "query": "clock",
    "results": [
     "clock_2",
-    "clock_1",
-    "wall_decor_11",
-    "wall_decor_10"
+    "clock_1"
    ],
    "hits": [
-    true,
-    true,
     true,
     true
    ]
@@ -668,16 +594,12 @@
    "results": [
     "hand_tool_3",
     "hand_tool_22",
-    "hand_tool_17",
-    "hand_tool_2",
-    "hand_tool_10"
+    "hand_tool_17"
    ],
    "hits": [
     true,
     true,
-    true,
-    false,
-    false
+    true
    ]
   },
   {
@@ -686,16 +608,12 @@
    "results": [
     "hand_tool_15",
     "hand_tool_16",
-    "hand_tool_5",
-    "hand_tool_2",
-    "hand_tool_10"
+    "hand_tool_5"
    ],
    "hits": [
     true,
     true,
-    true,
-    false,
-    false
+    true
    ]
   },
   {
@@ -705,14 +623,12 @@
     "hand_tool_12",
     "hand_tool_1",
     "hand_tool_2",
-    "hand_tool_18",
-    "hand_tool_10"
+    "hand_tool_18"
    ],
    "hits": [
     true,
     true,
     true,
-    false,
     false
    ]
   },
@@ -735,15 +651,11 @@
    "query": "toolbox",
    "results": [
     "workshop_2",
-    "workshop_1",
-    "workshop_7",
-    "workshop_8",
-    "workshop_3"
+    "hand_tool_9",
+    "hand_tool_12"
    ],
    "hits": [
     true,
-    false,
-    false,
     false,
     false
    ]
@@ -766,34 +678,20 @@
    "q": 46,
    "query": "watering can",
    "results": [
-    "garden_tool_9",
-    "garden_tool_5",
-    "garden_tool_6",
-    "garden_tool_10",
-    "garden_tool_1"
+    "garden_tool_9"
    ],
    "hits": [
-    true,
-    false,
-    false,
-    false,
-    false
+    true
    ]
   },
   {
    "q": 47,
    "query": "flower pot",
    "results": [
-    "planter_2",
     "planter_3",
-    "planter_4",
-    "planter_15",
-    "planter_13"
+    "planter_2"
    ],
    "hits": [
-    true,
-    true,
-    true,
     true,
     true
    ]
@@ -856,9 +754,9 @@
    "q": 51,
    "query": "wooden crate",
    "results": [
-    "box_22",
     "box_20",
     "box_21",
+    "box_22",
     "box_14",
     "box_12"
    ],
@@ -892,17 +790,9 @@
    "q": 53,
    "query": "trash can",
    "results": [
-    "bin_1",
-    "can_bottle_21",
-    "packaged_food_12",
-    "can_bottle_25",
-    "can_bottle_14"
+    "can_bottle_21"
    ],
    "hits": [
-    true,
-    false,
-    false,
-    false,
     false
    ]
   },
@@ -911,12 +801,10 @@
    "query": "book",
    "results": [
     "book_1",
-    "book_2",
-    "stationery_7"
+    "book_2"
    ],
    "hits": [
     true,
-    false,
     false
    ]
   },
@@ -925,16 +813,10 @@
    "query": "notebook",
    "results": [
     "stationery_7",
-    "stationery_4",
-    "stationery_5",
-    "stationery_6",
-    "stationery_8"
+    "electronics_15"
    ],
    "hits": [
     true,
-    false,
-    false,
-    false,
     false
    ]
   },
@@ -981,15 +863,13 @@
     "sports_2",
     "sports_1",
     "sports_5",
-    "sports_4",
-    "sports_3"
+    "sports_4"
    ],
    "hits": [
     true,
     true,
     true,
-    true,
-    false
+    true
    ]
   },
   {

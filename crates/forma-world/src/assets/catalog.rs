@@ -120,6 +120,57 @@ pub fn words(s: &str) -> Vec<String> {
     out
 }
 
+/// Share of the top score an entry needs to be listed.
+pub const RELATIVE_CUTOFF: f64 = 0.4;
+
+/// Words dropped from queries (they name no object).
+const STOP_QUERY: &[&str] = &[
+    "a", "an", "the", "some", "any", "one", "small", "large", "big", "tall", "short", "little",
+];
+
+/// Synonym groups (general household vocabulary): a query word matches any word of its
+/// group.
+pub const SYNONYMS: &[&[&str]] = &[
+    &["mug", "cup"],
+    &["glass", "tumbler", "goblet"],
+    &[
+        "citrus",
+        "lemon",
+        "lime",
+        "orange",
+        "mandarin",
+        "grapefruit",
+    ],
+    &["sofa", "couch", "settee", "loveseat"],
+    &["bin", "trash", "garbage", "waste", "wastebasket"],
+    &["tv", "television"],
+    &["telephone", "phone"],
+    &["fridge", "refrigerator"],
+    &["cushion", "pillow"],
+    &["rug", "carpet"],
+    &["bookcase", "bookshelf"],
+    &["saucepan", "pot"],
+    &["frypan", "skillet"],
+    &["wardrobe", "armoire", "closet"],
+    &["sneaker", "trainer"],
+    &["tin", "pan"],
+    &["baking", "bake", "cake", "bundt"],
+    &["carton", "cardboard"],
+    &["flask", "thermos"],
+    &["spade", "shovel"],
+];
+
+/// A word and its synonyms.
+pub fn synonyms(w: &str) -> Vec<String> {
+    let mut out = vec![w.to_string()];
+    for g in SYNONYMS {
+        if g.contains(&w) {
+            out.extend(g.iter().filter(|x| **x != w).map(|x| x.to_string()));
+        }
+    }
+    out
+}
+
 /// Words that are never the head noun of a query.
 const STOP_HEAD: &[&str] = &[
     "the", "and", "any", "some", "small", "large", "big", "tall", "short", "old", "new",
@@ -224,8 +275,9 @@ impl Catalog {
 
     /// Runs a parsed query: matching entries in rank order with their scores.
     pub fn search(&self, q: &Query) -> Vec<(usize, f64)> {
-        // Negations: words after `without`, `no`, `not`, `non` exclude entries that carry a
-        // word starting with them ("chair without arms" drops armchairs and armrests).
+        // Negations: words after `without`, `no`, `not`, `non` exclude entries whose name or
+        // category carries a word starting with them ("chair without arms" drops armchairs;
+        // tags are not used: they list features loosely).
         let mut qw: Vec<String> = Vec::new();
         let mut neg: Vec<String> = Vec::new();
         let mut negating = false;
@@ -234,65 +286,128 @@ impl Catalog {
                 "without" | "no" | "not" | "non" => negating = true,
                 "with" | "and" | "for" | "of" | "that" | "which" => negating = false,
                 _ if negating => neg.push(w),
+                _ if STOP_QUERY.contains(&w.as_str()) => {}
                 _ => qw.push(w),
             }
         }
-        // The head noun (last content word before `with/for/of/that`) must name the entry:
-        // a query whose object is not in the library returns nothing rather than neighbours.
-        let head = q
-            .text
-            .iter()
-            .flat_map(|w| words(w))
-            .take_while(|w| {
-                !matches!(
+        // Each query word with its synonyms ([`SYNONYMS`]).
+        let alts: Vec<Vec<String>> = qw.iter().map(|w| synonyms(w)).collect();
+        let has = |i: usize, alt: &[String]| alt.iter().any(|a| self.bags[i].contains_key(a));
+        // The head noun (last content word before `with/for/of/that`) must name the entry.
+        let head: Option<usize> = {
+            let mut k = None;
+            let mut idx = 0;
+            for w in q.text.iter().flat_map(|w| words(w)) {
+                if matches!(
                     w.as_str(),
                     "with" | "without" | "for" | "of" | "that" | "which" | "no" | "not"
-                )
+                ) {
+                    break;
+                }
+                if qw.get(idx).is_some_and(|x| *x == w) {
+                    if w.len() > 2 && !STOP_HEAD.contains(&w.as_str()) {
+                        k = Some(idx);
+                    }
+                    idx += 1;
+                }
+            }
+            k
+        };
+        let name_words: Vec<std::collections::HashSet<String>> = self
+            .entries
+            .iter()
+            .map(|e| {
+                words(&e.name)
+                    .into_iter()
+                    .chain(words(&e.category.replace('_', " ")))
+                    .collect()
             })
-            .filter(|w| w.len() > 2 && !STOP_HEAD.contains(&w.as_str()))
-            .last();
-        let mut hits: Vec<(usize, f64)> = (0..self.entries.len())
+            .collect();
+        // Adjacent query words that the entry's name holds as the same compound.
+        let bigrams: Vec<(String, String)> = qw
+            .windows(2)
+            .map(|w| (w[0].clone(), w[1].clone()))
+            .collect();
+        let compound = |i: usize| -> bool {
+            let nw = words(&self.entries[i].name);
+            bigrams
+                .iter()
+                .any(|(a, b)| nw.windows(2).any(|w| w[0] == *a && w[1] == *b))
+        };
+        // Words an entry carries itself (name, tags, category), as opposed to its category's
+        // synonym list: when some entries name the head noun themselves, only they answer.
+        let own: Vec<std::collections::HashSet<String>> = self
+            .entries
+            .iter()
+            .zip(&name_words)
+            .map(|(e, nw)| {
+                nw.iter()
+                    .cloned()
+                    .chain(e.tags.iter().flat_map(|t| words(t)))
+                    .collect()
+            })
+            .collect();
+        let owns = |i: usize, alt: &[String]| alt.iter().any(|a| own[i].contains(a));
+        let head_owned = head.is_some_and(|h| (0..self.entries.len()).any(|i| owns(i, &alts[h])));
+        let head_cat = |i: usize| {
+            head.is_some_and(|h| {
+                let cw = words(&self.entries[i].category.replace('_', " "));
+                alts[h].iter().any(|a| cw.contains(a))
+            })
+        };
+        let expanded: Vec<String> = alts.iter().flatten().cloned().collect();
+        let mut hits: Vec<(usize, f64, usize)> = (0..self.entries.len())
             .filter(|&i| q.filters.iter().all(|f| f.test(&self.entries[i])))
             .filter(|&i| q.needs.iter().all(|n| n.test(&self.entries[i])))
             .filter(|&i| {
                 neg.is_empty()
-                    || !self.bags[i].keys().any(|k| {
+                    || !name_words[i].iter().any(|k| {
                         neg.iter()
                             .any(|n| n.len() >= 3 && k.starts_with(n.as_str()))
                     })
             })
-            .filter(|&i| {
-                head.as_ref()
-                    .is_none_or(|h| qw.len() < 2 || self.bags[i].contains_key(h))
+            .filter(|&i| head.is_none_or(|h| has(i, &alts[h])))
+            .filter(|&i| !head_owned || head.is_none_or(|h| owns(i, &alts[h])))
+            .map(|i| {
+                let matched = alts.iter().filter(|a| has(i, a)).count();
+                let bonus = if compound(i) { 10.0 } else { 0.0 };
+                (i, self.score(i, &expanded) + bonus, matched)
             })
-            .map(|i| (i, self.score(i, &qw)))
-            .filter(|(_, s)| qw.is_empty() || *s > 0.0)
+            .filter(|(_, s, _)| qw.is_empty() || *s > 0.0)
             .collect();
-        // Needs without words: best measured fit first.
+        // Needs without words: entries of a category made for the need first, then by
+        // measured fit.
         if qw.is_empty() && !q.needs.is_empty() {
-            let named: Vec<String> = q
-                .needs
-                .iter()
-                .flat_map(|n| n.words().iter().map(|w| w.to_string()))
-                .collect();
             for h in &mut hits {
-                let fit = -q
+                let e = &self.entries[h.0];
+                let fit = -q.needs.iter().map(|n| n.cost(e)).sum::<f64>();
+                let made_for = q
                     .needs
                     .iter()
-                    .map(|n| n.cost(&self.entries[h.0]))
-                    .sum::<f64>();
-                let made_for = self.score(h.0, &named) > 0.0;
+                    .any(|n| n.words().iter().any(|w| e.category.contains(w)));
                 h.1 = fit + if made_for { 1e3 } else { 0.0 };
             }
         }
         hits.sort_by(|a, b| {
-            b.1.total_cmp(&a.1)
+            b.2.cmp(&a.2)
+                .then(head_cat(b.0).cmp(&head_cat(a.0)))
+                .then(b.1.total_cmp(&a.1))
                 .then_with(|| {
                     (self.entries[b.0].scale == "ok").cmp(&(self.entries[a.0].scale == "ok"))
                 })
                 .then_with(|| self.entries[a.0].id.cmp(&self.entries[b.0].id))
         });
-        hits
+        // Keep the entries that match as many query words as the best one and score within
+        // [`RELATIVE_CUTOFF`] of it: weak neighbours do not pad the list.
+        if !qw.is_empty() {
+            if let Some(&(first, top, best)) = hits.first() {
+                let cat_first = head_cat(first);
+                hits.retain(|h| {
+                    h.2 == best && h.1 >= RELATIVE_CUTOFF * top && (!cat_first || head_cat(h.0))
+                });
+            }
+        }
+        hits.into_iter().map(|(i, s, _)| (i, s)).collect()
     }
 
     /// By id or alias.

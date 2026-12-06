@@ -2,18 +2,18 @@
  "queries": 12,
  "empty_results": 0,
  "max_budget_units": 120,
- "mean_budget_units": 106.8,
+ "mean_budget_units": 100.2,
  "max_o200k": 115,
- "mean_o200k": 99.2,
+ "mean_o200k": 92.8,
  "over_120_budget_units": 0,
  "over_120_o200k": 0,
  "o200k_above_estimate": 0,
  "sizes": [
   {
    "query": "something a child can sit on",
-   "budget_units": 118,
-   "o200k": 112,
-   "lines": 6
+   "budget_units": 40,
+   "o200k": 35,
+   "lines": 2
   },
   {
    "query": "something an adult can sit on",
@@ -59,8 +59,8 @@
   },
   {
    "query": "something to put a lamp on",
-   "budget_units": 111,
-   "o200k": 103,
+   "budget_units": 113,
+   "o200k": 104,
    "lines": 6
   },
   {
@@ -77,8 +77,8 @@
   },
   {
    "query": "a box that fits under a 0.4 m bed",
-   "budget_units": 100,
-   "o200k": 94,
+   "budget_units": 97,
+   "o200k": 93,
    "lines": 6
   }
  ]

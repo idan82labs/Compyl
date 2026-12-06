@@ -1,0 +1,29 @@
+{
+ "held_out_half": "sha256(query)[0] % 2 == 1 (dev = 0); fixes were made looking at dev only",
+ "test_misses_by_cause": {
+  "synonym or other name for the same thing": [
+   "wardrobe",
+   "chest of drawers",
+   "saucepan",
+   "telephone",
+   "soccer ball"
+  ],
+  "right category, wrong attribute": [
+   "leather sofa",
+   "vegetable",
+   "succulent",
+   "saw"
+  ],
+  "wrong category": [
+   "nightstand",
+   "wooden chair where height<90cm",
+   "mug where height<12cm and mass<1kg"
+  ],
+  "functional intent": [
+   "seat for two people"
+  ],
+  "no answer in the library, results returned": [
+   "toy car"
+  ]
+ }
+}

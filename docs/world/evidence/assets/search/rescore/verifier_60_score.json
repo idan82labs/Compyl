@@ -2,8 +2,8 @@
  "summary": {
   "queries": 60,
   "scored": 57,
-  "P@1": 0.754,
-  "P@5": 0.552,
+  "P@1": 0.842,
+  "P@5": 0.801,
   "answerless": 3,
   "answerless_returning_nothing": 0
  },
@@ -12,17 +12,9 @@
    "q": 1,
    "query": "something to sit on for a child",
    "results": [
-    "dining_table_14",
-    "chair_12",
-    "sofa_11",
-    "sofa_2",
-    "chair_19"
+    "cookware_8"
    ],
    "hits": [
-    false,
-    false,
-    false,
-    false,
     false
    ]
   },
@@ -30,16 +22,16 @@
    "q": 2,
    "query": "chair without arms",
    "results": [
-    "ottoman_4",
-    "stool_6",
-    "sofa_12",
-    "sofa_11",
-    "bench_4"
+    "chair_24",
+    "chair_14",
+    "chair_16",
+    "chair_26",
+    "chair_12"
    ],
    "hits": [
-    false,
-    false,
-    false,
+    true,
+    true,
+    true,
     false,
     false
    ]
@@ -50,9 +42,9 @@
    "results": [
     "sofa_9",
     "sofa_12",
-    "bed_8",
     "bed_1",
-    "bed_4"
+    "bed_4",
+    "bed_6"
    ],
    "hits": [
     false,
@@ -86,27 +78,27 @@
    "results": [
     "side_table_3",
     "side_table_4",
-    "side_table_2",
-    "side_table_7",
-    "side_table_8"
+    "dining_table_7",
+    "dining_table_8",
+    "dining_table_6"
    ],
    "hits": [
     true,
     true,
     false,
     false,
-    true
+    false
    ]
   },
   {
    "q": 6,
    "query": "couch",
    "results": [
-    "sofa_3",
     "sofa_12",
     "sofa_11",
-    "sofa_2",
-    "sofa_10"
+    "sofa_10",
+    "sofa_13",
+    "sofa_9"
    ],
    "hits": [
     true,
@@ -120,11 +112,11 @@
    "q": 7,
    "query": "bookshelf",
    "results": [
-    "shelving_12",
-    "shelving_11",
     "shelving_7",
-    "shelving_9",
-    "shelving_8"
+    "shelving_11",
+    "shelving_1",
+    "shelving_12",
+    "shelving_9"
    ],
    "hits": [
     true,
@@ -157,16 +149,10 @@
    "query": "chest of drawers",
    "results": [
     "cabinet_2",
-    "cabinet_1",
-    "box_19",
-    "box_22",
-    "box_20"
+    "cabinet_1"
    ],
    "hits": [
     true,
-    false,
-    false,
-    false,
     false
    ]
   },
@@ -175,16 +161,10 @@
    "query": "coffee mug",
    "results": [
     "tableware_1",
-    "tableware_19",
-    "tableware_11",
-    "tableware_3",
-    "tableware_14"
+    "tableware_19"
    ],
    "hits": [
     true,
-    false,
-    true,
-    false,
     false
    ]
   },
@@ -192,17 +172,17 @@
    "q": 11,
    "query": "saucepan",
    "results": [
-    "cookware_1",
-    "cookware_3",
-    "cookware_4",
     "cookware_9",
-    "cookware_8"
+    "cookware_6",
+    "cookware_7",
+    "cookware_8",
+    "cookware_5"
    ],
    "hits": [
-    false,
-    false,
-    false,
     true,
+    false,
+    false,
+    false,
     false
    ]
   },
@@ -210,32 +190,26 @@
    "q": 12,
    "query": "baking tin",
    "results": [
-    "can_bottle_12",
-    "can_bottle_20",
-    "can_bottle_1",
-    "can_bottle_3",
-    "can_bottle_4"
+    "cookware_4",
+    "cookware_2"
    ],
    "hits": [
-    false,
-    false,
-    false,
-    false,
-    false
+    true,
+    true
    ]
   },
   {
    "q": 13,
    "query": "drinking glass",
    "results": [
+    "tableware_15",
     "desk_2",
     "electronics_20",
     "small_light_5",
-    "ceiling_light_11",
-    "small_light_6"
+    "ceiling_light_11"
    ],
    "hits": [
-    false,
+    true,
     false,
     false,
     false,
@@ -246,30 +220,20 @@
    "q": 14,
    "query": "cutting board",
    "results": [
-    "utensil_1",
-    "toy_17",
-    "toy_22",
-    "toy_23",
-    "toy_9"
+    "utensil_1"
    ],
    "hits": [
-    true,
-    false,
-    false,
-    false,
-    false
+    true
    ]
   },
   {
    "q": 15,
    "query": "spoon",
    "results": [
-    "utensil_2",
-    "utensil_1"
+    "utensil_2"
    ],
    "hits": [
-    true,
-    false
+    true
    ]
   },
   {
@@ -286,18 +250,10 @@
    "q": 17,
    "query": "citrus fruit",
    "results": [
-    "produce_6",
-    "produce_9",
-    "produce_3",
-    "produce_5",
-    "produce_8"
+    "produce_6"
    ],
    "hits": [
-    true,
-    false,
-    false,
-    false,
-    false
+    true
    ]
   },
   {
@@ -306,16 +262,12 @@
    "results": [
     "produce_10",
     "produce_12",
-    "produce_11",
-    "produce_3",
-    "produce_5"
+    "produce_11"
    ],
    "hits": [
     false,
     true,
-    true,
-    false,
-    false
+    true
    ]
   },
   {
@@ -366,24 +318,24 @@
    "q": 23,
    "query": "telephone",
    "results": [
-    "wall_decor_10"
+    "wall_decor_10",
+    "electronics_19"
    ],
    "hits": [
-    false
+    false,
+    true
    ]
   },
   {
    "q": 24,
    "query": "electric fan",
    "results": [
-    "appliance_8",
     "appliance_5",
     "appliance_2",
     "appliance_3",
     "appliance_1"
    ],
    "hits": [
-    false,
     true,
     true,
     true,
@@ -418,16 +370,12 @@
    "results": [
     "hand_tool_14",
     "hand_tool_21",
-    "hand_tool_7",
-    "hand_tool_2",
-    "hand_tool_10"
+    "hand_tool_7"
    ],
    "hits": [
     true,
     false,
-    true,
-    false,
-    false
+    true
    ]
   },
   {
@@ -435,17 +383,11 @@
    "query": "pliers",
    "results": [
     "hand_tool_13",
-    "hand_tool_18",
-    "hand_tool_2",
-    "hand_tool_10",
-    "hand_tool_17"
+    "hand_tool_18"
    ],
    "hits": [
     true,
-    true,
-    false,
-    false,
-    false
+    true
    ]
   },
   {
@@ -455,32 +397,24 @@
     "hand_tool_20",
     "hand_tool_19",
     "hand_tool_21",
-    "hand_tool_8",
-    "hand_tool_2"
+    "hand_tool_8"
    ],
    "hits": [
     true,
     true,
     true,
-    true,
-    false
+    true
    ]
   },
   {
    "q": 30,
    "query": "shovel",
    "results": [
-    "garden_tool_5",
-    "garden_tool_6",
-    "garden_tool_10",
-    "garden_tool_1",
+    "garden_tool_7",
     "garden_tool_8"
    ],
    "hits": [
-    false,
-    false,
-    false,
-    false,
+    true,
     true
    ]
   },
@@ -489,17 +423,11 @@
    "query": "broom",
    "results": [
     "garden_tool_5",
-    "garden_tool_10",
-    "garden_tool_6",
-    "garden_tool_1",
-    "garden_tool_8"
+    "garden_tool_10"
    ],
    "hits": [
     true,
-    true,
-    false,
-    false,
-    false
+    true
    ]
   },
   {
@@ -507,35 +435,21 @@
    "query": "bucket",
    "results": [
     "basket_8",
-    "basket_9",
-    "basket_5",
-    "basket_2",
-    "basket_4"
+    "basket_9"
    ],
    "hits": [
     true,
-    true,
-    false,
-    false,
-    false
+    true
    ]
   },
   {
    "q": 33,
    "query": "cardboard box",
    "results": [
-    "box_11",
-    "outdoor_prop_20",
-    "outdoor_prop_21",
-    "box_10",
-    "packaged_food_5"
+    "box_11"
    ],
    "hits": [
-    true,
-    false,
-    false,
-    false,
-    false
+    true
    ]
   },
   {
@@ -615,15 +529,13 @@
     "wall_decor_9",
     "wall_decor_1",
     "wall_decor_2",
-    "wall_decor_3",
-    "wall_decor_7"
+    "wall_decor_3"
    ],
    "hits": [
     true,
     true,
     true,
-    true,
-    false
+    true
    ]
   },
   {
@@ -633,15 +545,13 @@
     "pillow_4",
     "pillow_2",
     "pillow_3",
-    "pillow_1",
-    "stool_3"
+    "pillow_1"
    ],
    "hits": [
     true,
     true,
     true,
-    true,
-    false
+    true
    ]
   },
   {
@@ -666,18 +576,10 @@
    "q": 41,
    "query": "boots",
    "results": [
-    "shoe_11",
-    "shoe_8",
-    "shoe_9",
-    "shoe_1",
-    "shoe_2"
+    "shoe_11"
    ],
    "hits": [
-    true,
-    false,
-    false,
-    false,
-    false
+    true
    ]
   },
   {
@@ -690,18 +592,10 @@
    "q": 43,
    "query": "lego",
    "results": [
-    "toy_13",
-    "toy_9",
-    "toy_16",
-    "toy_18",
-    "toy_3"
+    "toy_13"
    ],
    "hits": [
-    true,
-    true,
-    false,
-    false,
-    false
+    true
    ]
   },
   {
@@ -720,16 +614,12 @@
    "results": [
     "sports_1",
     "sports_5",
-    "sports_4",
-    "sports_2",
-    "sports_3"
+    "sports_4"
    ],
    "hits": [
     false,
     true,
-    true,
-    false,
-    false
+    true
    ]
   },
   {
@@ -737,17 +627,11 @@
    "query": "wooden chair where height<90cm",
    "results": [
     "stool_6",
-    "stool_12",
-    "chair_22",
-    "chair_19",
-    "chair_5"
+    "stool_12"
    ],
    "hits": [
     false,
-    false,
-    false,
-    false,
-    true
+    false
    ]
   },
   {
@@ -756,16 +640,12 @@
    "results": [
     "dining_table_9",
     "dining_table_11",
-    "dining_table_14",
-    "desk_7",
-    "desk_4"
+    "dining_table_14"
    ],
    "hits": [
     true,
     true,
-    true,
-    false,
-    false
+    true
    ]
   },
   {
@@ -776,14 +656,14 @@
     "desk_2",
     "desk_3",
     "desk_5",
-    "lamp_6"
+    "desk_6"
    ],
    "hits": [
     true,
     true,
     true,
     true,
-    false
+    true
    ]
   },
   {
@@ -808,16 +688,10 @@
    "q": 50,
    "query": "bowl where capacity>2l",
    "results": [
-    "tableware_7",
-    "tableware_17",
-    "tableware_18",
-    "tableware_4"
+    "tableware_7"
    ],
    "hits": [
-    true,
-    false,
-    false,
-    false
+    true
    ]
   },
   {
@@ -870,33 +744,25 @@
    "results": [
     "stool_10",
     "stool_9",
-    "stool_11",
-    "stool_13",
-    "stool_8"
+    "stool_11"
    ],
    "hits": [
     true,
     true,
-    true,
-    false,
-    false
+    true
    ]
   },
   {
    "q": 55,
    "query": "leather sofa",
    "results": [
-    "sofa_8",
     "sofa_12",
-    "sofa_13",
-    "sofa_9",
-    "sofa_11"
+    "sofa_8",
+    "sofa_13"
    ],
    "hits": [
+    false,
     true,
-    false,
-    false,
-    false,
     false
    ]
   },
@@ -910,18 +776,10 @@
    "q": 57,
    "query": "outdoor bench",
    "results": [
-    "bench_4",
-    "bench_5",
-    "bench_1",
-    "bench_2",
-    "bench_3"
+    "bench_4"
    ],
    "hits": [
-    true,
-    false,
-    false,
-    false,
-    false
+    true
    ]
   },
   {
@@ -929,17 +787,11 @@
    "query": "street lamp",
    "results": [
     "street_light_3",
-    "street_light_4",
-    "street_light_2",
-    "street_light_1",
-    "lamp_9"
+    "street_light_4"
    ],
    "hits": [
     true,
-    true,
-    false,
-    false,
-    false
+    true
    ]
   },
   {
@@ -953,15 +805,11 @@
    "query": "mug where height<12cm and mass<1kg",
    "results": [
     "tableware_11",
-    "tableware_14",
-    "tableware_8",
-    "tableware_13",
-    "tableware_9"
+    "tableware_5",
+    "planter_5"
    ],
    "hits": [
     true,
-    false,
-    false,
     false,
     false
    ]

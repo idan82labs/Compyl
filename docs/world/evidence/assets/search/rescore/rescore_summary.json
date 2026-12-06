@@ -2,16 +2,16 @@
  "builder_60": {
   "queries": 60,
   "scored": 59,
-  "P@1": 0.932,
-  "P@5": 0.684,
+  "P@1": 0.915,
+  "P@5": 0.837,
   "answerless": 1,
   "answerless_returning_nothing": 0
  },
  "verifier_60": {
   "queries": 60,
   "scored": 57,
-  "P@1": 0.754,
-  "P@5": 0.552,
+  "P@1": 0.842,
+  "P@5": 0.801,
   "answerless": 3,
   "answerless_returning_nothing": 0
  }

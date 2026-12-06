@@ -2,9 +2,9 @@
  "queries": 60,
  "empty_results": 1,
  "max_budget_units": 120,
- "mean_budget_units": 102.2,
+ "mean_budget_units": 80.6,
  "max_o200k": 114,
- "mean_o200k": 97.0,
+ "mean_o200k": 76.7,
  "over_120_budget_units": 0,
  "over_120_o200k": 0,
  "o200k_above_estimate": 0,
@@ -17,9 +17,9 @@
   },
   {
    "query": "armchair",
-   "budget_units": 101,
-   "o200k": 100,
-   "lines": 6
+   "budget_units": 82,
+   "o200k": 81,
+   "lines": 5
   },
   {
    "query": "dining chair",
@@ -29,8 +29,8 @@
   },
   {
    "query": "bar stool",
-   "budget_units": 107,
-   "o200k": 106,
+   "budget_units": 105,
+   "o200k": 104,
    "lines": 6
   },
   {
@@ -41,9 +41,9 @@
   },
   {
    "query": "small sofa where length<1.8m",
-   "budget_units": 111,
-   "o200k": 109,
-   "lines": 6
+   "budget_units": 90,
+   "o200k": 88,
+   "lines": 5
   },
   {
    "query": "ottoman",
@@ -77,15 +77,15 @@
   },
   {
    "query": "side table where height<0.6m",
-   "budget_units": 113,
-   "o200k": 104,
-   "lines": 6
+   "budget_units": 79,
+   "o200k": 74,
+   "lines": 4
   },
   {
    "query": "desk where length>1.4m",
-   "budget_units": 92,
-   "o200k": 88,
-   "lines": 5
+   "budget_units": 70,
+   "o200k": 68,
+   "lines": 4
   },
   {
    "query": "bookcase where height>1.5m",
@@ -107,20 +107,20 @@
   },
   {
    "query": "kitchen cart",
-   "budget_units": 112,
-   "o200k": 109,
-   "lines": 6
+   "budget_units": 94,
+   "o200k": 92,
+   "lines": 5
   },
   {
    "query": "floor lamp where height>1.2m",
-   "budget_units": 120,
-   "o200k": 112,
-   "lines": 6
+   "budget_units": 56,
+   "o200k": 54,
+   "lines": 3
   },
   {
    "query": "desk lamp",
-   "budget_units": 109,
-   "o200k": 108,
+   "budget_units": 107,
+   "o200k": 106,
    "lines": 6
   },
   {
@@ -131,9 +131,9 @@
   },
   {
    "query": "wall sconce",
-   "budget_units": 72,
-   "o200k": 68,
-   "lines": 4
+   "budget_units": 51,
+   "o200k": 48,
+   "lines": 3
   },
   {
    "query": "candle",
@@ -143,20 +143,20 @@
   },
   {
    "query": "lantern",
-   "budget_units": 118,
-   "o200k": 111,
-   "lines": 6
+   "budget_units": 98,
+   "o200k": 91,
+   "lines": 5
   },
   {
    "query": "cooking pot",
-   "budget_units": 107,
-   "o200k": 100,
-   "lines": 6
+   "budget_units": 101,
+   "o200k": 95,
+   "lines": 5
   },
   {
    "query": "frying pan",
-   "budget_units": 107,
-   "o200k": 100,
+   "budget_units": 109,
+   "o200k": 102,
    "lines": 6
   },
   {
@@ -167,15 +167,15 @@
   },
   {
    "query": "bowl where capacity>0.5l",
-   "budget_units": 113,
-   "o200k": 111,
-   "lines": 6
+   "budget_units": 38,
+   "o200k": 36,
+   "lines": 2
   },
   {
    "query": "plate",
-   "budget_units": 105,
-   "o200k": 104,
-   "lines": 6
+   "budget_units": 30,
+   "o200k": 29,
+   "lines": 2
   },
   {
    "query": "teapot",
@@ -185,9 +185,9 @@
   },
   {
    "query": "wine bottle",
-   "budget_units": 113,
-   "o200k": 106,
-   "lines": 6
+   "budget_units": 69,
+   "o200k": 64,
+   "lines": 4
   },
   {
    "query": "fruit",
@@ -203,27 +203,27 @@
   },
   {
    "query": "bread",
-   "budget_units": 93,
-   "o200k": 88,
-   "lines": 5
+   "budget_units": 26,
+   "o200k": 24,
+   "lines": 2
   },
   {
    "query": "cereal box",
-   "budget_units": 117,
-   "o200k": 105,
-   "lines": 6
+   "budget_units": 31,
+   "o200k": 27,
+   "lines": 2
   },
   {
    "query": "kettle",
-   "budget_units": 113,
-   "o200k": 106,
-   "lines": 6
+   "budget_units": 26,
+   "o200k": 23,
+   "lines": 2
   },
   {
    "query": "radio",
-   "budget_units": 116,
-   "o200k": 105,
-   "lines": 6
+   "budget_units": 51,
+   "o200k": 46,
+   "lines": 3
   },
   {
    "query": "television",
@@ -233,33 +233,33 @@
   },
   {
    "query": "camera",
-   "budget_units": 117,
-   "o200k": 105,
-   "lines": 6
+   "budget_units": 52,
+   "o200k": 46,
+   "lines": 3
   },
   {
    "query": "clock",
-   "budget_units": 87,
-   "o200k": 86,
-   "lines": 5
+   "budget_units": 43,
+   "o200k": 42,
+   "lines": 3
   },
   {
    "query": "hammer",
-   "budget_units": 111,
-   "o200k": 104,
-   "lines": 6
+   "budget_units": 69,
+   "o200k": 64,
+   "lines": 4
   },
   {
    "query": "screwdriver",
-   "budget_units": 112,
-   "o200k": 104,
-   "lines": 6
+   "budget_units": 70,
+   "o200k": 64,
+   "lines": 4
   },
   {
    "query": "wrench",
-   "budget_units": 113,
-   "o200k": 106,
-   "lines": 6
+   "budget_units": 94,
+   "o200k": 88,
+   "lines": 5
   },
   {
    "query": "drill",
@@ -269,9 +269,9 @@
   },
   {
    "query": "toolbox",
-   "budget_units": 113,
-   "o200k": 106,
-   "lines": 6
+   "budget_units": 73,
+   "o200k": 68,
+   "lines": 4
   },
   {
    "query": "ladder",
@@ -281,15 +281,15 @@
   },
   {
    "query": "watering can",
-   "budget_units": 113,
-   "o200k": 101,
-   "lines": 6
+   "budget_units": 34,
+   "o200k": 30,
+   "lines": 2
   },
   {
    "query": "flower pot",
-   "budget_units": 103,
-   "o200k": 96,
-   "lines": 6
+   "budget_units": 57,
+   "o200k": 53,
+   "lines": 3
   },
   {
    "query": "potted plant",
@@ -323,21 +323,21 @@
   },
   {
    "query": "trash can",
-   "budget_units": 111,
-   "o200k": 105,
-   "lines": 6
+   "budget_units": 28,
+   "o200k": 26,
+   "lines": 2
   },
   {
    "query": "book",
-   "budget_units": 65,
-   "o200k": 63,
-   "lines": 4
+   "budget_units": 43,
+   "o200k": 42,
+   "lines": 3
   },
   {
    "query": "notebook",
-   "budget_units": 114,
-   "o200k": 107,
-   "lines": 6
+   "budget_units": 49,
+   "o200k": 44,
+   "lines": 3
   },
   {
    "query": "toy where size<0.2m",
@@ -353,9 +353,9 @@
   },
   {
    "query": "ball",
-   "budget_units": 111,
-   "o200k": 105,
-   "lines": 6
+   "budget_units": 91,
+   "o200k": 86,
+   "lines": 5
   },
   {
    "query": "shoe",
