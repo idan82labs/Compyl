@@ -53,6 +53,10 @@ pub enum Integrator {
     /// Velocity-implicit in damping and actuator velocity terms, plus the gyroscopic term of
     /// free rigid subtrees (MuJoCo `implicitfast`).
     ImplicitFast,
+    /// Lie-group variational integrator (trapezoidal discrete Lagrangian, implicit): symplectic,
+    /// second order, conserves the momentum of free trees under internal forces exactly
+    /// ([`crate::variational`]). Not a MuJoCo integrator; set programmatically.
+    Variational,
 }
 
 /// Disable flags that affect the smooth dynamics (a subset of MuJoCo's `mjtDisableBit`).
@@ -73,6 +77,12 @@ pub struct Disable {
     pub frictionloss: bool,
     /// MuJoCo's `solref[0] ≥ 2·timestep` safety clamp (soft mode only).
     pub refsafe: bool,
+    /// MuJoCo's `filterparent` flag: when set (disabled), contacts between a body and its
+    /// parent are no longer filtered out (collision layer).
+    pub filterparent: bool,
+    /// MuJoCo's `multiccd` disable flag (bit 19 in 4.1): when set, convex pairs produce a
+    /// single contact point instead of a multi-point manifold (collision layer).
+    pub multiccd: bool,
 }
 
 /// Simulation options.
@@ -90,7 +100,35 @@ pub struct Options {
     pub projection_iters: usize,
     /// Which post-step projections run in [`ConstraintMode::Hard`].
     pub projection: Projection,
+    /// Step-size control of first-order integrators in [`ConstraintMode::Hard`] with full
+    /// projection: a step whose SHAKE-type position correction is larger than this fraction
+    /// of the step's own motion, `‖Δq‖_M > substep_tol · ‖h q̇‖_M`, or whose correction does
+    /// not converge, is rejected and replaced by two half steps (recursively). The correction
+    /// is the local error of linearising the constraints over the step, so a large ratio
+    /// means the step does not resolve the constraint geometry: typically a closed loop
+    /// passing close to a singular (dead-centre) configuration within one step. `∞`
+    /// disables it.
+    pub substep_tol: f64,
+    /// Maximum number of halvings of one step (a step at this depth is accepted as it is).
+    pub substep_max_depth: usize,
+    /// MuJoCo's `opt.solmix` (`mjtSolMix`): mixing of `solref`/`solimp` of two geoms of equal
+    /// priority. [`SOLMIX_AVERAGE`] (default) or [`SOLMIX_SERIES`].
+    pub solmix: u8,
+    /// MuJoCo's `opt.fricmix` (`mjtFricMix`): mixing of friction at equal priority.
+    /// [`FRICMIX_MAX`] (default), [`FRICMIX_GEOMETRIC`] or [`FRICMIX_MIN`].
+    pub fricmix: u8,
 }
+
+/// `opt.solmix`: arithmetic average (MuJoCo's `mjSOLMIX_AVERAGE`, default).
+pub const SOLMIX_AVERAGE: u8 = 0;
+/// `opt.solmix`: series compliance (`mjSOLMIX_SERIES`).
+pub const SOLMIX_SERIES: u8 = 1;
+/// `opt.fricmix`: maximum (`mjFRICMIX_MAX`, default).
+pub const FRICMIX_MAX: u8 = 0;
+/// `opt.fricmix`: geometric mean (`mjFRICMIX_GEOMETRIC`).
+pub const FRICMIX_GEOMETRIC: u8 = 1;
+/// `opt.fricmix`: minimum (`mjFRICMIX_MIN`).
+pub const FRICMIX_MIN: u8 = 2;
 
 /// Post-step projections of [`ConstraintMode::Hard`].
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -125,6 +163,10 @@ impl Default for Options {
             projection_tol: 1e-12,
             projection_iters: 12,
             projection: Projection::Full,
+            substep_tol: 0.05,
+            substep_max_depth: 6,
+            solmix: SOLMIX_AVERAGE,
+            fricmix: FRICMIX_MAX,
         }
     }
 }
