@@ -1,6 +1,7 @@
 # Assets: real, measured objects an agent can find and place in one line
 
-Slice 1 of the asset track. An agent finds a real scanned or authored object by words and
+Slices 1–2 of the asset track (slice 2: static placement, knowledge for world checks,
+functional search, and the conditions from the independent verification, §12). An agent finds a real scanned or authored object by words and
 numbers, knows its true size, mass, resting poses and where things can be put on it, and
 places it by a relation — without looking at a picture. Everything here was run on this
 machine (4 CPU cores, no GPU); numbers come from the commands named next to them, and the
@@ -513,12 +514,24 @@ ratio that fits, not a claim that it was authored in feet).
 
 ## 11. Next slice
 
-1. Articulated assets from part datasets (PartNet-Mobility/GAPartNet, after sign-up) onto the
-   engine's mate model: doors and drawers as joints, interiors as containers.
-2. Learned image-to-3D and Objaverse as further sources, through the same validation (scale
-   verdicts, spot checks, mass priors) before anything enters the catalogue.
-3. Material assignment by retrieval (texture → physical material and density), replacing
-   category priors where it is confident.
-4. Scene-level style consistency (palette, era, material families) as a search filter and a
-   critic.
-5. A ceiling/wall mount relation, and placement that moves earlier items (re-settle).
+1. Search relevance (next-slice item c): negation by attribute (armrests measured, not
+   words), functional asks ranked by measured fit first, synonyms across categories; graded
+   on the verifier's 60 and a fresh labelled set.
+2. Front direction from shape that beats the source convention (today 48 % vs 100 % on the
+   labelled sample), or a learned front from pictures, before `facing` relies on it.
+3. Recall of the scale verdict on unseen mis-scales: more noun rows from cited sources, and a
+   labelled set that contains more than two mis-scaled assets.
+4. Articulated assets (PartNet-Mobility/GAPartNet), wall/ceiling mounts, re-settling earlier
+   items; the `dyn` reproducers (§9.4).
+
+## 12. Conditions from the independent verification (`evidence/assets/VERIFY.md`)
+
+| # | Condition | State |
+|---|---|---|
+| 2 | Placement correctness: facing, rows, support on geometry, relations re-verified, violations fail | done — verifier's two placement tests pass; 503 placements: 0 unsupported, 0 relation violations, 0 penetrations > 1 mm by the engine, 2 by the verifier's tool that I read as false (§9.4) |
+| 1 | Scale verdict from independent evidence, sets, unit ratios; gate P ≥ 0.9, R ≥ 0.9, factor ≥ 0.9 | met on the verifier's cases (9/9, 0 false) and a clean blind sample (2/2, 0 false in 151) — recall only on known cases (§9.8) |
+| 3 | Open-scan volume bound that bounds | done — verifier's test passes; 173 volumes now `unknown` with an interval |
+| 4 | Default poses that stand are stable | 7 of 8 fixed; MuJoCo agreement 37/40; picture frame on a 4 mm edge still unstable by rule |
+| 6 | Words and consistency: in-sample mass, door height, empty query, scaled asset sheet, referee relations and independent sizes, equal arm packages | done (§9.1, §9.3, §9.5, `asset_sheet_24.jpg`) |
+| 5 | Missing upholstered seats, cubbies, spurious surfaces and handles, search relevance | partly: `ph_modern_arm_chair_01` seat found (0.54 m, 0.31 m²), `abo_b07124wch8` seat still missing, bottom cubbies still missing; the round coffee table's 9 cm frame "shelf" and the cake pan's rim are gone, the gothic table's recessed top reads 1.52 m² (was 0.086); handle loops on furniture removed; search P@1 0.754 unchanged |
+
