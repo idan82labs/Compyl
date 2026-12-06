@@ -7,9 +7,9 @@
 //! static/kinetic switch amplifies last-bit differences, at the same rate as the f32 shadow's
 //! divergence from the f64 reference. A second criterion set after that data (device
 //! divergence ≤ precision divergence at every frame) also failed once (frame 5: 1.29e-4 vs
-//! 9.30e-5 m). Both failures are reported in docs/world/soft2.md. Asserted here is only what
-//! holds deterministically: bit-identical positions over the contact-free frames 0–2; the
-//! post-contact divergences are printed.
+//! 9.30e-5 m). Both failures are reported in docs/world/soft2_gates.md. Asserted here: the
+//! pre-stated tolerance (fails; measured number in the message) and bit-identical positions
+//! over the contact-free frames 0–2.
 use forma_soft::coupling::NoRigid;
 use forma_soft::gpu::{GpuObstacles, GpuSoft};
 use forma_soft::material::Fabric;
@@ -27,7 +27,7 @@ fn rms_max(a: &[forma_soft::V3<f64>], b: &[forma_soft::V3<f64>]) -> (f64, f64) {
 }
 
 #[test]
-fn gpu_matches_f32_cpu_shadow() {
+fn gate_gpu_matches_f32_cpu_shadow() {
     let fab = Fabric::cotton();
     let mut cpu32 = scenes::drape_sphere::<f32>(41, &fab, false);
     let mut cpu64 = scenes::drape_sphere::<f64>(41, &fab, false);
@@ -89,4 +89,8 @@ fn gpu_matches_f32_cpu_shadow() {
     println!("GPU f32 vs CPU f32: rms {r_dev:.3e} m, max {m_dev:.3e} m");
     println!("CPU f32 vs CPU f64: rms {r_alg:.3e} m, max {m_alg:.3e} m");
     let _ = (m_dev, m_alg);
+    assert!(
+        r_dev <= 1e-4,
+        "GPU vs f32 CPU after 10 frames: rms {r_dev:.3e} m > 1e-4 m (stated tolerance)"
+    );
 }

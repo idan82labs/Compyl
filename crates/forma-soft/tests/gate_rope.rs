@@ -79,7 +79,7 @@ fn simulate_sag(segments: usize) -> f64 {
 }
 
 #[test]
-fn catenary_sag_within_0p1_percent_at_three_resolutions() {
+fn gate_catenary_sag_within_0p1_percent_at_three_resolutions() {
     let rope = chain();
     let exact = elastic_catenary_sag(1.0, 1.2, rope.linear_density * G, rope.ea);
     let mut hs = Vec::new();
@@ -118,7 +118,7 @@ fn compound_period(i_pivot: f64, m: f64, d: f64, theta0: f64) -> f64 {
 }
 
 #[test]
-fn rope_pendulum_period_within_0p3_percent() {
+fn gate_pendulum_period_within_0p3_percent() {
     let rope = Rope::nylon_10mm();
     let (l, bob, segs) = (1.0, 10.0, 20usize);
     let theta0: f64 = 5f64.to_radians();

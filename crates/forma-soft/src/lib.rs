@@ -13,6 +13,7 @@ pub mod material;
 pub mod mesh;
 pub mod metrics;
 pub mod model;
+pub mod newton;
 pub mod real;
 pub mod scenes;
 pub mod selfcol;

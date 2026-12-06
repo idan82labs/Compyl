@@ -144,3 +144,24 @@ fn fails_loudly() {
     );
     assert!(matches!(urdf::load_str(&u2), Err(DynError::Unsupported(_))));
 }
+
+#[test]
+fn contact_options_carried() {
+    let m = mjcf::load_str(
+        r#"<mujoco><option solmix="series" fricmix="geometric"><flag filterparent="disable" multiccd="disable"/></option></mujoco>"#,
+    )
+    .expect("options");
+    assert_eq!(
+        (m.opt.solmix, m.opt.fricmix),
+        (
+            forma_dyn::model::SOLMIX_SERIES,
+            forma_dyn::model::FRICMIX_GEOMETRIC
+        )
+    );
+    assert!(m.opt.disable.filterparent && m.opt.disable.multiccd);
+    let d = mjcf::load_str("<mujoco/>").expect("defaults");
+    assert_eq!((d.opt.solmix, d.opt.fricmix), (0, 0));
+    assert!(!d.opt.disable.filterparent && !d.opt.disable.multiccd);
+    let e = unsupported(r#"<mujoco><option fricmix="median"/></mujoco>"#);
+    assert!(e.contains("fricmix"), "{e}");
+}

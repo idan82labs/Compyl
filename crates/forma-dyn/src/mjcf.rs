@@ -1157,7 +1157,20 @@ impl Compiler {
             "wind",
             "actuatorgroupdisable",
             "sleep_tolerance",
+            "solmix",
+            "fricmix",
         ])?;
+        opt.solmix = match a.get("solmix") {
+            None | Some("average") => crate::model::SOLMIX_AVERAGE,
+            Some("series") => crate::model::SOLMIX_SERIES,
+            Some(o) => return Err(err(el, &format!("solmix '{o}' is not supported"))),
+        };
+        opt.fricmix = match a.get("fricmix") {
+            None | Some("max") => crate::model::FRICMIX_MAX,
+            Some("geometric") => crate::model::FRICMIX_GEOMETRIC,
+            Some("min") => crate::model::FRICMIX_MIN,
+            Some(o) => return Err(err(el, &format!("fricmix '{o}' is not supported"))),
+        };
         opt.timestep = a.f("timestep", opt.timestep)?;
         if let Some(g) = a.vn::<3>("gravity")? {
             opt.gravity = g;
@@ -1228,9 +1241,10 @@ impl Compiler {
                             "flag 'override' (global contact parameters) is not supported",
                         ));
                     }
-                    "filterparent" | "midphase" | "warmstart" | "sensor" | "nativeccd"
-                    | "island" | "autoreset" | "energy" | "override" | "multiccd" | "fwdinv"
-                    | "invdiscrete" => {
+                    "filterparent" => d.filterparent = off,
+                    "multiccd" => d.multiccd = off,
+                    "midphase" | "warmstart" | "sensor" | "nativeccd" | "island" | "autoreset"
+                    | "energy" | "override" | "fwdinv" | "invdiscrete" => {
                         self.ignored.push(format!("flag '{k}'"));
                     }
                     other => return Err(err(f, &format!("flag '{other}' is not supported"))),

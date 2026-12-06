@@ -36,8 +36,12 @@ fn clip(x: f64, lo: f64, hi: f64) -> f64 {
 /// Next activation after one step from `act` with rate `act_dot` (MuJoCo
 /// `mj_nextActivation`).
 pub fn next_activation(m: &Model, i: usize, act: f64, act_dot: f64) -> f64 {
+    next_activation_h(m, i, act, act_dot, m.opt.timestep)
+}
+
+/// [`next_activation`] over a step of length `h`.
+pub(crate) fn next_activation_h(m: &Model, i: usize, act: f64, act_dot: f64, h: f64) -> f64 {
     let a = &m.actuators[i];
-    let h = m.opt.timestep;
     let mut v = if a.dyntype == DynType::FilterExact {
         let tau = a.dynprm[0].max(MINVAL);
         act + act_dot * tau * (1.0 - math::exp(-h / tau))
@@ -101,7 +105,7 @@ pub fn fwd_actuation(m: &Model, d: &mut Data) {
             None => ctrl_of(m, d, i, bad),
             Some(adr) => {
                 if a.actearly {
-                    next_activation(m, i, d.act[adr], d.act_dot[adr])
+                    next_activation_h(m, i, d.act[adr], d.act_dot[adr], timestep(m, d))
                 } else {
                     d.act[adr]
                 }
@@ -199,14 +203,14 @@ pub fn normalize_quat(m: &Model, qpos: &mut [f64]) {
 /// Advance activations, velocities (`qvel += h·qacc`) and positions (with `qvel_pos` if
 /// given, else the new `qvel`), and time.
 fn advance(m: &Model, d: &mut Data, act_dot: &[f64], qacc: &[f64], qvel_pos: Option<&[f64]>) {
+    let h = timestep(m, d);
     if m.na > 0 && !m.opt.disable.actuation {
         for (i, a) in m.actuators.iter().enumerate() {
             if let Some(adr) = a.actadr {
-                d.act[adr] = next_activation(m, i, d.act[adr], act_dot[adr]);
+                d.act[adr] = next_activation_h(m, i, d.act[adr], act_dot[adr], h);
             }
         }
     }
-    let h = m.opt.timestep;
     for i in 0..m.nv {
         d.qvel[i] += h * qacc[i];
     }
@@ -270,7 +274,7 @@ fn actuator_vel_deriv(m: &Model, d: &Data, i: usize) -> Option<f64> {
             None => ctrl_of(m, d, i, false),
             Some(adr) => {
                 if a.actearly {
-                    next_activation(m, i, d.act[adr], d.act_dot[adr])
+                    next_activation_h(m, i, d.act[adr], d.act_dot[adr], timestep(m, d))
                 } else {
                     d.act[adr]
                 }
@@ -284,13 +288,68 @@ fn actuator_vel_deriv(m: &Model, d: &Data, i: usize) -> Option<f64> {
 /// Step with the model's integrator. Calls [`forward`] first (as `mj_step` does).
 pub fn step(m: &Model, d: &mut Data) {
     check_state(m, d);
+    d.substeps = 0;
+    if crate::constraint::adaptive(m) {
+        substep(m, d, m.opt.timestep, 0);
+        d.h_sub = 0.0;
+    } else {
+        one_step(m, d);
+        d.substeps = 1;
+    }
+}
+
+/// Length of the step being taken: the model's timestep, or a substep's.
+pub(crate) fn timestep(m: &Model, d: &Data) -> f64 {
+    if d.h_sub > 0.0 {
+        d.h_sub
+    } else {
+        m.opt.timestep
+    }
+}
+
+fn one_step(m: &Model, d: &mut Data) {
     forward(m, d);
     match m.opt.integrator {
         Integrator::Euler => euler(m, d),
         Integrator::ImplicitFast => implicit_fast(m, d),
         Integrator::Rk4 => rk4(m, d),
+        Integrator::Variational => variational(m, d),
     }
     crate::constraint::post_step(m, d);
+}
+
+/// A first-order hard-constraint step of length `h`, rejected and replaced by two steps of
+/// `h/2` when its SHAKE correction does not resolve the constraint geometry over the step
+/// (see [`crate::model::Options::substep_tol`]).
+fn substep(m: &Model, d: &mut Data, h: f64, depth: usize) {
+    let (nq, nv, na) = (m.nq, m.nv, m.na);
+    if d.save.len() <= depth {
+        d.save
+            .resize_with(depth + 1, || vec![0.0; 1 + nq + nv + na]);
+    }
+    {
+        let s = &mut d.save[depth];
+        s[0] = d.time;
+        s[1..1 + nq].copy_from_slice(&d.qpos);
+        s[1 + nq..1 + nq + nv].copy_from_slice(&d.qvel);
+        s[1 + nq + nv..].copy_from_slice(&d.act);
+    }
+    d.h_sub = h;
+    one_step(m, d);
+    let accept = d.con.shake_converged && d.con.shake_rel <= m.opt.substep_tol;
+    if accept || depth >= m.opt.substep_max_depth {
+        d.substeps += 1;
+        return;
+    }
+    {
+        let s = &d.save[depth];
+        d.time = s[0];
+        d.qpos.copy_from_slice(&s[1..1 + nq]);
+        d.qvel.copy_from_slice(&s[1 + nq..1 + nq + nv]);
+        d.act.copy_from_slice(&s[1 + nq + nv..]);
+    }
+    substep(m, d, h / 2.0, depth + 1);
+    substep(m, d, h / 2.0, depth + 1);
 }
 
 /// Reset to qpos0 if the state is not finite or exceeds 1e10 (MuJoCo `mj_checkPos/Vel`).
@@ -305,7 +364,7 @@ fn check_state(m: &Model, d: &mut Data) {
 
 /// Semi-implicit Euler, implicit in damping.
 pub fn euler(m: &Model, d: &mut Data) {
-    let h = m.opt.timestep;
+    let h = timestep(m, d);
     let damping = !m.opt.disable.eulerdamp
         && !m.opt.disable.damper
         && (m.dofs.iter().any(|x| x.damping > 0.0) || m.dofs.iter().any(|x| m.jnt_actuated[x.jnt]));
@@ -333,9 +392,24 @@ pub fn euler(m: &Model, d: &mut Data) {
     d.scratch_nv[0] = qacc;
 }
 
+/// The Lie-group variational integrator ([`crate::variational`]), expects [`forward`] already
+/// called.
+pub fn variational(m: &Model, d: &mut Data) {
+    let h = timestep(m, d);
+    crate::variational::step(m, d, h);
+    if m.na > 0 && !m.opt.disable.actuation {
+        for (i, a) in m.actuators.iter().enumerate() {
+            if let Some(adr) = a.actadr {
+                d.act[adr] = next_activation_h(m, i, d.act[adr], d.act_dot[adr], h);
+            }
+        }
+    }
+    d.time += h;
+}
+
 /// implicitfast.
 pub fn implicit_fast(m: &Model, d: &mut Data) {
-    let h = m.opt.timestep;
+    let h = timestep(m, d);
     d.qh.copy_from_slice(&d.qm);
     let mut qh = std::mem::take(&mut d.qh);
     // −h·qDeriv: damping (diagonal)

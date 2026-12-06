@@ -55,6 +55,20 @@ pub struct Params {
     pub chain_newton: usize,
     /// Include bending in the warm start (unstable when bending modes are stiff for the step).
     pub warm_bending: bool,
+    /// Elastic solver: XPBD sweeps (preview mode) or the global Newton solve.
+    pub solver: Solver,
+    /// Exact momentum projection of closed systems (see `SoftWorld::momentum_projection`).
+    pub momentum_projection: bool,
+}
+
+/// Which method solves the elastic elements (membranes, hinges, bilateral springs, tets).
+#[derive(Clone, Copy, Debug, PartialEq, Default)]
+pub enum Solver {
+    /// Graph-coloured XPBD sweeps: fast, biased at a finite budget (labelled preview mode).
+    #[default]
+    Xpbd,
+    /// Backward Euler minimised by Newton's method (see `newton`).
+    Newton(crate::newton::NewtonOptions),
 }
 
 impl Default for Params {
@@ -80,7 +94,8 @@ impl Default for Params {
             warm_bending: false,
             settle_damping: 0.0,
             chain_newton: 4,
-            // (env override for experiments)
+            solver: Solver::Xpbd,
+            momentum_projection: true,
         }
     }
 }
@@ -190,6 +205,12 @@ pub struct SoftWorld<R: Real> {
     lam_rb: Vec<V3<R>>,
     lam_c: Vec<Vec<R>>,
     chain_scratch: xpbd::ChainScratch<R>,
+    /// Global solver state (used when `params.solver` is `Newton`).
+    pub newton: crate::newton::NewtonSolver,
+    /// Momentum target of the current substep (closed systems only): (P, L about o, o).
+    mom_target: Option<([f64; 3], [f64; 3], [f64; 3])>,
+    /// Substeps on which the momentum projection was applied.
+    pub momentum_projections: u64,
     tri_force: Vec<V3<R>>,
     v_tri_off: Vec<u32>,
     v_tri: Vec<u32>,
@@ -278,6 +299,9 @@ impl<R: Real> SoftWorld<R> {
                 .map(|c| vec![R::ZERO; c.links()])
                 .collect(),
             chain_scratch: xpbd::ChainScratch::default(),
+            newton: crate::newton::NewtonSolver::default(),
+            mom_target: None,
+            momentum_projections: 0,
             tri_force: vec![V3::zero(); model.tris.len()],
             sleep: vec![SleepState::default(); model.objects.len()],
             wake_flags: vec![false; model.objects.len()],
@@ -409,6 +433,7 @@ impl<R: Real> SoftWorld<R> {
         // ---- predict -------------------------------------------------------------------
         let t0 = Instant::now();
         self.refresh_w();
+        self.mom_target = self.momentum_target(rs, hf);
         rs.begin_substep(h, g);
         for o in &mut self.obstacles {
             o.advance(h);
@@ -467,6 +492,7 @@ impl<R: Real> SoftWorld<R> {
         self.profile.predict += t0.elapsed().as_secs_f64();
         // ---- constraints ---------------------------------------------------------------
         let mut contacts = 0;
+        let mut ext_contacts = 0;
         for _it in 0..self.params.iterations.max(1) {
             let warm = self.params.warm_start && self.params.frozen_gradients;
             if _it == 0 {
@@ -520,24 +546,41 @@ impl<R: Real> SoftWorld<R> {
                 sor: R::f(self.params.sor),
             };
             let t0 = Instant::now();
-            run_colored(&self.model.membranes, &mut self.lam_m, |c, l| {
-                xpbd::membrane(c, l, &ctx)
-            });
-            let t1 = Instant::now();
-            self.profile.membrane += (t1 - t0).as_secs_f64();
-            run_colored(&self.model.hinges, &mut self.lam_h, |c, l| {
-                xpbd::hinge(c, l, &ctx)
-            });
-            let t2 = Instant::now();
-            self.profile.bending += (t2 - t1).as_secs_f64();
-            run_colored(&self.model.dists, &mut self.lam_d, |c, l| {
-                xpbd::dist(c, l, &ctx)
-            });
-
-            for _ in 0..self.params.solid_sweeps.max(1) {
-                run_colored(&self.model.tets, &mut self.lam_t, |c, l| {
-                    xpbd::tet(c, l, &ctx)
+            let mut t2 = t0;
+            if let Solver::Newton(opts) = self.params.solver {
+                if _it == 0 {
+                    self.newton.options = opts;
+                    self.newton
+                        .solve(&self.model, &self.w_eff, hf, self.params.gravity);
+                }
+                let t1 = Instant::now();
+                self.profile.membrane += (t1 - t0).as_secs_f64();
+                run_colored(&self.model.dists, &mut self.lam_d, |c, l| {
+                    if !crate::newton::newton_owns_dist(c) {
+                        xpbd::dist(c, l, &ctx)
+                    }
                 });
+            } else {
+                let t0 = Instant::now();
+                run_colored(&self.model.membranes, &mut self.lam_m, |c, l| {
+                    xpbd::membrane(c, l, &ctx)
+                });
+                let t1 = Instant::now();
+                self.profile.membrane += (t1 - t0).as_secs_f64();
+                run_colored(&self.model.hinges, &mut self.lam_h, |c, l| {
+                    xpbd::hinge(c, l, &ctx)
+                });
+                t2 = Instant::now();
+                self.profile.bending += (t2 - t1).as_secs_f64();
+                run_colored(&self.model.dists, &mut self.lam_d, |c, l| {
+                    xpbd::dist(c, l, &ctx)
+                });
+
+                for _ in 0..self.params.solid_sweeps.max(1) {
+                    run_colored(&self.model.tets, &mut self.lam_t, |c, l| {
+                        xpbd::tet(c, l, &ctx)
+                    });
+                }
             }
             if !self.model.rod_ss.is_empty() {
                 let wq: Vec<R> = self.model.q_inv_inertia.clone();
@@ -562,7 +605,9 @@ impl<R: Real> SoftWorld<R> {
             contacts += self.body_feature_contacts(rs);
             let t4 = Instant::now();
             self.profile.rigid += (t4 - t3).as_secs_f64();
-            contacts += self.obstacle_pass();
+            let oc = self.obstacle_pass();
+            ext_contacts += oc;
+            contacts += oc;
             if self.params.limit_passes > 0 {
                 let ctx = Ctx {
                     x: &self.model.x,
@@ -606,7 +651,7 @@ impl<R: Real> SoftWorld<R> {
             }
             // contacts with obstacles have the last word (after limits and self contact)
             if self.params.limit_passes > 0 || self.selfcol.enabled {
-                self.obstacle_pass();
+                ext_contacts += self.obstacle_pass();
             }
             self.profile.self_contact += t5.elapsed().as_secs_f64();
         }
@@ -652,7 +697,154 @@ impl<R: Real> SoftWorld<R> {
                 }
             }
         }
+        if ext_contacts == 0 && !rs.external_contact() {
+            if let Some(target) = self.mom_target.take() {
+                self.momentum_projection(rs, hf, target);
+            }
+        }
         self.profile.velocity += t0.elapsed().as_secs_f64();
+    }
+
+    /// Whether this substep's system is closed (nothing pinned, asleep, scripted or damped
+    /// from outside; bodies all dynamic and able to take part), and if so the momentum it must
+    /// end with: P_n + h M g and L_n about the centre of mass o (gravity has no moment about o).
+    fn momentum_target(
+        &self,
+        rs: &dyn RigidSide<R>,
+        h: f64,
+    ) -> Option<([f64; 3], [f64; 3], [f64; 3])> {
+        let m = &self.model;
+        let aero = self.params.air_density > 0.0 && m.tri_aero.iter().any(|a| *a);
+        if !self.params.momentum_projection
+            || self.params.settle_damping > 0.0
+            || aero
+            || !m.rod_ss.is_empty()
+            || self.w_eff.iter().any(|w| *w <= R::ZERO)
+            || rs.external_contact()
+        {
+            return None;
+        }
+        let mut mt = 0.0;
+        let mut mx = [0.0; 3];
+        for i in 0..m.n() {
+            let mi = 1.0 / self.w_eff[i].to_f64();
+            let x = m.x.get(i);
+            mt += mi;
+            for (k, xk) in [x.x, x.y, x.z].iter().enumerate() {
+                mx[k] += mi * xk.to_f64();
+            }
+        }
+        let mut bodies = Vec::with_capacity(rs.num_bodies());
+        for b in 0..rs.num_bodies() {
+            let iw = rs.momentum_state(b)?.inertia;
+            let mb = R::ONE.to_f64() / rs.inv_mass(b).to_f64();
+            let pose = rs.pose(b);
+            mt += mb;
+            for (k, pk) in [pose.p.x, pose.p.y, pose.p.z].iter().enumerate() {
+                mx[k] += mb * pk.to_f64();
+            }
+            bodies.push((mb, iw, pose));
+        }
+        let o = [mx[0] / mt, mx[1] / mt, mx[2] / mt];
+        let mut acc = MomAcc::default();
+        let rel = |x: V3<R>| {
+            [
+                x.x.to_f64() - o[0],
+                x.y.to_f64() - o[1],
+                x.z.to_f64() - o[2],
+            ]
+        };
+        let f3 = |v: V3<R>| [v.x.to_f64(), v.y.to_f64(), v.z.to_f64()];
+        for i in 0..m.n() {
+            acc.add(1.0 / self.w_eff[i].to_f64(), rel(m.x.get(i)), f3(m.v[i]));
+        }
+        for (mb, iw, pose) in &bodies {
+            acc.add(*mb, rel(pose.p), f3(pose.v));
+            acc.spin(iw, f3(iw.mul_v(pose.w)));
+        }
+        let g = self.params.gravity;
+        let mut p = acc.p;
+        for k in 0..3 {
+            p[k] += h * mt * g[k];
+        }
+        Some((p, acc.l, o))
+    }
+
+    /// Exact momentum projection of a closed system: the velocities after the substep are
+    /// corrected by the rigid field δv = a + b × (x_n − o) (bodies: δv, δω = b) of least kinetic
+    /// metric that makes the total linear and angular momentum equal the target. Argument:
+    /// with x_{n+1} = x_n + h v_{n+1}, L_{n+1} = Σ (x_n − o) × m v_{n+1} (+ spins), so imposing
+    /// the six linear conditions on v_{n+1} conserves P and L to rounding, whatever the
+    /// elastic solver did (backward Euler alone loses L at O(h²) per step). Internal forces
+    /// conserve both in the continuum, so the correction removes integration and rounding
+    /// error only; its size is the defect, reported by `momentum_projections` counts.
+    fn momentum_projection(
+        &mut self,
+        rs: &mut dyn RigidSide<R>,
+        h: f64,
+        (pt, lt, o): ([f64; 3], [f64; 3], [f64; 3]),
+    ) {
+        let m = &self.model;
+        let n = m.n();
+        let mut acc = MomAcc::default();
+        let rel = |x: V3<R>| {
+            [
+                x.x.to_f64() - o[0],
+                x.y.to_f64() - o[1],
+                x.z.to_f64() - o[2],
+            ]
+        };
+        let f3 = |v: V3<R>| [v.x.to_f64(), v.y.to_f64(), v.z.to_f64()];
+        for i in 0..n {
+            acc.add(1.0 / self.w_eff[i].to_f64(), rel(m.x_prev[i]), f3(m.v[i]));
+        }
+        let mut bodies = Vec::with_capacity(rs.num_bodies());
+        for b in 0..rs.num_bodies() {
+            let Some(st) = rs.momentum_state(b) else {
+                return;
+            };
+            acc.add(st.mass.to_f64(), rel(st.p_start), f3(st.v));
+            acc.spin(&st.inertia, f3(st.inertia.mul_v(st.w)));
+            bodies.push(rel(st.p_start));
+        }
+        let MomAcc { mt, mc, j, p, l } = acc;
+        // [ΔP; ΔL] = A [a; b], A = [[M I, −[mc]×], [[mc]×, J]]
+        let cross_m = |c: [f64; 3]| [[0.0, -c[2], c[1]], [c[2], 0.0, -c[0]], [-c[1], c[0], 0.0]];
+        let cx = cross_m(mc);
+        let mut a = [[0.0; 7]; 6];
+        for r in 0..3 {
+            a[r][r] = mt;
+            for c in 0..3 {
+                a[r][3 + c] = -cx[r][c];
+                a[3 + r][c] = cx[r][c];
+                a[3 + r][3 + c] = j[r][c];
+            }
+            a[r][6] = pt[r] - p[r];
+            a[3 + r][6] = lt[r] - l[r];
+        }
+        let Some(sol) = solve6(a) else {
+            return;
+        };
+        let (da, db) = ([sol[0], sol[1], sol[2]], [sol[3], sol[4], sol[5]]);
+        let field = |r: [f64; 3]| {
+            [
+                da[0] + db[1] * r[2] - db[2] * r[1],
+                da[1] + db[2] * r[0] - db[0] * r[2],
+                da[2] + db[0] * r[1] - db[1] * r[0],
+            ]
+        };
+        let hr = R::f(h);
+        let m = &mut self.model;
+        for i in 0..n {
+            let dv = field(rel(m.x_prev[i]));
+            let dv = V3::from_f64(dv);
+            m.v[i] += dv;
+            m.x.set(i, m.x_prev[i] + m.v[i] * hr);
+        }
+        for (b, r) in bodies.into_iter().enumerate() {
+            rs.adjust_velocity(b, V3::from_f64(field(r)), V3::from_f64(db), hr);
+        }
+        self.momentum_projections += 1;
     }
 
     fn broad_phase(&mut self, h: f64) {
@@ -1222,12 +1414,17 @@ impl<R: Real> SoftWorld<R> {
                 e += 0.5 * ck * ck / ak.to_f64();
             }
         }
-        for h in &m.hinges.items {
-            let mut c = V3::<f64>::zero();
-            for k in 0..4 {
-                c += x(h.v[k]) * h.k[k].to_f64();
+        // bending: the model of the solver in use
+        if matches!(self.params.solver, Solver::Newton(_)) {
+            e += crate::newton::tribend_energy(m);
+        } else {
+            for h in &m.hinges.items {
+                let mut c = V3::<f64>::zero();
+                for k in 0..4 {
+                    c += x(h.v[k]) * h.k[k].to_f64();
+                }
+                e += 0.5 * c.norm2() / h.alpha.to_f64();
             }
-            e += 0.5 * c.norm2() / h.alpha.to_f64();
         }
         for d in &m.dists.items {
             if d.alpha.to_f64() <= 0.0 {
@@ -1311,4 +1508,72 @@ impl<R: Real> SoftWorld<R> {
     pub fn object_kinds(&self) -> Vec<ObjectKind> {
         self.model.objects.iter().map(|o| o.kind).collect()
     }
+}
+
+/// Mass, first and second moments, momentum about a reference point (f64 sums in a fixed
+/// order: deterministic).
+#[derive(Default)]
+struct MomAcc {
+    mt: f64,
+    mc: [f64; 3],
+    j: [[f64; 3]; 3],
+    p: [f64; 3],
+    l: [f64; 3],
+}
+
+impl MomAcc {
+    fn add(&mut self, mi: f64, r: [f64; 3], v: [f64; 3]) {
+        self.mt += mi;
+        for k in 0..3 {
+            self.mc[k] += mi * r[k];
+            self.p[k] += mi * v[k];
+        }
+        self.l[0] += mi * (r[1] * v[2] - r[2] * v[1]);
+        self.l[1] += mi * (r[2] * v[0] - r[0] * v[2]);
+        self.l[2] += mi * (r[0] * v[1] - r[1] * v[0]);
+        let rr = r[0] * r[0] + r[1] * r[1] + r[2] * r[2];
+        for a in 0..3 {
+            for b in 0..3 {
+                self.j[a][b] += mi * (if a == b { rr } else { 0.0 } - r[a] * r[b]);
+            }
+        }
+    }
+    /// A body's spin: angular momentum I ω and inertia I (world frame).
+    fn spin<R: Real>(&mut self, iw: &crate::real::M3<R>, s: [f64; 3]) {
+        for (k, sk) in s.iter().enumerate() {
+            self.l[k] += sk;
+            for (c, jc) in self.j[k].iter_mut().enumerate() {
+                *jc += iw.r[k].get(c).to_f64();
+            }
+        }
+    }
+}
+
+/// Gaussian elimination with partial pivoting on a 6 × 7 augmented system.
+fn solve6(mut a: [[f64; 7]; 6]) -> Option<[f64; 6]> {
+    for c in 0..6 {
+        let piv = (c..6).max_by(|&i, &k| a[i][c].abs().total_cmp(&a[k][c].abs()))?;
+        if a[piv][c].abs() < 1e-300 {
+            return None;
+        }
+        a.swap(c, piv);
+        let pivot_row = a[c];
+        for row in a.iter_mut().skip(c + 1) {
+            let f = row[c] / pivot_row[c];
+            if f != 0.0 {
+                for (x, p) in row.iter_mut().zip(pivot_row.iter()).skip(c) {
+                    *x -= f * p;
+                }
+            }
+        }
+    }
+    let mut x = [0.0; 6];
+    for r in (0..6).rev() {
+        let mut s = a[r][6];
+        for k in r + 1..6 {
+            s -= a[r][k] * x[k];
+        }
+        x[r] = s / a[r][r];
+    }
+    Some(x)
 }
