@@ -119,14 +119,24 @@ pub fn run(n: usize, seed: u64, out: &str) {
     let mut rng = Rng::new(seed);
     let mut stats: std::collections::BTreeMap<(usize, usize, &str), Stats> = Default::default();
     let mut bad = String::new();
+    let mut all = String::new();
     for it in 0..n {
         let t1 = TYPES[(rng.next() % 6) as usize];
         let t2 = TYPES[(rng.next() % 6) as usize];
+        // FUZZ_NEW=1: re-verification families (exact concentric, extreme ratios, thin shapes,
+        // exact quarter-turn alignment, 1e5 m from the origin)
+        let newfam = std::env::var("FUZZ_NEW").is_ok();
         let s1 = rng.logu(1e-4, 1e3);
-        let s2 = if rng.u() < 0.6 { s1 * rng.logu(0.3, 3.0) } else { rng.logu(1e-4, 1e3) };
+        let s2 = if newfam && rng.u() < 0.25 {
+            s1 * 10f64.powf(if rng.u() < 0.5 { 1.0 } else { -1.0 } * rng.r(3.0, 6.0))
+        } else if rng.u() < 0.6 {
+            s1 * rng.logu(0.3, 3.0)
+        } else {
+            rng.logu(1e-4, 1e3)
+        };
         // a point cloud whose hull is degenerate (coplanar) is rejected loudly by both
         // engines: draw again
-        let mut draw = |rng: &mut Rng, t: usize, s: f64| loop {
+        let draw = |rng: &mut Rng, t: usize, s: f64| loop {
             let g = rand_geo(rng, t, s);
             if t != 7 || forma_collide::mesh::ConvexHull::new(&g.pts).is_ok() {
                 break g;
@@ -134,7 +144,15 @@ pub fn run(n: usize, seed: u64, out: &str) {
         };
         let mut a = draw(&mut rng, t1, s1);
         let mut b = draw(&mut rng, t2, s2);
-        let aligned = rng.u() < 0.3;
+        if newfam && rng.u() < 0.2 {
+            // a thin shape: one size component 1e-3 of the others
+            let g = if rng.u() < 0.5 { &mut a } else { &mut b };
+            if g.t != 7 && g.t != 2 {
+                let k = if g.t == 3 || g.t == 5 { (rng.next() % 2) as usize } else { (rng.next() % 3) as usize };
+                g.size[k] *= 1e-3;
+            }
+        }
+        let aligned = rng.u() < if newfam { 0.6 } else { 0.3 };
         if aligned {
             a.mat = near_aligned(&mut rng);
             b.mat = near_aligned(&mut rng);
@@ -142,7 +160,7 @@ pub fn run(n: usize, seed: u64, out: &str) {
             a.mat = rng.rot();
             b.mat = rng.rot();
         }
-        let far = if rng.u() < 0.15 { 1e4 } else { 0.0 };
+        let far = if rng.u() < 0.15 { if newfam && rng.u() < 0.5 { 1e5 } else { 1e4 } } else { 0.0 };
         let off = rng.unit();
         a.pos = [far * off[0], far * off[1], far * off[2]];
         let u = if aligned && rng.u() < 0.7 {
@@ -156,7 +174,10 @@ pub fn run(n: usize, seed: u64, out: &str) {
         let (r1, r2) = (rb(&a), rb(&b));
         let regime: &str;
         let x = rng.u();
-        let c = if x < 0.35 {
+        let c = if newfam && x < 0.1 {
+            regime = "deep";
+            0.0
+        } else if x < 0.35 {
             regime = "random";
             rng.r(0.0, 1.3)
         } else if x < 0.55 {
@@ -213,6 +234,7 @@ pub fn run(n: usize, seed: u64, out: &str) {
             gross: 0,
         });
         st.n += 1;
+        all += &format!("{t1} {t2} {regime} {:e} {:e} {:e} {:e} {}\n", r.dist, r.err, iv.lo, iv.hi, u8::from(iv.converged));
         if !iv.converged {
             st.unconverged += 1;
         }
@@ -231,6 +253,18 @@ pub fn run(n: usize, seed: u64, out: &str) {
         let nan = !r.dist.is_finite() || !r.err.is_finite();
         if excess > 1e-6 * (r1 + r2) || nan {
             st.gross += 1;
+        }
+        // FUZZ_POINT=x: also dump poses whose point estimate is more than x from the truth
+        let mid = 0.5 * (iv.lo + iv.hi);
+        let point_bad = std::env::var("FUZZ_POINT")
+            .ok()
+            .and_then(|x| x.parse::<f64>().ok())
+            .is_some_and(|x| r.dist - iv.hi > x || iv.lo - r.dist > x);
+        if point_bad && excess <= 0.0 {
+            bad += &format!(
+                "# point it {it} {}-{} {regime}: ours {:e} ± {:e}, referee [{:e}, {:e}]\n{} {} {:e}\n",
+                name(t1), name(t2), r.dist, r.err, iv.lo, iv.hi, fmt_geo(&a), fmt_geo(&b), 0.0
+            );
         }
         if excess > 0.0 || nan {
             st.viol += 1;
@@ -272,5 +306,6 @@ pub fn run(n: usize, seed: u64, out: &str) {
     );
     if !out.is_empty() {
         std::fs::write(out, bad).expect("write");
+        std::fs::write(format!("{out}.all"), all).expect("write");
     }
 }

@@ -115,3 +115,86 @@ pub fn run() {
     let _ = nm;
     println!("toi: {fails} failures");
 }
+
+/// Signed distance sphere (centre c, radius r) – box (half h, rotation R about its centre at
+/// the origin): closed form (point–box) minus r.
+fn sphere_box_sd(c: [f64; 3], r: f64, rm: &[f64; 9], h: [f64; 3]) -> f64 {
+    let q = [
+        rm[0] * c[0] + rm[3] * c[1] + rm[6] * c[2],
+        rm[1] * c[0] + rm[4] * c[1] + rm[7] * c[2],
+        rm[2] * c[0] + rm[5] * c[1] + rm[8] * c[2],
+    ];
+    let mut out = 0.0f64;
+    let mut inside = f64::INFINITY;
+    for k in 0..3 {
+        let e = q[k].abs() - h[k];
+        if e > 0.0 {
+            out += e * e;
+        }
+        inside = inside.min(-e);
+    }
+    (if out > 0.0 { out.sqrt() } else { -inside }) - r
+}
+
+fn rot_y(th: f64) -> [f64; 9] {
+    let (s, c) = th.sin_cos();
+    [c, 0.0, s, 0.0, 1.0, 0.0, -s, 0.0, c]
+}
+
+/// Rotating plate (about y through its centre) and a fast sphere moving along x just above it:
+/// the plate turns into the sphere's path. Ground truth by a dense scan of the closed form.
+pub fn rotating() {
+    let h = [1.0, 1.0, 0.01];
+    let r = 0.01;
+    let plate = Shape::Box { half: h };
+    let ball = Shape::Sphere { radius: r };
+    let mut fails = 0;
+    for &(v, w, gap) in &[
+        (1000.0, -1.0, 0.01),
+        (1000.0, -5.0, 0.01),
+        (1000.0, -20.0, 0.02),
+        (300.0, -2.0, 0.005),
+        (2000.0, -10.0, 0.05),
+        (100.0, -3.0, 0.002),
+    ] {
+        let c0 = [-0.95, 0.0, h[2] + r + gap];
+        let tmax: f64 = 1.9 / v;
+        // dense scan for the first contact time (sd <= 0)
+        let n = 2_000_000;
+        let mut first = None;
+        for i in 0..=n {
+            let t = tmax * i as f64 / n as f64;
+            let c = [c0[0] + v * t, c0[1], c0[2]];
+            if sphere_box_sd(c, r, &rot_y(w * t), h) <= 0.0 {
+                first = Some(t);
+                break;
+            }
+        }
+        let ours = time_of_impact(
+            &plate,
+            &[0.0; 3],
+            &I,
+            &Motion { lin: [0.0; 3], ang: [0.0, w, 0.0] },
+            &ball,
+            &c0,
+            &I,
+            &Motion { lin: [v, 0.0, 0.0], ang: [0.0; 3] },
+            tmax,
+            0.0,
+            1e-9,
+        );
+        // penetration at ours' time (negative: it advanced past the first contact)
+        let sd_at = ours.map(|t| sphere_box_sd([c0[0] + v * t, c0[1], c0[2]], r, &rot_y(w * t), h));
+        let ok = match (ours, first) {
+            (Some(t), Some(f)) => t <= f + tmax / n as f64,
+            (None, None) => true,
+            _ => false,
+        };
+        fails += usize::from(!ok);
+        println!(
+            "v {v:>6} m/s, plate ω {w:>5} rad/s, gap {gap}: ours {ours:?} (sd there {sd_at:?}), first contact {first:?}  {}",
+            if ok { "PASS" } else { "FAIL (advanced past the first contact)" }
+        );
+    }
+    println!("rotating: {fails} failures");
+}

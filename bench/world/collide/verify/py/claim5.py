@@ -252,5 +252,73 @@ def ev(prefix, ours):
 if __name__ == "__main__":
     if sys.argv[1] == "gen":
         gen(int(sys.argv[2]), int(sys.argv[3]), sys.argv[4])
-    else:
+    elif sys.argv[1] == "eval":
         ev(sys.argv[2], sys.argv[3])
+
+
+def equilibrium(prefix, ours, kindfile, mu=1.0):
+    """Static check: can the contact set hold U at rest under gravity (normal forces >= 0,
+    friction in a 4-sided pyramid of coefficient mu)? Truth: U's centre of mass (the geom frame
+    origin: MuJoCo re-centres meshes at the centroid) projects inside the true Winkler patch.
+    Counts disagreements per configuration: 'false tip' (truth holds, contact set cannot) and
+    'false hold' (contact set holds, truth cannot)."""
+    from scipy.optimize import linprog
+    P = [l for l in open(prefix + ".poses") if l.strip()]
+    MJ = [l.split() for l in open(prefix + ".mj") if l.strip()]
+    O = [l.split() for l in open(ours) if l.strip()]
+    kinds = open(kindfile).read().split()
+
+    def holds(pts, nrm, com):
+        if len(pts) == 0:
+            return False
+        A = []
+        cols = []
+        for p, n in zip(pts, nrm):
+            n = n / np.linalg.norm(n)
+            t1 = np.cross(n, [1, 0, 0]) if abs(n[0]) < 0.9 else np.cross(n, [0, 1, 0])
+            t1 /= np.linalg.norm(t1)
+            t2 = np.cross(n, t1)
+            for d in (n + mu * t1, n - mu * t1, n + mu * t2, n - mu * t2):
+                cols.append(np.r_[d, np.cross(p - com, d)])
+        A = np.array(cols).T
+        b = np.r_[0, 0, 1.0, 0, 0, 0]
+        r = linprog(np.zeros(A.shape[1]), A_eq=A, b_eq=b, bounds=[(0, None)] * A.shape[1], method="highs")
+        return r.status == 0
+
+    rows = {}
+    for kk, l, mj, o in zip(kinds, P, MJ, O):
+        kind, ui = kk.split(":")
+        a, b, _ = parse(l)
+        U, L = (a, b) if ui == "0" else (b, a)
+        ref = patch(U, L)
+        if ref is None:
+            continue
+        com = np.array(U["pos"])
+        truth = margin(ref[2], com[:2]) > 0
+        r = rows.setdefault(kind, {"n": 0, "truth": 0, "mj": [0, 0], "ours": [0, 0]})
+        r["n"] += 1
+        r["truth"] += truth
+        for name, toks, off in (("mj", mj, 2), ("ours", o, 1)):
+            n = int(toks[0])
+            pts, nrm = [], []
+            for k in range(n):
+                c = [float(x) for x in toks[off + 7 * k: off + 7 * k + 7]]
+                if c[0] < 0:
+                    pts.append(np.array(c[1:4]))
+                    # the normal points from geom 1 to geom 2; the support pushes U away from L
+                    nn = np.array(c[4:7])
+                    if nn[2] < 0:
+                        nn = -nn
+                    nrm.append(nn)
+            h = holds(pts, nrm, com)
+            if truth and not h:
+                r[name][0] += 1
+            if h and not truth:
+                r[name][1] += 1
+    print(f"{'config':<10}{'n':>5}{'truth holds':>12} | {'MuJoCo false tip / false hold':>30} | {'ours false tip / false hold':>28}")
+    for k, r in rows.items():
+        print(f"{k:<10}{r['n']:>5}{r['truth']:>12} | {r['mj'][0]:>14} / {r['mj'][1]:<13} | {r['ours'][0]:>12} / {r['ours'][1]:<13}")
+
+
+if __name__ == "__main__" and sys.argv[1] == "equil":
+    equilibrium(sys.argv[2], sys.argv[3], sys.argv[4])
