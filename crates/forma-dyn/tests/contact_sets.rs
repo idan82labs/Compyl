@@ -108,3 +108,76 @@ fn contact_sets_match_mujoco_box_box_point_for_point() {
     );
     assert!(fails.is_empty(), "{}", fails.join("\n"));
 }
+
+const CYL: &str = include_str!("../../../bench/world/dyncore/contact/data/planecyl_mujoco410.txt");
+
+/// Plane–cylinder (`bench/world/dyncore/contact/cyl_oracle.py`, seed 4102): 120 cylinder states
+/// over the floor (upright, lying, tilted, arbitrary; random margins and gaps, heights in and
+/// around the margin band) against MuJoCo 4.1.0's lists. Same gate as the box states.
+#[test]
+fn contact_sets_match_mujoco_plane_cylinder_point_for_point() {
+    let mut cases: Vec<Case> = Vec::new();
+    for line in CYL.lines() {
+        let mut it = line.split_whitespace();
+        let tag = it.next();
+        let v: Vec<f64> = it.map(|x| x.parse().expect("number")).collect();
+        match tag {
+            Some("case") => cases.push(Case {
+                v,
+                contacts: Vec::new(),
+            }),
+            Some("c") => cases.last_mut().expect("case first").contacts.push(v),
+            _ => {}
+        }
+    }
+    assert_eq!(cases.len(), 120);
+    let mut src = ReferenceContacts::new();
+    let mut out = Vec::new();
+    let (mut worst, mut npts) = (0.0f64, 0usize);
+    let mut fails = Vec::new();
+    for (k, c) in cases.iter().enumerate() {
+        let v = &c.v;
+        let xml = format!(
+            r#"<mujoco><worldbody><geom type="plane" size="0 0 1"/>
+<body pos="0 0 1"><freejoint/><geom type="cylinder" size="{:?} {:?}" margin="{:?}" gap="{:?}"/></body>
+</worldbody></mujoco>"#,
+            v[0], v[1], v[2], v[3]
+        );
+        let m = mjcf::load_str_with(&xml, &ContactProfile::mujoco_defaults()).expect("model");
+        let mut d = Data::new(&m);
+        d.qpos.copy_from_slice(&v[4..11]);
+        smooth::fwd_position(&m, &mut d);
+        src.contacts(&m, &d, &mut out).expect("contacts");
+        if out.len() != c.contacts.len() {
+            fails.push(format!(
+                "case {k}: {} contacts, MuJoCo {}",
+                out.len(),
+                c.contacts.len()
+            ));
+            continue;
+        }
+        for (ours, mj) in out.iter().zip(&c.contacts) {
+            let same =
+                ours.geom == [mj[0] as usize, mj[1] as usize] && ours.exclude == (mj[3] != 0.0);
+            let mut err = (ours.dist - mj[2]).abs();
+            for a in 0..3 {
+                err = err
+                    .max((ours.pos[a] - mj[4 + a]).abs())
+                    .max((ours.frame[a] - mj[7 + a]).abs());
+            }
+            worst = worst.max(err);
+            npts += 1;
+            if !same || err > 1e-12 {
+                fails.push(format!(
+                    "case {k}: ours {:?} dist {:e}; MuJoCo {mj:?}",
+                    ours.geom, ours.dist
+                ));
+            }
+        }
+    }
+    println!(
+        "120 cylinder states: {npts} contacts, worst |Δ| {worst:.2e}; {} mismatches",
+        fails.len()
+    );
+    assert!(fails.is_empty(), "{}", fails.join("\n"));
+}

@@ -96,8 +96,10 @@ fn esplit(a: &[String]) {
     println!("E0 {e0:.4} J; {n} steps with an E_mod rise: Σ contact-free-step change {sum_gain:+.4e} J, Σ contact difference {sum_contact:+.4e} J");
 }
 
+mod cover;
 mod dethash;
 mod stime;
+mod stress;
 
 fn main() {
     let a: Vec<String> = std::env::args().collect();
@@ -105,6 +107,9 @@ fn main() {
         Some("esplit") => esplit(&a[2..]),
         Some("stime") => stime::stime(&a[2..]),
         Some("dethash") => dethash::dethash(),
+        Some("cover") => cover::cover(&a[2..]),
+        Some("stress") => stress::stress(&a[2..]),
+        Some("boxes-xml") => println!("{}", stress::boxes_xml()),
         _ => eprintln!("usage: charness esplit <xml> <qvel> <ell|pyr>"),
     }
 }

@@ -61,7 +61,7 @@ gain on bodies in contact.**
 profile.
 - The Forma-pyramidal hash changes from `6e210fef57b4aad7` to `29dd32fa37393f5f`, because the
   friction set changed.
-- 4 threads still agree, and debug = release (checked in §5).
+- 4 threads still agree, and debug = release (checked in §7).
 - The other three profiles are unchanged by this item.
 
 ## 2. Box–box contacts against MuJoCo
@@ -248,7 +248,107 @@ Counts per state now:
   - Not attempted here: the energy argument of the profile (friction passive per convex
     solve) would have to be re-established for the coupled solve.
 
-## 5. Determinism
+## 5. Contact parity on a second robot
+
+**Coverage of the reference narrowphase on the fetched Menagerie scenes** (`charness cover`:
+2 s from the default pose under MuJoCo's profile, first unsupported pair):
+
+| Model | Collision geoms | Status |
+|---|---|---|
+| ANYmal C | 11 box, 29 cylinder, 4 sphere | **runs** (after adding plane–cylinder) |
+| Unitree H1 | 20 capsule, 6 cylinder, 5 sphere, 1 box | missing capsule–cylinder |
+| UR5e | 8 capsule, 1 cylinder | missing capsule–cylinder |
+| Unitree Go2 | 13 cylinder, 5 box, 5 sphere | missing cylinder–box |
+| Cassie | 18 capsule, 1 ellipsoid | missing plane–ellipsoid |
+| Spot, Panda, G1 | meshes | missing plane–mesh |
+| KUKA iiwa 14 | 46 spheres | runs, but never touches the floor |
+
+What is missing, exactly. In MuJoCo 4.1 these pairs go through its general convex path
+(`mjc_Convex`/`mjc_PlaneConvex`: GJK/EPA plus multi-point polygon manifolds):
+- capsule–cylinder, cylinder–box, cylinder–cylinder;
+- plane–ellipsoid;
+- every mesh pair.
+
+There is no short analytic routine to port. They belong to the collide track's collider, not
+to this reference. Also still missing: the analytic `mjc_SphereBox` and `mjc_CapsuleBox`, and
+the two-point capsule–capsule.
+
+**Added: plane–cylinder, MuJoCo 4.1.0's `mjc_PlaneCylinder`.** It is analytic, up to 4 points.
+`tests/contact_sets.rs` checks 120 cylinder states (upright, lying, tilted, arbitrary; random
+margins and gaps) against MuJoCo's lists: 133 contacts, worst |Δ| **2.8e-17**.
+
+**ANYmal C against MuJoCo**, 2 s, accuracy mode, default pose, zero controls (it settles onto
+its feet). Verifier's `vor.py ctraj` and `vharness ctraj`:
+
+| Cone | Teacher-forced q̈ (relative) | Free run, max \|Δq\| | Contact-count mismatches |
+|---|---|---|---|
+| pyramidal | 9.8e-12 | 1.0e-15 m | 0 / 1000 steps |
+| elliptic | 7.9e-10 (step 80) | 4.1e-11 m (0.41 of the verifier's 10·floor + 1e-10) | 0 / 1000 steps |
+
+In this run the contacts are only the four sphere feet on the plane (4000 contact-steps); no
+cylinder touched the floor. The plane–cylinder routine is therefore verified by the
+point-for-point test, not by this trajectory.
+
+## 6. Stress table
+
+`charness stress` (reference narrowphase, full step including it) against MuJoCo 4.1.0's full
+`mj_step` on the identical scenes (`stress_mujoco.py`, Python loop, best of 3). Raw output:
+`results/stress.txt`. The machine had load 0.7–0.9; while the box pile ran, nothing else was
+running.
+
+Energy is `E = kinetic + potential`. Reported are the largest single-step rise and the largest
+rise above the running minimum, both relative to |E0|. These are reported, not gated: the
+explicit integrator and the soft limit rows also move E.
+
+**100-box pile.** 100 free boxes (nv = 600), staggered and rotated, dropped onto the floor;
+1 s at h = 2 ms; up to 499 contacts.
+
+| Profile | Step mean / worst | Contacts mean (max) | Newton it. / solves per step | E_end/E0 | Max step rise | Max rise above running min |
+|---|---|---|---|---|---|---|
+| Forma elliptic (default) | **885 ms** / 2.78 s | 356 (499) | 120 / 12.8 | 0.416 | **0** | **0** |
+| Forma pyramidal | 41.8 ms / 246 ms | 364 (496) | 91.6 / 11.7 | 0.421 | **0** | **0** |
+| MuJoCo-matching pyramidal | 11.4 ms / 26.1 ms | 374 (493) | 2.90 / 1 | 0.429 | 7.9e-4 | 9.2e-3 |
+| MuJoCo-matching elliptic | 23.8 ms / 105 ms | 374 (493) | 2.82 / 1 | 0.429 | 7.9e-4 | 9.2e-3 |
+| *MuJoCo 4.1.0, pyramidal / elliptic* | *0.245 / 0.229 ms* | *374 (493)* | *1.42 / —* | *0.429* | *7.6e-4* | *9.6e-3* |
+
+**Humanoid fall.** Default pose, zero controls; 3 s at h = 5 ms.
+
+| Profile | Step mean / worst | Contacts mean (max) | Newton it. / solves | E_end/E0 | Max step rise | Max rise above running min | Same, joint limits disabled |
+|---|---|---|---|---|---|---|---|
+| Forma elliptic | 60.8 / 306 µs | 12.4 (20) | 5.63 / 3.28 | 0.567 | 1.5e-4 | 9.6e-4 | **0 / 0** |
+| Forma pyramidal | 48.7 / 166 µs | 12.2 (20) | 7.80 / 3.87 | 0.496 | 1.2e-4 | 6.1e-4 | **0 / 0** |
+| MuJoCo-matching pyramidal | 25.9 / 221 µs | 7.9 (12) | 1.78 / 1 | 0.620 | 3.5e-4 | 2.1e-3 | 9.3e-5 / 9.3e-5 |
+| MuJoCo-matching elliptic | 26.6 / 73 µs | 7.5 (13) | 1.83 / 1 | 0.620 | 2.6e-4 | 1.7e-3 | 0 / 0 |
+| *MuJoCo 4.1.0, pyramidal / elliptic* | *18.1 / 17.7 µs* | *10.7 (14)* | *1.23 / —* | *0.761* | *1.2e-4 / 2.2e-5* | *2.0e-4 / 2.9e-5* | |
+
+**Findings.**
+1. **The Forma contact model never raised the energy in either stress run** once the joint-limit
+   rows are taken out.
+   - With limits on, the humanoid's rises come from the limit rows. These use MuJoCo's soft
+     (`solref`) model in every profile, because the contact profile changes only contact rows.
+   - Giving limits the velocity-level treatment is a decision for the lead. The limit rows are
+     in `assemble`, but changing them would change joint-limit behaviour, not contact.
+2. **The dense solve does not scale.**
+   - At nv = 600 the MuJoCo-matching profile is **47× slower than MuJoCo** (11.4 ms against
+     0.245 ms).
+   - The Hessian and its Cholesky are dense nv × nv, about 3.6e7 multiply-adds per
+     factorisation, and every row is nv wide.
+   - MuJoCo switches to sparse Jacobians and a sparse Hessian at this size.
+   - **A sparse (tree-order, island-wise) Hessian is the first thing to build next.** It is
+     what the brief's "sparsity in tree order" item points at. At nv = 27 it did not pay (§4),
+     but at nv = 600 it is the whole cost.
+3. **The Forma fixed point degrades badly on large piles.**
+   - It takes 11.7–12.8 convex solves per step on average (the cap is 20,
+     `FIXED_POINT_SOLVES`; I did not count how often the cap is reached), with 92–120 Newton
+     iterations.
+   - In the elliptic case, the friction disks also force a refactorisation on every iteration
+     (§4), hence 885 ms.
+   - This is the coupled-solve item of §4.
+4. **The humanoid fall is not a parity run.** Our MuJoCo-matching profile sees fewer contacts
+   (7.9 against 10.7): the reference capsule–capsule pair gives one point where MuJoCo gives
+   two. The trajectories diverge.
+
+## 7. Determinism
 
 `charness dethash` runs the verifier's determinism workload (its scene and hash) for all four
 profiles, in a debug and a release build: debug = release, and 4 threads give identical bytes
@@ -258,7 +358,7 @@ profiles, in a debug and a release build: debug = release, and 4 threads give id
 |---|---|---|---|
 | Forma elliptic | 54debfe7f4560165 | 2b318c0af9d49c2f | box–box manifold and summed margins (§2); sequential Anderson sums (§3) |
 | Forma pyramidal | 6e210fef57b4aad7 | c46bbbced1454cea | the inscribed pyramid (§1); §2; §3; the Hessian cache and exact line search (§4) |
-| MuJoCo elliptic | 6118ae2231f9a80f | 2d5eb25f54751586 | §2 (box–box contacts in the scene) |
+| MuJoCo elliptic | 6118ae2231f9a80f | 2d5eb25f54751586 | §2 (box–box contacts in the scene); §4 where rank-one updates apply |
 | MuJoCo pyramidal | 169eaf687dadae5e | 1791d95c99fe434d | §2; §4 |
 
 Every change is intended. The verifier's test asserts the recorded values, so it fails until

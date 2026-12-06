@@ -11,7 +11,8 @@
 //!   `margin` (`dist = 0` at zero margin included) are kept, marked `exclude`, as MuJoCo keeps
 //!   them;
 //! - geom order and `mju_makeFrame`;
-//! - the plane–sphere/capsule/box, sphere–sphere and sphere–capsule manifolds;
+//! - the plane–sphere/capsule/box/cylinder (`mjc_PlaneCylinder`, up to 4 points),
+//!   sphere–sphere and sphere–capsule manifolds;
 //! - box–box: `mjraw_BoxBox` statement for statement (separating axes over faces and edges,
 //!   one edge–edge point or the clipped incident face, up to 8 points). It matches MuJoCo's
 //!   point list to 2e-15 (`tests/contact_sets.rs`).
@@ -19,8 +20,9 @@
 //! It is deliberately simpler elsewhere:
 //! - capsule–capsule gives one point (MuJoCo gives two for near-parallel axes);
 //! - there are no explicit pairs and no `solmix = series`;
-//! - there are no ellipsoid, cylinder, mesh or height-field geoms, and no capsule–box,
-//!   sphere–box or cylinder pairs.
+//! - there are no ellipsoid, mesh or height-field geoms, and no capsule–box, sphere–box,
+//!   sphere/capsule/box/cylinder–cylinder pairs (MuJoCo's `mjc_SphereBox`, `mjc_CapsuleBox`,
+//!   `mjc_SphereCylinder` and its general convex path).
 //!
 //! Anything outside that fails loudly ([`DynError::Unsupported`]) instead of being skipped.
 
@@ -175,6 +177,7 @@ impl ReferenceContacts {
             GeomType::Sphere => s[0],
             GeomType::Capsule => s[0] + s[1],
             GeomType::Box => (s[0] * s[0] + s[1] * s[1] + s[2] * s[2]).sqrt(),
+            GeomType::Cylinder => (s[0] * s[0] + s[1] * s[1]).sqrt(),
             // unsupported shapes are never rejected here, so the pair fails loudly below
             _ => f64::INFINITY,
         }
@@ -232,6 +235,9 @@ impl ReferenceContacts {
                     }
                 }
             }
+            (GeomType::Plane, GeomType::Cylinder) => {
+                plane_cylinder(p1, m1, p2, m2, s2, margin, out)
+            }
             (GeomType::Sphere, GeomType::Sphere) => {
                 sphere_sphere(p1, m1, s1[0], p2, m2, s2[0], margin, out)
             }
@@ -272,6 +278,66 @@ fn plane_sphere(p1: &V3, m1: &M3, p2: &V3, r: f64, margin: f64, out: &mut Vec<Pr
         tangent: [0.0; 3],
         dist,
     });
+}
+
+/// MuJoCo 4.1.0's `mjc_PlaneCylinder`: the rim point nearest the plane on each cap (the second
+/// only if within the margin), and when the nearer cap's rim is within the margin two more
+/// points at ±60° on it (up to 4 points).
+fn plane_cylinder(
+    p1: &V3,
+    m1: &M3,
+    p2: &V3,
+    m2: &M3,
+    s2: &[f64; 3],
+    margin: f64,
+    out: &mut Vec<Pre>,
+) {
+    let normal = [m1[2], m1[5], m1[8]];
+    let mut axis = [m2[2], m2[5], m2[8]];
+    let mut prjaxis = dot3(&normal, &axis);
+    if prjaxis > 0.0 {
+        axis = scl3(&axis, -1.0);
+        prjaxis = -prjaxis;
+    }
+    let dist0 = dot3(&sub3(p2, p1), &normal);
+    let tmp = cross(&axis, &normal);
+    let mut vec = cross(&axis, &tmp);
+    let len_sqr = dot3(&vec, &vec);
+    if len_sqr >= math::MINVAL * math::MINVAL {
+        vec = scl3(&vec, s2[0] / len_sqr.sqrt());
+    } else {
+        vec = [m2[0] * s2[0], m2[3] * s2[0], m2[6] * s2[0]];
+    }
+    let prjvec = dot3(&vec, &normal);
+    axis = scl3(&axis, s2[1]);
+    prjaxis *= s2[1];
+    let mut push = |dist: f64, pos: V3| {
+        out.push(Pre {
+            pos: add3(&pos, &scl3(&normal, -dist * 0.5)),
+            normal,
+            tangent: [0.0; 3],
+            dist,
+        });
+    };
+    let d1 = dist0 + prjaxis + prjvec;
+    if d1 > margin {
+        return;
+    }
+    push(d1, add3(&add3(p2, &vec), &axis));
+    let d2 = dist0 - prjaxis + prjvec;
+    if d2 <= margin {
+        push(d2, sub3(&add3(p2, &vec), &axis));
+    }
+    let prjvec1 = -prjvec * 0.5;
+    let d3 = dist0 + prjaxis + prjvec1;
+    if d3 <= margin {
+        let mut vec1 = cross(&vec, &axis);
+        math::normalize3(&mut vec1);
+        vec1 = scl3(&vec1, s2[0] * 3.0f64.sqrt() / 2.0);
+        let base = add3(&axis, &scl3(&vec, -0.5));
+        push(d3, add3(&add3(p2, &vec1), &base));
+        push(d3, add3(&sub3(p2, &vec1), &base));
+    }
 }
 
 #[expect(
