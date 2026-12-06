@@ -9,20 +9,42 @@ use crate::spec::Targets;
 
 /// Unknowns: macro height, weight, muscle; measure modifiers shoulder distance, hip girth,
 /// leg length (upper and lower leg together), upper-arm length.
-pub const N: usize = 10;
+pub const N: usize = 14;
 pub const NAMES: [&str; N] = [
-    "height", "weight", "muscle", "shoulder", "hips", "legs", "arms", "girth", "belly", "feet",
+    "height",
+    "weight",
+    "muscle",
+    "shoulder",
+    "hips",
+    "legs",
+    "arms",
+    "girth",
+    "belly",
+    "feet",
+    "chest",
+    "thigh fat",
+    "calf fat",
+    "buttocks",
 ];
-/// Bounds: the asset's range, except weight (to 1.15) and shoulder, hips, arms, girth, belly
-/// and feet (to ±1.3), which may extrapolate linearly (flagged in the report when used).
-const LO: [f64; N] = [0.0, 0.0, 0.0, -1.3, -1.3, -1.0, -1.0, -1.0, 0.0, -1.0];
-const HI: [f64; N] = [1.0, 1.15, 1.0, 1.0, 1.0, 1.0, 1.3, 1.3, 1.3, 1.3];
+/// Bounds: the asset's range, except weight (to 1.15), the skeletal levers (shoulder and arms
+/// , arms and legs to ±2, feet to ±1.6 — real survey rows need them) and hips, girth, belly, chest
+/// (to ±1.3), which may extrapolate linearly (flagged `EXTRAPOLATED` in the report).
+pub const LO: [f64; N] = [
+    0.0, -0.15, 0.0, -2.0, -1.3, -2.0, -2.0, -1.0, 0.0, -1.6, -1.3, -2.0, -2.0, -2.0,
+];
+pub const HI: [f64; N] = [
+    1.0, 1.15, 1.0, 2.0, 1.3, 2.0, 2.0, 1.3, 1.3, 1.6, 1.3, 1.3, 2.0, 2.0,
+];
 /// The asset's own range, for the extrapolation flag.
-const ASSET_LO: [f64; N] = [0.0, 0.0, 0.0, -1.0, -1.0, -1.0, -1.0, -1.0, 0.0, -1.0];
+const ASSET_LO: [f64; N] = [
+    0.0, 0.0, 0.0, -1.0, -1.0, -1.0, -1.0, -1.0, 0.0, -1.0, -1.0, -1.0, -1.0, -1.0,
+];
 const ASSET_HI: [f64; N] = [1.0; N];
 
 /// Targets driven, with the tolerance one residual unit stands for.
-pub const NT: usize = 7;
+pub const NT: usize = 12;
+/// The first `NHARD` targets are gated; the rest (girths) are soft.
+pub const NHARD: usize = 7;
 pub const TARGETS: [(&str, f64); NT] = [
     ("stature", 0.001),
     ("mass", 0.2),
@@ -31,6 +53,13 @@ pub const TARGETS: [(&str, f64); NT] = [
     ("legs", 0.002),
     ("arms", 0.002),
     ("feet", 0.002),
+    // Soft: one unit = the girth's own residual SD in the survey at a given stature and mass
+    // (training half: chest 3.3, waist 4.3, buttock 2.7, thigh 2.3, calf 1.6 cm, men).
+    ("chest girth", 0.033),
+    ("waist girth", 0.043),
+    ("buttock girth", 0.027),
+    ("thigh girth", 0.023),
+    ("calf girth", 0.016),
 ];
 
 #[derive(Clone, Debug)]
@@ -52,6 +81,8 @@ pub struct SolveReport {
     pub evaluations: usize,
     pub params: [f64; N],
     pub residuals: Vec<Residual>,
+    /// Soft targets (chest, waist, buttock girths from the survey), not gated.
+    pub soft: Vec<Residual>,
     /// Parameters that ended on a bound (a target may be out of the model's range).
     pub at_bound: Vec<&'static str>,
     /// Parameters beyond the asset's own range (targets extrapolated linearly).
@@ -88,19 +119,24 @@ pub fn to_model(theta: &[f64; N], t: &Targets) -> (Macro, [f64; NMOD]) {
     set(&mut m, "upperleg-height", theta[5]);
     set(&mut m, "lowerleg-height", theta[5]);
     set(&mut m, "upperarm-length", theta[6]);
-    // Girth: soft-tissue girths together (waist, bust, thigh, calf, upper arm, neck).
-    for k in [
-        "waist-circ",
-        "bust-circ",
-        "calf-circ",
-        "upperarm-circ",
-        "neck-circ",
-    ] {
-        set(&mut m, k, theta[7]);
+    // Fat by region, so heavy bodies gain where the survey's girths say (no balloon calves
+    // with a big waist): central fat — waist (and neck); peripheral — thigh (fat and depth),
+    // calf; buttocks (volume and pelvis depth). The arms follow the weight lever only.
+    set(&mut m, "waist-circ", theta[7]);
+    set(&mut m, "neck-circ", theta[7]);
+    for k in ["l-upperleg-fat", "r-upperleg-fat"] {
+        set(&mut m, k, theta[11]);
     }
-    // Belly: abdominal depth (torso depth and abdomen together).
+    for k in ["l-lowerleg-fat", "r-lowerleg-fat"] {
+        set(&mut m, k, theta[12]);
+    }
+    set(&mut m, "buttocks-volume", theta[13]);
+    set(&mut m, "hip-scale-depth", theta[13]);
+    set(&mut m, "bust-circ", theta[10]);
+    set(&mut m, "underbust-circ", theta[10]);
+    // Belly: abdominal depth (the torso's depth; the asset's `stomach-pregnant` target is a
+    // pregnancy shape, not adipose tissue, and is not used).
     set(&mut m, "torso-scale-depth", theta[8]);
-    set(&mut m, "stomach-pregnant", theta[8]);
     set(&mut m, "l-foot-scale", theta[9]);
     set(&mut m, "r-foot-scale", theta[9]);
     (mac, m)
@@ -109,13 +145,17 @@ pub fn to_model(theta: &[f64; N], t: &Targets) -> (Macro, [f64; NMOD]) {
 /// Morph the whole base mesh for a parameter vector.
 pub fn morph_all(prep: &Prep, theta: &[f64; N], t: &Targets) -> Vec<crate::math::V3> {
     let (mac, m) = to_model(theta, t);
-    model::morph(&prep.assets, &model::target_weights(&mac, &m))
+    let mut w = model::target_weights(&mac, &m);
+    w.extend(t.face.iter().cloned());
+    model::morph(&prep.assets, &w)
 }
 
 /// Morph the body and measure.
 pub fn evaluate(prep: &Prep, theta: &[f64; N], t: &Targets) -> (Vec<crate::math::V3>, Core) {
     let (mac, m) = to_model(theta, t);
-    let body = prep.morph_body(&model::target_weights(&mac, &m));
+    let mut w = model::target_weights(&mac, &m);
+    w.extend(t.face.iter().cloned());
+    let body = prep.morph_body(&w);
     let c = measure::core(&prep.view(&body));
     (body, c)
 }
@@ -129,6 +169,11 @@ fn residuals(c: &Core, mm: &MassModel, t: &Targets) -> [f64; NT] {
         c.crotch_height,
         c.acromion_radiale,
         c.foot_length,
+        c.chest_girth,
+        c.waist_girth,
+        c.buttock_girth,
+        c.thigh_girth,
+        c.calf_girth,
     ];
     let want = [
         t.stature,
@@ -138,10 +183,19 @@ fn residuals(c: &Core, mm: &MassModel, t: &Targets) -> [f64; NT] {
         t.legs,
         t.arms,
         t.feet,
+        t.girths[0],
+        t.girths[1],
+        t.girths[2],
+        t.girths[3],
+        t.girths[4],
     ];
     let mut r = [0.0; NT];
     for k in 0..NT {
-        r[k] = (got[k] - want[k]) / TARGETS[k].1;
+        r[k] = if t.free[k] {
+            0.0
+        } else {
+            (got[k] - want[k]) / TARGETS[k].1
+        };
     }
     r
 }
@@ -201,9 +255,13 @@ fn prior(t: &Targets) -> ([f64; N], [f64; N]) {
         0.0,
         0.0,
         0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
     ];
     // Weight 1/σ: muscle is held near the build (σ = 0.15); the measure modifiers are mildly
-    // held at zero (σ = 0.6); height and weight are free (σ = 10).
+    // held at zero (σ = 0.6, regional fat σ = 1); height and weight are free (σ = 10).
     let w = [
         0.1,
         0.1,
@@ -215,6 +273,12 @@ fn prior(t: &Targets) -> ([f64; N], [f64; N]) {
         1.0 / 0.5,
         1.0 / 0.4,
         1.0 / 0.6,
+        1.0 / 0.5,
+        // Regional fat (thigh with arms, calf, buttocks): the survey's spread of these girths
+        // at a given stature and mass needs the full lever range, so they are held loosely.
+        1.0,
+        1.0,
+        1.0,
     ];
     (c, w)
 }
@@ -227,12 +291,16 @@ pub fn solve(
     start: [f64; N],
 ) -> (SolveReport, Vec<crate::math::V3>, Core) {
     let (pc, pw) = prior(t);
+    // Fat is laid down smoothly along the leg: the thigh and calf fat levers are held
+    // together (σ = 0.75 on their difference), or a full thigh ends in a ledge at the knee.
+    let (kt, kc) = (11usize, 12usize);
+    let kl = 1.0 / (0.75f64 * 0.75);
     let cost = |r: &[f64; NT], th: &[f64; N]| -> f64 {
         let mut s: f64 = r.iter().map(|x| x * x).sum();
         for i in 0..N {
             s += (pw[i] * (th[i] - pc[i])).powi(2);
         }
-        s
+        s + kl * (th[kt] - th[kc]).powi(2)
     };
     let mut theta = start;
     let mut evals = 0usize;
@@ -242,22 +310,31 @@ pub fn solve(
     let mut f = cost(&r, &theta);
     let mut lambda = 1e-3;
     let mut iters = 0usize;
-    for _ in 0..15 {
+    // Jacobian: forward differences every few iterations (and after a rejected step), Broyden
+    // rank-one updates in between (fewer mesh evaluations; same converged answer).
+    let mut jac = [[0.0f64; N]; NT];
+    let mut fresh_in = 0usize;
+    for _ in 0..30 {
         iters += 1;
-        // Forward-difference Jacobian, stepping inward from a bound.
-        let mut jac = [[0.0f64; N]; NT];
-        for i in 0..N {
-            let h = 1e-3;
-            let mut tp = theta;
-            let step = if tp[i] + h > HI[i] { -h } else { h };
-            tp[i] += step;
-            let (_, cp) = evaluate(prep, &tp, t);
-            evals += 1;
-            let rp = residuals(&cp, mm, t);
-            for k in 0..NT {
-                jac[k][i] = (rp[k] - r[k]) / step;
+        if fresh_in == 0 {
+            fresh_in = 4;
+            for i in 0..N {
+                let h = 1e-3;
+                let mut tp = theta;
+                // Muscle: a backward difference. The asset blends its min/average/max-muscle
+                // targets piecewise-linearly, so volume has a kink at each; seen from above,
+                // more muscle "adds mass" and heavy bodies turn muscular instead of fat.
+                let step = if i == 2 || tp[i] + h > HI[i] { -h } else { h };
+                tp[i] += step;
+                let (_, cp) = evaluate(prep, &tp, t);
+                evals += 1;
+                let rp = residuals(&cp, mm, t);
+                for k in 0..NT {
+                    jac[k][i] = (rp[k] - r[k]) / step;
+                }
             }
         }
+        fresh_in -= 1;
         let mut a = [[0.0f64; N]; N];
         let mut g = [0.0f64; N];
         for i in 0..N {
@@ -275,6 +352,13 @@ pub fn solve(
             a[i][i] += pw[i] * pw[i];
             g[i] = s + pw[i] * pw[i] * (theta[i] - pc[i]);
         }
+        let dl = theta[kt] - theta[kc];
+        a[kt][kt] += kl;
+        a[kc][kc] += kl;
+        a[kt][kc] -= kl;
+        a[kc][kt] -= kl;
+        g[kt] += kl * dl;
+        g[kc] -= kl * dl;
         let mut improved = false;
         for _ in 0..8 {
             let mut al = a;
@@ -296,6 +380,18 @@ pub fn solve(
             let fnew = cost(&rn, &tn);
             if fnew < f {
                 let gain = f - fnew;
+                // Broyden update with the step actually taken (after bounds).
+                let dth: [f64; N] = std::array::from_fn(|i| tn[i] - theta[i]);
+                let dd: f64 = dth.iter().map(|x| x * x).sum();
+                if dd > 1e-18 {
+                    for k in 0..NT {
+                        let pred: f64 = (0..N).map(|i| jac[k][i] * dth[i]).sum();
+                        let e = (rn[k] - r[k]) - pred;
+                        for i in 0..N {
+                            jac[k][i] += e * dth[i] / dd;
+                        }
+                    }
+                }
                 theta = tn;
                 all = alln;
                 c = cn;
@@ -303,13 +399,26 @@ pub fn solve(
                 f = fnew;
                 lambda = (lambda * 0.3).max(1e-7);
                 improved = true;
+                // Converged: every gated target within one unit (1 mm stature, 0.2 kg,
+                // 2 mm breadths and lengths — well inside the 1 % / 3 % gates) and the last
+                // step gained under 2 % of the cost; or everything within a quarter unit.
+                let hard = r[..NHARD].iter().all(|x| x.abs() < 1.0);
                 let within = r.iter().all(|x| x.abs() < 0.25);
-                if gain < 2e-3 * (1.0 + f) || within {
+                if within || (hard && gain < 2e-2 * (1.0 + f)) {
                     lambda = -1.0;
+                } else if gain < 2e-3 * (1.0 + f) {
+                    // A small gain stops the solve only on a fresh Jacobian; on a Broyden
+                    // estimate it first refreshes the Jacobian (a stale one stalls early).
+                    if fresh_in == 3 {
+                        lambda = -1.0;
+                    } else {
+                        fresh_in = 0;
+                    }
                 }
                 break;
             }
             lambda *= 10.0;
+            fresh_in = 0;
         }
         if !improved || lambda < 0.0 {
             break;
@@ -323,6 +432,11 @@ pub fn solve(
         c.crotch_height,
         c.acromion_radiale,
         c.foot_length,
+        c.chest_girth,
+        c.waist_girth,
+        c.buttock_girth,
+        c.thigh_girth,
+        c.calf_girth,
     ];
     let want = [
         t.stature,
@@ -332,14 +446,21 @@ pub fn solve(
         t.legs,
         t.arms,
         t.feet,
+        t.girths[0],
+        t.girths[1],
+        t.girths[2],
+        t.girths[3],
+        t.girths[4],
     ];
-    let residuals = (0..NT)
-        .map(|k| Residual {
-            name: TARGETS[k].0,
-            target: want[k],
-            got: got[k],
-        })
-        .collect();
+    // Free targets (children: the adult survey's dimensions) are not reported as misses;
+    // the girths are soft targets (where the fat sits), reported apart from the gated ones.
+    let mk = |k: usize| Residual {
+        name: TARGETS[k].0,
+        target: want[k],
+        got: got[k],
+    };
+    let residuals = (0..NHARD).filter(|&k| !t.free[k]).map(mk).collect();
+    let soft = (NHARD..NT).filter(|&k| !t.free[k]).map(mk).collect();
     let at_bound = (0..N)
         .filter(|&i| theta[i] <= LO[i] + 1e-9 || theta[i] >= HI[i] - 1e-9)
         .map(|i| NAMES[i])
@@ -350,6 +471,7 @@ pub fn solve(
             evaluations: evals,
             params: theta,
             residuals,
+            soft,
             at_bound,
             extrapolated: (0..N)
                 .filter(|&i| theta[i] < ASSET_LO[i] - 1e-9 || theta[i] > ASSET_HI[i] + 1e-9)
@@ -359,4 +481,31 @@ pub fn solve(
         all,
         c,
     )
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    #[expect(clippy::needless_range_loop, reason = "matrix indices")]
+    fn cholesky_solves_spd_system() {
+        let mut a = [[0.0; N]; N];
+        let mut x = [0.0; N];
+        for i in 0..N {
+            x[i] = i as f64 - 3.0;
+            for j in 0..N {
+                a[i][j] =
+                    1.0 / (1.0 + (i as f64 - j as f64).abs()) + if i == j { N as f64 } else { 0.0 };
+            }
+        }
+        let b: [f64; N] = std::array::from_fn(|i| (0..N).map(|j| a[i][j] * x[j]).sum());
+        let y = chol_solve(&a, &b).expect("spd");
+        for i in 0..N {
+            assert!((y[i] - x[i]).abs() < 1e-10);
+        }
+        let mut bad = a;
+        bad[0][0] = -1.0;
+        assert!(chol_solve(&bad, &b).is_none());
+    }
 }

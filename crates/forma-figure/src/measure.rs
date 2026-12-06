@@ -4,8 +4,9 @@
 //! girths, foot and hand length. Landmarks are base-mesh vertices chosen once by stated
 //! geometric rules on the neutral mesh, so they follow every morph continuously.
 //!
-//! Mass is not a mesh property: it is Σ segment volume × Dempster density, minus the lung
-//! gas (functional residual capacity, ERS 1993 reference equations); see [`mass_model`].
+//! Mass is not a mesh property: it is Σ segment volume × Dempster density (shifted for the
+//! person's body fat, [`body_fat`]), minus the lung gas (functional residual capacity, ERS
+//! 1993 reference equations); see [`mass_model`].
 
 use crate::assets::Assets;
 use crate::math::{M3, V3};
@@ -25,6 +26,9 @@ pub struct Landmarks {
     pub limb: [[Vec<u32>; 4]; 2],
     /// Skin vertex on the shoulder shelf (used only for shoulder height).
     pub acromion: [u32; 2],
+    /// Armpit apex: the highest trunk skin vertex under the shoulder joint, near its coronal
+    /// plane (the acromion–axilla segment boundary of the upper arm).
+    pub axilla: [u32; 2],
     pub radiale: [u32; 2],
     pub stylion: [u32; 2],
     /// Body vertices on the sagittal midline (x = 0 in the asset).
@@ -72,6 +76,24 @@ impl Landmarks {
         let lat = if k == 0 { V3::X } else { -V3::X };
         self.gh_centre(pos, k) + lat * r + V3::Z * (r + 0.018 * s)
     }
+
+    /// The acromion landmark on the skin, as the survey's measurer palpates it: the skin point
+    /// straight above the bony estimate ([`Self::acromion_point`]) — the highest skin vertex
+    /// within 12 mm horizontally of it. Stated error of the bony estimate [estimated]:
+    /// humeral-head radius ±2 mm, acromiohumeral interval 7–14 mm, lateral overhang ±5 mm, so
+    /// about ±5 mm per side, ±7 mm on a breadth.
+    pub fn skin_acromion(&self, pos: &[V3], k: usize, stature: f64) -> V3 {
+        let b = self.acromion_point(pos, k, stature);
+        pos[..self.nb]
+            .iter()
+            .filter(|p| {
+                let (dx, dy) = (p.x - b.x, p.y - b.y);
+                dx * dx + dy * dy < 0.012 * 0.012 && p.z > b.z - 0.01
+            })
+            .max_by(|a, c| a.z.total_cmp(&c.z))
+            .copied()
+            .unwrap_or(b + V3::Z * 0.005)
+    }
 }
 
 /// Inputs shared by all measurements.
@@ -114,6 +136,7 @@ pub fn choose_landmarks(
     let n = nb;
     let pos = &pos[..nb];
     let mut acromion = [0u32; 2];
+    let mut axilla = [0u32; 2];
     let mut radiale = [0u32; 2];
     let mut stylion = [0u32; 2];
     for (k, s) in ["L", "R"].iter().enumerate() {
@@ -133,6 +156,18 @@ pub fn choose_landmarks(
             }
         }
         acromion[k] = best.1;
+        let mut best = (f64::NEG_INFINITY, 0u32);
+        for (i, p) in pos.iter().enumerate() {
+            if seg[i] == Segment::Trunk
+                && (p.y - gh.y).abs() < 0.04
+                && p.x * sign > (gh.x * sign - 0.07)
+                && p.z < gh.z - 0.02
+                && p.z > best.0
+            {
+                best = (p.z, i as u32);
+            }
+        }
+        axilla[k] = best.1;
         // Radiale: the most lateral point of the ring within 1.5 cm of the elbow centre's
         // plane normal to the upper arm.
         let a = (el - gh).normalize_or(-V3::Z);
@@ -189,6 +224,7 @@ pub fn choose_landmarks(
     };
     Landmarks {
         acromion,
+        axilla,
         radiale,
         stylion,
         midline,
@@ -279,6 +315,17 @@ pub struct Core {
     /// Mean of both sides.
     pub foot_length: f64,
     pub sole_z: f64,
+    /// Girths (convex-hull perimeter, as a tape): chest at the survey's nipple height
+    /// (0.727 × stature), waist at its omphalion height (0.6015 × stature), buttock the widest
+    /// section of the hip band.
+    pub chest_girth: f64,
+    pub waist_girth: f64,
+    pub buttock_girth: f64,
+    /// Left thigh just below the gluteal fold (crotch − 2 cm), largest left calf section,
+    /// narrowest neck section 3–12 cm above the shoulder joints — the survey's sites.
+    pub thigh_girth: f64,
+    pub calf_girth: f64,
+    pub neck_girth: f64,
 }
 
 /// Measure the core quantities.
@@ -301,15 +348,16 @@ pub fn core(b: &BodyView) -> Core {
     } else {
         lo + 0.47 * stature
     };
-    let ac = |k: usize| b.lm.acromion_point(b.pos, k, stature);
+    let ac = |k: usize| b.lm.skin_acromion(b.pos, k, stature);
     let ra = |k: usize| b.pos[b.lm.radiale[k] as usize];
     let biacromial = (ac(0) - ac(1)).length();
     let acromion_radiale = 0.5 * ((ac(0) - ra(0)).length() + (ac(1) - ra(1)).length());
-    // Hip breadth: widest torso section from 4 cm below to 10 cm above the hip-joint
-    // centres. ANSUR measures it standing with the feet together; the rest pose stands with
-    // the legs apart, so sections lower than the hip joints would add the leg splay.
+    // Hip breadth, as the referee of record measures it (`verify/measure_indep.py`): the widest
+    // x-extent of the body section that encloses the midline (pelvis and buttocks; a section
+    // through the legs alone does not), from crotch height to crotch + 20 cm, arms excluded.
+    // Buttock girth: the widest such section's convex perimeter.
     let hip_z = b.lm.hip_joint_z(b.pos);
-    let (z0, z1) = (hip_z - 0.04, hip_z + 0.10);
+    let (z0, z1) = (crotch, crotch + 0.20);
     let band: Vec<[u32; 3]> =
         b.lm.torso_tris
             .iter()
@@ -321,10 +369,17 @@ pub fn core(b: &BodyView) -> Core {
             })
             .collect();
     let mut hip = 0.0f64;
-    let steps = 28;
+    let mut buttock = 0.0f64;
+    let steps = 40;
     for s in 0..=steps {
         let z = z0 + (z1 - z0) * s as f64 / steps as f64;
         let pts = slice(b.pos, &band, z);
+        if !pts.iter().any(|p| p.0.abs() < 0.01) {
+            continue;
+        }
+        if s % 4 == 0 {
+            buttock = buttock.max(hull_perimeter(&pts));
+        }
         if let (Some(mn), Some(mx)) = (
             pts.iter().map(|p| p.0).min_by(f64::total_cmp),
             pts.iter().map(|p| p.0).max_by(f64::total_cmp),
@@ -332,6 +387,49 @@ pub fn core(b: &BodyView) -> Core {
             hip = hip.max(mx - mn);
         }
     }
+    let _ = hip_z;
+    // Thigh, calf (left side) and neck circumferences.
+    let left = |z: f64| -> f64 {
+        let pts: Vec<(f64, f64)> = slice(b.pos, &b.lm.torso_tris, z)
+            .into_iter()
+            .filter(|p| p.0 > 0.003)
+            .collect();
+        hull_perimeter(&pts)
+    };
+    let thigh_girth = left(crotch - 0.02);
+    let mean_z = |ids: &[u32]| {
+        ids.iter().map(|&i| b.pos[i as usize].z).sum::<f64>() / ids.len().max(1) as f64
+    };
+    let (kz, az) = (mean_z(&b.lm.limb[0][2]), mean_z(&b.lm.limb[0][3]));
+    let calf_girth = (0..8)
+        .map(|k| left(kz - (kz - az) * (0.12 + 0.05 * k as f64)))
+        .fold(0.0, f64::max);
+    let neck_tris: Vec<[u32; 3]> = b
+        .tris
+        .iter()
+        .copied()
+        .filter(|t| {
+            t.iter()
+                .all(|&v| (v as usize) < b.seg.len() && b.seg[v as usize] == Segment::HeadNeck)
+        })
+        .collect();
+    // Neck: the narrowest closed neck section between 3 and 12 cm above the shoulder joints
+    // (below the larynx), sections that span less than 6 cm across skipped.
+    let ghz = 0.5 * (b.lm.gh_centre(b.pos, 0).z + b.lm.gh_centre(b.pos, 1).z);
+    let s175 = stature / 1.75;
+    let neck_girth = (0..10)
+        .filter_map(|k| {
+            let pts = slice(b.pos, &neck_tris, ghz + (0.03 + 0.01 * k as f64) * s175);
+            let w = pts.iter().map(|p| p.0).fold(f64::NEG_INFINITY, f64::max)
+                - pts.iter().map(|p| p.0).fold(f64::INFINITY, f64::min);
+            (pts.len() > 12 && w > 0.06).then(|| hull_perimeter(&pts))
+        })
+        .fold(f64::INFINITY, f64::min);
+    let neck_girth = if neck_girth.is_finite() {
+        neck_girth
+    } else {
+        0.0
+    };
     // Foot length: heel to longest toe along the foot's horizontal axis, over every skin
     // vertex of that side within 6 cm of the floor.
     let foot_length = 0.5
@@ -374,6 +472,12 @@ pub fn core(b: &BodyView) -> Core {
         hip_breadth: hip,
         acromion_radiale,
         sole_z: lo,
+        chest_girth: hull_perimeter(&slice(b.pos, &b.lm.trunk_tris, lo + 0.727 * stature)),
+        waist_girth: hull_perimeter(&slice(b.pos, &b.lm.trunk_tris, lo + 0.6015 * stature)),
+        buttock_girth: buttock,
+        thigh_girth,
+        calf_girth,
+        neck_girth,
     }
 }
 
@@ -387,30 +491,47 @@ pub fn lung_gas(stature: f64, age_years: f64, gender: f64) -> f64 {
     ((gender * m + (1.0 - gender) * f).max(0.5)) * 1e-3
 }
 
+/// Body-fat fraction from BMI, age and sex: Deurenberg, Weststrate & Seidell (1991, Br J
+/// Nutr 65:105) — adults `1.20 BMI + 0.23 A − 10.8 S − 5.4` %, children (A ≤ 15)
+/// `1.51 BMI − 0.70 A − 3.6 S + 1.4` %, S = 1 male; the gender variable interpolates S.
+/// Clamped to 3–60 %. Its stated standard error is about 4 % body fat.
+pub fn body_fat(stature: f64, mass: f64, age_years: f64, gender: f64) -> f64 {
+    let bmi = mass / (stature * stature);
+    let pct = if age_years <= 15.0 {
+        1.51 * bmi - 0.70 * age_years - 3.6 * gender + 1.4
+    } else {
+        1.20 * bmi + 0.23 * age_years - 10.8 * gender - 5.4
+    };
+    (pct / 100.0).clamp(0.03, 0.60)
+}
+
 /// Mass model: `mass = ρ_eff · V − ρ_trunk · V_lung`, with `ρ_eff = Σ fₛ ρₛ` from segment
 /// volume fractions `fₛ`.
 #[derive(Clone, Debug)]
 pub struct MassModel {
     pub rho_eff: f64,
     pub lung: f64,
+    /// Body-fat fraction the densities are shifted to ([`body_fat`]).
+    pub fat: f64,
 }
 
 impl MassModel {
     pub fn mass(&self, volume: f64) -> f64 {
-        self.rho_eff * volume - Segment::Trunk.density() * self.lung
+        self.rho_eff * volume - Segment::Trunk.density_at(self.fat) * self.lung
     }
     pub fn volume_for(&self, mass: f64) -> f64 {
-        (mass + Segment::Trunk.density() * self.lung) / self.rho_eff
+        (mass + Segment::Trunk.density_at(self.fat) * self.lung) / self.rho_eff
     }
 }
 
 /// Mass model from segment volumes.
-pub fn mass_model(seg_volume: &[(Segment, f64)], lung: f64) -> MassModel {
+pub fn mass_model(seg_volume: &[(Segment, f64)], lung: f64, fat: f64) -> MassModel {
     let v: f64 = seg_volume.iter().map(|x| x.1).sum();
-    let m: f64 = seg_volume.iter().map(|(s, x)| s.density() * x).sum();
+    let m: f64 = seg_volume.iter().map(|(s, x)| s.density_at(fat) * x).sum();
     MassModel {
         rho_eff: if v > 0.0 { m / v } else { 1050.0 },
         lung,
+        fat,
     }
 }
 
@@ -440,7 +561,7 @@ pub struct MassReport {
 /// the nearest skin vertex (breadth-first flood from the skin, 6-connected), integrate
 /// volume, mass, centre and inertia per segment. Lung gas is removed from the trunk as a
 /// uniform density reduction over the trunk voxels above the trunk's centroid.
-pub fn mass_report(b: &BodyView, h: f64, lung: f64) -> MassReport {
+pub fn mass_report(b: &BodyView, h: f64, lung: f64, fat: f64) -> MassReport {
     let mut lo = V3::new(f64::INFINITY, f64::INFINITY, f64::INFINITY);
     let mut hi = -lo;
     for p in &b.pos[..b.lm.nb] {
@@ -584,7 +705,7 @@ pub fn mass_report(b: &BodyView, h: f64, lung: f64) -> MassReport {
     let si = |s: Segment| segments::ALL.iter().position(|x| *x == s).unwrap_or(1);
     for k in 0..2 {
         let c = |ids: &[u32]| centroid(b.pos, ids);
-        let (gh, hip) = (b.lm.gh_centre(b.pos, k), b.lm.hip_centre(b.pos, k));
+        let hip = b.lm.hip_centre(b.pos, k);
         let [el, wr, kn, an] = [
             c(&b.lm.limb[k][0]),
             c(&b.lm.limb[k][1]),
@@ -611,10 +732,24 @@ pub fn mass_report(b: &BodyView, h: f64, lung: f64) -> MassReport {
             )
         };
         let d = |a: V3, b: V3| (b - a).normalize_or(-V3::Z);
-        // Upper arm: lateral of the sagittal plane through the shoulder joint centre (the
-        // axilla–acromion boundary is near-vertical; the rest pose holds the arm abducted).
+        // Upper arm: distal of the plane through the acromion and the axilla, containing the
+        // antero-posterior axis (de Leva 1996 / Zatsiorsky's shoulder boundary).
+        let stature = {
+            let (mut lo, mut hi) = (f64::INFINITY, f64::NEG_INFINITY);
+            for p in &b.pos[..b.lm.nb] {
+                lo = lo.min(p.z);
+                hi = hi.max(p.z);
+            }
+            hi - lo
+        };
+        let acr = b.lm.skin_acromion(b.pos, k, stature);
+        let ax = b.pos[b.lm.axilla[k] as usize];
+        let mut nrm = (ax - acr).cross(V3::Y).normalize_or(V3::X);
         let lat = if k == 0 { V3::X } else { -V3::X };
-        cuts.push((si(ua), gh, lat, si(Segment::Trunk)));
+        if nrm.dot(lat) < 0.0 {
+            nrm = -nrm;
+        }
+        cuts.push((si(ua), acr, nrm, si(Segment::Trunk)));
         cuts.push((si(fa), el, d(el, wr), si(ua)));
         cuts.push((si(ha), wr, d(el, wr), si(fa)));
         cuts.push((si(th), hip, d(hip, kn), si(Segment::Trunk)));
@@ -633,12 +768,20 @@ pub fn mass_report(b: &BodyView, h: f64, lung: f64) -> MassReport {
                 if !inside[q] {
                     continue;
                 }
-                let s = if label[q] == NONE {
+                let mut s = if label[q] == NONE {
                     1
                 } else {
                     label[q] as usize
                 };
                 let p = V3::new(cx(i), cy(j), cz(k));
+                // Proximal cut of the segment (repeat: a voxel cut from the hand may also lie
+                // proximal of the forearm's cut).
+                for _ in 0..3 {
+                    match cuts.iter().find(|c| c.0 == s) {
+                        Some(c) if (p - c.1).dot(c.2) < 0.0 => s = c.3,
+                        _ => break,
+                    }
+                }
                 vol[s] += cell;
                 first[s] += p * cell;
                 second[s] = second[s].add(&M3::outer(p, p).scale(cell));
@@ -651,7 +794,7 @@ pub fn mass_report(b: &BodyView, h: f64, lung: f64) -> MassReport {
     let mut total_m = 0.0;
     let mut total_first = V3::ZERO;
     for (s, seg) in segments::ALL.iter().enumerate() {
-        let mut rho = seg.density();
+        let mut rho = seg.density_at(fat);
         if s == trunk {
             rho *= (1.0 - lung / trunk_vol).max(0.0);
         }
@@ -857,5 +1000,39 @@ pub fn joint_at(assets: &Assets, pos: &[V3], name: &str) -> V3 {
             s / ids.len() as f64
         }
         _ => V3::ZERO,
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn cube() -> (Vec<V3>, Vec<[u32; 3]>) {
+        let p: Vec<V3> = (0..8)
+            .map(|i| V3::new((i & 1) as f64, ((i >> 1) & 1) as f64, ((i >> 2) & 1) as f64))
+            .collect();
+        let q = [
+            [0, 2, 3, 1],
+            [4, 5, 7, 6],
+            [0, 1, 5, 4],
+            [2, 6, 7, 3],
+            [0, 4, 6, 2],
+            [1, 3, 7, 5],
+        ];
+        let t = q
+            .iter()
+            .flat_map(|q| [[q[0], q[1], q[2]], [q[0], q[2], q[3]]])
+            .collect();
+        (p, t)
+    }
+
+    #[test]
+    fn cube_volume_section_and_girth() {
+        let (p, t) = cube();
+        assert!((volume(&p, &t) - 1.0).abs() < 1e-12);
+        let s = slice(&p, &t, 0.5);
+        assert!(!s.is_empty());
+        assert!((hull_perimeter(&s) - 4.0).abs() < 1e-9);
+        assert!((lung_gas(1.75, 30.0, 1.0) - (2.34 * 1.75 + 0.3 - 1.09) * 1e-3).abs() < 1e-12);
     }
 }

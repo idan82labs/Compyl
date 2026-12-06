@@ -1,0 +1,17 @@
+# Picture panels for the figures evidence, rendered with the engine's path tracer.
+# A separate workspace so that forma-figure never depends on forma-world or forma-render.
+#
+#   cargo run --release --manifest-path bench/world/figures/render/Cargo.toml -- <out_dir>
+[package]
+name = "figure-pictures"
+version = "0.1.0"
+edition = "2021"
+license = "GPL-3.0-or-later"
+publish = false
+
+[dependencies]
+forma-figure = { path = "../../../../crates/forma-figure" }
+forma-world = { path = "../../../../crates/forma-world" }
+forma-render = { path = "../../../../crates/forma-render" }
+
+[workspace]

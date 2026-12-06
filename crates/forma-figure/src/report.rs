@@ -105,5 +105,12 @@ pub fn brief(f: &Figure, name: &str, defects: usize) -> String {
         f.limits.len(),
         defects
     ));
+    if let Some(l) = &f.spec.limb {
+        out.push_str(&format!(
+            " limb {l}: {:.1} kg removed (mass above is the residual body); {} bones beyond kept without skin\n",
+            f.limb_removed,
+            f.absent.len()
+        ));
+    }
     out
 }

@@ -116,6 +116,41 @@ surface. The skin texture set and the clothes/hair library of the asset family c
 fetched here (§2); slice 1 uses the fitted helper geometry (tights) as the garment and a
 procedural skin material. [I]
 
+## 6. Slice 2: deformation, skin, hair, faces, children (2026-12-06)
+
+**Deep-flexion deformation.** Options: (a) corrective blend shapes / pose-space deformation
+(Lewis et al. 2000) — need sculpted or captured shapes per pose; the asset has none; (b)
+learned pose correctives (SMPL-style, Loper et al. 2015; neural deformers) — training data and
+licences outside this track; (c) implicit skinning (Vaillant et al., SIGGRAPH 2013) — skin
+stops at the iso-surface where two parts meet, no data needed; (d) collision post-processing
+(position-based contact, Müller et al. 2007) — similar effect, mesh-only. Chosen: (c)/(d) as a
+mesh-only contact pass after dual-quaternion skinning (Kavan et al. 2008), with volume put back
+as a bulge; measured over 200 figures × 22 poses (`figures.md` §3).
+
+**Skin optics.** Melanin and bloodless baseline absorption and dermal scattering: Jacques,
+"Skin optics summary" (OMLC 1998) and "Optical properties of biological tissues: a review"
+(Phys. Med. Biol. 58 R37, 2013); haemoglobin molar extinction: Prahl (OMLC tabulation);
+diffuse reflectance: Jensen et al., "A practical model for subsurface light transport"
+(SIGGRAPH 2001); layered skin rendering background: Donner & Jensen 2006; skin colour
+categories: Chardon et al. 1991 (ITA), Del Bino & Bernerd 2013.
+
+**Hair.** Fibre colour by melanin: Chiang et al., "A practical and controllable hair and fur
+model for production path tracing" (EGSR 2016), the model behind Cycles' Principled Hair BSDF.
+Strands generated natively (guides on the scalp, gravity, curl, collision); the asset family's
+hair pack stays unreachable (§5).
+
+**Faces.** ANSUR II head and face dimensions (2012, public 2017); targets from the survey's
+conditional mean on stature and its residual covariance; the asset family's head, cheek, eye,
+chin, nose, mouth, brow and ear targets (CC0). Expressions as facial-action displacements
+(Ekman & Friesen, FACS: AU12 smile, AU4 brow lowerer, AU1+2 brow raiser, AU45 blink, AU26 jaw
+drop) driven through the asset's face bones.
+
+**Children.** CDC 2000 growth charts (Kuczmarski et al. 2002, public domain), LMS method
+(Cole 1990); the asset's baby (1 y) and child (11 y) targets with its own age blend.
+
+**Grasp.** Finger joint coupling in power grasps: Kamper et al. 2003 (PIP/MCP ≈ 1);
+joint limits: AAOS normal ranges.
+
 ## Sources
 
 - MakeHuman 1.2.0 asset files (licence headers, formats), public git tag `v1.2.0`, read

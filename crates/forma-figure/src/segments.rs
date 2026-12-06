@@ -37,6 +37,10 @@ pub const ALL: [Segment; 14] = [
     Segment::FootR,
 ];
 
+/// Body-fat fraction the Dempster densities stand for: the Siri (1961) inverse of their
+/// volume-weighted whole-body mean, about 1055 kg/m³ (`4.95/1.055 − 4.50`).
+pub const REF_FAT: f64 = 0.19;
+
 impl Segment {
     pub fn code(self) -> &'static str {
         match self {
@@ -55,6 +59,15 @@ impl Segment {
             Segment::ShankR => "shank_r",
             Segment::FootR => "foot_r",
         }
+    }
+
+    /// Tissue density at body-fat fraction `fat`, kg/m³: the Dempster density shifted by
+    /// the two-compartment (Siri 1961) specific volume of the fat above or below the
+    /// reference fraction [`REF_FAT`]: `1/ρ = 1/ρ_D + (fat − REF_FAT)(1/900 − 1/1100)`.
+    /// Cadaver densities are one body composition; a person with 40 % fat is lighter per
+    /// litre than one with 12 %, everywhere.
+    pub fn density_at(self, fat: f64) -> f64 {
+        1.0 / (1.0 / self.density() + (fat - REF_FAT) * (1.0 / 900.0 - 1.0 / 1100.0))
     }
 
     /// Tissue density, kg/m³: Dempster (1955) cadaver densities as tabulated by Winter

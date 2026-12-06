@@ -2,6 +2,7 @@
 //!
 //! ```text
 //! forma-figure make "female age=34 height=1.68m mass=62kg"
+//! forma-figure person <out_dir> <name> <map_size> "<statement>"
 //! ```
 
 use std::process::ExitCode;
@@ -127,6 +128,63 @@ fn main() -> ExitCode {
                 }
             }
             ExitCode::SUCCESS
+        }
+        "person" => {
+            // forma-figure person <out_dir> <name> <map_size> <statement…>: the whole person
+            // (garments, hair, skin maps, eyes, mouth, expressions) as a forma-figure/2 file.
+            if args.len() < 5 {
+                eprintln!("usage: forma-figure person <out_dir> <name> <map_size> \"<statement>\"");
+                return ExitCode::from(2);
+            }
+            let text = args[4..].join(" ");
+            let size: usize = args[3].parse().unwrap_or(2048);
+            let spec = match FigureSpec::parse(&text) {
+                Ok(s) => s,
+                Err(e) => {
+                    println!("{e}");
+                    return ExitCode::from(1);
+                }
+            };
+            let prep = match Prep::load_default() {
+                Ok(p) => p,
+                Err(e) => {
+                    println!("{e}");
+                    return ExitCode::from(1);
+                }
+            };
+            let t = std::time::Instant::now();
+            match forma_figure::person::Person::make(&prep, &spec) {
+                Ok(p) => {
+                    let made = t.elapsed().as_secs_f64() * 1e3;
+                    let t2 = std::time::Instant::now();
+                    match forma_figure::export::write_person(
+                        std::path::Path::new(&args[1]),
+                        &p,
+                        &args[2],
+                        size,
+                    ) {
+                        Ok(files) => {
+                            println!(
+                                "OK person {:.0} ms (body {:.0}, garments {:.0}, hair {:.0}, rest {:.0}); export {:.0} ms; {} garments, {} hair strands, skin melanin {:.3}, iris {}",
+                                made, p.timing[0], p.timing[1], p.timing[2], p.timing[3],
+                                t2.elapsed().as_secs_f64() * 1e3, p.worn.len(), p.hair.strands.len(), p.skin.melanin, p.iris
+                            );
+                            for f in files {
+                                println!("  {}", f.display());
+                            }
+                            ExitCode::SUCCESS
+                        }
+                        Err(e) => {
+                            println!("{e}");
+                            ExitCode::from(1)
+                        }
+                    }
+                }
+                Err(e) => {
+                    println!("{e}");
+                    ExitCode::from(1)
+                }
+            }
         }
         _ => {
             eprintln!("unknown command {cmd}");

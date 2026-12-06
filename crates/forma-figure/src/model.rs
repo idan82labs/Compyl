@@ -8,7 +8,7 @@ use crate::math::V3;
 
 /// Shape modifiers supported, as target paths without the `-decr` / `-incr` suffix: the 20
 /// measure modifiers plus torso depth, abdomen, hip width and foot scale.
-pub const NMOD: usize = 25;
+pub const NMOD: usize = 32;
 pub const MODIFIERS: [&str; NMOD] = [
     "measure/measure-ankle-circ",
     "measure/measure-bust-circ",
@@ -31,15 +31,27 @@ pub const MODIFIERS: [&str; NMOD] = [
     "measure/measure-waisttohip-dist",
     "measure/measure-wrist-circ",
     "torso/torso-scale-depth",
-    "stomach/stomach-pregnant",
     "hip/hip-scale-horiz",
     "armslegs/l-foot-scale",
     "armslegs/r-foot-scale",
+    // Regional fat (sex-specific through the macro blend they are added to).
+    "buttocks/buttocks-volume",
+    "armslegs/l-upperleg-fat",
+    "armslegs/r-upperleg-fat",
+    "armslegs/l-lowerleg-fat",
+    "armslegs/r-lowerleg-fat",
+    // Thigh depth: thigh fat lies front and inside more than to the side, so the thigh lever
+    // deepens the thigh as well (hip breadth stays the stated one).
+    "armslegs/l-upperleg-scale-depth",
+    "armslegs/r-upperleg-scale-depth",
+    // Pelvis depth: the buttocks lever deepens the pelvis too, so buttock girth can grow at
+    // the stated hip breadth.
+    "hip/hip-scale-depth",
 ];
 
 /// Youngest and oldest age the model represents, years. Below 11 years the asset family
 /// blends "baby" targets that are not fetched; slice 1 covers 11–90 y.
-pub const MIN_AGE_Y: f64 = 11.0;
+pub const MIN_AGE_Y: f64 = 1.0;
 pub const MAX_AGE_Y: f64 = 90.0;
 
 /// Asset-family macro variables, each in `[0, 1]`.
@@ -92,7 +104,7 @@ pub fn age_years(a: f64) -> f64 {
 
 /// Largest magnitude a modifier or macro may take: 1 is the asset's range; beyond it the
 /// targets are extrapolated linearly (reported as `EXTRAPOLATED`).
-pub const EXTRAPOLATE: f64 = 1.3;
+pub const EXTRAPOLATE: f64 = 2.0;
 
 fn tri(v: f64) -> [f64; 3] {
     let lo = (1.0 - 2.0 * v).max(0.0);
@@ -101,15 +113,18 @@ fn tri(v: f64) -> [f64; 3] {
 }
 
 /// (child, young, old) weights. Ages below 11 y would need "baby" targets and are clamped.
-fn age_weights(a: f64) -> [f64; 3] {
+/// Weights of the baby (1 y), child (11 y), young (25 y) and old (90 y) targets — the asset
+/// family's own blend.
+fn age_weights(a: f64) -> [f64; 4] {
     let a = a.clamp(age_var(MIN_AGE_Y), 1.0);
     if a < 0.5 {
+        let baby = (1.0 - 5.333 * a).max(0.0);
         let young = ((a - 0.1875) * 3.2).max(0.0);
         let child = ((5.333 * a).min(1.0) - young).max(0.0);
-        [child, young, 0.0]
+        [baby, child, young, 0.0]
     } else {
         let old = (a * 2.0 - 1.0).max(0.0);
-        [0.0, 1.0 - old, old]
+        [0.0, 0.0, 1.0 - old, old]
     }
 }
 
@@ -119,7 +134,7 @@ pub fn target_weights(m: &Macro, measures: &[f64; NMOD]) -> Vec<(String, f64)> {
     let g = m.gender.clamp(0.0, 1.0);
     let gw = [("female", 1.0 - g), ("male", g)];
     let aw = age_weights(m.age);
-    let ages = ["child", "young", "old"];
+    let ages = ["baby", "child", "young", "old"];
     let mw = tri(m.muscle.clamp(0.0, 1.0));
     // Weight may go past the maximum (linear continuation of the average→max direction).
     let ww = tri(m.weight.clamp(0.0, 0.5 + 0.5 * EXTRAPOLATE));
@@ -170,7 +185,8 @@ pub fn target_weights(m: &Macro, measures: &[f64; NMOD]) -> Vec<(String, f64)> {
                             c * hv,
                         );
                     }
-                    for (pn, pv) in pw {
+                    // The asset has no proportion targets for babies.
+                    for (pn, pv) in pw.iter().filter(|_| *an != "baby").copied() {
                         push(
                             format!("macrodetails/proportions/{gn}-{an}-{mname}-{wname}-{pn}"),
                             c * pv,

@@ -44,7 +44,7 @@ impl Garment {
 }
 
 /// Uniform grid over points for nearest-point queries.
-struct Grid {
+pub struct Grid {
     cell: f64,
     lo: V3,
     dims: [usize; 3],
@@ -53,7 +53,7 @@ struct Grid {
 }
 
 impl Grid {
-    fn new(pts: &[V3], cell: f64) -> Grid {
+    pub fn new(pts: &[V3], cell: f64) -> Grid {
         let mut lo = V3::new(f64::INFINITY, f64::INFINITY, f64::INFINITY);
         let mut hi = -lo;
         for p in pts {
@@ -120,7 +120,7 @@ impl Grid {
     }
 
     /// Nearest point index within `rings` cells.
-    fn nearest(&self, pts: &[V3], q: V3, rings: i64) -> Option<u32> {
+    pub fn nearest(&self, pts: &[V3], q: V3, rings: i64) -> Option<u32> {
         let c = |x: f64, lo: f64, d: usize| {
             (((x - lo) / self.cell).floor() as i64).clamp(0, d as i64 - 1)
         };

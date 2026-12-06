@@ -92,34 +92,40 @@ fn to_dq(x: &Xform) -> Dq {
 /// Dual-quaternion skinning (sign-aligned to the strongest influence, then normalised).
 pub fn dqs(pos: &[V3], w: &SkinWeights, m: &[Xform]) -> Vec<V3> {
     let dqs: Vec<Dq> = m.iter().map(to_dq).collect();
-    (0..pos.len())
-        .map(|v| {
-            let mut acc_r = Quat {
-                w: 0.0,
-                x: 0.0,
-                y: 0.0,
-                z: 0.0,
-            };
-            let mut acc_d = acc_r;
-            let mut pivot: Option<Quat> = None;
-            for (b, wt) in w.of(v) {
-                let q = dqs[b];
-                let p = *pivot.get_or_insert(q.r);
-                let s = if p.dot(q.r) < 0.0 { -wt } else { wt };
-                acc_r = qadd(acc_r, qscale(q.r, s));
-                acc_d = qadd(acc_d, qscale(q.d, s));
-            }
-            let n = (acc_r.dot(acc_r)).sqrt();
-            if n < 1e-12 {
-                return pos[v];
-            }
-            let r = qscale(acc_r, 1.0 / n);
-            let d = qscale(acc_d, 1.0 / n);
-            // t = 2 d r*
-            let t = d * r.conj();
-            r.rotate(pos[v]) + V3::new(2.0 * t.x, 2.0 * t.y, 2.0 * t.z)
-        })
-        .collect()
+    (0..pos.len()).map(|v| dq_blend(pos, w, &dqs, v)).collect()
+}
+
+/// Dual-quaternion skinning of the listed vertices only (same result as [`dqs`] there).
+pub fn dqs_subset(pos: &[V3], w: &SkinWeights, m: &[Xform], verts: &[usize]) -> Vec<V3> {
+    let dqs: Vec<Dq> = m.iter().map(to_dq).collect();
+    verts.iter().map(|&v| dq_blend(pos, w, &dqs, v)).collect()
+}
+
+fn dq_blend(pos: &[V3], w: &SkinWeights, dqs: &[Dq], v: usize) -> V3 {
+    let mut acc_r = Quat {
+        w: 0.0,
+        x: 0.0,
+        y: 0.0,
+        z: 0.0,
+    };
+    let mut acc_d = acc_r;
+    let mut pivot: Option<Quat> = None;
+    for (b, wt) in w.of(v) {
+        let q = dqs[b];
+        let p = *pivot.get_or_insert(q.r);
+        let s = if p.dot(q.r) < 0.0 { -wt } else { wt };
+        acc_r = qadd(acc_r, qscale(q.r, s));
+        acc_d = qadd(acc_d, qscale(q.d, s));
+    }
+    let n = (acc_r.dot(acc_r)).sqrt();
+    if n < 1e-12 {
+        return pos[v];
+    }
+    let r = qscale(acc_r, 1.0 / n);
+    let d = qscale(acc_d, 1.0 / n);
+    // t = 2 d r*
+    let t = d * r.conj();
+    r.rotate(pos[v]) + V3::new(2.0 * t.x, 2.0 * t.y, 2.0 * t.z)
 }
 
 /// Area-weighted vertex normals of a triangle mesh.

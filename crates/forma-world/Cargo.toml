@@ -24,5 +24,9 @@ thiserror = "2.0"
 rapier3d-f64 = { version = "=0.36.1", features = ["enhanced-determinism"] }
 libm = "0.2"
 
+[features]
+# Figure tests that need the fetched MakeHuman assets (bench/world/figures/fetch_assets.sh).
+figure-assets = ["forma-figure/figure-assets"]
+
 [lints]
 workspace = true

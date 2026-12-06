@@ -83,6 +83,14 @@ impl Build {
             Build::Heavy => 0.22,
         }
     }
+    /// For children: offset of the weight-for-age z-score.
+    pub fn child_z(self) -> f64 {
+        match self {
+            Build::Slim => -1.0,
+            Build::Average | Build::Athletic => 0.0,
+            Build::Heavy => 1.5,
+        }
+    }
 }
 
 /// A figure request. Lengths in metres, mass in kg, age in years.
@@ -103,6 +111,17 @@ pub struct FigureSpec {
     pub arms: Option<Dist>,
     /// Foot length.
     pub feet: Option<Dist>,
+    /// Garments by word (`None` = the default outfit; `Some(empty)` = none, an explicit
+    /// opt-in for anatomy or medical use).
+    pub wearing: Option<Vec<String>>,
+    /// Hair style word (`None` = a default chosen from sex and seed).
+    pub hair: Option<String>,
+    /// Skin tone word or epidermal melanin volume fraction (`None` = sampled from the seed).
+    pub skin: Option<String>,
+    /// Iris colour word (`None` = sampled from skin tone and seed).
+    pub eyes: Option<String>,
+    /// Limb difference (`below_elbow_left`, …; `None` = none).
+    pub limb: Option<String>,
     /// 0 = unstated dimensions at their conditional mean; 1 = plus a survey residual.
     pub vary: f64,
     pub seed: u64,
@@ -121,6 +140,11 @@ impl Default for FigureSpec {
             legs: None,
             arms: None,
             feet: None,
+            wearing: None,
+            hair: None,
+            skin: None,
+            eyes: None,
+            limb: None,
             vary: 0.0,
             seed: 0,
         }
@@ -143,43 +167,250 @@ pub struct Targets {
     /// Which targets were stated (true) or followed the survey (false), in the order
     /// stature, mass, shoulders, hips, legs, arms, feet.
     pub stated: [bool; 7],
+    /// Fixed extra target weights morphed with the body (the face; see `face::weights`).
+    pub face: Vec<(String, f64)>,
+    /// Chest, waist (at the navel) and buttock girths, metres (survey regression on
+    /// stature and mass; solved softly so fat sits where the population carries it).
+    pub girths: [f64; 5],
+    /// Targets not solved (children: the adult survey's dimensions), in the solver's order:
+    /// stature, mass, shoulders, hips, legs, arms, feet, chest, waist, buttock, thigh, calf
+    /// girths.
+    pub free: [bool; 12],
 }
 
-/// ANSUR II summary (2012 survey, public 2017): stature mean and SD (m); ln(mass) | stature
-/// intercept, slope, residual SD; and for biacromial, hip breadth, crotch height,
-/// acromion–radiale, foot length: intercept, stature slope, mass slope (per kg), residual
-/// SD (m).
+/// ANSUR II summary (2012 survey, public 2017), fitted on the TRAINING half only (even
+/// subject ids; `bench/world/figures/fit_survey.py` — the odd half is the held-out test set):
+/// stature mean and SD (m); ln(mass) | stature intercept, slope, residual SD; and for
+/// biacromial, hip breadth, crotch height, acromion–radiale, foot length: intercept, stature
+/// slope, mass slope (per kg), residual SD (m), with the residuals' Cholesky factor (they are
+/// correlated, up to +0.44 crotch–arm).
 pub struct Survey {
     pub stature: (f64, f64),
     pub ln_mass: (f64, f64, f64),
     pub dims: [(f64, f64, f64, f64); 5],
+    /// Lower Cholesky factor of the five dimensions' residual covariance (m).
+    pub dims_chol: [[f64; 5]; 5],
+    /// Chest (nipple height), waist (omphalion) and buttock circumference: intercept,
+    /// stature slope, mass slope (per kg), residual SD (m) — fitted on the training half.
+    pub girths: [(f64, f64, f64, f64); 3],
+    /// The plausibility referee's circumferences (chest, waist, buttock, thigh, calf, neck),
+    /// log-log: `ln g = a + b ln S + c ln M` (g, S in m, M in kg), and the overall residual
+    /// SD (log units). Log-log holds at the survey's BMI extremes, where a linear fit puts
+    /// real people more than 4 SD out.
+    pub plaus: [(f64, f64, f64, f64); 6],
+    /// Their residual SD (log units) as a function of BMI, `s0 + s1·BMI`: the survey's
+    /// spread changes with BMI (fitted on the training half, `bench/world/figures/fit_survey.py`).
+    pub plaus_sd: [(f64, f64); 6],
+}
+
+impl Survey {
+    /// The survey's median of plausibility circumference `k` (m) at this stature (m) and
+    /// mass (kg).
+    pub fn plaus_median(&self, k: usize, stature: f64, mass: f64) -> f64 {
+        let (a, b, c, _) = self.plaus[k];
+        (a + b * stature.ln() + c * mass.ln()).exp()
+    }
+
+    /// Residual SD (log units) of plausibility circumference `k` at this stature and mass,
+    /// floored at 0.5 %.
+    pub fn plaus_sd_at(&self, k: usize, stature: f64, mass: f64) -> f64 {
+        let (s0, s1) = self.plaus_sd[k];
+        (s0 + s1 * mass / (stature * stature)).max(0.005)
+    }
+
+    /// z-score of circumference `g` (m) against the survey at this stature and mass.
+    pub fn plaus_z(&self, k: usize, g: f64, stature: f64, mass: f64) -> f64 {
+        (g / self.plaus_median(k, stature, mass)).ln() / self.plaus_sd_at(k, stature, mass)
+    }
 }
 
 pub const SURVEY_MALE: Survey = Survey {
-    stature: (1.7562, 0.0686),
-    ln_mass: (2.44088, 1.13554, 0.14595),
+    stature: (1.7557, 0.0686),
+    ln_mass: (2.44484, 1.13304, 0.14587),
     dims: [
-        (0.20459, 0.09168, 0.00059, 0.01447),
-        (0.23257, -0.00647, 0.00146, 0.01279),
-        (-0.20957, 0.61999, -0.00039, 0.02337),
-        (-0.01456, 0.19553, 0.00007, 0.01056),
-        (0.04493, 0.12038, 0.00017, 0.00886),
+        (0.20712, 0.09084, 0.00057, 0.01464),
+        (0.23098, -0.00553, 0.00146, 0.01286),
+        (-0.22208, 0.62865, -0.00042, 0.02350),
+        (-0.02200, 0.20049, 0.00006, 0.01055),
+        (0.04884, 0.11792, 0.00018, 0.00878),
+    ],
+    dims_chol: [
+        [0.014631, 0.000000, 0.000000, 0.000000, 0.000000],
+        [-0.000671, 0.012834, 0.000000, 0.000000, 0.000000],
+        [0.000406, -0.003637, 0.023202, 0.000000, 0.000000],
+        [0.000450, -0.000279, 0.004046, 0.009721, 0.000000],
+        [0.001355, -0.000420, 0.001993, -0.000009, 0.008429],
+    ],
+    girths: [
+        (1.023197, -0.283838, 0.006235, 0.0325),
+        (1.021905, -0.436242, 0.007994, 0.0434),
+        (0.806046, -0.139075, 0.005357, 0.0269),
+    ],
+    plaus: [
+        (-1.920484, -0.481956, 0.506066, 0.02988),
+        (-2.828888, -0.827837, 0.727137, 0.04605),
+        (-1.844917, -0.250402, 0.451536, 0.02544),
+        (-2.703051, -0.558394, 0.573569, 0.03577),
+        (-2.580417, -0.315455, 0.410290, 0.04041),
+        (-2.274826, -0.368298, 0.351109, 0.03685),
+    ],
+    plaus_sd: [
+        (0.022626, 0.0002519),
+        (0.056305, -0.0003652),
+        (0.006310, 0.0006708),
+        (0.010301, 0.0009178),
+        (0.031964, 0.0003073),
+        (0.005070, 0.0011309),
     ],
 };
 
 pub const SURVEY_FEMALE: Survey = Survey {
-    stature: (1.6285, 0.0642),
-    ln_mass: (2.00997, 1.34671, 0.13523),
+    stature: (1.6279, 0.0641),
+    ln_mass: (1.91310, 1.40729, 0.13442),
     dims: [
-        (0.13199, 0.12829, 0.00036, 0.01472),
-        (0.26242, -0.03156, 0.00211, 0.01488),
-        (-0.20528, 0.61992, -0.00032, 0.02340),
-        (-0.01853, 0.19451, 0.00019, 0.01031),
-        (0.03785, 0.11804, 0.00024, 0.00831),
+        (0.13598, 0.12575, 0.00036, 0.01463),
+        (0.26426, -0.03295, 0.00210, 0.01490),
+        (-0.17639, 0.59980, -0.00025, 0.02338),
+        (-0.02280, 0.19533, 0.00024, 0.01013),
+        (0.04307, 0.11520, 0.00023, 0.00838),
+    ],
+    dims_chol: [
+        [0.014616, 0.000000, 0.000000, 0.000000, 0.000000],
+        [-0.002121, 0.014731, 0.000000, 0.000000, 0.000000],
+        [0.000829, -0.004927, 0.022818, 0.000000, 0.000000],
+        [0.000164, -0.000228, 0.004814, 0.008896, 0.000000],
+        [0.001353, -0.001197, 0.002456, -0.000073, 0.007796],
+    ],
+    girths: [
+        (0.990014, -0.328923, 0.007264, 0.0420),
+        (0.990438, -0.454716, 0.009010, 0.0483),
+        (0.832797, -0.168573, 0.006813, 0.0296),
+    ],
+    plaus: [
+        (-1.983258, -0.570440, 0.524007, 0.04344),
+        (-2.738411, -0.871803, 0.715211, 0.05513),
+        (-1.780947, -0.285105, 0.460802, 0.02811),
+        (-2.649046, -0.522461, 0.574269, 0.03587),
+        (-2.597308, -0.259798, 0.412990, 0.04443),
+        (-2.263136, -0.242143, 0.302594, 0.03647),
+    ],
+    plaus_sd: [
+        (0.025699, 0.0006970),
+        (0.033821, 0.0008174),
+        (0.011002, 0.0006675),
+        (0.018149, 0.0006712),
+        (0.026367, 0.0007030),
+        (0.005131, 0.0011978),
     ],
 };
 
+/// Garments worn when the statement says nothing (people are clothed by default).
+pub const DEFAULT_OUTFIT: [crate::garment::Kind; 5] = [
+    crate::garment::Kind::Underwear,
+    crate::garment::Kind::Socks,
+    crate::garment::Kind::TShirt,
+    crate::garment::Kind::Trousers,
+    crate::garment::Kind::Sneakers,
+];
+
 impl FigureSpec {
+    /// The garments this spec asks for (the default outfit when unstated; underwear is
+    /// always added under other clothes).
+    pub fn outfit(&self) -> Vec<crate::garment::Kind> {
+        use crate::garment::Kind;
+        match &self.wearing {
+            None => DEFAULT_OUTFIT.to_vec(),
+            Some(w) if w.is_empty() => Vec::new(),
+            Some(w) => {
+                let mut k: Vec<Kind> = w.iter().filter_map(|x| Kind::parse(x)).collect();
+                if !k.contains(&Kind::Underwear) {
+                    k.push(Kind::Underwear);
+                }
+                k.sort();
+                k.dedup();
+                k
+            }
+        }
+    }
+
+    fn resolve_child(&self, age: f64, growth: Option<&crate::growth::Growth>) -> Result<Targets> {
+        let g = growth.ok_or_else(|| {
+            FigError::Assets(
+                "children need the growth charts: run bench/world/figures/fetch_assets.sh".into(),
+            )
+        })?;
+        let male = self.sex == Sex::Male;
+        // Own stream: adults' draws are untouched.
+        let mut rng = Rng::stream(self.seed, 41);
+        let vary = self.vary.clamp(0.0, 1.0);
+        // Height and weight z-scores correlated (r = 0.6 [estimated]).
+        let zh = vary * rng.normal().clamp(-2.5, 2.5);
+        let zw = 0.6 * zh + 0.8 * vary * rng.normal().clamp(-2.5, 2.5) + self.build.child_z();
+        let stature = match &self.stature {
+            Some(d) => d.sample(&mut rng),
+            None => g
+                .stature(male, age, zh)
+                .ok_or_else(|| FigError::Assets("growth chart: no stature row".into()))?,
+        };
+        let mass = match &self.mass {
+            Some(d) => d.sample(&mut rng),
+            None => g
+                .weight(male, age, zw)
+                .ok_or_else(|| FigError::Assets("growth chart: no weight row".into()))?,
+        };
+        let mut dim = |d: &Option<Dist>| d.as_ref().map(|d| d.sample(&mut rng)).unwrap_or(0.0);
+        let (shoulders, hips, legs, arms, feet) = (
+            dim(&self.shoulders),
+            dim(&self.hips),
+            dim(&self.legs),
+            dim(&self.arms),
+            dim(&self.feet),
+        );
+        let stated = [
+            self.stature.is_some(),
+            self.mass.is_some(),
+            self.shoulders.is_some(),
+            self.hips.is_some(),
+            self.legs.is_some(),
+            self.arms.is_some(),
+            self.feet.is_some(),
+        ];
+        let mut free = [true; 12];
+        for k in 0..7 {
+            free[k] = !stated[k] && k >= 2;
+        }
+        let t = Targets {
+            sex: self.sex,
+            age,
+            build: self.build,
+            stature,
+            mass,
+            shoulders,
+            hips,
+            legs,
+            arms,
+            feet,
+            stated,
+            face: Vec::new(),
+            girths: [0.0; 5],
+            free,
+        };
+        if !(0.6..=2.1).contains(&t.stature) {
+            return Err(FigError::Spec(format!(
+                "height {:.2} m outside 0.60–2.10 m for age {age:.0}",
+                t.stature
+            )));
+        }
+        let bmi = t.mass / (t.stature * t.stature);
+        if !(11.0..=40.0).contains(&bmi) {
+            return Err(FigError::Spec(format!(
+                "mass {:.1} kg at {:.2} m is BMI {bmi:.1}, outside 11–40 for a child",
+                t.mass, t.stature
+            )));
+        }
+        Ok(t)
+    }
+
     pub fn survey(&self) -> &'static Survey {
         match self.sex {
             Sex::Male => &SURVEY_MALE,
@@ -187,12 +418,22 @@ impl FigureSpec {
         }
     }
 
-    /// Resolve every target for this spec's seed.
+    /// Resolve every target for this spec's seed (adults; children need [`Self::resolve_with`]).
     pub fn resolve(&self) -> Result<Targets> {
+        self.resolve_with(None)
+    }
+
+    /// Resolve every target; under 18 years stature and mass come from the growth charts
+    /// (median, or a correlated z-score pair with `vary`), and the adult survey's other
+    /// dimensions are left free (not solved) unless stated.
+    pub fn resolve_with(&self, growth: Option<&crate::growth::Growth>) -> Result<Targets> {
         let sv = self.survey();
         let mut rng = Rng::stream(self.seed, 1);
         let vary = self.vary.clamp(0.0, 1.0);
         let age = self.age.sample(&mut rng);
+        if age < 18.0 {
+            return self.resolve_child(age, growth);
+        }
         let stature = match &self.stature {
             Some(d) => d.sample(&mut rng),
             None => sv.stature.0 + vary * sv.stature.1 * rng.normal(),
@@ -205,11 +446,17 @@ impl FigureSpec {
                 + vary * sv.ln_mass.2 * rng.normal())
             .exp(),
         };
+        // Correlated residuals for the unstated dimensions (one draw of five, own stream).
+        let resid: [f64; 5] = {
+            let mut g = Rng::stream(self.seed, 47);
+            let z: [f64; 5] = std::array::from_fn(|_| g.normal().clamp(-3.0, 3.0));
+            std::array::from_fn(|i| (0..5).map(|k| sv.dims_chol[i][k] * z[k]).sum::<f64>())
+        };
         let mut dim = |k: usize, d: &Option<Dist>| match d {
             Some(d) => d.sample(&mut rng),
             None => {
-                let (a, b, c, s) = sv.dims[k];
-                a + b * stature + c * mass + vary * s * rng.normal()
+                let (a, b, c, _) = sv.dims[k];
+                a + b * stature + c * mass + vary * resid[k]
             }
         };
         let shoulders = dim(0, &self.shoulders);
@@ -237,6 +484,19 @@ impl FigureSpec {
                 self.arms.is_some(),
                 self.feet.is_some(),
             ],
+            face: Vec::new(),
+            // Conditional mean on the (possibly sampled) stature and mass: an independent
+            // girth draw would contradict the mass.
+            girths: std::array::from_fn(|k| sv.plaus_median(k, stature, mass)),
+            // Girths (chest, waist, buttock, thigh, calf) are soft targets for every adult:
+            // on held-out real people the asset's own blend put the chest +6 % and buttock
+            // and thigh −5…−7 % off the person's own girths.
+            free: {
+                let soft = true;
+                let mut f = [!soft; 12];
+                f[..7].fill(false);
+                f
+            },
         };
         if !(1.2..=2.3).contains(&t.stature) {
             return Err(FigError::Spec(format!(
@@ -246,7 +506,7 @@ impl FigureSpec {
         }
         if !(crate::model::MIN_AGE_Y..=crate::model::MAX_AGE_Y).contains(&t.age) {
             return Err(FigError::Spec(format!(
-                "age {:.0} outside 11–90 -> age=30",
+                "age {:.0} outside 1–90 -> age=30",
                 t.age
             )));
         }
@@ -266,7 +526,21 @@ impl FigureSpec {
     pub fn parse(text: &str) -> Result<FigureSpec> {
         let mut s = FigureSpec::default();
         let mut sex_set = false;
-        for tok in split_top(text) {
+        // `wearing "jeans, t-shirt"` and `hair short_curly` read as `key=value`.
+        let mut toks: Vec<String> = Vec::new();
+        let raw = split_top(text);
+        let mut i = 0;
+        while i < raw.len() {
+            let t = raw[i].trim();
+            if ["wearing", "hair", "skin", "eyes"].contains(&t) && i + 1 < raw.len() {
+                toks.push(format!("{t}={}", raw[i + 1].trim()));
+                i += 2;
+                continue;
+            }
+            toks.push(t.to_string());
+            i += 1;
+        }
+        for tok in toks {
             let t = tok.trim();
             if t.is_empty() || t == "person" || t == ":" {
                 continue;
@@ -311,6 +585,54 @@ impl FigureSpec {
                 "legs" | "inseam" => s.legs = Some(parse_dist(v, Unit::Length)?),
                 "arms" | "upperarm" => s.arms = Some(parse_dist(v, Unit::Length)?),
                 "feet" | "foot" => s.feet = Some(parse_dist(v, Unit::Length)?),
+                "wearing" => {
+                    let v = v.trim_matches('"');
+                    s.wearing = Some(if v == "none" {
+                        Vec::new()
+                    } else {
+                        let mut items = Vec::new();
+                        for w in v.split(',').map(str::trim).filter(|w| !w.is_empty()) {
+                            if crate::garment::Kind::parse(w).is_none() {
+                                return Err(FigError::Spec(format!(
+                                    "garment '{w}' unknown; garments: underwear socks t-shirt shirt trousers jeans shorts skirt dress jacket shoes sneakers, or none"
+                                )));
+                            }
+                            items.push(w.to_ascii_lowercase());
+                        }
+                        items
+                    })
+                }
+                "hair" => s.hair = Some(v.trim_matches('"').to_ascii_lowercase()),
+                "skin" => {
+                    let w = v.trim_matches('"').to_ascii_lowercase();
+                    if crate::dermis::melanin_of(&w).is_none() {
+                        return Err(FigError::Spec(format!(
+                            "skin '{w}' unknown; skin: {} or a melanin fraction 0.01-0.45",
+                            crate::dermis::TONES.map(|t| t.0).join(" ")
+                        )));
+                    }
+                    s.skin = Some(w);
+                }
+                "limb" => {
+                    let w = v.trim_matches('"').to_ascii_lowercase();
+                    if crate::limb::Limb::parse(&w).is_none() {
+                        return Err(FigError::Spec(format!(
+                            "limb '{w}' unknown; limb: {}",
+                            crate::limb::WORDS.join(" ")
+                        )));
+                    }
+                    s.limb = Some(w);
+                }
+                "eyes" => {
+                    let w = v.trim_matches('"').to_ascii_lowercase();
+                    if crate::features::iris(Some(&w), 0.0, 0).is_none() {
+                        return Err(FigError::Spec(format!(
+                            "eyes '{w}' unknown; eyes: {}",
+                            crate::features::IRIS.map(|t| t.0).join(" ")
+                        )));
+                    }
+                    s.eyes = Some(w);
+                }
                 "vary" => {
                     s.vary = v
                         .parse::<f64>()
@@ -323,7 +645,7 @@ impl FigureSpec {
                 }
                 _ => {
                     return Err(FigError::Spec(format!(
-                        "unknown key '{k}'; keys: age height mass build shoulders hips legs arms feet vary seed"
+                        "unknown key '{k}'; keys: age height mass build shoulders hips legs arms feet wearing hair skin eyes limb vary seed"
                     )))
                 }
             }
@@ -355,6 +677,29 @@ impl FigureSpec {
         opt("legs", &self.legs, Unit::Length, &mut out);
         opt("arms", &self.arms, Unit::Length, &mut out);
         opt("feet", &self.feet, Unit::Length, &mut out);
+        if let Some(w) = &self.wearing {
+            out.push(if w.is_empty() {
+                "wearing=none".to_string()
+            } else {
+                format!("wearing=\"{}\"", w.join(", "))
+            });
+        }
+        if let Some(h) = &self.hair {
+            if h.contains([' ', ',']) {
+                out.push(format!("hair=\"{h}\""));
+            } else {
+                out.push(format!("hair={h}"));
+            }
+        }
+        if let Some(k) = &self.skin {
+            out.push(format!("skin={k}"));
+        }
+        if let Some(e) = &self.eyes {
+            out.push(format!("eyes={e}"));
+        }
+        if let Some(l) = &self.limb {
+            out.push(format!("limb={l}"));
+        }
         if self.vary != 0.0 {
             out.push(format!("vary={}", self.vary));
         }
@@ -382,7 +727,17 @@ fn split_top(text: &str) -> Vec<String> {
     let mut out = Vec::new();
     let mut cur = String::new();
     let mut depth = 0i32;
+    let mut quoted = false;
     for ch in text.chars() {
+        if ch == '"' {
+            quoted = !quoted;
+            cur.push(ch);
+            continue;
+        }
+        if quoted {
+            cur.push(ch);
+            continue;
+        }
         match ch {
             '(' => {
                 depth += 1;
@@ -503,6 +858,31 @@ mod tests {
         assert_eq!(s.build, Build::Athletic);
         let again = FigureSpec::parse(&s.statement()).expect("reparse");
         assert_eq!(s, again);
+    }
+
+    #[test]
+    fn wearing_and_hair_parse_and_round_trip() {
+        let s = FigureSpec::parse(
+            "female wearing=\"jeans, t-shirt, sneakers\" hair=short_curly seed=2",
+        )
+        .expect("parse");
+        assert_eq!(s.outfit().len(), 4);
+        assert_eq!(s.hair.as_deref(), Some("short_curly"));
+        let bare = FigureSpec::parse(
+            "female wearing \"jeans, t-shirt, sneakers\" hair short_curly seed=2",
+        )
+        .expect("bare keys");
+        assert_eq!(bare, s);
+        assert_eq!(FigureSpec::parse(&s.statement()).expect("again"), s);
+        assert!(FigureSpec::parse("male wearing=none")
+            .expect("none")
+            .outfit()
+            .is_empty());
+        assert_eq!(
+            FigureSpec::parse("male").expect("default").outfit().len(),
+            5
+        );
+        assert!(FigureSpec::parse("male wearing=toga").is_err());
     }
 
     #[test]

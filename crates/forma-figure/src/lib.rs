@@ -12,12 +12,25 @@
 #![forbid(unsafe_code)]
 
 pub mod assets;
+pub mod bvh;
 pub mod clothes;
+pub mod contact;
+pub mod creature;
+pub mod dermis;
 pub mod export;
+pub mod face;
+pub mod features;
 pub mod figure;
+pub mod garment;
+pub mod grasp;
+pub mod growth;
+pub mod hair;
+pub mod limb;
 pub mod math;
 pub mod measure;
 pub mod model;
+pub mod person;
+pub mod posture;
 pub mod quality;
 pub mod report;
 pub mod rig;

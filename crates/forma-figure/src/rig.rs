@@ -375,9 +375,10 @@ pub fn ray_tri(o: V3, d: V3, a: V3, b: V3, c: V3) -> Option<f64> {
     (t > 1e-12).then_some(t)
 }
 
-/// Minimum depth of a joint centre under the skin, metres (digits: 1 mm).
+/// Minimum depth of a joint centre under the skin, metres (digits: 1.5 mm — the depth the
+/// build moves shallow digit joints to, `figure::DIGIT_DEPTH`).
 pub const MIN_DEPTH: f64 = 0.005;
-pub const MIN_DEPTH_DIGIT: f64 = 0.001;
+pub const MIN_DEPTH_DIGIT: f64 = 0.0015;
 
 /// Unsigned distance from `p` to the nearest triangle.
 pub fn surface_distance(p: V3, pos: &[V3], tris: &[[u32; 3]]) -> f64 {
