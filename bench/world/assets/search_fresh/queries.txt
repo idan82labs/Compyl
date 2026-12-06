@@ -1,0 +1,43 @@
+# Fresh held-out search queries, written before the search changes of this round were
+# made or run, to score them once on a set nobody tuned to. Relevance pools are written
+# afterwards from the library (pools.py), before the results are looked at.
+armchair
+cupboard
+bookcase
+couch
+end table
+bedside table
+kitchen table
+writing desk
+footstool
+bar stool
+floor lamp
+pendant light
+candle
+flashlight
+frying pan
+cooking pot
+coffee mug
+dinner plate
+wine bottle
+fruit
+bread
+kettle
+radio
+camera
+alarm clock
+hammer
+screwdriver
+power drill
+shovel
+flower pot
+houseplant
+storage crate
+trash can
+cushion
+carpet
+shoes
+toy
+ball
+picture frame
+statue
