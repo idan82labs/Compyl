@@ -8,7 +8,7 @@ use crate::math::V3;
 
 /// Shape modifiers supported, as target paths without the `-decr` / `-incr` suffix: the 20
 /// measure modifiers plus torso depth, abdomen, hip width and foot scale.
-pub const NMOD: usize = 25;
+pub const NMOD: usize = 33;
 pub const MODIFIERS: [&str; NMOD] = [
     "measure/measure-ankle-circ",
     "measure/measure-bust-circ",
@@ -35,6 +35,19 @@ pub const MODIFIERS: [&str; NMOD] = [
     "hip/hip-scale-horiz",
     "armslegs/l-foot-scale",
     "armslegs/r-foot-scale",
+    // Regional fat (sex-specific through the macro blend they are added to).
+    "buttocks/buttocks-volume",
+    "armslegs/l-upperleg-fat",
+    "armslegs/r-upperleg-fat",
+    "armslegs/l-lowerleg-fat",
+    "armslegs/r-lowerleg-fat",
+    // Thigh depth: thigh fat lies front and inside more than to the side, so the thigh lever
+    // deepens the thigh as well (hip breadth stays the stated one).
+    "armslegs/l-upperleg-scale-depth",
+    "armslegs/r-upperleg-scale-depth",
+    // Pelvis depth: the buttocks lever deepens the pelvis too, so buttock girth can grow at
+    // the stated hip breadth.
+    "hip/hip-scale-depth",
 ];
 
 /// Youngest and oldest age the model represents, years. Below 11 years the asset family
@@ -92,7 +105,7 @@ pub fn age_years(a: f64) -> f64 {
 
 /// Largest magnitude a modifier or macro may take: 1 is the asset's range; beyond it the
 /// targets are extrapolated linearly (reported as `EXTRAPOLATED`).
-pub const EXTRAPOLATE: f64 = 1.3;
+pub const EXTRAPOLATE: f64 = 2.0;
 
 fn tri(v: f64) -> [f64; 3] {
     let lo = (1.0 - 2.0 * v).max(0.0);

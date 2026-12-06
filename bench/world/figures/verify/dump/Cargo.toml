@@ -1,0 +1,25 @@
+# Independent verifier helper (not a workspace member): builds figures through the public
+# forma-figure API and dumps the track's own numbers next to the exchange file, so the Python
+# referee in ../ can compare its own measurements against them. Run with
+#   CARGO_TARGET_DIR=../../../../../target cargo run --release -- <cmd> ...
+[package]
+name = "figure-verify-dump"
+version = "0.0.0"
+edition = "2021"
+publish = false
+license = "GPL-3.0-or-later"
+
+[lib]
+path = "src/walk.rs"
+name = "verify_walk"
+
+[[bin]]
+name = "figure-verify-dump"
+path = "src/main.rs"
+
+[workspace]
+
+[dependencies]
+forma-figure = { path = "../../../../../crates/forma-figure" }
+forma-world = { path = "../../../../../crates/forma-world" }
+serde_json = { version = "1.0", features = ["float_roundtrip"] }

@@ -9,21 +9,40 @@ use crate::spec::Targets;
 
 /// Unknowns: macro height, weight, muscle; measure modifiers shoulder distance, hip girth,
 /// leg length (upper and lower leg together), upper-arm length.
-pub const N: usize = 11;
+pub const N: usize = 14;
 pub const NAMES: [&str; N] = [
-    "height", "weight", "muscle", "shoulder", "hips", "legs", "arms", "girth", "belly", "feet",
+    "height",
+    "weight",
+    "muscle",
+    "shoulder",
+    "hips",
+    "legs",
+    "arms",
+    "girth",
+    "belly",
+    "feet",
     "chest",
+    "thigh fat",
+    "calf fat",
+    "buttocks",
 ];
-/// Bounds: the asset's range, except weight (to 1.15) and shoulder, hips, arms, girth, belly
-/// and feet (to ±1.3), which may extrapolate linearly (flagged in the report when used).
-pub const LO: [f64; N] = [0.0, 0.0, 0.0, -1.3, -1.3, -1.0, -1.0, -1.0, 0.0, -1.0, -1.3];
-pub const HI: [f64; N] = [1.0, 1.15, 1.0, 1.0, 1.0, 1.0, 1.3, 1.3, 1.3, 1.3, 1.3];
+/// Bounds: the asset's range, except weight (to 1.15), the skeletal levers (shoulder and arms
+/// , arms and legs to ±2, feet to ±1.6 — real survey rows need them) and hips, girth, belly, chest
+/// (to ±1.3), which may extrapolate linearly (flagged `EXTRAPOLATED` in the report).
+pub const LO: [f64; N] = [
+    0.0, 0.0, 0.0, -2.0, -1.3, -2.0, -2.0, -1.0, 0.0, -1.6, -1.3, -2.0, -2.0, -2.0,
+];
+pub const HI: [f64; N] = [
+    1.0, 1.15, 1.0, 2.0, 1.3, 2.0, 2.0, 1.3, 1.3, 1.6, 1.3, 2.0, 2.0, 2.0,
+];
 /// The asset's own range, for the extrapolation flag.
-const ASSET_LO: [f64; N] = [0.0, 0.0, 0.0, -1.0, -1.0, -1.0, -1.0, -1.0, 0.0, -1.0, -1.0];
+const ASSET_LO: [f64; N] = [
+    0.0, 0.0, 0.0, -1.0, -1.0, -1.0, -1.0, -1.0, 0.0, -1.0, -1.0, -1.0, -1.0, -1.0,
+];
 const ASSET_HI: [f64; N] = [1.0; N];
 
 /// Targets driven, with the tolerance one residual unit stands for.
-pub const NT: usize = 10;
+pub const NT: usize = 12;
 /// The first `NHARD` targets are gated; the rest (girths) are soft.
 pub const NHARD: usize = 7;
 pub const TARGETS: [(&str, f64); NT] = [
@@ -34,10 +53,12 @@ pub const TARGETS: [(&str, f64); NT] = [
     ("legs", 0.002),
     ("arms", 0.002),
     ("feet", 0.002),
-    // Soft: one unit = 2 cm (the survey's residual SDs are 3–5 cm).
-    ("chest girth", 0.02),
-    ("waist girth", 0.02),
-    ("buttock girth", 0.02),
+    // Soft: one unit = 3 cm (about one residual SD of the survey's girths).
+    ("chest girth", 0.03),
+    ("waist girth", 0.03),
+    ("buttock girth", 0.03),
+    ("thigh girth", 0.03),
+    ("calf girth", 0.03),
 ];
 
 #[derive(Clone, Debug)]
@@ -97,17 +118,22 @@ pub fn to_model(theta: &[f64; N], t: &Targets) -> (Macro, [f64; NMOD]) {
     set(&mut m, "upperleg-height", theta[5]);
     set(&mut m, "lowerleg-height", theta[5]);
     set(&mut m, "upperarm-length", theta[6]);
-    // Girth: soft-tissue girths together (waist, thigh, calf, upper arm, neck); the chest
-    // has its own lever, so fat can sit where the survey's girths put it.
-    for k in [
-        "waist-circ",
-        "thigh-circ",
-        "calf-circ",
-        "upperarm-circ",
-        "neck-circ",
-    ] {
-        set(&mut m, k, theta[7]);
+    // Fat by region, so heavy bodies gain where the survey's girths say (no balloon calves
+    // with a big waist): central fat — waist (and neck); peripheral — thigh (fat and depth),
+    // calf; buttocks (volume and pelvis depth). The arms follow the weight lever only.
+    set(&mut m, "waist-circ", theta[7]);
+    set(&mut m, "neck-circ", theta[7]);
+    for k in ["l-upperleg-fat", "r-upperleg-fat"] {
+        set(&mut m, k, theta[11]);
     }
+    for k in ["l-upperleg-scale-depth", "r-upperleg-scale-depth"] {
+        set(&mut m, k, theta[11]);
+    }
+    for k in ["l-lowerleg-fat", "r-lowerleg-fat"] {
+        set(&mut m, k, theta[12]);
+    }
+    set(&mut m, "buttocks-volume", theta[13]);
+    set(&mut m, "hip-scale-depth", theta[13]);
     set(&mut m, "bust-circ", theta[10]);
     set(&mut m, "underbust-circ", theta[10]);
     // Belly: abdominal depth (torso depth and abdomen together).
@@ -148,6 +174,8 @@ fn residuals(c: &Core, mm: &MassModel, t: &Targets) -> [f64; NT] {
         c.chest_girth,
         c.waist_girth,
         c.buttock_girth,
+        c.thigh_girth,
+        c.calf_girth,
     ];
     let want = [
         t.stature,
@@ -160,6 +188,8 @@ fn residuals(c: &Core, mm: &MassModel, t: &Targets) -> [f64; NT] {
         t.girths[0],
         t.girths[1],
         t.girths[2],
+        t.girths[3],
+        t.girths[4],
     ];
     let mut r = [0.0; NT];
     for k in 0..NT {
@@ -228,9 +258,12 @@ fn prior(t: &Targets) -> ([f64; N], [f64; N]) {
         0.0,
         0.0,
         0.0,
+        0.0,
+        0.0,
+        0.0,
     ];
     // Weight 1/σ: muscle is held near the build (σ = 0.15); the measure modifiers are mildly
-    // held at zero (σ = 0.6); height and weight are free (σ = 10).
+    // held at zero (σ = 0.6, regional fat σ = 1); height and weight are free (σ = 10).
     let w = [
         0.1,
         0.1,
@@ -243,6 +276,11 @@ fn prior(t: &Targets) -> ([f64; N], [f64; N]) {
         1.0 / 0.4,
         1.0 / 0.6,
         1.0 / 0.5,
+        // Regional fat (thigh with arms, calf, buttocks): the survey's spread of these girths
+        // at a given stature and mass needs the full lever range, so they are held loosely.
+        1.0,
+        1.0,
+        1.0,
     ];
     (c, w)
 }
@@ -274,7 +312,7 @@ pub fn solve(
     // rank-one updates in between (fewer mesh evaluations; same converged answer).
     let mut jac = [[0.0f64; N]; NT];
     let mut fresh_in = 0usize;
-    for _ in 0..15 {
+    for _ in 0..30 {
         iters += 1;
         if fresh_in == 0 {
             fresh_in = 4;
@@ -350,8 +388,16 @@ pub fn solve(
                 lambda = (lambda * 0.3).max(1e-7);
                 improved = true;
                 let within = r.iter().all(|x| x.abs() < 0.25);
-                if gain < 2e-3 * (1.0 + f) || within {
+                if within {
                     lambda = -1.0;
+                } else if gain < 2e-3 * (1.0 + f) {
+                    // A small gain stops the solve only on a fresh Jacobian; on a Broyden
+                    // estimate it first refreshes the Jacobian (a stale one stalls early).
+                    if fresh_in == 3 {
+                        lambda = -1.0;
+                    } else {
+                        fresh_in = 0;
+                    }
                 }
                 break;
             }
@@ -373,6 +419,8 @@ pub fn solve(
         c.chest_girth,
         c.waist_girth,
         c.buttock_girth,
+        c.thigh_girth,
+        c.calf_girth,
     ];
     let want = [
         t.stature,
@@ -385,6 +433,8 @@ pub fn solve(
         t.girths[0],
         t.girths[1],
         t.girths[2],
+        t.girths[3],
+        t.girths[4],
     ];
     // Free targets (children: the adult survey's dimensions) are not reported as misses;
     // the girths are soft targets (where the fat sits), reported apart from the gated ones.

@@ -6,8 +6,8 @@
 //! menton–sellion length — by the asset family's head-scale-horiz, head-scale-depth,
 //! cheek-bones, eye-trans and chin-height targets, Levenberg–Marquardt as for the body.
 //! Targets are the survey's conditional mean on stature plus a residual drawn from the
-//! survey's own residual covariance (Cholesky factors below, fitted on 4,082 men and 1,986
-//! women): a face is a sample of the population, correlated as the population is.
+//! survey's own residual covariance (Cholesky factors below, fitted on the training half: 2,040 men and 990
+//! women, even subject ids): a face is a sample of the population, correlated as the population is.
 //! **Sampled** (seeded, not solved — the survey has no such measures): nose width, height,
 //! hump, tip and nostrils; mouth width and lip volumes; chin projection and width; brow
 //! height; eye and ear size; and one of three head shapes (oval, round, square).
@@ -87,35 +87,35 @@ struct FaceSurvey {
 
 const MALE: FaceSurvey = FaceSurvey {
     coef: [
-        (0.14369, 0.00606),
-        (0.13308, 0.03782),
-        (0.12001, 0.01287),
-        (0.048206, 0.009002),
-        (0.07097, 0.02942),
+        (0.142430, 0.006832),
+        (0.135713, 0.036434),
+        (0.118566, 0.013741),
+        (0.047986, 0.009147),
+        (0.068502, 0.030941),
     ],
     chol: [
-        [0.005517, 0.0, 0.0, 0.0, 0.0],
-        [0.001043, 0.006445, 0.0, 0.0, 0.0],
-        [0.004004, 0.000253, 0.00467, 0.0, 0.0],
-        [0.0010023, 0.0005882, 0.0009826, 0.0029996, 0.0],
-        [0.000909, 0.001359, 0.000486, 0.000081, 0.006121],
+        [0.014631, 0.000000, 0.000000, 0.000000, 0.000000],
+        [-0.000671, 0.012834, 0.000000, 0.000000, 0.000000],
+        [0.000406, -0.003637, 0.023202, 0.000000, 0.000000],
+        [0.000450, -0.000279, 0.004046, 0.009721, 0.000000],
+        [0.001355, -0.000420, 0.001993, -0.000009, 0.008429],
     ],
 };
 
 const FEMALE: FaceSurvey = FaceSurvey {
     coef: [
-        (0.12719, 0.01264),
-        (0.12219, 0.04153),
-        (0.10709, 0.01638),
-        (0.043311, 0.011297),
-        (0.06709, 0.02825),
+        (0.125382, 0.013797),
+        (0.125224, 0.039671),
+        (0.104143, 0.018249),
+        (0.043458, 0.011267),
+        (0.067239, 0.028162),
     ],
     chol: [
-        [0.005129, 0.0, 0.0, 0.0, 0.0],
-        [0.00124, 0.006846, 0.0, 0.0, 0.0],
-        [0.003262, -0.000019, 0.004384, 0.0, 0.0],
-        [0.0009255, 0.000902, 0.0013263, 0.0030279, 0.0],
-        [0.000829, 0.001057, 0.000586, 0.000386, 0.00561],
+        [0.014616, 0.000000, 0.000000, 0.000000, 0.000000],
+        [-0.002121, 0.014731, 0.000000, 0.000000, 0.000000],
+        [0.000829, -0.004927, 0.022818, 0.000000, 0.000000],
+        [0.000164, -0.000228, 0.004814, 0.008896, 0.000000],
+        [0.001353, -0.001197, 0.002456, -0.000073, 0.007796],
     ],
 };
 

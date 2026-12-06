@@ -7,7 +7,8 @@
 # committed to the repository.
 #
 # 1. MakeHuman 1.2.0 CC0 assets (base mesh hm08, default skeleton and weights, the adult
-#    macro targets and the baby (1 y) macro targets, the 40 measure targets, 47 head and
+#    macro targets and the baby (1 y) macro targets, the 40 measure targets, 18 regional
+#    fat targets (buttocks, upper/lower leg, upper/lower arm), 4 thigh-depth and 2 hip-depth targets, 47 head and
 #    face targets, the high-poly eye proxy) from the public git
 #    host at the commit tagged v1.2.0. Every file carries the CC0 header of September 2020.
 #    -> DEST/mh-1.2.0/<path>
