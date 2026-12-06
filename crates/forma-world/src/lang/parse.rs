@@ -1238,6 +1238,117 @@ pub fn parse_statement(raw: &Raw) -> Result<Statement, LangError> {
     }
 }
 
+/// A statement written inside `scope` (indented under `make scope : …`): its paths are
+/// relative to the scope (a leading `/` keeps a path absolute), and a selector without
+/// `in` looks in the scope.
+pub fn within(st: Stmt, scope: &str) -> Stmt {
+    let p = |x: &str| -> String {
+        match x.strip_prefix('/') {
+            Some(abs) => abs.to_string(),
+            None => format!("{scope}/{x}"),
+        }
+    };
+    let t = |tg: Target| -> Target {
+        match tg {
+            Target::Path { path, span } => Target::Path {
+                path: p(&path),
+                span,
+            },
+            Target::Sel(mut s) => {
+                if s.scope.is_none() {
+                    s.scope = Some(scope.to_string());
+                } else {
+                    s.scope = s.scope.map(|x| p(&x));
+                }
+                s.on = s.on.map(|x| p(&x));
+                Target::Sel(s)
+            }
+        }
+    };
+    match st {
+        Stmt::Make {
+            path,
+            path_span,
+            arch,
+            size,
+            words,
+            args,
+            mut each,
+            children,
+        } => {
+            if let Some(sel) = each.as_mut() {
+                if sel.scope.is_none() {
+                    sel.scope = Some(scope.to_string());
+                }
+            }
+            let path = if path.starts_with("each/") {
+                path
+            } else {
+                p(&path)
+            };
+            Stmt::Make {
+                path,
+                path_span,
+                arch,
+                size,
+                words,
+                args,
+                each,
+                children,
+            }
+        }
+        Stmt::Set { target, assigns } => Stmt::Set {
+            target: t(target),
+            assigns,
+        },
+        Stmt::Drop { target } => Stmt::Drop { target: t(target) },
+        Stmt::Put {
+            target,
+            rel,
+            other,
+            other_span,
+            args,
+        } => Stmt::Put {
+            target: t(target),
+            rel,
+            other: p(&other),
+            other_span,
+            args,
+        },
+        Stmt::Pattern {
+            path,
+            path_span,
+            mode,
+            args,
+        } => Stmt::Pattern {
+            path: p(&path),
+            path_span,
+            mode: match mode {
+                PatMode::Along(x) => PatMode::Along(p(&x)),
+                PatMode::Around(x) => PatMode::Around(p(&x)),
+                m => m,
+            },
+            args,
+        },
+        Stmt::Fasten {
+            a,
+            b,
+            n,
+            part,
+            on,
+            args,
+        } => Stmt::Fasten {
+            a: p(&a),
+            b: p(&b),
+            n,
+            part,
+            on,
+            args,
+        },
+        other => other,
+    }
+}
+
 /// Parses every statement of `t` (a repair may split one statement into two).
 pub fn check_text(t: &str, line: u32) -> Result<(), LangError> {
     for r in lex::split(t) {
@@ -1353,7 +1464,37 @@ pub fn parse_patch(text: &str) -> (Patch, Vec<LangError>) {
             }
         }
         match parse_statement(&raw) {
-            Ok(s) => p.stmts.push(s),
+            Ok(mut s) => {
+                // Lines indented under `make P : …` that are statements act inside P: their
+                // paths are relative to P (`make desk : desk` makes P/desk).
+                let mut scoped = Vec::new();
+                if let Stmt::Make { path, children, .. } = &mut s.stmt {
+                    let scope = path.clone();
+                    let mut keep = Vec::new();
+                    for (k, c) in children.drain(..).enumerate() {
+                        let first = c.split_whitespace().next().unwrap_or("");
+                        if matches!(
+                            first,
+                            "make" | "set" | "put" | "drop" | "pattern" | "fasten"
+                        ) {
+                            let line = raw.children.get(k).map_or(raw.line, |x| x.0);
+                            match parse_raw(&c, line) {
+                                Ok(st) => scoped.push(Statement {
+                                    stmt: within(st, &scope),
+                                    line,
+                                    src: c.clone(),
+                                }),
+                                Err(e) => errs.push(e),
+                            }
+                        } else {
+                            keep.push(c);
+                        }
+                    }
+                    *children = keep;
+                }
+                p.stmts.push(s);
+                p.stmts.extend(scoped);
+            }
             Err(e) => errs.push(e),
         }
     }

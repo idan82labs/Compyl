@@ -51,14 +51,16 @@ fn strip_comment(line: &str) -> &str {
 pub fn split(text: &str) -> Vec<Raw> {
     let mut out: Vec<Raw> = Vec::new();
     let mut last_make = false;
+    let mut make_indent = 0usize;
     for (li, full) in text.split('\n').enumerate() {
         let line_no = li as u32 + 1;
         let line = strip_comment(full.trim_end_matches('\r'));
         if line.trim().is_empty() {
             continue;
         }
-        let indented = line.starts_with(' ') || line.starts_with('\t');
-        if indented && last_make && !line.trim_start().starts_with("make ") {
+        let ind = line.len() - line.trim_start().len();
+        // Lines indented under a `make` belong to it (a `make` among them too: a scope block).
+        if ind > make_indent && last_make {
             if let Some(m) = out.last_mut() {
                 for piece in split_line(line) {
                     m.children.push((line_no, piece.1.trim().to_string()));
@@ -73,6 +75,7 @@ pub fn split(text: &str) -> Vec<Raw> {
             }
             let lead = piece.len() - piece.trim_start().len();
             last_make = t.starts_with("make ") || t == "make";
+            make_indent = ind;
             out.push(Raw {
                 text: t.to_string(),
                 line: line_no,

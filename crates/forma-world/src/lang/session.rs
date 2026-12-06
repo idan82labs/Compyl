@@ -531,10 +531,10 @@ impl LangSession {
     fn order(&self, stmts: &[Statement]) -> Vec<usize> {
         let key = |s: &Stmt| -> (u8, usize) {
             match s {
-                Stmt::Make { path, each, .. } => (
-                    if each.is_some() { 1 } else { 0 },
-                    path.matches('/').count(),
-                ),
+                // `make each/x … for each <selector>` iterates over what the patch's own
+                // makes and patterns created: after them.
+                Stmt::Make { each: Some(_), .. } => (4, 1),
+                Stmt::Make { path, .. } => (0, path.matches('/').count()),
                 Stmt::Rule { .. } => (2, 0),
                 Stmt::Set { .. } => (3, 0),
                 Stmt::Pattern { .. } => (4, 0),

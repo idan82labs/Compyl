@@ -721,14 +721,21 @@ from the exported worlds only (programme counts per house and room, each edit's 
 | 10 | `rule reach=2.3m` | rule | 7 | 24 |
 
 **The verifier's independent world** (`tests/lang_verify_t32.rs`, an office campus of 13 × 10
-offices, 5,070 objects, checked by `verify/t32v_check.py`): **13.87 tokens written per placed
-object** (unchanged: the build statements are the verifier's), **1.96 read** (was 6.91; the
-default budget), 0 FAIL after the build. Its `set desks height=72cm` now carries the 780 lamps
-on the desks (0 FAIL after it; before: 780 floating lamps). Its harness sends each edit once,
-so the edits over more than 20 things now stop at their dry run (`not done` in the check);
-with `confirm` they apply. Both numbers stand: 6.58 on this programme, 13.9 on the
-verifier's — tokens per object depend on the programme (the campus places desks and chairs
-one `pattern … grid` per office and states every lamp); the gap is not closed here.
+offices, 5,070 objects, graded by its own `verify/t32v_check.py`): written as the verifier
+wrote it, **13.87 tokens per placed object**. By cause (o200k, per office of 39 objects, 541
+tokens): the six lamps as `make` + `put` pairs 208 (38 %); paths repeated in every statement
+53 % of all tokens; coordinates and the rest the remainder. Two general means remove the
+causes: a **scope block** — lines indented under `make P : …` act inside P (paths relative
+to it, selectors look in it), and **`make each/lamp : lamp for each desks`** — one statement
+puts a lamp on every desk (`for each` now runs after the patch's own makes and patterns).
+The same campus written with them (`lang_bench campus`, `results/campus_patches.json`):
+**6.64 tokens per placed object** (33,679 written; 2.12 read), 0 FAIL 0 WARN after the build
+and the edits, graded unchanged by the verifier's checker (`results/campus_check.txt`): the
+same 5,070 objects, 4,290 at identical bounds and materials, the 780 lamps on the same desks
+at a different spot of the top (the free-spot search of `for each` starts at the desk's
+centre, `put` at where the lamp was made). The checker counts the lamps moved by `set desks
+height=72cm` as untouched (780): the carry rule lifts them with the tops on purpose.
+Both programmes now cost about the same per object (6.58 on my district, 6.64 on the campus).
 
 **Cold start** (`lang_bench coldstart`, `results/coldstart.json`): the T32 district is built
 beside the 9,850-thing apartments world and interrupted after 32 of 64 houses (12,410

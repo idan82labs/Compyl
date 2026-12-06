@@ -986,6 +986,135 @@ fn coldstart(out: &Path) -> std::io::Result<()> {
     }
 }
 
+/// The verifier's office campus (tests/lang_verify_t32.rs: 13 x 10 offices, the same
+/// objects at the same places, the same 10 edits) written with the language's own means: a
+/// scope block per room (paths relative to it), `make each/lamp : lamp for each desks` for the
+/// six lamps. Output in the verifier's format, so `verify/t32v_check.py` grades it unchanged;
+/// destructive edits are confirmed (`confirm`, logged under the edit).
+fn campus(out: &Path) -> std::io::Result<()> {
+    std::fs::create_dir_all(out)?;
+    let office = |k: usize, x: f64, y: f64| -> String {
+        let f = |v: f64| units::num((v * 1000.0).round() / 1000.0);
+        [
+            format!("make campus/o_{k} : group"),
+            format!(
+                "make campus/o_{k}/room : room 8m x 6m at=({}m,{}m,0m)",
+                f(x),
+                f(y)
+            ),
+            format!("  make desk : desk at=({}m,{}m,0m)", f(x + 1.5), f(y + 1.5)),
+            "  pattern desk grid 3 x 2 step=2.2m".to_string(),
+            format!(
+                "  make chair : chair at=({}m,{}m,0m)",
+                f(x + 1.5),
+                f(y + 2.4)
+            ),
+            "  pattern chair grid 3 x 2 step=2.2m".to_string(),
+            format!(
+                "  make shelf : shelf at=({}m,{}m,0m)",
+                f(x + 7.2),
+                f(y + 5.5)
+            ),
+            format!(
+                "  make shelf2 : shelf at=({}m,{}m,0m)",
+                f(x + 6.1),
+                f(y + 5.5)
+            ),
+            format!("  make shelf/books : books count=4 varied seed={k}"),
+            format!(
+                "  make shelf2/books : books count=4 varied seed={}",
+                k + 100
+            ),
+            format!(
+                "  make cabinet : cabinet at=({}m,{}m,0m)",
+                f(x + 0.6),
+                f(y + 5.5)
+            ),
+            format!(
+                "  make plant : plant at=({}m,{}m,0m)",
+                f(x + 7.4),
+                f(y + 0.8)
+            ),
+            format!(
+                "  make crate : crate at=({}m,{}m,0m)",
+                f(x + 4.0),
+                f(y + 5.5)
+            ),
+            "  pattern crate grid 2 x 1 step=60cm".to_string(),
+            "  make each/lamp : lamp for each desks".to_string(),
+        ]
+        .join("\n")
+    };
+    let mut s = LangSession::new(
+        Graph::new("world"),
+        forma_world::graph::derive::Rules::from_gravity(forma_world::math::V3::new(
+            0.0, 0.0, -9.81,
+        )),
+    );
+    let mut patches = vec!["make campus : place; rule seed=11".to_string()];
+    for k in 0..130 {
+        let (x, y) = ((k % 13) as f64 * 10.0, (k / 13) as f64 * 8.0);
+        patches.push(office(k + 1, x, y));
+    }
+    let edits = [
+        "set lamps material=steel",
+        "set desks height=72cm",
+        "set things in campus where stem=book material=leather",
+        "drop things on campus/o_3/room/shelf",
+        "make each/rug : rug 2m x 1.5m for each rooms where area>=40m2",
+        "set chairs in campus where x>50m material=pine",
+        "set crates role=static",
+        "set plants scale=1.3",
+        "set cabinets material=steel",
+        "rule door_clear=1m",
+    ];
+    let mut log = String::new();
+    let t0 = Instant::now();
+    for p in &patches {
+        let r = s.call("world", p);
+        log.push_str(&format!(
+            ">>> {}\nok={}\n{}\n",
+            p.replace('\n', "; "),
+            r.ok,
+            r.text
+        ));
+        if !r.ok {
+            return Err(std::io::Error::other(format!("{p}\n{}", r.text)));
+        }
+    }
+    let build_ms = t0.elapsed().as_secs_f64() * 1000.0;
+    let a0 = s.gs.d.agg(&s.gs.g, s.gs.g.root).clone();
+    log.push_str(&format!(
+        "BUILD fails={} warns={} things={} build_ms={build_ms:.0}\n",
+        a0.fails, a0.warns, a0.things
+    ));
+    std::fs::write(
+        out.join("export_0.json"),
+        export_json(&mut s.gs).to_string(),
+    )?;
+    for (i, e) in edits.iter().enumerate() {
+        let (r, sent) = send(&mut s, e);
+        log.push_str(&format!(">>> EDIT {e}\nok={}\n{}\n", r.ok, sent.1));
+        std::fs::write(
+            out.join(format!("export_{}.json", i + 1)),
+            export_json(&mut s.gs).to_string(),
+        )?;
+    }
+    let a = s.gs.d.agg(&s.gs.g, s.gs.g.root).clone();
+    log.push_str(&format!(
+        "FINAL fails={} warns={} things={} build_ms={build_ms:.0}\n",
+        a.fails, a.warns, a.things
+    ));
+    std::fs::write(out.join("log.txt"), log)?;
+    let p: Vec<String> = patches
+        .iter()
+        .cloned()
+        .chain(edits.iter().map(|e| e.to_string()))
+        .collect();
+    std::fs::write(out.join("patches.json"), serde_json::to_string(&p)?)?;
+    Ok(())
+}
+
 fn t32(out: &Path) -> std::io::Result<()> {
     std::fs::create_dir_all(out)?;
     let programme = include_str!("t32_programme.txt");
@@ -1148,6 +1277,7 @@ fn main() -> std::io::Result<()> {
         }
         Some("t32") => t32(&out),
         Some("coldstart") => coldstart(&out),
+        Some("campus") => campus(&out),
         Some("corpus") => corpus(&out),
         Some("demo") => {
             demo();
