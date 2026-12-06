@@ -37,6 +37,13 @@ fn gpu(name: &str, b: Backend, max_mb: Option<u64>) -> Option<Renderer> {
             Some(r)
         }
         Err(e) => {
+            // Only a missing adapter / API may skip; a kernel that fails to compile or
+            // validate on an adapter that exists is a failure, not a skip.
+            let msg = e.to_string();
+            assert!(
+                !(msg.contains("shader") || msg.contains("Validation") || msg.contains("pipeline")),
+                "{name}: the kernel failed on an available adapter: {msg}"
+            );
             println!("SKIP {name}: {e}");
             None
         }
