@@ -11,6 +11,7 @@ pub mod geom;
 pub mod graph;
 pub mod idyn;
 pub mod ingest;
+pub mod lang; // lang track
 pub mod lint;
 pub mod mannequin;
 pub mod math;
