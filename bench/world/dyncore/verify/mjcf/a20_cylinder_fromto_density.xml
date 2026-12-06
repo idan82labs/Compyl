@@ -1,0 +1,10 @@
+<mujoco model="a20">
+  <worldbody>
+    <body name="a" pos="0 0 0.5">
+      <joint type="slide" axis="0 0 1"/>
+      <joint type="hinge" axis="0 1 0"/>
+      <geom type="cylinder" fromto="-0.1 0.05 0 0.2 -0.1 0.3" size="0.04" density="7800"/>
+      <geom type="capsule" size="0.02 0.1" pos="0 0.1 0" zaxis="1 0 1" density="50"/>
+    </body>
+  </worldbody>
+</mujoco>

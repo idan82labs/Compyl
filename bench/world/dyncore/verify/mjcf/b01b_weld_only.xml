@@ -1,0 +1,25 @@
+<mujoco model="b01b">
+  <compiler angle="degree"/>
+  <worldbody>
+    <body name="a" pos="0 0 1" euler="10 20 30">
+      <joint name="ja" type="hinge" axis="0 1 0"/>
+      <geom type="capsule" fromto="0 0 0 0.4 0 0" size="0.03"/>
+      <site name="sa" pos="0.4 0.01 0.02"/>
+      <body name="b" pos="0.4 0 0" euler="0 30 0">
+        <joint name="jb" type="hinge" axis="0 1 0"/>
+        <geom type="capsule" fromto="0 0 0 0.3 0 0" size="0.03"/>
+        <site name="sb" pos="0.3 0 0"/>
+      </body>
+    </body>
+    <body name="c" pos="0.7 0.05 0.8" euler="-20 5 40">
+      <joint name="jc1" type="hinge" axis="0 1 0"/>
+      <joint name="jc2" type="slide" axis="1 0 0"/>
+      <geom type="box" size="0.05 0.05 0.05"/>
+    </body>
+    <body name="d" pos="0 0.5 1"><joint name="jd" type="ball"/><geom type="sphere" size="0.05" pos="0.1 0 0"/></body>
+    <body name="e" pos="0.2 0.5 1"><joint name="je" type="ball"/><geom type="sphere" size="0.05" pos="0.1 0 0"/></body>
+  </worldbody>
+  <equality>
+    <weld body1="d" body2="e" relpose="0.2 0.01 0 0.9 0.1 0.2 0.1"/>
+  </equality>
+</mujoco>

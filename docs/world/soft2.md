@@ -300,19 +300,31 @@ Since xₙ₊₁ = xₙ + h vₙ₊₁, Lₙ₊₁ = Σ (xₙ − o) × m vₙ�
 
 Internal forces conserve P and L in the continuum, so the correction removes integration and rounding error only. Rigid bodies take part through `RigidSide::momentum_state` and `RigidSide::adjust_velocity`.
 
-### 10.4 Rigid coupling (not met)
+### 10.4 Rigid coupling
 
 Exchanging contact impulses every substep fails for a heavy body on light cloth, with either cloth solver: the box falls through.
 
-`NewtonSolver::solve_joint` makes each body six unknowns of the same Newton system:
-- **Inertia:** translational and rotational inertia terms.
-- **Contact:** an incremental-potential-contact log barrier on every nearby vertex's distance to the body surface, with exact gradients in the vertex, translation and rotation.
+**Joint solve.** `NewtonSolver::solve_joint` (`Params::joint_rigid`) makes each dynamic body six unknowns of the same Newton system:
+- **Inertia:** translational and rotational.
+- **Contact:** an incremental-potential-contact log barrier on every nearby particle's distance to the body surface, with exact gradients in the particle, translation and rotation. Fixed and sleeping particles still support the body.
 - **Linear solve:** block elimination. The cloth factor is solved for 6B + 1 right-hand sides, then the bodies' dense Schur complement.
 - **Line search:** rejects any step with a distance ≤ 0.
 
-As measured, the box bounces off. The XPBD tether and freeze passes that still run after the solve undo its feasibility every substep. It is therefore off by default (`Params::joint_rigid`).
+**What made it hold.** It held the box only once the tethers and cloth–obstacle contact moved into the same solve as well (`NewtonOptions::{obstacles, limits}`):
+- tethers become one-sided springs;
+- obstacle contact gets a barrier and a lagged smooth-Coulomb friction (the incremental-potential-contact form).
 
-What is needed: tethers and cloth–obstacle contact as barriers inside the same solve, and friction as a lagged dissipative potential (as in incremental potential contact).
+Before that, the XPBD passes after the solve broke feasibility every substep, and the box bounced off.
+
+**Box on held cloth (cotton, 0.3 kg box).** The box rests on the cloth at z = 1.0029 m, at rest by about 4.5 s (3.96 mm/s at 3 s; 1.4e-13 m/s at 13 s), cloth asleep. A 0.5 m/s poke of one vertex does not raise any speed above 1 mm/s within a frame (the implicit solve absorbs it).
+
+**Mass ratios, 60 s** (`--example mass_ratio`, energy = cloth + box): see `soft2_gates.md` B2. Not in the joint contact yet: friction between body and cloth (the body slides freely on the cloth).
+
+**What `crates/forma-dyn` would need to provide** for an articulated body in the joint solve:
+- body world poses and spatial velocities (it has `body_velocity`);
+- point Jacobians and the generalised mass matrix, or the operational-space inverse inertia at a contact point (`jac::point_kin` is a start);
+- an external wrench or impulse input per body;
+- a predict / correct / finish split of `step`, matching `RigidSide::begin_substep`, `apply_correction` and `end_substep`.
 
 ### 10.5 Self-collision: a guaranteed last resort
 
@@ -369,3 +381,69 @@ The WGSL now uses CPU-ordered dot and cross products, and division and square ro
 Bit-identity with the f32 CPU shadow now holds for 69 substeps (it was 65). Then a 1-ulp difference appears in a near-zero coordinate before contact, and friction amplifies it to 3.9 mm RMS at 10 frames. Cause not isolated. Candidate: subnormal flush-to-zero on the software adapter, which the CPU shadow cannot mimic without unsafe code.
 
 The owner's benchmark command is unchanged (§6).
+
+### 10.8 Garments on a moving skinned body: the interface (`forma_soft::garment`)
+
+What the clothed-people builder provides, and what it gets back:
+
+| need | interface | notes |
+|---|---|---|
+| body as a moving collider | `SkinnedBody::new(name, tris, rest_positions, mu_k)`, then `set_frame(positions, dt)` once per frame, before `SoftWorld::step` | Positions are interpolated linearly to every substep end. Contact is a barrier inside the global solve, against the body's closest triangle (BVH, signed by pseudonormals; the body mesh must be closed). Friction is relative to the surface velocity interpolated from the vertex velocities. |
+| garment rest shape and seams | `ClothMesh` with `tri_uv` (each triangle's pattern coordinates): panels sewn by welding vertices, so a tube (skirt, sleeve, shirt) is one mesh and bends across its seams | `garment::tube_garment` builds frustum and cylinder tubes. XPBD hinges need per-vertex coordinates, so these meshes require the global solve (`Solver::Newton`). |
+| attachment to the body | `SoftWorld::body_attach: Vec<BodyAttach { particle, body, vertex, offset }>`, with the particle pinned in the builder | Each substep, the particle is scripted to reach the body vertex plus the offset (waistband, shoulder line). |
+| layered garments | one cloth object per garment; layers meet through self-collision (and the freeze fail-safe) | |
+| sleeping when the body is still | automatic: while any skinned vertex moves faster than 0.1 mm/s, the garments are kept awake; otherwise the usual energy-based sleep applies | |
+| what comes back | `model.positions()` per frame; `SkinnedBody::signed_distance` for checks | |
+
+The test scene is `--example walking_figure` (a capsule figure walking for 3 s, then standing, wearing a skirt and a loose shirt). Its measured numbers are in `soft2_gates.md` (gate E1).
+
+What the clothed-people builder should send:
+- a closed body mesh per character, with per-frame vertex positions;
+- garment patterns as triangle meshes with per-triangle pattern coordinates (or per-vertex coordinates for open panels);
+- the attachment vertices.
+
+### 10.9 Evidence (2× sheets; settings stated)
+
+The settings are matched where the two solvers allow it:
+- same meshes (61² vertices), same scene sizes, frame rate 30;
+- Blender cloth: the "Cotton" preset unchanged, quality 5 solver steps per frame, collision and self-collision distance 1 mm (runs from slice 1);
+- ours: the global solve, 4 substeps per frame, barrier distance 1 mm, velocity tolerance 1e-5 m/s;
+- Cycles: 32 samples at 960 × 720 per cell.
+
+**`drape_sphere_newton.png`** (top: ours; bottom: Blender; t = 0, 0.5, 1.5, 4 s)
+- **Ours:** the cloth wraps the sphere with smooth, broad folds, and our referee counts 0 crossings and 0 obstacle penetrations in every frame.
+  - Weaknesses: a few long, very straight vertical creases on the sides look artificial (not diagnosed: reverted particles or lagged friction holding a fold). The cloth is still sliding at 4 s (0.37 m/s).
+  - Cost: 11.7 s per frame on 4 loaded cores.
+- **Blender:** the sphere's top shows through the cloth (interpenetration), and the folds are crumpled and noisy.
+
+**`drape_box_newton.png`** (t = 0, 0.5, 1.5, 6 s)
+- **Ours:** the cloth hangs over the box with four corner folds.
+  - A thin grey line shows along the box's top edges. Contact acts on cloth vertices only, so a cloth triangle can cut through the box's sharp edge between its vertices. Edge–triangle contact against obstacles is missing.
+  - Still moving at 2.8 cm/s at 6 s (rest gate R1 not met).
+  - Cost: 8.9 s per frame.
+- **Blender:** at quality 5 the cloth falls through the box and lies on the ground around it (806 obstacle penetrations by our referee in slice 1).
+
+**`walking_figure.png`** (ours only; t = 0, 1.5, 3, 8 s)
+- The skirt swings with the legs and folds over them. It stays outside the body (deepest penetration 0.00 mm) with 0 crossings.
+- The shirt barely moves: wool at this resolution is stiff, and nothing pulls on its hem. It looks like a rigid tube.
+- Both garments share one colour, so the layering is hard to read.
+- The hem is still swinging 5 s after the figure stops.
+
+### 10.10 Checked against `garment::Drape` (figures.md §6) and what differs
+
+| Drape field | how forma-soft takes it | difference, and the adapter needed |
+|---|---|---|
+| rest mesh (`vertices`, quad `faces`, on the solved body) | `ClothMesh` with per-triangle pattern coordinates `tri_uv`, initial `pos` | Drape's rest shape is 3D, not flat. Adapter: split quads into triangles and unfold each rest triangle isometrically into its own 2D frame to get `tri_uv`; rest dihedrals come from the 3D rest (already supported by the plate triangles). Drape gives no warp direction, so anisotropic fabrics need a convention (for example warp along the limb or trunk axis). |
+| `attach[i] = [body_vertex, offset_m]` along the smoothed skin normal | `BodyAttach { particle, body, vertex, offset }` | Ours is a fixed world vector, which is wrong once the body rotates. To do: the offset along the body vertex's current normal. |
+| `pins` | `SceneBuilder::pin` plus `BodyAttach` | same |
+| `seams` (vertex pairs) | welded vertices (one mesh) | Adapter: merge each seam pair at load, then rebuild `tri_uv` from the rest triangles. |
+| `hems`, `weights` | not used | Weights could seed the first guess (garment::pose); not needed for the solve. |
+| posed body as collider | `SkinnedBody::set_frame` per frame (closed mesh) | Drape bodies are skinned meshes, so this matches. A non-closed body mesh needs unsigned-distance contact (to do). |
+| `fabric {name, areal_density, thickness}` | `Fabric` (full KES set) | Drape carries only density and thickness, so stiffness and damping must come from a fabric table keyed by name. |
+
+### 10.11 Dependencies
+
+- `faer` `=0.24.4`: pure-Rust sparse supernodal LLᵀ with an AMD ordering, used only through its sequential mode (`Par::Seq`), so results do not depend on the thread count.
+- `dyn-stack` `0.13`: the workspace buffers faer's low-level API needs.
+
+Both were accepted by the lead (2026-12-06). Default features are off except `std`, `sparse-linalg` (faer) and `alloc` (dyn-stack).

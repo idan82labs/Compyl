@@ -48,12 +48,37 @@ pub struct NewtonOptions {
     pub tol: f64,
     pub line_search: bool,
     pub linear: Linear,
-    /// Exact membrane Hessians projected to positive semi-definite per element (projected
-    /// Newton) instead of Gauss–Newton. Measured on the Cusick drape: the same iteration
-    /// count at ~7× the assembly cost, so off by default.
-    pub projected: bool,
-    /// Barrier activation distance of the joint rigid–cloth contact (m).
+    /// Membrane element Hessian: see [`MembraneHessian`].
+    pub hessian: MembraneHessian,
+    /// If > 0: stop when the acceleration residual max_i |∇E_i| / m_i (m/s², the unbalanced
+    /// force per unit mass at every dynamic particle; body DOFs likewise) is below this,
+    /// checked before each step (Longva et al. 2023, §8.3; 1 coarse, 0.01 fine). Otherwise
+    /// the step criterion `tol` applies.
+    pub accel_tol: f64,
+    /// Barrier activation distance of contacts solved inside Newton (m).
     pub contact_dhat: f64,
+    /// Obstacle contact (barrier + lagged friction) inside the solve instead of a projection
+    /// after it.
+    pub obstacles: bool,
+    /// Unilateral limits (tethers, long-range) inside the solve as one-sided springs.
+    pub limits: bool,
+    /// Stiffness of a hard (α = 0) limit inside the solve (N/m).
+    pub limit_stiffness: f64,
+    /// Smooth-Coulomb friction: tangential speed (m/s) below which friction acts as a viscous
+    /// stick (IPC's ε_v).
+    pub friction_eps_v: f64,
+    /// Stiffness-proportional (Rayleigh) damping of membranes and bending with the materials'
+    /// damping times, as a quadratic potential (β/2h) Δxᵀ H(xₙ) Δx per element. Off by default:
+    /// measured on the walking figure it produces crossings and a failed factorisation once
+    /// the figure stops (Δx includes each element's finite rotation, which H(xₙ) penalises at
+    /// second order); a corotated form is needed.
+    pub damping: bool,
+    /// Self-contact (vertex–triangle and edge–edge pairs from the broad phase) as barriers
+    /// inside the solve, with a conservative step bound (no pair can reach zero distance within
+    /// a step). The post-solve self-contact passes are then skipped; the freeze stays as a guard.
+    pub self_contact: bool,
+    /// Multiplier on the barrier stiffness κ (all contact kinds).
+    pub barrier_scale: f64,
 }
 
 impl Default for NewtonOptions {
@@ -63,8 +88,16 @@ impl Default for NewtonOptions {
             tol: 1e-9,
             line_search: true,
             linear: Linear::Cholesky,
-            projected: false,
+            hessian: MembraneHessian::Exact,
+            accel_tol: 0.0,
             contact_dhat: 1e-3,
+            obstacles: true,
+            limits: true,
+            limit_stiffness: 1e5,
+            friction_eps_v: 1e-4,
+            damping: false,
+            self_contact: true,
+            barrier_scale: 1.0,
         }
     }
 }
@@ -75,6 +108,60 @@ enum Want {
     Energy,
     GaussNewton,
     Projected,
+    Exact,
+    Bounded,
+}
+
+/// How the membrane's element Hessians enter the Newton system.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum MembraneHessian {
+    /// Gauss–Newton plus the stretch curvature in tension (always positive semi-definite).
+    GaussNewton,
+    /// The exact element Hessian projected to positive semi-definite per element (projected
+    /// Newton).
+    Projected,
+    /// Project-on-demand Newton (Longva et al. 2023, "Pitfalls of projection: a study of
+    /// Newton-type solvers for incremental potentials", Algorithm 1): the exact element
+    /// Hessian; a failed factorisation re-assembles with projection and keeps projecting for
+    /// 3 more iterations; an iteration whose line search cut the step projects the next one.
+    /// Per-element projection drops the negative curvature of compressed elements, which
+    /// leaves Newton converging linearly in drapes (measured: ≥ 50 iterations against 13 at
+    /// the first contact of the 41² sphere drape).
+    Exact,
+    /// Kinetic Newton (Longva et al. 2023, Algorithm 2): the exact element Hessian with the
+    /// inertia term regularised as M / (β h)²; β halves on a failed factorisation (without
+    /// re-assembly) or a step cut below α = 0.3, and doubles (to 1) after α > 0.9.
+    Kinetic,
+    /// The exact element Hessian with its negative curvature bounded by the element's share
+    /// of the inertia term instead of removed: with D_e = diag(m_v / (valence_v h²)) over the
+    /// element's vertices (Σ_e D_e = M / h²), the eigenvalues of D_e^{-1/2} H_e D_e^{-1/2}
+    /// are clamped at −(1 − ε), so Σ_e H_e' + M/h² ⪰ ε M/h² is positive definite by
+    /// construction while compressed elements keep most of their negative curvature.
+    Bounded,
+}
+
+/// Fraction ε of each element's inertia share kept positive under `MembraneHessian::Bounded`.
+const BOUND_EPS: f64 = 0.1;
+
+/// Applies the inertia-bounded eigenvalue floor to a 9 × 9 element Hessian (stride `S`).
+fn bound_membrane(l: &mut Local, share: [f64; 3]) {
+    let smax = share.iter().fold(0.0f64, |a, &b| a.max(b));
+    if smax <= 0.0 {
+        return;
+    }
+    let d: [f64; 3] = share.map(|v| if v > 0.0 { v } else { smax });
+    let mut a = [0.0; 81];
+    for r in 0..9 {
+        for c in 0..9 {
+            a[r * 9 + c] = l.h[r * S + c] / (d[r / 3] * d[c / 3]).sqrt();
+        }
+    }
+    eig_floor(&mut a, 9, -(1.0 - BOUND_EPS));
+    for r in 0..9 {
+        for c in 0..9 {
+            l.h[r * S + c] = a[r * 9 + c] * (d[r / 3] * d[c / 3]).sqrt();
+        }
+    }
 }
 
 #[derive(Clone, Copy, Debug, Default)]
@@ -90,6 +177,23 @@ pub struct NewtonStats {
     pub symbolic_factorisations: u64,
     /// Factorisations that needed a diagonal shift (rounding with barrier terms).
     pub shifted_factorisations: u64,
+    /// Obstacle contact candidates of the last solve.
+    pub obstacle_candidates: usize,
+    /// Self-contact pairs inside the barrier distance at the start of the last solve.
+    pub self_active: usize,
+    /// Line-search steps shortened by the conservative contact step bound.
+    pub ccd_limited: u64,
+    /// Iterations assembled with the projected membrane Hessian under `MembraneHessian::Exact`
+    /// (after an indefinite factorisation or a cut step).
+    pub filtered_iters: u64,
+    /// Contact potential (barrier energy of bodies, obstacles and self-contact, J) at the end
+    /// of the last solve: energy stored in the contact layer, outside the kinetic, gravity
+    /// and elastic terms.
+    pub contact_energy: f64,
+    /// Acceleration residual (m/s²) at the last iterate of the last solve.
+    pub last_residual_a: f64,
+    /// Kinetic Newton: factorisations retried with a smaller β.
+    pub kinetic_retries: u64,
     /// Seconds spent assembling, factorising/solving and line-searching.
     pub t_assemble: f64,
     pub t_linear: f64,
@@ -97,8 +201,12 @@ pub struct NewtonStats {
 }
 
 /// Which bilateral springs the Newton solve owns (the rest stay with the XPBD passes).
-pub fn newton_owns_dist<R: Real>(d: &Dist<R>) -> bool {
-    !d.unilateral && d.alpha > R::ZERO
+pub fn newton_owns_dist<R: Real>(d: &Dist<R>, opts: &NewtonOptions) -> bool {
+    if d.unilateral {
+        opts.limits
+    } else {
+        d.alpha > R::ZERO
+    }
 }
 
 type V = [f64; 3];
@@ -226,6 +334,11 @@ fn mat_vec(m: &[[f64; 3]; 3], v: V) -> V {
 /// Replaces the symmetric n × n matrix `a` (row-major) by its projection onto the positive
 /// semi-definite cone (negative eigenvalues set to zero), by cyclic Jacobi rotations.
 fn psd_project(a: &mut [f64], n: usize) {
+    eig_floor(a, n, 0.0);
+}
+
+/// Replaces the symmetric n × n matrix `a` by V max(Λ, floor) Vᵀ (cyclic Jacobi).
+fn eig_floor(a: &mut [f64], n: usize, floor: f64) {
     let mut v = vec![0.0; n * n];
     for i in 0..n {
         v[i * n + i] = 1.0;
@@ -272,13 +385,17 @@ fn psd_project(a: &mut [f64], n: usize) {
             }
         }
     }
-    // a = V max(Λ, 0) Vᵀ
+    // a = V max(Λ, floor) Vᵀ
     for i in 0..n {
         for j in 0..n {
             let mut acc = 0.0;
             for k in 0..n {
-                let lam = m[k * n + k];
-                if lam > 0.0 {
+                let lam = if floor.is_nan() {
+                    m[k * n + k].abs()
+                } else {
+                    m[k * n + k].max(floor)
+                };
+                if lam != 0.0 {
                     acc += v[i * n + k] * lam * v[j * n + k];
                 }
             }
@@ -298,10 +415,6 @@ fn proj_perp(n: V, s: f64) -> [[f64; 3]; 3] {
 }
 
 fn membrane_local<R: Real>(m: &Membrane<R>, x: &[V], want: Want) -> Local {
-    membrane_local_opt(m, x, want, true)
-}
-
-fn membrane_local_opt<R: Real>(m: &Membrane<R>, x: &[V], want: Want, project: bool) -> Local {
     let mut l = Local::new(&m.v);
     l.hess = want != Want::Energy;
     let p = [x[m.v[0] as usize], x[m.v[1] as usize], x[m.v[2] as usize]];
@@ -329,20 +442,35 @@ fn membrane_local_opt<R: Real>(m: &Membrane<R>, x: &[V], want: Want, project: bo
     let zero = [0.0; 3];
     let parts = [(n0, zero), (zero, n1), (gs0, gs1)];
     let vals = [l0 - 1.0, l1 - 1.0, cr];
+    static COMP: std::sync::OnceLock<f64> = std::sync::OnceLock::new();
+    let comp = *COMP.get_or_init(|| {
+        std::env::var("COMP_SCALE")
+            .ok()
+            .and_then(|v| v.parse().ok())
+            .unwrap_or(1.0)
+    });
+    let alpha_k = |k: usize| {
+        let a = m.alpha[k].to_f64();
+        if k < 2 && vals[k] < 0.0 {
+            a / comp
+        } else {
+            a
+        }
+    };
     for (k, (a, b)) in parts.iter().enumerate() {
         let mut u = [[0.0; 3]; 4];
         for i in 0..3 {
             u[i] = add(scale(*a, c[i][0]), scale(*b, c[i][1]));
         }
-        l.constraint(vals[k], &u, m.alpha[k].to_f64());
+        l.constraint(vals[k], &u, alpha_k(k));
     }
-    if want != Want::Projected {
+    if !matches!(want, Want::Projected | Want::Exact | Want::Bounded) {
         // Gauss–Newton, plus the positive semi-definite stretch curvature in tension
         for (k, (lk, nk)) in [(l0, n0), (l1, n1)].iter().enumerate() {
             let ck = vals[k];
             if ck > 0.0 {
                 let w = [c[0][k], c[1][k], c[2][k], 0.0];
-                let s = ck / m.alpha[k].to_f64() / lk;
+                let s = ck / alpha_k(k) / lk;
                 l.add_kron(&w, &proj_perp(*nk, s));
             }
         }
@@ -352,8 +480,8 @@ fn membrane_local_opt<R: Real>(m: &Membrane<R>, x: &[V], want: Want, project: bo
     // semi-definite (projected Newton): stretch (I − n nᵀ)/|f|, shear from n0·n1
     let p0 = proj_perp(n0, 1.0);
     let p1 = proj_perp(n1, 1.0);
-    let s0 = vals[0] / m.alpha[0].to_f64();
-    let s1 = vals[1] / m.alpha[1].to_f64();
+    let s0 = vals[0] / alpha_k(0);
+    let s1 = vals[1] / alpha_k(1);
     let s2 = vals[2] / m.alpha[2].to_f64();
     // F-space blocks d²/df_a df_b (3×3 each)
     let mut ff = [[[[0.0; 3]; 3]; 2]; 2];
@@ -398,8 +526,13 @@ fn membrane_local_opt<R: Real>(m: &Membrane<R>, x: &[V], want: Want, project: bo
             full[r * 9 + q] = l.h[r * S + q] + extra[r * 9 + q];
         }
     }
-    if project {
-        psd_project(&mut full, 9);
+    if want == Want::Projected {
+        static ABS: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
+        if *ABS.get_or_init(|| std::env::var("ABS_FILTER").is_ok()) {
+            eig_floor(&mut full, 9, f64::NAN);
+        } else {
+            psd_project(&mut full, 9);
+        }
     }
     for r in 0..9 {
         for q in 0..9 {
@@ -499,7 +632,7 @@ fn tribend_local<R: Real>(tb: &TriBend<R>, x: &[V], kin: &[bool], want: Want) ->
     l
 }
 
-fn dist_local<R: Real>(d: &Dist<R>, x: &[V], want: Want) -> Local {
+fn dist_local<R: Real>(d: &Dist<R>, x: &[V], want: Want, k_hard: f64) -> Local {
     let mut l = Local::new(&d.v);
     l.hess = want != Want::Energy;
     let e = sub(x[d.v[0] as usize], x[d.v[1] as usize]);
@@ -509,7 +642,14 @@ fn dist_local<R: Real>(d: &Dist<R>, x: &[V], want: Want) -> Local {
     }
     let n = scale(e, 1.0 / len);
     let c = len - d.rest.to_f64();
-    let alpha = d.alpha.to_f64();
+    if d.unilateral && c <= 0.0 {
+        return l;
+    }
+    let alpha = if d.alpha > R::ZERO {
+        d.alpha.to_f64()
+    } else {
+        1.0 / k_hard
+    };
     let mut u = [[0.0; 3]; 4];
     u[0] = n;
     u[1] = scale(n, -1.0);
@@ -593,6 +733,141 @@ fn barrier(d: f64, dh: f64) -> (f64, f64, f64) {
         -2.0 * e * l - e * e / d,
         -2.0 * l - 4.0 * e / d + e * e / (d * d),
     )
+}
+
+/// A damped element: its vertices, the Gauss–Newton Hessian at the step start and β/h.
+struct Damped {
+    n: usize,
+    ids: [u32; MAXV],
+    h: Vec<f64>,
+    c: f64,
+}
+
+impl Damped {
+    /// ½ c Δᵀ H Δ and the gradient c H Δ (per local coordinate), Δ = x − xₙ.
+    fn eval(&self, x: &[V], xn: &[V]) -> (f64, [f64; S]) {
+        let m = 3 * self.n;
+        let mut d = [0.0; S];
+        for a in 0..self.n {
+            let i = self.ids[a] as usize;
+            for r in 0..3 {
+                d[3 * a + r] = x[i][r] - xn[i][r];
+            }
+        }
+        let mut g = [0.0; S];
+        let mut e = 0.0;
+        for r in 0..m {
+            let mut acc = 0.0;
+            for c in 0..m {
+                acc += self.h[r * m + c] * d[c];
+            }
+            g[r] = self.c * acc;
+            e += 0.5 * self.c * d[r] * acc;
+        }
+        (e, g)
+    }
+}
+
+/// Distance of a self-contact pair (VT: [v, a, b, c]; EE: [a0, a1, b0, b1]) with its unit
+/// direction and the per-vertex coefficients of ∂d/∂x_k = coef_k · n (closest-point parameters
+/// held fixed: the envelope theorem).
+fn pair_distance(ee: bool, p: [V; 4]) -> (f64, V, [f64; 4]) {
+    let pv = |a: V| V3::new(a[0], a[1], a[2]);
+    let (diff, coef) = if ee {
+        let (s, t) = crate::collide::closest_segments(pv(p[0]), pv(p[1]), pv(p[2]), pv(p[3]));
+        let a = add(p[0], scale(sub(p[1], p[0]), s));
+        let b = add(p[2], scale(sub(p[3], p[2]), t));
+        (sub(a, b), [1.0 - s, s, -(1.0 - t), -t])
+    } else {
+        let w = crate::collide::closest_bary(pv(p[0]), pv(p[1]), pv(p[2]), pv(p[3]));
+        let c = add(add(scale(p[1], w[0]), scale(p[2], w[1])), scale(p[3], w[2]));
+        (sub(p[0], c), [1.0, -w[0], -w[1], -w[2]])
+    };
+    let d = norm(diff);
+    let n = if d > 1e-300 {
+        scale(diff, 1.0 / d)
+    } else {
+        [0.0, 0.0, 1.0]
+    };
+    (d, n, coef)
+}
+
+/// A self-contact pair inside the solve.
+struct SelfPair {
+    v: [u32; 4],
+    ee: bool,
+    thick: f64,
+    kappa: f64,
+}
+
+/// An obstacle contact inside the Newton solve (normal force and normal lagged from the start
+/// of the solve, as in IPC's friction).
+struct ObsContact {
+    o: u32,
+    d: u32,
+    kappa: f64,
+    lam: f64,
+    n: V,
+    vo: V,
+    mu: f64,
+}
+
+fn obs_query<R: Real>(o: &dyn crate::collide::Collider<R>, x: V) -> (f64, V, V) {
+    let (hit, vel) = o.query(V3::from_f64(x));
+    (hit.phi.to_f64(), v3(hit.n), v3(vel))
+}
+
+/// Smooth-Coulomb friction (IPC f0, f1) on the tangential displacement relative to the surface.
+fn friction_f(y: f64, epsh: f64) -> (f64, f64) {
+    if y < epsh {
+        let r = y / epsh;
+        (y * r - y * r * r / 3.0 + epsh / 3.0, 2.0 * r - r * r)
+    } else {
+        (y, 1.0)
+    }
+}
+
+fn tangential(c: &ObsContact, x: V, xn: V, h: f64) -> V {
+    let u = sub(sub(x, xn), scale(c.vo, h));
+    sub(u, scale(c.n, dot(c.n, u)))
+}
+
+fn friction_terms(c: &ObsContact, x: V, xn: V, h: f64, epsh: f64) -> (V, [[f64; 3]; 3]) {
+    let ut = tangential(c, x, xn, h);
+    let y = norm(ut);
+    let (_, f1) = friction_f(y, epsh);
+    let k = c.mu * c.lam;
+    let ratio = if y > 1e-300 { f1 / y } else { 2.0 / epsh };
+    let g = scale(ut, k * ratio);
+    let p = proj_perp(c.n, k * ratio);
+    (g, p)
+}
+
+#[expect(
+    clippy::too_many_arguments,
+    reason = "a contact energy needs the contact, its obstacle, both positions and three scalars"
+)]
+fn obs_energy<R: Real>(
+    c: &ObsContact,
+    o: &dyn crate::collide::Collider<R>,
+    x: V,
+    xn: V,
+    radius: f64,
+    dhat: f64,
+    h: f64,
+    epsh: f64,
+) -> f64 {
+    let (phi, _, _) = obs_query(o, x);
+    let dd = phi - radius;
+    if dd <= 0.0 {
+        return f64::INFINITY;
+    }
+    let mut e = c.kappa * barrier(dd, dhat).0;
+    if c.lam > 0.0 && c.mu > 0.0 {
+        let y = norm(tangential(c, x, xn, h));
+        e += c.mu * c.lam * friction_f(y, epsh).0;
+    }
+    e
 }
 
 /// A rigid body taking part in the joint solve (see `NewtonSolver::solve_joint`).
@@ -723,8 +998,9 @@ impl<R: Real> JointBody<R> {
         q: crate::real::Quat<f64>,
     ) -> f64 {
         let mut e = 0.0;
-        for &d in &self.cand {
-            let i = part[d as usize] as usize;
+        let _ = part;
+        for &ci in &self.cand {
+            let i = ci as usize;
             let (phi, _) = self.distance_at(x[i], p, q);
             let dd = phi - radius[i];
             if dd <= 0.0 {
@@ -837,6 +1113,13 @@ pub struct NewtonSolver {
     bj: Vec<[[f64; 3]; 3]>,
     /// Element energies at the current iterate (same order as `elements`).
     e_elem: Vec<f64>,
+    pattern_limits: Option<bool>,
+    /// Set by the linear solvers when `strict_pd` is on and the matrix is not positive
+    /// definite (no shift is tried then; the caller re-assembles with projected Hessians).
+    strict_pd: bool,
+    indefinite: bool,
+    /// Per particle: m / (membrane valence · h²), for `MembraneHessian::Bounded`.
+    share: Vec<f64>,
 }
 
 impl NewtonSolver {
@@ -847,16 +1130,28 @@ impl NewtonSolver {
         }
     }
 
-    fn elements<R: Real>(model: &Model<R>, x: &[V], want: Want, mut f: impl FnMut(Local)) {
+    fn elements<R: Real>(
+        model: &Model<R>,
+        opts: &NewtonOptions,
+        x: &[V],
+        want: Want,
+        share: &[f64],
+        mut f: impl FnMut(Local),
+    ) {
         for m in &model.membranes.items {
-            f(membrane_local(m, x, want));
+            let mut l = membrane_local(m, x, want);
+            if want == Want::Bounded {
+                bound_membrane(&mut l, m.v.map(|i| share[i as usize]));
+            }
+            f(l);
         }
-        for t in &model.tribends {
+        let nobend = std::env::var("NOBEND").is_ok();
+        for t in model.tribends.iter().filter(|_| !nobend) {
             f(tribend_local(t, x, &model.kinematic, want));
         }
         for d in &model.dists.items {
-            if newton_owns_dist(d) {
-                f(dist_local(d, x, want));
+            if newton_owns_dist(d, opts) {
+                f(dist_local(d, x, want, opts.limit_stiffness));
             }
         }
         for t in &model.tets.items {
@@ -867,10 +1162,13 @@ impl NewtonSolver {
     /// Rebuilds numbering and pattern when the set of dynamic particles changed.
     fn prepare<R: Real>(&mut self, model: &Model<R>, w: &[R]) {
         let n = w.len();
-        let same = self.dof.len() == n && (0..n).all(|i| (self.dof[i] != NONE) == (w[i] > R::ZERO));
+        let same = self.dof.len() == n
+            && (0..n).all(|i| (self.dof[i] != NONE) == (w[i] > R::ZERO))
+            && self.pattern_limits == Some(self.options.limits);
         if same && self.symbolic.is_some() {
             return;
         }
+        self.pattern_limits = Some(self.options.limits);
         self.dof = vec![NONE; n];
         self.part.clear();
         for (i, wi) in w.iter().enumerate() {
@@ -900,7 +1198,7 @@ impl NewtonSolver {
             add_elem(&ids);
         }
         for d in &model.dists.items {
-            if newton_owns_dist(d) {
+            if newton_owns_dist(d, &self.options) {
                 add_elem(&d.v);
             }
         }
@@ -933,6 +1231,25 @@ impl NewtonSolver {
         }
         self.cols = cols;
         self.vals = vec![0.0; row_idx.len()];
+        let m3 = 3 * nd;
+        self.x = vec![[0.0; 3]; n];
+        self.xt = vec![[0.0; 3]; n];
+        self.xtrial = vec![[0.0; 3]; n];
+        self.grad = vec![0.0; m3];
+        self.step = vec![0.0; m3];
+        self.mass = vec![0.0; nd];
+        self.r = vec![0.0; m3];
+        self.z = vec![0.0; m3];
+        self.pv = vec![0.0; m3];
+        self.ap = vec![0.0; m3];
+        self.bj = vec![[[0.0; 3]; 3]; nd];
+        if nd == 0 {
+            // nothing dynamic in the cloth: only rigid bodies (if any) are solved
+            self.col_ptr = col_ptr;
+            self.row_idx = row_idx;
+            self.symbolic = None;
+            return;
+        }
         let sym = SymbolicSparseColMatRef::new_checked(3 * nd, 3 * nd, &col_ptr, None, &row_idx);
         let symbolic = factorize_symbolic_cholesky(
             sym,
@@ -1019,7 +1336,7 @@ impl NewtonSolver {
             de += 0.5 * self.mass[d] * inv_h2 * dot(sub(a, b), sub(add(a, b), scale(t, 2.0)));
         }
         let mut k = 0;
-        Self::elements(model, &self.xtrial, Want::Energy, |l| {
+        Self::elements(model, &self.options, &self.xtrial, Want::Energy, &[], |l| {
             de += l.e - self.e_elem[k];
             k += 1;
         });
@@ -1032,7 +1349,7 @@ impl NewtonSolver {
     /// inertial guess without the gravity drop, which would otherwise pull every free particle
     /// away from its fixed neighbours by h² g). Writes the minimiser back into `model.x`.
     pub fn solve<R: Real>(&mut self, model: &Model<R>, w: &[R], h: f64, g: [f64; 3]) {
-        self.solve_joint(model, w, h, g, &mut []);
+        self.solve_joint(model, w, h, g, &mut [], &[], &[]);
     }
 
     /// The same solve with rigid bodies as unknowns of the same Newton system (joint
@@ -1046,6 +1363,10 @@ impl NewtonSolver {
     /// for 6B + 1 right-hand sides, the bodies' dense Schur complement is solved, then back-
     /// substituted. No friction in the joint contact (stated gap). On return each body holds its
     /// new pose.
+    #[expect(
+        clippy::too_many_arguments,
+        reason = "the solve's inputs: model, masses, step, gravity and the three contact sets"
+    )]
     pub fn solve_joint<R: Real>(
         &mut self,
         model: &Model<R>,
@@ -1053,9 +1374,11 @@ impl NewtonSolver {
         h: f64,
         g: [f64; 3],
         bodies: &mut [JointBody<R>],
+        obstacles: &[&dyn crate::collide::Collider<R>],
+        self_pairs: &[crate::selfcol::Pair<R>],
     ) {
         self.prepare(model, w);
-        if self.part.is_empty() {
+        if self.part.is_empty() && bodies.is_empty() {
             return;
         }
         let n = w.len();
@@ -1069,24 +1392,49 @@ impl NewtonSolver {
             self.x[pi as usize] = sub(self.x[pi as usize], drop);
         }
         let inv_h2 = 1.0 / (h * h);
+        if self.options.hessian == MembraneHessian::Bounded {
+            self.share.clear();
+            self.share.resize(n, 0.0);
+            let mut val = vec![0u32; n];
+            for m in &model.membranes.items {
+                for &v in &m.v {
+                    val[v as usize] += 1;
+                }
+            }
+            for (d, &pi) in self.part.iter().enumerate() {
+                let i = pi as usize;
+                if val[i] > 0 {
+                    self.share[i] = self.mass[d] * inv_h2 / val[i] as f64;
+                }
+            }
+        }
         let gl = norm(g);
         let dhat = self.options.contact_dhat;
+        let curv_mode: u32 = std::env::var("CURV")
+            .ok()
+            .and_then(|v| v.parse().ok())
+            .unwrap_or(0);
         // candidates per body (fixed for this solve) and feasibility of the start
         let radius: Vec<f64> = (0..n).map(|i| model.contact[i].radius.to_f64()).collect();
         for b in bodies.iter_mut() {
-            b.kappa = (b.mass * gl.max(1.0)) / dhat;
+            b.kappa = self.options.barrier_scale * (b.mass * gl.max(1.0)) / dhat;
             let bound = b.geom.bound().map(|v| v.to_f64()).unwrap_or(f64::INFINITY);
             b.cand.clear();
-            for (d, &pi) in self.part.iter().enumerate() {
-                let i = pi as usize;
+            // every particle near the body, dynamic or not: fixed and sleeping particles still
+            // support the body (they then act on the body's unknowns only)
+            for i in 0..n {
                 let reach = bound + radius[i] + dhat + 0.05;
                 if norm(sub(self.x[i], b.p)) <= reach {
-                    b.cand.push(d as u32);
+                    b.cand.push(i as u32);
                 }
             }
-            // restore feasibility: a vertex already inside the barrier's zero is moved out
-            for &d in &b.cand {
-                let i = self.part[d as usize] as usize;
+            // restore feasibility: a dynamic vertex already inside the barrier's zero is moved
+            // out (a fixed one moves the body instead, by the barrier)
+            for &ci in &b.cand {
+                let i = ci as usize;
+                if self.dof[i] == NONE {
+                    continue;
+                }
                 let (phi, nw) = b.distance(self.x[i]);
                 let dd = phi - radius[i];
                 if dd <= 0.1 * dhat {
@@ -1094,12 +1442,125 @@ impl NewtonSolver {
                 }
             }
         }
+        // obstacle contacts: candidates, feasibility, lagged friction (normal force and normal
+        // from the start of the solve)
+        let mut oc: Vec<ObsContact> = Vec::new();
+        if self.options.obstacles {
+            for (oi, o) in obstacles.iter().enumerate() {
+                let bound = o.bounds().map(|(c, b)| (v3(c), b.to_f64()));
+                for (d, &pi) in self.part.iter().enumerate() {
+                    let i = pi as usize;
+                    let travel = norm(sub(self.xt[i], self.x[i])) + 0.02;
+                    if let Some((centre, b)) = bound {
+                        if norm(sub(self.x[i], centre)) > b + radius[i] + dhat + travel {
+                            continue;
+                        }
+                    }
+                    let (phi, nw, vo) = obs_query(*o, self.x[i]);
+                    let mut dd = phi - radius[i];
+                    if dd > dhat + travel {
+                        continue;
+                    }
+                    if dd <= 0.1 * dhat {
+                        self.x[i] = add(self.x[i], scale(nw, 0.1 * dhat - dd));
+                        dd = 0.1 * dhat;
+                    }
+                    let kappa = self.options.barrier_scale * self.mass[d] * gl.max(1.0) / dhat;
+                    let lam = if dd < dhat {
+                        kappa * barrier(dd, dhat).1.abs()
+                    } else {
+                        0.0
+                    };
+                    let mu = 0.5 * (o.mu_k().to_f64() + model.contact[i].mu_k.to_f64());
+                    oc.push(ObsContact {
+                        o: oi as u32,
+                        d: d as u32,
+                        kappa,
+                        lam,
+                        n: nw,
+                        vo,
+                        mu,
+                    });
+                }
+            }
+        }
+        let mut sp: Vec<SelfPair> = Vec::new();
+        if self.options.self_contact {
+            for p in self_pairs {
+                let ids = p.v.map(|i| i as usize);
+                // at least one dynamic particle
+                if ids.iter().all(|&i| self.dof[i] == NONE) {
+                    continue;
+                }
+                let mut m = 0.0;
+                let mut c = 0.0;
+                for &i in &ids {
+                    if self.dof[i] != NONE {
+                        m += self.mass[self.dof[i] as usize];
+                        c += 1.0;
+                    }
+                }
+                sp.push(SelfPair {
+                    v: p.v,
+                    ee: p.ee,
+                    thick: p.thick.to_f64(),
+                    kappa: self.options.barrier_scale * (m / c) * gl.max(1.0) / dhat,
+                });
+            }
+            let mut active = 0;
+            for q in &sp {
+                let pts = q.v.map(|i| self.x[i as usize]);
+                if pair_distance(q.ee, pts).0 - q.thick < dhat {
+                    active += 1;
+                }
+            }
+            self.stats.self_active = active;
+        }
+        let xn: Vec<V> = self
+            .part
+            .iter()
+            .map(|&pi| v3(model.x_prev[pi as usize]))
+            .collect();
+        // damping: element Hessians at the start-of-step positions (all particles)
+        let xs0: Vec<V> = (0..n).map(|i| v3(model.x_prev[i])).collect();
+        let mut damped: Vec<Damped> = Vec::new();
+        if self.options.damping {
+            let mut push = |l: Local, beta: f64| {
+                if beta <= 0.0 {
+                    return;
+                }
+                let m = 3 * l.n;
+                let mut hh = vec![0.0; m * m];
+                for r in 0..m {
+                    for c in 0..m {
+                        hh[r * m + c] = l.h[r * S + c];
+                    }
+                }
+                damped.push(Damped {
+                    n: l.n,
+                    ids: l.ids,
+                    h: hh,
+                    c: beta / h,
+                });
+            };
+            for m in &model.membranes.items {
+                push(membrane_local(m, &xs0, Want::GaussNewton), m.beta.to_f64());
+            }
+            for t in &model.tribends {
+                push(
+                    tribend_local(t, &xs0, &model.kinematic, Want::GaussNewton),
+                    t.beta.to_f64(),
+                );
+            }
+        }
+        let epsh = self.options.friction_eps_v * h;
+        self.stats.obstacle_candidates = oc.len();
         let nb = bodies.len();
         if std::env::var("JOINT_TRACE").is_ok() {
             for b in bodies.iter() {
                 let mut dmin = f64::INFINITY;
-                for &d in &b.cand {
-                    let i = self.part[d as usize] as usize;
+                for &ci in &b.cand {
+                    let i = ci as usize;
                     dmin = dmin.min(b.distance(self.x[i]).0 - radius[i]);
                 }
                 eprintln!(
@@ -1112,12 +1573,28 @@ impl NewtonSolver {
         self.stats.solves += 1;
         let mut converged = false;
         let mut last = 0.0;
+        let mut filter = false;
+        let mut countdown = 0u32;
+        let mut beta: f64 = 1.0;
+        let kinetic = self.options.hessian == MembraneHessian::Kinetic;
         let mut gb = vec![0.0; 6 * nb];
         let mut hbb = vec![0.0; 36 * nb * nb];
         let mut hcb: Vec<(u32, usize, [[f64; 6]; 3])> = Vec::new();
         let mut db = vec![0.0; 6 * nb];
         for _it in 0..self.options.max_iters {
             self.stats.newton_iters += 1;
+            static SHIFT: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
+            let shift_only = *SHIFT.get_or_init(|| std::env::var("EXACT_SHIFT").is_ok());
+            if shift_only {
+                filter = false;
+            }
+            self.strict_pd =
+                (self.options.hessian == MembraneHessian::Exact && !filter && !shift_only)
+                    || kinetic;
+            self.indefinite = false;
+            if self.options.hessian == MembraneHessian::Exact && filter {
+                self.stats.filtered_iters += 1;
+            }
             let ta = std::time::Instant::now();
             // assemble gradient and Hessian
             self.grad.iter_mut().for_each(|g| *g = 0.0);
@@ -1132,19 +1609,25 @@ impl NewtonSolver {
                 }
             }
             let xs = std::mem::take(&mut self.x);
+            let share = std::mem::take(&mut self.share);
             let mut ee = std::mem::take(&mut self.e_elem);
             ee.clear();
-            let want = if self.options.projected {
-                Want::Projected
-            } else {
-                Want::GaussNewton
+            let want = match self.options.hessian {
+                MembraneHessian::GaussNewton => Want::GaussNewton,
+                MembraneHessian::Projected => Want::Projected,
+                MembraneHessian::Exact if filter => Want::Projected,
+                MembraneHessian::Exact => Want::Exact,
+                MembraneHessian::Bounded => Want::Bounded,
+                MembraneHessian::Kinetic => Want::Exact,
             };
-            Self::elements(model, &xs, want, |l| {
+            let opts = self.options;
+            Self::elements(model, &opts, &xs, want, &share, |l| {
                 ee.push(l.e);
                 self.scatter(&l)
             });
             self.e_elem = ee;
             self.x = xs;
+            self.share = share;
             // bodies: inertia and barrier contacts
             gb.iter_mut().for_each(|v| *v = 0.0);
             hbb.iter_mut().for_each(|v| *v = 0.0);
@@ -1157,8 +1640,9 @@ impl NewtonSolver {
                         hbb[(6 * bi + k) * 6 * nb + 6 * bi + c] += hi[k][c];
                     }
                 }
-                for &d in &b.cand {
-                    let i = self.part[d as usize] as usize;
+                for &ci in &b.cand {
+                    let i = ci as usize;
+                    let d = self.dof[i];
                     let (phi, nw) = b.distance(self.x[i]);
                     let dd = phi - radius[i];
                     if dd >= dhat {
@@ -1170,25 +1654,27 @@ impl NewtonSolver {
                     let jb = [-nw[0], -nw[1], -nw[2], -rxn[0], -rxn[1], -rxn[2]];
                     let f = b.kappa * b1;
                     let hh = b.kappa * b2;
-                    for k in 0..3 {
-                        self.grad[3 * d as usize + k] += f * nw[k];
-                    }
                     for k in 0..6 {
                         gb[6 * bi + k] += f * jb[k];
                     }
-                    for a in 0..3 {
-                        for c in a..3 {
-                            let s = self.slot(d, d, a, c);
-                            self.vals[s] += hh * nw[a] * nw[c];
+                    if d != NONE {
+                        for k in 0..3 {
+                            self.grad[3 * d as usize + k] += f * nw[k];
                         }
-                    }
-                    let mut blk = [[0.0; 6]; 3];
-                    for a in 0..3 {
-                        for c in 0..6 {
-                            blk[a][c] = hh * nw[a] * jb[c];
+                        for a in 0..3 {
+                            for c in a..3 {
+                                let s = self.slot(d, d, a, c);
+                                self.vals[s] += hh * nw[a] * nw[c];
+                            }
                         }
+                        let mut blk = [[0.0; 6]; 3];
+                        for a in 0..3 {
+                            for c in 0..6 {
+                                blk[a][c] = hh * nw[a] * jb[c];
+                            }
+                        }
+                        hcb.push((d, bi, blk));
                     }
-                    hcb.push((d, bi, blk));
                     for k in 0..6 {
                         for c in 0..6 {
                             hbb[(6 * bi + k) * 6 * nb + 6 * bi + c] += hh * jb[k] * jb[c];
@@ -1196,22 +1682,176 @@ impl NewtonSolver {
                     }
                 }
             }
+            // self-contact barriers (block-diagonal Hessian approximation: fixed pattern)
+            for q in &sp {
+                let pts = q.v.map(|i| self.x[i as usize]);
+                let (d, nw, coef) = pair_distance(q.ee, pts);
+                let de = d - q.thick;
+                if de >= dhat || de <= 0.0 {
+                    continue;
+                }
+                let (_, b1, b2) = barrier(de, dhat);
+                for k in 0..4 {
+                    let dk = self.dof[q.v[k] as usize];
+                    if dk == NONE {
+                        continue;
+                    }
+                    for a in 0..3 {
+                        self.grad[3 * dk as usize + a] += q.kappa * b1 * coef[k] * nw[a];
+                        for c in a..3 {
+                            let sl = self.slot(dk, dk, a, c);
+                            self.vals[sl] += q.kappa * b2 * coef[k] * coef[k] * nw[a] * nw[c];
+                        }
+                    }
+                }
+            }
+            // Rayleigh damping (constant quadratic potential per element)
+            for dm in &damped {
+                let (_, gl) = dm.eval(&self.x, &xs0);
+                let mut l = Local::new(&dm.ids[..dm.n]);
+                let m3 = 3 * dm.n;
+                for a in 0..dm.n {
+                    l.g[a] = [gl[3 * a], gl[3 * a + 1], gl[3 * a + 2]];
+                }
+                for r in 0..m3 {
+                    for c in 0..m3 {
+                        l.h[r * S + c] = dm.c * dm.h[r * m3 + c];
+                    }
+                }
+                self.scatter(&l);
+            }
+            // obstacle barrier and lagged friction (particle diagonal blocks only)
+            for c in &oc {
+                let d = c.d as usize;
+                let i = self.part[d] as usize;
+                let (phi, nw, _) = obs_query(obstacles[c.o as usize], self.x[i]);
+                let dd = phi - radius[i];
+                if dd < dhat {
+                    let (_, b1, b2) = barrier(dd.max(1e-300), dhat);
+                    // full barrier Hessian κ (B'' ∇φ∇φᵀ + B' ∇²φ), ∇²φ by central differences
+                    // of the obstacle normal, projected to positive semi-definite
+                    let mut hm = [0.0f64; 9];
+                    for a in 0..3 {
+                        for q in 0..3 {
+                            hm[3 * a + q] = c.kappa * b2 * nw[a] * nw[q];
+                        }
+                    }
+                    if curv_mode > 0 {
+                        let eps = 1e-6;
+                        for q in 0..3 {
+                            let mut xp = self.x[i];
+                            let mut xm = self.x[i];
+                            xp[q] += eps;
+                            xm[q] -= eps;
+                            let np = obs_query(obstacles[c.o as usize], xp).1;
+                            let nm = obs_query(obstacles[c.o as usize], xm).1;
+                            for a in 0..3 {
+                                hm[3 * a + q] += 0.5 * c.kappa * b1 * (np[a] - nm[a]) / (2.0 * eps);
+                                hm[3 * q + a] += 0.5 * c.kappa * b1 * (np[a] - nm[a]) / (2.0 * eps);
+                            }
+                        }
+                        if curv_mode == 2 {
+                            psd_project(&mut hm, 3);
+                        }
+                    }
+                    for a in 0..3 {
+                        self.grad[3 * d + a] += c.kappa * b1 * nw[a];
+                        for q in a..3 {
+                            let sl = self.slot(c.d, c.d, a, q);
+                            self.vals[sl] += hm[3 * a + q];
+                        }
+                    }
+                }
+                if c.lam > 0.0 && c.mu > 0.0 {
+                    let (gf, hf) = friction_terms(c, self.x[i], xn[d], h, epsh);
+                    for a in 0..3 {
+                        self.grad[3 * d + a] += gf[a];
+                        for q in a..3 {
+                            let sl = self.slot(c.d, c.d, a, q);
+                            self.vals[sl] += hf[a][q];
+                        }
+                    }
+                }
+            }
             let tl = std::time::Instant::now();
             self.stats.t_assemble += (tl - ta).as_secs_f64();
-            // solve H d = −g
-            for (s, g) in self.step.iter_mut().zip(self.grad.iter()) {
-                *s = -*g;
+            // acceleration residual: unbalanced force per unit mass
+            let mut ra: f64 = 0.0;
+            for d in 0..self.part.len() {
+                let gn = norm([self.grad[3 * d], self.grad[3 * d + 1], self.grad[3 * d + 2]]);
+                ra = ra.max(gn / self.mass[d]);
             }
-            if nb == 0 {
-                match self.options.linear {
-                    Linear::Cholesky => self.solve_direct(),
-                    Linear::Pcg { max_iters, rel_tol } => self.solve_pcg(max_iters, rel_tol),
+            for (bi, b) in bodies.iter().enumerate() {
+                let gn = norm([gb[6 * bi], gb[6 * bi + 1], gb[6 * bi + 2]]);
+                ra = ra.max(gn / b.mass);
+            }
+            self.stats.last_residual_a = ra;
+            if self.options.accel_tol > 0.0 && ra <= self.options.accel_tol {
+                converged = true;
+                break;
+            }
+            // Kinetic Newton: inertia term as M / (β h)², i.e. (1/β² − 1) M/h² added
+            let add_inertia = |s: &mut Self, hbb: &mut [f64], bodies: &[JointBody<R>], f: f64| {
+                if f == 0.0 {
+                    return;
                 }
-            } else {
-                self.solve_direct_joint(nb, &gb, &hbb, &hcb, &mut db);
+                for d in 0..s.part.len() {
+                    for r in 0..3 {
+                        let sl = s.slot(d as u32, d as u32, r, r);
+                        s.vals[sl] += f * s.mass[d] * inv_h2;
+                    }
+                }
+                for (bi, b) in bodies.iter().enumerate() {
+                    let iw = b.world_inertia();
+                    for k in 0..3 {
+                        let r = 6 * bi + k;
+                        hbb[r * 6 * nb + r] += f * b.mass * inv_h2;
+                        let r = 6 * bi + 3 + k;
+                        hbb[r * 6 * nb + r] += f * iw[k][k] * inv_h2;
+                    }
+                }
+            };
+            if kinetic {
+                add_inertia(self, &mut hbb, &*bodies, 1.0 / (beta * beta) - 1.0);
+            }
+            loop {
+                // solve H d = −g
+                for (s, g) in self.step.iter_mut().zip(self.grad.iter()) {
+                    *s = -*g;
+                }
+                self.indefinite = false;
+                if nb == 0 {
+                    match self.options.linear {
+                        Linear::Cholesky => self.solve_direct(),
+                        Linear::Pcg { max_iters, rel_tol } => self.solve_pcg(max_iters, rel_tol),
+                    }
+                } else {
+                    self.solve_direct_joint(nb, &gb, &hbb, &hcb, &mut db);
+                }
+                if !(kinetic && self.indefinite) {
+                    break;
+                }
+                let nbeta = 0.5 * beta;
+                add_inertia(
+                    self,
+                    &mut hbb,
+                    &*bodies,
+                    1.0 / (nbeta * nbeta) - 1.0 / (beta * beta),
+                );
+                beta = nbeta;
+                self.stats.kinetic_retries += 1;
             }
             let tls = std::time::Instant::now();
             self.stats.t_linear += (tls - tl).as_secs_f64();
+            if self.indefinite {
+                // exact membrane Hessian not positive definite here: re-assemble projected
+                // for this and the next 3 iterations
+                filter = true;
+                countdown = 3;
+                continue;
+            }
+            let cuts0 = self.stats.line_search_cuts;
+            let exact_iter = self.options.hessian == MembraneHessian::Exact && !filter;
             // line search on E
             let mut gd: f64 = self
                 .grad
@@ -1226,7 +1866,47 @@ impl NewtonSolver {
                 .iter()
                 .map(|b| b.energy(&self.x, &self.part, &radius, dhat, inv_h2))
                 .sum();
-            let mut alpha = 1.0;
+            let mut alpha: f64 = 1.0;
+            let mut ccd_cap: f64 = 1.0;
+            // conservative contact step bound: along a linear motion a pair's distance drops by
+            // at most the sum of its two sides' largest displacements, so a step within 0.8 of
+            // the current gap cannot reach zero (no root finding)
+            if !sp.is_empty() {
+                let disp = |i: u32| {
+                    let dk = self.dof[i as usize];
+                    if dk == NONE {
+                        0.0
+                    } else {
+                        let k = 3 * dk as usize;
+                        norm([self.step[k], self.step[k + 1], self.step[k + 2]])
+                    }
+                };
+                let mut amax: f64 = 1.0;
+                for q in &sp {
+                    let pts = q.v.map(|i| self.x[i as usize]);
+                    let gap = pair_distance(q.ee, pts).0 - q.thick;
+                    let (s1, s2) = if q.ee {
+                        (
+                            disp(q.v[0]).max(disp(q.v[1])),
+                            disp(q.v[2]).max(disp(q.v[3])),
+                        )
+                    } else {
+                        (
+                            disp(q.v[0]),
+                            disp(q.v[1]).max(disp(q.v[2])).max(disp(q.v[3])),
+                        )
+                    };
+                    let rate = s1 + s2;
+                    if rate > 0.0 && gap > 0.0 {
+                        amax = amax.min(0.8 * gap / rate);
+                    }
+                }
+                if amax < 1.0 {
+                    self.stats.ccd_limited += 1;
+                    alpha = amax;
+                }
+                ccd_cap = amax;
+            }
             let mut accepted = false;
             for _ls in 0..40 {
                 self.xtrial.copy_from_slice(&self.x);
@@ -1242,6 +1922,50 @@ impl NewtonSolver {
                     break;
                 }
                 let mut de = self.energy_change(model, inv_h2);
+                for dm in &damped {
+                    de += dm.eval(&self.xtrial, &xs0).0 - dm.eval(&self.x, &xs0).0;
+                }
+                for q in &sp {
+                    let e = |x: &[V]| {
+                        let pts = q.v.map(|i| x[i as usize]);
+                        let de = pair_distance(q.ee, pts).0 - q.thick;
+                        if de <= 0.0 {
+                            f64::INFINITY
+                        } else {
+                            q.kappa * barrier(de, dhat).0
+                        }
+                    };
+                    de += e(&self.xtrial) - e(&self.x);
+                }
+                if !oc.is_empty() {
+                    let mut e_new = 0.0;
+                    let mut e_old = 0.0;
+                    for c in &oc {
+                        let d = c.d as usize;
+                        let i = self.part[d] as usize;
+                        e_new += obs_energy(
+                            c,
+                            obstacles[c.o as usize],
+                            self.xtrial[i],
+                            xn[d],
+                            radius[i],
+                            dhat,
+                            h,
+                            epsh,
+                        );
+                        e_old += obs_energy(
+                            c,
+                            obstacles[c.o as usize],
+                            self.x[i],
+                            xn[d],
+                            radius[i],
+                            dhat,
+                            h,
+                            epsh,
+                        );
+                    }
+                    de += e_new - e_old;
+                }
                 if nb > 0 {
                     let mut e_t = 0.0;
                     for b in bodies.iter() {
@@ -1277,14 +2001,58 @@ impl NewtonSolver {
                 }
             }
             last = maxd / h;
-            if std::env::var("NEWTON_TRACE").is_ok() && self.stats.solves <= 2 {
-                eprintln!(
-                    "solve {} it {_it}: alpha {alpha} step/h {last:.3e} gd {gd:.3e}",
-                    self.stats.solves
-                );
+            if let Ok(r) = std::env::var("NEWTON_TRACE") {
+                // NEWTON_TRACE=from:to (solve numbers)
+                let mut it = r.split(':').map(|v| v.parse::<u64>().unwrap_or(0));
+                let (lo, hi) = (it.next().unwrap_or(0), it.next().unwrap_or(2));
+                if (lo..=hi).contains(&self.stats.solves) {
+                    let nact = oc
+                        .iter()
+                        .filter(|c| {
+                            let i = self.part[c.d as usize] as usize;
+                            obs_query(obstacles[c.o as usize], self.x[i]).0 - radius[i] < dhat
+                        })
+                        .count();
+                    // where the largest step is: particle, its obstacle gap and its contact
+                    let (mut arg, mut big) = (0usize, 0.0f64);
+                    for d in 0..self.part.len() {
+                        let sn =
+                            norm([self.step[3 * d], self.step[3 * d + 1], self.step[3 * d + 2]]);
+                        if sn > big {
+                            big = sn;
+                            arg = d;
+                        }
+                    }
+                    let pi = self.part[arg] as usize;
+                    let gap = obstacles
+                        .iter()
+                        .map(|o| obs_query(*o, self.x[pi]).0 - radius[pi])
+                        .fold(f64::INFINITY, f64::min);
+                    let incand = oc.iter().any(|c| c.d as usize == arg);
+                    eprintln!(
+                        "solve {} it {_it}: exact {exact_iter} alpha {alpha:.3e} ccd_cap {ccd_cap:.3e} step/h {last:.3e} decrement(gd) {gd:.3e} cuts {} active obstacle contacts {nact} | argmax p{pi} gap {gap:.3e} cand {incand} step {:?}",
+                        self.stats.solves, self.stats.line_search_cuts,
+                        [self.step[3 * arg], self.step[3 * arg + 1], self.step[3 * arg + 2]].map(|v| (v * 1e9).round() / 1e9)
+                    );
+                }
             }
-            if !accepted || last <= self.options.tol {
-                converged = accepted || last <= self.options.tol;
+            // a cut or failed step under the exact Hessian: the next iteration is filtered
+            filter = self.options.hessian == MembraneHessian::Exact
+                && (self.stats.line_search_cuts > cuts0 || !accepted || countdown > 0);
+            countdown = countdown.saturating_sub(1);
+            if kinetic {
+                if alpha < 0.3 {
+                    beta *= 0.5;
+                } else if alpha > 0.9 {
+                    beta = (2.0 * beta).min(1.0);
+                }
+            }
+            if !accepted && exact_iter {
+                continue;
+            }
+            let step_converged = self.options.accel_tol <= 0.0 && last <= self.options.tol;
+            if !accepted || step_converged {
+                converged = step_converged;
                 break;
             }
         }
@@ -1292,6 +2060,29 @@ impl NewtonSolver {
             self.stats.unconverged += 1;
         }
         self.stats.last_residual_v = last;
+        let mut ec = 0.0;
+        for b in bodies.iter() {
+            ec += b.barrier_energy(&self.x, &self.part, &radius, dhat, b.p, b.q);
+        }
+        for c in &oc {
+            let i = self.part[c.d as usize] as usize;
+            let dd = obs_query(obstacles[c.o as usize], self.x[i]).0 - radius[i];
+            ec += if dd <= 0.0 {
+                f64::INFINITY
+            } else {
+                c.kappa * barrier(dd, dhat).0
+            };
+        }
+        for q in &sp {
+            let pts = q.v.map(|i| self.x[i as usize]);
+            let de = pair_distance(q.ee, pts).0 - q.thick;
+            ec += if de <= 0.0 {
+                f64::INFINITY
+            } else {
+                q.kappa * barrier(de, dhat).0
+            };
+        }
+        self.stats.contact_energy = ec;
         for &pi in &self.part {
             let p = self.x[pi as usize];
             model.x.set(pi as usize, V3::from_f64([p[0], p[1], p[2]]));
@@ -1311,6 +2102,18 @@ impl NewtonSolver {
     ) {
         let nd3 = 3 * self.part.len();
         let nc = 1 + 6 * nb;
+        if nd3 == 0 {
+            let m6 = 6 * nb;
+            let mut aug = vec![0.0; m6 * (m6 + 1)];
+            for r in 0..m6 {
+                for c in 0..m6 {
+                    aug[r * (m6 + 1) + c] = hbb[r * m6 + c];
+                }
+                aug[r * (m6 + 1) + m6] = -gb[r];
+            }
+            db.copy_from_slice(&gauss_solve(&mut aug, m6));
+            return;
+        }
         let mut rhs = vec![0.0; nd3 * nc];
         rhs[..nd3].copy_from_slice(&self.step);
         for (d, bi, blk) in hcb {
@@ -1353,6 +2156,10 @@ impl NewtonSolver {
                 MemStack::new(&mut mem),
                 Default::default(),
             );
+            if r.is_err() && self.strict_pd {
+                self.indefinite = true;
+                return;
+            }
             if r.is_ok() || shift > dmax {
                 break r.expect("system matrix is positive definite");
             }
@@ -1405,18 +2212,49 @@ impl NewtonSolver {
             SymbolicSparseColMatRef::new_checked(nd3, nd3, &self.col_ptr, None, &self.row_idx);
         let a = SparseColMatRef::new(sym, &self.vals);
         let mem = self.mem.as_mut().expect("workspace");
-        let stack = MemStack::new(mem);
-        let llt = symbolic
-            .factorize_numeric_llt::<f64>(
+        let _ = a;
+        // positive definite in exact arithmetic; on a rounding-induced non-positive pivot,
+        // retry with a growing diagonal shift (counted in the stats)
+        let dmax = (0..nd3)
+            .map(|c| self.vals[self.col_ptr[c + 1] - 1].abs())
+            .fold(0.0, f64::max);
+        let mut shift = 0.0;
+        let mut vals_shifted = std::borrow::Cow::Borrowed(&self.vals[..]);
+        let llt = loop {
+            let a = SparseColMatRef::new(sym, &vals_shifted);
+            let r = symbolic.factorize_numeric_llt::<f64>(
                 &mut self.l_vals,
                 a,
                 Side::Upper,
                 LltRegularization::default(),
                 Par::Seq,
-                stack,
+                MemStack::new(mem),
                 Default::default(),
-            )
-            .expect("system matrix is positive definite");
+            );
+            match r {
+                Ok(l) => break l,
+                Err(_) if self.strict_pd => {
+                    self.indefinite = true;
+                    return;
+                }
+                Err(e) => {
+                    if shift > dmax {
+                        panic!("system matrix is positive definite: {e:?}");
+                    }
+                    shift = if shift == 0.0 {
+                        1e-12 * dmax
+                    } else {
+                        shift * 100.0
+                    };
+                    let mut v = self.vals.clone();
+                    for c in 0..nd3 {
+                        v[self.col_ptr[c + 1] - 1] += shift;
+                    }
+                    vals_shifted = std::borrow::Cow::Owned(v);
+                    self.stats.shifted_factorisations += 1;
+                }
+            }
+        };
         let rhs = MatMut::from_column_major_slice_mut(&mut self.step, nd3, 1);
         llt.solve_in_place_with_conj(Conj::No, rhs, Par::Seq, MemStack::new(mem));
     }
@@ -1479,6 +2317,11 @@ impl NewtonSolver {
             );
             let pap: f64 = self.pv.iter().zip(&self.ap).map(|(a, b)| a * b).sum();
             if pap <= 0.0 {
+                if self.strict_pd {
+                    self.indefinite = true;
+                    self.step = x;
+                    return;
+                }
                 break;
             }
             let a = rz / pap;
@@ -1594,5 +2437,59 @@ mod tests {
         });
         let t0 = model.tets.items[1];
         check("tet", &|x| tet_local(&t0, x, Want::GaussNewton));
+    }
+
+    /// The exact (unprojected) membrane Hessian is the derivative of the gradient, in
+    /// compression and in tension.
+    #[test]
+    fn membrane_exact_hessian_matches_finite_differences() {
+        use crate::material::Fabric;
+        use crate::mesh::{ClothMesh, Frame};
+        use crate::model::{ClothOptions, SceneBuilder};
+        let mut b = SceneBuilder::new();
+        b.add_cloth(
+            &ClothMesh::grid(0.2, 0.2, 4, 4, Frame::horizontal([0.0, 0.0, 0.0])),
+            &Fabric::cotton(),
+            &ClothOptions::default(),
+        );
+        let model = b.build::<f64>();
+        for (sx, sy) in [(0.93, 0.97), (1.04, 1.02), (0.95, 1.03)] {
+            let x: Vec<V> = (0..model.n())
+                .map(|i| {
+                    let p = v3(model.x.get(i));
+                    let t = i as f64;
+                    [
+                        p[0] * sx + 1e-3 * (t * 1.3).sin(),
+                        p[1] * sy + 1e-3 * (t * 0.7).cos(),
+                        p[2] + 4e-3 * (t * 2.1).sin(),
+                    ]
+                })
+                .collect();
+            let m0 = model.membranes.items[3];
+            let l = membrane_local(&m0, &x, Want::Exact);
+            let hmax = (0..9).map(|r| l.h[r * S + r].abs()).fold(0.0, f64::max);
+            for b in 0..3 {
+                for q in 0..3 {
+                    let vi = l.ids[b] as usize;
+                    let eps = 1e-7;
+                    let mut xp = x.clone();
+                    let mut xm = x.clone();
+                    xp[vi][q] += eps;
+                    xm[vi][q] -= eps;
+                    let gp = membrane_local(&m0, &xp, Want::Exact).g;
+                    let gm = membrane_local(&m0, &xm, Want::Exact).g;
+                    for a in 0..3 {
+                        for r in 0..3 {
+                            let fd = (gp[a][r] - gm[a][r]) / (2.0 * eps);
+                            let an = l.h[(3 * a + r) * S + 3 * b + q];
+                            assert!(
+                                (fd - an).abs() <= 1e-5 * hmax,
+                                "stretch ({sx},{sy}) H[{a}{r},{b}{q}]: analytic {an:e}, finite difference {fd:e}"
+                            );
+                        }
+                    }
+                }
+            }
+        }
     }
 }

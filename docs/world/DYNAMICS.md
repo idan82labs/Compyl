@@ -82,6 +82,9 @@ The 34-test suite with closed forms and tolerances is R18 §3; it becomes World-
 
 ### 3.1 Slice 1 measured (2026-12-05) and two gates corrected
 
+> This table records slice 1 as measured then. Several rows are superseded; the current
+> status of every gate, after slice 2 and the independent verification, is §3.1.3.
+
 Full tables: `bench/world/dyncore/RESULTS.md`. The lead re-ran S1 with its own seed on three
 robots (agreement 1e-13 to 1e-16) and the gear run with its own ratio, speed and load (hard
 constraint 1.6e-10 rad over 1,962 revolutions; MuJoCo's equality 3.8e-2 rad on the same run).
@@ -163,8 +166,10 @@ every number, including those of withdrawn clauses.
 
 (a) and (b) pass on every model. (c) fails on `test_arm`: 1.11e-12 against MuJoCo's
 1.03e-13. That model is backward-stable: RNEA∘ABA backward error 9.8e-16, η ≤ 5.7e-17. Its
-forward error follows κ, and MuJoCo's round trip on it is ten times smaller. This is an
-open item.
+forward error follows κ, and MuJoCo's round trip on it is ten times smaller. The
+independent verification, with its own seed (4242), measured 1.34e-12 against MuJoCo's
+4.84e-14: **13.8× MuJoCo's maximum, 6.9× the gate**. This is an open item and is reported as
+failing.
 
 **S2, trajectories.**
 1. *Teacher forced*: every step restarts from MuJoCo's state. The one-step relative error
@@ -244,6 +249,201 @@ error at 1 s as a ratio to each gate in qpos / qvel, then the teacher-forced wor
 | shadow | traj_Euler | 6.661e-16 | 4.441e-6 / 4.323e-7 PASS | 2.222e-1 / 1.667e-1 PASS | 9.182e-3 PASS |
 | shadow | traj_RK4 | 4.441e-16 | 4.441e-6 / 1.288e-6 PASS | 3.333e-1 / 3.333e-1 PASS | 7.305e-3 PASS |
 | shadow | traj_implicitfast | 6.661e-16 | 4.441e-6 / 4.323e-7 PASS | 2.222e-1 / 1.667e-1 PASS | 9.182e-3 PASS |
+
+**Gate rulings on record** (lead and coordinator, 2026-12-05 and 2026-12-06). Every gate
+below is held as written; misses are reported with their numbers.
+1. S1: the per-state "≤ 2 × MuJoCo's error" clause is withdrawn as ill-posed; (a), (b) and
+   (c) above are the gates. (c) fails on `test_arm` and is reported, not relaxed (§3.1.3).
+2. S2: the one-ulp line stays. The independent verification showed its misses are
+   chaos-limited: on the runs that are not chaotic (Go2, Shadow, `test_arm` on all four
+   integrators; iiwa14 and UR5e native and implicitfast) the free run agrees with MuJoCo to
+   ≤ 5e-15 over the whole second, and on the failing runs our difference grows at MuJoCo's own
+   self-divergence rate with no secular part. The calibrated line is a **consistency check,
+   not an accuracy bound**: its perturbation is our own teacher-forced error, so it cannot
+   fail on chaotic amplification.
+3. Suite test 5 keeps 1e-12. R18 names no integrator; it is met by the variational
+   integrator (§3.1.3). In slice 1 the RK4 version was `#[ignore]`d while the docs called the
+   suite red; it was not red. The RK4 order check (`t05b`) runs unignored.
+4. Contact (stage D): `contact_never_creates_energy` stays as written. The Forma profile is
+   gated, `mujoco_defaults()` is reported, and the pyramidal cone at μ = 1.01 tan θ is
+   reported. Touchdown subdivision (b) is not built; speculative activation (c) and the
+   energy-consistent default (d) are, with a property test of the passivity argument.
+5. Speed: the humanoid contact step target of 20 µs stands (≤ 2 × MuJoCo as the floor).
+   Against MuJoCo's C API with the same work (`vtiming.c` method, MuJoCo's sensors off):
+   inverse dynamics ≤ 1/3 of MuJoCo's, constrained forward and constrained step < 1.0×.
+6. The verification tests (`verify_*.rs`) and harness are gates and are not edited.
+   Inconsistent constraints must be reported (residual and offending constraints), not
+   solved silently by least squares; MuJoCo-soft welds must match MuJoCo or the claim goes.
+
+#### 3.1.2 Contact (S5): two profiles, friction that cannot add energy, and what it costs
+
+Full tables: `docs/world/dyn_slice2.md` and `bench/world/dyncore/RESULTS.md`.
+
+**Profiles.** Unspecified MJCF contact parameters come from a `ContactProfile`
+(`mjcf::load_*_with`). The engine default, `ContactProfile::forma()`, is the set under which
+every contact gate passes. `ContactProfile::mujoco_defaults()` reproduces MuJoCo for parity.
+`tests/contact.rs` runs every gate under both profiles and both cones: Forma is gated, MuJoCo
+is reported with a "meets / exceeds gate" mark. No test sets `impratio` or `solref`. The
+closed forms read the active parameters.
+
+| | `forma()` (default) | `mujoco_defaults()` |
+|---|---|---|
+| contact rows | velocity level (`ContactDamping::Step`) | MuJoCo soft model (`Solref`) |
+| cone | elliptic | pyramidal |
+| `impratio` | 100 | 1 |
+| `solref` / `solimp` | (0.005, 1) / (0.99, 0.999, 0.001, 0.5, 2) | (0.02, 1) / (0.9, 0.95, 0.001, 0.5, 2) |
+| `margin` | 0.01 m (speculative band) | 0 |
+
+Explicit `<pair>` elements keep MuJoCo's pair defaults. The reference narrowphase does not
+consume them.
+
+**Why the box gained energy under MuJoCo's model.** `contact_never_creates_energy` failed
+under MuJoCo's soft model; the box gained up to 4.7e-4 J. The gate stays as written.
+
+- *Hypothesis: the spring energy released at activation (penetration before the row
+  acts).* This was disproved. In every episode that gained energy, the unpaid spring energy
+  was 1e-11 to 1e-8 J, against an excess of 1e-5 to 4.7e-4 J (`dyncore s5energy`).
+- *Control: the frictionless box.* With up to 9e-3 J of unpaid activation energy it gains
+  exactly nothing.
+- *Cause: friction.* MuJoCo's friction rows use `aref = −B·v` with `B ≈ 105 /s` at the
+  default `solref`. The slip velocity therefore relaxes over about 10 ms, while the sticking
+  force follows the load at once. When the load reverses inside that lag, `f·v > 0`.
+  - Per gaining episode, the friction work was +6e-5 to +6.3e-4 J.
+  - The normal work was negative or small.
+- *Causal check.* Setting only the friction rows to `B = 1/h` gave zero excess at h = 2, 1
+  and 0.5 ms.
+
+**Passivity argument (velocity-level rows).** Take `aref = −J v/h` on every friction row.
+The end-of-step velocity is `J v⁺ = J v + h J a = h·y`, with `y = J a − aref`. The friction
+work over the step is therefore `h·fᵀ(J v⁺) = h²·fᵀy`.
+
+The row force is `f = −∇φ(y)`, where φ is convex with its minimum at `y = 0`:
+- under MuJoCo's cone cost, φ is a squared distance to a convex set;
+- under the Huber cost below, φ is a Huber function.
+
+By convexity, `fᵀy = −∇φ(y)ᵀy ≤ φ(0) − φ(y) ≤ 0`. For the squared distance this is Moreau's
+`fᵀy = −‖y − Π y‖²`. So friction never adds energy, at any iterate the solver stops at,
+whatever its tolerance. `friction_never_does_positive_work` tests this on random scenes:
+- 40 scenes, with boxes or spheres and capsules, `condim` 1/3/4/6, h of 0.5, 1 or 2 ms;
+- the worst per-step friction work is 7.3e-17 (elliptic) and 1.1e-16 (pyramidal) of its
+  rounding scale;
+- MuJoCo's model reaches 0.32 of that scale (elliptic) and 0.083 (pyramidal).
+
+The box energy gate passes under Forma: the worst `(E − E_touchdown)/|E₀|` is −4.2e-5 for
+both cones. Under MuJoCo's defaults it exceeds the gate: +9.5e-7 (elliptic) and +2.2e-6
+(pyramidal).
+
+**Friction decoupled from the normal.** A velocity-level friction target inside MuJoCo's
+coupled elliptic cone forces `jar_n = μ|jar_t|`. This is the Anitescu relaxation. It launched
+a 1 kg bowling ball 1.9 cm into the air; the first-step normal force was 488 N.
+
+Each contact therefore has:
+- a unilateral normal row;
+- friction groups (tangents, spin, rolls; singletons under the pyramidal cone), each a radial
+  Huber cost bounded by `friction·F`.
+
+`F` is the contact's normal force, taken as a fixed point over convex solves:
+1. the first solve uses the previous step's normal force, matched by `ContactKey`;
+2. later bounds come from Anderson acceleration (memory 4) of `F ← f_n`;
+3. the loop stops when `max|Δ| ≤ 1e-9·max f_n`, or after 20 solves.
+
+With the zones fixed the map is affine. Plain iteration converged at 0.1 to 0.5 per solve on
+the humanoid (7.2 solves on average, often hitting the cap of 20); Anderson brings it to 3.5.
+
+**(c) speculative activation, (d) energy-consistent default: built. (b) touchdown subdivision:
+not built.** (b) targets the activation-energy hypothesis, which the measurements rule out.
+(c) is the `margin` band: inside it the normal target is `−dist/h²`, so the gap may close
+within the step but not be crossed. (d) is the Forma profile above.
+
+**What the stiffer defaults cost** (numbers in `dyn_slice2.md`):
+
+- *Conditioning.* The regularisers relative to the rows' `A` are:
+
+  | Rows | Forma | MuJoCo's defaults |
+  |---|---|---|
+  | normal, `(1−d)/d` | 0.0101 | 0.111 |
+  | friction, `(1−d)/(d·impratio)` | 1.0e-4 | 0.111 |
+
+  The friction cost is then nearly Coulomb's kink: zone boundaries lie within about 1e-4 of
+  the slip scale.
+  - Newton steps reach only the first kink along the line.
+  - On the humanoid's recorded states (same contacts) Forma needs 7.8 Newton iterations per
+    step (max 34) and 61 line-search evaluations, against MuJoCo's 1.53 and 3.8.
+  - It also needs 3.5 convex solves per step (max 11).
+  - In the simple scenes it is ≤ 4 iterations and ≤ 2 solves (stack of 10), and ≤ 7
+    iterations (Painlevé rod).
+- *Step size.*
+  - `refsafe` keeps the 5 ms spring only for `h ≤ 2.5 ms`. Above that the time constant
+    becomes `2h`, and the penetration grows as `h²`.
+  - The speculative band catches closing speeds up to `margin/h`: 10 m/s at 1 ms, 5 m/s at
+    2 ms. A faster body penetrates in one step and is pushed out by the spring.
+- *Restitution.* A penetration spring at velocity level leaves a small pop-out velocity,
+  `≈ h·K·d·|x|`. Raising `solimp` from MuJoCo's 0.9 to 0.99 cut the head-on impact's
+  residual from 2.0 % to 0.19 % of the common velocity at h = 1 ms (0.74 % at 2 ms).
+- *Not mushy.* Stiffer friction does not cost stick or rolling quality:
+
+  | Measure | Forma | MuJoCo's defaults |
+  |---|---|---|
+  | incline creep at μ = 1.01 tan θ | 1.2e-7 m/s | 1.2e-3 m/s (elliptic), 3.4e-2 m/s (pyramidal) |
+  | rolling slip | 9.7e-8 m/s | 8.8e-4 m/s, 1.8e-3 m/s |
+  | ten-box stack over 60 s: drift | 0 | 0 / 1.3e-12 m |
+  | ten-box stack over 60 s: \|qvel\| | 6e-12 | ≤ 5.4e-10 |
+  | ten-box stack over 60 s: sag | 6.24e-5 m | 6.10e-3 m |
+  | two-sided grasp at 1.01× the holding μ: creep | 1.4e-7 m/s | 1.4e-3 / 3.2e-3 m/s |
+  | two-sided grasp at 0.99×: slides at `g − 2μP/m` | to 1e-6 | — |
+
+  For the stack, both profiles match the compliance prediction to 1e-9.
+- *Time.* Per-step timings for both profiles are in `dyn_slice2.md`.
+
+#### 3.1.3 Status after slice 2 and the independent verification (2026-12-06)
+
+This replaces the verdict column of §3.1. The verification (`docs/world/evidence/dyn/VERIFY.md`,
+harness `bench/world/dyncore/verify/`) is merged; its tests are gates and are unedited.
+
+| Gate | Slice 1 said | Now | Verdict |
+|---|---|---|---|
+| S0 round trip | 1.1e-14, 12 models | extended to `opt`, keyframes, equality data, joint `actuatorfrcrange`/margin/solref/solimp: 1,341 checks, 0 fail, 12 models + the verifier's MJCF set (≤ 1e-12; keyframes 1e-15) | pass |
+| Loader: silent mis-parses found by the verification | — | joint `actuatorfrcrange` now parsed and applied (URDF `effort` too); massless moving bodies rejected as MuJoCo rejects them; keyframe quaternions normalised; massless-body frame as MuJoCo; an element's orientation overrides its class's. Unsupported inputs (mesh inertia, mocap, `replicate`, site welds, tendon force ranges, …) fail loudly | fixed |
+| S1 (a), (b) | — | pass on all 12 | pass |
+| S1 (c) aggregate | — | `test_arm`: 1.11e-12 vs MuJoCo 1.03e-13 (our seed), 1.34e-12 vs 4.84e-14 (verifier's seed, 13.8×) | **fail, reported** |
+| S2 one-ulp line | — | fails on 4 chaotic runs; non-chaotic runs ≤ 5e-15 over 1 s | fail (chaos-limited, §3.1.1) |
+| Suite 5 | "fail" — but the test was `#[ignore]`d, so the suite was not red | variational integrator: 3.2e-14 / 8.0e-14; suite 11/11 | pass |
+| Gear phase, 10⁴ revolutions | 5.5e-10 rad | 5.53e-10 rad | pass |
+| Loop residual, 10⁵ steps | Cassie Euler ×1 diverged | 1.0e-12 m on all four runs (step control subdivides 658 of 10⁵ Euler steps) | pass |
+| Shaky linkage (redundant crank +0.2 %, double root) | — | 3.74e-11 m (gate 1e-10; was 9.4e-10 / 2.2e-8) | pass |
+| Inconsistent constraints | silent least squares | `Data::con` carries `proj_converged`, `inconsistent`, `unsatisfied` (constraint ids), `rank`, iterations and residuals; `forward::step_checked` returns an error naming residual and constraints | fixed |
+| Constraint force vs closed-form statics (new) | — | parallelogram pin force 8.0e-15 N (gate 1e-12 of 20 N) | pass |
+| Loop energy over 100 s (new) | — | RK4 4.6e-12 of E; Euler / implicitfast bounded 9.9e-4, drift 2.6e-6 | pass |
+| Free-floating loop momentum over 100 s, ≤ 3 × the unpinned tree (new) | — | variational ×1.8 / ×2.6 (p / L); **RK4 ×6,100 / ×3,800** (2.6e-8 / 1.8e-6 against 4.2e-12 / 4.6e-10) | **fail (RK4), reported**; cause below |
+| MuJoCo-soft weld | q̈ 26 % off | MuJoCo's residual, Jacobian and J̇v terms; primal solve (the dual is singular at R = 1e-15): `verify_soft_weld_matches_mujoco` passes, weld trajectory vs MuJoCo 1.4e-15 | fixed |
+| Soft loops (Cassie) vs MuJoCo, 2000 steps | 3.4e-5 | 2.7e-5 / 2.1e-5 (Euler / RK4); ≤ 2.2e-13 for the first 1000 steps, then MuJoCo's own one-ulp divergence (1.8e-5 / 2.8e-6) | fail as written, chaos-limited |
+| Contact gates (S5) | — | Forma: all pass; `mujoco_defaults()`: reported (`dyn_slice2.md` §3.3); `contact_never_creates_energy` −4.16e-5 (Forma), +9.5e-7 / +2.2e-6 (MuJoCo, exceeds) | pass |
+| Timing, same work (C API, MuJoCo sensors off; `dyn_slice2.md` §5) | Python binding, sensors on | inverse dynamics 1.04 / 0.77 / 0.45 of MuJoCo (humanoid / G1 / Cassie); Cassie constrained forward 1.36×, hard step 2.88×; humanoid contact step 39.9 µs (MuJoCo 28.1) | **fail** (≤ 1/3; < 1.0; < 1.0; 20 µs) |
+
+**RK4 momentum on closed loops: cause found, not fixed.** The free-floating parallelogram
+loses momentum at 6,100× the unpinned tree's rate under RK4. 99.9 % of the drift comes from
+one step: the one where the linkage passes its dead centre (cranks collinear, θ = π/2) and
+the pin force peaks at 3.3e3 N against ≈ 50 N elsewhere. The RK4 stages sample that peak
+too coarsely. Positions come out accurate (the position correction stays below the 5 %
+step-control limit); the velocity does not: the velocity projection's correction is 3e-4 of
+‖q̇‖_M there, against ≤ 1e-9 on ordinary steps. It is not ordinary truncation: halving h
+from 1 ms to 0.5 ms cut the drift 2,000×, from 2 ms to 1 ms only 2×.
+
+Two remedies were measured and neither is adopted:
+- *Step control on the velocity correction* (`Options::substep_vel_tol`, built, off by
+  default). At 1e-6 the momentum gate passes (×1.7 / ×1.7), but the verification's
+  redundant-parallelogram trajectory gate (RK4, 10 s through the dead centre, ≤ 1e-8 rad)
+  goes from 9.4e-9 to 6.0e-7. No tolerance passes both (1e-5 to 3e-5: momentum ×5–10;
+  1e-4: ×200).
+- *A pivoted full-step acceleration solve* where the proximal solve stalls at the
+  near-singular `J M⁻¹ Jᵀ`: the solution switches to the anti-parallelogram branch.
+
+The underlying limit is the acceleration solve near a dead centre, and it also shows in the
+verification gate itself: with uniform steps and no subdivision the redundant
+parallelogram's error is 9.4e-9 rad at h = 1 ms, 4.2e-7 at 0.5 ms, 6.8e-5 at 0.25 ms and
+6.6e-6 at 0.1 ms. That gate passes at 1 ms, the step it is run at, but not robustly. What
+would fix both is resolving the dead-centre passage at position level (a branch-preserving
+projection of the stage states, or an event step to the singular configuration); not built.
 
 ## 4. Markers (this machine unless stated; sources in R18)
 

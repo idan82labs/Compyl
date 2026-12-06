@@ -91,6 +91,17 @@ pub struct Data {
     pub(crate) save: Vec<Vec<f64>>,
     /// Workspace and statistics of the variational integrator.
     pub var: crate::variational::VarWork,
+    /// Contacts of the last [`crate::forward::forward_with`] (from its contact source).
+    pub contacts: Vec<crate::contact::Contact>,
+    /// Rows, forces and statistics of the last convex constraint solve ([`crate::solver`]).
+    pub efc: crate::solver::Efc,
+    /// Acceleration of the last convex solve, the warm start of the next one (MuJoCo's
+    /// `qacc_warmstart`); used when `warm_valid`.
+    pub qacc_warmstart: Vec<f64>,
+    pub warm_valid: bool,
+    /// Normal force of each contact of the last solve, by key (the first estimate of the
+    /// friction bounds of [`crate::model::ContactDamping::Step`]).
+    pub contact_fn_prev: Vec<(crate::contact::ContactKey, f64)>,
 }
 
 impl Data {
@@ -155,6 +166,11 @@ impl Data {
             h_sub: 0.0,
             save: Vec::new(),
             var: Default::default(),
+            contacts: Vec::new(),
+            efc: Default::default(),
+            qacc_warmstart: z(nv),
+            warm_valid: false,
+            contact_fn_prev: Vec::new(),
         };
         // fixed tendon Jacobians are constant
         for (t, ten) in m.tendons.iter().enumerate() {
@@ -175,6 +191,8 @@ impl Data {
         self.qfrc_applied.fill(0.0);
         self.xfrc_applied.fill([0.0; 6]);
         self.qacc.fill(0.0);
+        self.warm_valid = false;
+        self.contact_fn_prev.clear();
     }
 
     /// Copy of the state `(time, qpos, qvel, act)` as bytes (little-endian f64), for hashing.

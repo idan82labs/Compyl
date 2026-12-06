@@ -1,0 +1,5 @@
+<mujoco model="b06">
+  <worldbody>
+    <body name="a"><joint name="ja" type="hinge" axis="0 1 0" springdamper="0.2 0.7"/><geom type="capsule" fromto="0 0 0 0.4 0 0" size="0.03"/></body>
+  </worldbody>
+</mujoco>
