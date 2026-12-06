@@ -7,7 +7,9 @@
 use std::collections::HashSet;
 
 use super::fmt::Prov;
-use super::shape::{aabb_gap, near_box, sep, solid, world_bounds, Form, Sep, ShapeCache, Solid};
+use super::shape::{
+    aabb_gap, flat_things, near_box, sep, solid, world_bounds, Form, Sep, ShapeCache, Solid,
+};
 use crate::graph::derive::{is_thing, Derived};
 use crate::graph::store::{Graph, NodeId};
 use crate::math::{Pose, M3, V3};
@@ -88,13 +90,22 @@ pub fn clearance(
         }
         _ => {
             let filter: Option<HashSet<NodeId>> = b.map(|v| v.iter().copied().collect());
+            let flat = flat_things(x.g, x.d);
             for s in &sa {
                 let ab = s.aabb();
                 let mut r: f64 = 0.25;
                 loop {
                     let bound = best.map_or(f64::INFINITY, |c| c.sep.dist);
                     let rr = r.min(bound.max(0.0) + 1e-6).max(1e-6);
-                    let mut cand: Vec<(f64, NodeId)> = near_box(x.d, ab.0, ab.1, rr)
+                    let mut near = near_box(x.d, ab.0, ab.1, rr);
+                    near.extend(
+                        flat.iter()
+                            .filter(|(_, bb)| aabb_gap(ab, *bb) <= rr)
+                            .map(|f| f.0),
+                    );
+                    near.sort();
+                    near.dedup();
+                    let mut cand: Vec<(f64, NodeId)> = near
                         .into_iter()
                         .filter(|i| {
                             !a_set.contains(i)

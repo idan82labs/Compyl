@@ -302,9 +302,13 @@ pub fn sep(a: &Solid, b: &Solid) -> Sep {
                 if let Ok(pq::ClosestPoints::WithinMargin(p1, p2)) =
                     pq::closest_points(&a.pose, sa, &b.pose, sb, d * 1.000_001 + 1e-9)
                 {
+                    // The gap is the witnesses' distance: the distance query alone can
+                    // over-state it for turned boxes, the closest points do not (and points on
+                    // the two surfaces are never nearer than the true gap).
                     let n = (p2 - p1).normalize_or(V3::Z);
+                    let w = (p2 - p1).length();
                     return Sep {
-                        dist: d,
+                        dist: if w > 0.0 { w.min(d) } else { d },
                         pa: p1,
                         pb: p2,
                         normal: n,
@@ -406,6 +410,20 @@ pub fn world_bounds(d: &Derived, id: NodeId) -> Option<(V3, V3)> {
 }
 
 /// Things whose registered bounds come within `r` of a world box (broad phase).
+/// Things with a zero extent on some axis (a point, a flat sheet), with their world bounds:
+/// the bounds index answers box queries only for positive overlap, so these are never among
+/// its answers and are checked separately.
+pub fn flat_things(g: &Graph, d: &Derived) -> Vec<(NodeId, (V3, V3))> {
+    things_of(g, g.root)
+        .into_iter()
+        .filter_map(|i| {
+            let (a, b) = d.bounds(i)?;
+            let e = b - a;
+            (e.x <= 0.0 || e.y <= 0.0 || e.z <= 0.0).then_some((i, (a, b)))
+        })
+        .collect()
+}
+
 pub fn near_box(d: &Derived, lo: V3, hi: V3, r: f64) -> Vec<NodeId> {
     let (a, b) = (d.rules.to_up(lo), d.rules.to_up(hi));
     let (ulo, uhi) = (

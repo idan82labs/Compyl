@@ -18,16 +18,33 @@ use crate::types::BodyKind;
 
 /// Things within `tol` of `id` (exact separation), nearest first.
 pub fn touching(x: &mut Geo, id: NodeId, tol: f64) -> Vec<(NodeId, f64)> {
-    let Some(s) = x.solid(id) else {
-        return Vec::new();
+    // A group touches what any of its things touches, other than its own things.
+    let members: Vec<NodeId> = if is_thing(x.g, id) {
+        vec![id]
+    } else {
+        things_of(x.g, id)
     };
-    let (lo, hi) = s.aabb();
-    let mut v: Vec<(NodeId, f64)> = near_box(x.d, lo, hi, tol)
-        .into_iter()
-        .filter(|&o| o != id)
-        .filter_map(|o| x.solid(o).map(|so| (o, sep(&s, &so).dist)))
-        .filter(|(_, d)| *d <= tol)
-        .collect();
+    let own: HashSet<NodeId> = members.iter().copied().collect();
+    let mut best: BTreeMap<NodeId, f64> = BTreeMap::new();
+    for m in members {
+        let Some(s) = x.solid(m) else {
+            continue;
+        };
+        let (lo, hi) = s.aabb();
+        for o in near_box(x.d, lo, hi, tol) {
+            if own.contains(&o) {
+                continue;
+            }
+            if let Some(so) = x.solid(o) {
+                let d = sep(&s, &so).dist;
+                if d <= tol {
+                    let e = best.entry(o).or_insert(d);
+                    *e = e.min(d);
+                }
+            }
+        }
+    }
+    let mut v: Vec<(NodeId, f64)> = best.into_iter().collect();
     v.sort_by(|a, b| a.1.total_cmp(&b.1).then(a.0.cmp(&b.0)));
     v
 }
@@ -52,10 +69,24 @@ impl Patch {
     }
 }
 
-/// Contact patches of a thing on its supporters (from the memo layer's support set; the
-/// patch is the overlap of footprints, exact for axis-aligned boxes).
-pub fn patches(x: &mut Geo, id: NodeId) -> Vec<Patch> {
+/// The supporters of a thing that it actually touches: the memo layer's support set is found
+/// from world bounds, which for a turned table reach past its top (a thing beside a corner
+/// would rest on air); each is kept only within the contact tolerance by exact separation.
+pub fn true_supports(x: &mut Geo, id: NodeId) -> Vec<NodeId> {
     let sup = x.d.local(x.g, id).supports.clone();
+    let tol = x.d.rules.contact_tol + x.d.rules.pen_tol + 1e-6;
+    let Some(a) = x.solid(id) else {
+        return sup;
+    };
+    sup.into_iter()
+        .filter(|&s| x.solid(s).is_none_or(|b| sep(&a, &b).dist <= tol))
+        .collect()
+}
+
+/// Contact patches of a thing on its supporters (from the memo layer's support set, kept where
+/// they touch; the patch is the overlap of footprints, exact for axis-aligned boxes).
+pub fn patches(x: &mut Geo, id: NodeId) -> Vec<Patch> {
+    let sup = true_supports(x, id);
     let Some((lo, hi)) = x.d.bounds(id) else {
         return Vec::new();
     };
@@ -310,17 +341,33 @@ fn load_point(x: &mut Geo, id: NodeId, extra: f64) -> Option<[f64; 2]> {
     Some([(c.x * m + t[0] * extra) / w, (c.y * m + t[1] * extra) / w])
 }
 
-/// Things resting on `id` (their support set contains it).
+/// Things resting on `id` (their support set contains it, and they touch it); on a group,
+/// things resting on any of its things, other than its own.
 pub fn on_top(x: &mut Geo, id: NodeId) -> Vec<NodeId> {
-    let Some((lo, hi)) = world_bounds(x.d, id) else {
-        return Vec::new();
+    let members: Vec<NodeId> = if is_thing(x.g, id) {
+        vec![id]
+    } else {
+        things_of(x.g, id)
     };
+    let own: HashSet<NodeId> = members.iter().copied().collect();
     let tol = x.d.rules.contact_tol + x.d.rules.pen_tol;
-    let mut v: Vec<NodeId> = near_box(x.d, lo, hi, tol)
-        .into_iter()
-        .filter(|&o| o != id && x.d.local(x.g, o).supports.contains(&id))
-        .collect();
+    let mut v: Vec<NodeId> = Vec::new();
+    for m in members {
+        let Some((lo, hi)) = world_bounds(x.d, m) else {
+            continue;
+        };
+        let near: Vec<NodeId> = near_box(x.d, lo, hi, tol)
+            .into_iter()
+            .filter(|&o| !own.contains(&o) && x.d.local(x.g, o).supports.contains(&m))
+            .collect();
+        for o in near {
+            if true_supports(x, o).contains(&m) {
+                v.push(o);
+            }
+        }
+    }
     v.sort();
+    v.dedup();
     v
 }
 
@@ -337,11 +384,19 @@ pub fn inside_frac(inner: &Solid, outer: &Solid) -> Option<f64> {
     let (lo, hi) = outer.aabb();
     let reach = (hi - lo).length() * 2.0 + 1.0;
     let dirs = [V3::X, -V3::X, V3::Y, -V3::Y, V3::Z, -V3::Z];
+    // A point on the outer surface is contact, not containment (a cup resting on a block):
+    // a point counts only if it is also inside 10 µm toward the inner thing's centre.
+    let c = pts.iter().fold(V3::ZERO, |a, p| a + *p) / pts.len() as f64;
+    let held = |p: V3| {
+        outer.contains(p)
+            || (!outer.is_box() && dirs.iter().all(|d| outer.ray(p, *d, reach).is_some()))
+    };
     let k = pts
         .iter()
         .filter(|p| {
-            outer.contains(**p)
-                || (!outer.is_box() && dirs.iter().all(|d| outer.ray(**p, *d, reach).is_some()))
+            let d = c - **p;
+            let l = d.length();
+            held(**p) && (l <= 2e-5 || held(**p + d * (1e-5 / l)))
         })
         .count();
     Some(k as f64 / pts.len() as f64)

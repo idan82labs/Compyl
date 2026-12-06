@@ -631,7 +631,7 @@ fn eval_inner(
             if let Some(b) = up_box(cx, m0, 0.02) {
                 deps.boxes.push(b);
             }
-            let sup = cx.d.local(cx.g, m0).supports.clone();
+            let sup = crate::query::relate::true_supports(&mut cx.geo(), m0);
             let ok = sup.iter().any(|s| a_ids.contains(s));
             let mut o = margin_out(Op::Ge, if ok { 1.0 } else { 0.0 }, 1.0, "n", 1.0);
             o.subject = Some(m0);
