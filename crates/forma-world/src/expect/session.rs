@@ -524,23 +524,47 @@ impl ExpectSession {
     /// What a journal entry changed (nodes, old bounds from the mirror, containers).
     pub fn change_of(&mut self, e: &Entry, nodes0: usize) -> Change {
         let g = &self.gs.g;
+        let mut renames: Vec<(String, String)> = Vec::new();
         let mut nodes: Vec<NodeId> = Vec::new();
         let mut conts: Vec<NodeId> = Vec::new();
         let mut removed = false;
         for op in &e.ops {
             match op {
-                Op::Remove { .. } => removed = true,
+                Op::Remove { .. } => {
+                    removed = true;
+                    // The dropped node no longer resolves: find it (and its subtree) among the
+                    // dead by its path.
+                    let p = op.path().trim_matches('/');
+                    for (i, n) in g.nodes.iter().enumerate() {
+                        if !n.alive && n.name == p.rsplit('/').next().unwrap_or(p) {
+                            let id = NodeId(i as u32);
+                            if g.path(id) == p {
+                                nodes.push(id);
+                                nodes.extend(g.descendants(id));
+                                conts.extend(n.parent);
+                            }
+                        }
+                    }
+                }
                 Op::Copy { path, .. } | Op::Group { path, .. } => {
                     if let Ok(id) = g.resolve(path) {
                         nodes.push(id);
                         conts.extend(g.node(id).parent);
                     }
                 }
-                Op::Rename { path, .. } => {
-                    if let Ok(id) = g.resolve(path) {
+                Op::Rename { path, name } => {
+                    // `path` is the old path; the node now answers to the new one.
+                    let new = match path.rsplit_once('/') {
+                        Some((p, _)) => format!("{p}/{name}"),
+                        None => name.clone(),
+                    };
+                    if let Ok(id) = g.resolve(&new) {
                         nodes.push(id);
+                        nodes.extend(g.descendants(id));
                         conts.extend(g.node(id).parent);
+                        conts.push(id);
                     }
+                    renames.push((path.clone(), new));
                 }
                 o => {
                     if let Ok(id) = g.resolve(o.path()) {
@@ -590,6 +614,7 @@ impl ExpectSession {
             nodes,
             old_bounds,
             containers: conts,
+            renames,
         }
     }
 
@@ -1006,7 +1031,7 @@ pub fn parse_picks(s: &str, n: usize) -> Result<Vec<usize>, String> {
 }
 
 /// Splits a graph reply into its header and body lines.
-/// `e3, e5-e9, e12` from ids like `e5`.
+/// `e3, e5, e6` from ids like `e5:` (every id written out: each one is findable).
 fn id_ranges(ids: &[String]) -> String {
     let mut nums: Vec<u64> = ids
         .iter()
@@ -1014,25 +1039,13 @@ fn id_ranges(ids: &[String]) -> String {
         .collect();
     nums.sort_unstable();
     nums.dedup();
-    let mut out: Vec<String> = Vec::new();
-    let mut k = 0;
-    while k < nums.len() {
-        let mut j = k;
-        while j + 1 < nums.len() && nums[j + 1] == nums[j] + 1 {
-            j += 1;
-        }
-        out.push(if j > k {
-            format!("e{}-e{}", nums[k], nums[j])
-        } else {
-            format!("e{}", nums[k])
-        });
-        k = j + 1;
+    if nums.is_empty() {
+        return ids.join(", ");
     }
-    if out.is_empty() {
-        ids.join(", ")
-    } else {
-        out.join(", ")
-    }
+    nums.iter()
+        .map(|n| format!("e{n}"))
+        .collect::<Vec<_>>()
+        .join(", ")
 }
 
 fn split_reply(text: &str) -> (String, Vec<String>) {

@@ -194,7 +194,22 @@ fn reference(v: &Value) -> (Vec<String>, Value, Value) {
         "entry budget=1000",
     ] {
         let tq = Instant::now();
-        let r = s.call("ask", q);
+        let mut r = s.call("ask", q);
+        // Follow the cut line's pages, as an agent would.
+        let mut text = r.text.clone();
+        while let Some(more) = r
+            .text
+            .lines()
+            .last()
+            .and_then(|l| l.split_once("-> ask more "))
+            .map(|x| format!("more {}", x.1.trim()))
+        {
+            r = s.call("ask", &more);
+            calls += 1;
+            text.push_str(&r.text);
+            text.push('\n');
+        }
+        r.text = text;
         per_q.push((
             q.split_whitespace().next().unwrap_or("").to_string(),
             tq.elapsed().as_secs_f64() * 1000.0,
@@ -322,7 +337,7 @@ fn reference(v: &Value) -> (Vec<String>, Value, Value) {
         let r = s.call("world", &fixes.join("; "));
         fix_calls += 1;
         fix_tokens += forma_world::graph::tokens::estimate(&r.text);
-        if std::env::var("FOREIGN_TRACE").is_ok() {
+        if std::env::var("FOREIGN_TRACE_FIX").is_ok() {
             println!("> world {}\n{}", fixes.join("; "), r.text);
         }
         if r.ok {

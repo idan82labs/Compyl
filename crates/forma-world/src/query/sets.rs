@@ -58,11 +58,14 @@ const UNITS_RATIO: f64 = 30.0;
 /// Plausible density of a thing's bounding solid, kg/m³.
 const DENSITY: (f64, f64) = (5.0, 30_000.0);
 
-/// Name with digit runs → `#`, a side suffix dropped (`chair_3_l` → `chair_#`).
+/// The kind of a name: lower case, a side suffix dropped (`_l`, `_r`, `_left`, `_right`, `.L`,
+/// `.R`, `.left`, `.right`), digit runs → `#` (`chair_3_l` → `chair_#`, `Chair.004.L` →
+/// `chair.#`). Naming conventions are read, never required: a name only groups peers.
 pub fn kind_key(name: &str) -> String {
+    let base = side_of(name).map_or(name, |(b, _)| b).to_lowercase();
     let mut out = String::new();
     let mut digit = false;
-    for c in name.chars() {
+    for c in base.chars() {
         if c.is_ascii_digit() {
             if !digit {
                 out.push('#');
@@ -73,12 +76,28 @@ pub fn kind_key(name: &str) -> String {
             digit = false;
         }
     }
-    for suf in ["_left", "_right", "_l", "_r"] {
-        if let Some(s) = out.strip_suffix(suf) {
-            return s.to_string();
+    out
+}
+
+/// A side suffix: (`base`, left?) for `x_l` / `x_r` / `x_left` / `x_right` / `x.L` / `x.R` /
+/// `x.left` / `x.right` (any case).
+pub fn side_of(name: &str) -> Option<(&str, bool)> {
+    let low = name.to_lowercase();
+    for (suf, left) in [
+        ("_left", true),
+        ("_right", false),
+        (".left", true),
+        (".right", false),
+        ("_l", true),
+        ("_r", false),
+        (".l", true),
+        (".r", false),
+    ] {
+        if low.ends_with(suf) && name.len() > suf.len() {
+            return Some((&name[..name.len() - suf.len()], left));
         }
     }
-    out
+    None
 }
 
 /// Peer group of a unit: its kind and its parent's kind.
@@ -145,10 +164,37 @@ pub struct Outlier {
     pub fix: Option<String>,
 }
 
-/// Is `id` a group whose children are all things (an object made of parts)?
+/// Is `id` an object made of parts: a group whose children are all things, of at least two
+/// kinds (a seat, a back and legs; a row of books is a collection, not an object)?
 pub fn is_object(g: &Graph, id: NodeId) -> bool {
     let n = g.node(id);
-    !is_thing(g, id) && n.children.len() >= 2 && n.children.iter().all(|&c| is_thing(g, c))
+    if is_thing(g, id) || n.children.len() < 2 || !n.children.iter().all(|&c| is_thing(g, c)) {
+        return false;
+    }
+    // A room is not an object: no part is a slab of 2 m x 2 m or more (a floor, a wall), and
+    // the parts' centres lie within 3.5 m of each other.
+    if n.children
+        .iter()
+        .any(|&c| dims(g, c).is_some_and(|d| d[1] >= 2.0))
+    {
+        return false;
+    }
+    let ps: Vec<V3> = n
+        .children
+        .iter()
+        .map(|&c| g.node(c).params.pose.translation)
+        .collect();
+    let (lo, hi) = ps.iter().fold(
+        (V3::splat(f64::INFINITY), V3::splat(f64::NEG_INFINITY)),
+        |(l, h), p| (l.min(*p), h.max(*p)),
+    );
+    if (hi - lo).max_element() > 3.5 {
+        return false;
+    }
+    let first = kind_key(&g.node(n.children[0]).name);
+    n.children
+        .iter()
+        .any(|&c| kind_key(&g.node(c).name) != first)
 }
 
 /// Rotation of a unit: a thing's own; an object's children's common rotation.
@@ -268,7 +314,7 @@ pub fn free_spot(cx: &mut Cx, id: NodeId, limit: f64, avoid: &[NodeId]) -> Optio
         .filter(|&y| y != id && !cx.g.contains(id, y) && !avoid.contains(&y))
         .filter(|&y| {
             cx.g.node(y).params.role != Some(BodyKind::Dynamic)
-                || cx.g.node(y).params.text.contains_key("capacity_kg")
+                || load_limit(cx.g, y).is_some_and(|l| l.1 == "capacity_kg")
         })
         .collect();
     let step = 2.0 * half.x.max(half.y) + 0.05;
@@ -280,12 +326,9 @@ pub fn free_spot(cx: &mut Cx, id: NodeId, limit: f64, avoid: &[NodeId]) -> Optio
         if yhi.z > limit - 1e-6 || yhi.x - ylo.x < 2.0 * half.x || yhi.y - ylo.y < 2.0 * half.y {
             continue;
         }
-        if let Some(cap) =
-            cx.g.node(y)
-                .params
-                .text
-                .get("capacity_kg")
-                .and_then(|t| t.parse::<f64>().ok())
+        if let Some(cap) = load_limit(cx.g, y)
+            .filter(|l| l.1 == "capacity_kg")
+            .map(|l| l.0)
         {
             if loads(cx, &[y]).first().is_some_and(|l| l.1 + mass > cap) {
                 continue;
@@ -350,6 +393,55 @@ fn floor_like(cx: &Cx, id: NodeId) -> bool {
             .is_some_and(|(a, b)| (b.x - a.x) * (b.y - a.y) > 4.0 && b.z - a.z < 0.5)
 }
 
+/// The thing right below a unit's bottom (within 1 cm), highest first.
+pub fn support_below(cx: &Cx, id: NodeId) -> Option<NodeId> {
+    let (lo, hi) = unit_up_bounds(cx, id)?;
+    cx.d.in_box(
+        V3::new(lo.x, lo.y, lo.z - 0.05),
+        V3::new(hi.x, hi.y, lo.z + 0.01),
+    )
+    .into_iter()
+    .filter(|&o| o != id && !cx.g.contains(id, o))
+    .filter_map(|o| cx.d.bounds(o).map(|b| (b.1.z, o)))
+    .filter(|(z, _)| (lo.z - z).abs() <= 0.01)
+    .max_by(|a, b| a.0.total_cmp(&b.0))
+    .map(|x| x.1)
+}
+
+/// Whether a thing hangs from a ceiling: nothing holds it from below, and a static piece
+/// standing on its top (a rod) reaches a floor-like slab above, or it touches one itself.
+pub fn hangs_from_ceiling(cx: &Cx, id: NodeId) -> bool {
+    let Some((lo, hi)) = cx.d.bounds(id) else {
+        return false;
+    };
+    if support_below(cx, id).is_some() {
+        return false;
+    }
+    let touches_slab = |a: V3, b: V3| {
+        cx.d.in_box(V3::new(a.x, a.y, b.z - 0.01), V3::new(b.x, b.y, b.z + 0.02))
+            .into_iter()
+            .any(|o| {
+                floorish(cx, o)
+                    && cx
+                        .d
+                        .bounds(o)
+                        .is_some_and(|ob| (ob.0.z - b.z).abs() <= 0.02)
+            })
+    };
+    if touches_slab(lo, hi) {
+        return true;
+    }
+    cx.d.in_box(
+        V3::new(lo.x, lo.y, hi.z - 0.01),
+        V3::new(hi.x, hi.y, hi.z + 0.02),
+    )
+    .into_iter()
+    .filter(|&o| o != id && cx.g.node(o).params.role != Some(BodyKind::Dynamic))
+    .filter_map(|o| cx.d.bounds(o))
+    .filter(|ob| (ob.0.z - hi.z).abs() <= 0.02)
+    .any(|(a, b)| touches_slab(a, b))
+}
+
 /// Whether every container above `id` is unrotated (so a world offset is a local one).
 fn unrotated_above(g: &Graph, id: NodeId) -> bool {
     g.ancestors(id)
@@ -367,26 +459,95 @@ pub fn height_above_floor(cx: &Cx, id: NodeId) -> Option<f64> {
     floor_under(cx, id).map(|(b, f)| b - f)
 }
 
-/// The room of a node: the nearest ancestor with a `room_type` text, and that room's floor
-/// footprint (its largest floor-like static thing, up frame).
+/// A floor-like thing: not dynamic, under 0.5 m tall, wider than 2 m² (up frame).
+pub fn floorish(cx: &Cx, id: NodeId) -> bool {
+    is_thing(cx.g, id)
+        && cx.g.node(id).params.role != Some(BodyKind::Dynamic)
+        && cx
+            .d
+            .bounds(id)
+            .is_some_and(|(a, b)| (b.x - a.x) * (b.y - a.y) > 2.0 && b.z - a.z < 0.5)
+}
+
+/// A room: a container with a floor among its own children (geometry), or one that declares
+/// a `room_type` (a hint).
+pub fn is_room(cx: &Cx, id: NodeId) -> bool {
+    let n = cx.g.node(id);
+    !is_thing(cx.g, id)
+        && (n.params.text.contains_key("room_type") || n.children.iter().any(|&c| floorish(cx, c)))
+}
+
+/// The type of a room: its `room_type` hint, else the kind of its name.
+pub fn room_type(cx: &Cx, room: NodeId) -> String {
+    cx.g.node(room)
+        .params
+        .text
+        .get("room_type")
+        .cloned()
+        .unwrap_or_else(|| kind_key(&cx.g.node(room).name))
+}
+
+/// The room of a node: the nearest container above it that is a room ([`is_room`]), and that
+/// room's floor footprint (the union of its floor-like children, up frame).
 pub fn room_of(cx: &Cx, id: NodeId) -> Option<(NodeId, Option<(V3, V3)>)> {
-    let room =
-        cx.g.ancestors(id)
-            .into_iter()
-            .find(|&a| cx.g.node(a).params.text.contains_key("room_type"))?;
-    let mut best: Option<(f64, (V3, V3))> = None;
+    let room = cx.g.ancestors(id).into_iter().find(|&a| is_room(cx, a))?;
+    let mut fp: Option<(V3, V3)> = None;
     for c in cx.g.node(room).children.iter().copied() {
-        if !is_thing(cx.g, c) || cx.g.node(c).params.role == Some(BodyKind::Dynamic) {
-            continue;
-        }
-        if let Some((lo, hi)) = cx.d.bounds(c) {
-            let a = (hi.x - lo.x) * (hi.y - lo.y);
-            if a > 4.0 && hi.z - lo.z < 0.5 && best.is_none_or(|b| a > b.0) {
-                best = Some((a, (lo, hi)));
+        if floorish(cx, c) {
+            if let Some((lo, hi)) = cx.d.bounds(c) {
+                fp = Some(fp.map_or((lo, hi), |(a, b)| (a.min(lo), b.max(hi))));
             }
         }
     }
-    Some((room, best.map(|b| b.1)))
+    Some((room, fp))
+}
+
+/// A room's own frame: the yaw of its largest floor about up (reduced to ±45°), and its floor
+/// footprint in that frame (`to_frame` coordinates). Turned buildings are judged square.
+pub fn room_frame(cx: &Cx, room: NodeId) -> Option<(f64, V3, V3)> {
+    let floors: Vec<NodeId> =
+        cx.g.node(room)
+            .children
+            .iter()
+            .copied()
+            .filter(|&c| floorish(cx, c))
+            .collect();
+    let big = floors.iter().copied().max_by(|&a, &b| {
+        let ar = |x: NodeId| frame(cx.g, x).map_or(0.0, |f| f.half.x * f.half.y);
+        ar(a).total_cmp(&ar(b))
+    })?;
+    let f = frame(cx.g, big)?;
+    let ax = cx.d.rules.to_up(f.axes[0]);
+    let mut yaw = ax.y.atan2(ax.x);
+    let q = std::f64::consts::FRAC_PI_2;
+    yaw -= q * (yaw / q).round();
+    let mut lo = V3::splat(f64::INFINITY);
+    let mut hi = V3::splat(f64::NEG_INFINITY);
+    for fl in floors {
+        let Some(f) = frame(cx.g, fl) else { continue };
+        for k in 0..8 {
+            let s = |b: usize| if k >> b & 1 == 1 { 1.0 } else { -1.0 };
+            let w = f.c
+                + f.axes[0] * (s(0) * f.half.x)
+                + f.axes[1] * (s(1) * f.half.y)
+                + f.axes[2] * (s(2) * f.half.z);
+            let p = to_frame(cx.d.rules.to_up(w), yaw);
+            lo = lo.min(p);
+            hi = hi.max(p);
+        }
+    }
+    Some((yaw, lo, hi))
+}
+
+/// An up-frame point in a frame turned by `yaw` about up.
+pub fn to_frame(p: V3, yaw: f64) -> V3 {
+    let (s, c) = yaw.sin_cos();
+    V3::new(c * p.x + s * p.y, -s * p.x + c * p.y, p.z)
+}
+
+/// Back from [`to_frame`] (up frame).
+pub fn from_frame(p: V3, yaw: f64) -> V3 {
+    to_frame(p, -yaw)
 }
 
 /// The reach limit over a node: a `reach_m` text on a direct child of a container above it
@@ -411,14 +572,60 @@ pub fn note_of(g: &Graph, id: NodeId) -> Option<(NodeId, String)> {
         .find_map(|a| g.node(a).params.text.get("note").map(|t| (a, t.clone())))
 }
 
+/// A declared load limit: the first text key (in name order) that names a capacity or a
+/// load and holds a number of kilograms (`capacity_kg`, `rated_load_kg`, `max_top_load_kg`,
+/// …). A key with `top` limits what may rest on top (`max_top_load_kg`); any other limits the
+/// load the thing carries (`capacity_kg`). Returns (kg, kind word, key read).
+pub fn load_limit(g: &Graph, id: NodeId) -> Option<(f64, &'static str, String)> {
+    let t = &g.node(id).params.text;
+    let mut keys: Vec<&String> = t.keys().collect();
+    keys.sort();
+    for k in keys {
+        let low = k.to_lowercase();
+        if !(low.contains("capacity") || low.contains("load")) {
+            continue;
+        }
+        if let Ok(x) = t[k].trim().trim_end_matches("kg").trim().parse::<f64>() {
+            let which = if low.contains("top") {
+                "max_top_load_kg"
+            } else {
+                "capacity_kg"
+            };
+            return Some((x, which, k.clone()));
+        }
+    }
+    None
+}
+
 /// Things that hang or are fixed by declaration.
 pub fn attached(g: &Graph, id: NodeId) -> bool {
     let t = &g.node(id).params.text;
     t.contains_key("fixed_to") || t.contains_key("hangs_from") || t.contains_key("mounted_on")
 }
 
-fn structure(g: &Graph, id: NodeId) -> bool {
-    g.node(id).params.text.get("category").map(String::as_str) == Some("structure")
+/// Structure (walls, floors, ceilings, lintels, columns, door leaves), from geometry: a thing
+/// that is not dynamic and is thin (< 0.35 m) with a long side ≥ 1.5 m, or thin and above
+/// 1.5 m (a lintel), or a column (≥ 2 m tall, under 1 m² of floor). A `category: structure`
+/// text is a hint that also counts.
+pub fn structure(cx: &Cx, id: NodeId) -> bool {
+    let g = cx.g;
+    if g.node(id).params.text.get("category").map(String::as_str) == Some("structure") {
+        return true;
+    }
+    if !is_thing(g, id) || g.node(id).params.role == Some(BodyKind::Dynamic) {
+        return false;
+    }
+    let Some((lo, hi)) = cx.d.bounds(id) else {
+        return false;
+    };
+    let e = hi - lo;
+    // Thinness in the thing's own frame (a turned wall's bounds are not thin).
+    let Some(d) = dims(g, id) else {
+        return false;
+    };
+    let thin = d[0] < 0.35;
+    let ground = floor_under(cx, id).map_or(cx.d.rules.ground, |f| f.1);
+    (thin && d[2] >= 1.5) || (thin && lo.z - ground >= 1.5) || (e.z >= 2.0 && e.x * e.y < 1.0)
 }
 
 fn dims(g: &Graph, id: NodeId) -> Option<[f64; 3]> {
@@ -480,7 +687,7 @@ pub fn outliers(cx: &mut Cx, ids: &[NodeId], attrs: &[&str]) -> Vec<Outlier> {
     let mut things: Vec<NodeId> = ids
         .iter()
         .copied()
-        .filter(|&i| is_thing(g, i) && !structure(g, i))
+        .filter(|&i| is_thing(g, i) && !structure(cx, i))
         .collect();
     things.sort();
     things.dedup();
@@ -532,7 +739,15 @@ pub fn outliers(cx: &mut Cx, ids: &[NodeId], attrs: &[&str]) -> Vec<Outlier> {
                         kg(med.exp()),
                         trim((x[j] - med).exp(), 3)
                     );
-                    c.push(i, "mass", key, n, t, confidence(n, zv));
+                    // Lighter than its peers by less than 100x: plausibly empty or hollow
+                    // (an empty carton), not a wrong mass; reported without a claim.
+                    let empty = x[j] < med && med - x[j] < 100f64.ln();
+                    let (t, cf) = if empty {
+                        (format!("{t}; may be empty or hollow"), -0.4)
+                    } else {
+                        (t, confidence(n, zv))
+                    };
+                    c.push(i, "mass", key, n, t, cf);
                     let f = format!("set {} mass={}", cx.name(i), trim(med.exp(), 4));
                     c.fix(i, "mass", f);
                 }
@@ -557,40 +772,6 @@ pub fn outliers(cx: &mut Cx, ids: &[NodeId], attrs: &[&str]) -> Vec<Outlier> {
                             }
                         }
                     }
-                }
-            }
-        }
-        if c.want("tilt") {
-            let t: Vec<f64> = v
-                .iter()
-                .map(|&i| tilt_facing(cx, g.node(i).params.pose.rotation).0)
-                .collect();
-            let (med, peers) = if n >= 3 {
-                (robust(&t).0, n)
-            } else {
-                (world_tilt, 0)
-            };
-            for (j, &i) in v.iter().enumerate() {
-                if g.node(i).params.role != Some(BodyKind::Dynamic) || attached(g, i) {
-                    continue;
-                }
-                if (t[j] - med).abs() > 30f64.to_radians() {
-                    let deg = t[j].to_degrees();
-                    let how = if deg > 135.0 {
-                        "upside down"
-                    } else if deg > 45.0 {
-                        "on its side"
-                    } else {
-                        "tilted"
-                    };
-                    let against = if peers > 0 {
-                        format!("{peers} peers at {}deg", trim(med.to_degrees(), 0))
-                    } else {
-                        format!("the world's things at {}deg", trim(med.to_degrees(), 0))
-                    };
-                    let conf = if peers > 0 { confidence(n, 20.0) } else { 0.8 };
-                    let txt = format!("{how}: {}deg from upright ({against})", trim(deg, 0));
-                    c.push(i, "tilt", key, n, txt, conf);
                 }
             }
         }
@@ -670,7 +851,9 @@ pub fn outliers(cx: &mut Cx, ids: &[NodeId], attrs: &[&str]) -> Vec<Outlier> {
                         .fold(floor, f64::max);
                     lo.z - top <= 0.01 || attached(g, i)
                 });
-                if rests && bottom - floor > r + 1e-6 {
+                // A thing on a ceiling mount is fixed equipment, not something put up high.
+                let mounted = support_below(cx, i).is_some_and(|sup| hangs_from_ceiling(cx, sup));
+                if rests && !mounted && bottom - floor > r + 1e-6 {
                     let t = format!(
                         "bottom {} above its floor, over the {} reach",
                         len(bottom - floor),
@@ -685,19 +868,24 @@ pub fn outliers(cx: &mut Cx, ids: &[NodeId], attrs: &[&str]) -> Vec<Outlier> {
             }
         }
     }
-    if c.want("spacing") {
-        spacing(cx, &mut c, &groups);
-    }
     if c.want("room") || c.want("roomtype") {
         rooms(cx, &mut c, &things);
     }
+    // Units: things and objects made of parts.
+    let mut all = groups.clone();
+    all.extend(ogroups);
+    if c.want("spacing") {
+        spacing(cx, &mut c, &all);
+    }
+    if c.want("tilt") {
+        tilts(cx, &mut c, &all, world_tilt);
+    }
     if c.want("facing") {
-        let mut all = groups.clone();
-        all.extend(ogroups);
         facing(cx, &mut c, &all);
+        row_heading(cx, &mut c, &all);
     }
     if c.want("mirror") {
-        mirror(cx, &mut c, &groups);
+        mirror(cx, &mut c, &all);
     }
     if c.want("duplicate") {
         duplicates(cx, &mut c, &things);
@@ -705,6 +893,12 @@ pub fn outliers(cx: &mut Cx, ids: &[NodeId], attrs: &[&str]) -> Vec<Outlier> {
     // Confidence: the attribute's fitted rate (see [`calibrated`]); notes halve it.
     for o in &mut c.out {
         // A swap read several ways keeps its share of the confidence.
+        // A reading marked weak where it was made (a negative confidence: may be empty) keeps
+        // its weak confidence.
+        if o.conf < 0.0 {
+            o.conf = -o.conf;
+            continue;
+        }
         let share = if o.attr == "swap" { o.conf / 0.5 } else { 1.0 };
         o.conf = ((calibrated(o.attr) * share) * 100.0).round() / 100.0;
     }
@@ -714,7 +908,23 @@ pub fn outliers(cx: &mut Cx, ids: &[NodeId], attrs: &[&str]) -> Vec<Outlier> {
             o.conf = (o.conf * 0.5 * 100.0).round() / 100.0;
         }
     }
-    let out = collapse(cx, c.out);
+    let mut out = collapse(cx, c.out);
+    // One cause: a unit too large for every way into its room explains its size against its
+    // peers; the claim is made once, by `ask entry`.
+    for o in &mut out {
+        if matches!(o.attr, "size" | "units") {
+            if let Some((false, _, door, t)) = entry(cx, o.id) {
+                if !t.ends_with("conf 0.3") {
+                    o.text = format!(
+                        "{}; cannot pass {}: claimed by ask entry",
+                        o.text,
+                        cx.name(door)
+                    );
+                    o.conf = 0.4;
+                }
+            }
+        }
+    }
     let mut out = causes(cx, out);
     out.sort_by(|a, b| {
         b.conf
@@ -745,6 +955,88 @@ pub fn calibrated(attr: &str) -> f64 {
     }
 }
 
+/// Tilt (upside down, on its side) of units: a part of an object is judged through its object
+/// (the parts' common rotation). A unit is tilted when it departs by more than 30° both from
+/// its peers (≥ 3; else from the world's typical tilt) and from the world's typical tilt: an
+/// upright thing is never "tilted" because its peers are.
+fn tilts(cx: &Cx, c: &mut Ctx, all: &BTreeMap<String, Vec<NodeId>>, world_tilt: f64) {
+    let g = cx.g;
+    let movable = |i: NodeId| {
+        if is_thing(g, i) {
+            g.node(i).params.role == Some(BodyKind::Dynamic) && !attached(g, i)
+        } else {
+            g.node(i)
+                .children
+                .iter()
+                .all(|&p| g.node(p).params.role == Some(BodyKind::Dynamic) && !attached(g, p))
+        }
+    };
+    for (key, v) in all {
+        let units: Vec<(NodeId, f64)> = v
+            .iter()
+            .copied()
+            // A part of a movable object is judged through its object; a loose part on a
+            // fixed assembly (a workpiece on a machine) is a unit of its own.
+            .filter(|&i| {
+                !(is_thing(g, i)
+                    && g.node(i)
+                        .parent
+                        .is_some_and(|p| is_object(g, p) && movable(p)))
+            })
+            .filter(|&i| movable(i))
+            .filter_map(|i| rotation(g, i).map(|q| (i, tilt_facing(cx, q).0)))
+            .collect();
+        let n = units.len();
+        if n == 0 {
+            continue;
+        }
+        let ts: Vec<f64> = units.iter().map(|x| x.1).collect();
+        let (med, peers) = if n >= 3 {
+            (robust(&ts).0, n)
+        } else {
+            (world_tilt, 0)
+        };
+        let lim = 30f64.to_radians();
+        for &(i, t) in &units {
+            // An upright unit is never tilted, whatever its peers.
+            if t <= lim || (t - med).abs() <= lim || (t - world_tilt).abs() <= lim {
+                continue;
+            }
+            let deg = t.to_degrees();
+            let how = if deg > 135.0 {
+                "upside down"
+            } else if deg > 45.0 {
+                "on its side"
+            } else {
+                "tilted"
+            };
+            let against = if peers > 0 {
+                format!("{peers} peers at {}deg", trim(med.to_degrees(), 0))
+            } else {
+                format!("the world's things at {}deg", trim(med.to_degrees(), 0))
+            };
+            // With no peers, a unit held by a fixed part of its own assembly (a cylinder in
+            // its cradle) lies as designed: reported without a claim.
+            let holder = (peers == 0)
+                .then(|| g.node(i).parent)
+                .flatten()
+                .filter(|&p| is_object(g, p))
+                .and_then(|p| {
+                    g.node(p).children.iter().copied().find(|&o| {
+                        o != i && is_thing(g, o) && g.node(o).params.role == Some(BodyKind::Static)
+                    })
+                });
+            let mut txt = format!("{how}: {}deg from upright ({against})", trim(deg, 0));
+            let mut conf = 0.0;
+            if let Some(h) = holder {
+                txt = format!("{txt}; held by {}: looks designed", cx.name(h));
+                conf = -0.4;
+            }
+            c.push(i, "tilt", key, n, txt, conf);
+        }
+    }
+}
+
 /// One cause for many lines: three or more siblings flagged for the same absolute attribute
 /// (`density`, `mass`, `units`, `tilt`, `reach`) are one finding about their set, not many.
 /// When a rated thing (`capacity_kg`, `max_top_load_kg`) under the same container, or the
@@ -754,20 +1046,41 @@ pub fn calibrated(attr: &str) -> f64 {
 /// thing are kept: two defects can coincide.
 fn causes(cx: &mut Cx, v: Vec<Outlier>) -> Vec<Outlier> {
     let g = cx.g;
-    let mut by: BTreeMap<(NodeId, &'static str), Vec<usize>> = BTreeMap::new();
+    let mut by: BTreeMap<(NodeId, &'static str, String), Vec<usize>> = BTreeMap::new();
     for (k, o) in v.iter().enumerate() {
         if matches!(o.attr, "density" | "mass" | "units" | "tilt" | "reach") {
-            if let Some(p) = g.node(o.id).parent {
-                by.entry((p, o.attr)).or_default().push(k);
+            // Tilted units of one kind are grouped by room (chairs put up on their desks are
+            // one arrangement); the others by container.
+            let (at, kind) = if o.attr == "tilt" {
+                (
+                    room_of(cx, o.id).map(|r| r.0).or(g.node(o.id).parent),
+                    kind_key(&g.node(o.id).name),
+                )
+            } else {
+                (g.node(o.id).parent, String::new())
+            };
+            if let Some(p) = at {
+                by.entry((p, o.attr, kind)).or_default().push(k);
             }
         }
     }
     let mut drop = BTreeSet::new();
     let mut add = Vec::new();
-    for ((p, attr), ks) in by {
-        if ks.len() < 3 {
+    for ((p, attr, kind), ks) in by {
+        // Two members on an over-limit support already share one cause; otherwise three.
+        if ks.len() < 2 {
             continue;
         }
+        // Every unit of the kind in the room tilted alike is an arrangement (chairs put up on
+        // the desks), not a fault: reported without a claim.
+        let all = attr == "tilt" && {
+            let thing = is_thing(g, v[ks[0]].id);
+            g.descendants(p)
+                .into_iter()
+                .filter(|&x| is_thing(g, x) == thing && kind_key(&g.node(x).name) == kind)
+                .count()
+                == ks.len()
+        };
         let names: Vec<String> = ks.iter().map(|&k| g.node(v[k].id).name.clone()).collect();
         let shown = if names.len() > 4 {
             format!("{}, … {} more", names[..3].join(", "), names.len() - 3)
@@ -784,28 +1097,30 @@ fn causes(cx: &mut Cx, v: Vec<Outlier>) -> Vec<Outlier> {
                     .filter(|&x| is_thing(g, x)),
             );
         }
-        rated.retain(|&x| {
-            let t = &g.node(x).params.text;
-            t.contains_key("capacity_kg") || t.contains_key("max_top_load_kg")
-        });
+        rated.retain(|&x| load_limit(g, x).is_some());
         let over = if matches!(attr, "density" | "mass") {
             loads(cx, &rated).into_iter().find(|l| l.1 > l.2)
         } else {
             None
         };
+        if over.is_none() && ks.len() < 3 {
+            continue;
+        }
         let conf = if over.is_some() {
             calibrated("load")
+        } else if all {
+            0.4
         } else {
             ks.iter().map(|&k| v[k].conf).fold(0.0, f64::max)
         };
         match over {
             Some((t, load, lim, which, _)) => add.push(Outlier {
                 id: t,
-                attr: "load",
+                attr: which,
                 group: v[ks[0]].group.clone(),
                 n: ks.len(),
                 text: format!(
-                    "{which} {} of {} ({}), carried by {} members flagged for {attr}: {shown}",
+                    "{} of {} ({}) OVER, carried by {} members flagged for {attr}: {shown}",
                     kg(load),
                     kg(lim),
                     pct(load / lim.max(1e-9)),
@@ -820,9 +1135,14 @@ fn causes(cx: &mut Cx, v: Vec<Outlier>) -> Vec<Outlier> {
                 group: v[ks[0]].group.clone(),
                 n: ks.len(),
                 text: format!(
-                    "{} members share {attr}: {} ({shown})",
+                    "{} members share {attr}: {} ({shown}){}",
                     ks.len(),
-                    v[ks[0]].text
+                    v[ks[0]].text,
+                    if all {
+                        "; all of their kind here: looks deliberate"
+                    } else {
+                        ""
+                    }
                 ),
                 conf,
                 fix: None,
@@ -1004,6 +1324,98 @@ fn same_part_scale(g: &Graph, v: &[NodeId], i: NodeId) -> Option<f64> {
 
 /// Facing: the angle of a unit's local +y to the centre of the rest of its parent, against
 /// its peers' (≥ 3 with an orientation); differing by more than 90° is an outlier.
+/// Facing in a row: units of one kind under one parent (≥ 4, upright) of which all but one
+/// share a heading (within 10°); the one turned more than 60° from it faces away.
+fn row_heading(cx: &Cx, c: &mut Ctx, groups: &BTreeMap<String, Vec<NodeId>>) {
+    let g = cx.g;
+    for (key, v) in groups {
+        let mut rows: BTreeMap<NodeId, Vec<(NodeId, f64)>> = BTreeMap::new();
+        for &i in v {
+            let (Some(p), Some(q)) = (g.node(i).parent, rotation(g, i)) else {
+                continue;
+            };
+            let (t, f) = tilt_facing(cx, q);
+            if t > 30f64.to_radians() || c.has(i, "room") {
+                continue;
+            }
+            let u = cx.d.rules.to_up(f);
+            rows.entry(p).or_default().push((i, u.y.atan2(u.x)));
+        }
+        for row in rows.values().filter(|r| r.len() >= 4) {
+            // A row: the members' centres lie along one line (chairs around a table are not
+            // a row).
+            let cs: Vec<V3> = row
+                .iter()
+                .filter_map(|&(i, _)| centre(cx, i).map(|c| cx.d.rules.to_up(c)))
+                .collect();
+            let (lo, hi) = cs.iter().fold(
+                (V3::splat(f64::INFINITY), V3::splat(f64::NEG_INFINITY)),
+                |(l, h), c| (l.min(*c), h.max(*c)),
+            );
+            let along = (hi.x - lo.x).max(hi.y - lo.y);
+            let across = {
+                // Perpendicular spread about the line through the extreme members.
+                let d = if hi.x - lo.x >= hi.y - lo.y {
+                    V3::X
+                } else {
+                    V3::Y
+                };
+                let a = cs
+                    .iter()
+                    .min_by(|p, q| p.dot(d).total_cmp(&q.dot(d)))
+                    .copied()
+                    .unwrap_or(V3::ZERO);
+                let b = cs
+                    .iter()
+                    .max_by(|p, q| p.dot(d).total_cmp(&q.dot(d)))
+                    .copied()
+                    .unwrap_or(V3::ZERO);
+                let dir = V3::new(b.x - a.x, b.y - a.y, 0.0).normalize_or(d);
+                let n = V3::new(-dir.y, dir.x, 0.0);
+                cs.iter()
+                    .map(|p| V3::new(p.x - a.x, p.y - a.y, 0.0).dot(n).abs())
+                    .fold(0.0, f64::max)
+            };
+            if cs.len() != row.len() || across > 0.15 * along.max(1e-9) {
+                continue;
+            }
+            let diff = |a: f64, b: f64| {
+                let d = (a - b).rem_euclid(std::f64::consts::TAU);
+                d.min(std::f64::consts::TAU - d)
+            };
+            for (k, &(i, y)) in row.iter().enumerate() {
+                let rest: Vec<f64> = row
+                    .iter()
+                    .enumerate()
+                    .filter(|(j, _)| *j != k)
+                    .map(|(_, x)| x.1)
+                    .collect();
+                let common = rest[0];
+                if rest.iter().any(|&r| diff(r, common) > 10f64.to_radians()) {
+                    continue;
+                }
+                let d = diff(y, common);
+                if d > 60f64.to_radians() && !c.has(i, "facing") {
+                    let mut ang = (common - y).to_degrees();
+                    if ang > 180.0 {
+                        ang -= 360.0;
+                    } else if ang < -180.0 {
+                        ang += 360.0;
+                    }
+                    let t = format!(
+                        "turned {}deg from the heading its {} row-mates share (turn it by \
+                         {}deg about up; no turn statement yet)",
+                        trim(d.to_degrees(), 0),
+                        rest.len(),
+                        trim(ang, 0)
+                    );
+                    c.push(i, "facing", key, row.len(), t, confidence(rest.len(), 20.0));
+                }
+            }
+        }
+    }
+}
+
 fn facing(cx: &Cx, c: &mut Ctx, groups: &BTreeMap<String, Vec<NodeId>>) {
     let g = cx.g;
     let up = cx.d.rules.from_up(V3::Z);
@@ -1022,31 +1434,16 @@ fn facing(cx: &Cx, c: &mut Ctx, groups: &BTreeMap<String, Vec<NodeId>>) {
                     return None;
                 }
                 // The partner: the widest other thing of the parent arrangement (a desk's
-                // top); directly in a room, the nearest larger thing within 2 m (a table).
+                // top).
                 let p = g.node(i).parent?;
                 if c.has(i, "room") || g.node(i).children.iter().any(|&x| c.has(x, "room")) {
                     return None;
                 }
-                let partner = if g.node(p).params.text.contains_key("room_type") {
-                    let (ulo, uhi) = unit_up_bounds(cx, i)?;
-                    let ua = (uhi.x - ulo.x) * (uhi.y - ulo.y);
-                    let uc = (ulo + uhi) * 0.5;
-                    let near =
-                        cx.d.in_box(uc - V3::new(2.0, 2.0, 1.0), uc + V3::new(2.0, 2.0, 1.0));
-                    near.into_iter()
-                        .filter(|&o| {
-                            o != i && !g.contains(i, o) && !structure(g, o) && g.contains(p, o)
-                        })
-                        .filter_map(|o| {
-                            let (a, b) = cx.d.bounds(o)?;
-                            let area = (b.x - a.x) * (b.y - a.y);
-                            let oc = (a + b) * 0.5;
-                            let d = (oc.x - uc.x).hypot(oc.y - uc.y);
-                            (area >= 1.5 * ua && area < 20.0 && d <= 2.0).then_some((d, o))
-                        })
-                        .min_by(|a, b| a.0.total_cmp(&b.0))?
-                        .1
-                } else {
+                // A room is not an arrangement: units directly in a room have no partner.
+                if is_room(cx, p) {
+                    return None;
+                }
+                let partner = {
                     let widest = wide.entry(p).or_insert_with(|| {
                         let mut w: Vec<(f64, NodeId)> = shape::things_of(g, p)
                             .into_iter()
@@ -1063,6 +1460,13 @@ fn facing(cx: &Cx, c: &mut Ctx, groups: &BTreeMap<String, Vec<NodeId>>) {
                         .find(|(_, o)| *o != i && !g.contains(i, *o))?
                         .1
                 };
+                // A unit faces only a partner larger than itself (a chair its desk, not a
+                // table its chair).
+                let area =
+                    |o: NodeId| unit_up_bounds(cx, o).map(|(a, b)| (b.x - a.x) * (b.y - a.y));
+                if area(partner)? <= area(i)? {
+                    return None;
+                }
                 let to = centre(cx, partner)? - centre(cx, i)?;
                 let toh = to - up * to.dot(up);
                 // Only a unit standing clearly off that centre has a direction to face.
@@ -1167,8 +1571,17 @@ fn spacing(cx: &Cx, c: &mut Ctx, groups: &BTreeMap<String, Vec<NodeId>>) {
                 continue;
             }
             for (j, gp) in gaps.iter().enumerate() {
+                // One to three members missing: a gap of about 2, 3 or 4 pitches.
                 let r = gp / pitch;
-                if !(1.6..2.6).contains(&r) {
+                if !(1.6..4.4).contains(&r) || (r - r.round()).abs() > 0.4 {
+                    continue;
+                }
+                // Only a regular row (its other gaps within 10 % of the pitch) misses members.
+                let regular = gaps
+                    .iter()
+                    .enumerate()
+                    .all(|(o, x)| o == j || (x / pitch - 1.0).abs() <= 0.1);
+                if !regular {
                     continue;
                 }
                 // Something else standing in the gap (a column) fills it.
@@ -1176,7 +1589,7 @@ fn spacing(cx: &Cx, c: &mut Ctx, groups: &BTreeMap<String, Vec<NodeId>>) {
                 let h = V3::splat(0.25 * pitch);
                 // A filler is column-sized: wider than half a pitch, narrower than three.
                 let filled = cx.d.in_box(m - h, m + h).into_iter().any(|x| {
-                    !row.contains(&x)
+                    !row.iter().any(|&m| m == x || g.contains(m, x))
                         && cx.d.bounds(x).is_some_and(|(a, b)| {
                             let w = (b.x - a.x).max(b.y - a.y);
                             w > 0.25 * pitch && w < 3.0 * pitch
@@ -1191,7 +1604,11 @@ fn spacing(cx: &Cx, c: &mut Ctx, groups: &BTreeMap<String, Vec<NodeId>>) {
                     row.len(),
                     len(pitch)
                 );
-                let sep = if (r - 2.0).abs() < 0.15 { 20.0 } else { 8.0 };
+                let sep = if (r - r.round()).abs() < 0.15 {
+                    20.0
+                } else {
+                    8.0
+                };
                 c.push(
                     s[j].0,
                     "spacing",
@@ -1204,7 +1621,7 @@ fn spacing(cx: &Cx, c: &mut Ctx, groups: &BTreeMap<String, Vec<NodeId>>) {
                 // the number between its neighbours where that is free.
                 let q = s[j].0;
                 let p = g.node(q).parent.unwrap_or(g.root);
-                if unrotated_above(g, q) {
+                if r.round() == 2.0 && unrotated_above(g, q) {
                     let num = |id: NodeId| -> Option<u64> {
                         let nm = &g.node(id).name;
                         let d: String = nm.chars().rev().take_while(char::is_ascii_digit).collect();
@@ -1241,13 +1658,7 @@ fn rooms(cx: &Cx, c: &mut Ctx, things: &[NodeId]) {
         let Some((r, floor)) = room_of(cx, i) else {
             continue;
         };
-        let t = g
-            .node(r)
-            .params
-            .text
-            .get("room_type")
-            .cloned()
-            .unwrap_or_default();
+        let t = room_type(cx, r);
         // The top-level unit inside the room votes, once per unit.
         let top = g
             .ancestors(i)
@@ -1260,8 +1671,10 @@ fn rooms(cx: &Cx, c: &mut Ctx, things: &[NodeId]) {
             .or_default()
             .insert(top, t);
         if c.want("room") {
-            if let (Some((flo, fhi)), Some(ce)) = (floor, centre(cx, i)) {
-                let u = cx.d.rules.to_up(ce);
+            let _ = floor;
+            // Judged in the room's own frame (a turned wing is square there).
+            if let (Some((yaw, flo, fhi)), Some(ce)) = (room_frame(cx, r), centre(cx, i)) {
+                let u = to_frame(cx.d.rules.to_up(ce), yaw);
                 let dx = (flo.x - u.x).max(u.x - fhi.x).max(0.0);
                 let dy = (flo.y - u.y).max(u.y - fhi.y).max(0.0);
                 let d = (dx * dx + dy * dy).sqrt();
@@ -1269,11 +1682,12 @@ fn rooms(cx: &Cx, c: &mut Ctx, things: &[NodeId]) {
                     let t = format!("{} outside the floor of its room {}", len(d), cx.name(r));
                     let conf = if d > 0.3 { 0.95 } else { 0.75 };
                     c.push(i, "room", &kind_key(&g.node(r).name), 1, t, conf);
-                    // Back inside the floor, its half size plus 5 cm from the edge (the whole
-                    // object when it is a part of one, so its parts move together).
+                    // Back inside the floor, its half size plus a margin from the edge (the
+                    // whole object when it is a part of one, so its parts move together).
                     let unit = g.node(i).parent.filter(|&p| is_object(g, p)).unwrap_or(i);
                     if let Some((lo, hi)) = unit_up_bounds(cx, unit) {
-                        let u = (lo + hi) * 0.5;
+                        let uc = (lo + hi) * 0.5;
+                        let u = to_frame(uc, yaw);
                         let half = (hi - lo) * 0.5;
                         let cl = |x: f64, a: f64, b: f64, m: f64| {
                             if b - a > 2.0 * m {
@@ -1285,19 +1699,21 @@ fn rooms(cx: &Cx, c: &mut Ctx, things: &[NodeId]) {
                         // The nearest free spot: growing margins from the floor's edge; free =
                         // nothing in the box but the floor and the unit itself.
                         let free = |to: V3| {
-                            let d = to - u;
+                            let d = from_frame(to, yaw) - uc;
                             cx.d.in_box(lo + d + V3::splat(0.002), hi + d - V3::splat(0.002))
                                 .into_iter()
                                 .all(|o| g.contains(unit, o) || floor_like(cx, o))
                         };
+                        let r_ = half.x.max(half.y);
                         let spot = [0.05, 0.2, 0.4, 0.7, 1.0, 1.5].into_iter().find_map(|m| {
                             let to = V3::new(
-                                cl(u.x, flo.x, fhi.x, half.x + m),
-                                cl(u.y, flo.y, fhi.y, half.y + m),
+                                cl(u.x, flo.x, fhi.x, r_ + m),
+                                cl(u.y, flo.y, fhi.y, r_ + m),
                                 u.z,
                             );
-                            free(to).then_some(to)
+                            free(to).then_some(from_frame(to, yaw))
                         });
+                        let u = uc;
                         if let Some(to) = spot {
                             let dw = cx.d.rules.from_up(to - u);
                             c.fix(i, "room", format!("move {} by {}", cx.name(i), vec_txt(dw)));
@@ -1330,8 +1746,11 @@ fn rooms(cx: &Cx, c: &mut Ctx, things: &[NodeId]) {
         if m < 2 || m == n || 2 * m < n {
             continue;
         }
+        // A rare type for the kind (one, or at most 5 % of the kind) where most stand in one
+        // type.
+        let rare = |k: usize| k == 1 || (k as f64) <= 0.05 * n as f64;
         for (o, t) in &objs {
-            if t != &maj && cnt[t.as_str()] == 1 {
+            if t != &maj && rare(cnt[t.as_str()]) {
                 let conf = if m as f64 >= 0.75 * n as f64 {
                     confidence(n, 8.0)
                 } else {
@@ -1356,11 +1775,7 @@ fn swaps(cx: &Cx, c: &mut Ctx, things: &[NodeId]) {
     // Room → (type, top-level unit per kind).
     let mut rooms: BTreeMap<NodeId, (String, BTreeMap<String, NodeId>)> = BTreeMap::new();
     for &i in things {
-        let Some(r) = g
-            .ancestors(i)
-            .into_iter()
-            .find(|&a| g.node(a).params.text.contains_key("room_type"))
-        else {
+        let Some((r, _)) = room_of(cx, i) else {
             continue;
         };
         let top = g
@@ -1369,10 +1784,10 @@ fn swaps(cx: &Cx, c: &mut Ctx, things: &[NodeId]) {
             .take_while(|&a| a != r)
             .last()
             .unwrap_or(i);
-        if structure(g, top) || g.node(top).params.role == Some(BodyKind::Static) {
+        if structure(cx, top) || g.node(top).params.role == Some(BodyKind::Static) {
             continue;
         }
-        let t = g.node(r).params.text["room_type"].clone();
+        let t = room_type(cx, r);
         rooms
             .entry(r)
             .or_insert_with(|| (t, BTreeMap::new()))
@@ -1450,20 +1865,16 @@ fn mirror(cx: &Cx, c: &mut Ctx, groups: &BTreeMap<String, Vec<NodeId>>) {
         for &i in v {
             let name = &g.node(i).name;
             let Some(p) = g.node(i).parent else { continue };
-            if let Some(b) = name
-                .strip_suffix("_l")
-                .or_else(|| name.strip_suffix("_left"))
-            {
-                pairs.entry((p, b.to_string())).or_default().0 = Some(i);
-            } else if let Some(b) = name
-                .strip_suffix("_r")
-                .or_else(|| name.strip_suffix("_right"))
-            {
-                pairs.entry((p, b.to_string())).or_default().1 = Some(i);
+            match side_of(name) {
+                Some((b, true)) => pairs.entry((p, b.to_lowercase())).or_default().0 = Some(i),
+                Some((b, false)) => pairs.entry((p, b.to_lowercase())).or_default().1 = Some(i),
+                None => {}
             }
         }
     }
+    // Coordinates in the frame of the pair's room (a turned wing is square there).
     let mut by_parent: BTreeMap<NodeId, Vec<(NodeId, NodeId, V3, V3)>> = BTreeMap::new();
+    let mut frame_yaw: BTreeMap<NodeId, f64> = BTreeMap::new();
     for ((p, _), (a, b)) in &pairs {
         let (Some(a), Some(b)) = (*a, *b) else {
             continue;
@@ -1471,22 +1882,55 @@ fn mirror(cx: &Cx, c: &mut Ctx, groups: &BTreeMap<String, Vec<NodeId>>) {
         let (Some(ca), Some(cb)) = (centre(cx, a), centre(cx, b)) else {
             continue;
         };
-        by_parent
-            .entry(*p)
-            .or_default()
-            .push((a, b, cx.d.rules.to_up(ca), cx.d.rules.to_up(cb)));
+        let fy = *frame_yaw.entry(*p).or_insert_with(|| {
+            // The frame: the members' common heading (mod 90°) where all paired members of
+            // the parent agree within 5° (furniture turned with its building on an unturned
+            // floor); else the room's frame.
+            let q90 = std::f64::consts::FRAC_PI_2;
+            let heads: Vec<f64> = pairs
+                .iter()
+                .filter(|((pp, _), _)| pp == p)
+                .flat_map(|(_, (x, y))| [*x, *y])
+                .flatten()
+                .filter_map(|m| rotation(g, m))
+                .map(|q| {
+                    let u = cx.d.rules.to_up(tilt_facing(cx, q).1);
+                    (u.y.atan2(u.x) + q90 / 2.0).rem_euclid(q90) - q90 / 2.0
+                })
+                .collect();
+            let agree = heads.len() >= 2
+                && heads.iter().all(|h| {
+                    let d = (h - heads[0]).abs();
+                    d.min(q90 - d) < 5f64.to_radians()
+                });
+            if agree {
+                heads[0]
+            } else {
+                room_of(cx, a)
+                    .and_then(|(r, _)| room_frame(cx, r))
+                    .map_or(0.0, |f| f.0)
+            }
+        });
+        by_parent.entry(*p).or_default().push((
+            a,
+            b,
+            to_frame(cx.d.rules.to_up(ca), fy),
+            to_frame(cx.d.rules.to_up(cb), fy),
+        ));
     }
-    let yaw = |id: NodeId| {
-        let (_, fh) = tilt_facing(cx, g.node(id).params.pose.rotation);
+    let yaw = |id: NodeId, fy: f64| {
+        let q = rotation(g, id).unwrap_or(g.node(id).params.pose.rotation);
+        let (_, fh) = tilt_facing(cx, q);
         let u = cx.d.rules.to_up(fh);
-        u.y.atan2(u.x)
+        u.y.atan2(u.x) - fy
     };
     // One pair alone defines its own plane: only its offset along the plane, its heights and
     // its yaw can be judged.
-    for full in by_parent.values() {
+    for (par, full) in &by_parent {
         if full.is_empty() {
             continue;
         }
+        let fy = frame_yaw.get(par).copied().unwrap_or(0.0);
         let spread = |p: usize| {
             median(
                 &mut full
@@ -1497,12 +1941,26 @@ fn mirror(cx: &Cx, c: &mut Ctx, groups: &BTreeMap<String, Vec<NodeId>>) {
         };
         let ax = if spread(0) >= spread(1) { 0 } else { 1 };
         let other = 1 - ax;
-        let plane = median(
-            &mut full
-                .iter()
-                .map(|f| 0.5 * (f.2[ax] + f.3[ax]))
-                .collect::<Vec<_>>(),
-        );
+        // The plane: the median of the pairs' midpoints and of the centres of the unpaired
+        // things between them (a bed between its night stands); with two pairs the midpoints
+        // alone cannot tell which pair strays.
+        let paired: BTreeSet<NodeId> = full.iter().flat_map(|f| [f.0, f.1]).collect();
+        let (lo_ax, hi_ax) = full.iter().fold((f64::MAX, f64::MIN), |a, f| {
+            (a.0.min(f.2[ax].min(f.3[ax])), a.1.max(f.2[ax].max(f.3[ax])))
+        });
+        let mut mids: Vec<f64> = full.iter().map(|f| 0.5 * (f.2[ax] + f.3[ax])).collect();
+        for &o in &g.node(*par).children {
+            if paired.contains(&o) || side_of(&g.node(o).name).is_some() {
+                continue;
+            }
+            if let Some(co) = centre(cx, o) {
+                let x = to_frame(cx.d.rules.to_up(co), fy)[ax];
+                if x > lo_ax && x < hi_ax {
+                    mids.push(x);
+                }
+            }
+        }
+        let plane = median(&mut mids);
         let dev: Vec<f64> = full
             .iter()
             .map(|f| {
@@ -1532,7 +1990,7 @@ fn mirror(cx: &Cx, c: &mut Ctx, groups: &BTreeMap<String, Vec<NodeId>>) {
                 rest.iter().copied().fold(0.0, f64::max)
             };
             let tol = 0.04f64.max(4.0 * 1.4826 * mad).max(spread);
-            let ya = yaw(f.0);
+            let ya = yaw(f.0, fy);
             // Reflection across a plane normal to axis `ax` maps a direction angle θ to
             // π − θ (normal x) or −θ (normal y); a half turn is the same box.
             let want = if ax == 0 {
@@ -1540,7 +1998,7 @@ fn mirror(cx: &Cx, c: &mut Ctx, groups: &BTreeMap<String, Vec<NodeId>>) {
             } else {
                 -ya
             };
-            let d = (yaw(f.1) - want).rem_euclid(std::f64::consts::PI);
+            let d = (yaw(f.1, fy) - want).rem_euclid(std::f64::consts::PI);
             let dyaw = d.min(std::f64::consts::PI - d);
             // A member turned or moved by its own defect explains the broken pair; a member
             // with a size or unit error keeps its base, so only its height is not compared.
@@ -1582,7 +2040,7 @@ fn mirror(cx: &Cx, c: &mut Ctx, groups: &BTreeMap<String, Vec<NodeId>>) {
                     };
                     let mut to = ck;
                     to[ax] = 2.0 * plane - ck[ax];
-                    let dw = cx.d.rules.from_up(to - cm);
+                    let dw = cx.d.rules.from_up(from_frame(to, fy) - from_frame(cm, fy));
                     c.fix(
                         f.1,
                         "mirror",
@@ -1594,22 +2052,77 @@ fn mirror(cx: &Cx, c: &mut Ctx, groups: &BTreeMap<String, Vec<NodeId>>) {
     }
 }
 
-/// Two things with the same bounds (within 1 mm).
+/// A copy named after its original: `jar_2_copy`, `jar_2 copy`, `Copy of jar_2`.
+fn copy_name(a: &str, b: &str) -> bool {
+    let (a, b) = (a.to_lowercase(), b.to_lowercase());
+    let (short, long) = if a.len() <= b.len() { (a, b) } else { (b, a) };
+    long != short && long.contains(&short) && long.contains("copy")
+}
+
+/// Two things of one kind with the same extents (within 2 mm) whose centres lie within 5 mm
+/// of each other (a copy left in place, perhaps nudged); things under 5 mm are not compared.
 fn duplicates(cx: &Cx, c: &mut Ctx, things: &[NodeId]) {
     let g = cx.g;
-    let mut seen: BTreeMap<[i64; 6], NodeId> = BTreeMap::new();
+    const CELL: f64 = 0.01;
+    let mut grid: BTreeMap<[i64; 3], Vec<(NodeId, V3, V3)>> = BTreeMap::new();
     for &i in things {
         let Some((lo, hi)) = shape::world_bounds(cx.d, i) else {
             continue;
         };
-        let k = |x: f64| (x * 1000.0).round() as i64;
-        let key = [k(lo.x), k(lo.y), k(lo.z), k(hi.x), k(hi.y), k(hi.z)];
-        if let Some(&first) = seen.get(&key) {
+        let ext = hi - lo;
+        if ext.min_element() < 0.005 {
+            continue;
+        }
+        let ctr = (lo + hi) * 0.5;
+        let cell = |v: V3| {
+            [
+                (v.x / CELL).floor() as i64,
+                (v.y / CELL).floor() as i64,
+                (v.z / CELL).floor() as i64,
+            ]
+        };
+        let k = cell(ctr);
+        // The name's stem: `Chair.004.001` (a copy's name) is a chair like `Chair.004`.
+        let stem = |o: NodeId| {
+            let k = kind_key(&g.node(o).name);
+            k.trim_end_matches(['#', '.', '_', ' ']).to_string()
+        };
+        let kind = stem(i);
+        let mut first = None;
+        'near: for dx in -1..=1 {
+            for dy in -1..=1 {
+                for dz in -1..=1 {
+                    for &(o, oc, oe) in grid
+                        .get(&[k[0] + dx, k[1] + dy, k[2] + dz])
+                        .into_iter()
+                        .flatten()
+                    {
+                        if (oc - ctr).length() <= 0.005
+                            && (oe - ext).abs().max_element() <= 0.002
+                            && (stem(o) == kind || copy_name(&g.node(o).name, &g.node(i).name))
+                            && !g.contains(o, i)
+                            && !g.contains(i, o)
+                        {
+                            first = Some(o);
+                            break 'near;
+                        }
+                    }
+                }
+            }
+        }
+        if let Some(first) = first {
             let t = format!("same shape and place as {}", cx.name(first));
-            c.push(i, "duplicate", &group_key(g, i), 2, t, 0.9);
+            c.push(
+                i,
+                "duplicate",
+                &group_key(g, i),
+                2,
+                t,
+                calibrated("duplicate"),
+            );
             c.fix(i, "duplicate", format!("drop {}", cx.name(i)));
         } else {
-            seen.insert(key, i);
+            grid.entry(k).or_default().push((i, ctr, ext));
         }
     }
 }
@@ -1686,21 +2199,15 @@ pub fn attachments(cx: &mut Cx, ids: &[NodeId]) -> Vec<(NodeId, &'static str, No
 /// A rated thing: the load on it, its limit, which limit, and the largest single contributor.
 pub type Load = (NodeId, f64, f64, &'static str, Option<(NodeId, f64)>);
 
-/// Transitive load resting on each thing with a `capacity_kg` or `max_top_load_kg` limit:
+/// Transitive load resting on each thing with a declared limit ([`load_limit`]):
 /// for every dynamic thing above it, the share of its weight its load path delivers there.
 /// The largest single contributor comes with it.
 pub fn loads(cx: &mut Cx, ids: &[NodeId]) -> Vec<Load> {
     let mut v = Vec::new();
     for &t in ids {
-        let (limit, which) = {
-            let tx = &cx.g.node(t).params.text;
-            match (tx.get("capacity_kg"), tx.get("max_top_load_kg")) {
-                (Some(c), _) => (c.parse::<f64>().ok(), "capacity_kg"),
-                (_, Some(c)) => (c.parse::<f64>().ok(), "max_top_load_kg"),
-                _ => (None, ""),
-            }
+        let Some((limit, which, _)) = load_limit(cx.g, t) else {
+            continue;
         };
-        let Some(limit) = limit else { continue };
         let Some((lo, hi)) = cx.d.bounds(t) else {
             continue;
         };
@@ -1897,7 +2404,7 @@ pub fn entry(cx: &Cx, id: NodeId) -> Option<(bool, f64, NodeId, String)> {
     // Confidence: an assembly may have come in as parts; a borderline shortfall or a way found
     // only as a bare wall gap is weak.
     let assembly = is_object(cx.g, id) || cx.g.node(id).parent.is_some_and(|p| is_object(cx.g, p));
-    let conf = if assembly || m > -0.05 {
+    let conf = if assembly || m > -0.01 {
         0.3
     } else if o.how == "wall gap" {
         0.35

@@ -48,6 +48,8 @@ pub struct Change {
     pub old_bounds: Vec<(NodeId, Option<(V3, V3)>)>,
     /// Containers whose children were added, removed or renamed.
     pub containers: Vec<NodeId>,
+    /// Renames: (old path, new path). Claims follow them (their text is rewritten).
+    pub renames: Vec<(String, String)>,
 }
 
 /// The interface a patch reply uses to ask the expectation engine what changed. `lang`
@@ -310,6 +312,9 @@ impl Expectations {
     fn expand(&mut self, cx: &mut Cx, e: u32, all: bool) -> Vec<u32> {
         self.counters.expansions += 1;
         let claim = self.list[e as usize].claim.clone();
+        // The scope follows the graph: a thing made again at a claim's path is a new node, and
+        // a path that does not resolve scopes to the root until it does.
+        self.list[e as usize].scope = scope_of(cx.g, &claim);
         let specs = match eval::expand(cx, &claim) {
             Ok(s) => s,
             Err(why) => {
@@ -461,6 +466,12 @@ impl Expectations {
             }
         }
         let mut conts: HashSet<NodeId> = HashSet::new();
+        // A scope node itself changed (dropped, renamed): its expectations re-expand.
+        for &n in &ch.nodes {
+            if !g.node(n).alive || ch.containers.contains(&n) {
+                conts.insert(n);
+            }
+        }
         for &c in &ch.containers {
             conts.insert(c);
             for a in g.ancestors(c) {
@@ -486,6 +497,20 @@ impl Expectations {
                 }
             }
         }
+        // A selector's members depend on attributes (material, role, mass, …): any edit of a
+        // node inside its `in` container (anywhere, without one) re-expands it.
+        if !ch.nodes.is_empty() {
+            for &(e, gen) in &self.global {
+                let ex = &self.list[e as usize];
+                if !ex.alive || ex.gen != gen || !ex.text.contains(" where ") {
+                    continue;
+                }
+                let within = selector_in(g, &ex.text);
+                if within.is_none_or(|c| ch.nodes.iter().any(|&n| g.contains(c, n))) {
+                    exps.insert(e);
+                }
+            }
+        }
         (units, exps)
     }
 
@@ -493,14 +518,37 @@ impl Expectations {
     /// expectation that was re-evaluated.
     pub fn recheck(&mut self, cx: &mut Cx, ch: &Change) -> Vec<(usize, Outcome)> {
         self.counters.patches += 1;
+        // Claims follow renames: their text is rewritten and their subjects re-expanded.
+        let renamed = self.follow_renames(cx.g, &ch.renames);
         let d = &*cx.d;
         let now = |n: NodeId| d.bounds(n);
-        let (units, exps) = self.affected(cx.g, ch, &now);
+        let (units, mut exps) = self.affected(cx.g, ch, &now);
+        // Expectations whose own scope node was dropped or renamed (or that follow a rename)
+        // re-evaluate every unit: a name they read may be gone.
+        let hit: HashSet<NodeId> = ch
+            .nodes
+            .iter()
+            .copied()
+            .filter(|&n| !cx.g.node(n).alive || ch.containers.contains(&n))
+            .collect();
+        let mut whole: HashSet<u32> = renamed.iter().copied().collect();
+        for &e in &exps {
+            let ex = &self.list[e as usize];
+            // An unknown claim (a name it reads was missing) re-reads every name.
+            if ex.outcome.holds.is_none()
+                || ex
+                    .scope
+                    .as_ref()
+                    .is_some_and(|sc| sc.iter().any(|n| hit.contains(n)))
+            {
+                whole.insert(e);
+            }
+        }
+        exps.extend(renamed);
         let mut touched: BTreeSet<u32> = BTreeSet::new();
         let mut old: HashMap<u32, Outcome> = HashMap::new();
         // Members to re-evaluate, by spec (positions can move when a subject re-expands).
         let mut want: Vec<(u32, UnitSpec)> = Vec::new();
-        let mut exps = exps;
         for r in units {
             if self.valid(r) {
                 let spec = self.list[r.e as usize].units[r.u as usize].spec.clone();
@@ -513,9 +561,12 @@ impl Expectations {
         }
         let mut fresh: HashSet<(u32, u32)> = HashSet::new();
         for &e in &exps {
+            if !self.list[e as usize].alive {
+                continue;
+            }
             old.entry(e)
                 .or_insert_with(|| self.list[e as usize].outcome.clone());
-            for u in self.expand(cx, e, false) {
+            for u in self.expand(cx, e, whole.contains(&e)) {
                 fresh.insert((e, u));
             }
             touched.insert(e);
@@ -545,6 +596,35 @@ impl Expectations {
             out.push((e as usize, old[&e].clone()));
         }
         self.compact();
+        out
+    }
+
+    /// Rewrites the text (and claim, and scope) of every live expectation that names a renamed
+    /// path; returns them.
+    fn follow_renames(&mut self, g: &Graph, renames: &[(String, String)]) -> Vec<u32> {
+        let mut out = Vec::new();
+        if renames.is_empty() {
+            return out;
+        }
+        for e in 0..self.list.len() {
+            if !self.list[e].alive {
+                continue;
+            }
+            let mut text = self.list[e].text.clone();
+            for (old, new) in renames {
+                text = replace_path(&text, old, new);
+            }
+            if text != self.list[e].text {
+                if let Ok(c) = claim::parse(&text) {
+                    let scope = scope_of(g, &c);
+                    let ex = &mut self.list[e];
+                    ex.text = claim::print(&c);
+                    ex.claim = c;
+                    ex.scope = scope;
+                    out.push(e as u32);
+                }
+            }
+        }
         out
     }
 
@@ -692,6 +772,41 @@ pub fn display(g: &Graph, text: &str) -> String {
 }
 
 /// Structural scope of a claim's subject(s).
+/// The container of a selector subject `things in K where …` (`None`: world-wide or unknown).
+fn selector_in(g: &Graph, text: &str) -> Option<NodeId> {
+    let w: Vec<&str> = text.split_whitespace().collect();
+    let k = w.iter().position(|x| *x == "in")?;
+    if w.get(k + 2) != Some(&"where") && !w[..k].contains(&"things") {
+        return None;
+    }
+    g.resolve(w.get(k + 1)?).ok()
+}
+
+/// `text` with the path `old` replaced by `new` where it is a whole path prefix (at a word
+/// start, followed by `/`, a space, `)`, `,`, `;` or the end).
+pub fn replace_path(text: &str, old: &str, new: &str) -> String {
+    if old.is_empty() {
+        return text.to_string();
+    }
+    let mut out = String::with_capacity(text.len());
+    let mut last = 0;
+    for (k, _) in text.match_indices(old) {
+        if k < last {
+            continue;
+        }
+        let before_ok = k == 0 || text[..k].ends_with([' ', '(', ',']);
+        let after = &text[k + old.len()..];
+        let after_ok = after.is_empty() || after.starts_with(['/', ' ', ')', ',', ';']);
+        if before_ok && after_ok {
+            out.push_str(&text[last..k]);
+            out.push_str(new);
+            last = k + old.len();
+        }
+    }
+    out.push_str(&text[last..]);
+    out
+}
+
 fn scope_of(g: &Graph, c: &Claim) -> Option<Vec<NodeId>> {
     use Claim::*;
     let subj: Vec<&String> = match c {
