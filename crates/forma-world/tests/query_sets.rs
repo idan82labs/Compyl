@@ -90,7 +90,10 @@ fn import_round_trip() {
     let mut n = 0;
     let mut worst = 0.0f64;
     for (path, (lo, hi)) in &want {
-        let id = s.gs.g.resolve(path).unwrap_or_else(|_| panic!("{path} missing"));
+        let id =
+            s.gs.g
+                .resolve(path)
+                .unwrap_or_else(|_| panic!("{path} missing"));
         let (a, b) = forma_world::query::shape::world_bounds(&s.gs.d, id).expect("bounds");
         for k in 0..3 {
             worst = worst.max((a[k] - lo[k]).abs()).max((b[k] - hi[k]).abs());
@@ -178,9 +181,10 @@ fn outliers_find_planted() {
     let line_of = |path: &str, attr: &str| {
         r.text.lines().any(|l| {
             let mut w = l.split_whitespace();
-            let (Some(name), Some(a)) = (w.next(), w.next()) else { return false };
-            a == format!("{attr}:")
-                && s.gs.g.resolve(name).is_ok_and(|id| s.gs.g.path(id) == path)
+            let (Some(name), Some(a)) = (w.next(), w.next()) else {
+                return false;
+            };
+            a == format!("{attr}:") && s.gs.g.resolve(name).is_ok_and(|id| s.gs.g.path(id) == path)
         })
     };
     assert!(line_of(&up, "tilt"), "upside down {up}");
@@ -195,8 +199,7 @@ fn outliers_find_planted() {
     assert!(
         r.text.lines().any(|l| l.contains(" spacing: ")
             && l.split_whitespace().next().is_some_and(|nm| {
-                s.gs
-                    .g
+                s.gs.g
                     .resolve(nm)
                     .is_ok_and(|id| s.gs.g.path(id).starts_with(gone_parent))
             })),
@@ -235,10 +238,40 @@ fn agg_and_top_match_json() {
     masses.sort_by(|a, b| b.0.total_cmp(&a.0));
     let r = s.call("ask", "top 3 //* by mass");
     println!("{}", r.text);
-    let first = r.text.lines().nth(2).and_then(|l| l.split_whitespace().next()).expect("line");
+    let first = r
+        .text
+        .lines()
+        .nth(2)
+        .and_then(|l| l.split_whitespace().next())
+        .expect("line");
     let id = s.gs.g.resolve(first).expect("name");
     let m = masses[0].0;
     // Ties at the top are allowed: the first listed has the largest mass.
-    let mine = masses.iter().find(|x| x.1 == s.gs.g.path(id)).expect("listed").0;
+    let mine = masses
+        .iter()
+        .find(|x| x.1 == s.gs.g.path(id))
+        .expect("listed")
+        .0;
     assert!((mine - m).abs() < 1e-9, "{mine} vs {m}");
+}
+
+#[test]
+fn batched_asks_share_one_budget() {
+    let v = world();
+    let mut s = session(&v);
+    let q = "outliers; agg count mass of //* by kind; top 3 //* by mass";
+    let r = s.call("ask", &format!("{q} budget=300"));
+    println!("{}", r.text);
+    assert!(r.ok, "{}", r.text);
+    for part in q.split(';') {
+        assert!(
+            r.text.contains(&format!("> {}", part.trim())),
+            "{part} unlabelled"
+        );
+    }
+    assert!(r.tokens <= 300, "{} tokens", r.tokens);
+    // Each question still answers inside its share.
+    assert!(r.text.contains("outliers: "), "{}", r.text);
+    assert!(r.text.contains("count mass: "), "{}", r.text);
+    assert!(r.text.contains("top 3 of "), "{}", r.text);
 }

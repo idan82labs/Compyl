@@ -95,6 +95,7 @@ pub fn all(cx: &mut Cx, scope: NodeId) -> Vec<Candidate> {
                     why: format!("{} {st} in {cname} now", v.len()),
                     score: v.len() as f64 * 1.0,
                     kind: "count".into(),
+                    conf: 0.0,
                 });
             }
         }
@@ -151,6 +152,7 @@ pub fn all(cx: &mut Cx, scope: NodeId) -> Vec<Candidate> {
                 why: format!("{} {} in a row", v.len(), super::claim::plural(st, v.len())),
                 score: v.len() as f64 * 3.0,
                 kind: "pattern".into(),
+                conf: 0.0,
             });
             // A row resting on one supporter.
             let sups: Vec<Vec<NodeId>> = v
@@ -171,6 +173,7 @@ pub fn all(cx: &mut Cx, scope: NodeId) -> Vec<Candidate> {
                         ),
                         score: v.len() as f64 * 2.0,
                         kind: "support".into(),
+                        conf: 0.0,
                     });
                 }
             }
@@ -207,6 +210,7 @@ pub fn all(cx: &mut Cx, scope: NodeId) -> Vec<Candidate> {
                             ),
                             score: pairs as f64 * 4.0,
                             kind: "symmetry".into(),
+                            conf: 0.0,
                         });
                     }
                 }
@@ -230,6 +234,7 @@ pub fn all(cx: &mut Cx, scope: NodeId) -> Vec<Candidate> {
                     why: format!("rests on {}", cx.name(sup[0])),
                     score: 1.5,
                     kind: "support".into(),
+                    conf: 0.0,
                 });
             }
         }
@@ -256,6 +261,7 @@ pub fn all(cx: &mut Cx, scope: NodeId) -> Vec<Candidate> {
                             why: format!("axes {} apart", len_stmt(al.axis_offset)),
                             score: 2.0,
                             kind: "coaxial".into(),
+                            conf: 0.0,
                         });
                     }
                 }
@@ -279,6 +285,7 @@ pub fn all(cx: &mut Cx, scope: NodeId) -> Vec<Candidate> {
                         why: format!("{} apart now", len_stmt(d)),
                         score: 0.5,
                         kind: "clearance".into(),
+                        conf: 0.0,
                     });
                 }
             }
@@ -292,6 +299,7 @@ pub fn all(cx: &mut Cx, scope: NodeId) -> Vec<Candidate> {
                             why: "fully inside now".into(),
                             score: 2.0,
                             kind: "containment".into(),
+                            conf: 0.0,
                         });
                     }
                 }
@@ -322,6 +330,7 @@ pub fn all(cx: &mut Cx, scope: NodeId) -> Vec<Candidate> {
                     why: format!("{} of frame now", pct(*sh)),
                     score: 1.0,
                     kind: "framing".into(),
+                    conf: 0.0,
                 });
             }
         }
@@ -360,6 +369,27 @@ pub fn propose(cx: &mut Cx, ex: &Expectations, n: usize) -> Vec<Candidate> {
     propose_in(cx, ex, cx.g.root, n)
 }
 
+/// Stated confidence that a candidate is the author's intent: a prior per family, sharpened
+/// by the evidence count (the leading number of `why`: members of a row, mirror pairs, things
+/// counted): `1 - (1 - prior) / sqrt(n)`. Fixed before any measurement; the reliability
+/// table in `docs/world/expect.md` compares it with how often the claim holds in the
+/// author's clean world.
+pub fn confidence(c: &Candidate) -> f64 {
+    let prior = match c.kind.as_str() {
+        "support" | "coaxial" | "containment" => 0.7,
+        "pattern" | "symmetry" => 0.6,
+        _ => 0.5,
+    };
+    let n: f64 = c
+        .why
+        .split_whitespace()
+        .next()
+        .and_then(|w| w.parse::<f64>().ok())
+        .filter(|&n| n >= 1.0)
+        .unwrap_or(1.0);
+    ((1.0 - (1.0 - prior) / n.sqrt()) * 100.0).round() / 100.0
+}
+
 pub fn propose_in(cx: &mut Cx, ex: &Expectations, scope: NodeId, n: usize) -> Vec<Candidate> {
     let mut v = all(cx, scope);
     let stated: HashSet<String> = ex.live().map(|e| e.text.clone()).collect();
@@ -383,6 +413,9 @@ pub fn propose_in(cx: &mut Cx, ex: &Expectations, scope: NodeId, n: usize) -> Ve
     });
     v.sort_by(|a, b| b.score.total_cmp(&a.score).then(a.claim.cmp(&b.claim)));
     v.truncate(n);
+    for c in &mut v {
+        c.conf = confidence(c);
+    }
     // Short paths in the proposal text (they still resolve).
     for c in &mut v {
         c.claim = super::display(cx.g, &c.claim);

@@ -11,6 +11,9 @@
 //!                                 reply tokens, and the claims ("<kind> <path>") it derives
 //! expect_bench own [N]            the same reference on this engine's generated worlds with
 //!                                 defects planted by an independent JSON planter
+//! expect_bench propose-eval DIR    proposals made on each defective world, checked in its
+//!                                 clean world (foreign split DIR, and own worlds): how often
+//!                                 a proposal is the author's intent, by stated confidence
 //! ```
 
 use std::collections::BTreeMap;
@@ -275,6 +278,142 @@ fn reference(v: &Value) -> (Vec<String>, Value) {
     let stats = json!({"calls": calls, "reply_tokens": tokens, "claims": claims.len(),
            "below_conf": low, "open_ms": open_ms, "ask_ms": ask_ms});
     (claims, stats)
+}
+
+/// One proposal checked in the clean world.
+struct Checked {
+    kind: String,
+    conf: f64,
+    holds: Option<bool>,
+    decoy: bool,
+}
+
+/// Proposals made on `defective`, each stated in a session on `clean` (holds / fails /
+/// unknown); `decoys` are paths the clean world's author made odd on purpose.
+fn check_proposals(defective: &Value, clean: &Value, decoys: &[String]) -> Vec<Checked> {
+    let (g, rules) = forma_world::query::import::from_export(defective).expect("import");
+    let mut s = ExpectSession::new(GraphSession::new(g, rules), None);
+    s.call("ask", "propose n=400");
+    let cands = s.candidates.clone();
+    let (g, rules) = forma_world::query::import::from_export(clean).expect("import");
+    let mut c = ExpectSession::new(GraphSession::new(g, rules), None);
+    let mut out = Vec::new();
+    for k in cands {
+        // Decoy involvement: a word of the claim naming a decoy or a thing inside one.
+        let decoy = k.claim.split_whitespace().any(|w| {
+            let stem = w.trim_end_matches('*');
+            s.gs.g
+                .resolve(w)
+                .ok()
+                .map(|id| s.gs.g.path(id))
+                .is_some_and(|p| {
+                    decoys
+                        .iter()
+                        .any(|d| *d == p || p.starts_with(&format!("{d}/")))
+                })
+                || (w.ends_with('*')
+                    && decoys
+                        .iter()
+                        .any(|d| d.contains(stem) && stem.contains('/')))
+        });
+        let r = c.call("world", &format!("expect {}", k.claim));
+        let line = r.text.lines().nth(1).unwrap_or("");
+        let holds = if line.contains(": holds") {
+            Some(true)
+        } else if line.contains(": FAIL") {
+            Some(false)
+        } else {
+            None
+        };
+        out.push(Checked {
+            kind: k.kind.clone(),
+            conf: k.conf,
+            holds,
+            decoy,
+        });
+    }
+    out
+}
+
+fn reliability(label: &str, v: &[Checked]) -> Value {
+    let known: Vec<&Checked> = v.iter().filter(|x| x.holds.is_some()).collect();
+    let bins = [(0.0, 0.6), (0.6, 0.7), (0.7, 0.8), (0.8, 0.9), (0.9, 1.01)];
+    let table: Vec<Value> = bins
+        .iter()
+        .map(|&(a, b)| {
+            let i: Vec<&&Checked> = known.iter().filter(|x| x.conf >= a && x.conf < b).collect();
+            let n = i.len();
+            let stated = i.iter().map(|x| x.conf).sum::<f64>() / n.max(1) as f64;
+            let held = i.iter().filter(|x| x.holds == Some(true)).count();
+            json!({"bin": format!("{a:.1}-{:.1}", b.min(1.0)), "n": n,
+                   "stated": (stated * 100.0).round() / 100.0,
+                   "held": if n > 0 { (held as f64 / n as f64 * 100.0).round() / 100.0 } else { f64::NAN }})
+        })
+        .collect();
+    let mut fam: BTreeMap<String, (usize, usize)> = BTreeMap::new();
+    for x in &known {
+        let e = fam.entry(x.kind.clone()).or_default();
+        e.0 += 1;
+        e.1 += usize::from(x.holds == Some(true));
+    }
+    let held = known.iter().filter(|x| x.holds == Some(true)).count();
+    let dec: Vec<&Checked> = v.iter().filter(|x| x.decoy).collect();
+    json!({"set": label, "proposals": v.len(), "checked": known.len(),
+           "intent_precision": (held as f64 / known.len().max(1) as f64 * 1000.0).round() / 1000.0,
+           "on_decoys": dec.len(), "on_decoys_failing_in_clean": dec.iter().filter(|x| x.holds == Some(false)).count(),
+           "by_conf": table,
+           "by_family": fam.iter().map(|(k, (n, h))| json!({"family": k, "n": n, "held": h})).collect::<Vec<_>>()})
+}
+
+fn propose_eval(dir: &str) {
+    let mut foreign = Vec::new();
+    let mut files: Vec<_> = std::fs::read_dir(format!("{dir}/worlds"))
+        .expect("dir")
+        .filter_map(|e| e.ok().map(|e| e.path()))
+        .filter(|p| p.to_string_lossy().ends_with(".truth.json"))
+        .collect();
+    files.sort();
+    for t in files {
+        let truth = read(&t.to_string_lossy());
+        let base = t
+            .to_string_lossy()
+            .trim_end_matches(".truth.json")
+            .to_string();
+        let decoys: Vec<String> = truth["decoys"]
+            .as_array()
+            .into_iter()
+            .flatten()
+            .flat_map(|d| {
+                d["paths"]
+                    .as_array()
+                    .into_iter()
+                    .flatten()
+                    .filter_map(|p| p.as_str().map(str::to_string))
+            })
+            .collect();
+        let v = check_proposals(
+            &read(&format!("{base}.json")),
+            &read(&format!("{base}.clean.json")),
+            &decoys,
+        );
+        println!(
+            "{}",
+            reliability(&base.rsplit('/').next().unwrap_or(""), &v)
+        );
+        foreign.extend(v);
+    }
+    let mut own = Vec::new();
+    for theme in forma_world::graph::gen::THEMES {
+        for seed in [1u64, 2] {
+            let gw = generate(theme, 1000, seed, false).expect("theme");
+            let mut gs = GraphSession::new(gw.graph, gw.rules);
+            let clean = export_json(&mut gs);
+            let (w, _) = plant_own(clean.clone(), seed * 7919 + 1000);
+            own.extend(check_proposals(&w, &clean, &[]));
+        }
+    }
+    println!("{}", reliability("own (6 worlds, 10^3)", &own));
+    println!("{}", reliability("foreign (12 worlds)", &foreign));
 }
 
 /// Seeded generator for the own-world planter (splitmix64).
@@ -612,6 +751,7 @@ fn main() {
             }
         }
         Some("foreign") => foreign(&args[2], &args[3]),
+        Some("propose-eval") => propose_eval(&args[2]),
         Some("own") => own(args.get(2).and_then(|x| x.parse().ok()).unwrap_or(1000)),
         Some("scale") => scale(args.get(2).and_then(|x| x.parse().ok()).unwrap_or(100_000)),
         _ => eprintln!("usage: expect_bench package DIR | check-t31 WORLD | check-t30 WORLD | grade-t30 ANSWERS | scale [MAX]"),

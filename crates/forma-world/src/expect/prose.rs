@@ -138,6 +138,7 @@ fn clause(cx: &Cx, ns: &Names, t: &str) -> Option<Vec<Candidate>> {
         why: why.to_string(),
         score: 1.0,
         kind: "goal".into(),
+        conf: 1.0,
     };
     // Doorways.
     if has(t, &["door", "exit"]) && has(t, &["clear", "free", "unblocked", "not blocked", "open"]) {

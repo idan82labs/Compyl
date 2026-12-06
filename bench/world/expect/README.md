@@ -6,7 +6,19 @@ Everything here is generated deterministically by the runner; worlds are not sto
 cargo run --release -p forma-world --example expect_bench -- package OUT   # OUT/t30, OUT/t31
 cargo run --release -p forma-world --example expect_bench -- scale 100000  # query/expectation timings
 cargo test -p forma-world --test expect_t30 --test expect_t31 -- --nocapture   # scripted references
+cargo run --release -p forma-world --example expect_bench -- own 1000          # set questions, own worlds
+cargo run --release -p forma-world --example expect_bench -- propose-eval bench/world/foreign_dev
+bench/world/expect/foreign/run.sh bench/world/foreign_dev target/release/examples/expect_bench OUT
 ```
+
+`results.txt` holds the raw output of the last three (phase 2; `docs/world/expect.md` §11).
+
+## Set questions on foreign worlds (`foreign/`)
+
+`run.sh` runs the scripted reference (`expect_bench foreign WORLD CLAIMS`: `ask outliers`,
+`attachments`, `loads`, `entry`; one claim per reply line with confidence ≥ 0.6) on every world
+of the foreign split and grades the claims with the split author's scorer (detection only; the
+world is not edited). `FOREIGN_Q="ask ...;world ..."` runs given statements on a world instead.
 
 ## T30 — no-look (`t30/`)
 

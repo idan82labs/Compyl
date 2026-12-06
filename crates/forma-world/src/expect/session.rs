@@ -44,6 +44,9 @@ pub struct Candidate {
     pub score: f64,
     /// Inference family (`symmetry`, `pattern`, `support`, ...).
     pub kind: String,
+    /// Stated confidence that it is the author's intent (0..1; prose candidates 1).
+    #[serde(default)]
+    pub conf: f64,
 }
 
 /// One expectation statement, journalled with the revision it was made at.
@@ -151,17 +154,54 @@ impl ExpectSession {
         let mut ok = true;
         let mut header: Option<String> = None;
         let mut first_budget: Option<usize> = None;
-        for (_, st) in &stmts {
-            let w = query::words(st);
+        // A batch of questions shares one budget: the largest stated (or 500 per question, at
+        // most 4,000), split evenly over the questions that state none; each answer is
+        // labelled with its question.
+        let batch = tool == "ask" && stmts.len() > 1;
+        let stated: Vec<Option<usize>> = stmts
+            .iter()
+            .map(|(_, st)| query::words(st).budget)
+            .collect();
+        let total = stated
+            .iter()
+            .flatten()
+            .copied()
+            .max()
+            .unwrap_or(500 * stmts.len())
+            .clamp(24, 4000);
+        let free = stated.iter().filter(|b| b.is_none()).count().max(1);
+        let share = (total.saturating_sub(
+            stated
+                .iter()
+                .flatten()
+                .filter(|&&b| b < total)
+                .sum::<usize>(),
+        ) / free)
+            .max(24);
+        for ((_, st), own) in stmts.iter().zip(&stated) {
             if first_budget.is_none() {
-                first_budget = w.budget;
+                first_budget = *own;
             }
-            let (h, lines, good) = self.one(tool, st);
+            let text = match (batch, own) {
+                (true, None) => format!("{st} budget={share}"),
+                _ => st.clone(),
+            };
+            let (h, lines, good) = self.one(tool, &text);
             ok &= good;
             if header.is_none() {
                 header = Some(h);
             }
+            if batch {
+                let mut q: String = st.trim().chars().take(48).collect();
+                if st.trim().chars().count() > 48 {
+                    q.push('…');
+                }
+                out.push(format!("> {q}"));
+            }
             out.extend(lines);
+        }
+        if batch {
+            first_budget = Some(total);
         }
         if stmts.is_empty() {
             ok = false;
@@ -197,7 +237,7 @@ impl ExpectSession {
         match tool {
             "world" => match first {
                 "expect" => {
-                    let (l, ok) = self.expect_stmt(t["expect".len()..].trim());
+                    let (l, ok) = self.expect_statement(t["expect".len()..].trim());
                     (head(self, "WORLD"), l, ok)
                 }
                 "goal" => {
@@ -424,7 +464,9 @@ impl ExpectSession {
         }
     }
 
-    fn expect_stmt(&mut self, rest: &str) -> (Vec<String>, bool) {
+    /// The `expect` statement head (the lang track routes `expect ...` here): reply lines and
+    /// whether the statement was accepted.
+    pub fn expect_statement(&mut self, rest: &str) -> (Vec<String>, bool) {
         let w: Vec<&str> = rest.split_whitespace().collect();
         match w.first().copied() {
             Some("accept") => {
@@ -574,7 +616,13 @@ impl ExpectSession {
             self.candidates.len().max(1)
         )];
         for (k, c) in self.candidates.iter().enumerate() {
-            v.push(format!("{} expect {}  ({})", k + 1, c.claim, c.why));
+            v.push(format!(
+                "{} expect {}  ({}; conf {})",
+                k + 1,
+                c.claim,
+                c.why,
+                crate::query::fmt::trim(c.conf, 2)
+            ));
         }
         v
     }
@@ -598,7 +646,13 @@ impl ExpectSession {
                 cands.len()
             ));
             for (k, c) in cands.iter().enumerate() {
-                v.push(format!("{} expect {}  ({})", k + 1, c.claim, c.why));
+                v.push(format!(
+                    "{} expect {}  ({}; conf {})",
+                    k + 1,
+                    c.claim,
+                    c.why,
+                    crate::query::fmt::trim(c.conf, 2)
+                ));
             }
             if !missed.is_empty() {
                 v.push(format!("not a claim: {}", missed.join("; ")));
