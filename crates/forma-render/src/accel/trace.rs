@@ -235,9 +235,16 @@ impl Geo<'_> {
     /// Closest hit with `t < tmax`, or `any` hit for shadow rays.
     #[inline(always)]
     pub fn trace(&self, o: V3, d: V3, tmax: f32, any: bool) -> Hit {
-        if let Some(t) = self.two {
-            return t.trace(o, d, tmax, any);
+        match self.two {
+            Some(t) => t.trace(o, d, tmax, any),
+            None => self.trace_flat(o, d, tmax, any),
         }
+    }
+
+    /// Flat traversal, kept out of line: inlined into the integrator's bounce loop (through
+    /// `trace`) it ran 15–27 % slower; see `docs/world/dense.md` §4.
+    #[inline(never)]
+    fn trace_flat(&self, o: V3, d: V3, tmax: f32, any: bool) -> Hit {
         let inv = safe_inv(d);
         let mut best = Hit {
             t: tmax,
