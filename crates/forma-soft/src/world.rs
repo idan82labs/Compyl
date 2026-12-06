@@ -588,13 +588,18 @@ impl<R: Real> SoftWorld<R> {
                         }
                     }
                     self.joint_bodies.clone_from(&ids);
+                    let obs: &[Obstacle<R>] = if opts.obstacles { &self.obstacles } else { &[] };
                     self.newton.solve_joint(
                         &self.model,
                         &self.w_eff,
                         hf,
                         self.params.gravity,
                         &mut bodies,
+                        obs,
                     );
+                    if opts.obstacles {
+                        ext_contacts += self.newton.stats.obstacle_candidates;
+                    }
                     for (b, jb) in ids.into_iter().zip(bodies) {
                         let q = crate::real::Quat {
                             w: R::f(jb.q.w),
@@ -606,7 +611,7 @@ impl<R: Real> SoftWorld<R> {
                 let t1 = Instant::now();
                 self.profile.membrane += (t1 - t0).as_secs_f64();
                 run_colored(&self.model.dists, &mut self.lam_d, |c, l| {
-                    if !crate::newton::newton_owns_dist(c) {
+                    if !crate::newton::newton_owns_dist(c, &opts) {
                         xpbd::dist(c, l, &ctx)
                     }
                 });
@@ -657,10 +662,16 @@ impl<R: Real> SoftWorld<R> {
             }
             let t4 = Instant::now();
             self.profile.rigid += (t4 - t3).as_secs_f64();
-            let oc = self.obstacle_pass();
-            ext_contacts += oc;
-            contacts += oc;
-            if self.params.limit_passes > 0 {
+            let (newton_obstacles, newton_limits) = match self.params.solver {
+                Solver::Newton(o) => (o.obstacles, o.limits),
+                Solver::Xpbd => (false, false),
+            };
+            if !newton_obstacles {
+                let oc = self.obstacle_pass();
+                ext_contacts += oc;
+                contacts += oc;
+            }
+            if self.params.limit_passes > 0 && !newton_limits {
                 let ctx = Ctx {
                     x: &self.model.x,
                     xp: &self.model.x_prev,
@@ -702,7 +713,7 @@ impl<R: Real> SoftWorld<R> {
                 self.failsafe_passes += extra;
             }
             // contacts with obstacles have the last word (after limits and self contact)
-            if self.params.limit_passes > 0 || self.selfcol.enabled {
+            if (self.params.limit_passes > 0 || self.selfcol.enabled) && !newton_obstacles {
                 ext_contacts += self.obstacle_pass();
             }
             if self.selfcol.enabled {

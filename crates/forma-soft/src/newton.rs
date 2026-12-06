@@ -52,8 +52,18 @@ pub struct NewtonOptions {
     /// Newton) instead of Gauss–Newton. Measured on the Cusick drape: the same iteration
     /// count at ~7× the assembly cost, so off by default.
     pub projected: bool,
-    /// Barrier activation distance of the joint rigid–cloth contact (m).
+    /// Barrier activation distance of contacts solved inside Newton (m).
     pub contact_dhat: f64,
+    /// Obstacle contact (barrier + lagged friction) inside the solve instead of a projection
+    /// after it.
+    pub obstacles: bool,
+    /// Unilateral limits (tethers, long-range) inside the solve as one-sided springs.
+    pub limits: bool,
+    /// Stiffness of a hard (α = 0) limit inside the solve (N/m).
+    pub limit_stiffness: f64,
+    /// Smooth-Coulomb friction: tangential speed (m/s) below which friction acts as a viscous
+    /// stick (IPC's ε_v).
+    pub friction_eps_v: f64,
 }
 
 impl Default for NewtonOptions {
@@ -65,6 +75,10 @@ impl Default for NewtonOptions {
             linear: Linear::Cholesky,
             projected: false,
             contact_dhat: 1e-3,
+            obstacles: true,
+            limits: true,
+            limit_stiffness: 1e5,
+            friction_eps_v: 1e-4,
         }
     }
 }
@@ -90,6 +104,8 @@ pub struct NewtonStats {
     pub symbolic_factorisations: u64,
     /// Factorisations that needed a diagonal shift (rounding with barrier terms).
     pub shifted_factorisations: u64,
+    /// Obstacle contact candidates of the last solve.
+    pub obstacle_candidates: usize,
     /// Seconds spent assembling, factorising/solving and line-searching.
     pub t_assemble: f64,
     pub t_linear: f64,
@@ -97,8 +113,12 @@ pub struct NewtonStats {
 }
 
 /// Which bilateral springs the Newton solve owns (the rest stay with the XPBD passes).
-pub fn newton_owns_dist<R: Real>(d: &Dist<R>) -> bool {
-    !d.unilateral && d.alpha > R::ZERO
+pub fn newton_owns_dist<R: Real>(d: &Dist<R>, opts: &NewtonOptions) -> bool {
+    if d.unilateral {
+        opts.limits
+    } else {
+        d.alpha > R::ZERO
+    }
 }
 
 type V = [f64; 3];
@@ -499,7 +519,7 @@ fn tribend_local<R: Real>(tb: &TriBend<R>, x: &[V], kin: &[bool], want: Want) ->
     l
 }
 
-fn dist_local<R: Real>(d: &Dist<R>, x: &[V], want: Want) -> Local {
+fn dist_local<R: Real>(d: &Dist<R>, x: &[V], want: Want, k_hard: f64) -> Local {
     let mut l = Local::new(&d.v);
     l.hess = want != Want::Energy;
     let e = sub(x[d.v[0] as usize], x[d.v[1] as usize]);
@@ -509,7 +529,14 @@ fn dist_local<R: Real>(d: &Dist<R>, x: &[V], want: Want) -> Local {
     }
     let n = scale(e, 1.0 / len);
     let c = len - d.rest.to_f64();
-    let alpha = d.alpha.to_f64();
+    if d.unilateral && c <= 0.0 {
+        return l;
+    }
+    let alpha = if d.alpha > R::ZERO {
+        d.alpha.to_f64()
+    } else {
+        1.0 / k_hard
+    };
     let mut u = [[0.0; 3]; 4];
     u[0] = n;
     u[1] = scale(n, -1.0);
@@ -593,6 +620,73 @@ fn barrier(d: f64, dh: f64) -> (f64, f64, f64) {
         -2.0 * e * l - e * e / d,
         -2.0 * l - 4.0 * e / d + e * e / (d * d),
     )
+}
+
+/// An obstacle contact inside the Newton solve (normal force and normal lagged from the start
+/// of the solve, as in IPC's friction).
+struct ObsContact {
+    o: u32,
+    d: u32,
+    kappa: f64,
+    lam: f64,
+    n: V,
+    vo: V,
+    mu: f64,
+}
+
+fn obs_query<R: Real>(o: &crate::collide::Obstacle<R>, x: V) -> (f64, V, V) {
+    let (hit, vel) = o.query(V3::from_f64(x));
+    (hit.phi.to_f64(), v3(hit.n), v3(vel))
+}
+
+/// Smooth-Coulomb friction (IPC f0, f1) on the tangential displacement relative to the surface.
+fn friction_f(y: f64, epsh: f64) -> (f64, f64) {
+    if y < epsh {
+        let r = y / epsh;
+        (y * r - y * r * r / 3.0 + epsh / 3.0, 2.0 * r - r * r)
+    } else {
+        (y, 1.0)
+    }
+}
+
+fn tangential(c: &ObsContact, x: V, xn: V, h: f64) -> V {
+    let u = sub(sub(x, xn), scale(c.vo, h));
+    sub(u, scale(c.n, dot(c.n, u)))
+}
+
+fn friction_terms(c: &ObsContact, x: V, xn: V, h: f64, epsh: f64) -> (V, [[f64; 3]; 3]) {
+    let ut = tangential(c, x, xn, h);
+    let y = norm(ut);
+    let (_, f1) = friction_f(y, epsh);
+    let k = c.mu * c.lam;
+    let ratio = if y > 1e-300 { f1 / y } else { 2.0 / epsh };
+    let g = scale(ut, k * ratio);
+    let p = proj_perp(c.n, k * ratio);
+    (g, p)
+}
+
+#[expect(clippy::too_many_arguments, reason = "a contact energy needs the contact, its obstacle, both positions and three scalars")]
+fn obs_energy<R: Real>(
+    c: &ObsContact,
+    o: &crate::collide::Obstacle<R>,
+    x: V,
+    xn: V,
+    radius: f64,
+    dhat: f64,
+    h: f64,
+    epsh: f64,
+) -> f64 {
+    let (phi, _, _) = obs_query(o, x);
+    let dd = phi - radius;
+    if dd <= 0.0 {
+        return f64::INFINITY;
+    }
+    let mut e = c.kappa * barrier(dd, dhat).0;
+    if c.lam > 0.0 && c.mu > 0.0 {
+        let y = norm(tangential(c, x, xn, h));
+        e += c.mu * c.lam * friction_f(y, epsh).0;
+    }
+    e
 }
 
 /// A rigid body taking part in the joint solve (see `NewtonSolver::solve_joint`).
@@ -723,8 +817,9 @@ impl<R: Real> JointBody<R> {
         q: crate::real::Quat<f64>,
     ) -> f64 {
         let mut e = 0.0;
-        for &d in &self.cand {
-            let i = part[d as usize] as usize;
+        let _ = part;
+        for &ci in &self.cand {
+            let i = ci as usize;
             let (phi, _) = self.distance_at(x[i], p, q);
             let dd = phi - radius[i];
             if dd <= 0.0 {
@@ -837,6 +932,7 @@ pub struct NewtonSolver {
     bj: Vec<[[f64; 3]; 3]>,
     /// Element energies at the current iterate (same order as `elements`).
     e_elem: Vec<f64>,
+    pattern_limits: Option<bool>,
 }
 
 impl NewtonSolver {
@@ -847,7 +943,13 @@ impl NewtonSolver {
         }
     }
 
-    fn elements<R: Real>(model: &Model<R>, x: &[V], want: Want, mut f: impl FnMut(Local)) {
+    fn elements<R: Real>(
+        model: &Model<R>,
+        opts: &NewtonOptions,
+        x: &[V],
+        want: Want,
+        mut f: impl FnMut(Local),
+    ) {
         for m in &model.membranes.items {
             f(membrane_local(m, x, want));
         }
@@ -855,8 +957,8 @@ impl NewtonSolver {
             f(tribend_local(t, x, &model.kinematic, want));
         }
         for d in &model.dists.items {
-            if newton_owns_dist(d) {
-                f(dist_local(d, x, want));
+            if newton_owns_dist(d, opts) {
+                f(dist_local(d, x, want, opts.limit_stiffness));
             }
         }
         for t in &model.tets.items {
@@ -867,10 +969,13 @@ impl NewtonSolver {
     /// Rebuilds numbering and pattern when the set of dynamic particles changed.
     fn prepare<R: Real>(&mut self, model: &Model<R>, w: &[R]) {
         let n = w.len();
-        let same = self.dof.len() == n && (0..n).all(|i| (self.dof[i] != NONE) == (w[i] > R::ZERO));
+        let same = self.dof.len() == n
+            && (0..n).all(|i| (self.dof[i] != NONE) == (w[i] > R::ZERO))
+            && self.pattern_limits == Some(self.options.limits);
         if same && self.symbolic.is_some() {
             return;
         }
+        self.pattern_limits = Some(self.options.limits);
         self.dof = vec![NONE; n];
         self.part.clear();
         for (i, wi) in w.iter().enumerate() {
@@ -900,7 +1005,7 @@ impl NewtonSolver {
             add_elem(&ids);
         }
         for d in &model.dists.items {
-            if newton_owns_dist(d) {
+            if newton_owns_dist(d, &self.options) {
                 add_elem(&d.v);
             }
         }
@@ -933,6 +1038,25 @@ impl NewtonSolver {
         }
         self.cols = cols;
         self.vals = vec![0.0; row_idx.len()];
+        let m3 = 3 * nd;
+        self.x = vec![[0.0; 3]; n];
+        self.xt = vec![[0.0; 3]; n];
+        self.xtrial = vec![[0.0; 3]; n];
+        self.grad = vec![0.0; m3];
+        self.step = vec![0.0; m3];
+        self.mass = vec![0.0; nd];
+        self.r = vec![0.0; m3];
+        self.z = vec![0.0; m3];
+        self.pv = vec![0.0; m3];
+        self.ap = vec![0.0; m3];
+        self.bj = vec![[[0.0; 3]; 3]; nd];
+        if nd == 0 {
+            // nothing dynamic in the cloth: only rigid bodies (if any) are solved
+            self.col_ptr = col_ptr;
+            self.row_idx = row_idx;
+            self.symbolic = None;
+            return;
+        }
         let sym = SymbolicSparseColMatRef::new_checked(3 * nd, 3 * nd, &col_ptr, None, &row_idx);
         let symbolic = factorize_symbolic_cholesky(
             sym,
@@ -1019,7 +1143,7 @@ impl NewtonSolver {
             de += 0.5 * self.mass[d] * inv_h2 * dot(sub(a, b), sub(add(a, b), scale(t, 2.0)));
         }
         let mut k = 0;
-        Self::elements(model, &self.xtrial, Want::Energy, |l| {
+        Self::elements(model, &self.options, &self.xtrial, Want::Energy, |l| {
             de += l.e - self.e_elem[k];
             k += 1;
         });
@@ -1032,7 +1156,7 @@ impl NewtonSolver {
     /// inertial guess without the gravity drop, which would otherwise pull every free particle
     /// away from its fixed neighbours by h² g). Writes the minimiser back into `model.x`.
     pub fn solve<R: Real>(&mut self, model: &Model<R>, w: &[R], h: f64, g: [f64; 3]) {
-        self.solve_joint(model, w, h, g, &mut []);
+        self.solve_joint(model, w, h, g, &mut [], &[]);
     }
 
     /// The same solve with rigid bodies as unknowns of the same Newton system (joint
@@ -1053,9 +1177,10 @@ impl NewtonSolver {
         h: f64,
         g: [f64; 3],
         bodies: &mut [JointBody<R>],
+        obstacles: &[crate::collide::Obstacle<R>],
     ) {
         self.prepare(model, w);
-        if self.part.is_empty() {
+        if self.part.is_empty() && bodies.is_empty() {
             return;
         }
         let n = w.len();
@@ -1077,16 +1202,21 @@ impl NewtonSolver {
             b.kappa = (b.mass * gl.max(1.0)) / dhat;
             let bound = b.geom.bound().map(|v| v.to_f64()).unwrap_or(f64::INFINITY);
             b.cand.clear();
-            for (d, &pi) in self.part.iter().enumerate() {
-                let i = pi as usize;
+            // every particle near the body, dynamic or not: fixed and sleeping particles still
+            // support the body (they then act on the body's unknowns only)
+            for i in 0..n {
                 let reach = bound + radius[i] + dhat + 0.05;
                 if norm(sub(self.x[i], b.p)) <= reach {
-                    b.cand.push(d as u32);
+                    b.cand.push(i as u32);
                 }
             }
-            // restore feasibility: a vertex already inside the barrier's zero is moved out
-            for &d in &b.cand {
-                let i = self.part[d as usize] as usize;
+            // restore feasibility: a dynamic vertex already inside the barrier's zero is moved
+            // out (a fixed one moves the body instead, by the barrier)
+            for &ci in &b.cand {
+                let i = ci as usize;
+                if self.dof[i] == NONE {
+                    continue;
+                }
                 let (phi, nw) = b.distance(self.x[i]);
                 let dd = phi - radius[i];
                 if dd <= 0.1 * dhat {
@@ -1094,12 +1224,62 @@ impl NewtonSolver {
                 }
             }
         }
+        // obstacle contacts: candidates, feasibility, lagged friction (normal force and normal
+        // from the start of the solve)
+        let mut oc: Vec<ObsContact> = Vec::new();
+        if self.options.obstacles {
+            for (oi, o) in obstacles.iter().enumerate() {
+                let bound = o.geom.bound().map(|b| b.to_f64());
+                let centre = v3(o.pose.p);
+                for (d, &pi) in self.part.iter().enumerate() {
+                    let i = pi as usize;
+                    let travel = norm(sub(self.xt[i], self.x[i])) + 0.02;
+                    if let Some(b) = bound {
+                        if norm(sub(self.x[i], centre)) > b + radius[i] + dhat + travel {
+                            continue;
+                        }
+                    }
+                    let (phi, nw, vo) = obs_query(o, self.x[i]);
+                    let mut dd = phi - radius[i];
+                    if dd > dhat + travel {
+                        continue;
+                    }
+                    if dd <= 0.1 * dhat {
+                        self.x[i] = add(self.x[i], scale(nw, 0.1 * dhat - dd));
+                        dd = 0.1 * dhat;
+                    }
+                    let kappa = self.mass[d] * gl.max(1.0) / dhat;
+                    let lam = if dd < dhat {
+                        kappa * barrier(dd, dhat).1.abs()
+                    } else {
+                        0.0
+                    };
+                    let mu = 0.5 * (o.mu_k.to_f64() + model.contact[i].mu_k.to_f64());
+                    oc.push(ObsContact {
+                        o: oi as u32,
+                        d: d as u32,
+                        kappa,
+                        lam,
+                        n: nw,
+                        vo,
+                        mu,
+                    });
+                }
+            }
+        }
+        let xn: Vec<V> = self
+            .part
+            .iter()
+            .map(|&pi| v3(model.x_prev[pi as usize]))
+            .collect();
+        let epsh = self.options.friction_eps_v * h;
+        self.stats.obstacle_candidates = oc.len();
         let nb = bodies.len();
         if std::env::var("JOINT_TRACE").is_ok() {
             for b in bodies.iter() {
                 let mut dmin = f64::INFINITY;
-                for &d in &b.cand {
-                    let i = self.part[d as usize] as usize;
+                for &ci in &b.cand {
+                    let i = ci as usize;
                     dmin = dmin.min(b.distance(self.x[i]).0 - radius[i]);
                 }
                 eprintln!(
@@ -1139,7 +1319,8 @@ impl NewtonSolver {
             } else {
                 Want::GaussNewton
             };
-            Self::elements(model, &xs, want, |l| {
+            let opts = self.options;
+            Self::elements(model, &opts, &xs, want, |l| {
                 ee.push(l.e);
                 self.scatter(&l)
             });
@@ -1157,8 +1338,9 @@ impl NewtonSolver {
                         hbb[(6 * bi + k) * 6 * nb + 6 * bi + c] += hi[k][c];
                     }
                 }
-                for &d in &b.cand {
-                    let i = self.part[d as usize] as usize;
+                for &ci in &b.cand {
+                    let i = ci as usize;
+                    let d = self.dof[i];
                     let (phi, nw) = b.distance(self.x[i]);
                     let dd = phi - radius[i];
                     if dd >= dhat {
@@ -1170,28 +1352,57 @@ impl NewtonSolver {
                     let jb = [-nw[0], -nw[1], -nw[2], -rxn[0], -rxn[1], -rxn[2]];
                     let f = b.kappa * b1;
                     let hh = b.kappa * b2;
-                    for k in 0..3 {
-                        self.grad[3 * d as usize + k] += f * nw[k];
-                    }
                     for k in 0..6 {
                         gb[6 * bi + k] += f * jb[k];
                     }
-                    for a in 0..3 {
-                        for c in a..3 {
-                            let s = self.slot(d, d, a, c);
-                            self.vals[s] += hh * nw[a] * nw[c];
+                    if d != NONE {
+                        for k in 0..3 {
+                            self.grad[3 * d as usize + k] += f * nw[k];
                         }
-                    }
-                    let mut blk = [[0.0; 6]; 3];
-                    for a in 0..3 {
-                        for c in 0..6 {
-                            blk[a][c] = hh * nw[a] * jb[c];
+                        for a in 0..3 {
+                            for c in a..3 {
+                                let s = self.slot(d, d, a, c);
+                                self.vals[s] += hh * nw[a] * nw[c];
+                            }
                         }
+                        let mut blk = [[0.0; 6]; 3];
+                        for a in 0..3 {
+                            for c in 0..6 {
+                                blk[a][c] = hh * nw[a] * jb[c];
+                            }
+                        }
+                        hcb.push((d, bi, blk));
                     }
-                    hcb.push((d, bi, blk));
                     for k in 0..6 {
                         for c in 0..6 {
                             hbb[(6 * bi + k) * 6 * nb + 6 * bi + c] += hh * jb[k] * jb[c];
+                        }
+                    }
+                }
+            }
+            // obstacle barrier and lagged friction (particle diagonal blocks only)
+            for c in &oc {
+                let d = c.d as usize;
+                let i = self.part[d] as usize;
+                let (phi, nw, _) = obs_query(&obstacles[c.o as usize], self.x[i]);
+                let dd = phi - radius[i];
+                if dd < dhat {
+                    let (_, b1, b2) = barrier(dd.max(1e-300), dhat);
+                    for a in 0..3 {
+                        self.grad[3 * d + a] += c.kappa * b1 * nw[a];
+                        for q in a..3 {
+                            let sl = self.slot(c.d, c.d, a, q);
+                            self.vals[sl] += c.kappa * b2 * nw[a] * nw[q];
+                        }
+                    }
+                }
+                if c.lam > 0.0 && c.mu > 0.0 {
+                    let (gf, hf) = friction_terms(c, self.x[i], xn[d], h, epsh);
+                    for a in 0..3 {
+                        self.grad[3 * d + a] += gf[a];
+                        for q in a..3 {
+                            let sl = self.slot(c.d, c.d, a, q);
+                            self.vals[sl] += hf[a][q];
                         }
                     }
                 }
@@ -1242,6 +1453,35 @@ impl NewtonSolver {
                     break;
                 }
                 let mut de = self.energy_change(model, inv_h2);
+                if !oc.is_empty() {
+                    let mut e_new = 0.0;
+                    let mut e_old = 0.0;
+                    for c in &oc {
+                        let d = c.d as usize;
+                        let i = self.part[d] as usize;
+                        e_new += obs_energy(
+                            c,
+                            &obstacles[c.o as usize],
+                            self.xtrial[i],
+                            xn[d],
+                            radius[i],
+                            dhat,
+                            h,
+                            epsh,
+                        );
+                        e_old += obs_energy(
+                            c,
+                            &obstacles[c.o as usize],
+                            self.x[i],
+                            xn[d],
+                            radius[i],
+                            dhat,
+                            h,
+                            epsh,
+                        );
+                    }
+                    de += e_new - e_old;
+                }
                 if nb > 0 {
                     let mut e_t = 0.0;
                     for b in bodies.iter() {
@@ -1311,6 +1551,18 @@ impl NewtonSolver {
     ) {
         let nd3 = 3 * self.part.len();
         let nc = 1 + 6 * nb;
+        if nd3 == 0 {
+            let m6 = 6 * nb;
+            let mut aug = vec![0.0; m6 * (m6 + 1)];
+            for r in 0..m6 {
+                for c in 0..m6 {
+                    aug[r * (m6 + 1) + c] = hbb[r * m6 + c];
+                }
+                aug[r * (m6 + 1) + m6] = -gb[r];
+            }
+            db.copy_from_slice(&gauss_solve(&mut aug, m6));
+            return;
+        }
         let mut rhs = vec![0.0; nd3 * nc];
         rhs[..nd3].copy_from_slice(&self.step);
         for (d, bi, blk) in hcb {
