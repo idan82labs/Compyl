@@ -165,6 +165,32 @@ pub fn query(o1: &Placed, o2: &Placed, opt: &ConvexOptions) -> ConvexResult {
 /// returned `dist` is then a certified lower bound greater than `cutoff` (enough to decide
 /// that there is no contact), not the distance itself.
 pub fn query_cutoff(o1: &Placed, o2: &Placed, opt: &ConvexOptions, cutoff: f64) -> ConvexResult {
+    // Work in a frame centred on shape 1: far from the origin, world coordinates carry an
+    // absolute rounding error of eps·|position| that no certificate on the shapes' scale
+    // covers, while the relative position is exact to rounding of its own size.
+    let base = o1.pos;
+    let l1 = Placed {
+        shape: o1.shape,
+        pos: [0.0; 3],
+        mat: o1.mat,
+    };
+    let l2 = Placed {
+        shape: o2.shape,
+        pos: sub(&o2.pos, &base),
+        mat: o2.mat,
+    };
+    let mut r = query_local(&l1, &l2, opt, cutoff);
+    // rounding of the computation itself (support points, simplex, witness differences) on
+    // the scale of the problem, added to the algorithm's certificate
+    let c1 = Core::new(l1);
+    let c2 = Core::new(l2);
+    r.err += 64.0 * f64::EPSILON * scale_of(&c1, &c2);
+    r.p1 = add(&r.p1, &base);
+    r.p2 = add(&r.p2, &base);
+    r
+}
+
+fn query_local(o1: &Placed, o2: &Placed, opt: &ConvexOptions, cutoff: f64) -> ConvexResult {
     let c1 = Core::new(*o1);
     let c2 = Core::new(*o2);
     let rsum = c1.radius + c2.radius;
@@ -172,7 +198,9 @@ pub fn query_cutoff(o1: &Placed, o2: &Placed, opt: &ConvexOptions, cutoff: f64) 
     let tol = opt.tol.max(16.0 * f64::EPSILON * scale);
     if rsum > 0.0 {
         let g = gjk(&c1, &c2, opt.max_gjk, tol, cutoff + rsum);
-        if g.dist > tol.max(1e-9 * scale) {
+        // only a certified separation of the cores (lower bound above the threshold) may be
+        // inflated by the radii; anything else goes to the full shapes
+        if !g.inside && g.dist - g.err > tol.max(1e-9 * scale) {
             // separated cores: exact inflation by the radii
             let n = separation_normal(&g);
             let p1 = add_scl(&g.a, &n, c1.radius);
@@ -205,9 +233,30 @@ pub fn query_cutoff(o1: &Placed, o2: &Placed, opt: &ConvexOptions, cutoff: f64) 
             iterations: g.iters,
         };
     }
-    let mut r = epa(&f1, &f2, &g.simplex[..g.n], opt.max_epa, tol);
-    r.iterations += g.iters;
-    r
+    match epa(&f1, &f2, &g.simplex[..g.n], opt.max_epa, tol) {
+        Some(mut r) => {
+            r.iterations += g.iters;
+            r
+        }
+        // the origin is not strictly inside EPA's initial polytope: the shapes touch or nearly
+        // touch, and GJK's interval [lower, |v|] (always valid) is the honest answer
+        None => {
+            let d = sub(&g.b, &g.a);
+            let l = norm(&d);
+            ConvexResult {
+                dist: g.dist,
+                normal: if l > 0.0 {
+                    scl(&d, 1.0 / l)
+                } else {
+                    [0.0, 0.0, 1.0]
+                },
+                p1: g.a,
+                p2: g.b,
+                err: g.err,
+                iterations: g.iters,
+            }
+        }
+    }
 }
 
 /// Unit normal from shape 1 to shape 2 of a separated pair. When GJK ends on a face of the
@@ -244,6 +293,7 @@ fn scale_of(c1: &Core, c2: &Core) -> f64 {
 
 struct Gjk {
     dist: f64,
+    // `dist - err` is the certified lower bound on the signed distance (`-inf` if none)
     a: V3,
     b: V3,
     err: f64,
@@ -254,6 +304,7 @@ struct Gjk {
 }
 
 fn gjk(c1: &Core, c2: &Core, max_iter: usize, tol: f64, cutoff: f64) -> Gjk {
+    let wide = scale_of(c1, c2);
     let mut s = [SV::default(); 4];
     let mut n = 0usize;
     let mut v = sub(&c1.center(), &c2.center());
@@ -264,7 +315,10 @@ fn gjk(c1: &Core, c2: &Core, max_iter: usize, tol: f64, cutoff: f64) -> Gjk {
     let mut h2 = crate::mesh::NO_HINT;
     let mut lam = [1.0, 0.0, 0.0, 0.0];
     let mut iters = 0;
-    let mut lower: f64 = 0.0;
+    // certified lower bound on the signed distance: min over the Minkowski difference of
+    // x·v̂ is ≤ the signed distance for every v (also when the shapes overlap, where it is
+    // negative); it starts unknown, never at 0, or an overlap would be certified as touching
+    let mut lower = f64::NEG_INFINITY;
     loop {
         iters += 1;
         let d = scl(&v, -1.0);
@@ -278,11 +332,22 @@ fn gjk(c1: &Core, c2: &Core, max_iter: usize, tol: f64, cutoff: f64) -> Gjk {
         // lower bound on the distance from the support plane
         let vw = dot(&v, &w);
         if vn > 0.0 {
-            lower = lower.max(vw / vn);
+            // v is a convex combination of the simplex points, exact to ~4 eps max|wᵢ|; its
+            // direction to that over |v|, which a tiny |v| makes large: the bound carries it
+            let wmax = s[..n].iter().map(|x| norm(&x.w)).fold(norm(&w), f64::max);
+            let wn = norm(&w);
+            let delta = 4.0 * f64::EPSILON * wmax * wn / vn + 2.0 * f64::EPSILON * wn;
+            lower = lower.max(vw / vn - delta);
         }
-        // termination: certified gap, or a repeated support point
+        // termination: certified gap (the distance lies in [lower, vn]), or proven beyond the
+        // cutoff; at a repeated support point or the iteration cap, an interval narrower than
+        // 1e-6 of the size is returned as it is (err = its width), a wider one hands over to EPA
         let repeated = s[..n].iter().any(|x| x.w == w);
-        if n > 0 && (vn - lower <= tol || repeated || iters > max_iter || lower > cutoff) {
+        let certified = vn - lower <= tol;
+        // converged (repeated support) or capped with a usable interval: report it honestly
+        // (err = its width); a wide one (an overlap is possible) goes to EPA
+        let usable = vn - lower <= 1e-6 * wide;
+        if n > 0 && (certified || lower > cutoff || ((repeated || iters > max_iter) && usable)) {
             let (a, b) = witness(&s[..n], &lam[..n]);
             return Gjk {
                 dist: vn,
@@ -291,6 +356,20 @@ fn gjk(c1: &Core, c2: &Core, max_iter: usize, tol: f64, cutoff: f64) -> Gjk {
                 err: (vn - lower).max(0.0),
                 iters,
                 inside: false,
+                simplex: s,
+                n,
+            };
+        }
+        if n > 0 && (repeated || iters > max_iter) {
+            // no certificate of separation: the origin may be inside; let EPA decide
+            let (a, b) = witness(&s[..n], &lam[..n]);
+            return Gjk {
+                dist: vn,
+                a,
+                b,
+                err: (vn - lower).max(0.0),
+                iters,
+                inside: true,
                 simplex: s,
                 n,
             };
@@ -307,11 +386,13 @@ fn gjk(c1: &Core, c2: &Core, max_iter: usize, tol: f64, cutoff: f64) -> Gjk {
         v = vnew;
         if n == 4 || dot(&v, &v) <= (tol * 1e-3).powi(2) {
             // origin inside (or on) the simplex
+            let (a, b) = witness(&s[..n], &lam[..n]);
+            let vn = norm(&v);
             return Gjk {
-                dist: 0.0,
-                a: [0.0; 3],
-                b: [0.0; 3],
-                err: 0.0,
+                dist: vn,
+                a,
+                b,
+                err: (vn - lower).max(0.0),
                 iters,
                 inside: true,
                 simplex: s,
@@ -511,6 +592,10 @@ struct Face {
     adj: [u32; 3],
     n: V3,
     d: f64,
+    /// How far the face plane `n·x = d` can be off its vertices (rounding of the normal of a
+    /// sliver face, and of the vertices): `min over vertices of n·v − 8 eps |v|` ≥ `d − slack`
+    /// is a certified distance from the origin to the face.
+    slack: f64,
     alive: bool,
 }
 
@@ -522,11 +607,19 @@ fn make_face(pts: &[SV], i: u32, j: u32, k: u32) -> Option<Face> {
         return None;
     }
     let n = scl(&n, 1.0 / l);
+    let d = dot(&n, &a);
+    let mut cert = f64::INFINITY;
+    for &q in &[i, j, k] {
+        let v = &pts[q as usize];
+        let pad = 8.0 * f64::EPSILON * (norm(&v.a) + norm(&v.b) + norm(&v.w));
+        cert = cert.min(dot(&n, &v.w) - pad);
+    }
     Some(Face {
         v: [i, j, k],
         adj: [u32::MAX; 3],
         n,
-        d: dot(&n, &a),
+        d,
+        slack: (d - cert).max(0.0),
         alive: true,
     })
 }
@@ -572,7 +665,9 @@ thread_local! {
 }
 
 /// EPA from a GJK simplex that encloses (or touches) the origin.
-fn epa(c1: &Core, c2: &Core, init: &[SV], max_iter: usize, tol: f64) -> ConvexResult {
+/// Penetration by EPA from GJK's final simplex; `None` when the origin is not strictly inside
+/// the initial polytope (degenerate or touching configurations), where EPA's bounds do not hold.
+fn epa(c1: &Core, c2: &Core, init: &[SV], max_iter: usize, tol: f64) -> Option<ConvexResult> {
     EPA_SCRATCH.with(|s| epa_impl(c1, c2, init, max_iter, tol, &mut s.borrow_mut()))
 }
 
@@ -592,7 +687,7 @@ fn epa_impl(
     max_iter: usize,
     tol: f64,
     sc: &mut EpaScratch,
-) -> ConvexResult {
+) -> Option<ConvexResult> {
     let EpaScratch {
         pts,
         faces,
@@ -626,14 +721,7 @@ fn epa_impl(
             b: b.p,
         }
     };
-    let touching = |p: &SV| ConvexResult {
-        dist: 0.0,
-        normal: [0.0, 0.0, 1.0],
-        p1: p.a,
-        p2: p.b,
-        err: tol,
-        iterations: 0,
-    };
+    let touching = |_: &SV| None;
     // initial polytope enclosing the origin (as in MuJoCo's polytope2/3/4): a tetrahedron,
     // a bipyramid on a triangle, or a hexahedron around a segment
     let tri_faces: &[(u32, u32, u32)];
@@ -733,12 +821,18 @@ fn epa_impl(
             }
         }
     }
-    // the origin must be inside (or on) the initial tetrahedron
-    if faces.iter().any(|f| f.d < -tol) {
-        let i = faces.iter().position(|f| f.d < -tol).unwrap_or(0);
-        let f = faces[i];
-        return touching(&pts[f.v[0] as usize]);
+    // EPA's bounds hold with the origin inside the initial polytope. GJK often ends with the
+    // origin on a face of its simplex (a plane through the origin, deep inside the shapes);
+    // a face offset below zero by rounding only (64 eps of the problem size) is accepted and
+    // the certificate widened by it, anything else is not EPA's case
+    let round = 64.0 * f64::EPSILON * scale_of(c1, c2);
+    let min_d = faces.iter().map(|f| f.d).fold(f64::INFINITY, f64::min);
+    if min_d.is_nan() || (min_d <= 0.0 && faces.iter().all(|f| f.d <= round)) {
+        return None;
     }
+    // A face with the origin on its outer side (d < 0) is expanded first (the heap pops the
+    // smallest d): its support point grows the polytope towards the origin. The bounds are
+    // only claimed if, at the end, every face has the origin inside (up to rounding).
     for (i, f) in faces.iter().enumerate() {
         heap.push(HeapFace(f.d, i as u32));
     }
@@ -768,7 +862,8 @@ fn epa_impl(
         }
         let s = sup(&f.n);
         let sd = dot(&s.w, &f.n);
-        upper = upper.min(sd);
+        // certified: the support value along a (nearly) unit direction, with its rounding
+        upper = upper.min(sd + 8.0 * f64::EPSILON * (norm(&s.a) + norm(&s.b) + norm(&s.w)));
         if fd >= best_fd {
             best_fd = fd;
             best_face = f;
@@ -858,6 +953,16 @@ fn epa_impl(
             break;
         }
     }
+    let min_alive = faces
+        .iter()
+        .filter(|f| f.alive)
+        .map(|f| f.d)
+        .fold(f64::INFINITY, f64::min);
+    if min_alive.is_nan() || min_alive < -round {
+        return None;
+    }
+    let widen = (-min_alive).max(0.0);
+    let max_slack = faces.iter().map(|f| f.slack).fold(0.0, f64::max);
     // witness on the best face
     let f = best_face;
     let p = scl(&f.n, f.d);
@@ -869,14 +974,14 @@ fn epa_impl(
     let l = bary(&p, &a.w, &b.w, &c.w);
     let p1 = add(&add(&scl(&a.a, l[0]), &scl(&b.a, l[1])), &scl(&c.a, l[2]));
     let p2 = add(&add(&scl(&a.b, l[0]), &scl(&b.b, l[1])), &scl(&c.b, l[2]));
-    ConvexResult {
+    Some(ConvexResult {
         dist: -f.d,
         normal: f.n,
         p1,
         p2,
-        err: (upper - f.d).max(0.0),
+        err: (upper - f.d).max(0.0) + widen + max_slack,
         iterations: iters,
-    }
+    })
 }
 
 fn bary(p: &V3, a: &V3, b: &V3, c: &V3) -> [f64; 3] {
