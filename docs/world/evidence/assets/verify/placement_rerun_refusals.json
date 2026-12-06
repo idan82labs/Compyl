@@ -1,0 +1,82 @@
+[
+ {
+  "case": "wall full",
+  "statement": "add abo_b074l4976t as d4 on floor against wall_n",
+  "expected": "DOES_NOT_FIT",
+  "got": "DOES_NOT_FIT",
+  "correct": true,
+  "reply": " ERR DOES_NOT_FIT does not fit against wall_n: needs 1.60 m, largest gap is 1.20 m"
+ },
+ {
+  "case": "sofa on mug",
+  "statement": "add abo_b07124wmx5 as s on mug",
+  "expected": "DOES_NOT_FIT",
+  "got": "NO_SURFACE",
+  "correct": false,
+  "reply": " ERR NO_SURFACE mug (gso_ace_coffee_mug_kristen_16_oz_cup) has no support surface"
+ },
+ {
+  "case": "tall lamp on shelf",
+  "statement": "add abo_b07374k53c as l on sh.shelf_1",
+  "expected": "NO_HEADROOM",
+  "got": "NO_HEADROOM",
+  "correct": true,
+  "reply": " ERR NO_HEADROOM does not fit: needs 0.636 m height, headroom on sh.shelf_1 is 0.346 m"
+ },
+ {
+  "case": "inside a sofa",
+  "statement": "add gso_ace_coffee_mug_kristen_16_oz_cup as m inside s",
+  "expected": "NOT_A_CONTAINER",
+  "got": "NOT_A_CONTAINER",
+  "correct": true,
+  "reply": " ERR NOT_A_CONTAINER s (abo_b07124wmx5) holds nothing (no liquid-tight basin found)"
+ },
+ {
+  "case": "box inside mug",
+  "statement": "add ph_cardboard_box_01 as b inside mug",
+  "expected": "DOES_NOT_FIT",
+  "got": "DOES_NOT_FIT",
+  "correct": true,
+  "reply": " ERR DOES_NOT_FIT does not fit: needs 0.52 m, mug is 0.06 m"
+ },
+ {
+  "case": "bed in a cupboard room",
+  "statement": "add abo_b0718wyq8d as bed on floor centred",
+  "expected": "DOES_NOT_FIT",
+  "got": "DOES_NOT_FIT",
+  "correct": true,
+  "reply": " ERR DOES_NOT_FIT does not fit: needs 1.96 m, floor is 1.20 m"
+ },
+ {
+  "case": "unknown target",
+  "statement": "add gso_ace_coffee_mug_kristen_16_oz_cup as m on tabel",
+  "expected": "UNKNOWN_TARGET",
+  "got": "UNKNOWN_TARGET",
+  "correct": true,
+  "reply": " ERR UNKNOWN_TARGET no item 'tabel'; items:"
+ },
+ {
+  "case": "unknown surface",
+  "statement": "add gso_ace_coffee_mug_kristen_16_oz_cup as m on sh.shelf_99",
+  "expected": "UNKNOWN_SURFACE",
+  "got": "UNKNOWN_SURFACE",
+  "correct": true,
+  "reply": " ERR UNKNOWN_SURFACE sh has no surface 'shelf_99'; surfaces: top shelf_3 shelf_2 shelf_1"
+ },
+ {
+  "case": "door zone",
+  "statement": "add abo_b074l4976t as d on floor against wall_s",
+  "expected": "DOES_NOT_FIT",
+  "got": "DOES_NOT_FIT",
+  "correct": true,
+  "reply": " ERR DOES_NOT_FIT does not fit against wall_s: needs 1.60 m, largest gap is 0.75 m"
+ },
+ {
+  "case": "scatter overflow",
+  "statement": "scatter 200 gso_ace_coffee_mug_kristen_16_oz_cup on t as m seed=1",
+  "expected": "NO_FREE_SPOT",
+  "got": "NO_FREE_SPOT",
+  "correct": true,
+  "reply": " ERR NO_FREE_SPOT placed 20 of 200: no free spot left on t after 400 seeded tries"
+ }
+]

@@ -1,0 +1,500 @@
+{
+ "reproduced": {
+  "n": 91,
+  "median_ratio": 1.266,
+  "within_x1_5": 0.462,
+  "within_x2": 0.714,
+  "median_abs_log2": 0.673
+ },
+ "first_commit_priors_same_items": {
+  "n": 91,
+  "median_ratio": 1.987,
+  "within_x1_5": 0.308,
+  "within_x2": 0.484,
+  "median_abs_log2": 1.01
+ },
+ "per_category": {
+  "appliance": {
+   "n": 2,
+   "median_ratio": 0.668,
+   "within_x1_5": 0.5,
+   "within_x2": 1.0,
+   "median_abs_log2": 0.582
+  },
+  "bed": {
+   "n": 3,
+   "median_ratio": 2.912,
+   "within_x1_5": 0.0,
+   "within_x2": 0.333,
+   "median_abs_log2": 1.542
+  },
+  "bench": {
+   "n": 3,
+   "median_ratio": 1.838,
+   "within_x1_5": 0.0,
+   "within_x2": 1.0,
+   "median_abs_log2": 0.879
+  },
+  "box": {
+   "n": 3,
+   "median_ratio": 0.494,
+   "within_x1_5": 0.0,
+   "within_x2": 0.333,
+   "median_abs_log2": 1.018
+  },
+  "cabinet": {
+   "n": 7,
+   "median_ratio": 1.595,
+   "within_x1_5": 0.429,
+   "within_x2": 0.857,
+   "median_abs_log2": 0.673
+  },
+  "ceiling_light": {
+   "n": 1,
+   "median_ratio": 0.717,
+   "within_x1_5": 1.0,
+   "within_x2": 1.0,
+   "median_abs_log2": 0.48
+  },
+  "chair": {
+   "n": 8,
+   "median_ratio": 1.891,
+   "within_x1_5": 0.0,
+   "within_x2": 0.625,
+   "median_abs_log2": 0.92
+  },
+  "clock": {
+   "n": 2,
+   "median_ratio": 0.653,
+   "within_x1_5": 0.5,
+   "within_x2": 0.5,
+   "median_abs_log2": 0.787
+  },
+  "desk": {
+   "n": 6,
+   "median_ratio": 1.055,
+   "within_x1_5": 0.333,
+   "within_x2": 0.833,
+   "median_abs_log2": 0.721
+  },
+  "dining_table": {
+   "n": 7,
+   "median_ratio": 0.742,
+   "within_x1_5": 1.0,
+   "within_x2": 1.0,
+   "median_abs_log2": 0.43
+  },
+  "lamp": {
+   "n": 8,
+   "median_ratio": 0.816,
+   "within_x1_5": 0.5,
+   "within_x2": 0.625,
+   "median_abs_log2": 0.592
+  },
+  "ottoman": {
+   "n": 3,
+   "median_ratio": 1.38,
+   "within_x1_5": 1.0,
+   "within_x2": 1.0,
+   "median_abs_log2": 0.464
+  },
+  "pillow": {
+   "n": 3,
+   "median_ratio": 1.362,
+   "within_x1_5": 0.667,
+   "within_x2": 0.667,
+   "median_abs_log2": 0.446
+  },
+  "planter": {
+   "n": 3,
+   "median_ratio": 0.796,
+   "within_x1_5": 0.667,
+   "within_x2": 0.667,
+   "median_abs_log2": 0.329
+  },
+  "rack": {
+   "n": 2,
+   "median_ratio": 1.31,
+   "within_x1_5": 1.0,
+   "within_x2": 1.0,
+   "median_abs_log2": 0.389
+  },
+  "rug": {
+   "n": 4,
+   "median_ratio": 1.292,
+   "within_x1_5": 0.5,
+   "within_x2": 0.5,
+   "median_abs_log2": 0.966
+  },
+  "shelving": {
+   "n": 5,
+   "median_ratio": 1.209,
+   "within_x1_5": 0.6,
+   "within_x2": 0.8,
+   "median_abs_log2": 0.274
+  },
+  "small_light": {
+   "n": 2,
+   "median_ratio": 0.232,
+   "within_x1_5": 0.0,
+   "within_x2": 0.0,
+   "median_abs_log2": 2.182
+  },
+  "sofa": {
+   "n": 8,
+   "median_ratio": 2.1,
+   "within_x1_5": 0.0,
+   "within_x2": 0.375,
+   "median_abs_log2": 1.07
+  },
+  "stool": {
+   "n": 5,
+   "median_ratio": 0.979,
+   "within_x1_5": 0.8,
+   "within_x2": 0.8,
+   "median_abs_log2": 0.334
+  },
+  "vase": {
+   "n": 4,
+   "median_ratio": 1.377,
+   "within_x1_5": 0.75,
+   "within_x2": 1.0,
+   "median_abs_log2": 0.462
+  },
+  "wall_decor": {
+   "n": 2,
+   "median_ratio": 1.048,
+   "within_x1_5": 1.0,
+   "within_x2": 1.0,
+   "median_abs_log2": 0.147
+  }
+ },
+ "worst20": [
+  {
+   "id": "abo_b075z8628k",
+   "category": "cabinet",
+   "name": "Amazon Brand \u2013 Rivet Mid-Century Modern Checkerboard Reclaimed Elm Buf",
+   "listing_kg": 0.454,
+   "engine_kg": 61.389,
+   "ratio": 135.219,
+   "old_model_kg": 108.306,
+   "volume_l": 309.446,
+   "method": "shell cap: area 10.494 m2 / 2 x wall 0.018 m x 650 kg/m3 (18",
+   "dims_m": [
+    1.39954,
+    0.47223,
+    0.8001
+   ]
+  },
+  {
+   "id": "abo_b072y4bh7d",
+   "category": "stool",
+   "name": "AmazonBasics Multi-Purpose Drafting Spa Bar Stool with Back Cushion an",
+   "listing_kg": 8.641,
+   "engine_kg": 0.981,
+   "ratio": 0.114,
+   "old_model_kg": 12.262,
+   "volume_l": 24.525,
+   "method": "volume x 40 kg/m3 (fibre/foam fill); true mass unknown",
+   "dims_m": [
+    0.67264,
+    0.64801,
+    0.86203
+   ]
+  },
+  {
+   "id": "abo_b071w2sctj",
+   "category": "bed",
+   "name": "Amazon Brand \u2013 Stone & Beam Glenwood Industrial Metal Accent Bed, King",
+   "listing_kg": 34.927,
+   "engine_kg": 224.739,
+   "ratio": 6.435,
+   "old_model_kg": 224.739,
+   "volume_l": 1498.258,
+   "method": "volume x 150 kg/m3 (mattress foam over frame); true mass unk",
+   "dims_m": [
+    1.76467,
+    2.21824,
+    1.48708
+   ]
+  },
+  {
+   "id": "abo_b075hx7jb2",
+   "category": "small_light",
+   "name": "Amazon Brand \u2013 Stone & Beam Rustic Farmhouse Stoneware Pillar Candle D",
+   "listing_kg": 0.866,
+   "engine_kg": 0.138,
+   "ratio": 0.159,
+   "old_model_kg": 0.273,
+   "volume_l": 0.342,
+   "method": "shell cap: area 0.046 m2 / 2 x wall 0.003 m x 2000 kg/m3 (me",
+   "dims_m": [
+    0.08776,
+    0.08776,
+    0.20301
+   ]
+  },
+  {
+   "id": "abo_b071fmsmd4",
+   "category": "sofa",
+   "name": "Amazon Brand \u2013 Stone & Beam Kristin Performance Fabric Sectional Sofa ",
+   "listing_kg": 62.596,
+   "engine_kg": 269.979,
+   "ratio": 4.313,
+   "old_model_kg": 269.979,
+   "volume_l": 2249.824,
+   "method": "volume x 120 kg/m3 (foam over frame, closed block); true mas",
+   "dims_m": [
+    2.48719,
+    2.56859,
+    1.05372
+   ]
+  },
+  {
+   "id": "abo_b07374sbfl",
+   "category": "lamp",
+   "name": "Amazon Brand \u2013 Rivet Adjustable Arm Mid-Century Modern Living Room Sta",
+   "listing_kg": 4.99,
+   "engine_kg": 1.459,
+   "ratio": 0.292,
+   "old_model_kg": 5.945,
+   "volume_l": 11.889,
+   "method": "shell cap: area 0.486 m2 / 2 x wall 0.004 m x 1500 kg/m3 (me",
+   "dims_m": [
+    0.2501,
+    0.43078,
+    1.52598
+   ]
+  },
+  {
+   "id": "abo_b075hr7ld2",
+   "category": "small_light",
+   "name": "Amazon Brand \u2013 Stone & Beam Rustic-Look Stoneware Decorative Candle Ho",
+   "listing_kg": 0.807,
+   "engine_kg": 0.246,
+   "ratio": 0.305,
+   "old_model_kg": 0.699,
+   "volume_l": 0.874,
+   "method": "shell cap: area 0.082 m2 / 2 x wall 0.003 m x 2000 kg/m3 (me",
+   "dims_m": [
+    0.10958,
+    0.10958,
+    0.23895
+   ]
+  },
+  {
+   "id": "abo_b075z8629f",
+   "category": "desk",
+   "name": "Amazon Brand \u2013 Stone & Beam Larson Industrial Wood & Metal Nesting Sid",
+   "listing_kg": 5.168,
+   "engine_kg": 15.854,
+   "ratio": 3.068,
+   "old_model_kg": 14.551,
+   "volume_l": 26.457,
+   "method": "shell cap: area 2.710 m2 / 2 x wall 0.018 m x 650 kg/m3 (18 ",
+   "dims_m": [
+    0.60764,
+    0.66002,
+    0.61577
+   ]
+  },
+  {
+   "id": "abo_b071fjr3t4",
+   "category": "bed",
+   "name": "Amazon Brand \u2013 Stone & Beam Parson Queen Bed, 64.5\"W, Natural",
+   "listing_kg": 70.307,
+   "engine_kg": 204.761,
+   "ratio": 2.912,
+   "old_model_kg": 204.761,
+   "volume_l": 1365.074,
+   "method": "volume x 150 kg/m3 (mattress foam over frame); true mass unk",
+   "dims_m": [
+    1.9356,
+    2.20064,
+    1.68567
+   ]
+  },
+  {
+   "id": "abo_b06xdd4ytd",
+   "category": "rug",
+   "name": "Rivet Stonewashed Sunset Rug, 4' x 6', Blush",
+   "listing_kg": 6.804,
+   "engine_kg": 2.389,
+   "ratio": 0.351,
+   "old_model_kg": 2.389,
+   "volume_l": 7.964,
+   "method": "volume x 300 kg/m3 (pile textile); true mass unknown",
+   "dims_m": [
+    1.82878,
+    1.21883,
+    0.00507
+   ]
+  },
+  {
+   "id": "abo_b07b8nzmzf",
+   "category": "clock",
+   "name": "Amazon Brand \u2013 Stone & Beam Vintage Farmhouse Style Decorative Metal W",
+   "listing_kg": 3.851,
+   "engine_kg": 1.356,
+   "ratio": 0.352,
+   "old_model_kg": 4.198,
+   "volume_l": 8.396,
+   "method": "shell cap: area 0.565 m2 / 2 x wall 0.004 m x 1200 kg/m3 (4 ",
+   "dims_m": [
+    0.84336,
+    0.02526,
+    0.84336
+   ]
+  },
+  {
+   "id": "abo_b07121zvx4",
+   "category": "rug",
+   "name": "Amazon Brand \u2013 Stone & Beam Contemporary Textured Jute Area Rug, 5 x 7",
+   "listing_kg": 4.536,
+   "engine_kg": 12.295,
+   "ratio": 2.711,
+   "old_model_kg": 12.295,
+   "volume_l": 40.984,
+   "method": "volume x 300 kg/m3 (pile textile); true mass unknown",
+   "dims_m": [
+    2.1414,
+    1.56597,
+    0.01271
+   ]
+  },
+  {
+   "id": "abo_b071fmsy5s",
+   "category": "sofa",
+   "name": "Amazon Brand \u2013 Rivet Revolve Modern Upholstered Loveseat Sofa, 56\"W, D",
+   "listing_kg": 33.248,
+   "engine_kg": 82.878,
+   "ratio": 2.493,
+   "old_model_kg": 82.878,
+   "volume_l": 690.653,
+   "method": "volume x 120 kg/m3 (foam over frame, closed block); true mas",
+   "dims_m": [
+    1.51795,
+    0.9991,
+    0.92958
+   ]
+  },
+  {
+   "id": "abo_b075hwds6p",
+   "category": "planter",
+   "name": "Amazon Brand \u2013 Stone & Beam Modern Ceramic Floral Embossed Decorative ",
+   "listing_kg": 2.676,
+   "engine_kg": 1.112,
+   "ratio": 0.416,
+   "old_model_kg": 0.803,
+   "volume_l": 0.618,
+   "method": "volume x 1800 kg/m3 (terracotta/ceramic 10 mm (empty)); true",
+   "dims_m": [
+    0.18411,
+    0.18411,
+    0.20615
+   ]
+  },
+  {
+   "id": "abo_b07374m818",
+   "category": "lamp",
+   "name": "Amazon Brand \u2013 Rivet Modern Table Desk Lamp With Light Bulb - 8 x 8 x ",
+   "listing_kg": 1.678,
+   "engine_kg": 0.742,
+   "ratio": 0.442,
+   "old_model_kg": 1.705,
+   "volume_l": 3.411,
+   "method": "shell cap: area 0.247 m2 / 2 x wall 0.004 m x 1500 kg/m3 (me",
+   "dims_m": [
+    0.20837,
+    0.20837,
+    0.40601
+   ]
+  },
+  {
+   "id": "abo_b071fmsy5m",
+   "category": "sofa",
+   "name": "Amazon Brand \u2013 Rivet Midtown Contemporary Upholstered Loveseat Sofa, 6",
+   "listing_kg": 43.908,
+   "engine_kg": 98.467,
+   "ratio": 2.243,
+   "old_model_kg": 98.467,
+   "volume_l": 820.557,
+   "method": "volume x 120 kg/m3 (foam over frame, closed block); true mas",
+   "dims_m": [
+    1.75123,
+    0.96889,
+    0.9199
+   ]
+  },
+  {
+   "id": "abo_b07124wczy",
+   "category": "chair",
+   "name": "Amazon Brand \u2013 Stone & Beam Ashbury Modern Exposed Wood Accent Chair, ",
+   "listing_kg": 14.969,
+   "engine_kg": 32.882,
+   "ratio": 2.197,
+   "old_model_kg": 59.368,
+   "volume_l": 131.928,
+   "method": "shell cap: area 4.384 m2 / 2 x wall 0.025 m x 600 kg/m3 (woo",
+   "dims_m": [
+    0.80284,
+    0.73516,
+    0.87572
+   ]
+  },
+  {
+   "id": "abo_b075z6ys1z",
+   "category": "shelving",
+   "name": "Amazon Brand \u2013 Stone & Beam Larson Industrial Wood and Metal 4-Shelf B",
+   "listing_kg": 14.061,
+   "engine_kg": 30.726,
+   "ratio": 2.185,
+   "old_model_kg": 110.851,
+   "volume_l": 184.752,
+   "method": "shell cap: area 5.252 m2 / 2 x wall 0.018 m x 650 kg/m3 (18 ",
+   "dims_m": [
+    0.87353,
+    0.35862,
+    1.86049
+   ]
+  },
+  {
+   "id": "abo_b0719wqh8n",
+   "category": "sofa",
+   "name": "Amazon Brand \u2013 Rivet Sloane Mid-Century Modern Sofa with Tufted Back, ",
+   "listing_kg": 39.916,
+   "engine_kg": 84.43,
+   "ratio": 2.115,
+   "old_model_kg": 84.43,
+   "volume_l": 703.581,
+   "method": "volume x 120 kg/m3 (foam over frame, closed block); true mas",
+   "dims_m": [
+    1.65109,
+    0.95216,
+    0.92487
+   ]
+  },
+  {
+   "id": "abo_b07374sbfm",
+   "category": "lamp",
+   "name": "Amazon Brand \u2013 Rivet Mid Century Modern Diamond Cut Concrete Bedside T",
+   "listing_kg": 4.536,
+   "engine_kg": 2.174,
+   "ratio": 0.479,
+   "old_model_kg": 2.747,
+   "volume_l": 5.494,
+   "method": "shell cap: area 0.725 m2 / 2 x wall 0.004 m x 1500 kg/m3 (me",
+   "dims_m": [
+    0.27575,
+    0.27591,
+    0.50085
+   ]
+  }
+ ],
+ "split_half_20_seeds": {
+  "engine_on_B_within_x2_mean": 0.724,
+  "fitted_on_A_applied_to_B_within_x2_mean": 0.763,
+  "engine_on_B_median_abs_log2": 0.618,
+  "fitted_median_abs_log2": 0.431
+ }
+}

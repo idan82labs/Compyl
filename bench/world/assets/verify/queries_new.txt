@@ -1,0 +1,62 @@
+# 60 new queries written by the verifier (synonyms, attributes with units, negations,
+# functional asks, multi-constraint), fixed before any of them was run.
+something to sit on for a child
+chair without arms
+seat for two people
+reading lamp
+nightstand
+couch
+bookshelf
+wardrobe
+chest of drawers
+coffee mug
+saucepan
+baking tin
+drinking glass
+cutting board
+spoon
+banana
+citrus fruit
+vegetable
+laptop
+computer keyboard
+bluetooth speaker
+wifi router
+telephone
+electric fan
+microwave
+fire extinguisher
+saw
+pliers
+axe
+shovel
+broom
+bucket
+cardboard box
+storage box with lid
+houseplant where height<0.5m
+succulent
+picture frame
+mirror
+cushion
+sneakers
+boots
+toy car
+lego
+guitar
+soccer ball
+wooden chair where height<90cm
+dining table where length>1.8m
+desk where length<1.3m
+lamp where height<60cm
+bowl where capacity>2l
+chair where mass<8kg
+stool where height<0.5m
+container where capacity>10l
+metal stool
+leather sofa
+glass vase
+outdoor bench
+street lamp
+traffic cone
+mug where height<12cm and mass<1kg

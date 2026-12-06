@@ -1,0 +1,791 @@
+{
+ "items": 507,
+ "pen_over_1mm": [
+  {
+   "scene": "scene_009",
+   "name": "tbl",
+   "asset": "ph_classicnightstand_01",
+   "pen_item_mm": 1.28,
+   "pen_with": "top1",
+   "pen_wall_mm": 0.08,
+   "pen_floor_mm": 0.0
+  },
+  {
+   "scene": "scene_009",
+   "name": "top1",
+   "asset": "ph_plastic_thermos",
+   "pen_item_mm": 1.28,
+   "pen_with": "tbl",
+   "pen_wall_mm": 0.0,
+   "pen_floor_mm": 0.0
+  },
+  {
+   "scene": "scene_015",
+   "name": "mid",
+   "asset": "ph_classicnightstand_01",
+   "pen_item_mm": 1.27,
+   "pen_with": "sc_3",
+   "pen_wall_mm": 0.0,
+   "pen_floor_mm": 0.0
+  },
+  {
+   "scene": "scene_015",
+   "name": "sc_3",
+   "asset": "gso_don_franciscos_gourmet_coffee_medium_decaf_100_c",
+   "pen_item_mm": 1.27,
+   "pen_with": "mid",
+   "pen_wall_mm": 0.0,
+   "pen_floor_mm": 0.0
+  }
+ ],
+ "max_pen_mm": 1.28,
+ "unsupported": [
+  {
+   "scene": "scene_015",
+   "name": "in0",
+   "asset": "ph_food_lychee_01",
+   "support_gap_mm": 40.94,
+   "rests_on": [],
+   "tilt_deg": 72.34,
+   "how": "add ph_food_lychee_01 as in0 inside bowl"
+  },
+  {
+   "scene": "scene_020",
+   "name": "in0",
+   "asset": "gso_android_figure_panda",
+   "support_gap_mm": 41.25,
+   "rests_on": [],
+   "tilt_deg": 89.69,
+   "how": "add gso_android_figure_panda as in0 inside bowl"
+  },
+  {
+   "scene": "scene_027",
+   "name": "in0",
+   "asset": "gso_android_figure_panda",
+   "support_gap_mm": 42.78,
+   "rests_on": [],
+   "tilt_deg": 90.56,
+   "how": "add gso_android_figure_panda as in0 inside bowl"
+  }
+ ],
+ "gap_over_3mm": 8,
+ "in_door_zone": [
+  [
+   "scene_013",
+   "f2"
+  ]
+ ],
+ "tilt_over_5deg": 46,
+ "relations": {
+  "against_gap>5mm": {
+   "n": 219,
+   "violations": 27
+  },
+  "against_front>30deg": {
+   "n": 219,
+   "violations": 0
+  },
+  "centred>5cm": {
+   "n": 31,
+   "violations": 6
+  },
+  "facing>30deg": {
+   "n": 30,
+   "violations": 6
+  },
+  "near>max": {
+   "n": 30,
+   "violations": 0
+  },
+  "row_spacing>5mm": {
+   "n": 28,
+   "violations": 20
+  },
+  "row_offaxis>2cm": {
+   "n": 28,
+   "violations": 0
+  },
+  "on/inside target not under it": {
+   "n": 227,
+   "violations": 3
+  }
+ },
+ "relation_violations": [
+  {
+   "check": "against_gap>5mm",
+   "scene": "scene_000",
+   "name": "f0",
+   "asset": "ph_chinese_console_table",
+   "rel": {
+    "against_gap_err_mm": 92.0,
+    "against_front_deg": 0.6
+   }
+  },
+  {
+   "check": "against_gap>5mm",
+   "scene": "scene_001",
+   "name": "row_1",
+   "asset": "ph_wooden_stool_01",
+   "rel": {
+    "against_gap_err_mm": 7.0,
+    "against_front_deg": 0.0,
+    "row_offaxis_m": 0.0,
+    "row_spacing_err_mm": 4.6
+   }
+  },
+  {
+   "check": "against_gap>5mm",
+   "scene": "scene_001",
+   "name": "row_2",
+   "asset": "ph_wooden_stool_01",
+   "rel": {
+    "against_gap_err_mm": 7.0,
+    "against_front_deg": 0.0
+   }
+  },
+  {
+   "check": "row_spacing>5mm",
+   "scene": "scene_002",
+   "name": "row_1",
+   "asset": "ph_painted_wooden_chair_01",
+   "rel": {
+    "against_gap_err_mm": 5.0,
+    "against_front_deg": 0.0,
+    "row_offaxis_m": 0.0,
+    "row_spacing_err_mm": 11.5
+   }
+  },
+  {
+   "check": "row_spacing>5mm",
+   "scene": "scene_003",
+   "name": "row_1",
+   "asset": "ph_armchair_01",
+   "rel": {
+    "against_gap_err_mm": 0.9,
+    "against_front_deg": 0.0,
+    "row_offaxis_m": 0.0,
+    "row_spacing_err_mm": 8.4
+   }
+  },
+  {
+   "check": "against_gap>5mm",
+   "scene": "scene_004",
+   "name": "tbl",
+   "asset": "ph_chinese_tea_table",
+   "rel": {
+    "against_gap_err_mm": 18.2,
+    "against_front_deg": 0.0
+   }
+  },
+  {
+   "check": "against_gap>5mm",
+   "scene": "scene_005",
+   "name": "f0",
+   "asset": "abo_b07124wqlw",
+   "rel": {
+    "against_gap_err_mm": 7.5,
+    "against_front_deg": 0.0
+   }
+  },
+  {
+   "check": "against_gap>5mm",
+   "scene": "scene_005",
+   "name": "f2",
+   "asset": "abo_b075z8628k",
+   "rel": {
+    "against_gap_err_mm": 46.2,
+    "against_front_deg": 0.2
+   }
+  },
+  {
+   "check": "row_spacing>5mm",
+   "scene": "scene_006",
+   "name": "row_1",
+   "asset": "abo_b07124wch8",
+   "rel": {
+    "against_gap_err_mm": 1.0,
+    "against_front_deg": 0.0,
+    "row_offaxis_m": 0.0,
+    "row_spacing_err_mm": 8.3
+   }
+  },
+  {
+   "check": "row_spacing>5mm",
+   "scene": "scene_007",
+   "name": "row_1",
+   "asset": "ph_wooden_stool_01",
+   "rel": {
+    "against_gap_err_mm": 1.1,
+    "against_front_deg": 0.0,
+    "row_offaxis_m": 0.0,
+    "row_spacing_err_mm": 734.6
+   }
+  },
+  {
+   "check": "against_gap>5mm",
+   "scene": "scene_008",
+   "name": "f1",
+   "asset": "abo_b075z7hqk5",
+   "rel": {
+    "against_gap_err_mm": 6.6,
+    "against_front_deg": 0.0
+   }
+  },
+  {
+   "check": "against_gap>5mm",
+   "scene": "scene_009",
+   "name": "f1",
+   "asset": "ph_round_wooden_table_01",
+   "rel": {
+    "against_gap_err_mm": 12.3,
+    "against_front_deg": 0.0
+   }
+  },
+  {
+   "check": "against_gap>5mm",
+   "scene": "scene_009",
+   "name": "f2",
+   "asset": "abo_b071h75k71",
+   "rel": {
+    "against_gap_err_mm": 11.5,
+    "against_front_deg": 0.0
+   }
+  },
+  {
+   "check": "row_spacing>5mm",
+   "scene": "scene_009",
+   "name": "row_1",
+   "asset": "ph_wooden_stool_01",
+   "rel": {
+    "against_gap_err_mm": 4.8,
+    "against_front_deg": 0.0,
+    "row_offaxis_m": 0.0,
+    "row_spacing_err_mm": 5.4
+   }
+  },
+  {
+   "check": "against_gap>5mm",
+   "scene": "scene_009",
+   "name": "tbl",
+   "asset": "ph_classicnightstand_01",
+   "rel": {
+    "against_gap_err_mm": 20.1,
+    "against_front_deg": 0.0
+   }
+  },
+  {
+   "check": "row_spacing>5mm",
+   "scene": "scene_010",
+   "name": "row_1",
+   "asset": "abo_b07124wcsf",
+   "rel": {
+    "against_gap_err_mm": 0.1,
+    "against_front_deg": 0.3,
+    "row_offaxis_m": 0.0,
+    "row_spacing_err_mm": 5.9
+   }
+  },
+  {
+   "check": "centred>5cm",
+   "scene": "scene_012",
+   "name": "mid",
+   "asset": "ph_side_table_01",
+   "rel": {
+    "centred_err_m": 0.062
+   }
+  },
+  {
+   "check": "against_gap>5mm",
+   "scene": "scene_012",
+   "name": "row_1",
+   "asset": "ph_greenchair_01",
+   "rel": {
+    "against_gap_err_mm": 13.6,
+    "against_front_deg": 0.0,
+    "row_offaxis_m": 0.0,
+    "row_spacing_err_mm": 806.9
+   }
+  },
+  {
+   "check": "row_spacing>5mm",
+   "scene": "scene_012",
+   "name": "row_1",
+   "asset": "ph_greenchair_01",
+   "rel": {
+    "against_gap_err_mm": 13.6,
+    "against_front_deg": 0.0,
+    "row_offaxis_m": 0.0,
+    "row_spacing_err_mm": 806.9
+   }
+  },
+  {
+   "check": "against_gap>5mm",
+   "scene": "scene_012",
+   "name": "row_2",
+   "asset": "ph_greenchair_01",
+   "rel": {
+    "against_gap_err_mm": 13.6,
+    "against_front_deg": 0.0
+   }
+  },
+  {
+   "check": "against_gap>5mm",
+   "scene": "scene_012",
+   "name": "row_3",
+   "asset": "ph_greenchair_01",
+   "rel": {
+    "against_gap_err_mm": 13.6,
+    "against_front_deg": 0.0
+   }
+  },
+  {
+   "check": "against_gap>5mm",
+   "scene": "scene_013",
+   "name": "f1",
+   "asset": "ph_drawer_cabinet",
+   "rel": {
+    "against_gap_err_mm": 10.0,
+    "against_front_deg": 0.0
+   }
+  },
+  {
+   "check": "against_gap>5mm",
+   "scene": "scene_013",
+   "name": "f2",
+   "asset": "ph_classicnightstand_01",
+   "rel": {
+    "against_gap_err_mm": 50.1,
+    "against_front_deg": 0.1
+   }
+  },
+  {
+   "check": "row_spacing>5mm",
+   "scene": "scene_013",
+   "name": "row_1",
+   "asset": "ph_modern_arm_chair_01",
+   "rel": {
+    "against_gap_err_mm": 1.0,
+    "against_front_deg": 0.0,
+    "row_offaxis_m": 0.0,
+    "row_spacing_err_mm": 9.7
+   }
+  },
+  {
+   "check": "row_spacing>5mm",
+   "scene": "scene_014",
+   "name": "row_1",
+   "asset": "ph_bar_chair_round_01",
+   "rel": {
+    "against_gap_err_mm": 0.8,
+    "against_front_deg": 0.0,
+    "row_offaxis_m": 0.0,
+    "row_spacing_err_mm": 816.8
+   }
+  },
+  {
+   "check": "row_spacing>5mm",
+   "scene": "scene_015",
+   "name": "row_1",
+   "asset": "ph_bar_chair_round_01",
+   "rel": {
+    "against_gap_err_mm": 2.8,
+    "against_front_deg": 0.0,
+    "row_offaxis_m": 0.0,
+    "row_spacing_err_mm": 13.3
+   }
+  },
+  {
+   "check": "against_gap>5mm",
+   "scene": "scene_015",
+   "name": "tbl",
+   "asset": "ph_round_wooden_table_02",
+   "rel": {
+    "against_gap_err_mm": 18.1,
+    "against_front_deg": 0.0
+   }
+  },
+  {
+   "check": "on/inside target not under it",
+   "scene": "scene_015",
+   "name": "in0",
+   "asset": "ph_food_lychee_01",
+   "rel": {
+    "on_target": "bowl",
+    "on_ok": false
+   }
+  },
+  {
+   "check": "against_gap>5mm",
+   "scene": "scene_016",
+   "name": "f0",
+   "asset": "ph_chinese_console_table",
+   "rel": {
+    "against_gap_err_mm": 110.5,
+    "against_front_deg": 0.1
+   }
+  },
+  {
+   "check": "row_spacing>5mm",
+   "scene": "scene_016",
+   "name": "row_1",
+   "asset": "ph_bar_chair_round_01",
+   "rel": {
+    "against_gap_err_mm": 2.7,
+    "against_front_deg": 0.0,
+    "row_offaxis_m": 0.0,
+    "row_spacing_err_mm": 16.8
+   }
+  },
+  {
+   "check": "against_gap>5mm",
+   "scene": "scene_017",
+   "name": "f2",
+   "asset": "ph_chinese_console_table",
+   "rel": {
+    "against_gap_err_mm": 112.4,
+    "against_front_deg": 0.4
+   }
+  },
+  {
+   "check": "facing>30deg",
+   "scene": "scene_017",
+   "name": "seat1",
+   "asset": "ph_wooden_stool_01",
+   "rel": {
+    "facing_deg": 35.8,
+    "near_gap_m": 0.03,
+    "near_max_m": 0.5
+   }
+  },
+  {
+   "check": "row_spacing>5mm",
+   "scene": "scene_017",
+   "name": "row_1",
+   "asset": "ph_bar_chair_round_01",
+   "rel": {
+    "against_gap_err_mm": 0.9,
+    "against_front_deg": 0.0,
+    "row_offaxis_m": 0.0,
+    "row_spacing_err_mm": 6.9
+   }
+  },
+  {
+   "check": "against_gap>5mm",
+   "scene": "scene_018",
+   "name": "f2",
+   "asset": "ph_painted_wooden_cabinet",
+   "rel": {
+    "against_gap_err_mm": 5.2,
+    "against_front_deg": 0.0
+   }
+  },
+  {
+   "check": "against_gap>5mm",
+   "scene": "scene_019",
+   "name": "f1",
+   "asset": "ph_round_wooden_table_02",
+   "rel": {
+    "against_gap_err_mm": 10.0,
+    "against_front_deg": 0.1
+   }
+  },
+  {
+   "check": "centred>5cm",
+   "scene": "scene_019",
+   "name": "mid",
+   "asset": "ph_chinese_console_table",
+   "rel": {
+    "centred_err_m": 0.434
+   }
+  },
+  {
+   "check": "row_spacing>5mm",
+   "scene": "scene_019",
+   "name": "row_1",
+   "asset": "abo_b0719wqh8s",
+   "rel": {
+    "against_gap_err_mm": 0.9,
+    "against_front_deg": 0.0,
+    "row_offaxis_m": 0.0,
+    "row_spacing_err_mm": 5.6
+   }
+  },
+  {
+   "check": "on/inside target not under it",
+   "scene": "scene_020",
+   "name": "in0",
+   "asset": "gso_android_figure_panda",
+   "rel": {
+    "on_target": "bowl",
+    "on_ok": false
+   }
+  },
+  {
+   "check": "facing>30deg",
+   "scene": "scene_021",
+   "name": "seat1",
+   "asset": "abo_b07124wch8",
+   "rel": {
+    "facing_deg": 34.6,
+    "near_gap_m": 0.014,
+    "near_max_m": 0.5
+   }
+  },
+  {
+   "check": "centred>5cm",
+   "scene": "scene_022",
+   "name": "mid",
+   "asset": "ph_chinese_console_table",
+   "rel": {
+    "centred_err_m": 0.084
+   }
+  },
+  {
+   "check": "row_spacing>5mm",
+   "scene": "scene_022",
+   "name": "row_1",
+   "asset": "abo_b07124wch8",
+   "rel": {
+    "against_gap_err_mm": 0.9,
+    "against_front_deg": 0.0,
+    "row_offaxis_m": 0.0,
+    "row_spacing_err_mm": 8.4
+   }
+  },
+  {
+   "check": "against_gap>5mm",
+   "scene": "scene_023",
+   "name": "f2",
+   "asset": "abo_b07124wqlw",
+   "rel": {
+    "against_gap_err_mm": 6.3,
+    "against_front_deg": 0.0
+   }
+  },
+  {
+   "check": "centred>5cm",
+   "scene": "scene_023",
+   "name": "mid",
+   "asset": "abo_b071fjr46l",
+   "rel": {
+    "centred_err_m": 0.549
+   }
+  },
+  {
+   "check": "facing>30deg",
+   "scene": "scene_023",
+   "name": "seat1",
+   "asset": "ph_chinese_stool",
+   "rel": {
+    "facing_deg": 92.6,
+    "near_gap_m": 0.013,
+    "near_max_m": 0.5
+   }
+  },
+  {
+   "check": "row_spacing>5mm",
+   "scene": "scene_023",
+   "name": "row_1",
+   "asset": "abo_b07124wcsf",
+   "rel": {
+    "against_gap_err_mm": 1.9,
+    "against_front_deg": 0.0,
+    "row_offaxis_m": 0.0,
+    "row_spacing_err_mm": 880.9
+   }
+  },
+  {
+   "check": "against_gap>5mm",
+   "scene": "scene_027",
+   "name": "f1",
+   "asset": "ph_drawer_cabinet",
+   "rel": {
+    "against_gap_err_mm": 9.7,
+    "against_front_deg": 0.0
+   }
+  },
+  {
+   "check": "facing>30deg",
+   "scene": "scene_027",
+   "name": "seat1",
+   "asset": "ph_outdoor_table_chair_set_01",
+   "rel": {
+    "facing_deg": 73.0,
+    "near_gap_m": 0.018,
+    "near_max_m": 0.5
+   }
+  },
+  {
+   "check": "row_spacing>5mm",
+   "scene": "scene_027",
+   "name": "row_1",
+   "asset": "ph_metal_stool_01",
+   "rel": {
+    "against_gap_err_mm": 0.6,
+    "against_front_deg": 0.0,
+    "row_offaxis_m": 0.0,
+    "row_spacing_err_mm": 8.0
+   }
+  },
+  {
+   "check": "on/inside target not under it",
+   "scene": "scene_027",
+   "name": "in0",
+   "asset": "gso_android_figure_panda",
+   "rel": {
+    "on_target": "bowl",
+    "on_ok": false
+   }
+  },
+  {
+   "check": "against_gap>5mm",
+   "scene": "scene_028",
+   "name": "row_1",
+   "asset": "ph_chinese_stool",
+   "rel": {
+    "against_gap_err_mm": 60.8,
+    "against_front_deg": 0.2,
+    "row_offaxis_m": 0.0,
+    "row_spacing_err_mm": 4.7
+   }
+  },
+  {
+   "check": "against_gap>5mm",
+   "scene": "scene_028",
+   "name": "row_2",
+   "asset": "ph_chinese_stool",
+   "rel": {
+    "against_gap_err_mm": 57.7,
+    "against_front_deg": 0.2
+   }
+  },
+  {
+   "check": "against_gap>5mm",
+   "scene": "scene_030",
+   "name": "f1",
+   "asset": "ph_painted_wooden_shelves",
+   "rel": {
+    "against_gap_err_mm": 5.4,
+    "against_front_deg": 0.3
+   }
+  },
+  {
+   "check": "against_gap>5mm",
+   "scene": "scene_030",
+   "name": "f2",
+   "asset": "abo_b07124wqlw",
+   "rel": {
+    "against_gap_err_mm": 5.8,
+    "against_front_deg": 0.0
+   }
+  },
+  {
+   "check": "row_spacing>5mm",
+   "scene": "scene_030",
+   "name": "row_1",
+   "asset": "abo_b072y2mry2",
+   "rel": {
+    "against_gap_err_mm": 0.2,
+    "against_front_deg": 0.0,
+    "row_offaxis_m": 0.0,
+    "row_spacing_err_mm": 879.2
+   }
+  },
+  {
+   "check": "row_spacing>5mm",
+   "scene": "scene_031",
+   "name": "row_1",
+   "asset": "abo_b072y4bh7d",
+   "rel": {
+    "against_gap_err_mm": 0.1,
+    "against_front_deg": 0.0,
+    "row_offaxis_m": 0.0,
+    "row_spacing_err_mm": 877.7
+   }
+  },
+  {
+   "check": "centred>5cm",
+   "scene": "scene_032",
+   "name": "mid",
+   "asset": "abo_b071fjr46l",
+   "rel": {
+    "centred_err_m": 0.151
+   }
+  },
+  {
+   "check": "facing>30deg",
+   "scene": "scene_032",
+   "name": "seat1",
+   "asset": "ph_painted_wooden_chair_01",
+   "rel": {
+    "facing_deg": 94.3,
+    "near_gap_m": 0.02,
+    "near_max_m": 0.5
+   }
+  },
+  {
+   "check": "row_spacing>5mm",
+   "scene": "scene_032",
+   "name": "row_1",
+   "asset": "ph_greenchair_01",
+   "rel": {
+    "against_gap_err_mm": 3.7,
+    "against_front_deg": 0.0,
+    "row_offaxis_m": 0.0,
+    "row_spacing_err_mm": 806.9
+   }
+  },
+  {
+   "check": "against_gap>5mm",
+   "scene": "scene_033",
+   "name": "f0",
+   "asset": "abo_b075z7hqk5",
+   "rel": {
+    "against_gap_err_mm": 6.0,
+    "against_front_deg": 0.0
+   }
+  },
+  {
+   "check": "centred>5cm",
+   "scene": "scene_034",
+   "name": "mid",
+   "asset": "ph_classicnightstand_01",
+   "rel": {
+    "centred_err_m": 0.429
+   }
+  },
+  {
+   "check": "facing>30deg",
+   "scene": "scene_034",
+   "name": "seat1",
+   "asset": "abo_b071j7q32j",
+   "rel": {
+    "facing_deg": 93.5,
+    "near_gap_m": 0.007,
+    "near_max_m": 0.5
+   }
+  },
+  {
+   "check": "row_spacing>5mm",
+   "scene": "scene_034",
+   "name": "row_1",
+   "asset": "ph_folding_wooden_stool",
+   "rel": {
+    "against_gap_err_mm": 0.7,
+    "against_front_deg": 0.0,
+    "row_offaxis_m": 0.0,
+    "row_spacing_err_mm": 811.9
+   }
+  }
+ ],
+ "by_kind_n": {
+  "against": 149,
+  "centred": 31,
+  "facing_near": 30,
+  "row": 70,
+  "on_shelf": 71,
+  "on_top": 69,
+  "inside": 13,
+  "scatter": 74
+ }
+}
