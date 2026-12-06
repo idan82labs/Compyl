@@ -268,7 +268,7 @@ ran on the CPU). Token counts name their tokenizer: o200k via `tiktoken`.
 |---|---|
 | Pinned | 615 models in 62 categories (Poly Haven 417, GSO 95, ABO 103), 32 HDRIs, 66 PBR sets |
 | Bytes | 2.78 GB (models 2.45 GB, materials 278 MB, HDRIs 52 MB), all 1k textures |
-| Ingested | **615 / 615, 0 crashes, 0 errors** (ingest v13, 4 threads, 337 s) |
+| Ingested | **615 / 615, 0 crashes, 0 errors** (ingest v14, 4 threads, 317 s; v14 only fixes the order of tied parts — every verdict and count equal to v13, on which §9.4 ran) |
 | Time per asset | median 1.10 s, p95 4.8 s, max 90 s (a 6 M-triangle sapling) |
 | Scale verdicts | 555 ok, 13 wrong_scale, 9 suspect, 38 no_evidence; 27 sets — never changed (gate in §9.8) |
 | Published dimensions | 468 of 520 within 1 mm — **by construction**: ABO `3dmodels.csv` extents and Poly Haven `dimensions` are computed from the same model file, so this detects stale metadata (16 differ by > 5 %), not a wrong model |

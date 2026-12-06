@@ -26,9 +26,9 @@
  "with_grasp": 224,
  "ms_per_asset": {
   "n_measured": 615,
-  "median": 1103.8,
-  "p95": 4835.9,
-  "max": 89603.4
+  "median": 1042.2,
+  "p95": 4430.2,
+  "max": 86724.2
  },
  "mass_vs_listing": {
   "n": 91,
