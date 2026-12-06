@@ -1,5 +1,6 @@
 //! Closed-form patch manifolds: the default ([`crate::patch::ManifoldMode::Auto`]) for
-//! boxes, capsules, cylinders and convex meshes on planes, and for box–box and box–mesh.
+//! boxes, capsules, cylinders and convex meshes on planes, and for box–box, box–mesh and
+//! mesh–mesh.
 //!
 //! The contact patch of a penetrating pair is the projection of the intersection of the two
 //! solids onto the contact plane (see [`crate::patch`]). Under rigid contact the centres of
@@ -27,6 +28,10 @@
 //!   between the caps): all closed forms. Same placement and kept reference contacts as the
 //!   capsule. (Points on the boundary along [`EXACT_DIRS`] directions: an inscribed polygon of
 //!   the curved patch, its sides within `ρ (1 − cos(π/16))` = 0.019 ρ of the boundary.)
+//! * **mesh–mesh**: as below, with mesh 1's triangles clipped by mesh 2's planes; only the
+//!   triangles meeting `R`, the overlap of the two meshes' bounds, take part (inside `R` a
+//!   convex mesh is `R` cut by its own faces that meet `R`), and pairs above
+//!   [`MESH_PAIR_WORK`] candidate-triangle products keep the reference manifold.
 //! * **box–box and box–mesh**: the vertices of the intersection polytope are the mesh's (or
 //!   the second box's) face polygons clipped to the box (Sutherland–Hodgman) plus the box's
 //!   corners inside the other solid. Their projections onto the contact plane span the patch;
@@ -137,7 +142,12 @@ struct Scratch {
     stamp: Vec<u32>,
     gen: u32,
     tris: Vec<u32>,
+    tris2: Vec<u32>,
     stack: Vec<u32>,
+    planes1: Vec<(V3, f64)>,
+    planes2: Vec<(V3, f64)>,
+    clip: [Vec<V3>; 2],
+    created: Vec<V3>,
     uv: Vec<[f64; 2]>,
     hz: Vec<f64>,
     rep: Vec<([f64; 2], f64, f64)>,
@@ -794,6 +804,163 @@ fn large_polygon(
     out
 }
 
+/// A half-space `n·x ≤ d`.
+type PlaneN = (V3, f64);
+
+/// Largest product of candidate triangles of the two meshes clipped exactly (above it the
+/// pair keeps the reference manifold).
+const MESH_PAIR_WORK: usize = 4_000;
+
+/// Clip a convex polygon (in `buf[0]`) by half-spaces `n·x ≤ d`; the result is left in
+/// `buf[0]`. Points created by clipping are recorded in `created`.
+fn clip_polygon(buf: &mut [Vec<V3>; 2], planes: &[(V3, f64)], created: &mut Vec<V3>) {
+    created.clear();
+    for (n, d) in planes {
+        let [src, dst] = buf;
+        if src.iter().all(|p| dot(n, p) <= *d) {
+            continue;
+        }
+        dst.clear();
+        let m = src.len();
+        for i in 0..m {
+            let (p, q) = (src[(i + m - 1) % m], src[i]);
+            let (sp, sq) = (dot(n, &p) - d, dot(n, &q) - d);
+            if (sp <= 0.0) != (sq <= 0.0) {
+                let t = sp / (sp - sq);
+                let x = add_scl(&p, &sub(&q, &p), t);
+                dst.push(x);
+                created.push(x);
+            }
+            if sq <= 0.0 {
+                dst.push(q);
+            }
+        }
+        std::mem::swap(src, dst);
+        if src.is_empty() {
+            return;
+        }
+    }
+}
+
+/// Vertices of the intersection of two convex meshes, in mesh 1's frame (`rot`, `off`: mesh
+/// 2's frame to mesh 1's); `false` above [`MESH_PAIR_WORK`]. `R`, the overlap of the two
+/// meshes' bounds, contains the intersection, and inside `R` each mesh is `R` cut by the
+/// planes of its own triangles meeting `R` (a point of `R` outside the mesh is cut off by the
+/// face its segment to the intersection leaves through, which lies in `R`). So mesh 1's
+/// triangles meeting `R` are clipped by `R` and by mesh 2's triangle planes meeting `R`; the
+/// vertices of either mesh inside the other and `R`'s corners inside both complete the set.
+#[expect(clippy::too_many_arguments, reason = "two placed meshes and scratch")]
+fn mesh_intersection(
+    c: &mut Cands,
+    h1: &ConvexHull,
+    h2: &ConvexHull,
+    rot: &M3,
+    off: &V3,
+    sc_tris: (&mut Vec<u32>, &mut Vec<u32>, &mut Vec<u32>),
+    planes: (&mut Vec<PlaneN>, &mut Vec<PlaneN>),
+    clip: &mut [Vec<V3>; 2],
+    created: &mut Vec<V3>,
+) -> bool {
+    let (tris1, tris2, stack) = sc_tris;
+    let (pl1, pl2) = planes;
+    // R in mesh 1's frame
+    let (c1, e1) = h1.aabb;
+    let (c2, e2) = h2.aabb;
+    let c2w = add(&mul_mv(rot, &c2), off);
+    let e2w = [
+        rot[0].abs() * e2[0] + rot[1].abs() * e2[1] + rot[2].abs() * e2[2],
+        rot[3].abs() * e2[0] + rot[4].abs() * e2[1] + rot[5].abs() * e2[2],
+        rot[6].abs() * e2[0] + rot[7].abs() * e2[1] + rot[8].abs() * e2[2],
+    ];
+    let mut lo = [0.0; 3];
+    let mut hi = [0.0; 3];
+    for k in 0..3 {
+        lo[k] = (c1[k] - e1[k]).max(c2w[k] - e2w[k]);
+        hi[k] = (c1[k] + e1[k]).min(c2w[k] + e2w[k]);
+        if lo[k] > hi[k] {
+            return true;
+        }
+    }
+    let rc = scl(&add(&lo, &hi), 0.5);
+    let rh = scl(&sub(&hi, &lo), 0.5);
+    let ident = [1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0];
+    tris1.clear();
+    tris2.clear();
+    h1.tri_bvh.overlapping(&rc, &ident, &rh, tris1, stack);
+    h2.tri_bvh
+        .overlapping(&mul_mtv(rot, &sub(&rc, off)), rot, &rh, tris2, stack);
+    if tris1.len() * tris2.len() > MESH_PAIR_WORK {
+        return false;
+    }
+    // R's planes, then each mesh's planes meeting R (mesh 2's in mesh 1's frame)
+    let mut rplanes = [([0.0; 3], 0.0); 6];
+    for k in 0..3 {
+        let mut n = [0.0; 3];
+        n[k] = 1.0;
+        rplanes[2 * k] = (n, hi[k]);
+        n[k] = -1.0;
+        rplanes[2 * k + 1] = (n, -lo[k]);
+    }
+    pl1.clear();
+    pl1.extend_from_slice(&rplanes);
+    pl1.extend(
+        tris1
+            .iter()
+            .map(|&t| (h1.tri_normals[t as usize], h1.tri_offsets[t as usize])),
+    );
+    pl2.clear();
+    pl2.extend_from_slice(&rplanes);
+    pl2.extend(tris2.iter().map(|&t| {
+        let n = mul_mv(rot, &h2.tri_normals[t as usize]);
+        (n, h2.tri_offsets[t as usize] + dot(&n, off))
+    }));
+    let inside = |p: &V3, pls: &[(V3, f64)]| pls.iter().all(|(n, d)| dot(n, p) <= *d);
+    // mesh 1's triangles clipped by mesh 2 (and R)
+    for &t in tris1.iter() {
+        let tr = h1.tris[t as usize];
+        clip[0].clear();
+        clip[0].extend(tr.iter().map(|&i| h1.verts[i as usize]));
+        clip_polygon(clip, pl2, created);
+        if !clip[0].is_empty() {
+            for p in created.iter() {
+                if clip[0].contains(p) {
+                    c.push(*p, 0.0);
+                }
+            }
+        }
+    }
+    // vertices of each mesh inside the other
+    for &t in tris1.iter() {
+        for &i in &h1.tris[t as usize] {
+            let p = h1.verts[i as usize];
+            if inside(&p, pl2) {
+                c.push(p, 0.0);
+            }
+        }
+    }
+    for &t in tris2.iter() {
+        for &i in &h2.tris[t as usize] {
+            let p = add(&mul_mv(rot, &h2.verts[i as usize]), off);
+            // against mesh 1 (and R) only: on its own planes rounding could reject it
+            if inside(&p, pl1) {
+                c.push(p, 0.0);
+            }
+        }
+    }
+    // R's corners inside both
+    for k in 0..8 {
+        let p = [
+            if k & 1 == 0 { lo[0] } else { hi[0] },
+            if k & 2 == 0 { lo[1] } else { hi[1] },
+            if k & 4 == 0 { lo[2] } else { hi[2] },
+        ];
+        if inside(&p, pl1) && inside(&p, pl2) {
+            c.push(p, 0.0);
+        }
+    }
+    true
+}
+
 /// Patch manifold of a box pair or a box–mesh pair from the vertices of the intersection
 /// (world positions in `pts`): the reference points inside the patch, then the vertices of the
 /// patch polygon with their exact local overlap.
@@ -1285,7 +1452,91 @@ pub fn exact_manifold(
                 sc.pts = pts;
                 Some(k)
             }
+            (Shape::Convex(h1), Shape::Convex(h2)) => {
+                let rot = crate::math::mul_mtm(m1, m2);
+                let off = mul_mtv(m1, &sub(p2, p1));
+                let mut created = std::mem::take(&mut sc.created);
+                let mut clip = std::mem::take(&mut sc.clip);
+                let mut c = Cands { p: &mut sc.pts };
+                let ok = mesh_intersection(
+                    &mut c,
+                    h1,
+                    h2,
+                    &rot,
+                    &off,
+                    (&mut sc.tris, &mut sc.tris2, &mut sc.stack),
+                    (&mut sc.planes1, &mut sc.planes2),
+                    &mut clip,
+                    &mut created,
+                );
+                sc.clip = clip;
+                sc.created = created;
+                if !ok {
+                    // too large for the exact construction: the reference manifold
+                    return Some(n);
+                }
+                let mut pts = std::mem::take(&mut sc.pts);
+                for p in pts.iter_mut() {
+                    p.pos = add(&mul_mv(m1, &p.pos), p1);
+                }
+                let scale = s1.rbound() + s2.rbound();
+                let k = polygon_manifold(con, n, &pts, &deep, scale, sc);
+                sc.pts = pts;
+                Some(k)
+            }
             _ => None,
         }
     })
+}
+
+/// Make the patch's boundary points active contacts. A point on the patch boundary has
+/// overlap 0 there, and a contact with `dist` ≥ its margin is excluded by the solver (MuJoCo's
+/// rule), so it would carry no load. Each point shallower than half the overlap at the
+/// manifold's centre gets that depth: the overlap is concave along the segment from the
+/// boundary to the centre, so half the centre's overlap is a lower bound of the overlap
+/// halfway back (the general patch construction uses the overlap halfway back as well).
+/// Points above the surface (within the margin) are left as they are.
+#[expect(
+    clippy::too_many_arguments,
+    reason = "two placed shapes and a manifold"
+)]
+pub fn activate(
+    con: &mut [PreContact],
+    n: usize,
+    s1: &crate::Shape,
+    p1: &V3,
+    m1: &M3,
+    s2: &crate::Shape,
+    p2: &V3,
+    m2: &M3,
+) {
+    if n < 2 {
+        return;
+    }
+    let normal = con[0].normal;
+    let mut c = [0.0; 3];
+    for k in &con[..n] {
+        c = add_scl(&c, &k.pos, 1.0 / n as f64);
+    }
+    let fin = |s: &crate::Shape, p: &V3| match s {
+        crate::Shape::Plane => 0.0,
+        _ => s.rbound() + crate::math::norm(&sub(&c, p)),
+    };
+    let far = 4.0 * fin(s1, p1).max(fin(s2, p2)) + 1.0;
+    let (Some(a), Some(b)) = (
+        crate::patch::interval(s1, p1, m1, &c, &normal, far),
+        crate::patch::interval(s2, p2, m2, &c, &normal, far),
+    ) else {
+        return;
+    };
+    let overlap = a.1.min(b.1) - a.0.max(b.0);
+    if overlap.is_nan() || overlap <= 0.0 {
+        return;
+    }
+    let half = 0.5 * overlap;
+    for k in &mut con[..n] {
+        if k.dist <= 0.0 && k.dist > -half {
+            k.dist = -half;
+        }
+    }
 }
