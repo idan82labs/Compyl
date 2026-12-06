@@ -1,0 +1,392 @@
+{
+ "tolerances": {
+  "attach_mm": 0.1,
+  "slide_mm": 0.05,
+  "rot_deg": 0.05,
+  "piston_mm": 0.1,
+  "crank_deg": 0.05,
+  "ratio_rel": 0.001,
+  "pen_mm": 0.2,
+  "closed_mm": 0.05
+ },
+ "frames": [
+  1,
+  97
+ ],
+ "joints": [
+  {
+   "name": "block~crankshaft",
+   "type": "revolute",
+   "attach_mm": 7.450580596923828e-06,
+   "stray_deg": 2.0490567510038036e-05
+  },
+  {
+   "name": "head~camshaft",
+   "type": "revolute",
+   "attach_mm": 2.9802322387695312e-05,
+   "stray_deg": 2.0490567510038036e-05
+  },
+  {
+   "name": "crankshaft~flywheel",
+   "type": "fixed",
+   "drift_mm": 5.266217752024014e-05
+  },
+  {
+   "name": "crankshaft~crank_sprocket",
+   "type": "fixed",
+   "drift_mm": 3.32051228077335e-05
+  },
+  {
+   "name": "camshaft~cam_sprocket",
+   "type": "fixed",
+   "drift_mm": 0.00011595286951294684
+  },
+  {
+   "name": "crankshaft~rod_1",
+   "type": "revolute",
+   "attach_mm": 2.1073424255447017e-05,
+   "stray_deg": 1.8783020217534897e-05
+  },
+  {
+   "name": "rod_1~piston_1",
+   "type": "revolute",
+   "attach_mm": 3.332000937312528e-05,
+   "stray_deg": 7.04363258157564e-06
+  },
+  {
+   "name": "block~piston_1",
+   "type": "prismatic",
+   "off_axis_mm": 5.1915417578823e-10,
+   "stray_deg": 0.0,
+   "travel_mm": 86.00001037120819
+  },
+  {
+   "name": "crankshaft~rod_2",
+   "type": "revolute",
+   "attach_mm": 2.1073424255447017e-05,
+   "stray_deg": 2.219811480254116e-05
+  },
+  {
+   "name": "rod_2~piston_2",
+   "type": "revolute",
+   "attach_mm": 2.1155582166464155e-05,
+   "stray_deg": 7.04363258157564e-06
+  },
+  {
+   "name": "block~piston_2",
+   "type": "prismatic",
+   "off_axis_mm": 5.192391190466309e-10,
+   "stray_deg": 0.0,
+   "travel_mm": 86.00001037120819
+  },
+  {
+   "name": "crankshaft~rod_3",
+   "type": "revolute",
+   "attach_mm": 2.1073424255447017e-05,
+   "stray_deg": 2.219811480254116e-05
+  },
+  {
+   "name": "rod_3~piston_3",
+   "type": "revolute",
+   "attach_mm": 2.478088195556788e-05,
+   "stray_deg": 7.04363258157564e-06
+  },
+  {
+   "name": "block~piston_3",
+   "type": "prismatic",
+   "off_axis_mm": 5.192391190466309e-10,
+   "stray_deg": 0.0,
+   "travel_mm": 86.00001037120819
+  },
+  {
+   "name": "crankshaft~rod_4",
+   "type": "revolute",
+   "attach_mm": 2.1073424255447017e-05,
+   "stray_deg": 1.8783020217534897e-05
+  },
+  {
+   "name": "rod_4~piston_4",
+   "type": "revolute",
+   "attach_mm": 4.470348358154297e-05,
+   "stray_deg": 7.04363258157564e-06
+  },
+  {
+   "name": "block~piston_4",
+   "type": "prismatic",
+   "off_axis_mm": 5.1915417578823e-10,
+   "stray_deg": 0.0,
+   "travel_mm": 86.00001037120819
+  },
+  {
+   "name": "head~valve_in_1",
+   "type": "prismatic",
+   "off_axis_mm": 0.0,
+   "stray_deg": 0.0,
+   "travel_mm": 7.519245147705078
+  },
+  {
+   "name": "valve_in_1~bucket_in_1",
+   "type": "fixed",
+   "drift_mm": 2.9802322387695312e-05
+  },
+  {
+   "name": "valve_in_1~retainer_in_1",
+   "type": "fixed",
+   "drift_mm": 2.9802322387695312e-05
+  },
+  {
+   "name": "head~valve_in_2",
+   "type": "prismatic",
+   "off_axis_mm": 0.0,
+   "stray_deg": 0.0,
+   "travel_mm": 7.499605417251587
+  },
+  {
+   "name": "valve_in_2~bucket_in_2",
+   "type": "fixed",
+   "drift_mm": 2.9802322387695312e-05
+  },
+  {
+   "name": "valve_in_2~retainer_in_2",
+   "type": "fixed",
+   "drift_mm": 2.9802322387695312e-05
+  },
+  {
+   "name": "head~valve_in_3",
+   "type": "prismatic",
+   "off_axis_mm": 0.0,
+   "stray_deg": 0.0,
+   "travel_mm": 7.5019001960754395
+  },
+  {
+   "name": "valve_in_3~bucket_in_3",
+   "type": "fixed",
+   "drift_mm": 2.9802322387695312e-05
+  },
+  {
+   "name": "valve_in_3~retainer_in_3",
+   "type": "fixed",
+   "drift_mm": 2.9802322387695312e-05
+  },
+  {
+   "name": "head~valve_in_4",
+   "type": "prismatic",
+   "off_axis_mm": 0.0,
+   "stray_deg": 0.0,
+   "travel_mm": 7.490992546081543
+  },
+  {
+   "name": "valve_in_4~bucket_in_4",
+   "type": "fixed",
+   "drift_mm": 2.9802322387695312e-05
+  },
+  {
+   "name": "valve_in_4~retainer_in_4",
+   "type": "fixed",
+   "drift_mm": 2.9802322387695312e-05
+  },
+  {
+   "name": "head~valve_ex_1",
+   "type": "prismatic",
+   "off_axis_mm": 0.0,
+   "stray_deg": 0.0,
+   "travel_mm": 7.498323917388916
+  },
+  {
+   "name": "valve_ex_1~bucket_ex_1",
+   "type": "fixed",
+   "drift_mm": 2.9802322387695312e-05
+  },
+  {
+   "name": "valve_ex_1~retainer_ex_1",
+   "type": "fixed",
+   "drift_mm": 2.9802322387695312e-05
+  },
+  {
+   "name": "head~valve_ex_2",
+   "type": "prismatic",
+   "off_axis_mm": 0.0,
+   "stray_deg": 0.0,
+   "travel_mm": 7.493436336517334
+  },
+  {
+   "name": "valve_ex_2~bucket_ex_2",
+   "type": "fixed",
+   "drift_mm": 2.9802322387695312e-05
+  },
+  {
+   "name": "valve_ex_2~retainer_ex_2",
+   "type": "fixed",
+   "drift_mm": 2.9802322387695312e-05
+  },
+  {
+   "name": "head~valve_ex_3",
+   "type": "prismatic",
+   "off_axis_mm": 0.0,
+   "stray_deg": 0.0,
+   "travel_mm": 7.51262903213501
+  },
+  {
+   "name": "valve_ex_3~bucket_ex_3",
+   "type": "fixed",
+   "drift_mm": 2.9802322387695312e-05
+  },
+  {
+   "name": "valve_ex_3~retainer_ex_3",
+   "type": "fixed",
+   "drift_mm": 2.9802322387695312e-05
+  },
+  {
+   "name": "head~valve_ex_4",
+   "type": "prismatic",
+   "off_axis_mm": 0.0,
+   "stray_deg": 0.0,
+   "travel_mm": 7.5088441371917725
+  },
+  {
+   "name": "valve_ex_4~bucket_ex_4",
+   "type": "fixed",
+   "drift_mm": 2.9802322387695312e-05
+  },
+  {
+   "name": "valve_ex_4~retainer_ex_4",
+   "type": "fixed",
+   "drift_mm": 2.9802322387695312e-05
+  },
+  {
+   "name": "coupling_1",
+   "type": "coupling",
+   "ratio": 0.5,
+   "want": 0.5,
+   "max_phase_error_deg": 2.9864372615893765e-05
+  }
+ ],
+ "engine": {
+  "crank_total_deg": 720.0,
+  "crank_step_dev_deg": 3.0726268644087895e-05,
+  "piston_1_law_mm": 1.166651629469495e-05,
+  "piston_1_stroke_mm": 86.00001037120819,
+  "piston_2_law_mm": 2.7120492337995294e-05,
+  "piston_2_stroke_mm": 86.00001037120819,
+  "piston_3_law_mm": 2.7120492337995294e-05,
+  "piston_3_stroke_mm": 86.00001037120819,
+  "piston_4_law_mm": 1.166651629469495e-05,
+  "piston_4_stroke_mm": 86.00001037120819,
+  "cam_ratio": 0.5,
+  "valve_in_1": {
+   "max_lift_mm": 7.5066089289366715,
+   "open_fraction": 0.34375,
+   "openings": 1
+  },
+  "valve_in_2": {
+   "max_lift_mm": 7.493466189984143,
+   "open_fraction": 0.34375,
+   "openings": 1
+  },
+  "valve_in_3": {
+   "max_lift_mm": 7.48661162266384,
+   "open_fraction": 0.34375,
+   "openings": 1
+  },
+  "valve_in_4": {
+   "max_lift_mm": 7.4819029255395115,
+   "open_fraction": 0.34375,
+   "openings": 1
+  },
+  "valve_ex_1": {
+   "max_lift_mm": 7.49322781218127,
+   "open_fraction": 0.34375,
+   "openings": 1
+  },
+  "valve_ex_2": {
+   "max_lift_mm": 7.4849128571256545,
+   "open_fraction": 0.34375,
+   "openings": 1
+  },
+  "valve_ex_3": {
+   "max_lift_mm": 7.503449886300309,
+   "open_fraction": 0.34375,
+   "openings": 1
+  },
+  "valve_ex_4": {
+   "max_lift_mm": 7.5045227623360775,
+   "open_fraction": 0.34375,
+   "openings": 1
+  },
+  "in_gap_1_3_deg": 180.0,
+  "in_gap_3_4_deg": 180.0,
+  "in_gap_4_2_deg": 180.0,
+  "in_gap_2_1_deg": 180.0,
+  "ex_gap_1_3_deg": 180.00000000000003,
+  "ex_gap_3_4_deg": 180.0,
+  "ex_gap_4_2_deg": 180.0,
+  "ex_gap_2_1_deg": 180.0,
+  "lobe_separation_1_deg": 225.00000000000003,
+  "lobe_separation_2_deg": 225.0,
+  "lobe_separation_3_deg": 225.0,
+  "lobe_separation_4_deg": 225.0
+ },
+ "density": {
+  "mesh_objects": 151,
+  "moving_objects": 147,
+  "manifest_parts": 151,
+  "joints": 42,
+  "triangles_total": 299512,
+  "triangles_unique_meshes": 121796,
+  "shared_mesh_objects": 133
+ },
+ "penetration": {
+  "frames_checked": 24,
+  "max_probe_vertices_per_pair": 20000,
+  "pairs_over_tolerance": 0,
+  "unjointed_pairs": 0,
+  "worst": []
+ },
+ "findings": [
+  {
+   "level": "WARN",
+   "code": "NOT_RIGID",
+   "msg": "part spring_in_1 changes size by 17.89 % during the motion (rigid parts must not stretch)"
+  },
+  {
+   "level": "WARN",
+   "code": "NOT_RIGID",
+   "msg": "part spring_in_2 changes size by 17.85 % during the motion (rigid parts must not stretch)"
+  },
+  {
+   "level": "WARN",
+   "code": "NOT_RIGID",
+   "msg": "part spring_in_3 changes size by 9.90 % during the motion (rigid parts must not stretch)"
+  },
+  {
+   "level": "WARN",
+   "code": "NOT_RIGID",
+   "msg": "part spring_in_4 changes size by 16.64 % during the motion (rigid parts must not stretch)"
+  },
+  {
+   "level": "WARN",
+   "code": "NOT_RIGID",
+   "msg": "part spring_ex_1 changes size by 17.85 % during the motion (rigid parts must not stretch)"
+  },
+  {
+   "level": "WARN",
+   "code": "NOT_RIGID",
+   "msg": "part spring_ex_2 changes size by 9.89 % during the motion (rigid parts must not stretch)"
+  },
+  {
+   "level": "WARN",
+   "code": "NOT_RIGID",
+   "msg": "part spring_ex_3 changes size by 17.88 % during the motion (rigid parts must not stretch)"
+  },
+  {
+   "level": "WARN",
+   "code": "NOT_RIGID",
+   "msg": "part spring_ex_4 changes size by 16.67 % during the motion (rigid parts must not stretch)"
+  }
+ ],
+ "summary": {
+  "fail": 0,
+  "warn": 8,
+  "seconds": 33.5
+ }
+}

@@ -1,0 +1,1502 @@
+{
+  "crank_deg_per_frame": 7.499999999999999,
+  "fps": 24.0,
+  "frames": [
+    1,
+    97
+  ],
+  "joints": [
+    {
+      "axis": [
+        1.0000000000000002,
+        0.0,
+        0.0
+      ],
+      "child": "crankshaft",
+      "name": "block~crankshaft",
+      "origin": [
+        0.0,
+        0.0,
+        0.12
+      ],
+      "parent": "world",
+      "type": "revolute"
+    },
+    {
+      "axis": [
+        1.0000000000000002,
+        0.0,
+        0.0
+      ],
+      "child": "camshaft",
+      "name": "head~camshaft",
+      "origin": [
+        0.0,
+        0.0,
+        0.46154
+      ],
+      "parent": "world",
+      "type": "revolute"
+    },
+    {
+      "axis": [
+        1.0000000000000004,
+        0.0,
+        0.0
+      ],
+      "child": "flywheel",
+      "name": "crankshaft~flywheel",
+      "origin": [
+        0.36400000000000016,
+        0.0,
+        0.12
+      ],
+      "parent": "crankshaft",
+      "type": "fixed"
+    },
+    {
+      "axis": [
+        1.0000000000000004,
+        0.0,
+        0.0
+      ],
+      "child": "crank_sprocket",
+      "name": "crankshaft~crank_sprocket",
+      "origin": [
+        -0.09300000000000004,
+        0.0,
+        0.12
+      ],
+      "parent": "crankshaft",
+      "type": "fixed"
+    },
+    {
+      "axis": [
+        1.0000000000000004,
+        0.0,
+        0.0
+      ],
+      "child": "cam_sprocket",
+      "name": "camshaft~cam_sprocket",
+      "origin": [
+        -0.09300000000000004,
+        0.0,
+        0.46154
+      ],
+      "parent": "camshaft",
+      "type": "fixed"
+    },
+    {
+      "axis": [
+        1.0000000000000004,
+        0.0,
+        0.0
+      ],
+      "child": "rod_1",
+      "name": "crankshaft~rod_1",
+      "origin": [
+        0.0,
+        0.0,
+        0.16300000000000003
+      ],
+      "parent": "crankshaft",
+      "type": "revolute"
+    },
+    {
+      "axis": [
+        1.0000000000000004,
+        0.0,
+        0.0
+      ],
+      "child": "piston_1",
+      "name": "rod_1~piston_1",
+      "origin": [
+        0.0,
+        0.0,
+        0.3030000000000001
+      ],
+      "parent": "rod_1",
+      "type": "revolute"
+    },
+    {
+      "axis": [
+        0.0,
+        0.0,
+        1.0
+      ],
+      "child": "piston_1",
+      "name": "block~piston_1",
+      "origin": [
+        0.0,
+        0.0,
+        0.33354
+      ],
+      "parent": "world",
+      "type": "prismatic"
+    },
+    {
+      "axis": [
+        1.0000000000000004,
+        0.0,
+        0.0
+      ],
+      "child": "rod_2",
+      "name": "crankshaft~rod_2",
+      "origin": [
+        0.09200000000000004,
+        -5.265981236333622e-18,
+        0.07699999999999997
+      ],
+      "parent": "crankshaft",
+      "type": "revolute"
+    },
+    {
+      "axis": [
+        1.0000000000000004,
+        0.0,
+        0.0
+      ],
+      "child": "piston_2",
+      "name": "rod_2~piston_2",
+      "origin": [
+        0.09200000000000004,
+        -5.265981236333622e-18,
+        0.21700000000000003
+      ],
+      "parent": "rod_2",
+      "type": "revolute"
+    },
+    {
+      "axis": [
+        0.0,
+        0.0,
+        1.0
+      ],
+      "child": "piston_2",
+      "name": "block~piston_2",
+      "origin": [
+        0.092,
+        0.0,
+        0.33354
+      ],
+      "parent": "world",
+      "type": "prismatic"
+    },
+    {
+      "axis": [
+        1.0000000000000004,
+        0.0,
+        0.0
+      ],
+      "child": "rod_3",
+      "name": "crankshaft~rod_3",
+      "origin": [
+        0.18400000000000008,
+        -5.265981236333622e-18,
+        0.07699999999999997
+      ],
+      "parent": "crankshaft",
+      "type": "revolute"
+    },
+    {
+      "axis": [
+        1.0000000000000004,
+        0.0,
+        0.0
+      ],
+      "child": "piston_3",
+      "name": "rod_3~piston_3",
+      "origin": [
+        0.18400000000000008,
+        -5.265981236333622e-18,
+        0.21700000000000003
+      ],
+      "parent": "rod_3",
+      "type": "revolute"
+    },
+    {
+      "axis": [
+        0.0,
+        0.0,
+        1.0
+      ],
+      "child": "piston_3",
+      "name": "block~piston_3",
+      "origin": [
+        0.184,
+        0.0,
+        0.33354
+      ],
+      "parent": "world",
+      "type": "prismatic"
+    },
+    {
+      "axis": [
+        1.0000000000000004,
+        0.0,
+        0.0
+      ],
+      "child": "rod_4",
+      "name": "crankshaft~rod_4",
+      "origin": [
+        0.27600000000000013,
+        0.0,
+        0.16300000000000003
+      ],
+      "parent": "crankshaft",
+      "type": "revolute"
+    },
+    {
+      "axis": [
+        1.0000000000000004,
+        0.0,
+        0.0
+      ],
+      "child": "piston_4",
+      "name": "rod_4~piston_4",
+      "origin": [
+        0.27600000000000013,
+        0.0,
+        0.3030000000000001
+      ],
+      "parent": "rod_4",
+      "type": "revolute"
+    },
+    {
+      "axis": [
+        0.0,
+        0.0,
+        1.0
+      ],
+      "child": "piston_4",
+      "name": "block~piston_4",
+      "origin": [
+        0.276,
+        0.0,
+        0.33354
+      ],
+      "parent": "world",
+      "type": "prismatic"
+    },
+    {
+      "axis": [
+        0.0,
+        0.0,
+        1.0
+      ],
+      "child": "valve_in_1",
+      "name": "head~valve_in_1",
+      "origin": [
+        0.017,
+        0.0,
+        0.33754
+      ],
+      "parent": "world",
+      "type": "prismatic"
+    },
+    {
+      "axis": [
+        0.0,
+        0.0,
+        -1.0
+      ],
+      "child": "bucket_in_1",
+      "name": "valve_in_1~bucket_in_1",
+      "origin": [
+        0.017,
+        0.0,
+        0.437550083825613
+      ],
+      "parent": "valve_in_1",
+      "type": "fixed"
+    },
+    {
+      "axis": [
+        0.0,
+        0.0,
+        1.0
+      ],
+      "child": "retainer_in_1",
+      "name": "valve_in_1~retainer_in_1",
+      "origin": [
+        0.017,
+        0.0,
+        0.42755008382561305
+      ],
+      "parent": "valve_in_1",
+      "type": "fixed"
+    },
+    {
+      "axis": [
+        0.0,
+        0.0,
+        1.0
+      ],
+      "child": "valve_in_2",
+      "name": "head~valve_in_2",
+      "origin": [
+        0.109,
+        0.0,
+        0.33754
+      ],
+      "parent": "world",
+      "type": "prismatic"
+    },
+    {
+      "axis": [
+        0.0,
+        0.0,
+        -1.0
+      ],
+      "child": "bucket_in_2",
+      "name": "valve_in_2~bucket_in_2",
+      "origin": [
+        0.109,
+        0.0,
+        0.43754339785144714
+      ],
+      "parent": "valve_in_2",
+      "type": "fixed"
+    },
+    {
+      "axis": [
+        0.0,
+        0.0,
+        1.0
+      ],
+      "child": "retainer_in_2",
+      "name": "valve_in_2~retainer_in_2",
+      "origin": [
+        0.109,
+        0.0,
+        0.4275433978514471
+      ],
+      "parent": "valve_in_2",
+      "type": "fixed"
+    },
+    {
+      "axis": [
+        0.0,
+        0.0,
+        1.0
+      ],
+      "child": "valve_in_3",
+      "name": "head~valve_in_3",
+      "origin": [
+        0.201,
+        0.0,
+        0.33754
+      ],
+      "parent": "world",
+      "type": "prismatic"
+    },
+    {
+      "axis": [
+        0.0,
+        0.0,
+        -1.0
+      ],
+      "child": "bucket_in_3",
+      "name": "valve_in_3~bucket_in_3",
+      "origin": [
+        0.201,
+        0.0,
+        0.4337647080902317
+      ],
+      "parent": "valve_in_3",
+      "type": "fixed"
+    },
+    {
+      "axis": [
+        0.0,
+        0.0,
+        1.0
+      ],
+      "child": "retainer_in_3",
+      "name": "valve_in_3~retainer_in_3",
+      "origin": [
+        0.201,
+        0.0,
+        0.42376470809023176
+      ],
+      "parent": "valve_in_3",
+      "type": "fixed"
+    },
+    {
+      "axis": [
+        0.0,
+        0.0,
+        1.0
+      ],
+      "child": "valve_in_4",
+      "name": "head~valve_in_4",
+      "origin": [
+        0.29300000000000004,
+        0.0,
+        0.33754
+      ],
+      "parent": "world",
+      "type": "prismatic"
+    },
+    {
+      "axis": [
+        0.0,
+        0.0,
+        -1.0
+      ],
+      "child": "bucket_in_4",
+      "name": "valve_in_4~bucket_in_4",
+      "origin": [
+        0.29300000000000004,
+        0.0,
+        0.43694478949970583
+      ],
+      "parent": "valve_in_4",
+      "type": "fixed"
+    },
+    {
+      "axis": [
+        0.0,
+        0.0,
+        1.0
+      ],
+      "child": "retainer_in_4",
+      "name": "valve_in_4~retainer_in_4",
+      "origin": [
+        0.29300000000000004,
+        0.0,
+        0.4269447894997059
+      ],
+      "parent": "valve_in_4",
+      "type": "fixed"
+    },
+    {
+      "axis": [
+        0.0,
+        0.0,
+        1.0
+      ],
+      "child": "valve_ex_1",
+      "name": "head~valve_ex_1",
+      "origin": [
+        -0.017,
+        0.0,
+        0.33754
+      ],
+      "parent": "world",
+      "type": "prismatic"
+    },
+    {
+      "axis": [
+        0.0,
+        0.0,
+        -1.0
+      ],
+      "child": "bucket_ex_1",
+      "name": "valve_ex_1~bucket_ex_1",
+      "origin": [
+        -0.017,
+        0.0,
+        0.43754206065661394
+      ],
+      "parent": "valve_ex_1",
+      "type": "fixed"
+    },
+    {
+      "axis": [
+        0.0,
+        0.0,
+        1.0
+      ],
+      "child": "retainer_ex_1",
+      "name": "valve_ex_1~retainer_ex_1",
+      "origin": [
+        -0.017,
+        0.0,
+        0.42754206065661393
+      ],
+      "parent": "valve_ex_1",
+      "type": "fixed"
+    },
+    {
+      "axis": [
+        0.0,
+        0.0,
+        1.0
+      ],
+      "child": "valve_ex_2",
+      "name": "head~valve_ex_2",
+      "origin": [
+        0.075,
+        0.0,
+        0.33754
+      ],
+      "parent": "world",
+      "type": "prismatic"
+    },
+    {
+      "axis": [
+        0.0,
+        0.0,
+        -1.0
+      ],
+      "child": "bucket_ex_2",
+      "name": "valve_ex_2~bucket_ex_2",
+      "origin": [
+        0.075,
+        0.0,
+        0.43376337089540606
+      ],
+      "parent": "valve_ex_2",
+      "type": "fixed"
+    },
+    {
+      "axis": [
+        0.0,
+        0.0,
+        1.0
+      ],
+      "child": "retainer_ex_2",
+      "name": "valve_ex_2~retainer_ex_2",
+      "origin": [
+        0.075,
+        0.0,
+        0.4237633708954061
+      ],
+      "parent": "valve_ex_2",
+      "type": "fixed"
+    },
+    {
+      "axis": [
+        0.0,
+        0.0,
+        1.0
+      ],
+      "child": "valve_ex_3",
+      "name": "head~valve_ex_3",
+      "origin": [
+        0.16699999999999998,
+        0.0,
+        0.33754
+      ],
+      "parent": "world",
+      "type": "prismatic"
+    },
+    {
+      "axis": [
+        0.0,
+        0.0,
+        -1.0
+      ],
+      "child": "bucket_ex_3",
+      "name": "valve_ex_3~bucket_ex_3",
+      "origin": [
+        0.16699999999999998,
+        0.0,
+        0.4375474094359466
+      ],
+      "parent": "valve_ex_3",
+      "type": "fixed"
+    },
+    {
+      "axis": [
+        0.0,
+        0.0,
+        1.0
+      ],
+      "child": "retainer_ex_3",
+      "name": "valve_ex_3~retainer_ex_3",
+      "origin": [
+        0.16699999999999998,
+        0.0,
+        0.42754740943594666
+      ],
+      "parent": "valve_ex_3",
+      "type": "fixed"
+    },
+    {
+      "axis": [
+        0.0,
+        0.0,
+        1.0
+      ],
+      "child": "valve_ex_4",
+      "name": "head~valve_ex_4",
+      "origin": [
+        0.259,
+        0.0,
+        0.33754
+      ],
+      "parent": "world",
+      "type": "prismatic"
+    },
+    {
+      "axis": [
+        0.0,
+        0.0,
+        -1.0
+      ],
+      "child": "bucket_ex_4",
+      "name": "valve_ex_4~bucket_ex_4",
+      "origin": [
+        0.259,
+        0.0,
+        0.43694612669458877
+      ],
+      "parent": "valve_ex_4",
+      "type": "fixed"
+    },
+    {
+      "axis": [
+        0.0,
+        0.0,
+        1.0
+      ],
+      "child": "retainer_ex_4",
+      "name": "valve_ex_4~retainer_ex_4",
+      "origin": [
+        0.259,
+        0.0,
+        0.42694612669458876
+      ],
+      "parent": "valve_ex_4",
+      "type": "fixed"
+    },
+    {
+      "axis": [
+        1.0000000000000002,
+        0.0,
+        0.0
+      ],
+      "child": "camshaft",
+      "name": "coupling_1",
+      "origin": [
+        0.0,
+        0.0,
+        0.46154
+      ],
+      "parent": "crankshaft",
+      "parent_axis": [
+        1.0000000000000002,
+        0.0,
+        0.0
+      ],
+      "ratio": 0.5,
+      "type": "coupling"
+    }
+  ],
+  "motion": "solved and baked: one key per frame per moving object, linear; no constraints, drivers or modifiers",
+  "name": "engine_i4",
+  "params": {
+    "bore": 0.08,
+    "crank_radius": 0.043000000000000003,
+    "cylinder_spacing": 0.092,
+    "deck_height": 0.21354,
+    "firing_order": [
+      1,
+      3,
+      4,
+      2
+    ],
+    "rod_length": 0.14,
+    "stroke": 0.08600000000000001,
+    "valve_lift_max": 0.0075
+  },
+  "parts": [
+    {
+      "moving": true,
+      "name": "crankshaft",
+      "object": "crankshaft"
+    },
+    {
+      "moving": true,
+      "name": "camshaft",
+      "object": "camshaft"
+    },
+    {
+      "moving": true,
+      "name": "flywheel",
+      "object": "flywheel"
+    },
+    {
+      "moving": true,
+      "name": "crank_sprocket",
+      "object": "crank_sprocket"
+    },
+    {
+      "moving": true,
+      "name": "cam_sprocket",
+      "object": "cam_sprocket"
+    },
+    {
+      "moving": true,
+      "name": "rod_1",
+      "object": "rod_1"
+    },
+    {
+      "moving": true,
+      "name": "piston_1",
+      "object": "piston_1"
+    },
+    {
+      "moving": true,
+      "name": "rod_2",
+      "object": "rod_2"
+    },
+    {
+      "moving": true,
+      "name": "piston_2",
+      "object": "piston_2"
+    },
+    {
+      "moving": true,
+      "name": "rod_3",
+      "object": "rod_3"
+    },
+    {
+      "moving": true,
+      "name": "piston_3",
+      "object": "piston_3"
+    },
+    {
+      "moving": true,
+      "name": "rod_4",
+      "object": "rod_4"
+    },
+    {
+      "moving": true,
+      "name": "piston_4",
+      "object": "piston_4"
+    },
+    {
+      "moving": true,
+      "name": "valve_in_1",
+      "object": "valve_in_1"
+    },
+    {
+      "moving": true,
+      "name": "bucket_in_1",
+      "object": "bucket_in_1"
+    },
+    {
+      "moving": true,
+      "name": "retainer_in_1",
+      "object": "retainer_in_1"
+    },
+    {
+      "deforms": "axial scale (spring)",
+      "moving": true,
+      "name": "spring_in_1",
+      "object": "spring_in_1"
+    },
+    {
+      "moving": true,
+      "name": "valve_in_2",
+      "object": "valve_in_2"
+    },
+    {
+      "moving": true,
+      "name": "bucket_in_2",
+      "object": "bucket_in_2"
+    },
+    {
+      "moving": true,
+      "name": "retainer_in_2",
+      "object": "retainer_in_2"
+    },
+    {
+      "deforms": "axial scale (spring)",
+      "moving": true,
+      "name": "spring_in_2",
+      "object": "spring_in_2"
+    },
+    {
+      "moving": true,
+      "name": "valve_in_3",
+      "object": "valve_in_3"
+    },
+    {
+      "moving": true,
+      "name": "bucket_in_3",
+      "object": "bucket_in_3"
+    },
+    {
+      "moving": true,
+      "name": "retainer_in_3",
+      "object": "retainer_in_3"
+    },
+    {
+      "deforms": "axial scale (spring)",
+      "moving": true,
+      "name": "spring_in_3",
+      "object": "spring_in_3"
+    },
+    {
+      "moving": true,
+      "name": "valve_in_4",
+      "object": "valve_in_4"
+    },
+    {
+      "moving": true,
+      "name": "bucket_in_4",
+      "object": "bucket_in_4"
+    },
+    {
+      "moving": true,
+      "name": "retainer_in_4",
+      "object": "retainer_in_4"
+    },
+    {
+      "deforms": "axial scale (spring)",
+      "moving": true,
+      "name": "spring_in_4",
+      "object": "spring_in_4"
+    },
+    {
+      "moving": true,
+      "name": "valve_ex_1",
+      "object": "valve_ex_1"
+    },
+    {
+      "moving": true,
+      "name": "bucket_ex_1",
+      "object": "bucket_ex_1"
+    },
+    {
+      "moving": true,
+      "name": "retainer_ex_1",
+      "object": "retainer_ex_1"
+    },
+    {
+      "deforms": "axial scale (spring)",
+      "moving": true,
+      "name": "spring_ex_1",
+      "object": "spring_ex_1"
+    },
+    {
+      "moving": true,
+      "name": "valve_ex_2",
+      "object": "valve_ex_2"
+    },
+    {
+      "moving": true,
+      "name": "bucket_ex_2",
+      "object": "bucket_ex_2"
+    },
+    {
+      "moving": true,
+      "name": "retainer_ex_2",
+      "object": "retainer_ex_2"
+    },
+    {
+      "deforms": "axial scale (spring)",
+      "moving": true,
+      "name": "spring_ex_2",
+      "object": "spring_ex_2"
+    },
+    {
+      "moving": true,
+      "name": "valve_ex_3",
+      "object": "valve_ex_3"
+    },
+    {
+      "moving": true,
+      "name": "bucket_ex_3",
+      "object": "bucket_ex_3"
+    },
+    {
+      "moving": true,
+      "name": "retainer_ex_3",
+      "object": "retainer_ex_3"
+    },
+    {
+      "deforms": "axial scale (spring)",
+      "moving": true,
+      "name": "spring_ex_3",
+      "object": "spring_ex_3"
+    },
+    {
+      "moving": true,
+      "name": "valve_ex_4",
+      "object": "valve_ex_4"
+    },
+    {
+      "moving": true,
+      "name": "bucket_ex_4",
+      "object": "bucket_ex_4"
+    },
+    {
+      "moving": true,
+      "name": "retainer_ex_4",
+      "object": "retainer_ex_4"
+    },
+    {
+      "deforms": "axial scale (spring)",
+      "moving": true,
+      "name": "spring_ex_4",
+      "object": "spring_ex_4"
+    },
+    {
+      "moving": true,
+      "name": "timing_link_000",
+      "object": "timing_link_000"
+    },
+    {
+      "moving": true,
+      "name": "timing_link_001",
+      "object": "timing_link_001"
+    },
+    {
+      "moving": true,
+      "name": "timing_link_002",
+      "object": "timing_link_002"
+    },
+    {
+      "moving": true,
+      "name": "timing_link_003",
+      "object": "timing_link_003"
+    },
+    {
+      "moving": true,
+      "name": "timing_link_004",
+      "object": "timing_link_004"
+    },
+    {
+      "moving": true,
+      "name": "timing_link_005",
+      "object": "timing_link_005"
+    },
+    {
+      "moving": true,
+      "name": "timing_link_006",
+      "object": "timing_link_006"
+    },
+    {
+      "moving": true,
+      "name": "timing_link_007",
+      "object": "timing_link_007"
+    },
+    {
+      "moving": true,
+      "name": "timing_link_008",
+      "object": "timing_link_008"
+    },
+    {
+      "moving": true,
+      "name": "timing_link_009",
+      "object": "timing_link_009"
+    },
+    {
+      "moving": true,
+      "name": "timing_link_010",
+      "object": "timing_link_010"
+    },
+    {
+      "moving": true,
+      "name": "timing_link_011",
+      "object": "timing_link_011"
+    },
+    {
+      "moving": true,
+      "name": "timing_link_012",
+      "object": "timing_link_012"
+    },
+    {
+      "moving": true,
+      "name": "timing_link_013",
+      "object": "timing_link_013"
+    },
+    {
+      "moving": true,
+      "name": "timing_link_014",
+      "object": "timing_link_014"
+    },
+    {
+      "moving": true,
+      "name": "timing_link_015",
+      "object": "timing_link_015"
+    },
+    {
+      "moving": true,
+      "name": "timing_link_016",
+      "object": "timing_link_016"
+    },
+    {
+      "moving": true,
+      "name": "timing_link_017",
+      "object": "timing_link_017"
+    },
+    {
+      "moving": true,
+      "name": "timing_link_018",
+      "object": "timing_link_018"
+    },
+    {
+      "moving": true,
+      "name": "timing_link_019",
+      "object": "timing_link_019"
+    },
+    {
+      "moving": true,
+      "name": "timing_link_020",
+      "object": "timing_link_020"
+    },
+    {
+      "moving": true,
+      "name": "timing_link_021",
+      "object": "timing_link_021"
+    },
+    {
+      "moving": true,
+      "name": "timing_link_022",
+      "object": "timing_link_022"
+    },
+    {
+      "moving": true,
+      "name": "timing_link_023",
+      "object": "timing_link_023"
+    },
+    {
+      "moving": true,
+      "name": "timing_link_024",
+      "object": "timing_link_024"
+    },
+    {
+      "moving": true,
+      "name": "timing_link_025",
+      "object": "timing_link_025"
+    },
+    {
+      "moving": true,
+      "name": "timing_link_026",
+      "object": "timing_link_026"
+    },
+    {
+      "moving": true,
+      "name": "timing_link_027",
+      "object": "timing_link_027"
+    },
+    {
+      "moving": true,
+      "name": "timing_link_028",
+      "object": "timing_link_028"
+    },
+    {
+      "moving": true,
+      "name": "timing_link_029",
+      "object": "timing_link_029"
+    },
+    {
+      "moving": true,
+      "name": "timing_link_030",
+      "object": "timing_link_030"
+    },
+    {
+      "moving": true,
+      "name": "timing_link_031",
+      "object": "timing_link_031"
+    },
+    {
+      "moving": true,
+      "name": "timing_link_032",
+      "object": "timing_link_032"
+    },
+    {
+      "moving": true,
+      "name": "timing_link_033",
+      "object": "timing_link_033"
+    },
+    {
+      "moving": true,
+      "name": "timing_link_034",
+      "object": "timing_link_034"
+    },
+    {
+      "moving": true,
+      "name": "timing_link_035",
+      "object": "timing_link_035"
+    },
+    {
+      "moving": true,
+      "name": "timing_link_036",
+      "object": "timing_link_036"
+    },
+    {
+      "moving": true,
+      "name": "timing_link_037",
+      "object": "timing_link_037"
+    },
+    {
+      "moving": true,
+      "name": "timing_link_038",
+      "object": "timing_link_038"
+    },
+    {
+      "moving": true,
+      "name": "timing_link_039",
+      "object": "timing_link_039"
+    },
+    {
+      "moving": true,
+      "name": "timing_link_040",
+      "object": "timing_link_040"
+    },
+    {
+      "moving": true,
+      "name": "timing_link_041",
+      "object": "timing_link_041"
+    },
+    {
+      "moving": true,
+      "name": "timing_link_042",
+      "object": "timing_link_042"
+    },
+    {
+      "moving": true,
+      "name": "timing_link_043",
+      "object": "timing_link_043"
+    },
+    {
+      "moving": true,
+      "name": "timing_link_044",
+      "object": "timing_link_044"
+    },
+    {
+      "moving": true,
+      "name": "timing_link_045",
+      "object": "timing_link_045"
+    },
+    {
+      "moving": true,
+      "name": "timing_link_046",
+      "object": "timing_link_046"
+    },
+    {
+      "moving": true,
+      "name": "timing_link_047",
+      "object": "timing_link_047"
+    },
+    {
+      "moving": true,
+      "name": "timing_link_048",
+      "object": "timing_link_048"
+    },
+    {
+      "moving": true,
+      "name": "timing_link_049",
+      "object": "timing_link_049"
+    },
+    {
+      "moving": true,
+      "name": "timing_link_050",
+      "object": "timing_link_050"
+    },
+    {
+      "moving": true,
+      "name": "timing_link_051",
+      "object": "timing_link_051"
+    },
+    {
+      "moving": true,
+      "name": "timing_link_052",
+      "object": "timing_link_052"
+    },
+    {
+      "moving": true,
+      "name": "timing_link_053",
+      "object": "timing_link_053"
+    },
+    {
+      "moving": true,
+      "name": "timing_link_054",
+      "object": "timing_link_054"
+    },
+    {
+      "moving": true,
+      "name": "timing_link_055",
+      "object": "timing_link_055"
+    },
+    {
+      "moving": true,
+      "name": "timing_link_056",
+      "object": "timing_link_056"
+    },
+    {
+      "moving": true,
+      "name": "timing_link_057",
+      "object": "timing_link_057"
+    },
+    {
+      "moving": true,
+      "name": "timing_link_058",
+      "object": "timing_link_058"
+    },
+    {
+      "moving": true,
+      "name": "timing_link_059",
+      "object": "timing_link_059"
+    },
+    {
+      "moving": true,
+      "name": "timing_link_060",
+      "object": "timing_link_060"
+    },
+    {
+      "moving": true,
+      "name": "timing_link_061",
+      "object": "timing_link_061"
+    },
+    {
+      "moving": true,
+      "name": "timing_link_062",
+      "object": "timing_link_062"
+    },
+    {
+      "moving": true,
+      "name": "timing_link_063",
+      "object": "timing_link_063"
+    },
+    {
+      "moving": true,
+      "name": "timing_link_064",
+      "object": "timing_link_064"
+    },
+    {
+      "moving": true,
+      "name": "timing_link_065",
+      "object": "timing_link_065"
+    },
+    {
+      "moving": true,
+      "name": "timing_link_066",
+      "object": "timing_link_066"
+    },
+    {
+      "moving": true,
+      "name": "timing_link_067",
+      "object": "timing_link_067"
+    },
+    {
+      "moving": true,
+      "name": "timing_link_068",
+      "object": "timing_link_068"
+    },
+    {
+      "moving": true,
+      "name": "timing_link_069",
+      "object": "timing_link_069"
+    },
+    {
+      "moving": true,
+      "name": "timing_link_070",
+      "object": "timing_link_070"
+    },
+    {
+      "moving": true,
+      "name": "timing_link_071",
+      "object": "timing_link_071"
+    },
+    {
+      "moving": true,
+      "name": "timing_link_072",
+      "object": "timing_link_072"
+    },
+    {
+      "moving": true,
+      "name": "timing_link_073",
+      "object": "timing_link_073"
+    },
+    {
+      "moving": true,
+      "name": "timing_link_074",
+      "object": "timing_link_074"
+    },
+    {
+      "moving": true,
+      "name": "timing_link_075",
+      "object": "timing_link_075"
+    },
+    {
+      "moving": true,
+      "name": "timing_link_076",
+      "object": "timing_link_076"
+    },
+    {
+      "moving": true,
+      "name": "timing_link_077",
+      "object": "timing_link_077"
+    },
+    {
+      "moving": true,
+      "name": "timing_link_078",
+      "object": "timing_link_078"
+    },
+    {
+      "moving": true,
+      "name": "timing_link_079",
+      "object": "timing_link_079"
+    },
+    {
+      "moving": true,
+      "name": "timing_link_080",
+      "object": "timing_link_080"
+    },
+    {
+      "moving": true,
+      "name": "timing_link_081",
+      "object": "timing_link_081"
+    },
+    {
+      "moving": true,
+      "name": "timing_link_082",
+      "object": "timing_link_082"
+    },
+    {
+      "moving": true,
+      "name": "timing_link_083",
+      "object": "timing_link_083"
+    },
+    {
+      "moving": true,
+      "name": "timing_link_084",
+      "object": "timing_link_084"
+    },
+    {
+      "moving": true,
+      "name": "timing_link_085",
+      "object": "timing_link_085"
+    },
+    {
+      "moving": true,
+      "name": "timing_link_086",
+      "object": "timing_link_086"
+    },
+    {
+      "moving": true,
+      "name": "timing_link_087",
+      "object": "timing_link_087"
+    },
+    {
+      "moving": true,
+      "name": "timing_link_088",
+      "object": "timing_link_088"
+    },
+    {
+      "moving": true,
+      "name": "timing_link_089",
+      "object": "timing_link_089"
+    },
+    {
+      "moving": true,
+      "name": "timing_link_090",
+      "object": "timing_link_090"
+    },
+    {
+      "moving": true,
+      "name": "timing_link_091",
+      "object": "timing_link_091"
+    },
+    {
+      "moving": true,
+      "name": "timing_link_092",
+      "object": "timing_link_092"
+    },
+    {
+      "moving": true,
+      "name": "timing_link_093",
+      "object": "timing_link_093"
+    },
+    {
+      "moving": true,
+      "name": "timing_link_094",
+      "object": "timing_link_094"
+    },
+    {
+      "moving": true,
+      "name": "timing_link_095",
+      "object": "timing_link_095"
+    },
+    {
+      "moving": true,
+      "name": "timing_link_096",
+      "object": "timing_link_096"
+    },
+    {
+      "moving": true,
+      "name": "timing_link_097",
+      "object": "timing_link_097"
+    },
+    {
+      "moving": true,
+      "name": "timing_link_098",
+      "object": "timing_link_098"
+    },
+    {
+      "moving": true,
+      "name": "timing_link_099",
+      "object": "timing_link_099"
+    },
+    {
+      "moving": true,
+      "name": "timing_link_100",
+      "object": "timing_link_100"
+    },
+    {
+      "moving": true,
+      "name": "timing_link_101",
+      "object": "timing_link_101"
+    },
+    {
+      "bodies": [
+        "block",
+        "cap_1",
+        "cap_2",
+        "cap_3",
+        "cap_4",
+        "cap_5"
+      ],
+      "moving": false,
+      "name": "static_cast_iron",
+      "object": "static_cast_iron"
+    },
+    {
+      "bodies": [
+        "head",
+        "saddle_1",
+        "saddle_2",
+        "saddle_3",
+        "saddle_4",
+        "saddle_5"
+      ],
+      "moving": false,
+      "name": "static_aluminium",
+      "object": "static_aluminium"
+    },
+    {
+      "bodies": [
+        "pan"
+      ],
+      "moving": false,
+      "name": "static_aluminium_2",
+      "object": "static_aluminium_2"
+    },
+    {
+      "bodies": [
+        "head_bolt_1_bolt",
+        "head_bolt_2_bolt",
+        "head_bolt_3_bolt",
+        "head_bolt_4_bolt",
+        "head_bolt_5_bolt",
+        "cap_1_bolt_bolt",
+        "cap_2_bolt_bolt",
+        "cap_3_bolt_bolt",
+        "cap_4_bolt_bolt",
+        "cap_5_bolt_bolt"
+      ],
+      "moving": false,
+      "name": "static_steel_2",
+      "object": "static_steel_2"
+    }
+  ],
+  "units": "m"
+}
