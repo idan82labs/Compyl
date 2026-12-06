@@ -347,11 +347,18 @@ warehouse's equal-error win is 1.26×, not 5.1×. Localised (256 spp, ours vs Cy
 * the same with the sun alone (racks 1.56, bins 1.10) and the sky alone (1.36, 1.09), and with
   the racks' metallic set to 0 or 1 (+5.6 → +6.2 % / +4.2 % in the lower-left quadrant) — not the
   light type, not the fractional-metallic material;
-* the classes that differ are exactly the static meshes Cycles receives through Geometry Nodes
-  "Instance on Points" (racks, bins, bolts); the floor is a plain object and the crates are
-  linked-duplicate objects, and both match to 1e-4.
-* Check in progress: Cycles with one linked-duplicate object per static instance instead of
-  Geometry Nodes (`cycles_dense.py --no-gn`).
+* not Cycles' instancing path: with one linked-duplicate object per static instance instead
+  of Geometry Nodes (`cycles_dense.py --no-gn`, 64 spp, direct light) the ratios stay racks 1.49,
+  bins 1.05, bolts 0.81 (floor 1.000, crates 1.000). Cycles itself differs between the two
+  instancing paths by 3.5–4 % on those three classes (racks +3.8 %, bins −3.7 %, bolts −3.5 %),
+  which is unexplained too.
+* What the differing meshes share: racks and bins are unions of touching and interpenetrating
+  boxes (posts through shelves, walls standing on the bin floor: coincident faces inside one
+  mesh) and the bolts are smooth-shaded threads; the floor (one quad) and crates (one box) agree.
+  **Not resolved** — which renderer is right is not established. Next probe: one rack and one
+  bin alone at the origin, per-face comparison, flat and two-level, with and without the
+  coincident faces removed. Until then the warehouse's equal-error row is quoted against
+  Cycles' converged image (1.26×).
 
 * **Flat cannot hold the warehouse**: 1.04 × 10⁹ triangles at the measured 230 B/triangle peak
   ≈ 240 GB; skipped with that reason. Two-level: 84 MB peak RSS.
