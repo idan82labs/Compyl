@@ -27,7 +27,7 @@ GIRTHS = ["chestcircumference", "waistcircumference", "buttockcircumference"]
 # Plausibility referee: the girths above plus thigh, calf and neck.
 PLAUS = GIRTHS + ["thighcircumference", "calfcircumference", "neckcircumference"]
 FACE = ["headbreadth", "headlength", "bizygomaticbreadth", "interpupillarybreadth", "mentonsellionlength"]
-OTHER = ["bideltoidbreadth", "thighcircumference", "calfcircumference", "neckcircumference", "radialestylionlength", "handlength"]
+OTHER = ["bideltoidbreadth", "thighcircumference", "calfcircumference", "neckcircumference", "radialestylionlength", "handlength", "sittingheight"]
 
 
 def load(path):

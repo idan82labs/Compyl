@@ -8,7 +8,7 @@ use crate::math::V3;
 
 /// Shape modifiers supported, as target paths without the `-decr` / `-incr` suffix: the 20
 /// measure modifiers plus torso depth, abdomen, hip width and foot scale.
-pub const NMOD: usize = 33;
+pub const NMOD: usize = 32;
 pub const MODIFIERS: [&str; NMOD] = [
     "measure/measure-ankle-circ",
     "measure/measure-bust-circ",
@@ -31,7 +31,6 @@ pub const MODIFIERS: [&str; NMOD] = [
     "measure/measure-waisttohip-dist",
     "measure/measure-wrist-circ",
     "torso/torso-scale-depth",
-    "stomach/stomach-pregnant",
     "hip/hip-scale-horiz",
     "armslegs/l-foot-scale",
     "armslegs/r-foot-scale",

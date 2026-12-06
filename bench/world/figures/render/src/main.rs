@@ -1045,9 +1045,9 @@ fn person_panel(prep: &Prep, stmt: &str, k: Posed, view: &str, scale: u32, out: 
     let top = sp.iter().map(|q| q.z).fold(f64::NEG_INFINITY, f64::max);
     let (eye, tgt, w, hh, lens) = match (k, view) {
         (Posed::Smile, _) => (V3::new(0.0, -0.62, top - 0.11), V3::new(0.0, 0.0, top - 0.12), 520, 520, 60.0),
-        (_, "side") => (V3::new(5.5, -0.4, 0.5 * top + 0.05), V3::new(0.0, 0.0, 0.5 * top), 300, 600, 50.0),
-        (_, "threequarter") => (V3::new(3.6, -4.2, 0.55 * top), V3::new(0.0, 0.0, 0.5 * top), 300, 600, 50.0),
-        _ => (V3::new(0.0, -5.5, 0.5 * top + 0.05), V3::new(0.0, 0.0, 0.5 * top), 300, 600, 50.0),
+        (_, "side") => (V3::new(5.5, -0.2, 0.5 * top + 0.05), V3::new(0.0, 0.0, 0.5 * top), 300, 600, 85.0),
+        (_, "threequarter") => (V3::new(3.6, -4.2, 0.55 * top), V3::new(0.0, 0.0, 0.5 * top), 300, 600, 75.0),
+        _ => (V3::new(0.0, -5.5, 0.5 * top + 0.05), V3::new(0.0, 0.0, 0.5 * top), 300, 600, 85.0),
     };
     render_with(meshes, mats, cam(eye, tgt, w * scale, hh * scale, lens), out, 48);
     Ok(format!("{stmt}: {:.2} m {:.1} kg", h, f.anthro.mass))

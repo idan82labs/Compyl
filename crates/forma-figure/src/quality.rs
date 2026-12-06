@@ -154,10 +154,84 @@ impl<'a> Deformer<'a> {
                             &frozen,
                         );
                     }
+                    // The volume step can push skin back into the contact: settle once more.
+                    out = contact::resolve(
+                        &self.f.positions,
+                        &out,
+                        &self.tris,
+                        &self.nb,
+                        &self.crease,
+                        &self.label,
+                        &moving,
+                        centre,
+                        &contact::ContactOptions {
+                            preserve_volume: false,
+                            ..self.options
+                        },
+                    )
+                    .pos;
                 }
                 out
             }
         }
+    }
+
+    /// Inverted triangles: a triangle whose posed normal has turned more than 90° from its
+    /// rest normal carried by the rigid rotation of its first vertex's dominant bone (folded
+    /// skin at a deep bend). Their vertices move to the mean of their one-ring, a few
+    /// passes, until none is left (at most 30 passes); returns how many remain.
+    pub fn untangle(&self, pos: &mut [V3], mats: &[crate::math::Xform]) -> usize {
+        let rest = &self.f.positions;
+        let dom: Vec<usize> = (0..rest.len())
+            .map(|v| {
+                self.f
+                    .weights
+                    .of(v)
+                    .max_by(|a, b| a.1.total_cmp(&b.1))
+                    .map_or(0, |(b, _)| b)
+            })
+            .collect();
+        // Every corner triangle of every quad (both diagonals), against the rigid rotation of
+        // the first vertex's and the corner's dominant bones.
+        let quads = &self.f.quads;
+        let flipped = |pos: &[V3]| -> Vec<[usize; 3]> {
+            let mut out = Vec::new();
+            for q in quads {
+                let q = q.map(|k| k as usize);
+                for c in 0..4 {
+                    let (a, b, d) = (q[c], q[(c + 1) % 4], q[(c + 3) % 4]);
+                    let n0 = (rest[b] - rest[a]).cross(rest[d] - rest[a]);
+                    let n1 = (pos[b] - pos[a]).cross(pos[d] - pos[a]);
+                    if mats[dom[a]].apply_vec(n0).dot(n1) < 0.0
+                        || mats[dom[q[0]]].apply_vec(n0).dot(n1) < 0.0
+                    {
+                        out.push([a, b, d]);
+                    }
+                }
+            }
+            out
+        };
+        let mut bad = flipped(pos);
+        for _ in 0..30 {
+            if bad.is_empty() {
+                break;
+            }
+            let mut verts: Vec<usize> = bad.iter().flatten().copied().collect();
+            verts.sort_unstable();
+            verts.dedup();
+            let snapshot = pos.to_vec();
+            for v in verts {
+                let nb = &self.nb[v];
+                if nb.is_empty() {
+                    continue;
+                }
+                let m =
+                    nb.iter().fold(V3::ZERO, |s, &k| s + snapshot[k as usize]) / nb.len() as f64;
+                pos[v] = snapshot[v] * 0.3 + m * 0.7;
+            }
+            bad = flipped(pos);
+        }
+        bad.len()
     }
 
     /// Deepest self-penetration near `centre`, rest creases excluded.

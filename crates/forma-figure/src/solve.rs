@@ -33,7 +33,7 @@ pub const LO: [f64; N] = [
     0.0, 0.0, 0.0, -2.0, -1.3, -2.0, -2.0, -1.0, 0.0, -1.6, -1.3, -2.0, -2.0, -2.0,
 ];
 pub const HI: [f64; N] = [
-    1.0, 1.15, 1.0, 2.0, 1.3, 2.0, 2.0, 1.3, 1.3, 1.6, 1.3, 2.0, 2.0, 2.0,
+    1.0, 1.15, 1.0, 2.0, 1.3, 2.0, 2.0, 1.3, 1.3, 1.6, 1.3, 1.3, 2.0, 2.0,
 ];
 /// The asset's own range, for the extrapolation flag.
 const ASSET_LO: [f64; N] = [
@@ -126,9 +126,6 @@ pub fn to_model(theta: &[f64; N], t: &Targets) -> (Macro, [f64; NMOD]) {
     for k in ["l-upperleg-fat", "r-upperleg-fat"] {
         set(&mut m, k, theta[11]);
     }
-    for k in ["l-upperleg-scale-depth", "r-upperleg-scale-depth"] {
-        set(&mut m, k, theta[11]);
-    }
     for k in ["l-lowerleg-fat", "r-lowerleg-fat"] {
         set(&mut m, k, theta[12]);
     }
@@ -136,9 +133,9 @@ pub fn to_model(theta: &[f64; N], t: &Targets) -> (Macro, [f64; NMOD]) {
     set(&mut m, "hip-scale-depth", theta[13]);
     set(&mut m, "bust-circ", theta[10]);
     set(&mut m, "underbust-circ", theta[10]);
-    // Belly: abdominal depth (torso depth and abdomen together).
+    // Belly: abdominal depth (the torso's depth; the asset's `stomach-pregnant` target is a
+    // pregnancy shape, not adipose tissue, and is not used).
     set(&mut m, "torso-scale-depth", theta[8]);
-    set(&mut m, "stomach-pregnant", theta[8]);
     set(&mut m, "l-foot-scale", theta[9]);
     set(&mut m, "r-foot-scale", theta[9]);
     (mac, m)
@@ -293,12 +290,16 @@ pub fn solve(
     start: [f64; N],
 ) -> (SolveReport, Vec<crate::math::V3>, Core) {
     let (pc, pw) = prior(t);
+    // Fat is laid down smoothly along the leg: the thigh and calf fat levers are held
+    // together (σ = 0.75 on their difference), or a full thigh ends in a ledge at the knee.
+    let (kt, kc) = (11usize, 12usize);
+    let kl = 1.0 / (0.75f64 * 0.75);
     let cost = |r: &[f64; NT], th: &[f64; N]| -> f64 {
         let mut s: f64 = r.iter().map(|x| x * x).sum();
         for i in 0..N {
             s += (pw[i] * (th[i] - pc[i])).powi(2);
         }
-        s
+        s + kl * (th[kt] - th[kc]).powi(2)
     };
     let mut theta = start;
     let mut evals = 0usize;
@@ -319,7 +320,10 @@ pub fn solve(
             for i in 0..N {
                 let h = 1e-3;
                 let mut tp = theta;
-                let step = if tp[i] + h > HI[i] { -h } else { h };
+                // Muscle: a backward difference. The asset blends its min/average/max-muscle
+                // targets piecewise-linearly, so volume has a kink at each; seen from above,
+                // more muscle "adds mass" and heavy bodies turn muscular instead of fat.
+                let step = if i == 2 || tp[i] + h > HI[i] { -h } else { h };
                 tp[i] += step;
                 let (_, cp) = evaluate(prep, &tp, t);
                 evals += 1;
@@ -347,6 +351,13 @@ pub fn solve(
             a[i][i] += pw[i] * pw[i];
             g[i] = s + pw[i] * pw[i] * (theta[i] - pc[i]);
         }
+        let dl = theta[kt] - theta[kc];
+        a[kt][kt] += kl;
+        a[kc][kc] += kl;
+        a[kt][kc] -= kl;
+        a[kc][kt] -= kl;
+        g[kt] += kl * dl;
+        g[kc] -= kl * dl;
         let mut improved = false;
         for _ in 0..8 {
             let mut al = a;
