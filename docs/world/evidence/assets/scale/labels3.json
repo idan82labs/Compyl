@@ -1,0 +1,782 @@
+{
+ "method": "third blind sample (sha256(id)[0] % 4 == 0), labelled on scale_sheet.py pictures after the verdict code was frozen and before it was run on these ids",
+ "rule": "wrong_scale = the object looks more than x1.5 off its real size",
+ "n": 153,
+ "labels": [
+  {
+   "id": "abo_b00ifhpveu",
+   "label": "ok",
+   "confidence": "high"
+  },
+  {
+   "id": "abo_b01lyeg73k",
+   "label": "wrong_scale",
+   "direction": "too_big",
+   "approx_factor_off": 2,
+   "confidence": "moderate",
+   "note": "a sofa about 4.7 m long, filed as a chest of drawers"
+  },
+  {
+   "id": "abo_b07121rm99",
+   "label": "ok",
+   "confidence": "high"
+  },
+  {
+   "id": "abo_b07121zvx4",
+   "label": "ok",
+   "confidence": "high"
+  },
+  {
+   "id": "abo_b0714qglsd",
+   "label": "ok",
+   "confidence": "high"
+  },
+  {
+   "id": "abo_b07177355j",
+   "label": "ok",
+   "confidence": "high"
+  },
+  {
+   "id": "abo_b0717b4tlx",
+   "label": "ok",
+   "confidence": "high"
+  },
+  {
+   "id": "abo_b0719h3ktx",
+   "label": "ok",
+   "confidence": "high"
+  },
+  {
+   "id": "abo_b0719h3lg2",
+   "label": "ok",
+   "confidence": "high"
+  },
+  {
+   "id": "abo_b0719snksy",
+   "label": "ok",
+   "confidence": "high"
+  },
+  {
+   "id": "abo_b0719wqh8s",
+   "label": "ok",
+   "confidence": "high"
+  },
+  {
+   "id": "abo_b071fmsmd4",
+   "label": "ok",
+   "confidence": "high"
+  },
+  {
+   "id": "abo_b071fmsmh4",
+   "label": "ok",
+   "confidence": "high"
+  },
+  {
+   "id": "abo_b071j7q3jm",
+   "label": "ok",
+   "confidence": "high"
+  },
+  {
+   "id": "abo_b071w2sctj",
+   "label": "ok",
+   "confidence": "high"
+  },
+  {
+   "id": "abo_b07374k53c",
+   "label": "ok",
+   "confidence": "high"
+  },
+  {
+   "id": "abo_b07374m818",
+   "label": "ok",
+   "confidence": "high"
+  },
+  {
+   "id": "abo_b074vc69p9",
+   "label": "ok",
+   "confidence": "high"
+  },
+  {
+   "id": "abo_b075hr7dm7",
+   "label": "ok",
+   "confidence": "high"
+  },
+  {
+   "id": "abo_b075hr7ky9",
+   "label": "ok",
+   "confidence": "high"
+  },
+  {
+   "id": "abo_b075hr7ld2",
+   "label": "ok",
+   "confidence": "high"
+  },
+  {
+   "id": "gso_3d_dollhouse_sink",
+   "label": "ok",
+   "confidence": "high"
+  },
+  {
+   "id": "gso_3m_vinyl_tape_green_1_x_36_yd",
+   "label": "ok",
+   "confidence": "high"
+  },
+  {
+   "id": "gso_ace_coffee_mug_kristen_16_oz_cup",
+   "label": "ok",
+   "confidence": "high"
+  },
+  {
+   "id": "gso_animal_planet_foam_2headed_dragon",
+   "label": "ok",
+   "confidence": "high"
+  },
+  {
+   "id": "gso_asics_gellinksmaster_whitecoffeesand",
+   "label": "ok",
+   "confidence": "high"
+  },
+  {
+   "id": "gso_asus_80211ac_dualband_gigabit_wireless_router_rt",
+   "label": "ok",
+   "confidence": "high"
+  },
+  {
+   "id": "gso_cole_hardware_butter_dish_square_red",
+   "label": "ok",
+   "confidence": "high"
+  },
+  {
+   "id": "gso_cole_hardware_plant_saucer_glazed_9",
+   "label": "ok",
+   "confidence": "high"
+  },
+  {
+   "id": "gso_cootie_game",
+   "label": "ok",
+   "confidence": "high"
+  },
+  {
+   "id": "gso_curver_storage_bin_black_small",
+   "label": "ok",
+   "confidence": "high"
+  },
+  {
+   "id": "gso_ecoforms_plant_container_gp16a_coral",
+   "label": "ok",
+   "confidence": "high"
+  },
+  {
+   "id": "gso_ecoforms_plant_container_qp6coral",
+   "label": "ok",
+   "confidence": "high"
+  },
+  {
+   "id": "gso_just_for_men_shampooin_haircolor_jet_black_60",
+   "label": "ok",
+   "confidence": "high"
+  },
+  {
+   "id": "gso_ks_chocolate_cube_box_assortment_by_neuhaus_2010",
+   "label": "ok",
+   "confidence": "high"
+  },
+  {
+   "id": "gso_mens_billfish_slip_on_in_coffee_e8bpke9lfgo",
+   "label": "ok",
+   "confidence": "high"
+  },
+  {
+   "id": "gso_rj_rabbit_easter_basket_blue",
+   "label": "ok",
+   "confidence": "high"
+  },
+  {
+   "id": "gso_spritz_easter_basket_plastic_teal",
+   "label": "ok",
+   "confidence": "high"
+  },
+  {
+   "id": "ph_adjustable_wrench",
+   "label": "ok",
+   "confidence": "high"
+  },
+  {
+   "id": "ph_american_football",
+   "label": "ok",
+   "confidence": "high"
+  },
+  {
+   "id": "ph_antique_ceramic_vase_01",
+   "label": "ok",
+   "confidence": "high"
+  },
+  {
+   "id": "ph_armchair_01",
+   "label": "ok",
+   "confidence": "high"
+  },
+  {
+   "id": "ph_bananas",
+   "label": "ok",
+   "confidence": "high"
+  },
+  {
+   "id": "ph_bar_chair_round_01",
+   "label": "ok",
+   "confidence": "high"
+  },
+  {
+   "id": "ph_barrel_03",
+   "label": "ok",
+   "confidence": "high"
+  },
+  {
+   "id": "ph_boombox",
+   "label": "ok",
+   "confidence": "high"
+  },
+  {
+   "id": "ph_brass_diya_lantern",
+   "label": "ok",
+   "confidence": "high"
+  },
+  {
+   "id": "ph_brass_pan_01",
+   "label": "ok",
+   "confidence": "high"
+  },
+  {
+   "id": "ph_bronze_shark_statue",
+   "label": "ok",
+   "confidence": "high"
+  },
+  {
+   "id": "ph_can_rusted",
+   "label": "ok",
+   "confidence": "high"
+  },
+  {
+   "id": "ph_carved_wooden_elephant",
+   "label": "ok",
+   "confidence": "high"
+  },
+  {
+   "id": "ph_carved_wooden_plate",
+   "label": "ok",
+   "confidence": "high"
+  },
+  {
+   "id": "ph_cashregister_01",
+   "label": "ok",
+   "confidence": "high"
+  },
+  {
+   "id": "ph_celandine_01",
+   "label": "ok",
+   "confidence": "moderate",
+   "note": "scatter of small plants on a wide patch; each plant looks plant-sized"
+  },
+  {
+   "id": "ph_ceramic_pot",
+   "label": "ok",
+   "confidence": "high"
+  },
+  {
+   "id": "ph_ceramic_vase_01",
+   "label": "ok",
+   "confidence": "high"
+  },
+  {
+   "id": "ph_chandelier_01",
+   "label": "ok",
+   "confidence": "high"
+  },
+  {
+   "id": "ph_chandelier_02",
+   "label": "ok",
+   "confidence": "high"
+  },
+  {
+   "id": "ph_chandelier_03",
+   "label": "ok",
+   "confidence": "high"
+  },
+  {
+   "id": "ph_chinese_chandelier",
+   "label": "ok",
+   "confidence": "high"
+  },
+  {
+   "id": "ph_chinese_commode",
+   "label": "ok",
+   "confidence": "high"
+  },
+  {
+   "id": "ph_combination_wrench",
+   "label": "ok",
+   "confidence": "high"
+  },
+  {
+   "id": "ph_compost_bag_02",
+   "label": "ok",
+   "confidence": "high"
+  },
+  {
+   "id": "ph_crowbar_01",
+   "label": "ok",
+   "confidence": "high"
+  },
+  {
+   "id": "ph_filmstrip_projector_8mm",
+   "label": "ok",
+   "confidence": "high"
+  },
+  {
+   "id": "ph_fir_sapling",
+   "label": "ok",
+   "confidence": "moderate",
+   "note": "scatter of small plants on a wide patch; each plant looks plant-sized"
+  },
+  {
+   "id": "ph_fire_hydrant",
+   "label": "ok",
+   "confidence": "high"
+  },
+  {
+   "id": "ph_flower_empodium",
+   "label": "ok",
+   "confidence": "moderate",
+   "note": "scatter of small plants on a wide patch; each plant looks plant-sized"
+  },
+  {
+   "id": "ph_flower_heliophila",
+   "label": "ok",
+   "confidence": "moderate",
+   "note": "scatter of small plants on a wide patch; each plant looks plant-sized"
+  },
+  {
+   "id": "ph_folding_wooden_stool",
+   "label": "ok",
+   "confidence": "high"
+  },
+  {
+   "id": "ph_food_avocado_01",
+   "label": "ok",
+   "confidence": "high"
+  },
+  {
+   "id": "ph_food_lime_01",
+   "label": "ok",
+   "confidence": "high"
+  },
+  {
+   "id": "ph_gallinera_table",
+   "label": "ok",
+   "confidence": "high"
+  },
+  {
+   "id": "ph_garden_gnome",
+   "label": "ok",
+   "confidence": "high"
+  },
+  {
+   "id": "ph_hamburger_buns",
+   "label": "ok",
+   "confidence": "high"
+  },
+  {
+   "id": "ph_hand_plane_no4",
+   "label": "ok",
+   "confidence": "high"
+  },
+  {
+   "id": "ph_hanging_industrial_lamp",
+   "label": "ok",
+   "confidence": "high"
+  },
+  {
+   "id": "ph_hanging_picture_frame_01",
+   "label": "ok",
+   "confidence": "high"
+  },
+  {
+   "id": "ph_hanging_picture_frame_02",
+   "label": "ok",
+   "confidence": "high"
+  },
+  {
+   "id": "ph_hanging_picture_frame_03",
+   "label": "ok",
+   "confidence": "high"
+  },
+  {
+   "id": "ph_hatchet",
+   "label": "ok",
+   "confidence": "high"
+  },
+  {
+   "id": "ph_industrial_storage_cart",
+   "label": "ok",
+   "confidence": "high"
+  },
+  {
+   "id": "ph_industrial_wall_lamp",
+   "label": "ok",
+   "confidence": "high"
+  },
+  {
+   "id": "ph_ladder_sectioned_01",
+   "label": "ok",
+   "confidence": "high"
+  },
+  {
+   "id": "ph_lantern_01",
+   "label": "ok",
+   "confidence": "high"
+  },
+  {
+   "id": "ph_large_castle_door",
+   "label": "ok",
+   "confidence": "high"
+  },
+  {
+   "id": "ph_lateral_sea_marker",
+   "label": "ok",
+   "confidence": "high"
+  },
+  {
+   "id": "ph_lemon",
+   "label": "ok",
+   "confidence": "high"
+  },
+  {
+   "id": "ph_marble_bust_01",
+   "label": "ok",
+   "confidence": "high"
+  },
+  {
+   "id": "ph_medical_tape",
+   "label": "ok",
+   "confidence": "high"
+  },
+  {
+   "id": "ph_metal_detector",
+   "label": "ok",
+   "confidence": "high"
+  },
+  {
+   "id": "ph_metal_jug",
+   "label": "ok",
+   "confidence": "high"
+  },
+  {
+   "id": "ph_metal_stool_01",
+   "label": "ok",
+   "confidence": "high"
+  },
+  {
+   "id": "ph_metal_stool_02",
+   "label": "ok",
+   "confidence": "high"
+  },
+  {
+   "id": "ph_metal_toolbox",
+   "label": "ok",
+   "confidence": "high"
+  },
+  {
+   "id": "ph_mid_century_lounge_chair",
+   "label": "ok",
+   "confidence": "high"
+  },
+  {
+   "id": "ph_modern_coffee_table_01",
+   "label": "ok",
+   "confidence": "high"
+  },
+  {
+   "id": "ph_modern_coffee_table_02",
+   "label": "ok",
+   "confidence": "high"
+  },
+  {
+   "id": "ph_modular_chainlink_fence",
+   "label": "ok",
+   "confidence": "high"
+  },
+  {
+   "id": "ph_modular_metal_gutter",
+   "label": "ok",
+   "confidence": "high"
+  },
+  {
+   "id": "ph_modular_pipes_plastic_01",
+   "label": "ok",
+   "confidence": "high"
+  },
+  {
+   "id": "ph_multi_cleaner_5_litre",
+   "label": "ok",
+   "confidence": "high"
+  },
+  {
+   "id": "ph_nettle_plant",
+   "label": "ok",
+   "confidence": "moderate",
+   "note": "scatter of small plants on a wide patch; each plant looks plant-sized"
+  },
+  {
+   "id": "ph_ocean_buoy",
+   "label": "ok",
+   "confidence": "high"
+  },
+  {
+   "id": "ph_old_bed_frame",
+   "label": "ok",
+   "confidence": "high"
+  },
+  {
+   "id": "ph_old_military_compressor",
+   "label": "ok",
+   "confidence": "high"
+  },
+  {
+   "id": "ph_old_tyre",
+   "label": "ok",
+   "confidence": "high"
+  },
+  {
+   "id": "ph_painted_wooden_bench",
+   "label": "ok",
+   "confidence": "high"
+  },
+  {
+   "id": "ph_painted_wooden_table",
+   "label": "ok",
+   "confidence": "high"
+  },
+  {
+   "id": "ph_planter_box_01",
+   "label": "ok",
+   "confidence": "high"
+  },
+  {
+   "id": "ph_plastic_crate_01",
+   "label": "ok",
+   "confidence": "high"
+  },
+  {
+   "id": "ph_plastic_jerrycan",
+   "label": "ok",
+   "confidence": "high"
+  },
+  {
+   "id": "ph_plastic_monobloc_chair_01",
+   "label": "ok",
+   "confidence": "high"
+  },
+  {
+   "id": "ph_pocket_watch",
+   "label": "ok",
+   "confidence": "high"
+  },
+  {
+   "id": "ph_portable_generator",
+   "label": "ok",
+   "confidence": "high"
+  },
+  {
+   "id": "ph_potted_plant_04",
+   "label": "ok",
+   "confidence": "high"
+  },
+  {
+   "id": "ph_retro_multimeter",
+   "label": "ok",
+   "confidence": "high"
+  },
+  {
+   "id": "ph_rollershutter_window_01",
+   "label": "ok",
+   "confidence": "high"
+  },
+  {
+   "id": "ph_round_wooden_table_02",
+   "label": "ok",
+   "confidence": "high"
+  },
+  {
+   "id": "ph_rusted_spade_01",
+   "label": "ok",
+   "confidence": "high"
+  },
+  {
+   "id": "ph_shrub_03",
+   "label": "ok",
+   "confidence": "moderate",
+   "note": "scatter of small plants on a wide patch; each plant looks plant-sized"
+  },
+  {
+   "id": "ph_side_table_tall_01",
+   "label": "ok",
+   "confidence": "high"
+  },
+  {
+   "id": "ph_signal_flashlight",
+   "label": "ok",
+   "confidence": "high"
+  },
+  {
+   "id": "ph_small_lpg_tank",
+   "label": "ok",
+   "confidence": "high"
+  },
+  {
+   "id": "ph_steel_frame_shelves_01",
+   "label": "ok",
+   "confidence": "high"
+  },
+  {
+   "id": "ph_steel_frame_shelves_02",
+   "label": "ok",
+   "confidence": "high"
+  },
+  {
+   "id": "ph_steel_frame_shelves_03",
+   "label": "ok",
+   "confidence": "high"
+  },
+  {
+   "id": "ph_stone_fire_pit",
+   "label": "ok",
+   "confidence": "high"
+  },
+  {
+   "id": "ph_sungka_board",
+   "label": "ok",
+   "confidence": "high"
+  },
+  {
+   "id": "ph_tea_set_01",
+   "label": "ok",
+   "confidence": "high"
+  },
+  {
+   "id": "ph_throw_pillows_01",
+   "label": "ok",
+   "confidence": "high"
+  },
+  {
+   "id": "ph_tire_pump",
+   "label": "ok",
+   "confidence": "high"
+  },
+  {
+   "id": "ph_tool_cart",
+   "label": "ok",
+   "confidence": "high"
+  },
+  {
+   "id": "ph_treasure_chest",
+   "label": "ok",
+   "confidence": "high"
+  },
+  {
+   "id": "ph_utility_box_01",
+   "label": "ok",
+   "confidence": "high"
+  },
+  {
+   "id": "ph_vintage_cabinet_01",
+   "label": "ok",
+   "confidence": "high"
+  },
+  {
+   "id": "ph_vintage_electric_kettle",
+   "label": "ok",
+   "confidence": "high"
+  },
+  {
+   "id": "ph_vintage_pocket_watch",
+   "label": "ok",
+   "confidence": "high"
+  },
+  {
+   "id": "ph_vintage_radio_transceiver",
+   "label": "ok",
+   "confidence": "high"
+  },
+  {
+   "id": "ph_vintage_stapler",
+   "label": "ok",
+   "confidence": "high"
+  },
+  {
+   "id": "ph_wall_clock",
+   "label": "ok",
+   "confidence": "high"
+  },
+  {
+   "id": "ph_water_manhole_cover",
+   "label": "ok",
+   "confidence": "high"
+  },
+  {
+   "id": "ph_watering_can_metal_01",
+   "label": "ok",
+   "confidence": "high"
+  },
+  {
+   "id": "ph_wicker_basket_02",
+   "label": "ok",
+   "confidence": "high"
+  },
+  {
+   "id": "ph_wild_rooibos_bush",
+   "label": "ok",
+   "confidence": "moderate",
+   "note": "scatter of small plants on a wide patch; each plant looks plant-sized"
+  },
+  {
+   "id": "ph_wooden_axe",
+   "label": "ok",
+   "confidence": "high"
+  },
+  {
+   "id": "ph_wooden_crate_02",
+   "label": "ok",
+   "confidence": "high"
+  },
+  {
+   "id": "ph_wooden_hammer_01",
+   "label": "ok",
+   "confidence": "high"
+  },
+  {
+   "id": "ph_wooden_ladder",
+   "label": "ok",
+   "confidence": "high"
+  },
+  {
+   "id": "ph_wooden_military_crate",
+   "label": "ok",
+   "confidence": "high"
+  },
+  {
+   "id": "ph_wooden_picnic_table",
+   "label": "ok",
+   "confidence": "high"
+  },
+  {
+   "id": "ph_wooden_stool_01",
+   "label": "ok",
+   "confidence": "high"
+  },
+  {
+   "id": "ph_yellow_onion",
+   "label": "ok",
+   "confidence": "high"
+  }
+ ]
+}
