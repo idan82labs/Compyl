@@ -155,3 +155,41 @@ over-deep contacts (metres on centimetre shapes) that would kick bodies, and one
 does not return. Merge when `undecided_pairs_get_phantom_deep_contacts`,
 `contacts_far_deeper_than_truth` and `collision_pass_stalls_on_one_pose` pass; the decomposition
 and `Auto` findings can follow as conditions.
+
+## Round 3b: heads 450c86c and 7e61948 (`Auto` activation rule, mesh–mesh closed form)
+
+Merged 7e61948 (includes 450c86c). Fresh poses (claim-5 generator, seed 888, 150 per class,
+MuJoCo's own poses), static-equilibrium LP at μ = 1 (truth: the centre of mass projects inside the
+Winkler patch), and 10 s resting runs under the dynamics core's contact solver
+(`forma_dyn::forward::step_with` from the lead's branch c1ddb2b, with this branch's
+forma-collide; `dyn/dyn_rest.rs`).
+
+| Class | true rests | MuJoCo false tip / false hold | `Auto` | `Reference` | CoP p95 MuJoCo / `Auto` |
+|---|---|---|---|---|---|
+| box–box | 65 / 142 | 11 / 0 | **0 / 0** | 11 / 0 | 43.7 / **18.8** mm |
+| mesh–box | 71 / 147 | 9 / 1 | **0 / 1** | 13 / 1 | 42.0 / **22.1** mm |
+| mesh–mesh | 61 / 144 | 13 / 0 | **0 / 0** | 21 / 0 | 41.1 / **25.3** mm |
+| mesh–plane | 75 / 150 | 16 / 0 | **0 / 0** | 19 / 0 | 43.1 / **19.5** mm |
+| cylinder–box | 96 / 149 | 8 / 0 | 8 / 0 | 8 / 0 | 22.2 / 22.2 mm (no closed form) |
+| capsule–box | 100 / 144 | 34 / 0 | 34 / 0 | 34 / 0 | 35.9 / 35.9 mm (no closed form) |
+
+The one false hold (mesh–box) is shared by MuJoCo and both our modes: a centre of mass within
+the 0.5 mm resolution of the reference patch's edge. The test
+`auto_patch_points_are_inactive_at_default_margin` now passes (boundary points are active).
+
+Resting 10 s (Δt 2 ms, contacts through the convex solve): box on box, box on plane, mesh foot on
+plane, mesh foot on box; released level, 0.5 mm above, and tilted 1°; `Auto` and `Reference`.
+All 24 runs come to rest: max |v| after 2 s ≤ 1.6e-12 m/s, max |ω| ≤ 8.1e-11 rad/s, drift over
+8 s ≤ 2.8e-15 m, largest rise of mechanical energy ≤ 1.4e-14 J (roundoff). `Auto` is never worse
+than `Reference` here. Not tested: sliding, impacts, stacks.
+
+**Verdict on the lead's ruling** ("`Auto` the default only for pair types with a closed form
+where it is no worse than the reference"): **supported** for box–box, box–mesh, mesh–mesh and
+mesh–plane (equilibrium strictly better than both `Reference` and MuJoCo, CoP error about
+halved, no added energy or jitter at rest). Cylinder– and capsule–box have no closed form and
+are unchanged. Plane–capsule/cylinder were not in this study.
+
+Still failing at 7e61948 (unchanged by these commits): `undecided_pairs_get_phantom_deep_contacts`,
+`contacts_far_deeper_than_truth`, `collision_pass_stalls_on_one_pose`, and
+`decomp_shapes` (rotated T / U / bracket). The round-3 recommendation stands: **do not merge
+until the first three pass.**
