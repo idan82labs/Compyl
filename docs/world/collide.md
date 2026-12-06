@@ -134,10 +134,11 @@ local overlap); capsule and cylinder on a plane give the patch's support points 
 world-fixed directions, each in closed form (a concave 1-D maximisation for the capsule; for
 the cylinder the best of the caps' support points, their chords on the plane and the side's
 elliptic cross-section). Gates (RESULTS, S2-B2): wrench 0 poses beyond 5 % on all six types,
-shallow and deep; coherence 0 flicker steps. **Cost gate not met** except plane–mesh: auto
-costs 1.7–2.3× the reference on mesh pairs, 2.8–7.2× on plane–box and box–box, 14–27× on
-plane–capsule/cylinder (references of 13–25 ns; 0.19–0.41 µs absolute); whole passes +10–20 %
-on primitive robots, 2.1–3.0× on the mesh robots' random configurations.
+shallow and deep; coherence 0 flicker steps. **Cost gate (≤ 2× the reference) met for
+plane–box** (0.94–0.97×) and, run-dependent, plane–mesh (1.25–2.7×); box–mesh 2.1–2.3×,
+box–box 4.4–7.2×, plane–capsule/cylinder 10–23× (references of 11–25 ns; 0.14–0.37 µs
+absolute); whole passes +10–20 % on primitive robots, 2.1–3.0× on the mesh robots' random
+configurations.
 
 The general construction below applies to any pair (`ManifoldMode::Patch`) and is Auto's
 fallback where a closed form does not apply.

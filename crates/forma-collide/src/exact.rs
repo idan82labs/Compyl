@@ -845,7 +845,7 @@ fn polygon_manifold(
         [1.0, -1.0],
     ];
     let mut oct = [0usize; 8];
-    for (k, d) in OCT.iter().enumerate() {
+    for (k, d) in OCT.iter().enumerate().filter(|_| m > 32) {
         let mut bv = f64::NEG_INFINITY;
         for (i, q) in uv.iter().enumerate() {
             let v = d[0] * q[0] + d[1] * q[1];
@@ -858,6 +858,11 @@ fn polygon_manifold(
     let idx = &mut sc.idx;
     idx.clear();
     for (i, q) in uv.iter().enumerate() {
+        if m <= 32 {
+            // small sets: the filter costs more than it saves
+            idx.push(i);
+            continue;
+        }
         let mut strictly_in = true;
         let mut edges = 0;
         for k in 0..8 {
