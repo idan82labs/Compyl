@@ -41,3 +41,23 @@ toy
 ball
 picture frame
 statue
+metal stool
+wooden table
+glass vase
+red chair
+leather armchair
+round table
+something to sit on
+somewhere to put a lamp
+a chair for a child
+a bed for one person
+something to carry water
+a container that holds 5 litres
+lamp where height>1.2m
+table where height<0.5m
+chair where mass<5kg
+small box
+large plant
+tall cabinet
+low shelf
+ceramic bowl

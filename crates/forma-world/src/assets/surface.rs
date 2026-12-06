@@ -150,7 +150,8 @@ pub fn world(s: &mut Session, text: &str) -> Option<Out> {
 }
 
 /// `assets front [threads=N]`: shape-only front direction of every library asset, written to
-/// `<library>/front.json` (the same finder ingest records in `frame.front_measured`).
+/// `<cache>/front.json`, outside the library folder (the same finder ingest records in
+/// `frame.front_measured`).
 fn front_cmd(words: &[&str], out: &mut Out) {
     let threads = kv(words, "threads")
         .and_then(|t| t.parse().ok())
@@ -200,7 +201,7 @@ fn front_cmd(words: &[&str], out: &mut Out) {
         .iter()
         .map(|(k, v)| (k.clone(), serde_json::to_value(v).unwrap_or_default()))
         .collect();
-    let path = lib.join("front.json");
+    let path = cache_dir().join("front.json");
     let _ = std::fs::write(
         &path,
         serde_json::to_string_pretty(&map).unwrap_or_default(),
