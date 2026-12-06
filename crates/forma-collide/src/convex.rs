@@ -668,7 +668,12 @@ struct Face {
     alive: bool,
 }
 
-fn make_face(pts: &[SV], i: u32, j: u32, k: u32) -> Option<Face> {
+/// Rounding pad of a vertex of the Minkowski difference: `8 eps (|a| + |b| + |w|)`.
+fn pad_of(v: &SV) -> f64 {
+    8.0 * f64::EPSILON * (norm(&v.a) + norm(&v.b) + norm(&v.w))
+}
+
+fn make_face(pts: &[SV], pads: &[f64], i: u32, j: u32, k: u32) -> Option<Face> {
     let a = pts[i as usize].w;
     let n = cross(&sub(&pts[j as usize].w, &a), &sub(&pts[k as usize].w, &a));
     let l = norm(&n);
@@ -679,9 +684,7 @@ fn make_face(pts: &[SV], i: u32, j: u32, k: u32) -> Option<Face> {
     let d = dot(&n, &a);
     let mut cert = f64::INFINITY;
     for &q in &[i, j, k] {
-        let v = &pts[q as usize];
-        let pad = 8.0 * f64::EPSILON * (norm(&v.a) + norm(&v.b) + norm(&v.w));
-        cert = cert.min(dot(&n, &v.w) - pad);
+        cert = cert.min(dot(&n, &pts[q as usize].w) - pads[q as usize]);
     }
     Some(Face {
         v: [i, j, k],
@@ -696,6 +699,8 @@ fn make_face(pts: &[SV], i: u32, j: u32, k: u32) -> Option<Face> {
 #[derive(Default)]
 struct EpaScratch {
     pts: Vec<SV>,
+    /// `pad_of` of each point, computed once.
+    pads: Vec<f64>,
     faces: Vec<Face>,
     stack: Vec<u32>,
     /// Per vertex: the new face starting / ending there (horizon fan linking).
@@ -741,9 +746,9 @@ fn epa(c1: &Core, c2: &Core, init: &[SV], max_iter: usize, tol: f64) -> Option<C
 }
 
 /// Whether the initial faces, as listed, point inwards (then every face is flipped).
-fn flip(pts: &[SV], tri_faces: &[(u32, u32, u32)], cen: &V3) -> bool {
+fn flip(pts: &[SV], pads: &[f64], tri_faces: &[(u32, u32, u32)], cen: &V3) -> bool {
     let (i, j, k) = tri_faces[0];
-    match make_face(pts, i, j, k) {
+    match make_face(pts, pads, i, j, k) {
         Some(f) => dot(&f.n, &sub(&pts[i as usize].w, cen)) < 0.0,
         None => false,
     }
@@ -759,6 +764,7 @@ fn epa_impl(
 ) -> Option<ConvexResult> {
     let EpaScratch {
         pts,
+        pads,
         faces,
         fan_start,
         fan_end,
@@ -868,14 +874,17 @@ fn epa_impl(
     // along ±its normal) and may be non-convex (an apex projecting outside the triangle), where
     // the centroid test below is wrong; the tetrahedron and the hexahedron are tested.
     let bipyramid = init.len() == 3;
+    pads.clear();
+    pads.extend(pts.iter().map(pad_of));
+    let flipped = !bipyramid && flip(pts, pads, tri_faces, &cen);
+    let mut max_slack: f64 = 0.0;
     for &(i, j, k) in tri_faces {
-        let (j, k) = if !bipyramid && flip(pts, tri_faces, &cen) {
-            (k, j)
-        } else {
-            (j, k)
-        };
-        match make_face(pts, i, j, k) {
-            Some(f) => faces.push(f),
+        let (j, k) = if flipped { (k, j) } else { (j, k) };
+        match make_face(pts, pads, i, j, k) {
+            Some(f) => {
+                max_slack = max_slack.max(f.slack);
+                faces.push(f)
+            }
             None => return touching(&pts[0]),
         }
     }
@@ -935,8 +944,9 @@ fn epa_impl(
         }
         let s = sup(&f.n);
         let sd = dot(&s.w, &f.n);
+        let spad = pad_of(&s);
         // certified: the support value along a (nearly) unit direction, with its rounding
-        upper = upper.min(sd + 8.0 * f64::EPSILON * (norm(&s.a) + norm(&s.b) + norm(&s.w)));
+        upper = upper.min(sd + spad);
         if fd >= best_fd {
             best_fd = fd;
             best_face = f;
@@ -951,6 +961,7 @@ fn epa_impl(
         // connected region of faces visible from the new point, from the closest face
         let k = pts.len() as u32;
         pts.push(s);
+        pads.push(spad);
         let tag = iters as u32;
         mark.resize(faces.len(), 0);
         visible.clear();
@@ -959,8 +970,6 @@ fn epa_impl(
         mark[fi] = tag;
         while let Some(g) = stack.pop() {
             visible.push(g);
-            let v = faces[g as usize].v;
-            let _ = v;
             for e in 0..3 {
                 let h = faces[g as usize].adj[e];
                 let hf = &faces[h as usize];
@@ -992,8 +1001,9 @@ fn epa_impl(
             fan_end.resize(pts.len(), u32::MAX);
         }
         for &(x, y, h) in horizon_out.iter() {
-            match make_face(pts, x, y, k) {
+            match make_face(pts, pads, x, y, k) {
                 Some(mut nf) => {
+                    max_slack = max_slack.max(nf.slack);
                     let id = faces.len() as u32;
                     nf.adj[0] = h;
                     // the outside neighbour now sees the new face across (y, x)
@@ -1035,7 +1045,6 @@ fn epa_impl(
         return None;
     }
     let widen = (-min_alive).max(0.0);
-    let max_slack = faces.iter().map(|f| f.slack).fold(0.0, f64::max);
     // witness on the best face
     let f = best_face;
     let p = scl(&f.n, f.d);
