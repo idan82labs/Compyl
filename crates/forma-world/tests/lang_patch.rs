@@ -404,10 +404,20 @@ impl Head for MockHole {
 #[test]
 fn form_statements_route_with_their_part() {
     let mut s = world(150);
-    let r = s.call("world", &format!("make {K}/rod : crate\n  hole small_end d=20mm"));
-    assert!(!r.ok && r.text.contains("NOT_AVAILABLE") && r.text.contains("model"), "{}", r.text);
+    let r = s.call(
+        "world",
+        &format!("make {K}/rod : crate\n  hole small_end d=20mm"),
+    );
+    assert!(
+        !r.ok && r.text.contains("NOT_AVAILABLE") && r.text.contains("model"),
+        "{}",
+        r.text
+    );
     s.reg.register("hole", Box::new(MockHole));
-    let r = s.call("world", &format!("make {K}/rod : crate\n  hole small_end d=20mm"));
+    let r = s.call(
+        "world",
+        &format!("make {K}/rod : crate\n  hole small_end d=20mm"),
+    );
     assert!(r.ok, "{}", r.text);
     let id = s.gs.g.resolve(&format!("{K}/rod")).expect("rod");
     assert_eq!(

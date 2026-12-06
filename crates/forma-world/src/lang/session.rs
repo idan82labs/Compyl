@@ -2705,7 +2705,10 @@ impl LangSession {
         }
         if count.is_none() {
             if let Some(d) = said.iter_mut().find(|x| x.starts_with("count=")) {
-                *d = format!("count={placed_n} (fills the free {})", units::print_si(len, Dim::LENGTH));
+                *d = format!(
+                    "count={placed_n} (fills the free {})",
+                    units::print_si(len, Dim::LENGTH)
+                );
             }
             if let LOp::Add { spec, .. } = &mut low.ops[grp_ix] {
                 spec.text.insert("defaults".into(), said.join(", "));

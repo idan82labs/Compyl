@@ -192,6 +192,7 @@ PRE = """import bpy
 from mathutils import Vector
 O=bpy.data.objects
 def bb(o):
+    bpy.context.view_layer.update()
     c=[o.matrix_world@Vector(v) for v in o.bound_box]
     return [min(p[i] for p in c) for i in range(3)],[max(p[i] for p in c) for i in range(3)]
 """

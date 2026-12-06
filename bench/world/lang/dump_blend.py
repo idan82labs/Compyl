@@ -5,6 +5,8 @@ import bpy
 
 
 def dump():
+    # World matrices are recomputed only on a depsgraph update (after a script moved things).
+    bpy.context.view_layer.update()
     nodes = []
     for ob in bpy.data.objects:
         if ob.type != "MESH":

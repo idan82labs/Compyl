@@ -1,0 +1,2837 @@
+[
+  {
+    "base": "set apt_2/living/chair_2 mass=34kg",
+    "class": "unit",
+    "error": "ERR UNIT L1 set: mass needs a mass unit (kg g); try: set apt_2/living/chair_2 mass=34kg",
+    "error_est": 34,
+    "fix": "set apt_2/living/chair_2 mass=34kg",
+    "mutant": "set apt_2/living/chair_2 mass=34",
+    "result": "fixed"
+  },
+  {
+    "base": "set apt_1/living/sofa pos=(2.7,4.4,0)m",
+    "class": "unit",
+    "error": "ERR UNIT L1 set: pos needs a length unit, e.g. (1,2,0)m; try: set apt_1/living/sofa pos=(2.7,4.4,0)m",
+    "error_est": 51,
+    "fix": "set apt_1/living/sofa pos=(2.7,4.4,0)m",
+    "mutant": "set apt_1/living/sofa pos=(2.7,4.4,0)",
+    "result": "fixed"
+  },
+  {
+    "base": "set apt_1/living/chair_2 width=580mm height=93cm",
+    "class": "unit",
+    "error": "ERR UNIT L1 set: width needs a length unit (mm cm m); try: set apt_1/living/chair_2 width=580mm height=93cm",
+    "error_est": 39,
+    "fix": "set apt_1/living/chair_2 width=580mm height=93cm",
+    "mutant": "set apt_1/living/chair_2 width=580 height=93cm",
+    "result": "fixed"
+  },
+  {
+    "base": "set apt_2/kitchen/stool_2 mass=2kg",
+    "class": "unit",
+    "error": "ERR UNIT L1 set: mass needs a mass unit (kg g); try: set apt_2/kitchen/stool_2 mass=2kg",
+    "error_est": 35,
+    "fix": "set apt_2/kitchen/stool_2 mass=2kg",
+    "mutant": "set apt_2/kitchen/stool_2 mass=2",
+    "result": "fixed"
+  },
+  {
+    "base": "set apt_1/kitchen/fridge mass=23kg",
+    "class": "unit",
+    "error": "ERR UNIT L1 set: mass needs a mass unit (kg g); try: set apt_1/kitchen/fridge mass=23kg",
+    "error_est": 33,
+    "fix": "set apt_1/kitchen/fridge mass=23kg",
+    "mutant": "set apt_1/kitchen/fridge mass=23",
+    "result": "fixed"
+  },
+  {
+    "base": "set apt_1/kitchen/fridge height=104cm",
+    "class": "unit",
+    "error": "ERR UNIT L1 set: height needs a length unit (mm cm m); try: set apt_1/kitchen/fridge height=104cm",
+    "error_est": 34,
+    "fix": "set apt_1/kitchen/fridge height=104cm",
+    "mutant": "set apt_1/kitchen/fridge height=104",
+    "result": "fixed"
+  },
+  {
+    "base": "set apt_3/kitchen/fridge height=77cm; put apt_2/living/vase on apt_1/kitchen/counter",
+    "class": "unit",
+    "error": "ERR UNIT L1 set: height needs a length unit (mm cm m); try: set apt_3/kitchen/fridge height=77cm",
+    "error_est": 34,
+    "fix": "set apt_3/kitchen/fridge height=77cm",
+    "mutant": "set apt_3/kitchen/fridge height=77; put apt_2/living/vase on apt_1/kitchen/counter",
+    "result": "fixed"
+  },
+  {
+    "base": "set apt_1/kitchen/stool_2 width=860mm height=63cm",
+    "class": "unit",
+    "error": "ERR UNIT L1 set: width needs a length unit (mm cm m); try: set apt_1/kitchen/stool_2 width=860mm height=63cm",
+    "error_est": 40,
+    "fix": "set apt_1/kitchen/stool_2 width=860mm height=63cm",
+    "mutant": "set apt_1/kitchen/stool_2 width=860 height=63cm",
+    "result": "fixed"
+  },
+  {
+    "base": "set apt_3/living/chair_4 height=115cm",
+    "class": "unit",
+    "error": "ERR UNIT L1 set: height needs a length unit (mm cm m); try: set apt_3/living/chair_4 height=115cm",
+    "error_est": 35,
+    "fix": "set apt_3/living/chair_4 height=115cm",
+    "mutant": "set apt_3/living/chair_4 height=115",
+    "result": "fixed"
+  },
+  {
+    "base": "set apt_3/living/chair_3 mass=31kg",
+    "class": "unit",
+    "error": "ERR UNIT L1 set: mass needs a mass unit (kg g); try: set apt_3/living/chair_3 mass=31kg",
+    "error_est": 34,
+    "fix": "set apt_3/living/chair_3 mass=31kg",
+    "mutant": "set apt_3/living/chair_3 mass=31",
+    "result": "fixed"
+  },
+  {
+    "base": "set apt_3/living/chair_3 pos=(27,1.8,0)m",
+    "class": "unit",
+    "error": "ERR UNIT L1 set: pos needs a length unit, e.g. (1,2,0)m; try: set apt_3/living/chair_3 pos=(27,1.8,0)m",
+    "error_est": 51,
+    "fix": "set apt_3/living/chair_3 pos=(27,1.8,0)m",
+    "mutant": "set apt_3/living/chair_3 pos=(27,1.8,0)",
+    "result": "fixed"
+  },
+  {
+    "base": "set apt_2/living/sofa mass=28kg",
+    "class": "unit",
+    "error": "ERR UNIT L1 set: mass needs a mass unit (kg g); try: set apt_2/living/sofa mass=28kg",
+    "error_est": 32,
+    "fix": "set apt_2/living/sofa mass=28kg",
+    "mutant": "set apt_2/living/sofa mass=28",
+    "result": "fixed"
+  },
+  {
+    "base": "set apt_1/living/table height=64cm",
+    "class": "unit",
+    "error": "ERR UNIT L1 set: height needs a length unit (mm cm m); try: set apt_1/living/table height=64cm",
+    "error_est": 33,
+    "fix": "set apt_1/living/table height=64cm",
+    "mutant": "set apt_1/living/table height=64",
+    "result": "fixed"
+  },
+  {
+    "base": "set apt_1/living/table width=695mm height=122cm",
+    "class": "unit",
+    "error": "ERR UNIT L1 set: height needs a length unit (mm cm m); try: set apt_1/living/table width=695mm height=122cm",
+    "error_est": 37,
+    "fix": "set apt_1/living/table width=695mm height=122cm",
+    "mutant": "set apt_1/living/table width=695mm height=122",
+    "result": "fixed"
+  },
+  {
+    "base": "set apt_3/living/chair_4 height=80cm; put apt_2/living/book_4 on apt_1/living/table",
+    "class": "unit",
+    "error": "ERR UNIT L1 set: height needs a length unit (mm cm m); try: set apt_3/living/chair_4 height=80cm",
+    "error_est": 35,
+    "fix": "set apt_3/living/chair_4 height=80cm",
+    "mutant": "set apt_3/living/chair_4 height=80; put apt_2/living/book_4 on apt_1/living/table",
+    "result": "fixed"
+  },
+  {
+    "base": "set apt_1/kitchen/stool_2 height=49cm",
+    "class": "unit",
+    "error": "ERR UNIT L1 set: height needs a length unit (mm cm m); try: set apt_1/kitchen/stool_2 height=49cm",
+    "error_est": 36,
+    "fix": "set apt_1/kitchen/stool_2 height=49cm",
+    "mutant": "set apt_1/kitchen/stool_2 height=49",
+    "result": "fixed"
+  },
+  {
+    "base": "set apt_2/kitchen/stool_1 mass=32kg",
+    "class": "unit",
+    "error": "ERR UNIT L1 set: mass needs a mass unit (kg g); try: set apt_2/kitchen/stool_1 mass=32kg",
+    "error_est": 35,
+    "fix": "set apt_2/kitchen/stool_1 mass=32kg",
+    "mutant": "set apt_2/kitchen/stool_1 mass=32",
+    "result": "fixed"
+  },
+  {
+    "base": "set apt_2/living/chair_1 pos=(13.799999999999999,1.8,0)m",
+    "class": "unit",
+    "error": "ERR UNIT L1 set: pos needs a length unit, e.g. (1,2,0)m; try: set apt_2/living/chair_1 pos=(13.799999999999999,1.8,0)m",
+    "error_est": 57,
+    "fix": "set apt_2/living/chair_1 pos=(13.799999999999999,1.8,0)m",
+    "mutant": "set apt_2/living/chair_1 pos=(13.799999999999999,1.8,0)",
+    "result": "fixed"
+  },
+  {
+    "base": "set apt_3/living/chair_4 mass=48kg",
+    "class": "unit",
+    "error": "ERR UNIT L1 set: mass needs a mass unit (kg g); try: set apt_3/living/chair_4 mass=48kg",
+    "error_est": 34,
+    "fix": "set apt_3/living/chair_4 mass=48kg",
+    "mutant": "set apt_3/living/chair_4 mass=48",
+    "result": "fixed"
+  },
+  {
+    "base": "set apt_3/kitchen/stool_2 width=1221mm height=51cm",
+    "class": "unit",
+    "error": "ERR UNIT L1 set: width needs a length unit (mm cm m); try: set apt_3/kitchen/stool_2 width=1221mm height=51cm",
+    "error_est": 41,
+    "fix": "set apt_3/kitchen/stool_2 width=1221mm height=51cm",
+    "mutant": "set apt_3/kitchen/stool_2 width=1221 height=51cm",
+    "result": "fixed"
+  },
+  {
+    "base": "set apt_2/kitchen/stool_1 height=78cm; put apt_2/kitchen/jar_4 on apt_2/living/side_table",
+    "class": "unit",
+    "error": "ERR UNIT L1 set: height needs a length unit (mm cm m); try: set apt_2/kitchen/stool_1 height=78cm",
+    "error_est": 36,
+    "fix": "set apt_2/kitchen/stool_1 height=78cm",
+    "mutant": "set apt_2/kitchen/stool_1 height=78; put apt_2/kitchen/jar_4 on apt_2/living/side_table",
+    "result": "fixed"
+  },
+  {
+    "base": "set apt_3/kitchen/stool_2 width=841mm height=124cm",
+    "class": "unit",
+    "error": "ERR UNIT L1 set: height needs a length unit (mm cm m); try: set apt_3/kitchen/stool_2 width=841mm height=124cm",
+    "error_est": 40,
+    "fix": "set apt_3/kitchen/stool_2 width=841mm height=124cm",
+    "mutant": "set apt_3/kitchen/stool_2 width=841mm height=124",
+    "result": "fixed"
+  },
+  {
+    "base": "set apt_2/bedroom/wardrobe height=105cm",
+    "class": "unit",
+    "error": "ERR UNIT L1 set: height needs a length unit (mm cm m); try: set apt_2/bedroom/wardrobe height=105cm",
+    "error_est": 35,
+    "fix": "set apt_2/bedroom/wardrobe height=105cm",
+    "mutant": "set apt_2/bedroom/wardrobe height=105",
+    "result": "fixed"
+  },
+  {
+    "base": "set apt_2/living/sofa pos=(14.7,4.4,0)m",
+    "class": "unit",
+    "error": "ERR UNIT L1 set: pos needs a length unit, e.g. (1,2,0)m; try: set apt_2/living/sofa pos=(14.7,4.4,0)m",
+    "error_est": 51,
+    "fix": "set apt_2/living/sofa pos=(14.7,4.4,0)m",
+    "mutant": "set apt_2/living/sofa pos=(14.7,4.4,0)",
+    "result": "fixed"
+  },
+  {
+    "base": "set apt_3/bedroom/bed width=918mm height=135cm",
+    "class": "unit",
+    "error": "ERR UNIT L1 set: height needs a length unit (mm cm m); try: set apt_3/bedroom/bed width=918mm height=135cm",
+    "error_est": 38,
+    "fix": "set apt_3/bedroom/bed width=918mm height=135cm",
+    "mutant": "set apt_3/bedroom/bed width=918mm height=135",
+    "result": "fixed"
+  },
+  {
+    "base": "set apt_1/bedroom/wardrobe height=63cm; put apt_3/living/book_5 on apt_1/living/side_table",
+    "class": "unit",
+    "error": "ERR UNIT L1 set: height needs a length unit (mm cm m); try: set apt_1/bedroom/wardrobe height=63cm",
+    "error_est": 35,
+    "fix": "set apt_1/bedroom/wardrobe height=63cm",
+    "mutant": "set apt_1/bedroom/wardrobe height=63; put apt_3/living/book_5 on apt_1/living/side_table",
+    "result": "fixed"
+  },
+  {
+    "base": "set apt_1/kitchen/stool_1 height=79cm; put apt_1/kitchen/jar_5 on apt_1/living/table",
+    "class": "unit",
+    "error": "ERR UNIT L1 set: height needs a length unit (mm cm m); try: set apt_1/kitchen/stool_1 height=79cm",
+    "error_est": 36,
+    "fix": "set apt_1/kitchen/stool_1 height=79cm",
+    "mutant": "set apt_1/kitchen/stool_1 height=79; put apt_1/kitchen/jar_5 on apt_1/living/table",
+    "result": "fixed"
+  },
+  {
+    "base": "set apt_3/living/chair_4 width=512mm height=86cm",
+    "class": "unit",
+    "error": "ERR UNIT L1 set: height needs a length unit (mm cm m); try: set apt_3/living/chair_4 width=512mm height=86cm",
+    "error_est": 39,
+    "fix": "set apt_3/living/chair_4 width=512mm height=86cm",
+    "mutant": "set apt_3/living/chair_4 width=512mm height=86",
+    "result": "fixed"
+  },
+  {
+    "base": "set apt_2/living/table width=1273mm height=119cm",
+    "class": "unit",
+    "error": "ERR UNIT L1 set: height needs a length unit (mm cm m); try: set apt_2/living/table width=1273mm height=119cm",
+    "error_est": 38,
+    "fix": "set apt_2/living/table width=1273mm height=119cm",
+    "mutant": "set apt_2/living/table width=1273mm height=119",
+    "result": "fixed"
+  },
+  {
+    "base": "set apt_3/bedroom/wardrobe width=973mm height=64cm",
+    "class": "unit",
+    "error": "ERR UNIT L1 set: height needs a length unit (mm cm m); try: set apt_3/bedroom/wardrobe width=973mm height=64cm",
+    "error_est": 39,
+    "fix": "set apt_3/bedroom/wardrobe width=973mm height=64cm",
+    "mutant": "set apt_3/bedroom/wardrobe width=973mm height=64",
+    "result": "fixed"
+  },
+  {
+    "base": "set apt_2/living/sofa height=105cm; put apt_2/living/book_5 on apt_3/kitchen/counter",
+    "class": "unit",
+    "error": "ERR UNIT L1 set: height needs a length unit (mm cm m); try: set apt_2/living/sofa height=105cm",
+    "error_est": 33,
+    "fix": "set apt_2/living/sofa height=105cm",
+    "mutant": "set apt_2/living/sofa height=105; put apt_2/living/book_5 on apt_3/kitchen/counter",
+    "result": "fixed"
+  },
+  {
+    "base": "set apt_1/bedroom/wardrobe width=1227mm height=108cm",
+    "class": "unit",
+    "error": "ERR UNIT L1 set: height needs a length unit (mm cm m); try: set apt_1/bedroom/wardrobe width=1227mm height=108cm",
+    "error_est": 40,
+    "fix": "set apt_1/bedroom/wardrobe width=1227mm height=108cm",
+    "mutant": "set apt_1/bedroom/wardrobe width=1227mm height=108",
+    "result": "fixed"
+  },
+  {
+    "base": "set apt_2/bedroom/bed pos=(19.2,3.9,0)m",
+    "class": "unit",
+    "error": "ERR UNIT L1 set: pos needs a length unit, e.g. (1,2,0)m; try: set apt_2/bedroom/bed pos=(19.2,3.9,0)m",
+    "error_est": 52,
+    "fix": "set apt_2/bedroom/bed pos=(19.2,3.9,0)m",
+    "mutant": "set apt_2/bedroom/bed pos=(19.2,3.9,0)",
+    "result": "fixed"
+  },
+  {
+    "base": "set apt_1/kitchen/stool_1 height=95cm",
+    "class": "unit",
+    "error": "ERR UNIT L1 set: height needs a length unit (mm cm m); try: set apt_1/kitchen/stool_1 height=95cm",
+    "error_est": 36,
+    "fix": "set apt_1/kitchen/stool_1 height=95cm",
+    "mutant": "set apt_1/kitchen/stool_1 height=95",
+    "result": "fixed"
+  },
+  {
+    "base": "set apt_3/bedroom/wardrobe height=42cm",
+    "class": "unit",
+    "error": "ERR UNIT L1 set: height needs a length unit (mm cm m); try: set apt_3/bedroom/wardrobe height=42cm",
+    "error_est": 35,
+    "fix": "set apt_3/bedroom/wardrobe height=42cm",
+    "mutant": "set apt_3/bedroom/wardrobe height=42",
+    "result": "fixed"
+  },
+  {
+    "base": "set apt_2/kitchen/stool_3 pos=(23.3,3.8,0)m",
+    "class": "unit",
+    "error": "ERR UNIT L1 set: pos needs a length unit, e.g. (1,2,0)m; try: set apt_2/kitchen/stool_3 pos=(23.3,3.8,0)m",
+    "error_est": 54,
+    "fix": "set apt_2/kitchen/stool_3 pos=(23.3,3.8,0)m",
+    "mutant": "set apt_2/kitchen/stool_3 pos=(23.3,3.8,0)",
+    "result": "fixed"
+  },
+  {
+    "base": "set apt_2/bedroom/wardrobe height=78cm; put apt_1/kitchen/jar_5 on apt_2/kitchen/counter",
+    "class": "unit",
+    "error": "ERR UNIT L1 set: height needs a length unit (mm cm m); try: set apt_2/bedroom/wardrobe height=78cm",
+    "error_est": 35,
+    "fix": "set apt_2/bedroom/wardrobe height=78cm",
+    "mutant": "set apt_2/bedroom/wardrobe height=78; put apt_1/kitchen/jar_5 on apt_2/kitchen/counter",
+    "result": "fixed"
+  },
+  {
+    "base": "set apt_1/kitchen/fridge height=105cm",
+    "class": "unit",
+    "error": "ERR UNIT L1 set: height needs a length unit (mm cm m); try: set apt_1/kitchen/fridge height=105cm",
+    "error_est": 34,
+    "fix": "set apt_1/kitchen/fridge height=105cm",
+    "mutant": "set apt_1/kitchen/fridge height=105",
+    "result": "fixed"
+  },
+  {
+    "base": "set apt_2/kitchen/stool_2 width=669mm height=86cm",
+    "class": "unit",
+    "error": "ERR UNIT L1 set: height needs a length unit (mm cm m); try: set apt_2/kitchen/stool_2 width=669mm height=86cm",
+    "error_est": 40,
+    "fix": "set apt_2/kitchen/stool_2 width=669mm height=86cm",
+    "mutant": "set apt_2/kitchen/stool_2 width=669mm height=86",
+    "result": "fixed"
+  },
+  {
+    "base": "set apt_1/living/chair_4 width=611mm height=104cm",
+    "class": "unit",
+    "error": "ERR UNIT L1 set: width needs a length unit (mm cm m); try: set apt_1/living/chair_4 width=611mm height=104cm",
+    "error_est": 39,
+    "fix": "set apt_1/living/chair_4 width=611mm height=104cm",
+    "mutant": "set apt_1/living/chair_4 width=611 height=104cm",
+    "result": "fixed"
+  },
+  {
+    "base": "set apt_2/kitchen/stool_2 height=78cm",
+    "class": "unit",
+    "error": "ERR UNIT L1 set: height needs a length unit (mm cm m); try: set apt_2/kitchen/stool_2 height=78cm",
+    "error_est": 36,
+    "fix": "set apt_2/kitchen/stool_2 height=78cm",
+    "mutant": "set apt_2/kitchen/stool_2 height=78",
+    "result": "fixed"
+  },
+  {
+    "base": "set apt_1/living/chair_4 pos=(3.6,1.8,0)m",
+    "class": "unit",
+    "error": "ERR UNIT L1 set: pos needs a length unit, e.g. (1,2,0)m; try: set apt_1/living/chair_4 pos=(3.6,1.8,0)m",
+    "error_est": 53,
+    "fix": "set apt_1/living/chair_4 pos=(3.6,1.8,0)m",
+    "mutant": "set apt_1/living/chair_4 pos=(3.6,1.8,0)",
+    "result": "fixed"
+  },
+  {
+    "base": "set apt_2/bedroom/bed width=1053mm height=120cm",
+    "class": "unit",
+    "error": "ERR UNIT L1 set: height needs a length unit (mm cm m); try: set apt_2/bedroom/bed width=1053mm height=120cm",
+    "error_est": 39,
+    "fix": "set apt_2/bedroom/bed width=1053mm height=120cm",
+    "mutant": "set apt_2/bedroom/bed width=1053mm height=120",
+    "result": "fixed"
+  },
+  {
+    "base": "set apt_2/kitchen/fridge width=643mm height=119cm",
+    "class": "unit",
+    "error": "ERR UNIT L1 set: height needs a length unit (mm cm m); try: set apt_2/kitchen/fridge width=643mm height=119cm",
+    "error_est": 38,
+    "fix": "set apt_2/kitchen/fridge width=643mm height=119cm",
+    "mutant": "set apt_2/kitchen/fridge width=643mm height=119",
+    "result": "fixed"
+  },
+  {
+    "base": "set apt_3/living/chair_3 mass=42kg",
+    "class": "unit",
+    "error": "ERR UNIT L1 set: mass needs a mass unit (kg g); try: set apt_3/living/chair_3 mass=42kg",
+    "error_est": 34,
+    "fix": "set apt_3/living/chair_3 mass=42kg",
+    "mutant": "set apt_3/living/chair_3 mass=42",
+    "result": "fixed"
+  },
+  {
+    "base": "set apt_3/kitchen/fridge height=81cm",
+    "class": "keyword",
+    "error": "ERR UNKNOWN_HEAD L1 SET: no verb 'SET'; try: set apt_3/kitchen/fridge height=81cm (near: set)",
+    "error_est": 40,
+    "fix": "set apt_3/kitchen/fridge height=81cm",
+    "mutant": "SET apt_3/kitchen/fridge height=81cm",
+    "result": "fixed"
+  },
+  {
+    "base": "set apt_2/kitchen/fridge width=1281mm height=132cm",
+    "class": "keyword",
+    "error": "ERR UNKNOWN_HEAD L1 SET: no verb 'SET'; try: set apt_2/kitchen/fridge width=1281mm height=132cm (near: set)",
+    "error_est": 45,
+    "fix": "set apt_2/kitchen/fridge width=1281mm height=132cm",
+    "mutant": "SET apt_2/kitchen/fridge width=1281mm height=132cm",
+    "result": "fixed"
+  },
+  {
+    "base": "set apt_3/kitchen/fridge width=543mm height=78cm",
+    "class": "keyword",
+    "error": "ERR UNKNOWN_HEAD L1 se: no verb 'se'; try: set apt_3/kitchen/fridge width=543mm height=78cm (near: set)",
+    "error_est": 42,
+    "fix": "set apt_3/kitchen/fridge width=543mm height=78cm",
+    "mutant": "se apt_3/kitchen/fridge width=543mm height=78cm",
+    "result": "fixed"
+  },
+  {
+    "base": "put apt_2/kitchen/jar_5 on apt_2/kitchen/counter",
+    "class": "keyword",
+    "error": "ERR UNKNOWN_HEAD L1 upt: no verb 'upt'; try: put apt_2/kitchen/jar_5 on apt_2/kitchen/counter (near: put)",
+    "error_est": 46,
+    "fix": "put apt_2/kitchen/jar_5 on apt_2/kitchen/counter",
+    "mutant": "upt apt_2/kitchen/jar_5 on apt_2/kitchen/counter",
+    "result": "fixed"
+  },
+  {
+    "base": "put apt_1/kitchen/jar_3 on apt_3/living/side_table",
+    "class": "keyword",
+    "error": "ERR UNKNOWN_HEAD L1 place: no verb 'place'; try: put apt_1/kitchen/jar_3 on apt_3/living/side_table (near: put)",
+    "error_est": 46,
+    "fix": "put apt_1/kitchen/jar_3 on apt_3/living/side_table",
+    "mutant": "place apt_1/kitchen/jar_3 on apt_3/living/side_table",
+    "result": "fixed"
+  },
+  {
+    "base": "drop apt_3/living/chair_4",
+    "class": "keyword",
+    "error": "ERR UNKNOWN_HEAD L1 delete: no verb 'delete'; try: drop apt_3/living/chair_4 (near: drop)",
+    "error_est": 35,
+    "fix": "drop apt_3/living/chair_4",
+    "mutant": "delete apt_3/living/chair_4",
+    "result": "fixed"
+  },
+  {
+    "base": "set apt_2/living/chair_1 height=94cm; put apt_1/bedroom/lamp_r on apt_3/kitchen/counter",
+    "class": "keyword",
+    "error": "ERR UNKNOWN_HEAD L1 update: no verb 'update'; try: set apt_2/living/chair_1 height=94cm (near: set)",
+    "error_est": 39,
+    "fix": "set apt_2/living/chair_1 height=94cm",
+    "mutant": "update apt_2/living/chair_1 height=94cm; put apt_1/bedroom/lamp_r on apt_3/kitchen/counter",
+    "result": "fixed"
+  },
+  {
+    "base": "set apt_1/bedroom/wardrobe material=oak",
+    "class": "keyword",
+    "error": "ERR UNKNOWN_HEAD L1 st: no verb 'st'; try: set apt_1/bedroom/wardrobe material=oak (near: set)",
+    "error_est": 39,
+    "fix": "set apt_1/bedroom/wardrobe material=oak",
+    "mutant": "st apt_1/bedroom/wardrobe material=oak",
+    "result": "fixed"
+  },
+  {
+    "base": "set apt_3/bedroom/bed material=oak",
+    "class": "keyword",
+    "error": "ERR UNKNOWN_HEAD L1 change: no verb 'change'; try: set apt_3/bedroom/bed material=oak (near: set)",
+    "error_est": 38,
+    "fix": "set apt_3/bedroom/bed material=oak",
+    "mutant": "change apt_3/bedroom/bed material=oak",
+    "result": "fixed"
+  },
+  {
+    "base": "set apt_1/kitchen/stool_2 height=145cm",
+    "class": "keyword",
+    "error": "ERR UNKNOWN_HEAD L1 ste: no verb 'ste'; try: set apt_1/kitchen/stool_2 height=145cm (near: set)",
+    "error_est": 40,
+    "fix": "set apt_1/kitchen/stool_2 height=145cm",
+    "mutant": "ste apt_1/kitchen/stool_2 height=145cm",
+    "result": "fixed"
+  },
+  {
+    "base": "set apt_2/living/sofa pos=(14.7,4.4,0)m",
+    "class": "keyword",
+    "error": "ERR UNKNOWN_HEAD L1 SET: no verb 'SET'; try: set apt_2/living/sofa pos=(14.7,4.4,0)m (near: set)",
+    "error_est": 49,
+    "fix": "set apt_2/living/sofa pos=(14.7,4.4,0)m",
+    "mutant": "SET apt_2/living/sofa pos=(14.7,4.4,0)m",
+    "result": "fixed"
+  },
+  {
+    "base": "set apt_2/kitchen/stool_2 height=57cm; put apt_1/bedroom/lamp_l on apt_2/kitchen/counter",
+    "class": "keyword",
+    "error": "ERR UNKNOWN_HEAD L1 ste: no verb 'ste'; try: set apt_2/kitchen/stool_2 height=57cm (near: set)",
+    "error_est": 40,
+    "fix": "set apt_2/kitchen/stool_2 height=57cm",
+    "mutant": "ste apt_2/kitchen/stool_2 height=57cm; put apt_1/bedroom/lamp_l on apt_2/kitchen/counter",
+    "result": "fixed"
+  },
+  {
+    "base": "set apt_2/kitchen/fridge height=61cm; put apt_1/kitchen/jar_1 on apt_2/kitchen/counter",
+    "class": "keyword",
+    "error": "ERR UNKNOWN_HEAD L1 ste: no verb 'ste'; try: set apt_2/kitchen/fridge height=61cm (near: set)",
+    "error_est": 38,
+    "fix": "set apt_2/kitchen/fridge height=61cm",
+    "mutant": "ste apt_2/kitchen/fridge height=61cm; put apt_1/kitchen/jar_1 on apt_2/kitchen/counter",
+    "result": "fixed"
+  },
+  {
+    "base": "set chairs in apt_3/living where material=wood material=pine",
+    "class": "keyword",
+    "error": "ERR UNKNOWN_HEAD L1 update: no verb 'update'; try: set chairs in apt_3/living where material=wood material=pine (near: set)",
+    "error_est": 42,
+    "fix": "set chairs in apt_3/living where material=wood material=pine",
+    "mutant": "update chairs in apt_3/living where material=wood material=pine",
+    "result": "fixed"
+  },
+  {
+    "base": "set apt_2/living/chair_3 pos=(15,1.8,0)m",
+    "class": "keyword",
+    "error": "ERR UNKNOWN_HEAD L1 SET: no verb 'SET'; try: set apt_2/living/chair_3 pos=(15,1.8,0)m (near: set)",
+    "error_est": 49,
+    "fix": "set apt_2/living/chair_3 pos=(15,1.8,0)m",
+    "mutant": "SET apt_2/living/chair_3 pos=(15,1.8,0)m",
+    "result": "fixed"
+  },
+  {
+    "base": "set apt_2/living/chair_2 height=140cm",
+    "class": "keyword",
+    "error": "ERR UNKNOWN_HEAD L1 SET: no verb 'SET'; try: set apt_2/living/chair_2 height=140cm (near: set)",
+    "error_est": 41,
+    "fix": "set apt_2/living/chair_2 height=140cm",
+    "mutant": "SET apt_2/living/chair_2 height=140cm",
+    "result": "fixed"
+  },
+  {
+    "base": "set apt_2/living/chair_4 height=82cm",
+    "class": "keyword",
+    "error": "ERR UNKNOWN_HEAD L1 change: no verb 'change'; try: set apt_2/living/chair_4 height=82cm (near: set)",
+    "error_est": 39,
+    "fix": "set apt_2/living/chair_4 height=82cm",
+    "mutant": "change apt_2/living/chair_4 height=82cm",
+    "result": "fixed"
+  },
+  {
+    "base": "set apt_2/living/sofa mass=6kg",
+    "class": "keyword",
+    "error": "ERR UNKNOWN_HEAD L1 update: no verb 'update'; try: set apt_2/living/sofa mass=6kg (near: set)",
+    "error_est": 37,
+    "fix": "set apt_2/living/sofa mass=6kg",
+    "mutant": "update apt_2/living/sofa mass=6kg",
+    "result": "fixed"
+  },
+  {
+    "base": "make apt_2/kitchen/spare_cup : crate",
+    "class": "keyword",
+    "error": "ERR UNKNOWN_HEAD L1 create: no verb 'create'; try: make apt_2/kitchen/spare_cup : crate (near: make)",
+    "error_est": 38,
+    "fix": "make apt_2/kitchen/spare_cup : crate",
+    "mutant": "create apt_2/kitchen/spare_cup : crate",
+    "result": "fixed"
+  },
+  {
+    "base": "set apt_2/kitchen/stool_3 pos=(23.3,3.8,0)m",
+    "class": "keyword",
+    "error": "ERR UNKNOWN_HEAD L1 update: no verb 'update'; try: set apt_2/kitchen/stool_3 pos=(23.3,3.8,0)m (near: set)",
+    "error_est": 50,
+    "fix": "set apt_2/kitchen/stool_3 pos=(23.3,3.8,0)m",
+    "mutant": "update apt_2/kitchen/stool_3 pos=(23.3,3.8,0)m",
+    "result": "fixed"
+  },
+  {
+    "base": "set apt_2/living/table pos=(14.7,2.5,0)m",
+    "class": "keyword",
+    "error": "ERR UNKNOWN_HEAD L1 SET: no verb 'SET'; try: set apt_2/living/table pos=(14.7,2.5,0)m (near: set)",
+    "error_est": 49,
+    "fix": "set apt_2/living/table pos=(14.7,2.5,0)m",
+    "mutant": "SET apt_2/living/table pos=(14.7,2.5,0)m",
+    "result": "fixed"
+  },
+  {
+    "base": "put apt_1/kitchen/jar_3 on apt_1/kitchen/counter",
+    "class": "keyword",
+    "error": "ERR UNKNOWN_HEAD L1 putt: no verb 'putt'; try: put apt_1/kitchen/jar_3 on apt_1/kitchen/counter (near: put)",
+    "error_est": 46,
+    "fix": "put apt_1/kitchen/jar_3 on apt_1/kitchen/counter",
+    "mutant": "putt apt_1/kitchen/jar_3 on apt_1/kitchen/counter",
+    "result": "fixed"
+  },
+  {
+    "base": "drop apt_1/kitchen/fridge",
+    "class": "keyword",
+    "error": "ERR UNKNOWN_HEAD L1 remove: no verb 'remove'; try: drop apt_1/kitchen/fridge (near: drop)",
+    "error_est": 34,
+    "fix": "drop apt_1/kitchen/fridge",
+    "mutant": "remove apt_1/kitchen/fridge",
+    "result": "fixed"
+  },
+  {
+    "base": "set apt_1/living/sofa material=oak",
+    "class": "keyword",
+    "error": "ERR UNKNOWN_HEAD L1 SET: no verb 'SET'; try: set apt_1/living/sofa material=oak (near: set)",
+    "error_est": 39,
+    "fix": "set apt_1/living/sofa material=oak",
+    "mutant": "SET apt_1/living/sofa material=oak",
+    "result": "fixed"
+  },
+  {
+    "base": "put apt_3/living/book_1 on apt_1/kitchen/counter",
+    "class": "keyword",
+    "error": "ERR UNKNOWN_HEAD L1 PUT: no verb 'PUT'; try: put apt_3/living/book_1 on apt_1/kitchen/counter (near: put)",
+    "error_est": 47,
+    "fix": "put apt_3/living/book_1 on apt_1/kitchen/counter",
+    "mutant": "PUT apt_3/living/book_1 on apt_1/kitchen/counter",
+    "result": "fixed"
+  },
+  {
+    "base": "put apt_2/living/book_2 on apt_1/living/table",
+    "class": "keyword",
+    "error": "ERR UNKNOWN_HEAD L1 PUT: no verb 'PUT'; try: put apt_2/living/book_2 on apt_1/living/table (near: put)",
+    "error_est": 45,
+    "fix": "put apt_2/living/book_2 on apt_1/living/table",
+    "mutant": "PUT apt_2/living/book_2 on apt_1/living/table",
+    "result": "fixed"
+  },
+  {
+    "base": "set apt_2/kitchen/stool_3 height=104cm",
+    "class": "keyword",
+    "error": "ERR UNKNOWN_HEAD L1 sett: no verb 'sett'; try: set apt_2/kitchen/stool_3 height=104cm (near: set)",
+    "error_est": 40,
+    "fix": "set apt_2/kitchen/stool_3 height=104cm",
+    "mutant": "sett apt_2/kitchen/stool_3 height=104cm",
+    "result": "fixed"
+  },
+  {
+    "base": "set apt_1/kitchen/stool_3 height=43cm",
+    "class": "keyword",
+    "error": "ERR UNKNOWN_HEAD L1 update: no verb 'update'; try: set apt_1/kitchen/stool_3 height=43cm (near: set)",
+    "error_est": 40,
+    "fix": "set apt_1/kitchen/stool_3 height=43cm",
+    "mutant": "update apt_1/kitchen/stool_3 height=43cm",
+    "result": "fixed"
+  },
+  {
+    "base": "set apt_2/kitchen/fridge height=51cm; put apt_3/kitchen/jar_4 on apt_1/living/side_table",
+    "class": "keyword",
+    "error": "ERR UNKNOWN_HEAD L1 seet: no verb 'seet'; try: set apt_2/kitchen/fridge height=51cm (near: set)",
+    "error_est": 38,
+    "fix": "set apt_2/kitchen/fridge height=51cm",
+    "mutant": "seet apt_2/kitchen/fridge height=51cm; put apt_3/kitchen/jar_4 on apt_1/living/side_table",
+    "result": "fixed"
+  },
+  {
+    "base": "drop apt_1/kitchen/stool_3",
+    "class": "keyword",
+    "error": "ERR UNKNOWN_HEAD L1 delete: no verb 'delete'; try: drop apt_1/kitchen/stool_3 (near: drop)",
+    "error_est": 36,
+    "fix": "drop apt_1/kitchen/stool_3",
+    "mutant": "delete apt_1/kitchen/stool_3",
+    "result": "fixed"
+  },
+  {
+    "base": "set apt_3/kitchen/stool_3 height=153cm",
+    "class": "keyword",
+    "error": "ERR UNKNOWN_HEAD L1 update: no verb 'update'; try: set apt_3/kitchen/stool_3 height=153cm (near: set)",
+    "error_est": 40,
+    "fix": "set apt_3/kitchen/stool_3 height=153cm",
+    "mutant": "update apt_3/kitchen/stool_3 height=153cm",
+    "result": "fixed"
+  },
+  {
+    "base": "set apt_3/living/chair_2 pos=(26.4,1.8,0)m",
+    "class": "keyword",
+    "error": "ERR UNKNOWN_HEAD L1 change: no verb 'change'; try: set apt_3/living/chair_2 pos=(26.4,1.8,0)m (near: set)",
+    "error_est": 49,
+    "fix": "set apt_3/living/chair_2 pos=(26.4,1.8,0)m",
+    "mutant": "change apt_3/living/chair_2 pos=(26.4,1.8,0)m",
+    "result": "fixed"
+  },
+  {
+    "base": "put apt_3/kitchen/jar_4 on apt_3/living/side_table",
+    "class": "keyword",
+    "error": "ERR UNKNOWN_HEAD L1 position: no verb 'position'; try: put apt_3/kitchen/jar_4 on apt_3/living/side_table (near: put)",
+    "error_est": 48,
+    "fix": "put apt_3/kitchen/jar_4 on apt_3/living/side_table",
+    "mutant": "position apt_3/kitchen/jar_4 on apt_3/living/side_table",
+    "result": "fixed"
+  },
+  {
+    "base": "put apt_3/living/book_3 on apt_2/kitchen/counter",
+    "class": "keyword",
+    "error": "ERR UNKNOWN_HEAD L1 position: no verb 'position'; try: put apt_3/living/book_3 on apt_2/kitchen/counter (near: put)",
+    "error_est": 47,
+    "fix": "put apt_3/living/book_3 on apt_2/kitchen/counter",
+    "mutant": "position apt_3/living/book_3 on apt_2/kitchen/counter",
+    "result": "fixed"
+  },
+  {
+    "base": "set apt_1/living/sofa pos=(2.7,4.4,0)m",
+    "class": "keyword",
+    "error": "ERR UNKNOWN_HEAD L1 sett: no verb 'sett'; try: set apt_1/living/sofa pos=(2.7,4.4,0)m (near: set)",
+    "error_est": 47,
+    "fix": "set apt_1/living/sofa pos=(2.7,4.4,0)m",
+    "mutant": "sett apt_1/living/sofa pos=(2.7,4.4,0)m",
+    "result": "fixed"
+  },
+  {
+    "base": "drop apt_3/kitchen/fridge",
+    "class": "keyword",
+    "error": "ERR UNKNOWN_HEAD L1 dorp: no verb 'dorp'; try: drop apt_3/kitchen/fridge (near: drop)",
+    "error_est": 34,
+    "fix": "drop apt_3/kitchen/fridge",
+    "mutant": "dorp apt_3/kitchen/fridge",
+    "result": "fixed"
+  },
+  {
+    "base": "set apt_3/living/table pos=(26.7,2.5,0)m",
+    "class": "keyword",
+    "error": "ERR UNKNOWN_HEAD L1 st: no verb 'st'; try: set apt_3/living/table pos=(26.7,2.5,0)m (near: set)",
+    "error_est": 47,
+    "fix": "set apt_3/living/table pos=(26.7,2.5,0)m",
+    "mutant": "st apt_3/living/table pos=(26.7,2.5,0)m",
+    "result": "fixed"
+  },
+  {
+    "base": "set apt_3/living/table height=52cm",
+    "class": "keyword",
+    "error": "ERR UNKNOWN_HEAD L1 update: no verb 'update'; try: set apt_3/living/table height=52cm (near: set)",
+    "error_est": 37,
+    "fix": "set apt_3/living/table height=52cm",
+    "mutant": "update apt_3/living/table height=52cm",
+    "result": "fixed"
+  },
+  {
+    "base": "set apt_1/living/chair_4 pos=(3.6,1.8,0)m",
+    "class": "keyword",
+    "error": "ERR UNKNOWN_HEAD L1 change: no verb 'change'; try: set apt_1/living/chair_4 pos=(3.6,1.8,0)m (near: set)",
+    "error_est": 49,
+    "fix": "set apt_1/living/chair_4 pos=(3.6,1.8,0)m",
+    "mutant": "change apt_1/living/chair_4 pos=(3.6,1.8,0)m",
+    "result": "fixed"
+  },
+  {
+    "base": "set apt_2/kitchen/stool_2 mass=37kg",
+    "class": "keyword",
+    "error": "ERR UNKNOWN_HEAD L1 SET: no verb 'SET'; try: set apt_2/kitchen/stool_2 mass=37kg (near: set)",
+    "error_est": 42,
+    "fix": "set apt_2/kitchen/stool_2 mass=37kg",
+    "mutant": "SET apt_2/kitchen/stool_2 mass=37kg",
+    "result": "fixed"
+  },
+  {
+    "base": "make apt_2/kitchen/box_crate : vase",
+    "class": "keyword",
+    "error": "ERR UNKNOWN_HEAD L1 amke: no verb 'amke'; try: make apt_2/kitchen/box_crate : vase (near: make)",
+    "error_est": 38,
+    "fix": "make apt_2/kitchen/box_crate : vase",
+    "mutant": "amke apt_2/kitchen/box_crate : vase",
+    "result": "fixed"
+  },
+  {
+    "base": "set apt_1/living/chair_4 material=pine",
+    "class": "keyword",
+    "error": "ERR UNKNOWN_HEAD L1 update: no verb 'update'; try: set apt_1/living/chair_4 material=pine (near: set)",
+    "error_est": 39,
+    "fix": "set apt_1/living/chair_4 material=pine",
+    "mutant": "update apt_1/living/chair_4 material=pine",
+    "result": "fixed"
+  },
+  {
+    "base": "set apt_1/living/sofa pos=(2.7,4.4,0)m",
+    "class": "keyword",
+    "error": "ERR UNKNOWN_HEAD L1 SET: no verb 'SET'; try: set apt_1/living/sofa pos=(2.7,4.4,0)m (near: set)",
+    "error_est": 49,
+    "fix": "set apt_1/living/sofa pos=(2.7,4.4,0)m",
+    "mutant": "SET apt_1/living/sofa pos=(2.7,4.4,0)m",
+    "result": "fixed"
+  },
+  {
+    "base": "put apt_1/kitchen/jar_2 on apt_3/living/table",
+    "class": "keyword",
+    "error": "ERR UNKNOWN_HEAD L1 place: no verb 'place'; try: put apt_1/kitchen/jar_2 on apt_3/living/table (near: put)",
+    "error_est": 44,
+    "fix": "put apt_1/kitchen/jar_2 on apt_3/living/table",
+    "mutant": "place apt_1/kitchen/jar_2 on apt_3/living/table",
+    "result": "fixed"
+  },
+  {
+    "base": "drop apt_2/living/chair_3",
+    "class": "keyword",
+    "error": "ERR UNKNOWN_HEAD L1 remove: no verb 'remove'; try: drop apt_2/living/chair_3 (near: drop)",
+    "error_est": 35,
+    "fix": "drop apt_2/living/chair_3",
+    "mutant": "remove apt_2/living/chair_3",
+    "result": "fixed"
+  },
+  {
+    "base": "set apt_1/bedroom/wardrobe mass=46kg",
+    "class": "path",
+    "error": "ERR UNKNOWN_NAME L1 set: no node 'apt_1/bedroom/wardroeb'; try: set apt_1/bedroom/wardrobe mass=46kg (near: apt_1/bedroom/wardrobe)",
+    "error_est": 55,
+    "fix": "set apt_1/bedroom/wardrobe mass=46kg",
+    "mutant": "set apt_1/bedroom/wardroeb mass=46kg",
+    "result": "fixed"
+  },
+  {
+    "base": "put apt_1/bedroom/lamp_r on apt_3/living/side_table",
+    "class": "path",
+    "error": "ERR UNKNOWN_NAME L1 put: no node 'apt_1/beedroom/lamp_r'; try: put apt_1/bedroom/lamp_r on apt_3/living/side_table",
+    "error_est": 50,
+    "fix": "put apt_1/bedroom/lamp_r on apt_3/living/side_table",
+    "mutant": "put apt_1/beedroom/lamp_r on apt_3/living/side_table",
+    "result": "fixed"
+  },
+  {
+    "base": "put apt_3/living/book_3 on apt_1/kitchen/counter",
+    "class": "path",
+    "error": "ERR UNKNOWN_NAME L1 put: no node 'apt_3/living/bok_3'; try: put apt_3/living/book_3 on apt_1/kitchen/counter",
+    "error_est": 48,
+    "fix": "put apt_3/living/book_3 on apt_1/kitchen/counter",
+    "mutant": "put apt_3/living/bok_3 on apt_1/kitchen/counter",
+    "result": "fixed"
+  },
+  {
+    "base": "set apt_1/living/chair_1 height=91cm; put apt_3/living/book_5 on apt_2/living/table",
+    "class": "path",
+    "error": "ERR UNKNOWN_NAME L1 set: no node 'apt_1/liiving/chair_1'; try: set apt_1/living/chair_1 height=91cm (near: apt_1/living/chair_1)",
+    "error_est": 56,
+    "fix": "set apt_1/living/chair_1 height=91cm",
+    "mutant": "set apt_1/liiving/chair_1 height=91cm; put apt_3/living/book_5 on apt_2/living/table",
+    "result": "fixed"
+  },
+  {
+    "base": "drop apt_1/living/chair_1",
+    "class": "path",
+    "error": "ERR UNKNOWN_NAME L1 drop: no node 'apt_1/living/chir_1'; try: drop apt_1/living/chair_1 (near: apt_1/living/chair_1)",
+    "error_est": 51,
+    "fix": "drop apt_1/living/chair_1",
+    "mutant": "drop apt_1/living/chir_1",
+    "result": "fixed"
+  },
+  {
+    "base": "set apt_3/bedroom/wardrobe height=43cm",
+    "class": "path",
+    "error": "ERR UNKNOWN_NAME L1 set: no node 'apt_3/bedrooom/wardrobe'; try: set apt_3/bedroom/wardrobe height=43cm (near: apt_3/bedroom/wardrobe)",
+    "error_est": 55,
+    "fix": "set apt_3/bedroom/wardrobe height=43cm",
+    "mutant": "set apt_3/bedrooom/wardrobe height=43cm",
+    "result": "fixed"
+  },
+  {
+    "base": "drop apt_3/kitchen/stool_3",
+    "class": "path",
+    "error": "ERR UNKNOWN_NAME L1 drop: no node 'apt_3/kitchen/sotol_3'; try: drop apt_3/kitchen/stool_3 (near: apt_3/kitchen/stool_3)",
+    "error_est": 54,
+    "fix": "drop apt_3/kitchen/stool_3",
+    "mutant": "drop apt_3/kitchen/sotol_3",
+    "result": "fixed"
+  },
+  {
+    "base": "put apt_2/kitchen/jar_3 on apt_3/living/table",
+    "class": "path",
+    "error": "ERR UNKNOWN_NAME L1 put: no node 'apt_2/kitcen/jar_3'; try: put apt_2/kitchen/jar_3 on apt_3/living/table",
+    "error_est": 47,
+    "fix": "put apt_2/kitchen/jar_3 on apt_3/living/table",
+    "mutant": "put apt_2/kitcen/jar_3 on apt_3/living/table",
+    "result": "fixed"
+  },
+  {
+    "base": "make apt_1/bedroom/box_crate : cup",
+    "class": "path",
+    "error": "ERR UNKNOWN_NAME L1 make: no node 'apt_1/bdroom'; try: make apt_1/bedroom/box_crate : cup (near: apt_1/bedroom)",
+    "error_est": 47,
+    "fix": "make apt_1/bedroom/box_crate : cup",
+    "mutant": "make apt_1/bdroom/box_crate : cup",
+    "result": "fixed"
+  },
+  {
+    "base": "set apt_3/bedroom/wardrobe material=glass",
+    "class": "path",
+    "error": "ERR UNKNOWN_NAME L1 set: no node 'apt_3/bedroom/wradrobe'; try: set apt_3/bedroom/wardrobe material=glass (near: apt_3/bedroom/wardrobe)",
+    "error_est": 55,
+    "fix": "set apt_3/bedroom/wardrobe material=glass",
+    "mutant": "set apt_3/bedroom/wradrobe material=glass",
+    "result": "fixed"
+  },
+  {
+    "base": "set apt_2/kitchen/stool_2 material=steel",
+    "class": "path",
+    "error": "ERR UNKNOWN_NAME L1 set: no node 'apt_2/kitchen/sotol_2'; try: set apt_2/kitchen/stool_2 material=steel (near: apt_2/kitchen/stool_2)",
+    "error_est": 58,
+    "fix": "set apt_2/kitchen/stool_2 material=steel",
+    "mutant": "set apt_2/kitchen/sotol_2 material=steel",
+    "result": "fixed"
+  },
+  {
+    "base": "set apt_1/bedroom/wardrobe width=1069mm height=53cm",
+    "class": "path",
+    "error": "ERR UNKNOWN_NAME L1 set: no node 'apt_1/bedroom/wradrobe'; try: set apt_1/bedroom/wardrobe width=1069mm height=53cm (near: apt_1/bedroom/wardrobe)",
+    "error_est": 60,
+    "fix": "set apt_1/bedroom/wardrobe width=1069mm height=53cm",
+    "mutant": "set apt_1/bedroom/wradrobe width=1069mm height=53cm",
+    "result": "fixed"
+  },
+  {
+    "base": "make apt_1/bedroom/extra_lamp : cup",
+    "class": "path",
+    "error": "ERR UNKNOWN_NAME L1 make: no node 'apt_1/bdroom'; try: make apt_1/bedroom/extra_lamp : cup (near: apt_1/bedroom)",
+    "error_est": 47,
+    "fix": "make apt_1/bedroom/extra_lamp : cup",
+    "mutant": "make apt_1/bdroom/extra_lamp : cup",
+    "result": "fixed"
+  },
+  {
+    "base": "set apt_2/kitchen/fridge height=154cm",
+    "class": "path",
+    "error": "ERR UNKNOWN_NAME L1 set: no node 'apt_2/kitchen/frridge'; try: set apt_2/kitchen/fridge height=154cm (near: apt_2/kitchen/fridge)",
+    "error_est": 53,
+    "fix": "set apt_2/kitchen/fridge height=154cm",
+    "mutant": "set apt_2/kitchen/frridge height=154cm",
+    "result": "fixed"
+  },
+  {
+    "base": "put apt_3/living/book_1 on apt_3/living/side_table",
+    "class": "path",
+    "error": "ERR UNKNOWN_NAME L1 put: no node 'apt_3/living/obok_1'; try: put apt_3/living/book_1 on apt_3/living/side_table",
+    "error_est": 48,
+    "fix": "put apt_3/living/book_1 on apt_3/living/side_table",
+    "mutant": "put apt_3/living/obok_1 on apt_3/living/side_table",
+    "result": "fixed"
+  },
+  {
+    "base": "make apt_2/living/box_crate : lamp",
+    "class": "path",
+    "error": "ERR UNKNOWN_NAME L1 make: no node 'apt_2/liing'; try: make apt_2/living/box_crate : lamp (near: apt_2/living)",
+    "error_est": 45,
+    "fix": "make apt_2/living/box_crate : lamp",
+    "mutant": "make apt_2/liing/box_crate : lamp",
+    "result": "fixed"
+  },
+  {
+    "base": "put apt_1/kitchen/jar_3 on apt_2/kitchen/counter",
+    "class": "path",
+    "error": "ERR UNKNOWN_NAME L1 put: no node 'apt_1/kitchen/jaar_3'; try: put apt_1/kitchen/jar_3 on apt_2/kitchen/counter",
+    "error_est": 50,
+    "fix": "put apt_1/kitchen/jar_3 on apt_2/kitchen/counter",
+    "mutant": "put apt_1/kitchen/jaar_3 on apt_2/kitchen/counter",
+    "result": "fixed"
+  },
+  {
+    "base": "set apt_2/living/chair_3 height=85cm; put apt_2/kitchen/jar_5 on apt_1/living/side_table",
+    "class": "path",
+    "error": "ERR UNKNOWN_NAME L1 set: no node 'apt_2/livign/chair_3'; try: set apt_2/living/chair_3 height=85cm (near: apt_2/living/chair_3)",
+    "error_est": 55,
+    "fix": "set apt_2/living/chair_3 height=85cm",
+    "mutant": "set apt_2/livign/chair_3 height=85cm; put apt_2/kitchen/jar_5 on apt_1/living/side_table",
+    "result": "fixed"
+  },
+  {
+    "base": "set apt_2/living/chair_1 pos=(13.799999999999999,1.8,0)m",
+    "class": "path",
+    "error": "ERR UNKNOWN_NAME L1 set: no node 'apt_2/livng/chair_1'; try: set apt_2/living/chair_1 pos=(13.799999999999999,1.8,0)m",
+    "error_est": 56,
+    "fix": "set apt_2/living/chair_1 pos=(13.799999999999999,1.8,0)m",
+    "mutant": "set apt_2/livng/chair_1 pos=(13.799999999999999,1.8,0)m",
+    "result": "fixed"
+  },
+  {
+    "base": "set apt_3/living/chair_1 pos=(25.8,1.8,0)m",
+    "class": "path",
+    "error": "ERR UNKNOWN_NAME L1 set: no node 'apt_3/liiving/chair_1'; try: set apt_3/living/chair_1 pos=(25.8,1.8,0)m",
+    "error_est": 53,
+    "fix": "set apt_3/living/chair_1 pos=(25.8,1.8,0)m",
+    "mutant": "set apt_3/liiving/chair_1 pos=(25.8,1.8,0)m",
+    "result": "fixed"
+  },
+  {
+    "base": "set apt_2/living/chair_2 pos=(14.399999999999999,1.8,0)m",
+    "class": "path",
+    "error": "ERR UNKNOWN_NAME L1 set: no node 'apt_2/living/hcair_2'; try: set apt_2/living/chair_2 pos=(14.399999999999999,1.8,0)m",
+    "error_est": 56,
+    "fix": "set apt_2/living/chair_2 pos=(14.399999999999999,1.8,0)m",
+    "mutant": "set apt_2/living/hcair_2 pos=(14.399999999999999,1.8,0)m",
+    "result": "fixed"
+  },
+  {
+    "base": "set apt_1/living/chair_3 height=75cm; put apt_2/living/vase on apt_1/kitchen/counter",
+    "class": "path",
+    "error": "ERR UNKNOWN_NAME L1 set: no node 'apt_1/living/chhair_3'; try: set apt_1/living/chair_3 height=75cm (near: apt_1/living/chair_3)",
+    "error_est": 55,
+    "fix": "set apt_1/living/chair_3 height=75cm",
+    "mutant": "set apt_1/living/chhair_3 height=75cm; put apt_2/living/vase on apt_1/kitchen/counter",
+    "result": "fixed"
+  },
+  {
+    "base": "set apt_2/living/chair_3 mass=38kg",
+    "class": "path",
+    "error": "ERR UNKNOWN_NAME L1 set: no node 'apt_2/living/cair_3'; try: set apt_2/living/chair_3 mass=38kg (near: apt_2/living/chair_3)",
+    "error_est": 55,
+    "fix": "set apt_2/living/chair_3 mass=38kg",
+    "mutant": "set apt_2/living/cair_3 mass=38kg",
+    "result": "fixed"
+  },
+  {
+    "base": "set apt_2/living/chair_4 height=104cm",
+    "class": "path",
+    "error": "ERR UNKNOWN_NAME L1 set: no node 'apt_2/livving/chair_4'; try: set apt_2/living/chair_4 height=104cm (near: apt_2/living/chair_4)",
+    "error_est": 56,
+    "fix": "set apt_2/living/chair_4 height=104cm",
+    "mutant": "set apt_2/livving/chair_4 height=104cm",
+    "result": "fixed"
+  },
+  {
+    "base": "set apt_1/living/chair_2 height=59cm; put apt_1/kitchen/jar_5 on apt_1/living/table",
+    "class": "path",
+    "error": "ERR UNKNOWN_NAME L1 set: no node 'apt_1/livig/chair_2'; try: set apt_1/living/chair_2 height=59cm (near: apt_1/living/chair_2)",
+    "error_est": 55,
+    "fix": "set apt_1/living/chair_2 height=59cm",
+    "mutant": "set apt_1/livig/chair_2 height=59cm; put apt_1/kitchen/jar_5 on apt_1/living/table",
+    "result": "fixed"
+  },
+  {
+    "base": "drop apt_1/bedroom/bed",
+    "class": "path",
+    "error": "ERR UNKNOWN_NAME L1 drop: no node 'apt_1/bedroom/be'; try: drop apt_1/bedroom/bed (near: apt_1/bedroom/bed)",
+    "error_est": 48,
+    "fix": "drop apt_1/bedroom/bed",
+    "mutant": "drop apt_1/bedroom/be",
+    "result": "fixed"
+  },
+  {
+    "base": "set apt_2/kitchen/fridge width=1228mm height=64cm",
+    "class": "path",
+    "error": "ERR UNKNOWN_NAME L1 set: no node 'apt_2/kitchen/fridgee'; try: set apt_2/kitchen/fridge width=1228mm height=64cm (near: apt_2/kitchen/fridge)",
+    "error_est": 58,
+    "fix": "set apt_2/kitchen/fridge width=1228mm height=64cm",
+    "mutant": "set apt_2/kitchen/fridgee width=1228mm height=64cm",
+    "result": "fixed"
+  },
+  {
+    "base": "set chairs in apt_1/living where material=wood and dynamic material=pine",
+    "class": "path",
+    "error": "ERR UNKNOWN_NAME L1 set: no node 'apt_1/livnig'; try: set chairs in apt_1/living where material=wood and dynamic material=pine (near: apt_1/living)",
+    "error_est": 53,
+    "fix": "set chairs in apt_1/living where material=wood and dynamic material=pine",
+    "mutant": "set chairs in apt_1/livnig where material=wood and dynamic material=pine",
+    "result": "fixed"
+  },
+  {
+    "base": "set apt_2/kitchen/stool_2 pos=(22.7,3.8,0)m",
+    "class": "path",
+    "error": "ERR UNKNOWN_NAME L1 set: no node 'apt_2/kithcen/stool_2'; try: set apt_2/kitchen/stool_2 pos=(22.7,3.8,0)m",
+    "error_est": 54,
+    "fix": "set apt_2/kitchen/stool_2 pos=(22.7,3.8,0)m",
+    "mutant": "set apt_2/kithcen/stool_2 pos=(22.7,3.8,0)m",
+    "result": "fixed"
+  },
+  {
+    "base": "set apt_1/kitchen/stool_2 width=632mm height=65cm",
+    "class": "path",
+    "error": "ERR UNKNOWN_NAME L1 set: no node 'apt_1/kitchen/stolo_2'; try: set apt_1/kitchen/stool_2 width=632mm height=65cm",
+    "error_est": 48,
+    "fix": "set apt_1/kitchen/stool_2 width=632mm height=65cm",
+    "mutant": "set apt_1/kitchen/stolo_2 width=632mm height=65cm",
+    "result": "fixed"
+  },
+  {
+    "base": "set apt_3/bedroom/wardrobe pos=(30,0.5,0)m",
+    "class": "path",
+    "error": "ERR UNKNOWN_NAME L1 set: no node 'apt_3/bedrroom/wardrobe'; try: set apt_3/bedroom/wardrobe pos=(30,0.5,0)m",
+    "error_est": 50,
+    "fix": "set apt_3/bedroom/wardrobe pos=(30,0.5,0)m",
+    "mutant": "set apt_3/bedrroom/wardrobe pos=(30,0.5,0)m",
+    "result": "fixed"
+  },
+  {
+    "base": "set apt_3/kitchen/stool_3 height=76cm",
+    "class": "path",
+    "error": "ERR UNKNOWN_NAME L1 set: no node 'apt_3/kitchenn/stool_3'; try: set apt_3/kitchen/stool_3 height=76cm (near: apt_3/kitchen/stool_3)",
+    "error_est": 58,
+    "fix": "set apt_3/kitchen/stool_3 height=76cm",
+    "mutant": "set apt_3/kitchenn/stool_3 height=76cm",
+    "result": "fixed"
+  },
+  {
+    "base": "set apt_2/kitchen/stool_3 pos=(23.3,3.8,0)m",
+    "class": "path",
+    "error": "ERR UNKNOWN_NAME L1 set: no node 'apt_2/kitcheen/stool_3'; try: set apt_2/kitchen/stool_3 pos=(23.3,3.8,0)m",
+    "error_est": 54,
+    "fix": "set apt_2/kitchen/stool_3 pos=(23.3,3.8,0)m",
+    "mutant": "set apt_2/kitcheen/stool_3 pos=(23.3,3.8,0)m",
+    "result": "fixed"
+  },
+  {
+    "base": "set apt_3/living/chair_4 pos=(27.599999999999998,1.8,0)m",
+    "class": "path",
+    "error": "ERR UNKNOWN_NAME L1 set: no node 'apt_3/livin/chair_4'; try: set apt_3/living/chair_4 pos=(27.599999999999998,1.8,0)m",
+    "error_est": 56,
+    "fix": "set apt_3/living/chair_4 pos=(27.599999999999998,1.8,0)m",
+    "mutant": "set apt_3/livin/chair_4 pos=(27.599999999999998,1.8,0)m",
+    "result": "fixed"
+  },
+  {
+    "base": "set apt_1/living/chair_3 height=101cm; put apt_3/living/book_5 on apt_1/living/table",
+    "class": "path",
+    "error": "ERR UNKNOWN_NAME L1 set: no node 'apt_1/living/chairr_3'; try: set apt_1/living/chair_3 height=101cm (near: apt_1/living/chair_3)",
+    "error_est": 55,
+    "fix": "set apt_1/living/chair_3 height=101cm",
+    "mutant": "set apt_1/living/chairr_3 height=101cm; put apt_3/living/book_5 on apt_1/living/table",
+    "result": "fixed"
+  },
+  {
+    "base": "set apt_2/bedroom/bed mass=40kg",
+    "class": "path",
+    "error": "ERR UNKNOWN_NAME L1 set: no node 'apt_2/beroom/bed'; try: set apt_2/bedroom/bed mass=40kg (near: apt_2/bedroom/bed)",
+    "error_est": 51,
+    "fix": "set apt_2/bedroom/bed mass=40kg",
+    "mutant": "set apt_2/beroom/bed mass=40kg",
+    "result": "fixed"
+  },
+  {
+    "base": "set apt_1/kitchen/fridge height=65cm",
+    "class": "path",
+    "error": "ERR UNKNOWN_NAME L1 set: no node 'apt_1/kichen/fridge'; try: set apt_1/kitchen/fridge height=65cm (near: apt_1/kitchen/fridge)",
+    "error_est": 51,
+    "fix": "set apt_1/kitchen/fridge height=65cm",
+    "mutant": "set apt_1/kichen/fridge height=65cm",
+    "result": "fixed"
+  },
+  {
+    "base": "make apt_1/bedroom/extra_lamp : cup",
+    "class": "path",
+    "error": "ERR UNKNOWN_NAME L1 make: no node 'apt_1/bedoom'; try: make apt_1/bedroom/extra_lamp : cup (near: apt_1/bedroom)",
+    "error_est": 47,
+    "fix": "make apt_1/bedroom/extra_lamp : cup",
+    "mutant": "make apt_1/bedoom/extra_lamp : cup",
+    "result": "fixed"
+  },
+  {
+    "base": "make apt_1/kitchen/box_crate : crate",
+    "class": "path",
+    "error": "ERR UNKNOWN_NAME L1 make: no node 'apt_1/kichen'; try: make apt_1/kitchen/box_crate : crate (near: apt_1/kitchen)",
+    "error_est": 47,
+    "fix": "make apt_1/kitchen/box_crate : crate",
+    "mutant": "make apt_1/kichen/box_crate : crate",
+    "result": "fixed"
+  },
+  {
+    "base": "set chairs in apt_1/living where material=wood material=oak",
+    "class": "path",
+    "error": "ERR UNKNOWN_NAME L1 set: no node 'apt_1/livingg'; try: set chairs in apt_1/living where material=wood material=oak (near: apt_1/living)",
+    "error_est": 51,
+    "fix": "set chairs in apt_1/living where material=wood material=oak",
+    "mutant": "set chairs in apt_1/livingg where material=wood material=oak",
+    "result": "fixed"
+  },
+  {
+    "base": "set chairs in apt_2/living where material=wood material=glass",
+    "class": "path",
+    "error": "ERR UNKNOWN_NAME L1 set: no node 'apt_2/liiving'; try: set chairs in apt_2/living where material=wood material=glass (near: apt_2/living)",
+    "error_est": 51,
+    "fix": "set chairs in apt_2/living where material=wood material=glass",
+    "mutant": "set chairs in apt_2/liiving where material=wood material=glass",
+    "result": "fixed"
+  },
+  {
+    "base": "set apt_3/bedroom/bed pos=(31.2,3.9,0)m",
+    "class": "path",
+    "error": "ERR UNKNOWN_NAME L1 set: no node 'apt_3/beedroom/bed'; try: set apt_3/bedroom/bed pos=(31.2,3.9,0)m",
+    "error_est": 50,
+    "fix": "set apt_3/bedroom/bed pos=(31.2,3.9,0)m",
+    "mutant": "set apt_3/beedroom/bed pos=(31.2,3.9,0)m",
+    "result": "fixed"
+  },
+  {
+    "base": "make apt_1/bedroom/extra_lamp : crate",
+    "class": "path",
+    "error": "ERR UNKNOWN_NAME L1 make: no node 'apt_1/bderoom'; try: make apt_1/bedroom/extra_lamp : crate (near: apt_1/bedroom)",
+    "error_est": 48,
+    "fix": "make apt_1/bedroom/extra_lamp : crate",
+    "mutant": "make apt_1/bderoom/extra_lamp : crate",
+    "result": "fixed"
+  },
+  {
+    "base": "drop apt_1/living/chair_4",
+    "class": "path",
+    "error": "ERR UNKNOWN_NAME L1 drop: no node 'apt_1/livig/chair_4'; try: drop apt_1/living/chair_4 (near: apt_1/living/chair_4)",
+    "error_est": 51,
+    "fix": "drop apt_1/living/chair_4",
+    "mutant": "drop apt_1/livig/chair_4",
+    "result": "fixed"
+  },
+  {
+    "base": "set apt_1/bedroom/bed width=453mm height=42cm",
+    "class": "path",
+    "error": "ERR UNKNOWN_NAME L1 set: no node 'apt_1/bedrom/bed'; try: set apt_1/bedroom/bed width=453mm height=42cm (near: apt_1/bedroom/bed)",
+    "error_est": 55,
+    "fix": "set apt_1/bedroom/bed width=453mm height=42cm",
+    "mutant": "set apt_1/bedrom/bed width=453mm height=42cm",
+    "result": "fixed"
+  },
+  {
+    "base": "set apt_2/living/chair_2 mass=10kg",
+    "class": "order",
+    "error": "ERR ORDER L1 set: set <target> key=value: the target comes first; try: set apt_2/living/chair_2 mass=10kg",
+    "error_est": 37,
+    "fix": "set apt_2/living/chair_2 mass=10kg",
+    "mutant": "set mass=10kg apt_2/living/chair_2",
+    "result": "fixed"
+  },
+  {
+    "base": "make apt_3/kitchen/extra_lamp : vase",
+    "class": "order",
+    "error": "ERR ORDER L1 apt_3/kitchen/extra_lamp: a statement starts with its verb ('make'); try: make apt_3/kitchen/extra_lamp : vase",
+    "error_est": 45,
+    "fix": "make apt_3/kitchen/extra_lamp : vase",
+    "mutant": "apt_3/kitchen/extra_lamp make : vase",
+    "result": "fixed"
+  },
+  {
+    "base": "make apt_2/living/box_crate : vase",
+    "class": "order",
+    "error": "ERR ORDER L1 apt_2/living/box_crate: a statement starts with its verb ('make'); try: make apt_2/living/box_crate : vase",
+    "error_est": 43,
+    "fix": "make apt_2/living/box_crate : vase",
+    "mutant": "apt_2/living/box_crate make : vase",
+    "result": "fixed"
+  },
+  {
+    "base": "put apt_2/bedroom/lamp_l on apt_3/living/table",
+    "class": "order",
+    "error": "ERR ORDER L1 put: put <thing> <relation> <place>; try: put apt_2/bedroom/lamp_l on apt_3/living/table",
+    "error_est": 41,
+    "fix": "put apt_2/bedroom/lamp_l on apt_3/living/table",
+    "mutant": "put on apt_3/living/table apt_2/bedroom/lamp_l",
+    "result": "fixed"
+  },
+  {
+    "base": "set apt_2/kitchen/stool_3 material=walnut",
+    "class": "order",
+    "error": "ERR ORDER L1 set: set <target> key=value: the target comes first; try: set apt_2/kitchen/stool_3 material=walnut",
+    "error_est": 38,
+    "fix": "set apt_2/kitchen/stool_3 material=walnut",
+    "mutant": "set material=walnut apt_2/kitchen/stool_3",
+    "result": "fixed"
+  },
+  {
+    "base": "make apt_1/bedroom/box_crate : crate",
+    "class": "order",
+    "error": "ERR ORDER L1 apt_1/bedroom/box_crate: a statement starts with its verb ('make'); try: make apt_1/bedroom/box_crate : crate",
+    "error_est": 45,
+    "fix": "make apt_1/bedroom/box_crate : crate",
+    "mutant": "apt_1/bedroom/box_crate make : crate",
+    "result": "fixed"
+  },
+  {
+    "base": "drop apt_2/living/chair_2",
+    "class": "order",
+    "error": "ERR ORDER L1 apt_2/living/chair_2: a statement starts with its verb ('drop'); try: drop apt_2/living/chair_2",
+    "error_est": 41,
+    "fix": "drop apt_2/living/chair_2",
+    "mutant": "apt_2/living/chair_2 drop",
+    "result": "fixed"
+  },
+  {
+    "base": "set apt_3/living/sofa material=pine",
+    "class": "order",
+    "error": "ERR ORDER L1 set: set <target> key=value: the target comes first; try: set apt_3/living/sofa material=pine",
+    "error_est": 35,
+    "fix": "set apt_3/living/sofa material=pine",
+    "mutant": "set material=pine apt_3/living/sofa",
+    "result": "fixed"
+  },
+  {
+    "base": "put apt_1/living/book_2 on apt_3/living/table",
+    "class": "order",
+    "error": "ERR ORDER L1 put: put <thing> <relation> <place>; try: put apt_1/living/book_2 on apt_3/living/table",
+    "error_est": 40,
+    "fix": "put apt_1/living/book_2 on apt_3/living/table",
+    "mutant": "put on apt_3/living/table apt_1/living/book_2",
+    "result": "fixed"
+  },
+  {
+    "base": "drop apt_3/living/chair_4",
+    "class": "order",
+    "error": "ERR ORDER L1 apt_3/living/chair_4: a statement starts with its verb ('drop'); try: drop apt_3/living/chair_4",
+    "error_est": 41,
+    "fix": "drop apt_3/living/chair_4",
+    "mutant": "apt_3/living/chair_4 drop",
+    "result": "fixed"
+  },
+  {
+    "base": "make apt_1/living/box_crate : vase",
+    "class": "order",
+    "error": "ERR ORDER L1 apt_1/living/box_crate: a statement starts with its verb ('make'); try: make apt_1/living/box_crate : vase",
+    "error_est": 43,
+    "fix": "make apt_1/living/box_crate : vase",
+    "mutant": "apt_1/living/box_crate make : vase",
+    "result": "fixed"
+  },
+  {
+    "base": "set apt_2/living/chair_* material=glass",
+    "class": "order",
+    "error": "ERR ORDER L1 apt_2/living/chair_*: a statement starts with its verb ('set'); try: set apt_2/living/chair_* material=glass",
+    "error_est": 45,
+    "fix": "set apt_2/living/chair_* material=glass",
+    "mutant": "apt_2/living/chair_* set material=glass",
+    "result": "fixed"
+  },
+  {
+    "base": "set apt_1/kitchen/stool_1 height=157cm",
+    "class": "order",
+    "error": "ERR ORDER L1 set: set <target> key=value: the target comes first; try: set apt_1/kitchen/stool_1 height=157cm",
+    "error_est": 38,
+    "fix": "set apt_1/kitchen/stool_1 height=157cm",
+    "mutant": "set height=157cm apt_1/kitchen/stool_1",
+    "result": "fixed"
+  },
+  {
+    "base": "drop apt_3/kitchen/stool_3",
+    "class": "order",
+    "error": "ERR ORDER L1 apt_3/kitchen/stool_3: a statement starts with its verb ('drop'); try: drop apt_3/kitchen/stool_3",
+    "error_est": 43,
+    "fix": "drop apt_3/kitchen/stool_3",
+    "mutant": "apt_3/kitchen/stool_3 drop",
+    "result": "fixed"
+  },
+  {
+    "base": "make apt_3/living/extra_lamp : crate",
+    "class": "order",
+    "error": "ERR ORDER L1 apt_3/living/extra_lamp: a statement starts with its verb ('make'); try: make apt_3/living/extra_lamp : crate",
+    "error_est": 43,
+    "fix": "make apt_3/living/extra_lamp : crate",
+    "mutant": "apt_3/living/extra_lamp make : crate",
+    "result": "fixed"
+  },
+  {
+    "base": "set apt_2/bedroom/wardrobe mass=50kg",
+    "class": "order",
+    "error": "ERR ORDER L1 set: set <target> key=value: the target comes first; try: set apt_2/bedroom/wardrobe mass=50kg",
+    "error_est": 37,
+    "fix": "set apt_2/bedroom/wardrobe mass=50kg",
+    "mutant": "set mass=50kg apt_2/bedroom/wardrobe",
+    "result": "fixed"
+  },
+  {
+    "base": "set apt_1/bedroom/bed material=steel",
+    "class": "order",
+    "error": "ERR ORDER L1 set: set <target> key=value: the target comes first; try: set apt_1/bedroom/bed material=steel",
+    "error_est": 36,
+    "fix": "set apt_1/bedroom/bed material=steel",
+    "mutant": "set material=steel apt_1/bedroom/bed",
+    "result": "fixed"
+  },
+  {
+    "base": "drop apt_1/kitchen/stool_2",
+    "class": "order",
+    "error": "ERR ORDER L1 apt_1/kitchen/stool_2: a statement starts with its verb ('drop'); try: drop apt_1/kitchen/stool_2",
+    "error_est": 43,
+    "fix": "drop apt_1/kitchen/stool_2",
+    "mutant": "apt_1/kitchen/stool_2 drop",
+    "result": "fixed"
+  },
+  {
+    "base": "make apt_3/living/spare_cup : lamp",
+    "class": "order",
+    "error": "ERR ORDER L1 apt_3/living/spare_cup: a statement starts with its verb ('make'); try: make apt_3/living/spare_cup : lamp",
+    "error_est": 43,
+    "fix": "make apt_3/living/spare_cup : lamp",
+    "mutant": "apt_3/living/spare_cup make : lamp",
+    "result": "fixed"
+  },
+  {
+    "base": "set apt_3/living/chair_1 height=155cm",
+    "class": "order",
+    "error": "ERR ORDER L1 set: set <target> key=value: the target comes first; try: set apt_3/living/chair_1 height=155cm",
+    "error_est": 37,
+    "fix": "set apt_3/living/chair_1 height=155cm",
+    "mutant": "set height=155cm apt_3/living/chair_1",
+    "result": "fixed"
+  },
+  {
+    "base": "set apt_3/living/chair_3 material=pine",
+    "class": "order",
+    "error": "ERR ORDER L1 set: set <target> key=value: the target comes first; try: set apt_3/living/chair_3 material=pine",
+    "error_est": 37,
+    "fix": "set apt_3/living/chair_3 material=pine",
+    "mutant": "set material=pine apt_3/living/chair_3",
+    "result": "fixed"
+  },
+  {
+    "base": "set apt_2/living/chair_2 material=walnut",
+    "class": "order",
+    "error": "ERR ORDER L1 set: set <target> key=value: the target comes first; try: set apt_2/living/chair_2 material=walnut",
+    "error_est": 37,
+    "fix": "set apt_2/living/chair_2 material=walnut",
+    "mutant": "set material=walnut apt_2/living/chair_2",
+    "result": "fixed"
+  },
+  {
+    "base": "put apt_1/kitchen/jar_1 on apt_1/living/table",
+    "class": "order",
+    "error": "ERR ORDER L1 put: put <thing> <relation> <place>; try: put apt_1/kitchen/jar_1 on apt_1/living/table",
+    "error_est": 41,
+    "fix": "put apt_1/kitchen/jar_1 on apt_1/living/table",
+    "mutant": "put on apt_1/living/table apt_1/kitchen/jar_1",
+    "result": "fixed"
+  },
+  {
+    "base": "set apt_2/kitchen/stool_1 width=411mm height=88cm",
+    "class": "order",
+    "error": "ERR ORDER L1 set: set <target> key=value: the target comes first; try: set apt_2/kitchen/stool_1 width=411mm height=88cm",
+    "error_est": 42,
+    "fix": "set apt_2/kitchen/stool_1 width=411mm height=88cm",
+    "mutant": "set width=411mm height=88cm apt_2/kitchen/stool_1",
+    "result": "fixed"
+  },
+  {
+    "base": "set apt_3/living/chair_1 material=walnut",
+    "class": "order",
+    "error": "ERR ORDER L1 set: set <target> key=value: the target comes first; try: set apt_3/living/chair_1 material=walnut",
+    "error_est": 37,
+    "fix": "set apt_3/living/chair_1 material=walnut",
+    "mutant": "set material=walnut apt_3/living/chair_1",
+    "result": "fixed"
+  },
+  {
+    "base": "set apt_3/living/chair_* material=pine",
+    "class": "order",
+    "error": "ERR ORDER L1 apt_3/living/chair_*: a statement starts with its verb ('set'); try: set apt_3/living/chair_* material=pine",
+    "error_est": 45,
+    "fix": "set apt_3/living/chair_* material=pine",
+    "mutant": "apt_3/living/chair_* set material=pine",
+    "result": "fixed"
+  },
+  {
+    "base": "set apt_3/kitchen/fridge mass=51kg",
+    "class": "order",
+    "error": "ERR ORDER L1 set: set <target> key=value: the target comes first; try: set apt_3/kitchen/fridge mass=51kg",
+    "error_est": 36,
+    "fix": "set apt_3/kitchen/fridge mass=51kg",
+    "mutant": "set mass=51kg apt_3/kitchen/fridge",
+    "result": "fixed"
+  },
+  {
+    "base": "set apt_2/bedroom/bed mass=7kg",
+    "class": "order",
+    "error": "ERR ORDER L1 set: set <target> key=value: the target comes first; try: set apt_2/bedroom/bed mass=7kg",
+    "error_est": 36,
+    "fix": "set apt_2/bedroom/bed mass=7kg",
+    "mutant": "set mass=7kg apt_2/bedroom/bed",
+    "result": "fixed"
+  },
+  {
+    "base": "set apt_1/living/chair_1 mass=27kg",
+    "class": "order",
+    "error": "ERR ORDER L1 set: set <target> key=value: the target comes first; try: set apt_1/living/chair_1 mass=27kg",
+    "error_est": 37,
+    "fix": "set apt_1/living/chair_1 mass=27kg",
+    "mutant": "set mass=27kg apt_1/living/chair_1",
+    "result": "fixed"
+  },
+  {
+    "base": "set apt_2/bedroom/wardrobe height=126cm",
+    "class": "order",
+    "error": "ERR ORDER L1 set: set <target> key=value: the target comes first; try: set apt_2/bedroom/wardrobe height=126cm",
+    "error_est": 37,
+    "fix": "set apt_2/bedroom/wardrobe height=126cm",
+    "mutant": "set height=126cm apt_2/bedroom/wardrobe",
+    "result": "fixed"
+  },
+  {
+    "base": "set apt_1/kitchen/stool_1 width=547mm height=47cm",
+    "class": "order",
+    "error": "ERR ORDER L1 set: set <target> key=value: the target comes first; try: set apt_1/kitchen/stool_1 width=547mm height=47cm",
+    "error_est": 42,
+    "fix": "set apt_1/kitchen/stool_1 width=547mm height=47cm",
+    "mutant": "set width=547mm height=47cm apt_1/kitchen/stool_1",
+    "result": "fixed"
+  },
+  {
+    "base": "set apt_1/kitchen/fridge mass=32kg",
+    "class": "order",
+    "error": "ERR ORDER L1 set: set <target> key=value: the target comes first; try: set apt_1/kitchen/fridge mass=32kg",
+    "error_est": 36,
+    "fix": "set apt_1/kitchen/fridge mass=32kg",
+    "mutant": "set mass=32kg apt_1/kitchen/fridge",
+    "result": "fixed"
+  },
+  {
+    "base": "set apt_3/living/chair_1 mass=26kg",
+    "class": "order",
+    "error": "ERR ORDER L1 set: set <target> key=value: the target comes first; try: set apt_3/living/chair_1 mass=26kg",
+    "error_est": 37,
+    "fix": "set apt_3/living/chair_1 mass=26kg",
+    "mutant": "set mass=26kg apt_3/living/chair_1",
+    "result": "fixed"
+  },
+  {
+    "base": "set apt_1/living/chair_3 material=ceramic",
+    "class": "order",
+    "error": "ERR ORDER L1 set: set <target> key=value: the target comes first; try: set apt_1/living/chair_3 material=ceramic",
+    "error_est": 38,
+    "fix": "set apt_1/living/chair_3 material=ceramic",
+    "mutant": "set material=ceramic apt_1/living/chair_3",
+    "result": "fixed"
+  },
+  {
+    "base": "set apt_3/kitchen/stool_1 material=glass",
+    "class": "order",
+    "error": "ERR ORDER L1 set: set <target> key=value: the target comes first; try: set apt_3/kitchen/stool_1 material=glass",
+    "error_est": 38,
+    "fix": "set apt_3/kitchen/stool_1 material=glass",
+    "mutant": "set material=glass apt_3/kitchen/stool_1",
+    "result": "fixed"
+  },
+  {
+    "base": "put apt_2/kitchen/jar_1 on apt_2/kitchen/counter",
+    "class": "order",
+    "error": "ERR ORDER L1 put: put <thing> <relation> <place>; try: put apt_2/kitchen/jar_1 on apt_2/kitchen/counter",
+    "error_est": 43,
+    "fix": "put apt_2/kitchen/jar_1 on apt_2/kitchen/counter",
+    "mutant": "put on apt_2/kitchen/counter apt_2/kitchen/jar_1",
+    "result": "fixed"
+  },
+  {
+    "base": "set apt_1/kitchen/stool_1 material=pine",
+    "class": "order",
+    "error": "ERR ORDER L1 set: set <target> key=value: the target comes first; try: set apt_1/kitchen/stool_1 material=pine",
+    "error_est": 38,
+    "fix": "set apt_1/kitchen/stool_1 material=pine",
+    "mutant": "set material=pine apt_1/kitchen/stool_1",
+    "result": "fixed"
+  },
+  {
+    "base": "put apt_2/kitchen/jar_2 on apt_3/kitchen/counter",
+    "class": "order",
+    "error": "ERR ORDER L1 put: put <thing> <relation> <place>; try: put apt_2/kitchen/jar_2 on apt_3/kitchen/counter",
+    "error_est": 43,
+    "fix": "put apt_2/kitchen/jar_2 on apt_3/kitchen/counter",
+    "mutant": "put on apt_3/kitchen/counter apt_2/kitchen/jar_2",
+    "result": "fixed"
+  },
+  {
+    "base": "make apt_1/kitchen/extra_lamp : crate",
+    "class": "order",
+    "error": "ERR ORDER L1 apt_1/kitchen/extra_lamp: a statement starts with its verb ('make'); try: make apt_1/kitchen/extra_lamp : crate",
+    "error_est": 45,
+    "fix": "make apt_1/kitchen/extra_lamp : crate",
+    "mutant": "apt_1/kitchen/extra_lamp make : crate",
+    "result": "fixed"
+  },
+  {
+    "base": "set apt_1/bedroom/wardrobe height=132cm",
+    "class": "order",
+    "error": "ERR ORDER L1 set: set <target> key=value: the target comes first; try: set apt_1/bedroom/wardrobe height=132cm",
+    "error_est": 37,
+    "fix": "set apt_1/bedroom/wardrobe height=132cm",
+    "mutant": "set height=132cm apt_1/bedroom/wardrobe",
+    "result": "fixed"
+  },
+  {
+    "base": "set apt_1/living/chair_1 material=ceramic",
+    "class": "order",
+    "error": "ERR ORDER L1 set: set <target> key=value: the target comes first; try: set apt_1/living/chair_1 material=ceramic",
+    "error_est": 38,
+    "fix": "set apt_1/living/chair_1 material=ceramic",
+    "mutant": "set material=ceramic apt_1/living/chair_1",
+    "result": "fixed"
+  },
+  {
+    "base": "drop apt_1/living/chair_3",
+    "class": "order",
+    "error": "ERR ORDER L1 apt_1/living/chair_3: a statement starts with its verb ('drop'); try: drop apt_1/living/chair_3",
+    "error_est": 41,
+    "fix": "drop apt_1/living/chair_3",
+    "mutant": "apt_1/living/chair_3 drop",
+    "result": "fixed"
+  },
+  {
+    "base": "set apt_2/living/chair_2 width=1186mm height=131cm",
+    "class": "order",
+    "error": "ERR ORDER L1 set: set <target> key=value: the target comes first; try: set apt_2/living/chair_2 width=1186mm height=131cm",
+    "error_est": 42,
+    "fix": "set apt_2/living/chair_2 width=1186mm height=131cm",
+    "mutant": "set width=1186mm height=131cm apt_2/living/chair_2",
+    "result": "fixed"
+  },
+  {
+    "base": "make apt_2/living/extra_lamp : crate",
+    "class": "order",
+    "error": "ERR ORDER L1 apt_2/living/extra_lamp: a statement starts with its verb ('make'); try: make apt_2/living/extra_lamp : crate",
+    "error_est": 43,
+    "fix": "make apt_2/living/extra_lamp : crate",
+    "mutant": "apt_2/living/extra_lamp make : crate",
+    "result": "fixed"
+  },
+  {
+    "base": "drop apt_2/kitchen/stool_3",
+    "class": "order",
+    "error": "ERR ORDER L1 apt_2/kitchen/stool_3: a statement starts with its verb ('drop'); try: drop apt_2/kitchen/stool_3",
+    "error_est": 43,
+    "fix": "drop apt_2/kitchen/stool_3",
+    "mutant": "apt_2/kitchen/stool_3 drop",
+    "result": "fixed"
+  },
+  {
+    "base": "set apt_3/living/chair_1 height=75cm; put apt_1/living/book_4 on apt_1/living/table",
+    "class": "value",
+    "error": "ERR VALUE L1 set: 'height' needs a value, e.g. height=75cm",
+    "error_est": 23,
+    "fix": null,
+    "mutant": "set apt_3/living/chair_1 height=; put apt_1/living/book_4 on apt_1/living/table",
+    "result": "no_fix"
+  },
+  {
+    "base": "set apt_3/kitchen/stool_1 height=77cm",
+    "class": "value",
+    "error": "ERR VALUE L1 set: 'height' needs a value, e.g. height=75cm",
+    "error_est": 23,
+    "fix": null,
+    "mutant": "set apt_3/kitchen/stool_1 height=",
+    "result": "no_fix"
+  },
+  {
+    "base": "set apt_2/bedroom/wardrobe height=78cm; put apt_3/living/vase on apt_2/living/side_table",
+    "class": "value",
+    "error": "ERR VALUE L1 set: 'height' needs a value, e.g. height=75cm",
+    "error_est": 23,
+    "fix": null,
+    "mutant": "set apt_2/bedroom/wardrobe height=; put apt_3/living/vase on apt_2/living/side_table",
+    "result": "no_fix"
+  },
+  {
+    "base": "set chairs in apt_1/living where material=wood and dynamic material=glass",
+    "class": "value",
+    "error": "ERR VALUE L1 set: 'dynamic' needs a value, e.g. dynamic=<value>",
+    "error_est": 26,
+    "fix": null,
+    "mutant": "set chairs in apt_1/living where material= and dynamic material=glass",
+    "result": "no_fix"
+  },
+  {
+    "base": "set apt_3/kitchen/fridge material=ceramic",
+    "class": "value",
+    "error": "ERR VALUE L1 set: 'material' needs a value, e.g. material=oak",
+    "error_est": 24,
+    "fix": null,
+    "mutant": "set apt_3/kitchen/fridge material=",
+    "result": "no_fix"
+  },
+  {
+    "base": "set apt_2/living/sofa height=96cm",
+    "class": "value",
+    "error": "ERR VALUE L1 set: 'height' needs a value, e.g. height=75cm",
+    "error_est": 23,
+    "fix": null,
+    "mutant": "set apt_2/living/sofa height=",
+    "result": "no_fix"
+  },
+  {
+    "base": "set apt_3/living/chair_* material=glass",
+    "class": "value",
+    "error": "ERR VALUE L1 set: 'material' needs a value, e.g. material=oak",
+    "error_est": 24,
+    "fix": null,
+    "mutant": "set apt_3/living/chair_* material=",
+    "result": "no_fix"
+  },
+  {
+    "base": "set apt_3/living/chair_3 width=891mm height=85cm",
+    "class": "value",
+    "error": "ERR VALUE L1 set: 'width' needs a value, e.g. width=80cm",
+    "error_est": 23,
+    "fix": null,
+    "mutant": "set apt_3/living/chair_3 width= height=85cm",
+    "result": "no_fix"
+  },
+  {
+    "base": "set apt_1/kitchen/stool_3 height=111cm",
+    "class": "value",
+    "error": "ERR VALUE L1 set: 'height' needs a value, e.g. height=75cm",
+    "error_est": 23,
+    "fix": null,
+    "mutant": "set apt_1/kitchen/stool_3 height=",
+    "result": "no_fix"
+  },
+  {
+    "base": "set apt_2/bedroom/wardrobe pos=(18,0.5,0)m",
+    "class": "value",
+    "error": "ERR VALUE L1 set: 'pos' needs a value, e.g. pos=(1m,2m,0m)",
+    "error_est": 31,
+    "fix": null,
+    "mutant": "set apt_2/bedroom/wardrobe pos=",
+    "result": "no_fix"
+  },
+  {
+    "base": "set apt_1/living/chair_4 pos=(3.6,1.8,0)m",
+    "class": "value",
+    "error": "ERR VALUE L1 set: 'pos' needs a value, e.g. pos=(1m,2m,0m)",
+    "error_est": 31,
+    "fix": null,
+    "mutant": "set apt_1/living/chair_4 pos=",
+    "result": "no_fix"
+  },
+  {
+    "base": "set apt_3/kitchen/stool_1 height=52cm; put apt_1/living/vase on apt_1/kitchen/counter",
+    "class": "value",
+    "error": "ERR VALUE L1 set: 'height' needs a value, e.g. height=75cm",
+    "error_est": 23,
+    "fix": null,
+    "mutant": "set apt_3/kitchen/stool_1 height=; put apt_1/living/vase on apt_1/kitchen/counter",
+    "result": "no_fix"
+  },
+  {
+    "base": "set apt_1/kitchen/stool_3 height=98cm; put apt_1/kitchen/jar_1 on apt_1/living/table",
+    "class": "value",
+    "error": "ERR VALUE L1 set: 'height' needs a value, e.g. height=75cm",
+    "error_est": 23,
+    "fix": null,
+    "mutant": "set apt_1/kitchen/stool_3 height=; put apt_1/kitchen/jar_1 on apt_1/living/table",
+    "result": "no_fix"
+  },
+  {
+    "base": "set apt_3/kitchen/stool_1 width=468mm height=77cm",
+    "class": "value",
+    "error": "ERR VALUE L1 set: 'width' needs a value, e.g. width=80cm",
+    "error_est": 23,
+    "fix": null,
+    "mutant": "set apt_3/kitchen/stool_1 width= height=77cm",
+    "result": "no_fix"
+  },
+  {
+    "base": "set apt_3/kitchen/stool_1 width=1114mm height=136cm",
+    "class": "value",
+    "error": "ERR VALUE L1 set: 'width' needs a value, e.g. width=80cm",
+    "error_est": 23,
+    "fix": null,
+    "mutant": "set apt_3/kitchen/stool_1 width= height=136cm",
+    "result": "no_fix"
+  },
+  {
+    "base": "set apt_1/kitchen/stool_3 pos=(11.299999999999999,3.8,0)m",
+    "class": "value",
+    "error": "ERR VALUE L1 set: 'pos' needs a value, e.g. pos=(1m,2m,0m)",
+    "error_est": 31,
+    "fix": null,
+    "mutant": "set apt_1/kitchen/stool_3 pos=",
+    "result": "no_fix"
+  },
+  {
+    "base": "set apt_2/living/chair_* material=walnut",
+    "class": "value",
+    "error": "ERR VALUE L1 set: 'material' needs a value, e.g. material=oak",
+    "error_est": 24,
+    "fix": null,
+    "mutant": "set apt_2/living/chair_* material=",
+    "result": "no_fix"
+  },
+  {
+    "base": "set apt_3/kitchen/stool_2 width=925mm height=78cm",
+    "class": "value",
+    "error": "ERR VALUE L1 set: 'width' needs a value, e.g. width=80cm",
+    "error_est": 23,
+    "fix": null,
+    "mutant": "set apt_3/kitchen/stool_2 width= height=78cm",
+    "result": "no_fix"
+  },
+  {
+    "base": "set apt_2/living/table height=51cm; put apt_2/kitchen/jar_3 on apt_1/kitchen/counter",
+    "class": "value",
+    "error": "ERR VALUE L1 set: 'height' needs a value, e.g. height=75cm",
+    "error_est": 23,
+    "fix": null,
+    "mutant": "set apt_2/living/table height=; put apt_2/kitchen/jar_3 on apt_1/kitchen/counter",
+    "result": "no_fix"
+  },
+  {
+    "base": "set apt_2/kitchen/stool_1 height=74cm; put apt_3/living/book_4 on apt_1/kitchen/counter",
+    "class": "value",
+    "error": "ERR VALUE L1 set: 'height' needs a value, e.g. height=75cm",
+    "error_est": 23,
+    "fix": null,
+    "mutant": "set apt_2/kitchen/stool_1 height=; put apt_3/living/book_4 on apt_1/kitchen/counter",
+    "result": "no_fix"
+  },
+  {
+    "base": "set chairs in apt_2/living where material=wood material=steel",
+    "class": "value",
+    "error": "ERR VALUE L1 set: 'material=' needs a value, e.g. material=oak",
+    "error_est": 25,
+    "fix": null,
+    "mutant": "set chairs in apt_2/living where material= material=steel",
+    "result": "no_fix"
+  },
+  {
+    "base": "set apt_1/living/chair_2 height=96cm",
+    "class": "value",
+    "error": "ERR VALUE L1 set: 'height' needs a value, e.g. height=75cm",
+    "error_est": 23,
+    "fix": null,
+    "mutant": "set apt_1/living/chair_2 height=",
+    "result": "no_fix"
+  },
+  {
+    "base": "set apt_2/kitchen/fridge height=140cm",
+    "class": "value",
+    "error": "ERR VALUE L1 set: 'height' needs a value, e.g. height=75cm",
+    "error_est": 23,
+    "fix": null,
+    "mutant": "set apt_2/kitchen/fridge height=",
+    "result": "no_fix"
+  },
+  {
+    "base": "set chairs in apt_3/living where material=wood material=oak",
+    "class": "value",
+    "error": "ERR VALUE L1 set: 'material=' needs a value, e.g. material=oak",
+    "error_est": 25,
+    "fix": null,
+    "mutant": "set chairs in apt_3/living where material= material=oak",
+    "result": "no_fix"
+  },
+  {
+    "base": "set apt_2/living/chair_2 height=83cm; put apt_3/kitchen/jar_4 on apt_3/kitchen/counter",
+    "class": "value",
+    "error": "ERR VALUE L1 set: 'height' needs a value, e.g. height=75cm",
+    "error_est": 23,
+    "fix": null,
+    "mutant": "set apt_2/living/chair_2 height=; put apt_3/kitchen/jar_4 on apt_3/kitchen/counter",
+    "result": "no_fix"
+  },
+  {
+    "base": "set apt_1/living/sofa pos=(2.7,4.4,0)m",
+    "class": "value",
+    "error": "ERR VALUE L1 set: 'pos' needs a value, e.g. pos=(1m,2m,0m)",
+    "error_est": 31,
+    "fix": null,
+    "mutant": "set apt_1/living/sofa pos=",
+    "result": "no_fix"
+  },
+  {
+    "base": "set apt_2/kitchen/stool_2 material=glass",
+    "class": "value",
+    "error": "ERR VALUE L1 set: 'material' needs a value, e.g. material=oak",
+    "error_est": 24,
+    "fix": null,
+    "mutant": "set apt_2/kitchen/stool_2 material=",
+    "result": "no_fix"
+  },
+  {
+    "base": "set apt_2/kitchen/stool_3 pos=(23.3,3.8,0)m",
+    "class": "value",
+    "error": "ERR VALUE L1 set: 'pos' needs a value, e.g. pos=(1m,2m,0m)",
+    "error_est": 31,
+    "fix": null,
+    "mutant": "set apt_2/kitchen/stool_3 pos=",
+    "result": "no_fix"
+  },
+  {
+    "base": "set chairs in apt_1/living where material=wood material=walnut",
+    "class": "value",
+    "error": "ERR VALUE L1 set: 'material=' needs a value, e.g. material=oak",
+    "error_est": 25,
+    "fix": null,
+    "mutant": "set chairs in apt_1/living where material= material=walnut",
+    "result": "no_fix"
+  },
+  {
+    "base": "set apt_1/kitchen/fridge width=449mm height=78cm",
+    "class": "value",
+    "error": "ERR VALUE L1 set: 'width' needs a value, e.g. width=80cm",
+    "error_est": 23,
+    "fix": null,
+    "mutant": "set apt_1/kitchen/fridge width= height=78cm",
+    "result": "no_fix"
+  },
+  {
+    "base": "set apt_2/kitchen/stool_2 mass=12kg",
+    "class": "value",
+    "error": "ERR VALUE L1 set: 'mass' needs a value, e.g. mass=2kg",
+    "error_est": 23,
+    "fix": null,
+    "mutant": "set apt_2/kitchen/stool_2 mass=",
+    "result": "no_fix"
+  },
+  {
+    "base": "set apt_2/living/sofa mass=5kg",
+    "class": "value",
+    "error": "ERR VALUE L1 set: 'mass' needs a value, e.g. mass=2kg",
+    "error_est": 23,
+    "fix": null,
+    "mutant": "set apt_2/living/sofa mass=",
+    "result": "no_fix"
+  },
+  {
+    "base": "set apt_2/bedroom/bed pos=(19.2,3.9,0)m",
+    "class": "value",
+    "error": "ERR VALUE L1 set: 'pos' needs a value, e.g. pos=(1m,2m,0m)",
+    "error_est": 31,
+    "fix": null,
+    "mutant": "set apt_2/bedroom/bed pos=",
+    "result": "no_fix"
+  },
+  {
+    "base": "set apt_1/living/chair_* material=pine",
+    "class": "value",
+    "error": "ERR VALUE L1 set: 'material' needs a value, e.g. material=oak",
+    "error_est": 24,
+    "fix": null,
+    "mutant": "set apt_1/living/chair_* material=",
+    "result": "no_fix"
+  },
+  {
+    "base": "set apt_3/kitchen/stool_3 mass=24kg",
+    "class": "value",
+    "error": "ERR VALUE L1 set: 'mass' needs a value, e.g. mass=2kg",
+    "error_est": 23,
+    "fix": null,
+    "mutant": "set apt_3/kitchen/stool_3 mass=",
+    "result": "no_fix"
+  },
+  {
+    "base": "set apt_1/kitchen/fridge width=731mm height=109cm",
+    "class": "value",
+    "error": "ERR VALUE L1 set: 'width' needs a value, e.g. width=80cm",
+    "error_est": 23,
+    "fix": null,
+    "mutant": "set apt_1/kitchen/fridge width= height=109cm",
+    "result": "no_fix"
+  },
+  {
+    "base": "set apt_3/living/chair_4 material=ceramic",
+    "class": "value",
+    "error": "ERR VALUE L1 set: 'material' needs a value, e.g. material=oak",
+    "error_est": 24,
+    "fix": null,
+    "mutant": "set apt_3/living/chair_4 material=",
+    "result": "no_fix"
+  },
+  {
+    "base": "set apt_2/kitchen/stool_1 height=63cm; put apt_3/kitchen/jar_1 on apt_3/living/table",
+    "class": "value",
+    "error": "ERR VALUE L1 set: 'height' needs a value, e.g. height=75cm",
+    "error_est": 23,
+    "fix": null,
+    "mutant": "set apt_2/kitchen/stool_1 height=; put apt_3/kitchen/jar_1 on apt_3/living/table",
+    "result": "no_fix"
+  },
+  {
+    "base": "set apt_3/living/chair_3 material=steel",
+    "class": "value",
+    "error": "ERR VALUE L1 set: 'material' needs a value, e.g. material=oak",
+    "error_est": 24,
+    "fix": null,
+    "mutant": "set apt_3/living/chair_3 material=",
+    "result": "no_fix"
+  },
+  {
+    "base": "set apt_1/living/chair_4 height=91cm; put apt_3/living/book_3 on apt_1/living/side_table",
+    "class": "value",
+    "error": "ERR VALUE L1 set: 'height' needs a value, e.g. height=75cm",
+    "error_est": 23,
+    "fix": null,
+    "mutant": "set apt_1/living/chair_4 height=; put apt_3/living/book_3 on apt_1/living/side_table",
+    "result": "no_fix"
+  },
+  {
+    "base": "set apt_1/living/chair_3 height=59cm; put apt_3/kitchen/jar_1 on apt_2/kitchen/counter",
+    "class": "value",
+    "error": "ERR VALUE L1 set: 'height' needs a value, e.g. height=75cm",
+    "error_est": 23,
+    "fix": null,
+    "mutant": "set apt_1/living/chair_3 height=; put apt_3/kitchen/jar_1 on apt_2/kitchen/counter",
+    "result": "no_fix"
+  },
+  {
+    "base": "set apt_1/bedroom/wardrobe height=118cm",
+    "class": "value",
+    "error": "ERR VALUE L1 set: 'height' needs a value, e.g. height=75cm",
+    "error_est": 23,
+    "fix": null,
+    "mutant": "set apt_1/bedroom/wardrobe height=",
+    "result": "no_fix"
+  },
+  {
+    "base": "set apt_3/kitchen/stool_3 pos=(35.300000000000004,3.8,0)m",
+    "class": "value",
+    "error": "ERR VALUE L1 set: 'pos' needs a value, e.g. pos=(1m,2m,0m)",
+    "error_est": 31,
+    "fix": null,
+    "mutant": "set apt_3/kitchen/stool_3 pos=",
+    "result": "no_fix"
+  },
+  {
+    "base": "set apt_1/living/chair_4 height=84cm; put apt_1/kitchen/jar_3 on apt_1/living/table",
+    "class": "value",
+    "error": "ERR VALUE L1 set: 'height' needs a value, e.g. height=75cm",
+    "error_est": 23,
+    "fix": null,
+    "mutant": "set apt_1/living/chair_4 height=; put apt_1/kitchen/jar_3 on apt_1/living/table",
+    "result": "no_fix"
+  },
+  {
+    "base": "set apt_2/living/chair_2 height=68cm; put apt_2/kitchen/jar_5 on apt_1/living/side_table",
+    "class": "value",
+    "error": "ERR VALUE L1 set: 'height' needs a value, e.g. height=75cm",
+    "error_est": 23,
+    "fix": null,
+    "mutant": "set apt_2/living/chair_2 height=; put apt_2/kitchen/jar_5 on apt_1/living/side_table",
+    "result": "no_fix"
+  },
+  {
+    "base": "set chairs in apt_1/living where material=wood material=walnut",
+    "class": "selector",
+    "error": "ERR SELECTOR L1 set: no selector key 'materal'; try: set chairs in apt_1/living where material=wood material=walnut (near: material)",
+    "error_est": 43,
+    "fix": "set chairs in apt_1/living where material=wood material=walnut",
+    "mutant": "set chairs in apt_1/living where materal=wood material=walnut",
+    "result": "fixed"
+  },
+  {
+    "base": "set chairs in apt_2/living where material=wood and dynamic material=ceramic",
+    "class": "selector",
+    "error": "ERR SELECTOR L1 set: 'whre' should be 'where'; try: set chairs in apt_2/living where material=wood and dynamic material=ceramic",
+    "error_est": 41,
+    "fix": "set chairs in apt_2/living where material=wood and dynamic material=ceramic",
+    "mutant": "set chairs in apt_2/living whre material=wood and dynamic material=ceramic",
+    "result": "fixed"
+  },
+  {
+    "base": "set chairs in apt_1/living where material=wood material=pine",
+    "class": "selector",
+    "error": "ERR SELECTOR L1 set: no selector key 'materail'; try: set chairs in apt_1/living where material=wood material=pine (near: material)",
+    "error_est": 43,
+    "fix": "set chairs in apt_1/living where material=wood material=pine",
+    "mutant": "set chairs in apt_1/living where materail=wood material=pine",
+    "result": "fixed"
+  },
+  {
+    "base": "set chairs in apt_2/living where material=wood material=steel",
+    "class": "selector",
+    "error": "ERR SELECTOR L1 set: 'wher' should be 'where'; try: set chairs in apt_2/living where material=wood material=steel",
+    "error_est": 37,
+    "fix": "set chairs in apt_2/living where material=wood material=steel",
+    "mutant": "set chairs in apt_2/living wher material=wood material=steel",
+    "result": "fixed"
+  },
+  {
+    "base": "set chairs in apt_2/living where material=wood and dynamic material=glass",
+    "class": "selector",
+    "error": "ERR SELECTOR L1 set: conditions compare with '=', not '=='; try: set chairs in apt_2/living where material=wood and dynamic material=glass",
+    "error_est": 46,
+    "fix": "set chairs in apt_2/living where material=wood and dynamic material=glass",
+    "mutant": "set chairs in apt_2/living where material==wood and dynamic material=glass",
+    "result": "fixed"
+  },
+  {
+    "base": "set chairs in apt_3/living where material=wood material=walnut",
+    "class": "selector",
+    "error": "ERR SELECTOR L1 set: 'whre' should be 'where'; try: set chairs in apt_3/living where material=wood material=walnut",
+    "error_est": 37,
+    "fix": "set chairs in apt_3/living where material=wood material=walnut",
+    "mutant": "set chairs in apt_3/living whre material=wood material=walnut",
+    "result": "fixed"
+  },
+  {
+    "base": "set chairs in apt_3/living where material=wood and dynamic material=pine",
+    "class": "selector",
+    "error": "ERR SELECTOR L1 set: no selector key 'materail'; try: set chairs in apt_3/living where material=wood and dynamic material=pine (near: material)",
+    "error_est": 46,
+    "fix": "set chairs in apt_3/living where material=wood and dynamic material=pine",
+    "mutant": "set chairs in apt_3/living where materail=wood and dynamic material=pine",
+    "result": "fixed"
+  },
+  {
+    "base": "set chairs in apt_2/living where material=wood and dynamic material=glass",
+    "class": "selector",
+    "error": "ERR SELECTOR L1 set: 'wher' should be 'where'; try: set chairs in apt_2/living where material=wood and dynamic material=glass",
+    "error_est": 40,
+    "fix": "set chairs in apt_2/living where material=wood and dynamic material=glass",
+    "mutant": "set chairs in apt_2/living wher material=wood and dynamic material=glass",
+    "result": "fixed"
+  },
+  {
+    "base": "set chairs in apt_3/living where material=wood and dynamic material=ceramic",
+    "class": "selector",
+    "error": "ERR SELECTOR L1 set: 'whre' should be 'where'; try: set chairs in apt_3/living where material=wood and dynamic material=ceramic",
+    "error_est": 41,
+    "fix": "set chairs in apt_3/living where material=wood and dynamic material=ceramic",
+    "mutant": "set chairs in apt_3/living whre material=wood and dynamic material=ceramic",
+    "result": "fixed"
+  },
+  {
+    "base": "set chairs in apt_2/living where material=wood material=glass",
+    "class": "selector",
+    "error": "ERR SELECTOR L1 set: conditions compare with '=', not '=='; try: set chairs in apt_2/living where material=wood material=glass",
+    "error_est": 43,
+    "fix": "set chairs in apt_2/living where material=wood material=glass",
+    "mutant": "set chairs in apt_2/living where material==wood material=glass",
+    "result": "fixed"
+  },
+  {
+    "base": "set chairs in apt_2/living where material=wood material=ceramic",
+    "class": "selector",
+    "error": "ERR SELECTOR L1 set: 'whre' should be 'where'; try: set chairs in apt_2/living where material=wood material=ceramic",
+    "error_est": 38,
+    "fix": "set chairs in apt_2/living where material=wood material=ceramic",
+    "mutant": "set chairs in apt_2/living whre material=wood material=ceramic",
+    "result": "fixed"
+  },
+  {
+    "base": "set chairs in apt_3/living where material=wood and dynamic material=glass",
+    "class": "selector",
+    "error": "ERR SELECTOR L1 set: 'whre' should be 'where'; try: set chairs in apt_3/living where material=wood and dynamic material=glass",
+    "error_est": 40,
+    "fix": "set chairs in apt_3/living where material=wood and dynamic material=glass",
+    "mutant": "set chairs in apt_3/living whre material=wood and dynamic material=glass",
+    "result": "fixed"
+  },
+  {
+    "base": "set chairs in apt_3/living where material=wood material=ceramic",
+    "class": "selector",
+    "error": "ERR SELECTOR L1 set: no selector key 'materail'; try: set chairs in apt_3/living where material=wood material=ceramic (near: material)",
+    "error_est": 44,
+    "fix": "set chairs in apt_3/living where material=wood material=ceramic",
+    "mutant": "set chairs in apt_3/living where materail=wood material=ceramic",
+    "result": "fixed"
+  },
+  {
+    "base": "set chairs in apt_1/living where material=wood and dynamic material=walnut",
+    "class": "selector",
+    "error": "ERR SELECTOR L1 set: conditions are joined with 'and'; try: set chairs in apt_1/living where material=wood and dynamic material=walnut",
+    "error_est": 40,
+    "fix": "set chairs in apt_1/living where material=wood and dynamic material=walnut",
+    "mutant": "set chairs in apt_1/living where material=wood && dynamic material=walnut",
+    "result": "fixed"
+  },
+  {
+    "base": "set chairs in apt_3/living where material=wood and dynamic material=pine",
+    "class": "selector",
+    "error": "ERR SELECTOR L1 set: conditions compare with '=', not '=='; try: set chairs in apt_3/living where material=wood and dynamic material=pine",
+    "error_est": 46,
+    "fix": "set chairs in apt_3/living where material=wood and dynamic material=pine",
+    "mutant": "set chairs in apt_3/living where material==wood and dynamic material=pine",
+    "result": "fixed"
+  },
+  {
+    "base": "set chairs in apt_1/living where material=wood and dynamic material=walnut",
+    "class": "selector",
+    "error": "ERR SELECTOR L1 set: 'dnamic' is not a condition (key=value or a flag); try: set chairs in apt_1/living where material=wood and dynamic material=walnut (near: dynamic)",
+    "error_est": 54,
+    "fix": "set chairs in apt_1/living where material=wood and dynamic material=walnut",
+    "mutant": "set chairs in apt_1/living where material=wood and dnamic material=walnut",
+    "result": "fixed"
+  },
+  {
+    "base": "set chairs in apt_3/living where material=wood and dynamic material=ceramic",
+    "class": "selector",
+    "error": "ERR SELECTOR L1 set: 'wher' should be 'where'; try: set chairs in apt_3/living where material=wood and dynamic material=ceramic",
+    "error_est": 41,
+    "fix": "set chairs in apt_3/living where material=wood and dynamic material=ceramic",
+    "mutant": "set chairs in apt_3/living wher material=wood and dynamic material=ceramic",
+    "result": "fixed"
+  },
+  {
+    "base": "set chairs in apt_2/living where material=wood and dynamic material=walnut",
+    "class": "selector",
+    "error": "ERR SELECTOR L1 set: conditions are joined with 'and'; try: set chairs in apt_2/living where material=wood and dynamic material=walnut",
+    "error_est": 40,
+    "fix": "set chairs in apt_2/living where material=wood and dynamic material=walnut",
+    "mutant": "set chairs in apt_2/living where material=wood && dynamic material=walnut",
+    "result": "fixed"
+  },
+  {
+    "base": "set chairs in apt_3/living where material=wood and dynamic material=walnut",
+    "class": "selector",
+    "error": "ERR SELECTOR L1 set: 'wher' should be 'where'; try: set chairs in apt_3/living where material=wood and dynamic material=walnut",
+    "error_est": 40,
+    "fix": "set chairs in apt_3/living where material=wood and dynamic material=walnut",
+    "mutant": "set chairs in apt_3/living wher material=wood and dynamic material=walnut",
+    "result": "fixed"
+  },
+  {
+    "base": "set chairs in apt_1/living where material=wood material=steel",
+    "class": "selector",
+    "error": "ERR SELECTOR L1 set: no selector key 'materail'; try: set chairs in apt_1/living where material=wood material=steel (near: material)",
+    "error_est": 43,
+    "fix": "set chairs in apt_1/living where material=wood material=steel",
+    "mutant": "set chairs in apt_1/living where materail=wood material=steel",
+    "result": "fixed"
+  },
+  {
+    "base": "set chairs in apt_2/living where material=wood and dynamic material=ceramic",
+    "class": "selector",
+    "error": "ERR SELECTOR L1 set: conditions compare with '=', not '=='; try: set chairs in apt_2/living where material=wood and dynamic material=ceramic",
+    "error_est": 47,
+    "fix": "set chairs in apt_2/living where material=wood and dynamic material=ceramic",
+    "mutant": "set chairs in apt_2/living where material==wood and dynamic material=ceramic",
+    "result": "fixed"
+  },
+  {
+    "base": "set chairs in apt_3/living where material=wood material=oak",
+    "class": "selector",
+    "error": "ERR SELECTOR L1 set: 'wher' should be 'where'; try: set chairs in apt_3/living where material=wood material=oak",
+    "error_est": 37,
+    "fix": "set chairs in apt_3/living where material=wood material=oak",
+    "mutant": "set chairs in apt_3/living wher material=wood material=oak",
+    "result": "fixed"
+  },
+  {
+    "base": "set chairs in apt_1/living where material=wood material=walnut",
+    "class": "selector",
+    "error": "ERR SELECTOR L1 set: no selector key 'materail'; try: set chairs in apt_1/living where material=wood material=walnut (near: material)",
+    "error_est": 43,
+    "fix": "set chairs in apt_1/living where material=wood material=walnut",
+    "mutant": "set chairs in apt_1/living where materail=wood material=walnut",
+    "result": "fixed"
+  },
+  {
+    "base": "set chairs in apt_1/living where material=wood and dynamic material=glass",
+    "class": "selector",
+    "error": "ERR SELECTOR L1 set: 'wher' should be 'where'; try: set chairs in apt_1/living where material=wood and dynamic material=glass",
+    "error_est": 40,
+    "fix": "set chairs in apt_1/living where material=wood and dynamic material=glass",
+    "mutant": "set chairs in apt_1/living wher material=wood and dynamic material=glass",
+    "result": "fixed"
+  },
+  {
+    "base": "set chairs in apt_2/living where material=wood material=oak",
+    "class": "selector",
+    "error": "ERR SELECTOR L1 set: no selector key 'materail'; try: set chairs in apt_2/living where material=wood material=oak (near: material)",
+    "error_est": 43,
+    "fix": "set chairs in apt_2/living where material=wood material=oak",
+    "mutant": "set chairs in apt_2/living where materail=wood material=oak",
+    "result": "fixed"
+  },
+  {
+    "base": "set chairs in apt_2/living where material=wood and dynamic material=glass",
+    "class": "selector",
+    "error": "ERR SELECTOR L1 set: 'dynnamic' is not a condition (key=value or a flag); try: set chairs in apt_2/living where material=wood and dynamic material=glass (near: dynamic)",
+    "error_est": 55,
+    "fix": "set chairs in apt_2/living where material=wood and dynamic material=glass",
+    "mutant": "set chairs in apt_2/living where material=wood and dynnamic material=glass",
+    "result": "fixed"
+  },
+  {
+    "base": "set chairs in apt_3/living where material=wood material=glass",
+    "class": "selector",
+    "error": "ERR SELECTOR L1 set: no selector key 'materal'; try: set chairs in apt_3/living where material=wood material=glass (near: material)",
+    "error_est": 43,
+    "fix": "set chairs in apt_3/living where material=wood material=glass",
+    "mutant": "set chairs in apt_3/living where materal=wood material=glass",
+    "result": "fixed"
+  },
+  {
+    "base": "set chairs in apt_1/living where material=wood and dynamic material=glass",
+    "class": "selector",
+    "error": "ERR SELECTOR L1 set: conditions compare with '=', not '=='; try: set chairs in apt_1/living where material=wood and dynamic material=glass",
+    "error_est": 46,
+    "fix": "set chairs in apt_1/living where material=wood and dynamic material=glass",
+    "mutant": "set chairs in apt_1/living where material==wood and dynamic material=glass",
+    "result": "fixed"
+  },
+  {
+    "base": "set chairs in apt_3/living where material=wood and dynamic material=steel",
+    "class": "selector",
+    "error": "ERR SELECTOR L1 set: no selector key 'materail'; try: set chairs in apt_3/living where material=wood and dynamic material=steel (near: material)",
+    "error_est": 46,
+    "fix": "set chairs in apt_3/living where material=wood and dynamic material=steel",
+    "mutant": "set chairs in apt_3/living where materail=wood and dynamic material=steel",
+    "result": "fixed"
+  },
+  {
+    "base": "set chairs in apt_1/living where material=wood material=ceramic",
+    "class": "selector",
+    "error": "ERR SELECTOR L1 set: no selector key 'materail'; try: set chairs in apt_1/living where material=wood material=ceramic (near: material)",
+    "error_est": 44,
+    "fix": "set chairs in apt_1/living where material=wood material=ceramic",
+    "mutant": "set chairs in apt_1/living where materail=wood material=ceramic",
+    "result": "fixed"
+  },
+  {
+    "base": "set chairs in apt_1/living where material=wood and dynamic material=ceramic",
+    "class": "selector",
+    "error": "ERR SELECTOR L1 set: conditions are joined with 'and'; try: set chairs in apt_1/living where material=wood and dynamic material=ceramic",
+    "error_est": 41,
+    "fix": "set chairs in apt_1/living where material=wood and dynamic material=ceramic",
+    "mutant": "set chairs in apt_1/living where material=wood && dynamic material=ceramic",
+    "result": "fixed"
+  },
+  {
+    "base": "set chairs in apt_2/living where material=wood material=walnut",
+    "class": "selector",
+    "error": "ERR SELECTOR L1 set: 'wher' should be 'where'; try: set chairs in apt_2/living where material=wood material=walnut",
+    "error_est": 37,
+    "fix": "set chairs in apt_2/living where material=wood material=walnut",
+    "mutant": "set chairs in apt_2/living wher material=wood material=walnut",
+    "result": "fixed"
+  },
+  {
+    "base": "set chairs in apt_2/living where material=wood material=pine",
+    "class": "selector",
+    "error": "ERR SELECTOR L1 set: 'whre' should be 'where'; try: set chairs in apt_2/living where material=wood material=pine",
+    "error_est": 37,
+    "fix": "set chairs in apt_2/living where material=wood material=pine",
+    "mutant": "set chairs in apt_2/living whre material=wood material=pine",
+    "result": "fixed"
+  },
+  {
+    "base": "set chairs in apt_3/living where material=wood and dynamic material=steel",
+    "class": "selector",
+    "error": "ERR SELECTOR L1 set: conditions compare with '=', not '=='; try: set chairs in apt_3/living where material=wood and dynamic material=steel",
+    "error_est": 46,
+    "fix": "set chairs in apt_3/living where material=wood and dynamic material=steel",
+    "mutant": "set chairs in apt_3/living where material==wood and dynamic material=steel",
+    "result": "fixed"
+  },
+  {
+    "base": "set chairs in apt_1/living where material=wood and dynamic material=ceramic",
+    "class": "selector",
+    "error": "ERR SELECTOR L1 set: 'wher' should be 'where'; try: set chairs in apt_1/living where material=wood and dynamic material=ceramic",
+    "error_est": 41,
+    "fix": "set chairs in apt_1/living where material=wood and dynamic material=ceramic",
+    "mutant": "set chairs in apt_1/living wher material=wood and dynamic material=ceramic",
+    "result": "fixed"
+  },
+  {
+    "base": "set chairs in apt_3/living where material=wood and dynamic material=pine",
+    "class": "selector",
+    "error": "ERR SELECTOR L1 set: 'wher' should be 'where'; try: set chairs in apt_3/living where material=wood and dynamic material=pine",
+    "error_est": 40,
+    "fix": "set chairs in apt_3/living where material=wood and dynamic material=pine",
+    "mutant": "set chairs in apt_3/living wher material=wood and dynamic material=pine",
+    "result": "fixed"
+  },
+  {
+    "base": "set chairs in apt_2/living where material=wood material=ceramic",
+    "class": "selector",
+    "error": "ERR SELECTOR L1 set: no selector key 'materal'; try: set chairs in apt_2/living where material=wood material=ceramic (near: material)",
+    "error_est": 44,
+    "fix": "set chairs in apt_2/living where material=wood material=ceramic",
+    "mutant": "set chairs in apt_2/living where materal=wood material=ceramic",
+    "result": "fixed"
+  },
+  {
+    "base": "set chairs in apt_1/living where material=wood material=oak",
+    "class": "selector",
+    "error": "ERR SELECTOR L1 set: conditions compare with '=', not '=='; try: set chairs in apt_1/living where material=wood material=oak",
+    "error_est": 43,
+    "fix": "set chairs in apt_1/living where material=wood material=oak",
+    "mutant": "set chairs in apt_1/living where material==wood material=oak",
+    "result": "fixed"
+  },
+  {
+    "base": "set chairs in apt_1/living where material=wood material=ceramic",
+    "class": "selector",
+    "error": "ERR SELECTOR L1 set: no selector key 'materal'; try: set chairs in apt_1/living where material=wood material=ceramic (near: material)",
+    "error_est": 44,
+    "fix": "set chairs in apt_1/living where material=wood material=ceramic",
+    "mutant": "set chairs in apt_1/living where materal=wood material=ceramic",
+    "result": "fixed"
+  },
+  {
+    "base": "set chairs in apt_2/living where material=wood and dynamic material=ceramic",
+    "class": "selector",
+    "error": "ERR SELECTOR L1 set: 'wher' should be 'where'; try: set chairs in apt_2/living where material=wood and dynamic material=ceramic",
+    "error_est": 41,
+    "fix": "set chairs in apt_2/living where material=wood and dynamic material=ceramic",
+    "mutant": "set chairs in apt_2/living wher material=wood and dynamic material=ceramic",
+    "result": "fixed"
+  },
+  {
+    "base": "set chairs in apt_3/living where material=wood material=glass",
+    "class": "selector",
+    "error": "ERR SELECTOR L1 set: 'whre' should be 'where'; try: set chairs in apt_3/living where material=wood material=glass",
+    "error_est": 37,
+    "fix": "set chairs in apt_3/living where material=wood material=glass",
+    "mutant": "set chairs in apt_3/living whre material=wood material=glass",
+    "result": "fixed"
+  },
+  {
+    "base": "set chairs in apt_1/living where material=wood material=glass",
+    "class": "selector",
+    "error": "ERR SELECTOR L1 set: 'wher' should be 'where'; try: set chairs in apt_1/living where material=wood material=glass",
+    "error_est": 37,
+    "fix": "set chairs in apt_1/living where material=wood material=glass",
+    "mutant": "set chairs in apt_1/living wher material=wood material=glass",
+    "result": "fixed"
+  },
+  {
+    "base": "set chairs in apt_1/living where material=wood material=steel",
+    "class": "selector",
+    "error": "ERR SELECTOR L1 set: conditions compare with '=', not '=='; try: set chairs in apt_1/living where material=wood material=steel",
+    "error_est": 43,
+    "fix": "set chairs in apt_1/living where material=wood material=steel",
+    "mutant": "set chairs in apt_1/living where material==wood material=steel",
+    "result": "fixed"
+  },
+  {
+    "base": "set chairs in apt_2/living where material=wood and dynamic material=oak",
+    "class": "selector",
+    "error": "ERR SELECTOR L1 set: conditions compare with '=', not '=='; try: set chairs in apt_2/living where material=wood and dynamic material=oak",
+    "error_est": 46,
+    "fix": "set chairs in apt_2/living where material=wood and dynamic material=oak",
+    "mutant": "set chairs in apt_2/living where material==wood and dynamic material=oak",
+    "result": "fixed"
+  },
+  {
+    "base": "set chairs in apt_2/living where material=wood and dynamic material=walnut",
+    "class": "selector",
+    "error": "ERR SELECTOR L1 set: 'wher' should be 'where'; try: set chairs in apt_2/living where material=wood and dynamic material=walnut",
+    "error_est": 40,
+    "fix": "set chairs in apt_2/living where material=wood and dynamic material=walnut",
+    "mutant": "set chairs in apt_2/living wher material=wood and dynamic material=walnut",
+    "result": "fixed"
+  },
+  {
+    "base": "set apt_2/living/chair_1 height=84cm; put apt_1/kitchen/jar_2 on apt_2/kitchen/counter",
+    "class": "separator",
+    "error": "ERR SEPARATOR L1 set: statements are separated by ';'…; try: set apt_2/living/chair_1 height=84cm; put apt_1/kitchen/jar_2 on apt_2/kitchen/counter",
+    "error_est": 60,
+    "fix": "set apt_2/living/chair_1 height=84cm; put apt_1/kitchen/jar_2 on apt_2/kitchen/counter",
+    "mutant": "set apt_2/living/chair_1 height=84cm, put apt_1/kitchen/jar_2 on apt_2/kitchen/counter",
+    "result": "fixed"
+  },
+  {
+    "base": "drop apt_3/kitchen/fridge",
+    "class": "separator",
+    "error": "ERR SEPARATOR L1 drop: paths use '/', not '.'; try: drop apt_3/kitchen/fridge",
+    "error_est": 32,
+    "fix": "drop apt_3/kitchen/fridge",
+    "mutant": "drop apt_3.kitchen.fridge",
+    "result": "fixed"
+  },
+  {
+    "base": "set apt_2/living/sofa width=481mm height=45cm",
+    "class": "separator",
+    "error": "ERR SEPARATOR L1 set: assignments are separated by spaces, not ','; try: set apt_2/living/sofa width=481mm height=45cm",
+    "error_est": 41,
+    "fix": "set apt_2/living/sofa width=481mm height=45cm",
+    "mutant": "set apt_2/living/sofa width=481mm, height=45cm",
+    "result": "fixed"
+  },
+  {
+    "base": "set apt_2/bedroom/bed width=425mm height=87cm",
+    "class": "separator",
+    "error": "ERR SEPARATOR L1 set: assignments are separated by spaces, not ','; try: set apt_2/bedroom/bed width=425mm height=87cm",
+    "error_est": 42,
+    "fix": "set apt_2/bedroom/bed width=425mm height=87cm",
+    "mutant": "set apt_2/bedroom/bed width=425mm, height=87cm",
+    "result": "fixed"
+  },
+  {
+    "base": "set apt_2/bedroom/bed material=walnut",
+    "class": "separator",
+    "error": "ERR SEPARATOR L1 set: paths use '/', not '.'; try: set apt_2/bedroom/bed material=walnut",
+    "error_est": 36,
+    "fix": "set apt_2/bedroom/bed material=walnut",
+    "mutant": "set apt_2.bedroom.bed material=walnut",
+    "result": "fixed"
+  },
+  {
+    "base": "set apt_2/bedroom/bed height=98cm; put apt_2/bedroom/lamp_r on apt_2/kitchen/counter",
+    "class": "separator",
+    "error": "ERR SEPARATOR L1 set: statements are separated by ';' or…; try: set apt_2/bedroom/bed height=98cm ; put apt_2/bedroom/lamp_r on apt_2/kitchen/counter",
+    "error_est": 60,
+    "fix": "set apt_2/bedroom/bed height=98cm ; put apt_2/bedroom/lamp_r on apt_2/kitchen/counter",
+    "mutant": "set apt_2/bedroom/bed height=98cm && put apt_2/bedroom/lamp_r on apt_2/kitchen/counter",
+    "result": "fixed"
+  },
+  {
+    "base": "set apt_2/bedroom/bed width=1237mm height=69cm",
+    "class": "separator",
+    "error": "ERR SEPARATOR L1 set: assignments are separated by spaces, not ','; try: set apt_2/bedroom/bed width=1237mm height=69cm",
+    "error_est": 43,
+    "fix": "set apt_2/bedroom/bed width=1237mm height=69cm",
+    "mutant": "set apt_2/bedroom/bed width=1237mm, height=69cm",
+    "result": "fixed"
+  },
+  {
+    "base": "drop apt_3/living/chair_3",
+    "class": "separator",
+    "error": "ERR SEPARATOR L1 drop: paths use '/', not '.'; try: drop apt_3/living/chair_3",
+    "error_est": 33,
+    "fix": "drop apt_3/living/chair_3",
+    "mutant": "drop apt_3.living.chair_3",
+    "result": "fixed"
+  },
+  {
+    "base": "set apt_1/living/chair_3 height=113cm",
+    "class": "separator",
+    "error": "ERR SEPARATOR L1 set: paths use '/', not '.'; try: set apt_1/living/chair_3 height=113cm",
+    "error_est": 37,
+    "fix": "set apt_1/living/chair_3 height=113cm",
+    "mutant": "set apt_1.living.chair_3 height=113cm",
+    "result": "fixed"
+  },
+  {
+    "base": "set apt_3/living/chair_2 width=733mm height=91cm",
+    "class": "separator",
+    "error": "ERR SEPARATOR L1 set: assignments are separated by spaces, not ','; try: set apt_3/living/chair_2 width=733mm height=91cm",
+    "error_est": 43,
+    "fix": "set apt_3/living/chair_2 width=733mm height=91cm",
+    "mutant": "set apt_3/living/chair_2 width=733mm, height=91cm",
+    "result": "fixed"
+  },
+  {
+    "base": "set apt_2/bedroom/bed height=95cm; put apt_3/living/vase on apt_3/living/side_table",
+    "class": "separator",
+    "error": "ERR SEPARATOR L1 set: statements are separated by ';' or a new line; try: set apt_2/bedroom/bed height=95cm ; put apt_3/living/vase on apt_3/living/side_table",
+    "error_est": 58,
+    "fix": "set apt_2/bedroom/bed height=95cm ; put apt_3/living/vase on apt_3/living/side_table",
+    "mutant": "set apt_2/bedroom/bed height=95cm and put apt_3/living/vase on apt_3/living/side_table",
+    "result": "fixed"
+  },
+  {
+    "base": "drop apt_1/kitchen/stool_2",
+    "class": "separator",
+    "error": "ERR SEPARATOR L1 drop: paths use '/', not '.'; try: drop apt_1/kitchen/stool_2",
+    "error_est": 34,
+    "fix": "drop apt_1/kitchen/stool_2",
+    "mutant": "drop apt_1.kitchen.stool_2",
+    "result": "fixed"
+  },
+  {
+    "base": "set apt_2/living/chair_4 width=636mm height=109cm",
+    "class": "separator",
+    "error": "ERR SEPARATOR L1 set: assignments are separated by spaces, not ','; try: set apt_2/living/chair_4 width=636mm height=109cm",
+    "error_est": 43,
+    "fix": "set apt_2/living/chair_4 width=636mm height=109cm",
+    "mutant": "set apt_2/living/chair_4 width=636mm, height=109cm",
+    "result": "fixed"
+  },
+  {
+    "base": "drop apt_2/living/chair_3",
+    "class": "separator",
+    "error": "ERR SEPARATOR L1 drop: paths use '/', not '.'; try: drop apt_2/living/chair_3",
+    "error_est": 33,
+    "fix": "drop apt_2/living/chair_3",
+    "mutant": "drop apt_2.living.chair_3",
+    "result": "fixed"
+  },
+  {
+    "base": "set apt_3/living/chair_3 material=ceramic",
+    "class": "separator",
+    "error": "ERR SEPARATOR L1 set: paths use '/', not '.'; try: set apt_3/living/chair_3 material=ceramic",
+    "error_est": 38,
+    "fix": "set apt_3/living/chair_3 material=ceramic",
+    "mutant": "set apt_3.living.chair_3 material=ceramic",
+    "result": "fixed"
+  },
+  {
+    "base": "set apt_3/living/table mass=3kg",
+    "class": "separator",
+    "error": "ERR SEPARATOR L1 set: paths use '/', not '.'; try: set apt_3/living/table mass=3kg",
+    "error_est": 35,
+    "fix": "set apt_3/living/table mass=3kg",
+    "mutant": "set apt_3.living.table mass=3kg",
+    "result": "fixed"
+  },
+  {
+    "base": "set apt_1/living/table height=102cm; put apt_2/living/vase on apt_3/kitchen/counter",
+    "class": "separator",
+    "error": "ERR SEPARATOR L1 set: statements are separated by ';' or a new line; try: set apt_1/living/table height=102cm; put apt_2/living/vase on apt_3/kitchen/counter",
+    "error_est": 57,
+    "fix": "set apt_1/living/table height=102cm; put apt_2/living/vase on apt_3/kitchen/counter",
+    "mutant": "set apt_1/living/table height=102cm, put apt_2/living/vase on apt_3/kitchen/counter",
+    "result": "fixed"
+  },
+  {
+    "base": "set apt_3/kitchen/stool_3 material=ceramic",
+    "class": "separator",
+    "error": "ERR SEPARATOR L1 set: paths use '/', not '.'; try: set apt_3/kitchen/stool_3 material=ceramic",
+    "error_est": 39,
+    "fix": "set apt_3/kitchen/stool_3 material=ceramic",
+    "mutant": "set apt_3.kitchen.stool_3 material=ceramic",
+    "result": "fixed"
+  },
+  {
+    "base": "set apt_1/living/chair_4 mass=52kg",
+    "class": "separator",
+    "error": "ERR SEPARATOR L1 set: paths use '/', not '.'; try: set apt_1/living/chair_4 mass=52kg",
+    "error_est": 37,
+    "fix": "set apt_1/living/chair_4 mass=52kg",
+    "mutant": "set apt_1.living.chair_4 mass=52kg",
+    "result": "fixed"
+  },
+  {
+    "base": "set apt_1/living/sofa height=97cm; put apt_2/kitchen/jar_1 on apt_3/living/table",
+    "class": "separator",
+    "error": "ERR SEPARATOR L1 set: statements are separated by ';' or a new line; try: set apt_1/living/sofa height=97cm ; put apt_2/kitchen/jar_1 on apt_3/living/table",
+    "error_est": 58,
+    "fix": "set apt_1/living/sofa height=97cm ; put apt_2/kitchen/jar_1 on apt_3/living/table",
+    "mutant": "set apt_1/living/sofa height=97cm and put apt_2/kitchen/jar_1 on apt_3/living/table",
+    "result": "fixed"
+  },
+  {
+    "base": "set apt_2/living/chair_2 height=55cm; put apt_3/kitchen/jar_2 on apt_1/living/table",
+    "class": "separator",
+    "error": "ERR SEPARATOR L1 set: statements are separated by ';' or a new line; try: set apt_2/living/chair_2 height=55cm ; put apt_3/kitchen/jar_2 on apt_1/living/table",
+    "error_est": 60,
+    "fix": "set apt_2/living/chair_2 height=55cm ; put apt_3/kitchen/jar_2 on apt_1/living/table",
+    "mutant": "set apt_2/living/chair_2 height=55cm && put apt_3/kitchen/jar_2 on apt_1/living/table",
+    "result": "fixed"
+  },
+  {
+    "base": "set apt_2/living/chair_4 mass=34kg",
+    "class": "separator",
+    "error": "ERR SEPARATOR L1 set: paths use '/', not '.'; try: set apt_2/living/chair_4 mass=34kg",
+    "error_est": 37,
+    "fix": "set apt_2/living/chair_4 mass=34kg",
+    "mutant": "set apt_2.living.chair_4 mass=34kg",
+    "result": "fixed"
+  },
+  {
+    "base": "set apt_3/living/chair_4 height=60cm",
+    "class": "separator",
+    "error": "ERR SEPARATOR L1 set: paths use '/', not '.'; try: set apt_3/living/chair_4 height=60cm",
+    "error_est": 37,
+    "fix": "set apt_3/living/chair_4 height=60cm",
+    "mutant": "set apt_3.living.chair_4 height=60cm",
+    "result": "fixed"
+  },
+  {
+    "base": "set apt_1/living/chair_3 mass=24kg",
+    "class": "separator",
+    "error": "ERR SEPARATOR L1 set: paths use '/', not '.'; try: set apt_1/living/chair_3 mass=24kg",
+    "error_est": 37,
+    "fix": "set apt_1/living/chair_3 mass=24kg",
+    "mutant": "set apt_1.living.chair_3 mass=24kg",
+    "result": "fixed"
+  },
+  {
+    "base": "set apt_1/bedroom/wardrobe material=oak",
+    "class": "separator",
+    "error": "ERR SEPARATOR L1 set: paths use '/', not '.'; try: set apt_1/bedroom/wardrobe material=oak",
+    "error_est": 37,
+    "fix": "set apt_1/bedroom/wardrobe material=oak",
+    "mutant": "set apt_1.bedroom.wardrobe material=oak",
+    "result": "fixed"
+  },
+  {
+    "base": "set apt_1/kitchen/fridge height=52cm",
+    "class": "separator",
+    "error": "ERR SEPARATOR L1 set: paths use '/', not '.'; try: set apt_1/kitchen/fridge height=52cm",
+    "error_est": 36,
+    "fix": "set apt_1/kitchen/fridge height=52cm",
+    "mutant": "set apt_1.kitchen.fridge height=52cm",
+    "result": "fixed"
+  },
+  {
+    "base": "set apt_1/living/table height=75cm",
+    "class": "separator",
+    "error": "ERR SEPARATOR L1 set: paths use '/', not '.'; try: set apt_1/living/table height=75cm",
+    "error_est": 35,
+    "fix": "set apt_1/living/table height=75cm",
+    "mutant": "set apt_1.living.table height=75cm",
+    "result": "fixed"
+  },
+  {
+    "base": "drop apt_3/living/chair_4",
+    "class": "separator",
+    "error": "ERR SEPARATOR L1 drop: paths use '/', not '.'; try: drop apt_3/living/chair_4",
+    "error_est": 33,
+    "fix": "drop apt_3/living/chair_4",
+    "mutant": "drop apt_3.living.chair_4",
+    "result": "fixed"
+  },
+  {
+    "base": "set apt_2/kitchen/stool_2 mass=33kg",
+    "class": "separator",
+    "error": "ERR SEPARATOR L1 set: paths use '/', not '.'; try: set apt_2/kitchen/stool_2 mass=33kg",
+    "error_est": 38,
+    "fix": "set apt_2/kitchen/stool_2 mass=33kg",
+    "mutant": "set apt_2.kitchen.stool_2 mass=33kg",
+    "result": "fixed"
+  },
+  {
+    "base": "set apt_3/bedroom/wardrobe material=glass",
+    "class": "separator",
+    "error": "ERR SEPARATOR L1 set: paths use '/', not '.'; try: set apt_3/bedroom/wardrobe material=glass",
+    "error_est": 37,
+    "fix": "set apt_3/bedroom/wardrobe material=glass",
+    "mutant": "set apt_3.bedroom.wardrobe material=glass",
+    "result": "fixed"
+  },
+  {
+    "base": "set apt_2/living/chair_1 height=81cm; put apt_1/bedroom/lamp_r on apt_3/living/table",
+    "class": "separator",
+    "error": "ERR SEPARATOR L1 set: statements are separated by ';' or a new line; try: set apt_2/living/chair_1 height=81cm ; put apt_1/bedroom/lamp_r on apt_3/living/table",
+    "error_est": 60,
+    "fix": "set apt_2/living/chair_1 height=81cm ; put apt_1/bedroom/lamp_r on apt_3/living/table",
+    "mutant": "set apt_2/living/chair_1 height=81cm && put apt_1/bedroom/lamp_r on apt_3/living/table",
+    "result": "fixed"
+  },
+  {
+    "base": "set apt_3/kitchen/stool_2 width=606mm height=91cm",
+    "class": "separator",
+    "error": "ERR SEPARATOR L1 set: assignments are separated by spaces, not ','; try: set apt_3/kitchen/stool_2 width=606mm height=91cm",
+    "error_est": 44,
+    "fix": "set apt_3/kitchen/stool_2 width=606mm height=91cm",
+    "mutant": "set apt_3/kitchen/stool_2 width=606mm, height=91cm",
+    "result": "fixed"
+  },
+  {
+    "base": "set apt_1/living/table mass=40kg",
+    "class": "separator",
+    "error": "ERR SEPARATOR L1 set: paths use '/', not '.'; try: set apt_1/living/table mass=40kg",
+    "error_est": 35,
+    "fix": "set apt_1/living/table mass=40kg",
+    "mutant": "set apt_1.living.table mass=40kg",
+    "result": "fixed"
+  },
+  {
+    "base": "drop apt_3/bedroom/wardrobe",
+    "class": "separator",
+    "error": "ERR SEPARATOR L1 drop: paths use '/', not '.'; try: drop apt_3/bedroom/wardrobe",
+    "error_est": 33,
+    "fix": "drop apt_3/bedroom/wardrobe",
+    "mutant": "drop apt_3.bedroom.wardrobe",
+    "result": "fixed"
+  },
+  {
+    "base": "set apt_2/living/chair_1 height=68cm; put apt_2/kitchen/jar_5 on apt_2/kitchen/counter",
+    "class": "separator",
+    "error": "ERR SEPARATOR L1 set: statements are separated by ';'…; try: set apt_2/living/chair_1 height=68cm ; put apt_2/kitchen/jar_5 on apt_2/kitchen/counter",
+    "error_est": 60,
+    "fix": "set apt_2/living/chair_1 height=68cm ; put apt_2/kitchen/jar_5 on apt_2/kitchen/counter",
+    "mutant": "set apt_2/living/chair_1 height=68cm and put apt_2/kitchen/jar_5 on apt_2/kitchen/counter",
+    "result": "fixed"
+  },
+  {
+    "base": "set apt_1/bedroom/wardrobe mass=15kg",
+    "class": "separator",
+    "error": "ERR SEPARATOR L1 set: paths use '/', not '.'; try: set apt_1/bedroom/wardrobe mass=15kg",
+    "error_est": 37,
+    "fix": "set apt_1/bedroom/wardrobe mass=15kg",
+    "mutant": "set apt_1.bedroom.wardrobe mass=15kg",
+    "result": "fixed"
+  },
+  {
+    "base": "set apt_3/living/chair_4 width=613mm height=69cm",
+    "class": "separator",
+    "error": "ERR SEPARATOR L1 set: assignments are separated by spaces, not ','; try: set apt_3/living/chair_4 width=613mm height=69cm",
+    "error_est": 43,
+    "fix": "set apt_3/living/chair_4 width=613mm height=69cm",
+    "mutant": "set apt_3/living/chair_4 width=613mm, height=69cm",
+    "result": "fixed"
+  },
+  {
+    "base": "set apt_1/living/chair_1 height=104cm",
+    "class": "separator",
+    "error": "ERR SEPARATOR L1 set: paths use '/', not '.'; try: set apt_1/living/chair_1 height=104cm",
+    "error_est": 37,
+    "fix": "set apt_1/living/chair_1 height=104cm",
+    "mutant": "set apt_1.living.chair_1 height=104cm",
+    "result": "fixed"
+  },
+  {
+    "base": "drop apt_3/kitchen/stool_1",
+    "class": "separator",
+    "error": "ERR SEPARATOR L1 drop: paths use '/', not '.'; try: drop apt_3/kitchen/stool_1",
+    "error_est": 34,
+    "fix": "drop apt_3/kitchen/stool_1",
+    "mutant": "drop apt_3.kitchen.stool_1",
+    "result": "fixed"
+  },
+  {
+    "base": "set apt_3/kitchen/stool_1 height=94cm; put apt_3/kitchen/jar_3 on apt_1/living/table",
+    "class": "separator",
+    "error": "ERR SEPARATOR L1 set: statements are separated by ';' or…; try: set apt_3/kitchen/stool_1 height=94cm ; put apt_3/kitchen/jar_3 on apt_1/living/table",
+    "error_est": 60,
+    "fix": "set apt_3/kitchen/stool_1 height=94cm ; put apt_3/kitchen/jar_3 on apt_1/living/table",
+    "mutant": "set apt_3/kitchen/stool_1 height=94cm and put apt_3/kitchen/jar_3 on apt_1/living/table",
+    "result": "fixed"
+  },
+  {
+    "base": "drop apt_1/living/chair_3",
+    "class": "separator",
+    "error": "ERR SEPARATOR L1 drop: paths use '/', not '.'; try: drop apt_1/living/chair_3",
+    "error_est": 33,
+    "fix": "drop apt_1/living/chair_3",
+    "mutant": "drop apt_1.living.chair_3",
+    "result": "fixed"
+  },
+  {
+    "base": "set apt_3/living/sofa height=76cm",
+    "class": "separator",
+    "error": "ERR SEPARATOR L1 set: paths use '/', not '.'; try: set apt_3/living/sofa height=76cm",
+    "error_est": 35,
+    "fix": "set apt_3/living/sofa height=76cm",
+    "mutant": "set apt_3.living.sofa height=76cm",
+    "result": "fixed"
+  },
+  {
+    "base": "set apt_1/kitchen/stool_2 height=64cm; put apt_2/living/book_3 on apt_2/kitchen/counter",
+    "class": "separator",
+    "error": "ERR SEPARATOR L1 set: statements are separated by ';'…; try: set apt_1/kitchen/stool_2 height=64cm ; put apt_2/living/book_3 on apt_2/kitchen/counter",
+    "error_est": 60,
+    "fix": "set apt_1/kitchen/stool_2 height=64cm ; put apt_2/living/book_3 on apt_2/kitchen/counter",
+    "mutant": "set apt_1/kitchen/stool_2 height=64cm and put apt_2/living/book_3 on apt_2/kitchen/counter",
+    "result": "fixed"
+  },
+  {
+    "base": "set apt_3/living/table mass=25kg",
+    "class": "separator",
+    "error": "ERR SEPARATOR L1 set: paths use '/', not '.'; try: set apt_3/living/table mass=25kg",
+    "error_est": 35,
+    "fix": "set apt_3/living/table mass=25kg",
+    "mutant": "set apt_3.living.table mass=25kg",
+    "result": "fixed"
+  },
+  {
+    "base": "set apt_1/kitchen/stool_1 mass=8kg",
+    "class": "separator",
+    "error": "ERR SEPARATOR L1 set: paths use '/', not '.'; try: set apt_1/kitchen/stool_1 mass=8kg",
+    "error_est": 38,
+    "fix": "set apt_1/kitchen/stool_1 mass=8kg",
+    "mutant": "set apt_1.kitchen.stool_1 mass=8kg",
+    "result": "fixed"
+  }
+]

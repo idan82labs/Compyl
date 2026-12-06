@@ -1,0 +1,101 @@
+{
+  "build_est_in": 37962,
+  "build_est_out": 18918,
+  "build_ms": 228.194923,
+  "edits": [
+    {
+      "edit": "make each/island : island for each rooms where stem=kitchen and area>=14m2",
+      "est_in": 21,
+      "est_out": 52,
+      "ms": 6.155609,
+      "ok": true,
+      "reply": "r66 +house_1/kitchen/island · +house_4/kitchen/island +20 more · 403 nodes 6ms\nmade 22 × island (one per match)\nholds: no findings\n"
+    },
+    {
+      "edit": "set chairs material=pine",
+      "est_in": 6,
+      "est_out": 288,
+      "ms": 8.30953,
+      "ok": true,
+      "reply": "r67 256 things material -> pine (was oak) · 2116 nodes 7.74ms\n-WARN MATERIAL house_1/living/chair_4\n-WARN MATERIAL house_2/living/chair_4\n-WARN MATERIAL house_3/living/chair_4\n-WARN MATERIAL house_4/living/chair_4\n-WARN MATERIAL house_5/living/chair_4\n-WARN MATERIAL house_6/living/chair_4\n-WARN MATERIAL house_7/living/chair_4\n-WARN MATERIAL house_8/living/chair_4\n-WARN MATERIAL house_9/living/chair_4\n-WARN MATERIAL house_10/living/chair_4\n-WARN MATERIAL house_11/living/chair_4\n-WARN MATERIAL house_12/living/chair_4\n-WARN MATERIAL house_13/living/chair_4\n-WARN MATERIAL house_14/living/chair_4\n-WARN MATERIAL house_15/living/chair_4\n...49 more lines -> ask changed budget=1000\nholds: no findings\n"
+    },
+    {
+      "edit": "set tables height=76cm",
+      "est_in": 6,
+      "est_out": 35,
+      "ms": 5.351254,
+      "ok": true,
+      "reply": "r68 64 things height -> 76cm (was 75cm) · 1028 nodes 5.02ms\nholds: no findings\n"
+    },
+    {
+      "edit": "set things in district where stem=jar material=ceramic",
+      "est_in": 14,
+      "est_out": 291,
+      "ms": 10.498273000000001,
+      "ok": true,
+      "reply": "r69 384 things material -> ceramic (was glass) · 3756 nodes 9.78ms\n-WARN MATERIAL house_1/kitchen/counter/jars/jar_6\n-WARN MATERIAL house_2/kitchen/counter/jars/jar_6\n-WARN MATERIAL house_3/kitchen/counter/jars/jar_6\n-WARN MATERIAL house_4/kitchen/counter/jars/jar_6\n-WARN MATERIAL house_5/kitchen/counter/jars/jar_6\n-WARN MATERIAL house_6/kitchen/counter/jars/jar_6\n-WARN MATERIAL house_7/kitchen/counter/jars/jar_6\n-WARN MATERIAL house_8/kitchen/counter/jars/jar_6\n-WARN MATERIAL house_9/kitchen/counter/jars/jar_6\n-WARN MATERIAL house_10/kitchen/counter/jars/jar_6\n-WARN MATERIAL house_11/kitchen/counter/jars/jar_6\n...53 more lines -> ask changed budget=1000\nholds: no findings\n"
+    },
+    {
+      "edit": "make each/rug : rug 160cm x 120cm for each rooms where stem=living",
+      "est_in": 20,
+      "est_out": 52,
+      "ms": 23.029757,
+      "ok": true,
+      "reply": "r70 +house_1/living/rug · +house_2/living/rug +62 more · 903 nodes 22.49ms\nmade 64 × rug (one per match)\nholds: no findings\n"
+    },
+    {
+      "edit": "set wardrobes material=walnut",
+      "est_in": 7,
+      "est_out": 31,
+      "ms": 5.310362,
+      "ok": true,
+      "reply": "r71 64 things material -> walnut (was wood) · 900 nodes 4.94ms\nholds: no findings\n"
+    },
+    {
+      "edit": "drop things on district/house_1/kitchen/counter",
+      "est_in": 15,
+      "est_out": 64,
+      "ms": 1.105008,
+      "ok": true,
+      "reply": "r72 -house_1/kitchen/counter/jars/jar_1 +5 more · 47 nodes 0.96ms\nhouse_1/kitchen/counter/jars mass 37.3->0kg (-100%)\nholds: no findings\n"
+    },
+    {
+      "edit": "set beds width=1.8m",
+      "est_in": 8,
+      "est_out": 34,
+      "ms": 5.487070999999999,
+      "ok": true,
+      "reply": "r73 64 things width -> 180cm (was 160cm) · 900 nodes 5.14ms\nholds: no findings\n"
+    },
+    {
+      "edit": "set sofas material=leather",
+      "est_in": 7,
+      "est_out": 32,
+      "ms": 5.327091,
+      "ok": true,
+      "reply": "r74 64 things material -> leather (was fabric) · 772 nodes 4.98ms\nholds: no findings\n"
+    },
+    {
+      "edit": "rule reach=2.3m",
+      "est_in": 7,
+      "est_out": 26,
+      "ms": 20.699339000000002,
+      "ok": true,
+      "reply": "r75 rule reach=2.3m · 0 nodes 20.56ms\nholds: no findings\n"
+    }
+  ],
+  "final_things": 5200,
+  "findings_after_build": {
+    "codes": {},
+    "fail": 0,
+    "warn": 0
+  },
+  "findings_after_edits": {
+    "codes": {},
+    "fail": 0,
+    "warn": 0
+  },
+  "patches": 65,
+  "placed_things": 5120,
+  "programme": "T32 programme: a district of 64 single-storey houses on an 8 x 8 grid (16 m apart east-west,\n14 m north-south). Every house has three rooms with brick walls, a south door and a floor slab:\na living room 6 m x 5 m, a kitchen 4 m x 4 m (every third house) or 3 m x 4 m (the others),\nand a bedroom 5 m x 4 m north of the living room (1.5 m apart). The living room has a dining table with 4 chairs around it, a sofa\nagainst the north wall, and a 1.8 m shelf in the north-west corner holding 18 books of varied\nsizes. The kitchen has a counter along the north wall with 6 jars on it, 3 stools in front of it\nand a fridge in the north-west corner. The bedroom has a bed, a nightstand with a lamp on it, a wardrobe, and a 1.8 m shelf with\n18 books.\nThen ten global edits: every kitchen of at least 14 m2 gets an island; all chairs become pine;\nall tables become 76 cm tall; all jars become ceramic; every living room gets a 1.6 m x 1.2 m rug; all\nwardrobes become walnut; clear the counter of house 1; all beds become 1.8 m wide; all sofas\nbecome leather; the reach rule becomes 2.3 m.\nRule check: per house 3 rooms, 5 walls + door + slab per room, 1 table, 4 chairs, 1 sofa,\n1 shelf, 18 books, 1 counter, 6 jars (0 in house 1 after edit 7), 3 stools, 1 fridge,\n1 bed, 1 nightstand, 1 lamp, 1 wardrobe, a bedroom shelf with 18 books, 1 rug in the living room, an island exactly in the kitchens\nof at least 14 m2.\n"
+}

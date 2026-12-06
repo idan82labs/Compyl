@@ -478,13 +478,54 @@ our reference statement, applied on a fresh world and exported. `edit_suite.py` 
 * counts tokens with tiktoken (o200k_base, cl100k_base): what the agent sends (`in`) and
   what it reads (`out`).
 
-EDIT_TABLE
+**All four interfaces pass the truth checks on all 200 tasks** (0 failures).
 
-Reading: these are **scripted minimum** costs, not agent runs. Our cost is flat in world
-size (one statement + a consequence reply); JSON costs grow with the file because the
-agent must read it to edit it; Blender Python costs are flat but 1.5–5.6× ours, because a
-correct script has to compute contacts, free spots and bounds itself that our statements
-delegate to the engine. Real agents add discovery and retries to every interface; those runs
+| interface | tasks | truth ok | median in | median out | median in+out | calls |
+|---|---:|---:|---:|---:|---:|---:|
+| ours | 200 | 200 | 22 | 62 | 103 | 1 |
+| blender | 200 | 200 | 254 | 2 | 256 | 1 |
+| json_whole | 200 | 200 | 92111 | 92111 | 184222 | 2 |
+| json_patch | 200 | 200 | 63 | 92111 | 92150 | 2 |
+
+Median in+out tokens per task class and world size (o200k), and ratio to ours:
+
+| class | things | ours | blender (x) | json_patch (x) | json_whole (x) |
+|---|---:|---:|---:|---:|---:|
+| add | 148 | 93 | 525 (5.6) | 16113 (173) | 32118 (345) |
+| add | 985 | 109 | 525 (4.8) | 92204 (846) | 184300 (1691) |
+| add | 9850 | 116 | 520 (4.5) | 897708 (7739) | 1795314 (15477) |
+| bulk | 148 | 81 | 197 (2.4) | 16227 (200) | 32052 (396) |
+| bulk | 985 | 109 | 195 (1.8) | 92370 (847) | 184222 (1690) |
+| bulk | 9850 | 125 | 195 (1.6) | 897896 (7183) | 1795242 (14362) |
+| conditional | 148 | 82 | 202 (2.5) | 16263 (198) | 32040 (391) |
+| conditional | 985 | 249 | 202 (0.8) | 93724 (376) | 184222 (740) |
+| conditional | 9850 | 258 | 202 (0.8) | 901024 (3492) | 1795242 (6958) |
+| move | 148 | 68 | 278 (4.1) | 16054 (236) | 32044 (471) |
+| move | 985 | 78 | 278 (3.6) | 92141 (1181) | 184222 (2362) |
+| move | 9850 | 86 | 273 (3.2) | 897656 (10438) | 1795242 (20875) |
+| remove | 148 | 103 | 257 (2.5) | 16089 (156) | 31522 (306) |
+| remove | 985 | 105 | 258 (2.5) | 92180 (878) | 183704 (1750) |
+| remove | 9850 | 117 | 258 (2.2) | 897696 (7673) | 1794724 (15340) |
+| replace | 148 | 90 | 202 (2.2) | 16042 (178) | 32040 (356) |
+| replace | 985 | 94 | 202 (2.1) | 92133 (980) | 184222 (1960) |
+| replace | 9850 | 106 | 202 (1.9) | 897644 (8468) | 1795242 (16936) |
+| resize | 148 | 46 | 158 (3.4) | 16081 (350) | 32072 (697) |
+| resize | 985 | 54 | 158 (2.9) | 92172 (1707) | 184254 (3412) |
+| resize | 9850 | 62 | 158 (2.5) | 897684 (14479) | 1795274 (28956) |
+| retarget | 148 | 153 | 422 (2.8) | 16055 (105) | 32045 (209) |
+| retarget | 985 | 186 | 420 (2.3) | 92150 (495) | 184231 (990) |
+| retarget | 9850 | 249 | 422 (1.7) | 897661 (3605) | 1795251 (7210) |
+
+Reading: these are **scripted minimum** costs, not agent runs. Ours: median 103 tokens
+(22 sent, 62 read), 1 call, nearly flat in world size (longer paths and longer consequence
+lists at 10⁴). JSON grows with the file because the agent must read it to edit it (patch:
+×105–×14,479; whole file: ×209–×28,956). Blender Python is flat and **0.8–5.6× ours**
+(median 256): a correct script has to compute contacts, free spots and bounds itself, which
+our statements delegate to the engine; it is cheaper than ours on the conditional class at
+10³–10⁴ (0.8×), where our reply lists the material findings that cleared (≈ 250 tokens) — a
+consequence an agent may want, but tokens nonetheless. The first Blender run failed 125
+tasks because of a harness bug (world matrices are stale until a depsgraph update; fixed
+in `dump_blend.py` and the scripts' `bb()`), not because of the scripts' logic. Real agents add discovery and retries to every interface; those runs
 are the lead's (briefs provided).
 
 ### 9.2 T32: a 5,000-object district and 10 global edits
@@ -500,14 +541,14 @@ from the exported worlds only (programme counts per house and room, each edit's 
 | placed objects | **5,120** (5,200 after the edits) |
 | build: tokens written (o200k / cl100k) | 33,673 / 33,801 = **6.58 per placed object** |
 | build: reply tokens read | 16,785 = 3.28 per placed object |
-| build wall time | 229 ms (65 patches) |
+| build wall time | 228 ms (65 patches) |
 | programme counts (64 houses × 22 kinds × rooms) | all as written |
 | findings after build / after the 10 edits (engine's collision, support, stability, door, reach checks) | 0 FAIL 0 WARN / 0 FAIL 0 WARN |
 | untouched objects changed by an edit | **0** in all 10 edits |
 
 | # | edit | objects addressed | in (o200k) | out (o200k) |
 |---:|---|---:|---:|---:|
-| 1 | `make each/island : island for each rooms where stem=kitchen and area>=14m2` | 22 islands | 19 | 47 |
+| 1 | `make each/island : island for each rooms where stem=kitchen and area>=14m2` | 22 islands | 19 | 45 |
 | 2 | `set chairs material=pine` | 256 | 5 | 235 |
 | 3 | `set tables height=76cm` | 64 | 6 | 32 |
 | 4 | `set things in district where stem=jar material=ceramic` | 384 | 12 | 227 |
@@ -525,7 +566,26 @@ chair radius, books per shelf) — the final run is what is reported; no agent w
 
 ### 9.3 Latency of a one-node edit
 
-LATENCY_TABLE
+`lang_bench latency` (release; 60 single-node edits per size — `set` of material, height or
+mass on a table, sofa or bookcase by its shortest unique path; apartments seed 31; idle
+4-core machine, load average 0.9–1.9):
+
+| things | load ms | edit ms median | p90 | max | lower+apply | refresh+findings | reply | nodes recomputed (median) | reply tokens (median, est.) |
+|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| 148 | 1 | 0.06 | 0.07 | 0.13 | 0.01 | 0.04 | 0.01 | 20 | 33 |
+| 985 | 6 | 0.13 | 0.16 | 0.20 | 0.01 | 0.10 | 0.01 | 22 | 37 |
+| 9,850 | 87 | 0.42 | 0.47 | 0.55 | 0.05 | 0.34 | 0.01 | 22 | 42 |
+| 98,500 | 900 | 0.65 | 0.73 | 0.82 | 0.10 | 0.51 | 0.01 | 22 | 42 |
+
+**Gate (independent of size within 2×) not met**: 0.06 → 0.65 ms from 10² to 10⁵ (10.8×;
+10³ → 10⁵ 5×). The work is flat — 20–22 nodes recomputed at every size — and the lang
+phases are small (parse+lower+apply 0.01–0.10 ms, reply 0.01 ms); the growth is in the
+graph memo layer's re-derivation of those nodes (`refresh+findings`, 0.04 → 0.51 ms;
+callgrind of the run puts `Derived::compute_local`, its grid queries and `NodeId` sorts on
+top). An attempt to skip the root aggregate (refresh only the touched containers, keep
+running finding tallies) changed nothing measurable and was reverted. What would close it:
+a constant-cost local derivation in `graph/derive.rs` (another builder's file). In absolute
+terms a local edit stays under 1 ms at 10⁵ things.
 
 ### 9.4 Property and gate tests (`cargo test -p forma-world --test lang_*`)
 
@@ -535,7 +595,7 @@ LATENCY_TABLE
 | `lang_errors.rs` (1) | the 315-statement corpus (§3): six classes ≥ 90 % (measured 100 %), missing values never offered a fix, every error ≤ 60 tokens, no mutant silently did something else |
 | `lang_patch.rs` (10) | atomicity under injected failures at every statement index; order-free; guard; dry run; replay (also via JSON lines); budgets and ≤ 40-token quiet replies; defaults said once and questions; expectation hook and registered heads; bulk/procedural at 10⁴; form statements routed with their part |
 | `lang_compat.rs` (5) | §8 |
-| unit tests in `src/lang` (7) | lexer, units, parser repairs, compat translation |
+| unit tests in `src/lang` (6) | lexer, units, parser repairs, compat translation |
 
 ## 10. Interfaces left for other tracks
 
