@@ -448,8 +448,17 @@ fn advance(pos: &V3, mat: &M3, m: &Motion, t: f64) -> (V3, M3) {
 
 /// Time of impact in `[0, tmax]` of two shapes under constant motions (conservative
 /// advancement, Mirtich 1996): the first `t` at which the signed distance drops to `target`
-/// (≥ 0, e.g. a contact margin), within `tol`. Never tunnels: each advance is bounded by the
-/// distance over an upper bound on the approach speed (`|Δv·n| + |ω₁|r₁ + |ω₂|r₂`).
+/// (≥ 0, e.g. a contact margin), within `tol`.
+///
+/// Never tunnels. Each advance is the distance over a bound on how fast any point of shape 2
+/// can approach shape 1 along the current separating normal `n`:
+/// `max(0, −(v₂ − v₁)·n) + |ω₁| r₁ + |ω₂| r₂` (the plane normal to `n` between the shapes
+/// keeps them apart until points cross it, so the distance cannot fall faster). For pure
+/// translation the distance is convex in time and the step is Newton's, so grazing motions
+/// converge in a few steps. Returns `None` only when no impact happens in `[0, tmax]`
+/// (receding with no rotation, or advanced past `tmax`); if the iteration cap is reached first,
+/// the time reached so far is returned — a conservative time, before any impact, never a
+/// false "no impact".
 #[expect(
     clippy::too_many_arguments,
     reason = "two shapes, their poses and motions"
@@ -470,26 +479,29 @@ pub fn time_of_impact(
     let opt = ConvexOptions::default();
     let r1 = s1.rbound();
     let r2 = s2.rbound();
+    let rel = sub(&m2.lin, &m1.lin);
+    let rot = norm(&m1.ang) * r1 + norm(&m2.ang) * r2;
     let mut t = 0.0;
-    for _ in 0..10_000 {
+    for _ in 0..TOI_ITERS {
         let (p1, q1) = advance(pos1, mat1, m1, t);
         let (p2, q2) = advance(pos2, mat2, m2, t);
         let d = shape_distance(s1, &p1, &q1, s2, &p2, &q2, &opt)?;
-        if d.dist <= target + tol {
+        // the certified lower bound of the distance (never advance on an overestimate)
+        let dl = d.dist - d.err;
+        if dl <= target + tol {
             return Some(t);
         }
-        // an upper bound on the approach speed of any two points (|Δv| is safe for any
-        // normal change; the rotational terms bound the sweep of points at radius r)
-        let rel = sub(&m2.lin, &m1.lin);
-        let bound = norm(&rel) + norm(&m1.ang) * r1 + norm(&m2.ang) * r2;
+        let bound = (-dot(&rel, &d.normal)).max(0.0) + rot;
         if bound <= 0.0 {
             return None;
         }
-        let dt = (d.dist - target) / bound;
-        t += dt;
+        t += (dl - target) / bound;
         if t > tmax {
             return None;
         }
     }
-    None
+    Some(t)
 }
+
+/// Iteration cap of [`time_of_impact`].
+pub const TOI_ITERS: usize = 10_000;
