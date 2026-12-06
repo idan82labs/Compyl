@@ -354,3 +354,67 @@ frame) above `10·b + 1e-9 m`, `b` the largest material-point displacement of th
 The 26 count changes are the reference box–box manifold gaining/losing a clipped vertex while
 the top box yaws; patch mode keeps those reference points (they are polytope corners of the
 patch), so it inherits the count changes, without a position jump.
+
+### S2-C. Beyond the reference: CCD, height fields, SDFs, triangle meshes, decomposition
+
+None of these has a MuJoCo 4.1 counterpart reachable through the dynamics core (its loader
+rejects `hfield` and `sdf`; MuJoCo collides meshes through their hulls), so the gates are
+closed forms and independent algorithms.
+
+**Continuous collision** (`collide ccd 10000`, `examples/collide/ccd.rs`): 10,000 bullets
+(spheres 0.5–5 mm, capsules, 0.5 mm-thick plates, flat convex meshes) at 300 m/s, up to 80°
+off the normal, spinning up to 2,000 rad/s, against a 1 mm sheet, one 1 ms step (0.3 m of
+travel; both step ends are clear of the sheet), aims over ±0.55 m so some pass beside it.
+Truth: signed distance sampled every 2 µm of travel. **8,423 crossings, 0 missed**, 0 impacts
+later than the first sampled penetration, 0 impacts without a sampled penetration; time of
+impact 54 µs per bullet (conservative advancement; spin makes it iterate).
+
+**Height fields** (`collide hfield 4000`; `src/hfield.rs`): planar fields (flat and tilted,
+21×31 cells) against 3,000 smooth shapes and 1,000 boxes within 5 cm or ≤ 1 % deep: deepest /
+closest distance vs the exact plane distance, max 7.5e-13 m (smooth), 4.5e-17 m (boxes); random
+16×16 field, 655 separated spheres vs the exact triangulated-surface distance (BVH mesh, below)
+minus radius: max 8.3e-17 m; 1.5 µs per query. Before the top-face rule, 10 of 1,000 boxes
+were off by up to 1.9e-4 m (minimal translation through an internal prism wall).
+
+**Signed-distance fields** (`collide sdf 2000`; `src/sdf.rs`): sphere field vs spheres
+(2.2e-16 m) and boxes (2.9e-15 m), torus field vs spheres (2.8e-16 m) and capsules
+(3.0e-13 m, segment referee); 297 µs per query (15 starts of conditional gradient +
+projected gradient; not optimised).
+
+**Triangle meshes with a BVH** (`collide trimesh 10000`; `src/trimesh.rs`), on a 4,096-triangle
+torus: point distance bit-equal to all-triangle closed form on 10,000 points (2.0 µs vs 31.5 µs;
+48.9 triangles tested), 5.6e-17 m from the convex solver on every triangle; winding-number
+inside/outside 0 errors on 1,938 points ≥ 1 cm from the surface (winding number), and the
+pseudo-normal test agrees with the winding number on all 10,000 points; sphere–mesh distance 1.1e-16 m
+from point distance − radius (17.6 µs); mesh–mesh (4,096 × 1,024 triangles, 30 poses): equal to
+all pairs to 1e-12 m, 3.0 ms vs 939 ms (9,390 of 4.2 M pairs tested).
+
+**Convex decomposition with a certified bound** (`collide decompose`; `src/decompose.rs`) of
+the same torus; the union of hulls must contain the solid (20,000 inside points) and the
+certified excess bound must not be below 50,000 sampled points of the union:
+
+| tolerance | hulls | certified bound | sampled excess | solid points outside the union | time |
+|---|---|---|---|---|---|
+| 20 mm | 20 | 11.2 mm | 8.0 mm | 0 | 0.6 s |
+| 10 mm | 32 | 9.1 mm | 7.5 mm | 0 | 1.5 s |
+| 5 mm | 116 | 4.4 mm | 3.1 mm | 0 | 55.3 s |
+
+The algorithm's inside test is the angle-weighted pseudo-normal of the closest feature
+(O(log n)); the gate's is the winding number (independent; the two agree on all 10,000 points
+of the triangle-mesh gate, near-surface ones included).
+
+### S2-D. Batched environments (`collide batch`, `src/batch.rs`)
+
+G1 scene of D5 (plane and four boxes; that harness's scene), environment `e` in recorded
+configuration `e mod 202`, geom poses environment-major; one collider per thread; 4-core VM:
+
+| environments | 1 thread: µs per pass (per environment) | 4 threads: µs per pass (per environment) | contacts | bit-identical to one collider |
+|---|---|---|---|---|
+| 1 | 8.1 (8.08) | 8.0 (7.96) | 1 | yes |
+| 64 | 5,892 (92.1) | 1,959 (30.6) | 1,123 | yes (both) |
+| 4,096 | 383,210 (93.6) | 97,030 (23.7) | 69,349 | yes (both) |
+
+42,214 environment-passes per second on 4 threads (3.95× one thread). Determinism across
+thread counts is also a unit test (1, 2, 3, 8 threads). Not done: a component-major (SoA)
+layout and SIMD across environments; scoped threads are spawned per call (one worker runs on
+the calling thread without allocating).

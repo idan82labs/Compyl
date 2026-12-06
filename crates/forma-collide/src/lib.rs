@@ -23,6 +23,7 @@ pub mod broadphase;
 pub mod collider;
 pub mod contact;
 pub mod convex;
+pub mod decompose;
 pub mod hfield;
 pub mod manifold;
 pub mod math;

@@ -131,8 +131,17 @@ pub fn gate(npts: usize) -> usize {
             wrong += 1;
         }
     }
-    println!("trimesh inside/outside: {checked} points ≥ 1 cm from the torus, {wrong} misclassified by the winding number");
-    if wrong > 0 {
+    // pseudo-normal inside test vs the winding number, on every point (near the surface too)
+    let mut disagree = 0;
+    for p in &pts {
+        if m.distance_inside(p).1 != (m.winding_number(p) > 0.5) {
+            disagree += 1;
+        }
+    }
+    println!(
+        "trimesh inside/outside: {checked} points ≥ 1 cm from the torus, {wrong} misclassified by the winding number; pseudo-normal test disagrees with the winding number on {disagree} of {npts}"
+    );
+    if wrong > 0 || disagree > 0 {
         fails += 1;
     }
 

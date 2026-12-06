@@ -30,6 +30,11 @@ pub struct TriMesh {
     pub tris: Vec<[u32; 3]>,
     order: Vec<u32>,
     nodes: Vec<Node>,
+    /// Angle-weighted pseudo-normals (Bærentzen & Aanæs 2005): per face, per vertex and per
+    /// triangle edge (ab, ac, bc), for the inside test of closed manifold meshes.
+    face_n: Vec<V3>,
+    vert_n: Vec<V3>,
+    edge_n: Vec<[V3; 3]>,
 }
 
 /// Triangles per leaf.
@@ -59,45 +64,54 @@ fn box_gap(alo: &V3, ahi: &V3, blo: &V3, bhi: &V3) -> f64 {
 
 /// Closest point of triangle `abc` to `p` (Ericson, *Real-Time Collision Detection*, 5.1.5).
 pub fn closest_on_triangle(p: &V3, a: &V3, b: &V3, c: &V3) -> V3 {
+    closest_on_triangle_feature(p, a, b, c).0
+}
+
+/// [`closest_on_triangle`] with the feature reached: 0 face, 1–3 vertex a/b/c, 4 edge ab,
+/// 5 edge ac, 6 edge bc.
+pub fn closest_on_triangle_feature(p: &V3, a: &V3, b: &V3, c: &V3) -> (V3, u8) {
     let ab = sub(b, a);
     let ac = sub(c, a);
     let ap = sub(p, a);
     let d1 = dot(&ab, &ap);
     let d2 = dot(&ac, &ap);
     if d1 <= 0.0 && d2 <= 0.0 {
-        return *a;
+        return (*a, 1);
     }
     let bp = sub(p, b);
     let d3 = dot(&ab, &bp);
     let d4 = dot(&ac, &bp);
     if d3 >= 0.0 && d4 <= d3 {
-        return *b;
+        return (*b, 2);
     }
     let vc = d1 * d4 - d3 * d2;
     if vc <= 0.0 && d1 >= 0.0 && d3 <= 0.0 {
         let v = d1 / (d1 - d3);
-        return crate::math::add_scl(a, &ab, v);
+        return (crate::math::add_scl(a, &ab, v), 4);
     }
     let cp = sub(p, c);
     let d5 = dot(&ab, &cp);
     let d6 = dot(&ac, &cp);
     if d6 >= 0.0 && d5 <= d6 {
-        return *c;
+        return (*c, 3);
     }
     let vb = d5 * d2 - d1 * d6;
     if vb <= 0.0 && d2 >= 0.0 && d6 <= 0.0 {
         let w = d2 / (d2 - d6);
-        return crate::math::add_scl(a, &ac, w);
+        return (crate::math::add_scl(a, &ac, w), 5);
     }
     let va = d3 * d6 - d5 * d4;
     if va <= 0.0 && (d4 - d3) >= 0.0 && (d5 - d6) >= 0.0 {
         let w = (d4 - d3) / ((d4 - d3) + (d5 - d6));
-        return crate::math::add_scl(b, &sub(c, b), w);
+        return (crate::math::add_scl(b, &sub(c, b), w), 6);
     }
     let denom = 1.0 / (va + vb + vc);
     let v = vb * denom;
     let w = vc * denom;
-    add(&crate::math::add_scl(a, &ab, v), &crate::math::scl(&ac, w))
+    (
+        add(&crate::math::add_scl(a, &ab, v), &crate::math::scl(&ac, w)),
+        0,
+    )
 }
 
 /// Result of a mesh query: distance, witness points (world), triangle(s).
@@ -137,8 +151,12 @@ impl TriMesh {
             verts,
             tris,
             nodes: Vec::new(),
+            face_n: Vec::new(),
+            vert_n: Vec::new(),
+            edge_n: Vec::new(),
         };
         m.build();
+        m.pseudo_normals();
         Ok(m)
     }
 
@@ -209,6 +227,84 @@ impl TriMesh {
         }
     }
 
+    fn pseudo_normals(&mut self) {
+        let nv = self.verts.len();
+        self.face_n = (0..self.tris.len())
+            .map(|i| {
+                let [a, b, c] = self.triangle(i);
+                crate::math::normalized(&cross(&sub(&b, &a), &sub(&c, &a)))
+            })
+            .collect();
+        self.vert_n = vec![[0.0; 3]; nv];
+        let mut edges: Vec<((u32, u32), usize)> = Vec::with_capacity(3 * self.tris.len());
+        for (f, t) in self.tris.iter().enumerate() {
+            for k in 0..3 {
+                let (i, j, l) = (
+                    t[k] as usize,
+                    t[(k + 1) % 3] as usize,
+                    t[(k + 2) % 3] as usize,
+                );
+                let e1 = crate::math::normalized(&sub(&self.verts[j], &self.verts[i]));
+                let e2 = crate::math::normalized(&sub(&self.verts[l], &self.verts[i]));
+                let ang = dot(&e1, &e2).clamp(-1.0, 1.0).acos();
+                self.vert_n[i] = crate::math::add_scl(&self.vert_n[i], &self.face_n[f], ang);
+                let (x, y) = (t[k].min(t[(k + 1) % 3]), t[k].max(t[(k + 1) % 3]));
+                edges.push(((x, y), f));
+            }
+        }
+        edges.sort_unstable();
+        let edge_sum = |x: u32, y: u32| -> V3 {
+            let key = (x.min(y), x.max(y));
+            let i = edges.partition_point(|e| e.0 < key);
+            let mut n = [0.0; 3];
+            for e in &edges[i..] {
+                if e.0 != key {
+                    break;
+                }
+                n = add(&n, &self.face_n[e.1]);
+            }
+            n
+        };
+        self.edge_n = self
+            .tris
+            .iter()
+            .map(|t| {
+                [
+                    edge_sum(t[0], t[1]),
+                    edge_sum(t[0], t[2]),
+                    edge_sum(t[1], t[2]),
+                ]
+            })
+            .collect();
+    }
+
+    /// Unsigned distance and whether the point is inside the solid, from the pseudo-normal of
+    /// the closest feature (exact for closed, consistently oriented manifold meshes;
+    /// O(log triangles), unlike [`TriMesh::winding_number`]).
+    pub fn distance_inside(&self, p: &V3) -> (f64, bool) {
+        let mut best = (f64::INFINITY, *p, 0usize, 0u8);
+        self.search(
+            |lo, hi| box_gap(lo, hi, p, p),
+            |t, _| {
+                let [a, b, c] = self.triangle(t);
+                let (q, f) = closest_on_triangle_feature(p, &a, &b, &c);
+                let d = norm(&sub(p, &q));
+                if d < best.0 || (d == best.0 && t < best.2) {
+                    best = (d, q, t, f);
+                }
+                best.0
+            },
+        );
+        let (d, q, t, f) = best;
+        let tr = self.tris[t];
+        let n = match f {
+            0 => self.face_n[t],
+            1..=3 => self.vert_n[tr[(f - 1) as usize] as usize],
+            _ => self.edge_n[t][(f - 4) as usize],
+        };
+        (d, d > 0.0 && dot(&sub(p, &q), &n) < 0.0)
+    }
+
     pub fn triangle(&self, i: usize) -> [V3; 3] {
         let t = self.tris[i];
         [
@@ -218,7 +314,7 @@ impl TriMesh {
         ]
     }
 
-    /// Bounds of the whole mesh (mesh frame).
+    /// Bounds of the whole mesh (mesh frame): `(lo, hi)` corners.
     pub fn aabb(&self) -> (V3, V3) {
         (self.nodes[0].lo, self.nodes[0].hi)
     }

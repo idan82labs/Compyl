@@ -209,6 +209,30 @@ mode certified to 1e-9 m (`CollideOptions::fast()`). Accurate / fast against MuJ
 1.40 / 1.25, ANYmal 1.44 / 1.26, 10³ and 10⁴ primitives 2.1–2.5 / 1.7–1.9. Parity is not met
 on five of seven robots.
 
+## 8b. Beyond the reference (slice 2)
+
+* **Continuous collision**: `query::time_of_impact` (conservative advancement) — 10⁴ bullets
+  at 300 m/s through a 1 mm sheet, none missed (RESULTS, S2-C).
+* **Height fields** (`hfield.rs`): `HeightField` trait (grid elevations, MuJoCo's `size`
+  convention) with a default cell → two triangular prisms; `GridHeightField` implements it.
+  A convex shape collides with the prisms under its bounds through the convex solver; a
+  penetrating prism whose minimal translation leaves through an internal side wall takes the
+  depth through its top face instead. Deepest `MAX_CONTACT_PAIR` contacts kept.
+* **Signed-distance fields** (`sdf.rs`): `SignedDistance` trait; a convex shape against a
+  field minimises `φ` over the shape (conditional gradient on the support function, then
+  projected gradient with exact projections; 15 starts; distinct local minima become
+  contacts). Plane–SDF and SDF–SDF fail loudly.
+* **Non-convex triangle meshes** (`trimesh.rs`): AABB tree; exact point distance (closed form
+  per triangle), winding-number inside test, convex-shape distance and contacts (convex solver
+  per triangle, `Shape::Poly`), mesh–mesh distance by simultaneous tree descent. For static
+  geometry; not wired as a geom type (the dynamics model has no non-convex mesh geom).
+* **Convex decomposition** (`decompose.rs`): recursive box splits with exact triangle
+  clipping plus inside box corners, so the union of hulls contains the solid; a certified
+  bound of how far the hulls bulge out (octree branch and bound on the 1-Lipschitz
+  distance). The hulls are ordinary `Shape::Convex` geoms.
+* **Batches** (`batch.rs`): many environments of one model, one collider per thread,
+  bit-identical results for any thread count.
+
 ## 9. What the contact solver should know
 
 * **Manifolds** are already reduced as MuJoCo reduces them: ≤ 8 points box–box, ≤ 4 for face
@@ -223,11 +247,44 @@ on five of seven robots.
 * **Accuracy**: penetration depths of convex pairs are certified to ≤ 2e-9 m; analytic pairs
   are exact to rounding.
 
+## 9b. Interface note for the dynamics owner
+
+How the solver consumes contacts (`source.rs`, `contact.rs`):
+
+```rust
+let mut col = Collider::new(&model, CollideOptions::default())?; // once; reads mesh files
+let mut contacts = Vec::new();                                   // reused every step
+// each step, after forward kinematics (Data::xpos, xquat, xmat):
+col.contacts(&model, &data, &mut contacts)?;                     // ContactSource; clears first
+```
+
+* No allocation per call after warm-up (tested in both manifold modes); deterministic order
+  (MuJoCo's: body-pair signature, explicit pairs merged as `mj_collision` does).
+* `Contact`: `geom = [g1, g2]` (MuJoCo order), `pos` (world, midway between the surfaces),
+  `frame` (row 0 the normal from g1 to g2, rows 1–2 tangents; `mju_makeFrame`), `dist`
+  (negative = penetration), `includemargin` (= margin − gap: the constraint is active for
+  `dist < includemargin`), `dim` (condim), `friction[5]`, `solref`, `solreffriction`,
+  `solimp` (mixed as MuJoCo 4.1 mixes them), `exclude` (in the gap band: no force, keep for
+  warm start), `pair` (explicit pair index), `key`.
+* **Warm-start data per pair**: `key = (geom1, geom2, slot)`, slot = index within the pair's
+  manifold. Reference mode: slots are stable while the manifold keeps its features; a feature
+  change renumbers them — match the previous step's impulses by key, falling back to nearest
+  position within the pair (a few mm). Patch mode, for a penetrating pair whose patch was resolved:
+  the pair's last `PATCH_POINTS` (16) contacts are the patch-boundary points in a fixed angular order; match those by their index counted
+  from the end of the pair's run, the reference points before them by position. The
+  collision layer keeps no solver state; its own per-pair caches (mesh support hints) are
+  internal and need nothing from the solver.
+* Options the collider needs from the model (`filterparent`, `multiccd`, `solmix`,
+  `fricmix`) are passed in `CollideOptions` until the proposed `Model` fields (§10) land.
+* Batches: `Batch::new(&collider, threads)`, then `batch.collide(&geom_xpos, &geom_xmat,
+  &mut per_env_contacts)` with poses environment-major (`e * ngeom + g`).
+
 ## 10. Limits and what is not done
 
-* Height fields and signed-distance shapes are specified (`shape::HeightField`,
-  `shape::SignedDistance`) but not implemented; models with them fail at collision time.
-  forma-dyn's loader already rejects `hfield` and `sdf` geoms.
+* Height fields and SDFs are implemented (§8b) but not verified against the reference:
+  forma-dyn's loader rejects `hfield` and `sdf` geoms, so no model reaches the pair gates;
+  their gates are closed forms. SDF queries cost ~0.3 ms; plane–SDF and SDF–SDF fail loudly.
+* Patch manifolds cost 25–125 µs per penetrating pair (opt-in).
 * `maxhullvert` (reduced hulls) fails loudly.
 * Convex manifolds can choose different features from MuJoCo near the 5.1° alignment
   thresholds and then differ in point count and placement (deepest point and solver distance

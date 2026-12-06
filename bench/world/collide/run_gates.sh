@@ -66,6 +66,13 @@ for pr in plane-box plane-cylinder plane-capsule plane-mesh plane-ellipsoid box-
 done
 "$B" coherence 10000 || true
 
+echo "== S2-C beyond the reference: CCD, height fields, SDFs, triangle meshes, decomposition"
+"$B" ccd 10000 || true
+"$B" hfield 4000 || true
+"$B" sdf 2000 || true
+"$B" trimesh 10000 || true
+"$B" decompose || true
+
 echo "== D4/D5 robots on a plane and four boxes (keyframes, qpos0, 200 random configurations)"
 cd "$S/out/robots"
 for x in $ROBOTS; do
@@ -74,8 +81,12 @@ for x in $ROBOTS; do
   $P meshes "$sc" "$n.meshes"
   "$B" robot "$sc" "$n.contacts" "$n.meshes" || true
   "$B" timing "$sc" "$n.contacts" "$n.meshes"
+  COLLIDE_TOL=1e-9 "$B" timing "$sc" "$n.contacts" "$n.meshes" | tail -1 | sed 's/^/fast mode: /'
   "$S/mjtiming" "$sc" "$n.contacts" 7
 done
+echo "== S2-D batched G1 environments"
+n=g1; sc=$(dirname "$M/menagerie/unitree_g1/g1.xml")/_collide_scene_$n.xml
+"$B" batch "$sc" "$n.contacts" "$n.meshes" || true
 
 echo "== D3/D5 large scenes of mixed primitives"
 cd "$S/out/big"
