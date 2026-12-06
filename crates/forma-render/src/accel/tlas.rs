@@ -495,13 +495,22 @@ impl TwoLevel {
     }
 
     /// Error bound of a two-level hit point `p` ([`super::trace::plane_point`] on the world
-    /// record, bound `e`): the same as the flat path's.
+    /// record, bound `e`): the flat path's, plus the rounding of the instance translation.
     pub fn world_hit_point(&self, h: &Hit, p: V3, e: V3, tr: &TriRec) -> (V3, V3) {
-        // No instance term: the transform's rounding (`instance_error`, which grows with the
-        // instance's size, |L|·|x_l|) only moves the point within the band that the local test's
-        // per-ray `t_err` already rejects (its |s| is measured in the same instance space).
-        let _ = (h, tr);
-        (p, e)
+        let _ = tr;
+        let r = &self.insts[h.inst as usize];
+        if r.flags & INST_IDENTITY != 0 {
+            return (p, e);
+        }
+        // The point lies on the world record, whose vertices `L·x + T` rounded by up to
+        // γ3·(|L|·|x| + |T|) per component. The |L|·|x| part is the size of the local geometry,
+        // which the local test's `t_err` already covers (its |s| is in instance space); the
+        // translation part is not — a 1 cm bolt 30 m out would otherwise spawn ≈ 5 µm inside
+        // itself and shadow itself — so it is added.
+        let f = &self.fwd[r.id as usize].m;
+        let g = super::trace::gamma(3);
+        let t = crate::math::v3(f[0][3].abs(), f[1][3].abs(), f[2][3].abs());
+        (p, e + t * g)
     }
 
     /// World-space record of triangle slot `slot` of the BLAS of instance record `r`.

@@ -509,3 +509,45 @@ conservative Hausdorff bound against the 1-px budget; the loss is shading on glo
 tightening the thresholds on that one scene would be tuning to the gate. An image-space
 shading-error estimate per material is the next step.
 
+### 9.1 T36 re-run on the final code (2026-12-06, wide traversal, fixed warehouse)
+
+`run.sh --ref-spp 1024`, 480×270, 16 spp, 4 bounces, 4 threads both, loadavg 1.9–4.0 during the
+batch (the batch itself, nothing else running), Cycles in the same session, render-only timings,
+TTFP after the Python imports. Raw rows: `summary.json`; table: `summary.md`.
+
+Per-sample cost against Cycles CPU (Embree) by thread count (`dense-bench ours --frames 0` with
+`RAYON_NUM_THREADS`, `cycles_dense.py --threads`; ms per sample, two-level):
+
+| scene | threads | ours | Cycles | ours faster by |
+|---|---|---|---|---|
+| machine | 1 / 2 / 4 | 284.9 / 142.6 / 70.1 | 278.9 / 150.2 / 73.8 | 0.98× / 1.05× / 1.05× |
+| warehouse | 1 / 2 / 4 | 167.0 / 84.2 / 43.1 | 233.2 / 137.9 / 83.3 | 1.40× / 1.64× / 1.93× |
+| street | 1 / 2 / 4 | 903.2 / 477.3 / 219.6 | 894.8 / 460.4 / 234.9 | 0.99× / 0.96× / 1.07× |
+
+Parity on the machine and the street (missed by 1–4 % at one thread, and on the street at two),
+ahead on the warehouse.
+
+Time to equal error, render-only (16 spp; Cycles' 16-spp error as the target; build + spp ×
+ms/spp): machine 1.08× against each renderer's own converged image, 1.05× against Cycles';
+street 0.98× / 0.97× (**missed**, by 2–3 %); warehouse 6.98× against our own converged image —
+against Cycles' image 3.68×, but Cycles is not the referee there (below). TTFP (median of the
+batch): machine 2.9× (109 vs 314 ms), warehouse 6.9× (174 vs 1,210), street 3.0× (3,618 vs
+10,776). Animation frame: machine **1.28×** (94.8 vs 121.8 ms; was 0.73×), warehouse 6.1×,
+street 4.9×. LOD converged loss (machine) 3.55 dB: missed.
+
+Warehouse against the referee (`verify/scripts/referee_direct.py`: Mitsuba 3 visibility, our
+documented BSDF re-implemented; delta sun, no sky, no bounces; interior pixels per class,
+ours/referee and Cycles/referee). First-stated layout (`warehouse_overlap`): floor 0.9994 /
+0.9994, crates 0.9982 / 0.9982, racks **1.0168 / 0.9582**, bins **1.0029 / 0.9247** (the verifier's
+numbers). Fixed layout (`warehouse`): floor 0.9992 / 0.9992, crates 0.9982 / 0.9982, bins
+**1.0016 / 1.0017**, racks 1.0466 / 1.0466 (thin faces, both renderers equal, a pixel-centre
+effect of the referee). Coincident faces in the overlap: racks k and k+2 on the same side overlap
+4.6 m along the aisle; there their shelf boxes coincide exactly (top faces z = 0.13 + 0.5 s, bottom
+faces, front and back faces x = ±2.0 / ±2.8) and each rack's end posts stand inside its
+neighbour's shelves. Lifting bins or separating bin walls (the verifier's probes) does not touch
+these faces, which is why they changed nothing. Bolts: flat-shaded, ours 0.941 and Cycles 0.940
+of the referee; smooth-shaded, ours **0.37** and Cycles 0.62 of a referee that implements our own
+documented shading-normal policy — our smooth-normal path on these instanced metal bolts does not
+reproduce its documented model; **not resolved** (the shading code is the materials track's and
+is being replaced; next probe: per-pixel ns/ng/wi on bolt pixels).
+

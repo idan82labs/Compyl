@@ -113,7 +113,12 @@ fn absm(a: vec4f, b: vec4f, c: vec4f, v: vec3f) -> vec3f {
     return vec3f(dot(abs(a.xyz), v), dot(abs(b.xyz), v), dot(abs(c.xyz), v));
 }
 fn hit_point(h: Hit, tr: Tri, o: vec3f, d: vec3f) -> HitPoint {
-    // As the flat path: the instance transform's rounding is covered by the local test's t_err
-    // (src/accel/tlas.rs `world_hit_point`).
-    return plane_point(tr, o, d, h.t);
+    // As the CPU (src/accel/tlas.rs `world_hit_point`): plus the instance translation's rounding.
+    var hp = plane_point(tr, o, d, h.t);
+    let r = insts[h.inst];
+    if ((r.flags & INST_IDENTITY) != 0u) { return hp; }
+    let fo = imeta[2] + 12u * r.id;
+    let tw = vec3f(fwd_row(fo, 0u).w, fwd_row(fo, 1u).w, fwd_row(fo, 2u).w);
+    hp.e = hp.e + abs(tw) * gamma(3.0);
+    return hp;
 }
