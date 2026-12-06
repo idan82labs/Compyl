@@ -1,0 +1,104 @@
+{
+ "name": "office",
+ "brief": "A two-person office, 4 x 5 m, ceiling 2.7 m, one door 0.9 m wide in the middle of the south wall. Two desks, each with an office chair in front of it. On each desk a laptop, monitor or other electronics and a mug. One bookcase against a wall with at least six objects on its shelves. A floor lamp, a potted plant and a rug. Keep a 0.6 m walkway from the door to both desks and the bookcase; nothing may block the door.",
+ "room": {
+  "w": 4.0,
+  "d": 5.0,
+  "h": 2.7,
+  "doors": [
+   {
+    "wall": "s",
+    "offset": 0.0,
+    "width": 0.9
+   }
+  ]
+ },
+ "walkway_min": 0.6,
+ "required": [
+  {
+   "role": "desk",
+   "min": 2,
+   "reachable": true
+  },
+  {
+   "role": "chair",
+   "min": 2
+  },
+  {
+   "role": "bookcase",
+   "min": 1,
+   "reachable": true
+  },
+  {
+   "role": "shelfitem",
+   "min": 6
+  },
+  {
+   "role": "electronics",
+   "min": 2
+  },
+  {
+   "role": "mug",
+   "min": 2
+  },
+  {
+   "role": "lamp",
+   "min": 1
+  },
+  {
+   "role": "plant",
+   "min": 1
+  },
+  {
+   "role": "rug",
+   "min": 1
+  }
+ ],
+ "sizes": {
+  "desk": {
+   "dim": "height",
+   "lo": 0.62,
+   "hi": 1.6
+  },
+  "chair": {
+   "dim": "height",
+   "lo": 0.7,
+   "hi": 1.25
+  },
+  "bookcase": {
+   "dim": "height",
+   "lo": 0.4,
+   "hi": 2.5
+  },
+  "mug": {
+   "dim": "max",
+   "lo": 0.05,
+   "hi": 0.45
+  },
+  "lamp": {
+   "dim": "height",
+   "lo": 0.25,
+   "hi": 2.0
+  },
+  "plant": {
+   "dim": "height",
+   "lo": 0.1,
+   "hi": 2.5
+  },
+  "rug": {
+   "dim": "max",
+   "lo": 0.6,
+   "hi": 4.0
+  },
+  "electronics": {
+   "dim": "max",
+   "lo": 0.05,
+   "hi": 1.6
+  },
+  "shelfitem": {
+   "dim": "max",
+   "lo": 0.03,
+   "hi": 0.8
+  }
+ }
+}

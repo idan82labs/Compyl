@@ -3,16 +3,19 @@
 //! 1. **Candidates** (quasi-static): facets of the convex hull (coplanar hull triangles
 //!    merged within 0.5°) whose plane contains the projection of the centre of mass with a
 //!    margin > 1 mm. The as-authored pose is always tested.
-//! 2. **Confirmation**: each candidate (≤ 6 by margin ÷ COM height, plus the default) is
-//!    placed 1 mm above a static floor and simulated with the `accurate` profile until at
+//! 2. **Confirmation**: each candidate (≤ 6 by margin ÷ COM height, plus the default),
+//!    perturbed by [`PERTURB_DEG`] about a seeded horizontal axis, is placed 1 mm above a
+//!    static floor and simulated with the `accurate` profile until at
 //!    rest (≥ 0.5 s, speed < 5 mm/s for 0.25 s) or 3 s. It is stable when the down
 //!    direction in the asset frame moved by ≤ [`TOL_DEG`].
 //! 3. **Drops**: [`DROPS`] seeded random orientations are dropped from 3 cm and simulated
 //!    to rest; final down directions within 8° of a pose count for it, others form new
 //!    poses (`[simulated]`). The share of drops per pose is reported.
 //!
-//! Collisions use the record's proxy, mass properties the record's (density prior), friction
-//! the category material against wood.
+//! Collisions use the convex hull of the mesh (on a flat floor the contact region of any
+//! rigid body is a hull facet, so this is exact for the test; placement settles with the
+//! same shape), with [`settle_profile`]; mass properties are the record's (density prior), friction the category
+//! material against wood.
 
 use std::sync::Arc;
 
@@ -89,16 +92,22 @@ fn uniform_quat(rng: &mut Rng) -> Quat {
     .normalize()
 }
 
+/// Solver settings for asset settling: the `accurate` profile (dt 1/240 s, 4 substeps) with
+/// the solver's default contact stiffness (30 Hz, static 60 Hz). Measured: with `accurate`'s
+/// 60/120 Hz contacts a 0.49 kg lamp on a level base (5 cm stability margin) crept 7.2° in
+/// 3 s and never slept; with 30/60 Hz it stayed within 0.02° (also with dt 1/60, 8
+/// substeps); 8 substeps or dt 1/480 at 60/120 Hz did not help.
+pub fn settle_profile() -> SimProfile {
+    let mut p = SimProfile::accurate();
+    p.contact_hz = Some(30.0);
+    p.static_contact_hz = Some(60.0);
+    p
+}
+
 /// Simulates the asset from orientation `q0`, its lowest proxy point `lift` above a floor.
 /// Returns the final orientation, or `None` if the engine could not be built.
-pub fn settle(rec: &AssetRecord, q0: Quat, lift: f64) -> Option<Quat> {
-    let pts: Vec<V3> = rec
-        .collision
-        .parts
-        .iter()
-        .flatten()
-        .map(|p| v3(*p))
-        .collect();
+pub fn settle(rec: &AssetRecord, hull: &[V3], q0: Quat, lift: f64) -> Option<Quat> {
+    let pts = hull;
     let low = pts.iter().map(|p| (q0 * *p).z).fold(f64::MAX, f64::min);
     if !low.is_finite() {
         return None;
@@ -111,13 +120,18 @@ pub fn settle(rec: &AssetRecord, q0: Quat, lift: f64) -> Option<Quat> {
         "wood",
     );
     let pose = Pose::from_parts(V3::new(0.0, 0.0, lift - low), q0);
-    let body = asset_body(
+    let mut body = asset_body(
         "asset",
         rec,
         Arc::new(TriMeshData::default()),
         pose,
         BodyKind::Dynamic,
     );
+    // On a flat floor the contact region of any rigid body is a facet of its convex hull,
+    // so the hull is the exact collision shape for this test (and is what placement uses).
+    body.collider = crate::types::ColliderShape::Convex {
+        points: hull.to_vec(),
+    };
     let world = World {
         rules: WorldRules::default(),
         bodies: vec![floor, body],
@@ -125,7 +139,8 @@ pub fn settle(rec: &AssetRecord, q0: Quat, lift: f64) -> Option<Quat> {
         fps: 24.0,
         frame_start: 1,
     };
-    let mut eng = Engine::new(&world, &SimProfile::accurate()).ok()?;
+    let prof = settle_profile();
+    let mut eng = Engine::new(&world, &prof).ok()?;
     let i = eng.index_of("asset")?;
     let dt = eng.profile().dt;
     let mut quiet = 0.0;
@@ -152,20 +167,26 @@ fn angle(a: V3, b: V3) -> f64 {
 
 /// Rotation that makes `down` (asset frame) point to −Z, yaw chosen so that the result is
 /// the shortest arc.
+/// Perturbation applied to every confirmation run: 1° about a seeded horizontal axis, so a
+/// perfectly symmetric start cannot stay balanced on an unstable equilibrium (a light bulb
+/// on its rounded tip); a true resting facet rolls back onto itself.
+pub const PERTURB_DEG: f64 = 1.0;
+
+fn perturb(q: Quat, k: u64) -> Quat {
+    let mut r = Rng::stream(SEED, 1000 + k);
+    let a = r.range(0.0, std::f64::consts::TAU);
+    let axis = V3::new(a.cos(), a.sin(), 0.0);
+    (Quat::from_axis_angle(axis, PERTURB_DEG.to_radians()) * q).normalize()
+}
+
 fn rest_quat(down: V3) -> Quat {
     Quat::from_rotation_arc(down.normalize(), V3::new(0.0, 0.0, -1.0))
 }
 
 /// Finds the stable resting poses of an asset whose record already has its collision
 /// proxy and mass properties.
-pub fn rest_poses(rec: &AssetRecord) -> RestRec {
-    let pts: Vec<V3> = rec
-        .collision
-        .parts
-        .iter()
-        .flatten()
-        .map(|p| v3(*p))
-        .collect();
+pub fn rest_poses(rec: &AssetRecord, hull: &[V3]) -> RestRec {
+    let pts: Vec<V3> = hull.to_vec();
     let com = v3(rec.com);
     let mut cands = facets(&pts, com);
     cands.retain(|f| f.margin > 1e-3);
@@ -184,7 +205,7 @@ pub fn rest_poses(rec: &AssetRecord) -> RestRec {
     // Default pose first.
     let down0 = V3::new(0.0, 0.0, -1.0);
     let (m0, h0) = facet_for(down0);
-    let q_def = settle(rec, Quat::IDENTITY, 1e-3);
+    let q_def = settle(rec, hull, perturb(Quat::IDENTITY, 0), 1e-3);
     let tilt0 = q_def.map_or(180.0, |q| angle(down_of(q), down0));
     let default_stable = tilt0 <= TOL_DEG;
     poses.push(RestPose {
@@ -203,7 +224,7 @@ pub fn rest_poses(rec: &AssetRecord) -> RestRec {
             continue;
         }
         let q = rest_quat(down);
-        let Some(q1) = settle(rec, q, 1e-3) else {
+        let Some(q1) = settle(rec, hull, perturb(q, 1 + poses.len() as u64), 1e-3) else {
             continue;
         };
         let tilt = angle(down_of(q1), down);
@@ -228,7 +249,7 @@ pub fn rest_poses(rec: &AssetRecord) -> RestRec {
     let mut extra: Vec<(V3, usize, bool)> = Vec::new();
     for _ in 0..DROPS {
         let q = uniform_quat(&mut rng);
-        let Some(q1) = settle(rec, q, 0.03) else {
+        let Some(q1) = settle(rec, hull, q, 0.03) else {
             continue;
         };
         let d = down_of(q1);

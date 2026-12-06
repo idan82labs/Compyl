@@ -278,7 +278,10 @@ pub fn measure(cache: &Path, e: &LockEntry) -> Result<Measured> {
         findings,
         listing_mass_kg: e.listing_mass_kg,
     };
-    rec.rest = rest::rest_poses(&rec);
+    let hull = crate::world::mass::hull_integrals(&g.verts)
+        .map(|h| h.1)
+        .unwrap_or_else(|| g.verts.clone());
+    rec.rest = rest::rest_poses(&rec, &hull);
     if !rec.rest.default_stable {
         let tilt = rec.rest.poses.first().map_or(0.0, |p| p.settle_tilt_deg);
         rec.findings.push(FindingRec {

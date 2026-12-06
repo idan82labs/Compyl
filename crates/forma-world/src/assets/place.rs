@@ -27,7 +27,7 @@ use crate::math::{Pose, Quat, V3};
 use crate::oracle::affordance::min_rect;
 use crate::oracle::poly2::{self, P2};
 use crate::rng::Rng;
-use crate::sim::engine::{Engine, SimProfile};
+use crate::sim::engine::Engine;
 
 use super::record::{v3, AssetRecord};
 use super::scene::{penetration, pose_arr, world_of, Item, Library, Room, Scene, WALL_T};
@@ -699,7 +699,7 @@ fn poly2_centroid(p: &[P2]) -> P2 {
 /// Settles the named items together (others static) and returns their final poses.
 pub fn settle(scene: &Scene, lib: &mut Library, names: &[&str]) -> Result<Vec<Pose>> {
     let world = world_of(scene, lib, names)?;
-    let mut eng = Engine::new(&world, &SimProfile::accurate())?;
+    let mut eng = Engine::new(&world, &super::rest::settle_profile())?;
     let idx: Vec<usize> = names
         .iter()
         .map(|n| {
@@ -822,6 +822,18 @@ pub fn add(
             pose: pose_arr(&Pose::from_parts(r.pos + V3::new(0.0, 0.0, 2e-3), r.q)),
             rest: r.rest.clone(),
             how: text.to_string(),
+            support: spec
+                .inside
+                .clone()
+                .or_else(|| spec.on.clone())
+                .unwrap_or_else(|| "floor".into()),
+            inside: spec.inside.is_some(),
+            against_wall: spec
+                .against
+                .as_ref()
+                .filter(|a| a.starts_with("wall_"))
+                .map(|a| (a.clone(), spec.gap.max(0.0))),
+            drift: 0.0,
         });
         resolved.push(r);
     }
@@ -891,6 +903,9 @@ fn settle_and_check(
                 SUPPORT_TOL,
                 gap.abs(),
             ));
+        }
+        if let Some(it) = trial.items.iter_mut().find(|i| &i.name == nm) {
+            it.drift = crate::assets::record::r(drift, 6);
         }
         let mut notes = Vec::new();
         if *snap > 0.0 {
@@ -1066,6 +1081,10 @@ pub fn scatter(
             pose: pose_arr(&Pose::from_parts(pos + V3::new(0.0, 0.0, 2e-3), q)),
             rest: rest.clone(),
             how: text.to_string(),
+            support: target.to_string(),
+            inside,
+            against_wall: None,
+            drift: 0.0,
         });
         resolved.push(Resolved {
             q,
@@ -1076,4 +1095,86 @@ pub fn scatter(
         names.push(name);
     }
     settle_and_check(scene, trial, lib, &names, &resolved)
+}
+
+/// One item's verification in a finished scene.
+#[derive(Clone, Debug, serde::Serialize)]
+pub struct Check {
+    pub name: String,
+    pub asset: String,
+    pub support: String,
+    pub penetration: f64,
+    /// With what the deepest penetration is.
+    pub with: String,
+    pub support_gap: f64,
+    pub supported: bool,
+    pub drift: f64,
+    /// |measured back-to-wall gap − requested gap − 1 mm clearance|, metres.
+    pub wall_gap_err: Option<f64>,
+}
+
+/// Re-verifies every item of a scene against all others and the room.
+pub fn check_scene(scene: &Scene, lib: &mut Library) -> Result<Vec<Check>> {
+    let mut out = Vec::new();
+    for it in &scene.items {
+        let g = lib.geom(&it.asset)?;
+        let p = it.pose();
+        let mut pen = room_penetration(scene.room.as_ref(), &g.mesh.verts, &p);
+        let mut with = if pen > 0.0 {
+            "room".to_string()
+        } else {
+            String::new()
+        };
+        for o in &scene.items {
+            if o.name == it.name {
+                continue;
+            }
+            let go = lib.geom(&o.asset)?;
+            let d = penetration(&g, &p, &go, &o.pose());
+            if d > pen {
+                pen = d;
+                with = o.name.clone();
+            }
+        }
+        let (gap, supported) = match support_of(scene, lib, &it.support, it.inside) {
+            Ok(sup) => {
+                let low = g
+                    .hull
+                    .iter()
+                    .map(|v| p.transform_point(*v).z)
+                    .fold(f64::MAX, f64::min);
+                let com = p.transform_point(v3(g.rec.com));
+                let over = poly2::signed_distance(P2::new(com.x, com.y), &sup.poly).0 >= -0.005;
+                let gap = low - sup.z;
+                (gap, gap.abs() <= SUPPORT_TOL && over)
+            }
+            Err(_) => (f64::NAN, false),
+        };
+        let wall_gap_err = match (&it.against_wall, &scene.room) {
+            (Some((w, want)), Some(r)) => wall_frame(r, w).map(|(wp, n, _, _)| {
+                let back = g
+                    .hull
+                    .iter()
+                    .map(|v| {
+                        let q = p.transform_point(*v);
+                        (P2::new(q.x, q.y) - wp).dot(n)
+                    })
+                    .fold(f64::MAX, f64::min);
+                (back - want - 1e-3).abs()
+            }),
+            _ => None,
+        };
+        out.push(Check {
+            name: it.name.clone(),
+            asset: it.asset.clone(),
+            support: it.support.clone(),
+            penetration: pen,
+            with,
+            support_gap: gap,
+            supported,
+            drift: it.drift,
+            wall_gap_err,
+        });
+    }
+    Ok(out)
 }

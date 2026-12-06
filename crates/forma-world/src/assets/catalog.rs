@@ -363,7 +363,13 @@ pub fn parse(q: &str) -> std::result::Result<Query, String> {
             }
         }
         if let Some(last) = conds.last_mut() {
-            if last.ends_with(['<', '>', '=']) {
+            let unit = matches!(
+                part.to_ascii_lowercase().as_str(),
+                "m" | "cm" | "mm" | "kg" | "g" | "l" | "ml" | "k"
+            );
+            if last.ends_with(['<', '>', '='])
+                || (unit && last.ends_with(|c: char| c.is_ascii_digit()))
+            {
                 last.push_str(part);
                 continue;
             }

@@ -56,6 +56,17 @@ pub struct Item {
     pub rest: String,
     /// The statement that placed it.
     pub how: String,
+    /// Support it rests on (`floor`, `item`, `item.surface`), and whether `inside`.
+    #[serde(default)]
+    pub support: String,
+    #[serde(default)]
+    pub inside: bool,
+    /// Wall it was put against and the requested gap, metres.
+    #[serde(default)]
+    pub against_wall: Option<(String, f64)>,
+    /// Horizontal drift while settling, metres.
+    #[serde(default)]
+    pub drift: f64,
 }
 
 impl Item {

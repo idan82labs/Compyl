@@ -401,6 +401,40 @@ fn scene_cmds(s: &mut Session, text: &str) -> Out {
                     lines.extend(show(&scene, &mut lib));
                     return Ok(());
                 }
+                if w.get(1).map(String::as_str) == Some("check") {
+                    let checks = place::check_scene(&scene, &mut lib)
+                        .map_err(|e| ("CHECK_FAILED".to_string(), e.to_string(), 0.0, 0.0))?;
+                    let bad: Vec<&place::Check> = checks
+                        .iter()
+                        .filter(|c| c.penetration > place::PEN_TOL || !c.supported)
+                        .collect();
+                    let mx =
+                        |f: &dyn Fn(&place::Check) -> f64| checks.iter().map(f).fold(0.0, f64::max);
+                    lines.push(format!(
+                        "check {} items: {} bad, max pen {}, max |gap| {}, max drift {}, max wall-gap err {}",
+                        checks.len(),
+                        bad.len(),
+                        mm(mx(&|c| c.penetration)),
+                        mm(mx(&|c| c.support_gap.abs())),
+                        mm(mx(&|c| c.drift)),
+                        mm(mx(&|c| c.wall_gap_err.unwrap_or(0.0)))
+                    ));
+                    for c in bad.iter().take(8) {
+                        lines.push(format!(
+                            " FAIL {} pen {} with {} gap {} supported {}",
+                            c.name,
+                            mm(c.penetration),
+                            c.with,
+                            mm(c.support_gap),
+                            c.supported
+                        ));
+                    }
+                    let _ = std::fs::write(
+                        dir.join("asset_scene_check.json"),
+                        serde_json::to_string_pretty(&checks).unwrap_or_default(),
+                    );
+                    return Ok(());
+                }
                 let dims = w.get(1).ok_or((
                     "PARSE".into(),
                     "room WxD[m] [h=2.7m] [door=s[:offset[:width]]]".into(),
@@ -586,6 +620,7 @@ fn scene_cmds(s: &mut Session, text: &str) -> Out {
                     opt("hdri=").as_deref(),
                     opt("samples=").and_then(|x| x.parse().ok()).unwrap_or(64),
                     opt("width=").and_then(|x| x.parse().ok()).unwrap_or(960),
+                    opt("focus=").as_deref(),
                 )
                 .map_err(|e| ("BLENDER".to_string(), e, 0.0, 0.0))?;
                 lines.push(r);
@@ -744,6 +779,7 @@ fn render_scene(
     hdri: Option<&str>,
     samples: u32,
     width: u32,
+    focus: Option<&str>,
 ) -> std::result::Result<String, String> {
     use crate::bridge::worker::{Worker, WorkerConfig};
     let cache = cache_dir();
@@ -782,6 +818,24 @@ fn render_scene(
             .join(&e.main)
             .display()
             .to_string());
+    }
+    if let Some(f) = focus {
+        // Camera in front of the item (its front is local -Y), framing its bounding box with
+        // a 35 mm lens, slightly above its centre.
+        let it = scene
+            .item(f)
+            .ok_or_else(|| format!("focus: no item '{f}'"))?;
+        let rec = lib.record(&it.asset).map_err(|e| e.to_string())?;
+        let p = it.pose();
+        let d = rec.dims.aabb;
+        let size = d[0].max(d[1]).max(d[2]);
+        let c = p.transform_point(crate::math::V3::new(0.0, 0.0, d[2] * 0.5));
+        let front = p.rotation * crate::math::V3::new(0.0, -1.0, 0.0);
+        let dist = size * 1.5 + 0.3;
+        let loc = c + front * dist + crate::math::V3::new(0.0, 0.0, size * 0.25);
+        rargs["camera"] =
+            json!({"loc": [loc.x, loc.y, loc.z], "target": [c.x, c.y, c.z], "lens": 35.0});
+        rargs["cutaway"] = json!(false);
     }
     let rep = w
         .call("assets.render", rargs)
