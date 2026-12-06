@@ -618,11 +618,16 @@ fn mixing(path: &str) -> usize {
     let rows = &f["rows"];
     let n = rows.len() / nc;
     let mut g = Gates { fails: 0 };
-    let (mut e_dim, mut e_fr, mut e_sr, mut e_si, mut e_m, mut e_ex) = (0.0f64, 0.0f64, 0.0f64, 0.0f64, 0.0f64, 0usize);
+    let (mut e_dim, mut e_fr, mut e_sr, mut e_si, mut e_m, mut e_ex) =
+        (0.0f64, 0.0f64, 0.0f64, 0.0f64, 0.0f64, 0usize);
     let (mut neq, mut nseries, mut ndirect) = (0usize, 0usize, 0usize);
     for r in 0..n {
         let x = &rows[r * nc..(r + 1) * nc];
-        let solmix = if x[0] == 1.0 { SolMix::Series } else { SolMix::Average };
+        let solmix = if x[0] == 1.0 {
+            SolMix::Series
+        } else {
+            SolMix::Average
+        };
         let fricmix = match x[1] as usize {
             1 => FricMix::Geometric,
             2 => FricMix::Min,
@@ -666,7 +671,12 @@ fn mixing(path: &str) -> usize {
     g.check("mixing solref", e_sr, 0.0, "");
     g.check("mixing solimp", e_si, 0.0, "");
     g.check("includemargin = margin1 + margin2", e_m, 0.0, "m");
-    g.check("exclude = dist >= includemargin", e_ex as f64, 0.0, "contacts");
+    g.check(
+        "exclude = dist >= includemargin",
+        e_ex as f64,
+        0.0,
+        "contacts",
+    );
     g.fails
 }
 
