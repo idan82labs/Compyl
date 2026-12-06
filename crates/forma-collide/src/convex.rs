@@ -191,13 +191,18 @@ pub fn query_cutoff(o1: &Placed, o2: &Placed, opt: &ConvexOptions, cutoff: f64) 
 }
 
 fn query_local(o1: &Placed, o2: &Placed, opt: &ConvexOptions, cutoff: f64) -> ConvexResult {
-    // a sphere against an analytic shape: the signed distance of its centre minus its radius,
-    // in closed form (exact also where the minimal translation is not unique, e.g. a sphere at
-    // the centre of a cylinder, which leaves EPA slow and its certificate wide)
+    // a sphere against a sphere, capsule, box or cylinder: the signed distance of its centre
+    // minus its radius, in closed form (exact also where the minimal translation is not unique,
+    // e.g. a sphere at the centre of a cylinder, which leaves EPA slow and its certificate wide)
     for (sph, other, swap) in [(o1, o2, false), (o2, o1, true)] {
         let Shape::Sphere { radius } = sph.shape else {
             continue;
         };
+        // ellipsoids stay with GJK/EPA: the closest-point bisection is not reliable for points
+        // inside (the verifier's fuzz found 9e-3 m errors on deep sphere–ellipsoid poses)
+        if matches!(other.shape, Shape::Ellipsoid { .. }) {
+            continue;
+        }
         let lp = mul_mtv(&other.mat, &sub(&sph.pos, &other.pos));
         let Some((sd, lq, ln)) = crate::shape::point_closest(other.shape, &lp) else {
             continue;
@@ -216,13 +221,7 @@ fn query_local(o1: &Placed, o2: &Placed, opt: &ConvexOptions, cutoff: f64) -> Co
             normal,
             p1,
             p2,
-            // the ellipsoid's closest point is a bisection root: allow more rounding there
-            err: if matches!(other.shape, Shape::Ellipsoid { .. }) {
-                256.0
-            } else {
-                16.0
-            } * f64::EPSILON
-                * scale,
+            err: 16.0 * f64::EPSILON * scale,
             iterations: 0,
         };
     }

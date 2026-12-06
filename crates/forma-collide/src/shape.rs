@@ -294,7 +294,8 @@ pub fn point_distance(shape: &Shape, p: &V3) -> f64 {
 
 /// Signed distance of a point (shape frame) to an analytic shape's surface, the closest
 /// surface point and the outward unit normal there, in closed form (the ellipsoid by Eberly's
-/// bisection, exact to rounding). `None` for planes, meshes, polytopes, height fields and SDFs.
+/// bisection; not reliable for points deep inside it, so the convex query does not use it
+/// there). `None` for planes, meshes, polytopes, height fields and SDFs.
 /// At a centre of symmetry (several closest points) one of them is returned.
 pub fn point_closest(shape: &Shape, p: &V3) -> Option<(f64, V3, V3)> {
     let unit = |v: &V3, fallback: V3| {
