@@ -383,8 +383,21 @@ fn eval_inner(
             o.subject = Some(m0);
             if let (Some(false), Some(ob), Some(sp)) = (o.holds, other, sp) {
                 let depth = -sp.dist + tol * 0.5;
-                let dyn_b = cx.g.node(ob).params.role == Some(crate::types::BodyKind::Dynamic);
-                o.repair = Some(if dyn_b {
+                // Move the smaller of the two (the lamp, not the nightstand it went into);
+                // a static thing is moved only when the other one is static too.
+                let vol = |g: &Graph, id: NodeId| {
+                    g.geom(id)
+                        .map_or(0.0, |x| x.volume * g.node(id).params.scale.powi(3))
+                };
+                let dynamic = |g: &Graph, id: NodeId| {
+                    g.node(id).params.role == Some(crate::types::BodyKind::Dynamic)
+                };
+                let move_b = match (dynamic(cx.g, m0), dynamic(cx.g, ob)) {
+                    (true, false) => false,
+                    (false, true) => true,
+                    _ => vol(cx.g, ob) < vol(cx.g, m0),
+                };
+                o.repair = Some(if move_b {
                     format!("move {} by {}", name(cx, ob), by(sp.normal * depth))
                 } else {
                     format!("move {} by {}", name(cx, m0), by(-sp.normal * depth))
@@ -402,31 +415,55 @@ fn eval_inner(
             over: Some(mv),
             ..
         } => {
+            let owned = match crate::query::builtin_motion(cx, mv) {
+                Some(r) => Some(r.map_err(|e| e.1)?),
+                None => None,
+            };
+            let motions = cx.motions;
+            let m: &dyn motion::Motion = match &owned {
+                Some(b) => &**b,
+                None => motions.get(mv).ok_or_else(|| {
+                    format!("needs motion '{mv}' (motions come from mates and drives)")
+                })?,
+            };
+            deps.nodes.extend(m.moved());
+            // The swept region: every moved thing's bounds grown by how far it can travel.
+            let mut region: Vec<(V3, V3)> = Vec::new();
+            for id in m.moved().into_iter().chain(u.members.iter().copied()) {
+                if let Some((lo, hi)) = world_bounds(cx.d, id) {
+                    let r = m.speed_bound(cx.g, cx.d, id) * (m.range().1 - m.range().0).abs();
+                    region.push((lo - V3::splat(r + tol), hi + V3::splat(r + tol)));
+                }
+            }
+            for &(lo, hi) in &region {
+                let (a, b) = (cx.d.rules.to_up(lo), cx.d.rules.to_up(hi));
+                deps.boxes.push((a.min(b), a.max(b)));
+            }
+            let a_set: HashSet<NodeId> = u.members.iter().copied().collect();
             let b: Vec<NodeId> = match of {
-                Some(t) => cx.things(t).map_err(|e| e.1)?,
+                Some(t) => {
+                    let v = cx.things(t).map_err(|e| e.1)?;
+                    deps.nodes.extend(v.iter().copied());
+                    v
+                }
                 None => {
                     let mut v = Vec::new();
-                    for &i in &u.members {
-                        if let Some((lo, hi)) = world_bounds(cx.d, i) {
-                            let r = (hi - lo).length() * 2.0;
-                            v.extend(near_box(cx.d, lo, hi, r));
-                        }
+                    for &(lo, hi) in &region {
+                        v.extend(near_box(cx.d, lo, hi, 0.0));
                     }
-                    let a: HashSet<NodeId> = u.members.iter().copied().collect();
-                    v.retain(|i| !a.contains(i));
+                    v.retain(|i| !a_set.contains(i));
                     v.sort();
                     v.dedup();
                     v
                 }
             };
-            deps.nodes.extend(b.iter().copied());
-            let motions = cx.motions;
-            let m = motions.get(mv).ok_or_else(|| {
-                format!("needs motion '{mv}' (motions come from mates and drives)")
-            })?;
             let mut geo = cx.geo();
-            let s = motion::sweep(&mut geo, m, &u.members, &b, 64).ok_or("nothing to sweep")?;
-            let mut o = margin_out(Op::Ge, s.lower, -tol, "m", 0.01);
+            let s =
+                motion::sweep(&mut geo, m, &u.members, &b, 64, *tol).ok_or("nothing to sweep")?;
+            // Truth on the sampled minimum (golden-refined); the proven Lipschitz bound is the
+            // stated error. A permanent contact (a hinge) makes the bound negative while the
+            // parts never interpenetrate, so the bound cannot be the truth.
+            let mut o = margin_out(Op::Ge, s.min.dist, -tol, "m", 0.01);
             o.subject = Some(s.a);
             o.prov = Prov::Sampled {
                 err: (s.min.dist - s.lower).max(0.0),
@@ -435,15 +472,30 @@ fn eval_inner(
             if o.holds == Some(false) {
                 let tv = |t: f64| if m.unit() == "deg" { deg(t) } else { len(t) };
                 o.why = format!("{} meets {} at {}", name(cx, s.a), name(cx, s.b), tv(s.t));
+                // Moving the obstacle out along the contact normal at the deepest pose is the
+                // first repair (it may need a second look); limiting the motion is the other.
+                let mover = if u.members.contains(&s.b) { s.a } else { s.b };
+                let sign = if mover == s.b { 1.0 } else { -1.0 };
+                // Along the floor: the horizontal part of the contact normal, lengthened so
+                // it still clears the depth.
+                let up = cx.d.rules.from_up(V3::Z);
+                let n = s.min.normal * sign;
+                let nh = n - up * n.dot(up);
+                let need = -s.min.dist + tol + 0.002;
+                let mv = if nh.length() > 0.2 {
+                    nh.normalize() * (need / nh.length())
+                } else {
+                    n * need
+                };
                 o.repair = Some(match s.first_contact {
-                    Some(t) => format!(
-                        "limit {} <= {} or relief {} on {}",
+                    Some(t) if (t - m.range().0).abs() > 1e-9 => format!(
+                        "move {} by {} or limit {} <= {}",
+                        name(cx, mover),
+                        by(mv),
                         m.label(),
-                        tv(t),
-                        len(-s.min.dist + tol),
-                        name(cx, s.b)
+                        tv(t)
                     ),
-                    None => format!("relief {} on {}", len(-s.lower + tol), name(cx, s.b)),
+                    _ => format!("move {} by {}", name(cx, mover), by(mv)),
                 });
             }
             Ok(o)
@@ -530,7 +582,15 @@ fn eval_inner(
                 let below = thing_below(cx, m0);
                 o.repair = Some(match below {
                     Some(b) => format!("put {} on {}", name(cx, m0), name(cx, b)),
-                    None => format!("put {} on <support>", name(cx, m0)),
+                    None => {
+                        let lo = cx.d.bounds(m0).map_or(0.0, |b| b.0.z);
+                        let dz = cx.d.rules.ground - lo;
+                        format!(
+                            "move {} by {}",
+                            name(cx, m0),
+                            by(cx.d.rules.from_up(V3::new(0.0, 0.0, dz)))
+                        )
+                    }
                 });
             } else if o.holds == Some(false) {
                 let mut geo = cx.geo();
@@ -1230,11 +1290,25 @@ fn eval_inner(
                 }
             }
             let mut o = margin_out(Op::Le, worst.0.abs(), *tol, "m", tol.max(1e-3));
-            o.subject = worst.1;
+            // The member to move: the one farthest from the best-fitting progression of the
+            // stated pitch (offset = median of position − index × pitch).
+            let mut offs: Vec<f64> = sorted
+                .iter()
+                .enumerate()
+                .map(|(i, c)| c.1[k] - i as f64 * pitch)
+                .collect();
+            offs.sort_by(f64::total_cmp);
+            let off = offs[offs.len() / 2];
+            let dev: Option<(NodeId, f64)> = sorted
+                .iter()
+                .enumerate()
+                .map(|(i, c)| (c.0, c.1[k] - i as f64 * pitch - off))
+                .max_by(|a, b| a.1.abs().total_cmp(&b.1.abs()));
+            o.subject = dev.map(|d| d.0).or(worst.1);
             if o.holds == Some(false) {
-                if let Some(t) = worst.1 {
+                if let Some((t, d)) = dev {
                     let mut v = V3::ZERO;
-                    v[k] = -worst.0;
+                    v[k] = -d;
                     o.repair = Some(format!("move {} by {}", name(cx, t), by(v)));
                 }
             }
@@ -1263,17 +1337,17 @@ fn group_or_single(cx: &Cx, ms: &[NodeId]) -> Option<NodeId> {
 
 fn thing_below(cx: &mut Cx, id: NodeId) -> Option<NodeId> {
     let (lo, hi) = cx.d.bounds(id)?;
+    let mid = 0.5 * (lo.z + hi.z);
     let mut best: Option<(f64, NodeId)> = None;
-    let cand = cx.d.in_box(
-        V3::new(lo.x, lo.y, lo.z - 50.0),
-        V3::new(hi.x, hi.y, lo.z + 1e-6),
-    );
+    let cand =
+        cx.d.in_box(V3::new(lo.x, lo.y, lo.z - 50.0), V3::new(hi.x, hi.y, mid));
     for o in cand {
         if o == id {
             continue;
         }
         if let Some((_, ohi)) = cx.d.bounds(o) {
-            if ohi.z <= lo.z + 1e-6 && best.is_none_or(|b| ohi.z > b.0) {
+            // Its top is below the thing's middle (the thing may have sunk into it).
+            if ohi.z <= mid && best.is_none_or(|b| ohi.z > b.0) {
                 best = Some((ohi.z, o));
             }
         }

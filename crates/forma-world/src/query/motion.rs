@@ -147,7 +147,7 @@ pub struct Sweep {
     pub t: f64,
     /// Proven lower bound of the separation over the whole range.
     pub lower: f64,
-    /// First parameter of contact (separation ≤ 0), when there is one.
+    /// First parameter where the penetration exceeds the tolerance, when there is one.
     pub first_contact: Option<f64>,
     /// Last parameter before contact starting from `range.0` (the safe limit).
     pub samples: usize,
@@ -155,7 +155,14 @@ pub struct Sweep {
 
 /// Sweeps the separation between sets `a` and `b` over a motion: `n` uniform samples, a
 /// golden-section refinement around the minimum, and the Lipschitz lower bound.
-pub fn sweep(x: &mut Geo, m: &dyn Motion, a: &[NodeId], b: &[NodeId], n: usize) -> Option<Sweep> {
+pub fn sweep(
+    x: &mut Geo,
+    m: &dyn Motion,
+    a: &[NodeId],
+    b: &[NodeId],
+    n: usize,
+    tol: f64,
+) -> Option<Sweep> {
     let sa: Vec<Solid> = a.iter().filter_map(|&i| x.solid(i)).collect();
     let sb: Vec<Solid> = b.iter().filter_map(|&i| x.solid(i)).collect();
     if sa.is_empty() || sb.is_empty() {
@@ -255,14 +262,14 @@ pub fn sweep(x: &mut Geo, m: &dyn Motion, a: &[NodeId], b: &[NodeId], n: usize) 
         - (va + vb) * dt.abs() / 2.0;
     // First contact: first sample at or below zero, refined by bisection from the previous.
     let mut first_contact = None;
-    if let Some(k) = vals.iter().position(|v| v.1 .0.dist <= 0.0) {
+    if let Some(k) = vals.iter().position(|v| v.1 .0.dist < -tol) {
         if k == 0 {
             first_contact = Some(t0);
         } else {
             let (mut a0, mut b0) = (vals[k - 1].0, vals[k].0);
             for _ in 0..40 {
                 let mid = 0.5 * (a0 + b0);
-                if at(mid).0.dist <= 0.0 {
+                if at(mid).0.dist < -tol {
                     b0 = mid;
                 } else {
                     a0 = mid;

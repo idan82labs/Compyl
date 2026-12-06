@@ -324,72 +324,109 @@ fn rest(ws: &Words, from: usize, stops: &[&str]) -> QR<(String, usize)> {
     Ok((s, k))
 }
 
-fn motion_of(cx: &mut Cx, spec: &str, ws: &Words) -> QR<Box<dyn MotionRef>> {
-    let w: Vec<&str> = spec.split_whitespace().collect();
-    match w.first().copied() {
-        Some("swing") => {
-            let p = w.get(1).ok_or_else(|| QErr("BAD_ARG", "over swing <path>".into()))?;
-            let id = cx.one(p)?;
-            let f = frame(cx.g, id)
-                .ok_or_else(|| QErr("NO_GEOMETRY", format!("{p} has no geometry")))?;
-            let up = cx.d.rules.from_up(V3::Z);
-            let axis = match ws.opt("axis") {
-                Some("x") => V3::X,
-                Some("y") => V3::Y,
-                Some("z") => V3::Z,
-                _ => up,
-            };
-            let origin = match ws.opt("at").and_then(fmt::vec3) {
-                Some(o) => o,
-                None => {
-                    // Default hinge: the -end of the longest horizontal axis.
-                    let k = (0..3)
-                        .filter(|&k| f.axes[k].dot(axis).abs() < 0.5)
-                        .max_by(|&a, &b| f.half[a].total_cmp(&f.half[b]))
-                        .unwrap_or(0);
-                    f.c - f.axes[k] * f.half[k]
-                }
-            };
-            let to = ws.num("open")?.unwrap_or(std::f64::consts::FRAC_PI_2);
-            Ok(Box::new(Owned(Box::new(Hinge {
-                nodes: things_of(cx.g, id),
-                origin,
-                axis,
-                from: 0.0,
-                to,
-                name: format!("swing {p}"),
-            }))))
-        }
-        Some("slide") => {
-            let p = w.get(1).ok_or_else(|| QErr("BAD_ARG", "over slide <path> by=(x,y,z)".into()))?;
-            let id = cx.one(p)?;
+/// A built-in motion from its text: `swing <path> [open=90deg] [axis=x|y|z] [at=(x,y,z)]`
+/// (rotation about the leaf's hinge edge: by default about up through the `-` end of its
+/// longest horizontal axis; with a horizontal axis, about its bottom edge, opening upwards) or `slide <path> by=(x,y,z)`. `None` when the text names no built-in.
+pub fn builtin_motion(cx: &mut Cx, spec: &str) -> Option<QR<Box<dyn Motion>>> {
+    let ws = words(spec);
+    let w: Vec<&str> = ws.w.iter().map(String::as_str).collect();
+    let kind = *w.first()?;
+    if kind != "swing" && kind != "slide" {
+        return None;
+    }
+    Some((|| {
+        let p = w
+            .get(1)
+            .ok_or_else(|| QErr("BAD_ARG", format!("over {kind} <path>")))?;
+        let id = cx.one(p)?;
+        if kind == "slide" {
             let v = ws
                 .opt("by")
                 .and_then(fmt::vec3)
                 .ok_or_else(|| QErr("BAD_ARG", "over slide <path> by=(x,y,z)".into()))?;
-            Ok(Box::new(Owned(Box::new(Slide {
+            return Ok(Box::new(Slide {
                 nodes: things_of(cx.g, id),
                 dir: v.normalize_or(V3::X),
                 from: 0.0,
                 to: v.length(),
                 name: format!("slide {p}"),
-            }))))
+            }) as Box<dyn Motion>);
         }
-        Some(name) => match cx.motions.get(name) {
-            Some(_) => Ok(Box::new(Named(name.to_string()))),
-            None => err(
-                "NO_MOTION",
-                format!(
-                    "no motion '{name}' (named motions: {}; or `over swing <path>` / `over slide <path> by=(x,y,z)`)",
-                    if cx.motions.named.is_empty() {
-                        "none — they come from mates and drives".to_string()
-                    } else {
-                        cx.motions.named.keys().cloned().collect::<Vec<_>>().join(", ")
-                    }
-                ),
+        let f =
+            frame(cx.g, id).ok_or_else(|| QErr("NO_GEOMETRY", format!("{p} has no geometry")))?;
+        let up = cx.d.rules.from_up(V3::Z);
+        let axis = match ws.opt("axis") {
+            Some("x") => V3::X,
+            Some("y") => V3::Y,
+            Some("z") => V3::Z,
+            _ => up,
+        };
+        let k = (0..3)
+            .filter(|&k| f.axes[k].dot(axis).abs() < 0.5)
+            .max_by(|&a, &b| f.half[a].total_cmp(&f.half[b]))
+            .unwrap_or(0);
+        let horizontal = axis.dot(up).abs() < 0.5;
+        let origin = match ws.opt("at").and_then(fmt::vec3) {
+            Some(o) => o,
+            None => {
+                // Hinge edge: the `-` end of the longest axis across the hinge; a lid (a
+                // horizontal hinge) turns about its bottom edge.
+                let mut o = f.c - f.axes[k] * f.half[k];
+                if horizontal {
+                    let ext: f64 = (0..3).map(|j| (f.axes[j] * f.half[j]).dot(up).abs()).sum();
+                    o -= up * ext;
+                }
+                o
+            }
+        };
+        // A lid opens upwards: positive angles lift its free end.
+        let axis = if horizontal && axis.cross(f.axes[k]).dot(up) < 0.0 {
+            -axis
+        } else {
+            axis
+        };
+        let to = ws.num("open")?.unwrap_or(std::f64::consts::FRAC_PI_2);
+        Ok(Box::new(Hinge {
+            nodes: things_of(cx.g, id),
+            origin,
+            axis,
+            from: 0.0,
+            to,
+            name: format!("swing {p}"),
+        }) as Box<dyn Motion>)
+    })())
+}
+
+fn motion_of(cx: &mut Cx, spec: &str, ws: &Words) -> QR<Box<dyn MotionRef>> {
+    // Options written after the motion (`over swing lid open=110deg`) belong to it.
+    let full = format!(
+        "{spec} {}",
+        ws.kv
+            .iter()
+            .map(|(k, v)| format!("{k}={v}"))
+            .collect::<Vec<_>>()
+            .join(" ")
+    );
+    if let Some(m) = builtin_motion(cx, &full) {
+        return m.map(|b| Box::new(Owned(b)) as Box<dyn MotionRef>);
+    }
+    let name = spec.split_whitespace().next().unwrap_or("");
+    if name.is_empty() {
+        return err("BAD_ARG", "over <motion>");
+    }
+    match cx.motions.get(name) {
+        Some(_) => Ok(Box::new(Named(name.to_string()))),
+        None => err(
+            "NO_MOTION",
+            format!(
+                "no motion '{name}' (named motions: {}; or `over swing <path>` / `over slide <path> by=(x,y,z)`)",
+                if cx.motions.named.is_empty() {
+                    "none — they come from mates and drives".to_string()
+                } else {
+                    cx.motions.named.keys().cloned().collect::<Vec<_>>().join(", ")
+                }
             ),
-        },
-        None => err("BAD_ARG", "over <motion>"),
+        ),
     }
 }
 
@@ -450,8 +487,9 @@ fn q_clearance(cx: &mut Cx, ws: &Words, distance: bool) -> QR<Vec<String>> {
             }
         };
         let n = ws.num("samples")?.map_or(64, |x| x as usize);
+        let tol = ws.num("tol")?.unwrap_or(1e-5);
         let mut geo = cx.geo();
-        let Some(s) = motion::sweep(&mut geo, m, &a, &b, n) else {
+        let Some(s) = motion::sweep(&mut geo, m, &a, &b, n, tol) else {
             return err("NO_GEOMETRY", "nothing to sweep against");
         };
         let unit = m.unit();

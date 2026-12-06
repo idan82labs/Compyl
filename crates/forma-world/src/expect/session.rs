@@ -8,7 +8,7 @@
 //! world goal <prose>                   keep the goal verbatim; reply lists candidate claims
 //! world <patch>                        the graph patch; the reply adds only expectation truth changes
 //! ask expects [failing|risk|about <path>] [budget=N]
-//! ask propose [n=12]                   candidates the engine can measure, ranked
+//! ask propose [in <path>] [n=12]       candidates the engine can measure, ranked
 //! ask requirements <prose>             candidates from prose without storing a goal
 //! ask brief                            goals, expectations at risk, open findings, recent changes (≤ 500)
 //! ask goals                            the goals verbatim
@@ -236,7 +236,21 @@ impl ExpectSession {
                     }
                     "propose" => {
                         let n = ws.opt("n").and_then(|x| x.parse().ok()).unwrap_or(12usize);
-                        (head(self, "ASK"), self.propose(n), true)
+                        let scope = match ws.w.iter().position(|x| x == "in") {
+                            Some(k) => match ws.w.get(k + 1).map(|p| self.gs.g.resolve(p)) {
+                                Some(Ok(id)) => Some(id),
+                                Some(Err(m)) => {
+                                    return (
+                                        head(self, "ASK"),
+                                        vec![err_line("UNKNOWN_NAME", m.text())],
+                                        false,
+                                    );
+                                }
+                                None => None,
+                            },
+                            None => None,
+                        };
+                        (head(self, "ASK"), self.propose(n, scope), true)
                     }
                     "requirements" => {
                         let prose = t["requirements".len()..].trim().to_string();
@@ -540,8 +554,11 @@ impl ExpectSession {
         fit(v, budget, "ask expects budget=1000")
     }
 
-    fn propose(&mut self, n: usize) -> Vec<String> {
-        let cands = self.with(|cx, ex, _| super::propose::propose(cx, ex, n));
+    fn propose(&mut self, n: usize, scope: Option<NodeId>) -> Vec<String> {
+        let cands = self.with(|cx, ex, _| {
+            let sc = scope.unwrap_or(cx.g.root);
+            super::propose::propose_in(cx, ex, sc, n)
+        });
         self.candidates = cands;
         let mut v = vec![format!(
             "{} candidates (accept: world expect accept 1-{} | 2,5):",

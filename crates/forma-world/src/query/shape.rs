@@ -256,6 +256,21 @@ pub fn aabb_gap(a: (V3, V3), b: (V3, V3)) -> f64 {
 
 /// Signed separation of two solids with witness points.
 pub fn sep(a: &Solid, b: &Solid) -> Sep {
+    // Two boxes: overlap and touching are decided exactly by the separating-axis test
+    // (GJK can report a spurious gap for boxes touching along an edge, e.g. at a hinge).
+    if let (Form::Box { half: ha }, Form::Box { half: hb }) = (&a.form, &b.form) {
+        let (depth, n) = sat_boxes(&a.pose, *ha, &b.pose, *hb);
+        if depth >= 0.0 {
+            let (ca, cb) = (a.pose.translation, b.pose.translation);
+            return Sep {
+                dist: -depth,
+                pa: a.project(cb),
+                pb: b.project(ca),
+                normal: n,
+                exact: true,
+            };
+        }
+    }
     a.with(|sa| {
         b.with(|sb| {
             let d = pq::distance(&a.pose, sa, &b.pose, sb)
@@ -264,8 +279,9 @@ pub fn sep(a: &Solid, b: &Solid) -> Sep {
             let mut exact = true;
             if d > 0.0 {
                 // Separated surfaces; a closed solid may still contain the other.
-                if (b.closed() && a.points().first().is_some_and(|p| b.contains(*p)))
-                    || (a.closed() && b.points().first().is_some_and(|p| a.contains(*p)))
+                if !(a.is_box() && b.is_box())
+                    && ((b.closed() && a.points().first().is_some_and(|p| b.contains(*p)))
+                        || (a.closed() && b.points().first().is_some_and(|p| a.contains(*p))))
                 {
                     let (ca, cb) = (a.pose.translation, b.pose.translation);
                     let n = (cb - ca).normalize_or(V3::Z);
@@ -290,10 +306,21 @@ pub fn sep(a: &Solid, b: &Solid) -> Sep {
                     };
                 }
             }
-            // Touching or overlapping: penetration from EPA (convex) or per triangle (mesh).
-            if !(a.is_box() && b.is_box()) {
-                exact = false;
+            // Touching or overlapping. Two boxes: exact depth by the separating-axis test
+            // (EPA is unreliable when they only touch along an edge, e.g. at a hinge).
+            if let (Form::Box { half: ha }, Form::Box { half: hb }) = (&a.form, &b.form) {
+                let (depth, n) = sat_boxes(&a.pose, *ha, &b.pose, *hb);
+                let (ca, cb) = (a.pose.translation, b.pose.translation);
+                return Sep {
+                    dist: -depth.max(0.0),
+                    pa: a.project(cb),
+                    pb: b.project(ca),
+                    normal: n,
+                    exact: true,
+                };
             }
+            // Meshes: penetration from per-triangle contacts (an estimate).
+            exact = false;
             match pq::contact(&a.pose, sa, &b.pose, sb, 1e-6) {
                 Ok(Some(c)) => Sep {
                     dist: c.dist.min(0.0),
@@ -315,6 +342,43 @@ pub fn sep(a: &Solid, b: &Solid) -> Sep {
             }
         })
     })
+}
+
+/// Overlap depth of two oriented boxes along the separating-axis candidates (3 + 3 face
+/// normals, 9 edge cross products): the smallest overlap and its axis (from `a` to `b`).
+/// A negative depth means separated along that axis.
+pub fn sat_boxes(pa: &Pose, ha: V3, pb: &Pose, hb: V3) -> (f64, V3) {
+    let ax = [
+        pa.rotation * V3::X,
+        pa.rotation * V3::Y,
+        pa.rotation * V3::Z,
+    ];
+    let bx = [
+        pb.rotation * V3::X,
+        pb.rotation * V3::Y,
+        pb.rotation * V3::Z,
+    ];
+    let d = pb.translation - pa.translation;
+    let mut axes: Vec<V3> = ax.iter().chain(bx.iter()).copied().collect();
+    for i in &ax {
+        for j in &bx {
+            let c = i.cross(*j);
+            if c.length() > 1e-9 {
+                axes.push(c.normalize());
+            }
+        }
+    }
+    let mut best = (f64::INFINITY, V3::Z);
+    for n in axes {
+        let ra = ha.x * ax[0].dot(n).abs() + ha.y * ax[1].dot(n).abs() + ha.z * ax[2].dot(n).abs();
+        let rb = hb.x * bx[0].dot(n).abs() + hb.y * bx[1].dot(n).abs() + hb.z * bx[2].dot(n).abs();
+        let dist = d.dot(n);
+        let ov = ra + rb - dist.abs();
+        if ov < best.0 {
+            best = (ov, if dist >= 0.0 { n } else { -n });
+        }
+    }
+    best
 }
 
 /// Live things of a node: itself when it is a thing, else its thing descendants.

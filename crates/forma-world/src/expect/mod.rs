@@ -12,6 +12,7 @@
 //! * [`session::ExpectSession`]: a graph session with expectations, queries, proposals,
 //!   requirements from prose and `ask brief`.
 
+pub mod bench;
 pub mod claim;
 pub mod eval;
 pub mod propose;
