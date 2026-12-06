@@ -48,6 +48,19 @@ use crate::graph::store::{Graph, Kind, NodeId};
 use crate::graph::tokens::estimate;
 use crate::math::V3;
 
+/// One line of `ask brief` that points at the set questions (a fresh agent finds them there).
+pub const CARD_LINE: &str = "whole-set questions (one call each): ask outliers | loads | attachments | entry | agg F ATTR of SEL | top K SEL by ATTR; batch with ';'; ask help";
+
+/// `ask help`: the question card.
+pub const CARD: &str = "\
+set: ask outliers [SEL] [by size,units,mass,density,material,tilt,facing,reach,spacing,room,roomtype,mirror,duplicate,height] -- odd ones among peers, with conf
+set: ask loads [SEL] (load on capacity_kg/max_top_load_kg) | ask attachments [SEL] (fixed_to/hangs_from/connects gaps) | ask entry [SEL] (fits a way into its room)
+set: ask agg count|sum|mean|min|max|median ATTR of SEL [by kind|parent] [top K] | ask top K SEL by ATTR [asc]; ATTR: mass volume density height top size tilt x y z
+one: distance A to B | clearance A | angle|aligned A to B (or to up) | thickness A | mass|com|inertia|volume|size A | touching|on|supported|inside|contents A
+one: between A and B | in way of DOOR | in way of corridor from A to B width=0.9m | reach A by B | uses|depends A | sees CAM | visible|hides A in CAM | compare A with B
+claims: world expect CLAIM (kept, re-checked on every edit) | ask expects [failing] | ask propose [n=N] [in SEL] | ask requirements TEXT
+batch: Q1; Q2; Q3 budget=N shares N tokens; SEL: path, glob (a/*_3), //name, or selector (things where mass>5kg)";
+
 /// Default reply budget of a query (tokens).
 pub const BUDGET: usize = 200;
 
@@ -1279,7 +1292,12 @@ fn q_attachments(cx: &mut Cx, ws: &Words) -> QR<Vec<String>> {
             .iter()
             .map(|(t, d)| format!("{} gap {}", cx.name(*t), len(*d)))
             .collect();
-        l.push(format!("{} {key}: {}", cx.name(*i), t.join(", ")));
+        l.push(format!(
+            "{} {key}: {} conf {}",
+            cx.name(*i),
+            t.join(", "),
+            trim(sets::calibrated("attachment"), 2)
+        ));
     }
     Ok(l)
 }
@@ -1295,18 +1313,21 @@ fn q_loads(cx: &mut Cx, ws: &Words) -> QR<Vec<String>> {
     )];
     for (t, load, lim, which, top) in v {
         let most = match top {
-            Some((x, k)) if load > lim => {
-                format!("; largest share {} from {}", pct(k / load), cx.name(x))
-            }
+            Some((x, k)) if load > lim => format!(
+                " OVER; largest share {} from {} conf {}",
+                pct(k / load),
+                cx.name(x),
+                trim(sets::calibrated("load"), 2)
+            ),
+            _ if load > lim => format!(" OVER conf {}", trim(sets::calibrated("load"), 2)),
             _ => String::new(),
         };
         l.push(format!(
-            "{} {which}: {} of {} ({}){}{most}",
+            "{} {which}: {} of {} ({}){most}",
             cx.name(t),
             kg(load),
             kg(lim),
             pct(load / lim.max(1e-9)),
-            if load > lim { " OVER" } else { "" }
         ));
     }
     Ok(l)
@@ -1325,10 +1346,11 @@ fn q_entry(cx: &mut Cx, ws: &Words) -> QR<Vec<String>> {
                     fits.push(i);
                 } else {
                     l.push(format!(
-                        "{} cannot pass {}: {t} (short by {})",
+                        "{} cannot pass {}: {t} (short by {}) conf {}",
                         cx.name(i),
                         cx.name(d),
-                        len(-m)
+                        len(-m),
+                        trim(sets::calibrated("entry"), 2)
                     ));
                 }
             }
@@ -1337,7 +1359,7 @@ fn q_entry(cx: &mut Cx, ws: &Words) -> QR<Vec<String>> {
     l.insert(
         0,
         format!(
-            "entry: {} do not fit through any door of their room, {} fit, {none} in rooms without doors",
+            "entry: {} do not fit through any way into their room, {} fit, {none} in rooms with no way found",
             l.len(),
             fits.len()
         ),

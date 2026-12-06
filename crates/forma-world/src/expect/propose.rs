@@ -369,25 +369,22 @@ pub fn propose(cx: &mut Cx, ex: &Expectations, n: usize) -> Vec<Candidate> {
     propose_in(cx, ex, cx.g.root, n)
 }
 
-/// Stated confidence that a candidate is the author's intent: a prior per family, sharpened
-/// by the evidence count (the leading number of `why`: members of a row, mirror pairs, things
-/// counted): `1 - (1 - prior) / sqrt(n)`. Fixed before any measurement; the reliability
-/// table in `docs/world/expect.md` compares it with how often the claim holds in the
-/// author's clean world.
+/// Stated confidence that a candidate is the author's intent: the rate at which proposals of
+/// its family held in the author's clean world, fitted (Laplace, (held + 1)/(n + 2)) on a fit
+/// set — this engine's six 10³ worlds with planted defects and the foreign development split's
+/// seed-21 worlds — and checked on held-out worlds (seed 22, clean seed 29); the table is in
+/// `docs/world/expect.md` §11. The evidence count did not change the rate, so it is not used.
 pub fn confidence(c: &Candidate) -> f64 {
-    let prior = match c.kind.as_str() {
-        "support" | "coaxial" | "containment" => 0.7,
-        "pattern" | "symmetry" => 0.6,
-        _ => 0.5,
-    };
-    let n: f64 = c
-        .why
-        .split_whitespace()
-        .next()
-        .and_then(|w| w.parse::<f64>().ok())
-        .filter(|&n| n >= 1.0)
-        .unwrap_or(1.0);
-    ((1.0 - (1.0 - prior) / n.sqrt()) * 100.0).round() / 100.0
+    match c.kind.as_str() {
+        "pattern" => 0.998,
+        "symmetry" => 0.997,
+        "support" => 0.995,
+        "coaxial" => 0.994,
+        "count" => 0.991,
+        "clearance" => 0.985,
+        // Families with no fitted data (containment, framing): the lowest fitted rate.
+        _ => 0.985,
+    }
 }
 
 pub fn propose_in(cx: &mut Cx, ex: &Expectations, scope: NodeId, n: usize) -> Vec<Candidate> {
@@ -412,7 +409,23 @@ pub fn propose_in(cx: &mut Cx, ex: &Expectations, scope: NodeId, n: usize) -> Ve
             && rows.iter().any(|r| c.claim.starts_with(&format!("{r}_"))))
     });
     v.sort_by(|a, b| b.score.total_cmp(&a.score).then(a.claim.cmp(&b.claim)));
-    v.truncate(n);
+    // A proposal must hold where it is made: each is checked by the claim's own evaluation
+    // (a family's acceptance test can be looser than the claim it writes).
+    let mut kept = Vec::new();
+    for c in v {
+        if kept.len() >= n {
+            break;
+        }
+        let Ok(claim) = super::claim::parse(&c.claim) else {
+            continue;
+        };
+        let mut scratch = super::Expectations::new();
+        scratch.add(cx, claim, None, 0);
+        if scratch.live().all(|e| e.outcome.holds == Some(true)) {
+            kept.push(c);
+        }
+    }
+    let mut v = kept;
     for c in &mut v {
         c.conf = confidence(c);
     }

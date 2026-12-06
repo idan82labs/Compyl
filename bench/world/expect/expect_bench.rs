@@ -178,6 +178,7 @@ fn reference(v: &Value) -> (Vec<String>, Value) {
     let mut calls = 0;
     let mut tokens = 0;
     let mut low = 0;
+    let mut per_q: Vec<(String, f64)> = Vec::new();
     let t1 = Instant::now();
     for q in [
         "outliers budget=4000",
@@ -185,7 +186,12 @@ fn reference(v: &Value) -> (Vec<String>, Value) {
         "loads budget=1000",
         "entry budget=1000",
     ] {
+        let tq = Instant::now();
         let r = s.call("ask", q);
+        per_q.push((
+            q.split_whitespace().next().unwrap_or("").to_string(),
+            tq.elapsed().as_secs_f64() * 1000.0,
+        ));
         calls += 1;
         tokens += forma_world::graph::tokens::estimate(&r.text);
         if std::env::var("FOREIGN_TRACE").is_ok() {
@@ -204,7 +210,11 @@ fn reference(v: &Value) -> (Vec<String>, Value) {
                 .rsplit_once("conf ")
                 .and_then(|x| x.1.trim().parse().ok())
                 .unwrap_or(1.0);
-            if conf < 0.6 {
+            let min: f64 = std::env::var("CONF_MIN")
+                .ok()
+                .and_then(|x| x.parse().ok())
+                .unwrap_or(0.5);
+            if conf < min {
                 low += 1;
                 continue;
             }
@@ -220,7 +230,9 @@ fn reference(v: &Value) -> (Vec<String>, Value) {
                     if line.contains("OVER") {
                         // A load made by one thing whose own mass is implausible is that
                         // thing's fault, already claimed.
-                        let from = line.rsplit_once(" from ").map(|x| x.1.trim());
+                        let from = line
+                            .rsplit_once(" from ")
+                            .and_then(|x| x.1.split_whitespace().next());
                         let shared = line
                             .split("largest share ")
                             .nth(1)
@@ -230,9 +242,10 @@ fn reference(v: &Value) -> (Vec<String>, Value) {
                         let blamed = from.is_some_and(|f| {
                             s.gs.g.resolve(f).is_ok_and(|id| {
                                 let p = s.gs.g.path(id);
-                                claims
-                                    .iter()
-                                    .any(|c| c.starts_with("mass_implausible") && c.ends_with(&p))
+                                claims.iter().any(|c| {
+                                    c.starts_with("mass_implausible")
+                                        && c.contains(&format!(" {p} "))
+                                })
                             })
                         });
                         if blamed && shared > 50.0 {
@@ -253,6 +266,8 @@ fn reference(v: &Value) -> (Vec<String>, Value) {
                         continue;
                     }
                 }
+                "load:" if line.contains("max_top_load_kg") => "heavy_on_fragile",
+                "load:" => "overloaded_shelf",
                 a => match a.trim_end_matches(':') {
                     "size" => "set_mismatch size",
                     "material" => "set_mismatch material",
@@ -264,19 +279,26 @@ fn reference(v: &Value) -> (Vec<String>, Value) {
                     "reach" => "out_of_reach",
                     "spacing" => "pattern_gap",
                     "room" => "left_room",
-                    "roomtype" => "wrong_room_type",
+                    "roomtype" | "swap" => "wrong_room_type",
                     "mirror" => "mirror_asymmetry",
                     "duplicate" => "duplicate",
                     "height" => "floating height",
                     _ => continue,
                 },
             };
-            claims.push(format!("{kind} {path}"));
+            // "<kind> <path> [words] conf=<c> attr=<a>" (the scorer ignores words after the path).
+            let (k1, more) = kind.split_once(' ').unwrap_or((kind, ""));
+            let key = format!("{k1} {path} ");
+            if !claims.iter().any(|c| c.starts_with(&key)) {
+                let a = attr.trim_end_matches(':');
+                claims.push(format!("{key}{more} conf={conf} attr={a}").replace("  ", " "));
+            }
         }
     }
     let ask_ms = t1.elapsed().as_secs_f64() * 1000.0;
     let stats = json!({"calls": calls, "reply_tokens": tokens, "claims": claims.len(),
-           "below_conf": low, "open_ms": open_ms, "ask_ms": ask_ms});
+           "below_conf": low, "open_ms": open_ms, "ask_ms": ask_ms,
+           "per_question_ms": per_q.iter().map(|(q, t)| json!([q, (t * 10.0).round() / 10.0])).collect::<Vec<_>>()});
     (claims, stats)
 }
 
@@ -325,6 +347,9 @@ fn check_proposals(defective: &Value, clean: &Value, decoys: &[String]) -> Vec<C
         } else {
             None
         };
+        if std::env::var("PROPOSE_TRACE").is_ok() && holds != Some(true) {
+            println!("{} | {} | {}", k.kind, k.claim, line);
+        }
         out.push(Checked {
             kind: k.kind.clone(),
             conf: k.conf,
@@ -570,6 +595,55 @@ fn plant_own(mut w: Value, seed: u64) -> (Value, Vec<(String, String)>) {
             continue;
         };
         let bx = box_of(ix, &w);
+        // Out of reach: the bottom at the floor beneath plus the world's reach (from the JSON:
+        // the highest wide, thin static slab under the thing's base point).
+        let raise_to = if kind != "out_of_reach" {
+            0.0
+        } else {
+            let n = &w["nodes"][ix];
+            let parts: BTreeMap<&str, &Value> = w["nodes"]
+                .as_array()
+                .into_iter()
+                .flatten()
+                .filter(|m| m.get("box_min").is_some())
+                .map(|m| (m["path"].as_str().unwrap_or(""), m))
+                .collect();
+            let p = |k: usize| n["position"][k].as_f64().unwrap_or(0.0);
+            let reach = w["rules"]["reach_m"].as_f64().unwrap_or(2.0);
+            let mut floor = f64::NEG_INFINITY;
+            for m in w["nodes"].as_array().into_iter().flatten() {
+                if m["role"] != "static" || m.get("position").is_none() {
+                    continue;
+                }
+                let b = m["part"]
+                    .as_str()
+                    .and_then(|pp| parts.get(pp))
+                    .copied()
+                    .unwrap_or(m);
+                let (Some(lo), Some(hi)) = (b["box_min"].as_array(), b["box_max"].as_array())
+                else {
+                    continue;
+                };
+                let sc = m["scale"].as_f64().unwrap_or(1.0);
+                let q = |a: &Vec<Value>, i: usize| {
+                    a[i].as_f64().unwrap_or(0.0) * sc + m["position"][i].as_f64().unwrap_or(0.0)
+                };
+                let (x0, x1, y0, y1, z1) = (q(lo, 0), q(hi, 0), q(lo, 1), q(hi, 1), q(hi, 2));
+                let thin = z1 - q(lo, 2) < 0.5 && (x1 - x0) * (y1 - y0) > 4.0;
+                if thin
+                    && (x0..=x1).contains(&p(0))
+                    && (y0..=y1).contains(&p(1))
+                    && z1 <= p(2) + 1e-6
+                    && z1 > floor
+                {
+                    floor = z1;
+                }
+            }
+            let floor = if floor.is_finite() { floor } else { 0.0 };
+            let base =
+                bx["box_min"][2].as_f64().unwrap_or(0.0) * bx["scale"].as_f64().unwrap_or(1.0);
+            floor + reach - base
+        };
         let n = &mut w["nodes"][ix];
         match kind {
             "upside_down" | "on_side" => {
@@ -592,9 +666,7 @@ fn plant_own(mut w: Value, seed: u64) -> (Value, Vec<(String, String)>) {
             }
             "set_mismatch_size" => n["scale"] = json!(0.6 * n["scale"].as_f64().unwrap_or(1.0)),
             "set_mismatch_material" => n["material"] = json!("glass"),
-            "out_of_reach" => {
-                n["position"][2] = json!(n["position"][2].as_f64().unwrap_or(0.0) + 2.2)
-            }
+            "out_of_reach" => n["position"][2] = json!(raise_to + 0.1),
             "duplicate" => {
                 let mut c = n.clone();
                 c["path"] = json!(format!("{path}_copy"));
@@ -612,13 +684,24 @@ fn plant_own(mut w: Value, seed: u64) -> (Value, Vec<(String, String)>) {
 /// P/R of the reference on this engine's own generated worlds with planted defects (and on
 /// the clean worlds), scored by path and kind.
 fn own(n: usize) {
+    let only = std::env::var("OWN_THEME").ok();
     for theme in forma_world::graph::gen::THEMES {
+        if only.as_deref().is_some_and(|t| t != theme) {
+            continue;
+        }
         for seed in [1u64, 2] {
             let gw = generate(theme, n, seed, false).expect("theme");
             let mut gs = GraphSession::new(gw.graph, gw.rules);
             let clean = export_json(&mut gs);
             let (c0, _) = reference(&clean);
             let (w, truth) = plant_own(clean, seed * 7919 + n as u64);
+            if let Ok(d) = std::env::var("OWN_DUMP") {
+                write(
+                    std::path::Path::new(&d),
+                    &format!("{theme}_{n}_s{seed}.json"),
+                    &w,
+                );
+            }
             let (claims, stats) = reference(&w);
             fn kind_of(k: &str) -> &str {
                 match k {
@@ -627,8 +710,8 @@ fn own(n: usize) {
                 }
             }
             let hit = |c: &str, k: &str, p: &str| {
-                let (ck, cp) = c.split_once(' ').unwrap_or((c, ""));
-                let cp = cp.rsplit(' ').next().unwrap_or(cp);
+                let mut w = c.split_whitespace();
+                let (ck, cp) = (w.next().unwrap_or(""), w.next().unwrap_or(""));
                 let parent = |x: &str| {
                     x.rsplit_once('/')
                         .map_or(String::new(), |y| y.0.to_string())
@@ -653,6 +736,10 @@ fn own(n: usize) {
                        "claims": claims.len(), "claims_tp": tp, "clean_claims": c0.len(),
                        "missed": truth.iter().filter(|(k, p)| !claims.iter().any(|c| hit(c, k, p))).collect::<Vec<_>>(),
                        "false": claims.iter().filter(|c| !truth.iter().any(|(k, p)| hit(c, k, p))).take(8).collect::<Vec<_>>(),
+                       "lines": claims.iter().map(|c| {
+                           let f = |k: &str| c.split_whitespace().find_map(|w| w.strip_prefix(k)).unwrap_or("").to_string();
+                           json!([f("attr="), f("conf=").parse::<f64>().unwrap_or(0.0), truth.iter().any(|(k, p)| hit(c, k, p))])
+                       }).collect::<Vec<_>>(),
                        "stats": stats})
             );
         }

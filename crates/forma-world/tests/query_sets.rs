@@ -275,3 +275,53 @@ fn batched_asks_share_one_budget() {
     assert!(r.text.contains("count mass: "), "{}", r.text);
     assert!(r.text.contains("top 3 of "), "{}", r.text);
 }
+
+#[test]
+fn card_and_brief_point_at_set_questions() {
+    let v = world();
+    let mut s = session(&v);
+    let h = s.call("ask", "help");
+    for verb in ["outliers", "loads", "attachments", "entry", "agg", "top"] {
+        assert!(
+            h.text.contains(&format!("ask {verb}")),
+            "{verb} missing from help"
+        );
+    }
+    let b = s.call("ask", "brief");
+    assert!(b.text.contains("ask outliers"), "{}", b.text);
+}
+
+#[test]
+fn one_cause_for_many_lines() {
+    // Every member of one row made implausibly dense: one `set` line, not one line each.
+    let mut v = world();
+    let rs = rows(&v);
+    let row = rs.iter().max_by_key(|r| r.len()).expect("row").clone();
+    for p in &row {
+        let n = node_mut(&mut v, p);
+        n["mass_kg"] = json!(1.0e6 * n["mass_kg"].as_f64().unwrap_or(1.0));
+    }
+    let mut s = session(&v);
+    let r = s.call("ask", "outliers budget=2000");
+    println!("{}", r.text);
+    let parent = row[0].rsplit_once('/').map(|x| x.0).unwrap_or("");
+    let lines_on_members = r
+        .text
+        .lines()
+        .filter(|l| {
+            l.split_whitespace().next().is_some_and(|nm| {
+                s.gs.g
+                    .resolve(nm)
+                    .is_ok_and(|id| row.contains(&s.gs.g.path(id)))
+            })
+        })
+        .count();
+    assert_eq!(lines_on_members, 0, "members reported one by one");
+    assert!(
+        r.text.lines().any(|l| l.contains(" set: ")
+            && l.split_whitespace()
+                .next()
+                .is_some_and(|nm| s.gs.g.resolve(nm).is_ok_and(|id| s.gs.g.path(id) == parent))),
+        "no set line for {parent}"
+    );
+}

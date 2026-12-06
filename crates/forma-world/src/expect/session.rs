@@ -255,6 +255,11 @@ impl ExpectSession {
                 let ws = query::words(t);
                 let verb = ws.w.first().map(String::as_str).unwrap_or("");
                 match verb {
+                    "help" => (
+                        head(self, "ASK"),
+                        query::CARD.lines().map(str::to_string).collect(),
+                        true,
+                    ),
                     "brief" => {
                         let b = ws.budget.unwrap_or(500).clamp(24, 4000);
                         (head(self, "ASK"), self.brief(b.saturating_sub(4)), true)
@@ -706,6 +711,7 @@ impl ExpectSession {
             gl.push("goals: none (world goal <text>)".into());
         }
         v.extend(gl);
+        v.push(query::CARD_LINE.to_string());
         // Expectations: failing, unknown, then smallest margins.
         let n = self.ex.len_live();
         if n > 0 {
