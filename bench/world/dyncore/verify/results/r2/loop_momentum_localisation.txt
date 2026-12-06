@@ -1,0 +1,26 @@
+h=0.001 projection=full n=100000: final |Δp|/|p| 2.283e-8, |ΔL|/|L| 1.378e-7
+  sum over steps |Δp|: RK4 update 3.028e-8, projections 1.799e-11; |ΔL|: RK4 1.182e-6, projections 1.168e-9
+  step   6786: RK4 update |Δp|/|p| 1.450e-8 |ΔL|/|L| 1.128e-7  crank θ -1.5716 (mod π 1.5700; π/2 = dead centre)
+  step  26175: RK4 update |Δp|/|p| 1.018e-8 |ΔL|/|L| 3.500e-7  crank θ -14.1362 (mod π 1.5718; π/2 = dead centre)
+  step  57720: RK4 update |Δp|/|p| 3.451e-9 |ΔL|/|L| 4.158e-7  crank θ 4.7139 (mod π 1.5723; π/2 = dead centre)
+  step  86084: RK4 update |Δp|/|p| 1.294e-9 |ΔL|/|L| 2.249e-7  crank θ 39.2718 (mod π 1.5727; π/2 = dead centre)
+  step  38539: RK4 update |Δp|/|p| 2.433e-10 |ΔL|/|L| 1.945e-8  crank θ -14.1365 (mod π 1.5714; π/2 = dead centre)
+  RK4-update |Δp| share: top 10 steps 98.6 %, steps within 0.05 rad of dead centre 98.7 %
+free base true: crank π/2 − 1e-2: max |qfrc_constraint| 7.8986e-2, max |qacc| 7.8271e-1, qacc[6..9] [-0.0505, 0.0505, -0.0505]
+free base true: crank π/2 − 1e-3: max |qfrc_constraint| 8.0791e-2, max |qacc| 7.8086e-1, qacc[6..9] [-0.0532, 0.0532, -0.0532]
+free base true: crank π/2 − 1e-4: max |qfrc_constraint| 8.0975e-2, max |qacc| 7.8067e-1, qacc[6..9] [-0.0535, 0.0535, -0.0535]
+free base true: crank π/2 − 3e-5: max |qfrc_constraint| 4.2783e-2, max |qacc| 1.0103e0, qacc[6..9] [-1.0103, -0.6691, -0.0027]
+free base true: crank π/2 − 1e-5: max |qfrc_constraint| 1.9827e-2, max |qacc| 1.6406e0, qacc[6..9] [-1.6406, -1.1450, 0.0308]
+free base true: crank π/2 − 1e-6: max |qfrc_constraint| 2.1319e-2, max |qacc| 1.7601e0, qacc[6..9] [-1.7601, -1.2353, 0.0371]
+free base true: crank π/2 − 1e-8: max |qfrc_constraint| 2.1335e-2, max |qacc| 1.7614e0, qacc[6..9] [-1.7614, -1.2362, 0.0372]
+free base true: crank π/2 − 0e0: max |qfrc_constraint| 2.1335e-2, max |qacc| 1.7614e0, qacc[6..9] [-1.7614, -1.2362, 0.0372]
+free base true: crank π/2 − -1e-5: max |qfrc_constraint| 1.9827e-2, max |qacc| 1.6407e0, qacc[6..9] [-1.6407, -1.1451, 0.0308]
+free base false: crank π/2 − 1e-2: max |qfrc_constraint| 9.7754e-2, max |qacc| 7.2046e-1, qacc[6..9] [-0.0871, 0.0871, -0.0871]
+free base false: crank π/2 − 1e-3: max |qfrc_constraint| 1.0002e-1, max |qacc| 7.2066e-1, qacc[6..9] [-0.0913, 0.0913, -0.0913]
+free base false: crank π/2 − 1e-4: max |qfrc_constraint| 1.0025e-1, max |qacc| 7.2068e-1, qacc[6..9] [-0.0917, 0.0917, -0.0917]
+free base false: crank π/2 − 3e-5: max |qfrc_constraint| 5.1787e-2, max |qacc| 1.2694e0, qacc[6..9] [-1.2694, -0.7977, -0.0291]
+free base false: crank π/2 − 1e-5: max |qfrc_constraint| 2.2950e-2, max |qacc| 2.0452e0, qacc[6..9] [-2.0452, -1.3836, 0.0121]
+free base false: crank π/2 − 1e-6: max |qfrc_constraint| 2.4787e-2, max |qacc| 2.1922e0, qacc[6..9] [-2.1922, -1.4946, 0.0199]
+free base false: crank π/2 − 1e-8: max |qfrc_constraint| 2.4806e-2, max |qacc| 2.1938e0, qacc[6..9] [-2.1938, -1.4958, 0.0200]
+free base false: crank π/2 − 0e0: max |qfrc_constraint| 2.4806e-2, max |qacc| 2.1938e0, qacc[6..9] [-2.1938, -1.4958, 0.0200]
+free base false: crank π/2 − -1e-5: max |qfrc_constraint| 2.2951e-2, max |qacc| 2.0453e0, qacc[6..9] [-2.0453, -1.3836, 0.0121]
