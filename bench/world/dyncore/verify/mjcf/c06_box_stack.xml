@@ -1,0 +1,9 @@
+<mujoco model="c06">
+  <option timestep="0.002"/>
+  <worldbody>
+    <geom name="floor" type="plane" size="0 0 1"/>
+    <body pos="0 0 0.05"><freejoint/><geom type="box" size="0.1 0.1 0.05" mass="1"/></body>
+    <body pos="0.02 0 0.15"><freejoint/><geom type="box" size="0.08 0.08 0.05" mass="5"/></body>
+    <body pos="0.03 0.01 0.25"><freejoint/><geom type="box" size="0.06 0.06 0.05" mass="0.5"/></body>
+  </worldbody>
+</mujoco>

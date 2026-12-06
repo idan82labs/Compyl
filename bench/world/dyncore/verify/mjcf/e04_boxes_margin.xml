@@ -1,0 +1,7 @@
+<mujoco model="e04_boxes_margin">
+  <worldbody>
+    <geom name="floor" type="plane" size="0 0 1" margin="0.01" gap="0.003"/>
+    <body name="A" pos="0 0 1"><freejoint/><geom type="box" size="0.1 0.08 0.05" mass="1" margin="0.01" gap="0.003"/></body>
+    <body name="B" pos="0 0 2"><freejoint/><geom type="box" size="0.07 0.06 0.04" mass="1" margin="0.01" gap="0.003"/></body>
+  </worldbody>
+</mujoco>

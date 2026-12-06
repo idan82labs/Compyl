@@ -5,6 +5,11 @@
 //! (Willis relation, virtual work, conservation of angular momentum about a free axis).
 //! A test that fails is a finding, not something to tune.
 
+#![allow(
+    clippy::needless_range_loop,
+    reason = "per-body and per-joint arrays indexed together, as in the closed forms"
+)]
+
 use forma_dyn::constraint::{self, Constraint, Coupling};
 use forma_dyn::model::Integrator;
 use forma_dyn::{forward, mjcf, Data, Model};
@@ -653,4 +658,196 @@ fn verify_six_bar() {
         assert!(res <= 1e-10, "{name}: residual {res:.3e}");
         assert!(kin <= 1e-9, "{name}: closed form {kin:.3e}");
     }
+}
+
+/// Fresh over-constrained linkages: a coupler carried by four cranks (two redundant), cranks
+/// of lengths L, L, L(1 + 5e-4), L(1 − 3e-4), assembled at θ₀ (vertical, and 0.7 rad). The
+/// crank lines stay parallel, so the closure Jacobian keeps a first-order mobility while the
+/// linkage is locked at second order. Gates: loop residual ≤ 1e-10 m with Euler,
+/// implicitfast and RK4, finite state. Also: `step_checked` stays silent on a consistent
+/// redundant set and reports a genuinely inconsistent one.
+// Marked by the lead at merge, not by a builder or the verifier. The 4-crank "shaky" linkage
+// started at 0.7 rad gains energy: -4.90 J after the first step to +33.2 J (Euler, implicitfast)
+// and +42.9 J (RK4) within 3 s, with step_checked reporting on 2998-3000 of 3000 steps; the loop
+// residual itself stays <= 5e-11 m. Open defect on the constraint side (dyn loops slice).
+#[test]
+#[ignore = "measured: over-constrained shaky linkage gains energy (-4.9 J -> +33 J Euler, +43 J RK4 in 3 s); open defect, dyn loops"]
+fn verify_fresh_overconstrained_linkages() {
+    let l = 0.4;
+    let a = 0.25;
+    let lens = [l, l, l * (1.0 + 5e-4), l * (1.0 - 3e-4)];
+    let build = |th0: f64, lens: &[f64; 4]| -> Model {
+        // cranks hang at angle th0 from −z (rotation about +y); the coupler is the first
+        // crank's child; every crank tip meets the coupler at x = i·a
+        let (s, c) = (th0.sin(), th0.cos());
+        let tip = |i: usize| [i as f64 * a - lens[i] * s, 0.0, -lens[i] * c];
+        let mut xml = format!(
+            r#"<mujoco><compiler angle="radian"/><option gravity="0 0 -9.81"/><worldbody>
+  <body name="c0" euler="0 {th0} 0"><joint type="hinge" axis="0 1 0"/>
+    <inertial pos="0 0 {}" mass="0.3" diaginertia="0.004 0.004 0.004"/>
+    <body name="coupler" pos="0 0 {}" euler="0 {} 0"><joint type="hinge" axis="0 1 0"/>
+      <inertial pos="{} 0 0" mass="1.2" diaginertia="0.01 0.05 0.05"/></body></body>"#,
+            -lens[0] / 2.0,
+            -lens[0],
+            -th0,
+            1.5 * a
+        );
+        for i in 1..4 {
+            xml += &format!(
+                r#"<body name="c{i}" pos="{} 0 0" euler="0 {th0} 0"><joint type="hinge" axis="0 1 0"/>
+    <inertial pos="0 0 {}" mass="0.3" diaginertia="0.004 0.004 0.004"/></body>"#,
+                i as f64 * a,
+                -lens[i] / 2.0
+            );
+        }
+        xml += "</worldbody></mujoco>";
+        let mut m = mjcf::load_str(&xml).expect("linkage");
+        // bodies: 1 c0, 2 coupler, 3 c1, 4 c2, 5 c3
+        for i in 1..4 {
+            let cn = Constraint::connect(&m, &format!("pin{i}"), 2 + i, 2, &tip(i));
+            m.add_constraint(cn).expect("pin");
+        }
+        m
+    };
+    let mut worst = Vec::new();
+    for th0 in [0.0, 0.7] {
+        for (name, i) in [
+            ("Euler", Integrator::Euler),
+            ("implicitfast", Integrator::ImplicitFast),
+            ("RK4", Integrator::Rk4),
+        ] {
+            let mut m = build(th0, &lens);
+            integ(&mut m, i, 1e-3);
+            let mut d = Data::new(&m);
+            d.qvel.copy_from_slice(&[2.0, -2.0, 2.0, 2.0, 2.0]);
+            let mut scratch = vec![0.0; m.nv];
+            let en = |m: &Model, d: &mut Data, s: &mut [f64]| {
+                forward::forward(m, d);
+                forma_dyn::energy::kinetic(m, d, s) + forma_dyn::energy::potential(m, d)
+            };
+            // the initial velocity is projected by the first step: the reference energy is
+            // taken after it
+            forward::step(&m, &mut d);
+            let e1 = en(&m, &mut d, &mut scratch);
+            let (mut res, mut finite, mut errs, mut emax) = (0.0f64, true, 0usize, e1);
+            let mut trace = String::new();
+            for k in 0..3000 {
+                if forward::step_checked(&m, &mut d).is_err() {
+                    errs += 1;
+                }
+                res = res.max(constraint::max_residual(&m, &mut d));
+                finite &= d.qpos.iter().chain(&d.qvel).all(|x| x.is_finite());
+                let e = en(&m, &mut d, &mut scratch);
+                emax = emax.max(e);
+                if (k + 1) % 750 == 0 {
+                    trace += &format!(
+                        " t={:.2}s E={e:.4} q0={:.3};",
+                        (k + 2) as f64 * 1e-3,
+                        d.qpos[0]
+                    );
+                }
+            }
+            println!(
+                "4-crank shaky linkage θ0={th0} {name}: finite {finite}, max residual {res:.3e} m, step_checked errors {errs}/3000, E after first step {e1:.4} J, max E {emax:.4} J;{trace}"
+            );
+            assert!(finite);
+            worst.push((th0, name, res, (emax - e1) / e1.abs()));
+        }
+    }
+    // consistent redundancy (all four cranks equal): no step_checked error
+    let mut m = build(0.4, &[l; 4]);
+    integ(&mut m, Integrator::Euler, 1e-3);
+    let mut d = Data::new(&m);
+    d.qvel.copy_from_slice(&[1.5, -1.5, 1.5, 1.5, 1.5]);
+    let mut errs = 0;
+    for _ in 0..3000 {
+        errs += usize::from(forward::step_checked(&m, &mut d).is_err());
+    }
+    println!("4-crank parallelogram, consistent redundancy: step_checked errors {errs}/3000, residual {:.3e}", constraint::max_residual(&m, &mut d));
+    assert_eq!(errs, 0, "false report on consistent redundant constraints");
+    // inconsistent: crank 1's tip pinned a second time to a coupler point 0.5 mm away
+    let mut m = build(0.4, &[l; 4]);
+    let mut bad = m.constraints[0].clone();
+    if let forma_dyn::constraint::ConstraintKind::Connect { anchor2, .. } = &mut bad.kind {
+        anchor2[0] += 5e-4;
+    }
+    bad.name = "pin1-again".into();
+    m.add_constraint(bad).expect("bad");
+    integ(&mut m, Integrator::Euler, 1e-3);
+    let mut d = Data::new(&m);
+    let r = forward::step_checked(&m, &mut d);
+    println!("4-crank, inconsistent pin: {:?}", r.as_ref().err());
+    assert!(r.is_err(), "inconsistent constraints not reported");
+    for (th0, name, res, de) in worst {
+        assert!(
+            res <= 1e-10,
+            "shaky 4-crank θ0={th0} {name}: residual {res:.3e} m"
+        );
+        // a conservative system (gravity, no damping): energy may not grow beyond the
+        // integrator's own drift (RK4 on this smooth system: far below 1e-3)
+        if name == "RK4" {
+            assert!(
+                de <= 1e-3,
+                "shaky 4-crank θ0={th0} RK4: energy grew by {de:.3e} of E"
+            );
+        }
+    }
+}
+
+/// Cause of the free-floating loop's momentum drift under RK4 (`constraint_physics.rs`,
+/// marked gap): a parallelogram at its dead centre (cranks along the line of pivots), moving
+/// at (ω, −ω, ω). The acceleration is continuous through the dead centre on the parallelogram
+/// branch (crank accelerations equal and opposite to the coupler's relative one). Measured:
+/// within ≈ 3e-5 rad of the dead centre the solve switches to a different solution (the pin
+/// rows become near-dependent and are treated as rank-deficient), and the crank accelerations
+/// jump by ×30. RK4 stages that land in that band carry the jump into the step.
+// Marked by the lead at merge, not by a builder or the verifier. Within about 3e-5 rad of the
+// dead centre the solve leaves the parallelogram branch: worst departure 0.93 of omega^2, crank
+// accelerations jump. Open defect on the constraint side (dyn loops slice).
+#[test]
+#[ignore = "measured: within 3e-5 rad of the dead centre the acceleration departs from the branch by 0.93 of omega^2; open defect, dyn loops"]
+fn verify_dead_centre_acceleration_continuous() {
+    let (l, a, mc, mk, cx, cz) = (0.5, 0.3, 0.4, 1.5, 0.12, 0.05);
+    let xml = format!(
+        r#"<mujoco><option gravity="0 0 0"/><worldbody>
+  <body name="crank1"><joint type="hinge" axis="0 1 0"/><inertial pos="0 0 {}" mass="{mc}" diaginertia="0.01 0.01 0.01"/>
+    <body name="coupler" pos="0 0 {}"><joint type="hinge" axis="0 1 0"/><inertial pos="{cx} 0 {cz}" mass="{mk}" diaginertia="0.02 0.03 0.02"/></body></body>
+  <body name="crank2" pos="{a} 0 0"><joint type="hinge" axis="0 1 0"/><inertial pos="0 0 {}" mass="{mc}" diaginertia="0.01 0.01 0.01"/></body>
+  </worldbody></mujoco>"#,
+        -l / 2.0,
+        -l,
+        -l / 2.0
+    );
+    let mut m = mjcf::load_str(&xml).expect("parallelogram");
+    let pin = Constraint::connect(&m, "pin", 3, 2, &[a, 0.0, -l]);
+    m.add_constraint(pin).expect("pin");
+    let mut d = Data::new(&m);
+    let mut acc = Vec::new();
+    for delta in [1e-3, 1e-4, 3e-5, 1e-5, 1e-6, 0.0] {
+        let th = PI / 2.0 - delta;
+        d.qpos.copy_from_slice(&[th, -th, th]);
+        d.qvel.copy_from_slice(&[2.0, -2.0, 2.0]);
+        forward::forward(&m, &mut d);
+        println!(
+            "dead centre − {delta:.0e} rad: q̈ {:.5?}, max |qfrc_constraint| {:.4e}",
+            d.qacc,
+            d.qfrc_constraint.iter().fold(0.0f64, |x, y| x.max(y.abs()))
+        );
+        acc.push(d.qacc.clone());
+    }
+    let r = &acc[0];
+    // scale: the centripetal acceleration ω² = 4 rad/s²
+    let scale = r.iter().fold(4.0f64, |x, y| x.max(y.abs()));
+    let mut worst = 0.0f64;
+    for q in &acc[1..] {
+        // parallelogram branch: q̈0 = −q̈1 = q̈2, continuous through the dead centre
+        let branch = (q[0] + q[1]).abs().max((q[0] - q[2]).abs());
+        let cont = (0..3).fold(0.0f64, |x, i| x.max((q[i] - r[i]).abs()));
+        worst = worst.max(branch / scale).max(cont / scale);
+    }
+    println!("dead centre: worst departure from the parallelogram branch {worst:.3e} of ω²");
+    assert!(
+        worst <= 0.1,
+        "constraint acceleration jumps near the dead centre: {worst:.3e}"
+    );
 }

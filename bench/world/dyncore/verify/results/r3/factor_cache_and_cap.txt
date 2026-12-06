@@ -1,0 +1,10 @@
+new: mj-pyr mujoco/model/humanoid/humanoid.xml: 200 states; qacc at default tolerance vs optimum: median 2.46e-14, p90 1.13e-13, max 2.14e-13; fixed point at its cap (20 solves) on 0 states; rank-one updates 1076
+new: forma-pyr mujoco/model/humanoid/humanoid.xml: 200 states; qacc at default tolerance vs optimum: median 2.40e-11, p90 8.59e-10, max 4.76e-8; fixed point at its cap (20 solves) on 0 states; rank-one updates 5746
+new: forma-ell mujoco/model/humanoid/humanoid.xml: 200 states; qacc at default tolerance vs optimum: median 1.72e-9, p90 1.50e-8, max 7.40e-8; fixed point at its cap (20 solves) on 0 states; rank-one updates 0
+old: mj-pyr mujoco/model/humanoid/humanoid.xml: 200 states; qacc at default tolerance vs optimum: median 4.72e-14, p90 1.54e-13, max 3.35e-13; fixed point at its cap (20 solves) on 0 states; rank-one updates 0
+old: forma-pyr mujoco/model/humanoid/humanoid.xml: 200 states; qacc at default tolerance vs optimum: median 2.40e-11, p90 8.59e-10, max 4.76e-8; fixed point at its cap (20 solves) on 0 states; rank-one updates 0
+old: forma-ell mujoco/model/humanoid/humanoid.xml: 200 states; qacc at default tolerance vs optimum: median 1.72e-9, p90 1.50e-8, max 7.40e-8; fixed point at its cap (20 solves) on 0 states; rank-one updates 0
+new: mj-pyr t3/boxes100.xml: 50 states; qacc at default tolerance vs optimum: median 3.90e-16, p90 2.02e-6, max 1.08e-3; fixed point at its cap (20 solves) on 0 states; rank-one updates 1651
+new: forma-pyr t3/boxes100.xml: 50 states; qacc at default tolerance vs optimum: median 4.82e-11, p90 2.09e-8, max 1.78e-2; fixed point at its cap (20 solves) on 2 states; rank-one updates 50879
+old: forma-pyr t3/boxes100.xml: 50 states; qacc at default tolerance vs optimum: median 2.39e-10, p90 1.49e-8, max 3.41e-3; fixed point at its cap (20 solves) on 1 states
+old: mj-pyr t3/boxes100.xml: 50 states; median 1.12e-15, p90 2.13e-6, max 1.08e-3; cap 0 states

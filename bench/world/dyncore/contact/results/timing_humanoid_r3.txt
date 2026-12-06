@@ -1,0 +1,33 @@
+### round 1 0.95 0.60 0.45 1/117 6865
+  mj_step minus mj_collision                         13.005
+  mj_fwdConstraint (solver alone)                     5.246
+ELL   mj_step minus mj_collision                         13.367
+ELL   mj_fwdConstraint (solver alone)                     5.585
+base mj-pyr:   step, replayed contacts (minus state copy)         17.630
+base forma-pyr:   step, replayed contacts (minus state copy)         68.301
+humanoid.xml MuJoCo profile, Pyramidal cone, 200 states: step (replayed contacts, minus state copy) 18.507 µs; solver alone 12.146 µs; per state: 9.54 contacts, 40.8 rows, 1.54 Newton iterations, 1.00 solves, 1.54 line-search evals, 1.03 factorisations, 0.00 reuses, 1.40 rank-one updates; load 0.96 0.62 0.46 -> 0.96 0.62 0.46
+humanoid.xml MuJoCo profile, Elliptic cone, 200 states: step (replayed contacts, minus state copy) 18.322 µs; solver alone 12.558 µs; per state: 8.87 contacts, 31.2 rows, 1.56 Newton iterations, 1.00 solves, 3.71 line-search evals, 1.73 factorisations, 0.00 reuses, 0.28 rank-one updates; load 0.96 0.62 0.46 -> 0.96 0.62 0.46
+humanoid.xml Forma profile, Pyramidal cone, 200 states: step (replayed contacts, minus state copy) 40.306 µs; solver alone 24.880 µs; per state: 9.54 contacts, 32.5 rows, 8.31 Newton iterations, 3.90 solves, 8.31 line-search evals, 1.01 factorisations, 3.05 reuses, 10.37 rank-one updates; load 0.96 0.62 0.46 -> 0.96 0.63 0.47
+humanoid.xml Forma profile, Elliptic cone, 200 states: step (replayed contacts, minus state copy) 61.914 µs; solver alone 41.423 µs; per state: 9.54 contacts, 32.5 rows, 7.78 Newton iterations, 4.29 solves, 48.26 line-search evals, 10.12 factorisations, 0.10 reuses, 0.16 rank-one updates; load 0.96 0.63 0.47 -> 0.96 0.63 0.47
+### round 2 0.96 0.63 0.47 1/117 6886
+  mj_step minus mj_collision                         12.830
+  mj_fwdConstraint (solver alone)                     5.598
+ELL   mj_step minus mj_collision                         12.785
+ELL   mj_fwdConstraint (solver alone)                     5.389
+base mj-pyr:   step, replayed contacts (minus state copy)         18.147
+base forma-pyr:   step, replayed contacts (minus state copy)         68.961
+humanoid.xml MuJoCo profile, Pyramidal cone, 200 states: step (replayed contacts, minus state copy) 18.025 µs; solver alone 13.282 µs; per state: 9.54 contacts, 40.8 rows, 1.54 Newton iterations, 1.00 solves, 1.54 line-search evals, 1.03 factorisations, 0.00 reuses, 1.40 rank-one updates; load 0.97 0.65 0.48 -> 0.97 0.65 0.48
+humanoid.xml MuJoCo profile, Elliptic cone, 200 states: step (replayed contacts, minus state copy) 18.903 µs; solver alone 13.548 µs; per state: 8.87 contacts, 31.2 rows, 1.56 Newton iterations, 1.00 solves, 3.71 line-search evals, 1.73 factorisations, 0.00 reuses, 0.28 rank-one updates; load 0.97 0.65 0.48 -> 0.97 0.65 0.48
+humanoid.xml Forma profile, Pyramidal cone, 200 states: step (replayed contacts, minus state copy) 40.319 µs; solver alone 24.272 µs; per state: 9.54 contacts, 32.5 rows, 8.31 Newton iterations, 3.90 solves, 8.31 line-search evals, 1.01 factorisations, 3.05 reuses, 10.37 rank-one updates; load 0.97 0.65 0.48 -> 0.97 0.66 0.48
+humanoid.xml Forma profile, Elliptic cone, 200 states: step (replayed contacts, minus state copy) 62.368 µs; solver alone 41.463 µs; per state: 9.54 contacts, 32.5 rows, 7.78 Newton iterations, 4.29 solves, 48.26 line-search evals, 10.12 factorisations, 0.10 reuses, 0.16 rank-one updates; load 0.97 0.66 0.48 -> 0.98 0.66 0.48
+### round 3 0.98 0.66 0.48 1/120 6909
+  mj_step minus mj_collision                         13.658
+  mj_fwdConstraint (solver alone)                     5.229
+ELL   mj_step minus mj_collision                         12.818
+ELL   mj_fwdConstraint (solver alone)                     5.312
+base mj-pyr:   step, replayed contacts (minus state copy)         17.770
+base forma-pyr:   step, replayed contacts (minus state copy)         64.873
+humanoid.xml MuJoCo profile, Pyramidal cone, 200 states: step (replayed contacts, minus state copy) 18.621 µs; solver alone 13.683 µs; per state: 9.54 contacts, 40.8 rows, 1.54 Newton iterations, 1.00 solves, 1.54 line-search evals, 1.03 factorisations, 0.00 reuses, 1.40 rank-one updates; load 0.98 0.67 0.49 -> 0.98 0.67 0.49
+humanoid.xml MuJoCo profile, Elliptic cone, 200 states: step (replayed contacts, minus state copy) 17.898 µs; solver alone 11.981 µs; per state: 8.87 contacts, 31.2 rows, 1.56 Newton iterations, 1.00 solves, 3.71 line-search evals, 1.73 factorisations, 0.00 reuses, 0.28 rank-one updates; load 0.98 0.67 0.49 -> 0.98 0.67 0.49
+humanoid.xml Forma profile, Pyramidal cone, 200 states: step (replayed contacts, minus state copy) 39.742 µs; solver alone 24.175 µs; per state: 9.54 contacts, 32.5 rows, 8.31 Newton iterations, 3.90 solves, 8.31 line-search evals, 1.01 factorisations, 3.05 reuses, 10.37 rank-one updates; load 0.98 0.67 0.49 -> 0.98 0.68 0.49
+humanoid.xml Forma profile, Elliptic cone, 200 states: step (replayed contacts, minus state copy) 62.985 µs; solver alone 42.371 µs; per state: 9.54 contacts, 32.5 rows, 7.78 Newton iterations, 4.29 solves, 48.26 line-search evals, 10.12 factorisations, 0.10 reuses, 0.16 rank-one updates; load 0.98 0.68 0.49 -> 0.98 0.68 0.49

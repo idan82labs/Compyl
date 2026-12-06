@@ -52,8 +52,11 @@ pub enum EfcType {
     /// unilateral quadratic row.
     ContactNormal,
     /// Friction row of a velocity-level contact: a member of a group (the two tangents, the
-    /// spin, the two rolls; each row alone with a pyramidal cone) whose force is bounded by
-    /// `friction · f_n` with `f_n` the contact's normal force (fixed point over solves).
+    /// spin, the two rolls) whose force is bounded by `friction · f_n` with `f_n` the
+    /// contact's normal force (fixed point over solves). A pair's set is the disk (elliptic
+    /// cone, Coulomb-exact) or the inscribed square `|f_a|/μ_a + |f_b|/μ_b ≤ f_n` (pyramidal
+    /// cone, an approximation: up to 29.3 % below Coulomb at 45°, never above; see
+    /// `PyramidPair`).
     ContactFriction,
 }
 
@@ -89,6 +92,11 @@ pub struct SolverStats {
     pub gradient: f64,
     /// Solves of the friction-bound fixed point (velocity-level contacts; 1 otherwise).
     pub solves: usize,
+    /// Hessian factorisations from scratch, reuses of the previous factor (no row changed
+    /// zone), and rank-one up/downdates applied to it.
+    pub factorizations: usize,
+    pub reuses: usize,
+    pub rank1: usize,
 }
 
 /// Rows, parameters, forces and workspace of the convex solve (MuJoCo's `efc_*` arrays).
@@ -139,11 +147,41 @@ pub struct Efc {
     ls_x: Vec<f64>,
     ls_f: Vec<f64>,
     ls_st: Vec<EfcState>,
-    hcols: Vec<usize>,
     fr_buf: Vec<f64>,
     row_buf: Vec<f64>,
     jac_buf: Vec<f64>,
+    // friction fixed point: normal rows, bounds, normal forces, residual, Anderson history
+    // (`ANDERSON_MEMORY + 1` iterates and residuals, row-major, oldest first)
+    fp_normals: Vec<usize>,
+    fp_f: Vec<f64>,
+    fp_g: Vec<f64>,
+    fp_r: Vec<f64>,
+    fp_hf: Vec<f64>,
+    fp_hr: Vec<f64>,
+    // per contact with grouped rows: the union of its rows' non-zero dofs (sorted)
+    unz: Vec<usize>,
+    unzadr: Vec<usize>,
+    mark: Vec<bool>,
+    // Hessian cache: the curvature zone of each row now and in the factor `h` (`ZONE_*`),
+    // whether `h` factors the current rows, whether it holds blocks that depend on the
+    // residual or the friction bound, and rank-one updates since it was built
+    zone: Vec<u8>,
+    hzone: Vec<u8>,
+    // exact line search: breakpoints (α, row, ΔA, ΔB)
+    ls_ev: Vec<(f64, usize, f64, f64)>,
+    h_valid: bool,
+    h_dep: bool,
+    h_updates: usize,
+    hv: Vec<f64>,
 }
+
+/// No curvature.
+const ZONE_NONE: u8 = 0;
+/// `d·JᵢᵀJᵢ` (a scalar row in its quadratic zone; a stuck component of a pyramid pair).
+const ZONE_QUAD: u8 = 1;
+/// A block that depends on the residual or the friction bound (elliptic cone, friction disk
+/// sliding): the factor is rebuilt.
+const ZONE_DEP: u8 = 2;
 
 impl Efc {
     fn clear(&mut self) {
@@ -172,6 +210,9 @@ impl Efc {
         self.nzadr.clear();
         self.sp.clear();
         self.spadr.clear();
+        self.unz.clear();
+        self.unzadr.clear();
+        self.h_valid = false;
         self.stats = SolverStats::default();
     }
 }
@@ -342,68 +383,79 @@ pub fn solve(m: &Model, d: &mut Data) {
 /// the residual grows. Returns the number of solves.
 fn friction_fixed_point(m: &Model, d: &mut Data, e: &mut Efc) -> usize {
     // the normal row of each contact that has friction rows, and the bound now in use
-    let normals: Vec<usize> = (0..e.nefc)
-        .filter(|&i| e.typ[i] == EfcType::ContactNormal && i + 1 < e.nefc)
-        .filter(|&i| e.typ[i + 1] == EfcType::ContactFriction)
-        .collect();
+    let mut normals = std::mem::take(&mut e.fp_normals);
+    normals.clear();
+    normals.extend((0..e.nefc).filter(|&i| {
+        e.typ[i] == EfcType::ContactNormal && e.typ.get(i + 1) == Some(&EfcType::ContactFriction)
+    }));
+    let n = normals.len();
     let rel = if m.opt.tolerance <= 0.0 { 1e-13 } else { 1e-9 };
-    let mut f: Vec<f64> = normals.iter().map(|&i| e.frictionloss[i + 1]).collect();
-    // history of iterates and residuals (column-major, newest last)
-    let (mut hf, mut hr): (Vec<Vec<f64>>, Vec<Vec<f64>>) = (Vec::new(), Vec::new());
+    let (mut f, mut g, mut r) = (
+        std::mem::take(&mut e.fp_f),
+        std::mem::take(&mut e.fp_g),
+        std::mem::take(&mut e.fp_r),
+    );
+    let (mut hf, mut hr) = (std::mem::take(&mut e.fp_hf), std::mem::take(&mut e.fp_hr));
+    f.clear();
+    f.extend(normals.iter().map(|&i| e.frictionloss[i + 1]));
+    g.resize(n, 0.0);
+    r.resize(n, 0.0);
+    hf.resize((ANDERSON_MEMORY + 1) * n, 0.0);
+    hr.resize((ANDERSON_MEMORY + 1) * n, 0.0);
+    // history length (iterates stored in hf/hr rows 0..len, oldest first)
+    let mut len = 0usize;
     let mut last_norm = f64::INFINITY;
     let mut solves = 1;
     loop {
-        let g: Vec<f64> = normals.iter().map(|&i| e.force[i].max(0.0)).collect();
-        let r: Vec<f64> = g.iter().zip(&f).map(|(a, b)| a - b).collect();
-        let fmax = g.iter().fold(0.0f64, |a, &b| a.max(b));
-        let change = r.iter().fold(0.0f64, |a, &b| a.max(b.abs()));
+        let (mut fmax, mut change, mut norm) = (0.0f64, 0.0f64, 0.0);
+        for (c, &i) in normals.iter().enumerate() {
+            g[c] = e.force[i].max(0.0);
+            r[c] = g[c] - f[c];
+            fmax = fmax.max(g[c]);
+            change = change.max(r[c].abs());
+            norm += r[c] * r[c];
+        }
         if change <= rel * fmax + 1e-300 || solves >= FIXED_POINT_SOLVES {
             break;
         }
-        let norm = r.iter().map(|x| x * x).sum::<f64>();
         if norm > last_norm {
-            hf.clear();
-            hr.clear();
+            len = 0;
         }
         last_norm = norm;
-        hf.push(g.clone());
-        hr.push(r.clone());
-        if hf.len() > ANDERSON_MEMORY + 1 {
-            hf.remove(0);
-            hr.remove(0);
+        if len == ANDERSON_MEMORY + 1 {
+            hf.copy_within(n.., 0);
+            hr.copy_within(n.., 0);
+            len -= 1;
         }
+        hf[len * n..(len + 1) * n].copy_from_slice(&g);
+        hr[len * n..(len + 1) * n].copy_from_slice(&r);
+        len += 1;
         // F ← g − Σ γ_j Δg_j with γ minimising |r − Σ γ_j Δr_j| (differences of
         // consecutive history entries)
-        let k = hf.len() - 1;
-        let mut next = g.clone();
+        let k = len - 1;
+        f.copy_from_slice(&g);
         if k > 0 {
-            let dr: Vec<Vec<f64>> = (0..k)
-                .map(|j| hr[j + 1].iter().zip(&hr[j]).map(|(a, b)| a - b).collect())
-                .collect();
-            let dg: Vec<Vec<f64>> = (0..k)
-                .map(|j| hf[j + 1].iter().zip(&hf[j]).map(|(a, b)| a - b).collect())
-                .collect();
+            let dif = |h: &[f64], j: usize, x: usize| h[(j + 1) * n + x] - h[j * n + x];
             let mut a = [[0.0f64; ANDERSON_MEMORY]; ANDERSON_MEMORY];
             let mut b = [0.0f64; ANDERSON_MEMORY];
             for p in 0..k {
                 for q in 0..k {
-                    a[p][q] = dotv(&dr[p], &dr[q]);
+                    a[p][q] = (0..n).map(|x| dif(&hr, p, x) * dif(&hr, q, x)).sum();
                 }
                 a[p][p] *= 1.0 + 1e-12;
-                b[p] = dotv(&dr[p], &r);
+                b[p] = (0..n).map(|x| dif(&hr, p, x) * r[x]).sum();
             }
             if let Some(gam) = solve_small(&mut a, &mut b, k) {
                 for (j, gj) in gam.iter().enumerate().take(k) {
-                    axpy(&mut next, -gj, &dg[j]);
+                    for x in 0..n {
+                        f[x] -= gj * dif(&hf, j, x);
+                    }
                 }
-                for x in &mut next {
+                for x in &mut f {
                     *x = x.max(0.0);
                 }
-            } else {
-                next.clone_from(&g);
             }
         }
-        f = next;
         for (c, &i) in normals.iter().enumerate() {
             let mut k2 = i + 1;
             while k2 < e.nefc && e.typ[k2] == EfcType::ContactFriction && e.id[k2] == e.id[i] {
@@ -414,6 +466,7 @@ fn friction_fixed_point(m: &Model, d: &mut Data, e: &mut Efc) -> usize {
         newton(m, d, e, true);
         solves += 1;
     }
+    (e.fp_normals, e.fp_f, e.fp_g, e.fp_r, e.fp_hf, e.fp_hr) = (normals, f, g, r, hf, hr);
     solves
 }
 
@@ -502,7 +555,8 @@ fn assemble(m: &Model, d: &mut Data, e: &mut Efc) {
         e.fr.push(0.0);
         e.grp.push((0, 0));
     }
-    let mut row = vec![0.0; nv];
+    let mut row = std::mem::take(&mut e.row_buf);
+    row.resize(nv, 0.0);
     // dof friction loss: K = 0, pos = 0
     if !m.opt.disable.frictionloss {
         for (i, dof) in m.dofs.iter().enumerate() {
@@ -584,6 +638,7 @@ fn assemble(m: &Model, d: &mut Data, e: &mut Efc) {
             }
         }
     }
+    e.row_buf = row;
     // contacts
     let contacts = std::mem::take(&mut d.contacts);
     if !m.opt.disable.contact {
@@ -634,6 +689,36 @@ fn assemble(m: &Model, d: &mut Data, e: &mut Efc) {
     }
     e.nzadr.push(e.nz.len());
     e.spadr.push(e.sp.len());
+    // per contact with grouped rows (elliptic cones, velocity-level friction groups): the
+    // union of its rows' patterns, for the Hessian blocks
+    e.mark.clear();
+    e.mark.resize(nv, false);
+    for ci in 0..e.efc_adr.len() {
+        e.unzadr.push(e.unz.len());
+        let adr = e.efc_adr[ci];
+        if adr == usize::MAX
+            || !matches!(
+                e.typ[adr],
+                EfcType::ContactElliptic | EfcType::ContactNormal
+            )
+        {
+            continue;
+        }
+        let mut end = adr + 1;
+        while end < nefc && e.id[end] == ci && e.typ[end] != EfcType::ContactNormal {
+            end += 1;
+        }
+        for &k in &e.nz[e.nzadr[adr]..e.nzadr[end]] {
+            e.mark[k] = true;
+        }
+        for k in 0..nv {
+            if e.mark[k] {
+                e.unz.push(k);
+                e.mark[k] = false;
+            }
+        }
+    }
+    e.unzadr.push(e.unz.len());
 }
 
 /// Dot product with four partial sums (vectorises; the summation order differs from a
@@ -794,7 +879,6 @@ fn contact_rows(
         push_row(e, EfcType::ContactNormal, ci, c.dist, c.includemargin);
         e.r.push(r0);
         e.aref.push(aref_n);
-        let pyramidal = m.opt.cone == Cone::Pyramidal;
         let base = e.typ.len();
         for k in 1..dim {
             push_row(e, EfcType::ContactFriction, ci, 0.0, 0.0);
@@ -804,15 +888,12 @@ fn contact_rows(
             e.aref.push(-vel / h);
             let row = base + k - 1;
             e.fr[row] = fk;
-            // groups: tangents (1, 2), spin (3), rolls (4, 5); singletons when pyramidal
-            let (g0, gn) = if pyramidal {
-                (row, 1)
-            } else {
-                match k {
-                    1 | 2 => (base, (dim - 1).min(2)),
-                    3 => (row, 1),
-                    _ => (base + 3, 2),
-                }
+            // groups: tangents (1, 2), spin (3), rolls (4, 5); each pair is a disk (elliptic)
+            // or the inscribed square of the disk (pyramidal, `friction_group`)
+            let (g0, gn) = match k {
+                1 | 2 => (base, (dim - 1).min(2)),
+                3 => (row, 1),
+                _ => (base + 3, 2),
             };
             e.grp[row] = (g0, gn);
         }
@@ -900,6 +981,96 @@ fn contact_rows(
     e.fr_buf = fr;
 }
 
+/// A pair of velocity-level friction rows (tangents, or rolls) under the pyramidal cone: the
+/// *inscribed* pyramid, `|f_a|/μ_a + |f_b|/μ_b ≤ F` (MuJoCo's pyramidal friction set; `μ` the
+/// rows' `fr`, `F` the normal-force bound).
+///
+/// It never exceeds Coulomb's `|f_t| ≤ μ F`: it is exact along the contact frame's tangents
+/// and falls to `1/√2` of it (−29.3 %) at 45° between them. It is a named approximation; the
+/// default cone is elliptic (the disk, Coulomb-exact). In the scaled residuals
+/// `t± = (μ_a y_a ± μ_b y_b)/√2` the cost is two independent Huber terms, each `½ κ t²` up to
+/// `κ|t| = F/√2` and linear beyond (`κ = D_a/μ_a²`, the group's metric): the square
+/// `|g±| ≤ F/√2` in `t` coordinates is the diamond above in force coordinates. Convex with its
+/// minimum at `y = 0`, so the velocity-level argument (friction does no positive work) holds
+/// as for the disk.
+struct PyramidPair {
+    kappa: f64,
+    /// `F/√2`.
+    half: f64,
+    mu: [f64; 2],
+    t: [f64; 2],
+}
+
+impl PyramidPair {
+    fn new(dvec: &[f64], fr: &[f64], jar: &[f64], bound: f64, i: usize) -> PyramidPair {
+        let s = std::f64::consts::FRAC_1_SQRT_2;
+        let mu = [fr[i], fr[i + 1]];
+        let (ua, ub) = (mu[0] * jar[i], mu[1] * jar[i + 1]);
+        PyramidPair {
+            kappa: dvec[i] / (mu[0] * mu[0]),
+            half: s * bound.max(0.0),
+            mu,
+            t: [s * (ua + ub), s * (ua - ub)],
+        }
+    }
+
+    fn stuck(&self, k: usize) -> bool {
+        self.kappa * self.t[k].abs() <= self.half
+    }
+
+    /// Cost and the forces on the two frame rows.
+    fn eval(&self) -> (f64, f64, f64) {
+        let mut cost = 0.0;
+        let mut g = [0.0; 2];
+        for k in 0..2 {
+            let t = self.t[k];
+            if self.stuck(k) {
+                cost += 0.5 * self.kappa * t * t;
+                g[k] = -self.kappa * t;
+            } else {
+                cost += self.half * t.abs() - 0.5 * self.half * self.half / self.kappa;
+                g[k] = -self.half * t.signum();
+            }
+        }
+        let s = std::f64::consts::FRAC_1_SQRT_2;
+        (
+            cost,
+            s * self.mu[0] * (g[0] + g[1]),
+            s * self.mu[1] * (g[0] - g[1]),
+        )
+    }
+
+    /// `pᵀ ∂²s p` for the direction `(pa, pb)` in the rows' residuals.
+    fn curvature(&self, pa: f64, pb: f64) -> f64 {
+        let s = std::f64::consts::FRAC_1_SQRT_2;
+        let (qa, qb) = (self.mu[0] * pa, self.mu[1] * pb);
+        let mut c = 0.0;
+        for (k, q) in [s * (qa + qb), s * (qa - qb)].into_iter().enumerate() {
+            if self.stuck(k) {
+                c += self.kappa * q * q;
+            }
+        }
+        c
+    }
+
+    /// The 2×2 jar-space Hessian block (in the 6×6 layout of [`add_block`]).
+    fn hessian(&self) -> [[f64; 6]; 6] {
+        let s = std::f64::consts::FRAC_1_SQRT_2;
+        let mut hc = [[0.0; 6]; 6];
+        for (k, sg) in [1.0, -1.0].into_iter().enumerate() {
+            if self.stuck(k) {
+                let v = [s * self.mu[0], sg * s * self.mu[1]];
+                for a in 0..2 {
+                    for b in 0..2 {
+                        hc[a][b] += self.kappa * v[a] * v[b];
+                    }
+                }
+            }
+        }
+        hc
+    }
+}
+
 /// Row costs and forces at `jar`; with `jp`, also the curvature `Σ jpᵀ ∂²s jp` along it.
 /// Returns `(cost, curvature)` and fills `force` and `state`.
 #[expect(
@@ -922,7 +1093,7 @@ fn rows_eval(
     force: &mut [f64],
     state: &mut [EfcState],
 ) -> (f64, f64) {
-    let _ = m;
+    let pyramid = m.opt.cone == Cone::Pyramidal;
     let n = jar.len();
     let (mut cost, mut curv) = (0.0, 0.0);
     let mut i = 0;
@@ -954,6 +1125,28 @@ fn rows_eval(
                     cost += 0.5 * dd * x * x;
                     curv += dd * p * p;
                 }
+            }
+            EfcType::ContactFriction if pyramid && grp[i].1 == 2 => {
+                // inscribed pyramid of a pair (see `PyramidPair`): two Huber terms in
+                // t± = (fr_a y_a ± fr_b y_b)/√2, each saturating at F/√2
+                let pr = PyramidPair::new(dvec, fr, jar, floss[i], i);
+                let (c, fa, fb) = pr.eval();
+                cost += c;
+                force[i] = fa;
+                force[i + 1] = fb;
+                // per component t₊ (row i), t₋ (row i + 1): stuck (quadratic) or sliding
+                for k in 0..2 {
+                    state[i + k] = if pr.stuck(k) {
+                        EfcState::Quadratic
+                    } else {
+                        EfcState::Cone
+                    };
+                }
+                if let Some(v) = jp {
+                    curv += pr.curvature(v[i], v[i + 1]);
+                }
+                i += 2;
+                continue;
             }
             EfcType::ContactFriction => {
                 // a group of `gn` rows; force bound `fr_k · F` with `F = floss` (the normal
@@ -1183,19 +1376,14 @@ fn evaluate_rows(m: &Model, d: &Data, e: &mut Efc) -> f64 {
     gauss + c
 }
 
-/// `H += J_cᵀ H_c J_c` (lower triangle) for the `dim` consecutive rows from `i` with the
-/// jar-space block `hc`, over the union of the rows' patterns.
+/// `H += J_cᵀ H_c J_c` (lower triangle) for the `dim` consecutive rows from `i` (rows of one
+/// contact) with the jar-space block `hc`, over the contact's union pattern.
 fn add_block(e: &mut Efc, nv: usize, i: usize, dim: usize, hc: &[[f64; 6]; 6]) {
+    let ci = e.id[i];
+    let cols = &e.unz[e.unzadr[ci]..e.unzadr[ci + 1]];
     let jc = &e.j[i * nv..(i + dim) * nv];
-    let mut cols = std::mem::take(&mut e.hcols);
-    cols.clear();
     for a in 0..dim {
-        cols.extend_from_slice(&e.nz[e.nzadr[i + a]..e.nzadr[i + a + 1]]);
-    }
-    cols.sort_unstable();
-    cols.dedup();
-    for a in 0..dim {
-        for &col in &cols {
+        for &col in cols {
             let mut t2 = 0.0;
             for b in 0..dim {
                 t2 += hc[a][b] * jc[b * nv + col];
@@ -1213,13 +1401,41 @@ fn add_block(e: &mut Efc, nv: usize, i: usize, dim: usize, hc: &[[f64; 6]; 6]) {
             hr[col] += t2;
         }
     }
-    e.hcols = cols;
 }
 
 /// Hessian `M + Σ Jᵀ ∂²s J` at the current zones, factored into `e.h`.
 #[inline(never)]
 fn hessian(m: &Model, d: &Data, e: &mut Efc) -> bool {
     let nv = m.nv;
+    let pyramid = m.opt.cone == Cone::Pyramidal;
+    // curvature zones of the rows at the current states
+    e.zone.resize(e.nefc, ZONE_NONE);
+    let mut dep = false;
+    let mut i = 0;
+    while i < e.nefc {
+        let (t, st) = (e.typ[i], e.state[i]);
+        let n = match (t, st) {
+            (EfcType::ContactElliptic, EfcState::Cone) => d.contacts[e.id[i]].dim,
+            (EfcType::ContactFriction, _) if pyramid && e.grp[i].1 == 2 => 2,
+            (EfcType::ContactFriction, _) => e.grp[i].1,
+            _ => 1,
+        };
+        for k in i..i + n {
+            e.zone[k] = match (t, e.state[k]) {
+                (EfcType::ContactElliptic, EfcState::Cone) => ZONE_DEP,
+                (EfcType::ContactFriction, EfcState::Cone) if !pyramid && n >= 2 => ZONE_DEP,
+                (_, EfcState::Quadratic) => ZONE_QUAD,
+                _ => ZONE_NONE,
+            };
+            dep |= e.zone[k] == ZONE_DEP;
+        }
+        i += n;
+    }
+    if e.h_valid && !dep && !e.h_dep && incremental(m, e, pyramid) {
+        return true;
+    }
+    e.stats.factorizations += 1;
+    e.h_updates = 0;
     e.h.copy_from_slice(&e.mdense);
     let mut i = 0;
     while i < e.nefc {
@@ -1262,6 +1478,13 @@ fn hessian(m: &Model, d: &Data, e: &mut Efc) -> bool {
                 }
                 add_block(e, nv, i, dim, &hc);
                 i += dim;
+                continue;
+            }
+            (EfcType::ContactFriction, _) if pyramid && e.grp[i].1 == 2 => {
+                let pr = PyramidPair::new(&e.d, &e.fr, &e.jar, e.frictionloss[i], i);
+                let hc = pr.hessian();
+                add_block(e, nv, i, 2, &hc);
+                i += 2;
                 continue;
             }
             (EfcType::ContactFriction, EfcState::Cone) => {
@@ -1310,7 +1533,105 @@ fn hessian(m: &Model, d: &Data, e: &mut Efc) -> bool {
         }
         i += 1;
     }
-    cholesky(&mut e.h, nv)
+    let ok = cholesky(&mut e.h, nv);
+    e.h_valid = ok;
+    e.h_dep = dep;
+    e.hzone.clone_from(&e.zone);
+    ok
+}
+
+/// Bring the factor `h` (valid for the zones `hzone`) to the zones `zone` without rebuilding:
+/// nothing when no row changed zone, else one rank-one update (row entering its quadratic
+/// zone) or downdate (leaving it) per changed row, `v = √d·Jᵢ` (a pyramid pair's component:
+/// `√κ·(μ_a J_a ± μ_b J_b)/√2`). Returns false (the caller rebuilds) when too many rows
+/// changed, after many updates, or when a downdate loses positive definiteness.
+fn incremental(m: &Model, e: &mut Efc, pyramid: bool) -> bool {
+    let nv = m.nv;
+    let changed = e.zone.iter().zip(&e.hzone).filter(|(a, b)| a != b).count();
+    if changed == 0 {
+        e.stats.reuses += 1;
+        return true;
+    }
+    if changed > (nv / 4).max(2) || e.h_updates + changed > 2 * nv {
+        return false;
+    }
+    let mut v = std::mem::take(&mut e.hv);
+    v.resize(nv, 0.0);
+    let mut ok = true;
+    for i in 0..e.nefc {
+        if e.zone[i] == e.hzone[i] {
+            continue;
+        }
+        v.fill(0.0);
+        let mut first = nv;
+        if pyramid && e.typ[i] == EfcType::ContactFriction && e.grp[i].1 == 2 {
+            let b = e.grp[i].0;
+            let s = std::f64::consts::FRAC_1_SQRT_2;
+            let kappa = e.d[b] / (e.fr[b] * e.fr[b]);
+            let sg = if i == b { 1.0 } else { -1.0 };
+            let (ca, cb) = (
+                kappa.sqrt() * s * e.fr[b],
+                sg * kappa.sqrt() * s * e.fr[b + 1],
+            );
+            for (r, c) in [(b, ca), (b + 1, cb)] {
+                for &k in &e.nz[e.nzadr[r]..e.nzadr[r + 1]] {
+                    v[k] += c * e.j[r * nv + k];
+                    first = first.min(k);
+                }
+            }
+        } else {
+            let c = e.d[i].sqrt();
+            for &k in &e.nz[e.nzadr[i]..e.nzadr[i + 1]] {
+                v[k] = c * e.j[i * nv + k];
+                first = first.min(k);
+            }
+        }
+        ok = if e.zone[i] == ZONE_QUAD {
+            chol_update(&mut e.h, nv, &mut v, first, 1.0)
+        } else {
+            chol_update(&mut e.h, nv, &mut v, first, -1.0)
+        };
+        if !ok {
+            break;
+        }
+        e.stats.rank1 += 1;
+        e.h_updates += 1;
+    }
+    e.hv = v;
+    if ok {
+        e.hzone.clone_from(&e.zone);
+    } else {
+        e.h_valid = false;
+    }
+    ok
+}
+
+/// Rank-one update (`sign` = 1: `L Lᵀ + v vᵀ`) or downdate (`sign` = −1: `L Lᵀ − v vᵀ`) of the
+/// lower Cholesky factor in place (`v` is overwritten), from column `first` (the first
+/// non-zero of `v`). False when a downdate would lose positive definiteness (relative pivot
+/// below 1e-8); `l` is then unusable.
+fn chol_update(l: &mut [f64], n: usize, v: &mut [f64], first: usize, sign: f64) -> bool {
+    for k in first..n {
+        let vk = v[k];
+        if vk == 0.0 {
+            continue;
+        }
+        let lkk = l[k * n + k];
+        let r2 = lkk * lkk + sign * vk * vk;
+        if r2.is_nan() || r2 <= 1e-16 * lkk * lkk || !r2.is_finite() {
+            return false;
+        }
+        let r = r2.sqrt();
+        let c = r / lkk;
+        let s = vk / lkk;
+        l[k * n + k] = r;
+        for i in k + 1..n {
+            let lik = (l[i * n + k] + sign * s * v[i]) / c;
+            l[i * n + k] = lik;
+            v[i] = c * v[i] - s * lik;
+        }
+    }
+    true
 }
 
 /// Exact line search along `e.p` from `e.a`: returns the step length and the evaluations.
@@ -1324,6 +1645,9 @@ fn line_search(m: &Model, d: &Data, e: &mut Efc, accurate: bool) -> (f64, usize)
     for i in 0..nefc {
         let sp = &e.sp[e.spadr[i]..e.spadr[i + 1]];
         e.jp[i] = row_dot(&e.j, sp, nv, i, &e.p);
+    }
+    if let Some(alpha) = exact_line_search(m, e, pmp, pg) {
+        return (alpha, 1);
     }
     let jar0 = &e.jar;
     let mut x = std::mem::take(&mut e.ls_x);
@@ -1451,6 +1775,175 @@ fn line_search(m: &Model, d: &Data, e: &mut Efc, accurate: bool) -> (f64, usize)
     }
     (e.ls_x, e.ls_f, e.ls_st) = (x, f, st);
     (best, n)
+}
+
+/// Exact line search when every row's cost is piecewise quadratic along the line (all row
+/// kinds except elliptic cones and velocity-level friction disks): the slope
+/// `φ'(α) = α pᵀMp + pᵀM(a − a₀) + Σᵢ jpᵢ sᵢ'(jarᵢ + α jpᵢ)` is then continuous, piecewise
+/// linear and non-decreasing (each `sᵢ'` is a clamp, a one-sided ramp or linear), so its root is
+/// found exactly by sorting the rows' breakpoints and sweeping them once. `None` when a row
+/// kind is not piecewise quadratic, or no descent (`α = 0` is returned as `Some(0)`).
+fn exact_line_search(m: &Model, e: &mut Efc, pmp: f64, pg: f64) -> Option<f64> {
+    let pyramid = m.opt.cone == Cone::Pyramidal;
+    let mut ev = std::mem::take(&mut e.ls_ev);
+    ev.clear();
+    // slope at α = 0⁺: A·α + B
+    let (mut a, mut b) = (pmp, pg);
+    // a clamp `g'(x) = clamp(k x, −L, L)` (Huber) or a ramp `k min(x, 0)` or linear `k x`,
+    // with x = x0 + α p, contributing p·g'(x) to the slope
+    let mut piece = |k: f64, lim: Option<f64>, ramp: bool, x0: f64, p: f64, idx: usize| {
+        if p == 0.0 {
+            // constant contribution: zero (p multiplies it)
+            return;
+        }
+        if ramp {
+            // active where x < 0 (rows_eval: x ≥ 0 is satisfied)
+            let active0 = x0 < 0.0 || (x0 == 0.0 && p < 0.0);
+            if active0 {
+                a += k * p * p;
+                b += k * p * x0;
+            }
+            let ab = -x0 / p;
+            if ab > 0.0 {
+                let sg = if active0 { -1.0 } else { 1.0 };
+                ev.push((ab, idx, sg * k * p * p, sg * k * p * x0));
+            }
+            return;
+        }
+        let Some(l) = lim else {
+            a += k * p * p;
+            b += k * p * x0;
+            return;
+        };
+        // clamp: quadratic for |k x| ≤ L (the half-width c = L/k), linear ±L beyond
+        let c = l / k;
+        let zone = |x: f64| -> i8 {
+            if x < -c {
+                -1
+            } else if x > c {
+                1
+            } else {
+                0
+            }
+        };
+        let contrib = |z: i8| -> (f64, f64) {
+            match z {
+                0 => (k * p * p, k * p * x0),
+                z => (0.0, f64::from(z) * l * p),
+            }
+        };
+        // the zone just after α = 0 (at a boundary, the direction of motion decides)
+        let z0 = match zone(x0) {
+            0 if (x0 == c && p > 0.0) => 1,
+            0 if (x0 == -c && p < 0.0) => -1,
+            z => z,
+        };
+        let (ca, cb) = contrib(z0);
+        a += ca;
+        b += cb;
+        // crossings of x = ±c ahead, in order along the line
+        let mut z = z0;
+        let mut cross = [(-c - x0) / p, (c - x0) / p];
+        if cross[0] > cross[1] {
+            cross.swap(0, 1);
+        }
+        for t in cross {
+            if t > 0.0 {
+                let nz = if p > 0.0 { z + 1 } else { z - 1 };
+                if !(-1..=1).contains(&nz) {
+                    continue;
+                }
+                let (oa, ob) = contrib(z);
+                let (na, nb) = contrib(nz);
+                ev.push((t, idx, na - oa, nb - ob));
+                z = nz;
+            }
+        }
+    };
+    let mut i = 0;
+    let mut ok = true;
+    while i < e.nefc {
+        let (x0, p) = (e.jar[i], e.jp[i]);
+        let dd = e.d[i];
+        match e.typ[i] {
+            EfcType::Equality => piece(dd, None, false, x0, p, i),
+            EfcType::FrictionDof => {
+                let fl = e.frictionloss[i];
+                piece(dd, Some(fl), false, x0, p, i);
+            }
+            EfcType::LimitJoint
+            | EfcType::LimitTendon
+            | EfcType::ContactFrictionless
+            | EfcType::ContactNormal
+            | EfcType::ContactPyramidal => piece(dd, None, true, x0, p, i),
+            EfcType::ContactFriction if pyramid && e.grp[i].1 == 2 => {
+                let st = std::f64::consts::FRAC_1_SQRT_2;
+                let (ma, mb) = (e.fr[i], e.fr[i + 1]);
+                let kappa = dd / (ma * ma);
+                let half = st * e.frictionloss[i].max(0.0);
+                let (ua0, ub0) = (ma * x0, mb * e.jar[i + 1]);
+                let (uap, ubp) = (ma * p, mb * e.jp[i + 1]);
+                piece(
+                    kappa,
+                    Some(half),
+                    false,
+                    st * (ua0 + ub0),
+                    st * (uap + ubp),
+                    i,
+                );
+                piece(
+                    kappa,
+                    Some(half),
+                    false,
+                    st * (ua0 - ub0),
+                    st * (uap - ubp),
+                    i + 1,
+                );
+                i += 2;
+                continue;
+            }
+            EfcType::ContactFriction if e.grp[i].1 == 1 => {
+                // |D x| ≤ fr·F: quadratic, else linear ±fr·F
+                let bound = e.frictionloss[i].max(0.0) * e.fr[i];
+                piece(dd, Some(bound), false, x0, p, i);
+            }
+            _ => {
+                ok = false;
+                break;
+            }
+        }
+        i += 1;
+    }
+    if !ok {
+        e.ls_ev = ev;
+        return None;
+    }
+    let result = if b >= 0.0 {
+        0.0
+    } else {
+        // sweep the breakpoints in order (the next one selected by a scan, ties by row: the
+        // root usually lies within the first few, so no full sort)
+        let mut lo = 0.0;
+        loop {
+            let next = ev
+                .iter()
+                .enumerate()
+                .min_by(|(_, x), (_, y)| x.0.total_cmp(&y.0).then(x.1.cmp(&y.1)))
+                .map(|(k, x)| (k, *x));
+            let r = if a > 0.0 { -b / a } else { f64::INFINITY };
+            match next {
+                Some((k, (t, _, da, db))) if !(r <= t && r >= lo) => {
+                    a += da;
+                    b += db;
+                    lo = t;
+                    ev.swap_remove(k);
+                }
+                _ => break if r.is_finite() { r } else { 0.0 },
+            }
+        }
+    };
+    e.ls_ev = ev;
+    Some(result.max(0.0))
 }
 
 /// Newton's method on the primal cost. `resume`: a re-solve of the same rows with changed
