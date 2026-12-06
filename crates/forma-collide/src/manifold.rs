@@ -595,8 +595,8 @@ impl Ctx<'_> {
         nconmax: usize,
         scale: f64,
     ) -> usize {
-        let f1 = features(s1, g1, x1, scale, nrm);
-        let f2 = features(s2, g2, x2, scale, &scl(nrm, -1.0));
+        let mut f1 = features(s1, g1, x1, scale, nrm);
+        let mut f2 = features(s2, g2, x2, scale, &scl(nrm, -1.0));
         // aligned faces: obj1 faces towards obj2, obj2 faces towards obj1
         let mut best = -FACE_TOL;
         let mut res: Option<(usize, usize)> = None;
@@ -638,7 +638,25 @@ impl Ctx<'_> {
                 }
             }
             if !edgecon1 && !edgecon2 {
-                return 1;
+                // The witness points can sit on a vertex or edge of two exactly level faces
+                // (a box-like mesh foot on a mesh floor), where the features found from them
+                // miss the faces. Faces facing the other shape within MuJoCo's tolerance
+                // (supporting faces along the contact normal) are the faces in contact.
+                match (
+                    aligned_face(s1, g1, nrm),
+                    aligned_face(s2, g2, &scl(nrm, -1.0)),
+                ) {
+                    (Some((n1, id1)), Some((n2, id2))) => {
+                        let mut a = Feat::new();
+                        a.push_n(n1, id1);
+                        let mut b = Feat::new();
+                        b.push_n(n2, id2);
+                        f1 = a;
+                        f2 = b;
+                        res = Some((0, 0));
+                    }
+                    _ => return 1,
+                }
             }
         }
         let Some((i, j)) = res else { return 1 };
@@ -745,6 +763,42 @@ impl Ctx<'_> {
             };
         }
         nx
+    }
+}
+
+/// The face of a polytope (box, hull, cylinder cap) whose outward normal is within MuJoCo's
+/// face tolerance of `dir` (world): its world normal and face id; for hulls, among the
+/// polygons at the support vertex along `dir`.
+fn aligned_face(shape: &Shape, f: &GeomFrame, dir: &V3) -> Option<(V3, usize)> {
+    let d = mul_mtv(f.mat, dir);
+    match shape {
+        Shape::Box { .. } => {
+            let k = (0..3).max_by(|&a, &b| d[a].abs().total_cmp(&d[b].abs()))?;
+            if d[k].abs() < FACE_TOL {
+                return None;
+            }
+            let mut n = [0.0; 3];
+            n[k] = d[k].signum();
+            Some((mul_mv(f.mat, &n), 2 * k + usize::from(d[k] < 0.0)))
+        }
+        Shape::Convex(h) => {
+            let sv = h.support_index(&d, crate::mesh::NO_HINT);
+            let mut best = (f64::NEG_INFINITY, usize::MAX);
+            for &p in &h.vert_polys[sv] {
+                let c = dot(&h.poly_normals[p as usize], &d);
+                if c > best.0 {
+                    best = (c, p as usize);
+                }
+            }
+            (best.0 >= FACE_TOL).then(|| (mul_mv(f.mat, &h.poly_normals[best.1]), best.1))
+        }
+        Shape::Cylinder { .. } => (d[2].abs() >= FACE_TOL).then(|| {
+            (
+                mul_mv(f.mat, &[0.0, 0.0, d[2].signum()]),
+                usize::from(d[2] < 0.0),
+            )
+        }),
+        _ => None,
     }
 }
 
