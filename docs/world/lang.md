@@ -862,6 +862,69 @@ inherited, `props`/`shape` as text, rules and gravity kept). Interim: when the g
 `lang::compat::session_text`; marked `CONTRACT CHANGE (lang)`), `Cargo.toml` (the
 `lang_bench` example).
 
+## 12. Mechanisms in the one language (`lang::asm`)
+
+The mech track's assemblies (`src/assembly/**`, `forma.assembly/1`, its text form
+`assembly/text.rs`, solver and `ask assembly`) are authored with lang statements: same
+shapes, same units rule, same errors, budgets and dry-run rule. A patch's mechanism
+statements are translated, in written order, into the assembly's text form and built by the
+mech track's own builder (`assembly::answer::build`); the text is stored on the assembly node
+(a group with `kind=assembly`, text `asm`), so revisions, the journal, replay, the guard, dry
+runs and atomicity are lang's. A build error is the patch's error (nothing applied); the
+reply carries the build report and the assembly's FAIL/WARN counts in its mandatory line.
+
+| mech text | lang | notes |
+|---|---|---|
+| `assembly NAME` / `frames 1 97 fps 24` / `ground INST` | `make NAME : assembly frames=1..97 fps=24 ground=INST` | an assembly node in the world graph |
+| `param bore=80 firing_order=1,3,4,2` | `set NAME bore=80mm firing_order=(1,3,4,2)` | units required (lengths, angles); counts plain |
+| `part INST = GEN k=v … at x,y,z turn z 90 finish F` | `make INST : GEN k=vmm … at=(x,y,z)mm turn_z=90deg finish=F` (or `make NAME/INST : …`) | a generator word makes a part of the current assembly |
+| `mate A.C to B.C KIND lead L limits a..b init v as N` | `mate A.C to B.C KIND lead=2mm limits=-40..40deg init=10deg name=N` | options are `key=value` with units |
+| `couple A to B gear 20:40 internal carrier C` (rack, screw, belt, chain, geneva) | the same words; lengths with units | |
+| `cam F on CAM.S face F.C roller R` | `cam F on CAM.S face F.C roller=4mm` | |
+| `drive X at 7.5 deg/frame from V` | `drive X speed=7.5deg/frame from=V` | |
+| `spring S from A.C to B.C`, `chain N on W1, W2 pitch P` | the same; `pitch=9.525mm` | |
+| `fasten A to B with 5 x M10x190 bolt on bolt_*` | `fasten A to B with 5 x M10x190 on bolt_*` | lang's fasten statement |
+| `expect X travel 86mm`, `expect A : B = 1 : 2`, `expect dof 1`, `expect clear` | `expect X travel=86mm`, the others the same | inside an assembly; elsewhere the expect track's |
+| `pattern k = 1..4 [phase=[…]] … end` | `for k in 1..4 [phase=(…)]` + indented lines | a lang block for every statement, not only mechanisms |
+| edit by editing the file | `set NAME/INST k=v`, `drop NAME/INST` (with the statements naming it: dry run first) | |
+| `world assemble FILE` / `ask assembly Q` | the patch itself / `ask assembly [NAME] Q` | |
+
+Which assembly a statement belongs to: the one made earlier in the patch, else the one its
+first path names (`engine/rod_1.big`), else the only one in the world; otherwise the
+statement asks (`ERR QUESTION … which assembly?`).
+
+**Equivalence** (`tests/lang_asm.rs`): the inline four of the mech track
+(`bench/world/modeling/assemblies/engine_i4.asm`) written in lang builds **the same assembly
+— equal `content_hash`** — 68 instances (170 bodies with chain links), 71 mates, dof 1, in
+29 ms (release, without the sweep). Text cost (o200k): **874 tokens in lang, 818 in the mech
+text** (853 with its comment line): units on every length cost 56 tokens (+7 %). Reply to the
+whole build: 73 estimated tokens. Edits: a part parameter (`set engine_i4/flywheel
+r=120mm`), a missing unit fixed with the mech text's own unit (`try: … r=120mm`), a wrong
+connector refused with the builder's message and nothing applied, a part dropped with its
+mates after the dry run, `ask assembly dof`/`ratio …`.
+
+Not yet: the range-of-motion sweep runs only on request (`ask assembly sweep|clear`):
+on the full engine it does not finish in minutes (the mech track's own open item), so `expect
+clear` is not re-checked on every patch. Parts are not graph nodes (paths inside an
+assembly resolve in its text, not by suffix in the world); the 500-part, 60-joint authoring
+target and its 10 global edits are the next step on this base.
+
+**Requests to the mech builder** (`src/assembly/**` is theirs; exact asks):
+
+1. `pub fn parts::param_dim(gen: &str, key: &str) -> Option<Dim>` (length, angle or plain)
+   so lang checks the unit of every generator parameter from the generator itself; today
+   lang copies the text form's private `UNITLESS` list.
+2. `AsmError { line: Option<usize>, … }` instead of `line N (…)` inside `message`, so an
+   error maps back to the statement exactly.
+3. The text form accepting `key=value` options and a unit on every number (`lead=2mm`,
+   `limits=-40..40deg`, `name=`, `drive X speed=7.5deg/frame`) — then the two texts are one
+   and lang's translation becomes the identity for those statements.
+4. A sweep cheap enough for every patch (their §10 plan), so `expect clear` holds per
+   revision like every other expectation.
+5. `Assembly` edits by name (`set_param(inst, key, value)`, `remove_instance(inst)` with the
+   mates and couplings it ends) — lang now edits the text, which is correct but rebuilds
+   everything.
+
 ## 11. Limits, said plainly
 
 * Real agents have not been run; every token and call number here is a scripted minimum.
