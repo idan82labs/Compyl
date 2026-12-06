@@ -4,37 +4,37 @@ dV_local: change of the fan volume between the skin within R = 0.6 × the longer
 
 | method | pose | dV_local min | dV_local max | depth max mm | flipped max | over gate |
 |---|---|---|---|---|---|---|
-| contact | elbow_flex_105 | -10.3 % | -2.0 % | 14.5 | 35 | 6 |
-| contact | elbow_flex_140 | +1.3 % | +13.1 % | 36.5 | 37 | 6 |
-| contact | elbow_flex_35 | -2.6 % | -0.9 % | 10.8 | 5 | 5 |
-| contact | elbow_flex_70 | -5.0 % | -1.9 % | 11.4 | 16 | 6 |
-| contact | hip_flex_110 | -7.1 % | +6.1 % | 4.2 | 35 | 6 |
-| contact | hip_flex_55 | -2.9 % | +3.5 % | 2.9 | 13 | 5 |
-| contact | knee_flex_105 | -0.4 % | +0.0 % | 17.9 | 27 | 6 |
-| contact | knee_flex_140 | -1.5 % | +1.2 % | 21.0 | 41 | 6 |
-| contact | knee_flex_35 | -0.2 % | +0.0 % | 0.0 | 3 | 1 |
-| contact | knee_flex_70 | -0.4 % | +0.1 % | 7.1 | 13 | 3 |
-| contact | shoulder_abd_100 | -4.5 % | +22.2 % | 0.0 | 17 | 6 |
-| contact | shoulder_abd_50 | -2.3 % | +11.3 % | 0.0 | 0 | 1 |
+| contact | elbow_flex_105 | -14.6 % | -1.7 % | 14.5 | 0 | 3 |
+| contact | elbow_flex_140 | +4.1 % | +18.8 % | 23.6 | 2 | 4 |
+| contact | elbow_flex_35 | -2.6 % | -0.4 % | 0.0 | 0 | 0 |
+| contact | elbow_flex_70 | -4.9 % | -1.7 % | 8.0 | 0 | 0 |
+| contact | hip_flex_110 | -10.1 % | +14.9 % | 33.0 | 1 | 4 |
+| contact | hip_flex_55 | -5.9 % | +3.4 % | 16.4 | 0 | 0 |
+| contact | knee_flex_105 | -2.8 % | +0.2 % | 10.0 | 0 | 0 |
+| contact | knee_flex_140 | -3.7 % | +36.2 % | 20.7 | 9 | 6 |
+| contact | knee_flex_35 | -0.1 % | +0.0 % | 0.0 | 0 | 0 |
+| contact | knee_flex_70 | -0.0 % | +0.1 % | 8.5 | 0 | 0 |
+| contact | shoulder_abd_100 | -6.9 % | +26.1 % | 24.2 | 0 | 2 |
+| contact | shoulder_abd_50 | -2.6 % | +12.4 % | 0.0 | 0 | 1 |
 | contact | wrist_twist_-40 | -0.0 % | +0.0 % | 0.0 | 0 | 0 |
 | contact | wrist_twist_-80 | -0.0 % | +0.0 % | 0.0 | 0 | 0 |
 | contact | wrist_twist_40 | -0.0 % | +0.0 % | 0.0 | 0 | 0 |
-| contact | wrist_twist_80 | -0.0 % | +0.0 % | 0.0 | 1 | 1 |
-| dqs | elbow_flex_105 | -19.9 % | -5.0 % | 26.2 | 33 | 6 |
-| dqs | elbow_flex_140 | -26.2 % | -7.0 % | 27.9 | 32 | 6 |
-| dqs | elbow_flex_35 | -6.7 % | -1.4 % | 14.7 | 4 | 3 |
-| dqs | elbow_flex_70 | -13.4 % | -3.1 % | 17.7 | 24 | 6 |
-| dqs | hip_flex_110 | -11.2 % | +20.9 % | 22.6 | 25 | 6 |
-| dqs | hip_flex_55 | -4.9 % | +11.1 % | 23.7 | 4 | 5 |
-| dqs | knee_flex_105 | -12.8 % | -0.5 % | 22.8 | 22 | 5 |
-| dqs | knee_flex_140 | -17.9 % | -1.7 % | 25.9 | 29 | 6 |
-| dqs | knee_flex_35 | -3.8 % | +0.3 % | 18.9 | 2 | 1 |
-| dqs | knee_flex_70 | -8.1 % | +0.2 % | 17.3 | 10 | 3 |
-| dqs | shoulder_abd_100 | +11.1 % | +25.3 % | 0.0 | 12 | 6 |
-| dqs | shoulder_abd_50 | +6.0 % | +13.1 % | 0.0 | 0 | 2 |
+| contact | wrist_twist_80 | -0.0 % | +0.0 % | 0.0 | 0 | 0 |
+| dqs | elbow_flex_105 | -20.2 % | -5.0 % | 27.4 | 31 | 6 |
+| dqs | elbow_flex_140 | -26.5 % | -7.0 % | 27.1 | 34 | 6 |
+| dqs | elbow_flex_35 | -6.8 % | -1.4 % | 15.6 | 4 | 3 |
+| dqs | elbow_flex_70 | -13.6 % | -3.1 % | 17.7 | 23 | 6 |
+| dqs | hip_flex_110 | -18.4 % | +18.2 % | 21.1 | 27 | 6 |
+| dqs | hip_flex_55 | -8.5 % | +9.8 % | 22.9 | 4 | 5 |
+| dqs | knee_flex_105 | -12.0 % | +0.8 % | 22.7 | 24 | 6 |
+| dqs | knee_flex_140 | -16.9 % | +0.0 % | 26.5 | 35 | 6 |
+| dqs | knee_flex_35 | -3.6 % | +0.7 % | 17.6 | 3 | 1 |
+| dqs | knee_flex_70 | -7.6 % | +1.0 % | 15.5 | 10 | 3 |
+| dqs | shoulder_abd_100 | +8.0 % | +29.4 % | 0.0 | 11 | 6 |
+| dqs | shoulder_abd_50 | +4.5 % | +15.2 % | 0.0 | 0 | 2 |
 | dqs | wrist_twist_-40 | +0.1 % | +0.5 % | 0.0 | 0 | 0 |
 | dqs | wrist_twist_-80 | +0.1 % | +0.8 % | 0.0 | 0 | 0 |
-| dqs | wrist_twist_40 | -0.7 % | -0.3 % | 0.0 | 0 | 0 |
-| dqs | wrist_twist_80 | -1.5 % | -0.6 % | 17.7 | 1 | 1 |
+| dqs | wrist_twist_40 | -0.6 % | -0.3 % | 0.0 | 0 | 0 |
+| dqs | wrist_twist_80 | -1.5 % | -0.6 % | 16.8 | 1 | 1 |
 
-Shipping path (contact) poses over gate: 58.
+Shipping path (contact) poses over gate: 20.

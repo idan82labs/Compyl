@@ -125,23 +125,31 @@ annulus field, solved jointly; the contact surface held), then the contact settl
 (unchanged; the engine's posed skin fed in through `bench/world/figures/joint_volume.py`), 6
 figures (both sexes, 50–120 kg), 16 standard poses (`evidence/figures/joint_volume.md`):
 
-| pose | shipping path dV_local (min…max) | DQS alone | gate ±10 % |
-|---|---|---|---|
-| elbow 140° | +1.3 … +13.1 % | −26.2 … −7.0 % | miss (4 of 6) |
-| elbow 105° | −10.3 … −2.0 % | −19.9 … −5.0 % | miss (1) |
-| knee 140° | −1.5 … +1.2 % | −17.9 … −1.7 % | met |
-| knee 105° | −0.4 … 0.0 % | −12.8 … −0.5 % | met |
-| hip 110° | −7.1 … +6.1 % | −11.2 … +20.9 % | met |
-| hip 55° | −2.9 … +3.5 % | −4.9 … +11.1 % | met |
-| shoulder 100° | −4.5 … +22.2 % | +11.1 … +25.3 % | **miss** |
-| shoulder 50° | −2.3 … +11.3 % | +6.0 … +13.1 % | miss (1) |
-| wrist twist ±80° | 0.0 % | −1.5 … +0.8 % | met |
+| pose | shipping path dV_local (min…max) | flipped max | DQS alone dV_local | DQS flipped max | gate ±10 %, 0 flipped |
+|---|---|---|---|---|---|
+| elbow 140° | +4.1 … +18.8 % | 2 | −26.5 … −7.0 % | 34 | miss (4 of 6) |
+| elbow 105° | −14.6 … −1.7 % | 0 | −20.2 … −5.0 % | 31 | miss (3) |
+| knee 140° | −3.7 … **+36.2 %** | 9 | −16.9 … 0.0 % | 35 | miss (6; the 120 kg man +36 %) |
+| knee 105° | −2.8 … +0.2 % | 0 | −12.0 … +0.8 % | 24 | met |
+| hip 110° | −10.1 … +14.9 % | 1 | −18.4 … +18.2 % | 27 | miss (4) |
+| hip 55° | −5.9 … +3.4 % | 0 | −8.5 … +9.8 % | 4 | met |
+| shoulder 100° | −6.9 … +26.1 % | 0 | +8.0 … +29.4 % | 11 | **miss** (2) |
+| shoulder 50° | −2.6 … +12.4 % | 0 | +4.5 … +15.2 % | 0 | miss (1) |
+| wrist twist ±80° | 0.0 % | 0 | −1.5 … +0.8 % | 1 | met |
 
-**Not met:** flipped triangles (normal turned > 120° from its bone's rigid rotation) are 0 at
-wrist twist and shoulder 50° but up to 35–41 at elbow, knee and hip ≥ 105° (DQS alone 22–33),
-against the verifier's gate of 0; a relaxation pass (`Deformer::untangle`) removes about two
-thirds of them but collapses knee volume (−31 % at 140°), so it is not in the shipping path.
-Self-penetration depth (the verifier's measure): elbow 140° up to 36.5 mm, knee 140° 21 mm.
+**Inversions (round-2 condition).** The contact pass may never leave more inverted triangles
+than the plain blend. It used to (35–41 at deep bends against 22–33 for DQS): pushing two
+sides apart folded thin skin. Now, after the contact pass, every quad-corner triangle whose
+normal turned against its bone's rotation is pulled back toward its rigid target (shape
+matching: the triangle's rest shape carried by its dominant bone's transform, half a step per
+pass, up to 100 passes), with the vertices the contact pass moved held; then local volume is
+restored, the contact settles once more and the repair runs again (`Deformer::repair_inversions`,
+`quality.rs`). Result (table): at every pose and figure the shipping path has no more flipped
+triangles than DQS (max 9 against 35), and 0 on the verifier's 140° elbow test
+(`verify/dump/tests/round2.rs`). **Not met:** 0 flipped everywhere (2 at elbow 140°, 9 at knee
+140° on the 120 kg man, 1 at hip 110°); local volume at shoulder 100° (+26 %, DQS +29 %) and
+elbow 140° (+19 %); and the repair costs volume at the 120 kg man's knee 140° (+36 %, was
++1 % before the repair) — the trade is open. Self-penetration depth up to 33 mm (hip 110°).
 
 Population result before this step (200 sampled figures × 22 poses, own metrics on whole
 segments, `deformation_population.md`): contact 4,392 of 4,400 samples within those gates.
@@ -346,31 +354,36 @@ within **4.4e-7 m** of the engine (gate 1e-4).
 3 %) are the solver's residuals on its own ruler. The independent results are separate:
 
 - **Held-out real people** (250 ANSUR II rows, odd subject ids, every dimension stated; the
-  regressions are fitted on the even ids): 0 misses, 0 refused, 0 rig defects; residual maxima
-  stature 0.11 %, mass 0.40 %, others ≤ 0.75 % (`survey_rows.md`). The verifier's
-  `survey_rows.rs` tests pass.
+  regressions are fitted on the even ids): 0 misses, 0 refused (the joint refusal of stated
+  dimensions included), 0 rig defects; residual maxima stature 0.05 %, mass 0.37 %, others
+  ≤ 0.33 % (`survey_rows.md`). The verifier's `survey_rows.rs` and `round2.rs` tests pass.
 - **The verifier's ruler** (`verify/measure_indep.py`, unchanged) on 50 of them
-  (`referee_holdout.md`): stature ≤ 0.12 %, crotch height median −0.01 % (one row 3.9 %), hip
-  breadth −0.04 % (max 1.5 %), foot −0.59 %; biacromial (30° point) −0.07 % median, but women
+  (`referee_holdout.md`): stature ≤ 0.07 %, crotch height median −0.07 % (one row 3.6 %), hip
+  breadth −0.10 % (max 0.8 %), foot −0.57 %; biacromial (30° point) −0.02 % median, but women
   +10…+12 % — open, for the verifier to rule (`shoulder_landmarks.md`: on women's rounded
-  shoulder the 30°-normal point is not determined).
-- **Unstated girths** vs each held-out person's own (`plausibility.md`): chest +1.2 %, waist
-  +2.4 %, buttock −0.8 %, thigh +2.2 %, calf +2.1 % median.
+  shoulder the 30°-normal point is not determined). Buttock girth on the verifier's
+  `measure_more.py` (at the most posterior buttock point, as the solver now takes it): women
+  −0.4 %, men −1.2 % median (women were −5.0 % when the solver took it at a fixed height).
+- **Acromial height** (skin top at x = biacromial / 2 against the person's acromial height,
+  `shape_truth.md`): +0.4 % median both sexes (p05 −1.3 %, p95 +2.3 %, max 4.3 %); it was about
+  +2.4 cm (women) and +1.9 cm (men) before it became a soft target.
+- **Unstated girths** vs each held-out person's own (`plausibility.md`): chest +2.0 %, waist
+  +2.8 %, buttock −1.0 %, thigh +3.8 %, calf +2.3 % median.
 - **Shape the solver never sees** (`shape_truth.md`, `shape_sheet.md`): bideltoid breadth
-  (standing, arms down) −0.7 % (women) and −3.1 % (men) median against each person's own;
-  shoulder/hip, bideltoid/hip and leg-length ratios of sampled figures at the survey's 27th–59th
-  percentile. **Sitting height is +4–5 % too high** (our sampled figures' ratio at the survey's
-  96th–98th percentile): our seated measurement does not compress the buttocks, and the trunk
-  may be long — open.
+  (standing, arms down) −1.0 % (women) and −4.5 % (men) median against each person's own;
+  shoulder/hip, bideltoid/hip and leg-length ratios of sampled figures at the survey's 21st–57th
+  percentile. Sitting height is not claimed: the verifier ruled our +4.5…+5.9 % a measurement
+  artefact (the seated figure's buttocks are not compressed by the seat); it is listed in
+  `shape_truth.md` for reference only.
 
 Met: the above; children 1–17 at the CDC medians; plausibility referee and refusal; contact
 skinning; local joint volume at knee, hip, wrist; garments 0 poke-through at rest poses; hair,
 skin, eyes, faces, expressions; grasp ≤ 1.66 mm; person exchange to Blender 4.4e-7 m;
 statement 21 tokens.
 
-Not met / open: local volume at elbow 140° and shoulder 100° and
-flipped triangles at deep bends (§3); women's shoulder landmark (above); sitting height
-(above); **no walking claim** — `tests/figure_walk.rs` fails and is left as it is, the planner
+Not met / open: local volume at elbow 140°, shoulder 100° and (after the inversion repair)
+the heaviest knee at 140°; 1–9 flipped triangles left at deep bends, never more than DQS
+(§3); women's shoulder landmark (above); **no walking claim** — `tests/figure_walk.rs` fails and is left as it is, the planner
 collapses the pelvis for some imported figures (`evidence/figures/walk.md`; reported to the
 motion owner); the ratite is not walked; upper arm and thigh segment masses against de Leva
 (§4); face maxima in the tails (§5); clothes still read as close-fitting shells (§6, next).
