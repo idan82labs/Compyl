@@ -20,4 +20,4 @@ Scalp guides now carry child strands (2 for short styles, 3 for loose, 5 wider o
  short | 24220 | 241 | 108 (0.07 %) | 1.6 / 0.8 / 0.3 % 
  buzz | 15220 | 285 | 1 (0.00 %) | 35.5 / 36.5 / 48.6 % 
 
-Not met: afro front 3.0 %; ponytail and bun 17–18 % at the front hairline (hair pulled back over the scalp leaves lines between gathered strands); long curly 0.88 % of points inside the body (curls over the shoulders).
+Not met: afro front 3.0 %; ponytail and bun 17–18 % from the front — mostly the band at the front hairline in front of the first roots, which hair pulled back leaves bare (8 wider children per guide only bring it to 14 % and put 0.2 % of points inside the head, so 5 are kept); long curly 0.88 % of points inside the body (curls over the shoulders).
