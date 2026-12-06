@@ -1,0 +1,1193 @@
+{
+ "bases": 40,
+ "plants": 40,
+ "flag_wrong_scale": 21,
+ "flag_suspect": 4,
+ "controls_not_ok": [],
+ "crashes": {
+  "plant_00_ph_large_castle_door": [
+   -6,
+   "memory allocation of 35776298448 bytes failed"
+  ],
+  "plant_10_ph_classicconsole_01": [
+   -6,
+   "memory allocation of 54556956672 bytes failed"
+  ]
+ },
+ "by_transform": {
+  "x1000": {
+   "CRASH": 2,
+   "suspect": 1,
+   "wrong_scale": 1
+  },
+  "x0.001": {
+   "wrong_scale": 4
+  },
+  "x39.37": {
+   "wrong_scale": 4
+  },
+  "x0.0254": {
+   "wrong_scale": 4
+  },
+  "x100": {
+   "wrong_scale": 4
+  },
+  "x0.01": {
+   "wrong_scale": 4
+  },
+  "x2": {
+   "ok": 3,
+   "suspect": 1
+  },
+  "x0.5": {
+   "suspect": 1,
+   "ok": 3
+  },
+  "z*2": {
+   "ok": 3,
+   "suspect": 1
+  },
+  "x*0.5": {
+   "ok": 4
+  }
+ },
+ "factor_named_correctly": 8,
+ "rows": [
+  {
+   "base": "ph_large_castle_door",
+   "kind": "plant",
+   "transform": "x1000",
+   "category": "door",
+   "name": "Large Castle Door",
+   "peers_n": 1,
+   "id": "plant_00_ph_large_castle_door",
+   "verdict": "CRASH",
+   "factor": null,
+   "basis": [
+    "(-6, 'memory allocation of 35776298448 bytes failed')"
+   ]
+  },
+  {
+   "base": "ph_large_castle_door",
+   "kind": "control",
+   "transform": "none",
+   "category": "door",
+   "name": "Large Castle Door",
+   "peers_n": 1,
+   "id": "control_00_ph_large_castle_door",
+   "verdict": "ok",
+   "factor": null,
+   "basis": [
+    "category"
+   ]
+  },
+  {
+   "base": "ph_plastic_thermos",
+   "kind": "plant",
+   "transform": "x0.001",
+   "category": "bottle",
+   "name": "Plastic Thermos",
+   "peers_n": 3,
+   "id": "plant_01_ph_plastic_thermos",
+   "verdict": "wrong_scale",
+   "factor": null,
+   "basis": [
+    "noun"
+   ]
+  },
+  {
+   "base": "ph_plastic_thermos",
+   "kind": "control",
+   "transform": "none",
+   "category": "bottle",
+   "name": "Plastic Thermos",
+   "peers_n": 3,
+   "id": "control_01_ph_plastic_thermos",
+   "verdict": "ok",
+   "factor": null,
+   "basis": [
+    "noun"
+   ]
+  },
+  {
+   "base": "ph_rollershutter_window_01",
+   "kind": "plant",
+   "transform": "x39.37",
+   "category": "window",
+   "name": "Rollershutter Window 01",
+   "peers_n": 4,
+   "id": "plant_02_ph_rollershutter_window_01",
+   "verdict": "wrong_scale",
+   "factor": null,
+   "basis": [
+    "category"
+   ]
+  },
+  {
+   "base": "ph_rollershutter_window_01",
+   "kind": "control",
+   "transform": "none",
+   "category": "window",
+   "name": "Rollershutter Window 01",
+   "peers_n": 4,
+   "id": "control_02_ph_rollershutter_window_01",
+   "verdict": "ok",
+   "factor": null,
+   "basis": [
+    "category"
+   ]
+  },
+  {
+   "base": "ph_barrel_02",
+   "kind": "plant",
+   "transform": "x0.0254",
+   "category": "barrel",
+   "name": "Barrel 02",
+   "peers_n": 5,
+   "id": "plant_03_ph_barrel_02",
+   "verdict": "wrong_scale",
+   "factor": 39.37,
+   "basis": [
+    "category"
+   ]
+  },
+  {
+   "base": "ph_barrel_02",
+   "kind": "control",
+   "transform": "none",
+   "category": "barrel",
+   "name": "Barrel 02",
+   "peers_n": 5,
+   "id": "control_03_ph_barrel_02",
+   "verdict": "ok",
+   "factor": null,
+   "basis": [
+    "category"
+   ]
+  },
+  {
+   "base": "ph_modular_street_seating",
+   "kind": "plant",
+   "transform": "x100",
+   "category": "bench",
+   "name": "Modular Street Seating",
+   "peers_n": 5,
+   "id": "plant_04_ph_modular_street_seating",
+   "verdict": "wrong_scale",
+   "factor": null,
+   "basis": [
+    "category"
+   ]
+  },
+  {
+   "base": "ph_modular_street_seating",
+   "kind": "control",
+   "transform": "none",
+   "category": "bench",
+   "name": "Modular Street Seating",
+   "peers_n": 5,
+   "id": "control_04_ph_modular_street_seating",
+   "verdict": "ok",
+   "factor": null,
+   "basis": [
+    "function",
+    "category"
+   ]
+  },
+  {
+   "base": "ph_ottoman_01",
+   "kind": "plant",
+   "transform": "x0.01",
+   "category": "ottoman",
+   "name": "Ottoman 01",
+   "peers_n": 5,
+   "id": "plant_05_ph_ottoman_01",
+   "verdict": "wrong_scale",
+   "factor": 100.0,
+   "basis": [
+    "category"
+   ]
+  },
+  {
+   "base": "ph_ottoman_01",
+   "kind": "control",
+   "transform": "none",
+   "category": "ottoman",
+   "name": "Ottoman 01",
+   "peers_n": 5,
+   "id": "control_05_ph_ottoman_01",
+   "verdict": "ok",
+   "factor": null,
+   "basis": [
+    "function",
+    "category"
+   ]
+  },
+  {
+   "base": "ph_potted_plant_04",
+   "kind": "plant",
+   "transform": "x2",
+   "category": "potted_plant",
+   "name": "Potted Plant 04",
+   "peers_n": 7,
+   "id": "plant_06_ph_potted_plant_04",
+   "verdict": "ok",
+   "factor": null,
+   "basis": [
+    "noun",
+    "category"
+   ]
+  },
+  {
+   "base": "ph_potted_plant_04",
+   "kind": "control",
+   "transform": "none",
+   "category": "potted_plant",
+   "name": "Potted Plant 04",
+   "peers_n": 7,
+   "id": "control_06_ph_potted_plant_04",
+   "verdict": "ok",
+   "factor": null,
+   "basis": [
+    "noun",
+    "category"
+   ]
+  },
+  {
+   "base": "ph_vintage_day_bed",
+   "kind": "plant",
+   "transform": "x0.5",
+   "category": "bed",
+   "name": "Vintage Day Bed",
+   "peers_n": 8,
+   "id": "plant_07_ph_vintage_day_bed",
+   "verdict": "suspect",
+   "factor": null,
+   "basis": [
+    "category"
+   ]
+  },
+  {
+   "base": "ph_vintage_day_bed",
+   "kind": "control",
+   "transform": "none",
+   "category": "bed",
+   "name": "Vintage Day Bed",
+   "peers_n": 8,
+   "id": "control_07_ph_vintage_day_bed",
+   "verdict": "ok",
+   "factor": null,
+   "basis": [
+    "category"
+   ]
+  },
+  {
+   "base": "ph_coffeetable_01",
+   "kind": "plant",
+   "transform": "z*2",
+   "category": "coffee_table",
+   "name": "Coffee Table 01",
+   "peers_n": 8,
+   "id": "plant_08_ph_coffeetable_01",
+   "verdict": "ok",
+   "factor": null,
+   "basis": [
+    "function",
+    "category"
+   ]
+  },
+  {
+   "base": "ph_coffeetable_01",
+   "kind": "control",
+   "transform": "none",
+   "category": "coffee_table",
+   "name": "Coffee Table 01",
+   "peers_n": 8,
+   "id": "control_08_ph_coffeetable_01",
+   "verdict": "ok",
+   "factor": null,
+   "basis": [
+    "function",
+    "category"
+   ]
+  },
+  {
+   "base": "ph_metal_office_desk",
+   "kind": "plant",
+   "transform": "x*0.5",
+   "category": "desk",
+   "name": "Metal Office Desk",
+   "peers_n": 8,
+   "id": "plant_09_ph_metal_office_desk",
+   "verdict": "ok",
+   "factor": null,
+   "basis": [
+    "function",
+    "category"
+   ]
+  },
+  {
+   "base": "ph_metal_office_desk",
+   "kind": "control",
+   "transform": "none",
+   "category": "desk",
+   "name": "Metal Office Desk",
+   "peers_n": 8,
+   "id": "control_09_ph_metal_office_desk",
+   "verdict": "ok",
+   "factor": null,
+   "basis": [
+    "function",
+    "category"
+   ]
+  },
+  {
+   "base": "ph_classicconsole_01",
+   "kind": "plant",
+   "transform": "x1000",
+   "category": "side_table",
+   "name": "Classic Console 01",
+   "peers_n": 8,
+   "id": "plant_10_ph_classicconsole_01",
+   "verdict": "CRASH",
+   "factor": null,
+   "basis": [
+    "(-6, 'memory allocation of 54556956672 bytes failed')"
+   ]
+  },
+  {
+   "base": "ph_classicconsole_01",
+   "kind": "control",
+   "transform": "none",
+   "category": "side_table",
+   "name": "Classic Console 01",
+   "peers_n": 8,
+   "id": "control_10_ph_classicconsole_01",
+   "verdict": "ok",
+   "factor": null,
+   "basis": [
+    "function",
+    "category"
+   ]
+  },
+  {
+   "base": "ph_portable_welding_cart",
+   "kind": "plant",
+   "transform": "x0.001",
+   "category": "workshop",
+   "name": "Portable Welding Cart",
+   "peers_n": 8,
+   "id": "plant_11_ph_portable_welding_cart",
+   "verdict": "wrong_scale",
+   "factor": null,
+   "basis": [
+    "category"
+   ]
+  },
+  {
+   "base": "ph_portable_welding_cart",
+   "kind": "control",
+   "transform": "none",
+   "category": "workshop",
+   "name": "Portable Welding Cart",
+   "peers_n": 8,
+   "id": "control_11_ph_portable_welding_cart",
+   "verdict": "ok",
+   "factor": null,
+   "basis": [
+    "category"
+   ]
+  },
+  {
+   "base": "ph_scandinavian_masonry_heater",
+   "kind": "plant",
+   "transform": "x39.37",
+   "category": "appliance",
+   "name": "Scandinavian Masonry Heater",
+   "peers_n": 9,
+   "id": "plant_12_ph_scandinavian_masonry_heater",
+   "verdict": "wrong_scale",
+   "factor": null,
+   "basis": [
+    "category"
+   ]
+  },
+  {
+   "base": "ph_scandinavian_masonry_heater",
+   "kind": "control",
+   "transform": "none",
+   "category": "appliance",
+   "name": "Scandinavian Masonry Heater",
+   "peers_n": 9,
+   "id": "control_12_ph_scandinavian_masonry_heater",
+   "verdict": "ok",
+   "factor": null,
+   "basis": [
+    "category"
+   ]
+  },
+  {
+   "base": "gso_hefty_waste_basket_decorative_bronze_85_liter",
+   "kind": "plant",
+   "transform": "x0.0254",
+   "category": "basket",
+   "name": "Hefty Waste Basket Decorative Bronze 85 liter",
+   "peers_n": 9,
+   "id": "plant_13_gso_hefty_waste_basket_decorative_bronze_85_liter",
+   "verdict": "wrong_scale",
+   "factor": 39.37,
+   "basis": [
+    "category"
+   ]
+  },
+  {
+   "base": "gso_hefty_waste_basket_decorative_bronze_85_liter",
+   "kind": "control",
+   "transform": "none",
+   "category": "basket",
+   "name": "Hefty Waste Basket Decorative Bronze 85 liter",
+   "peers_n": 9,
+   "id": "control_13_gso_hefty_waste_basket_decorative_bronze_85_liter",
+   "verdict": "ok",
+   "factor": null,
+   "basis": [
+    "category"
+   ]
+  },
+  {
+   "base": "ph_brass_pot_02",
+   "kind": "plant",
+   "transform": "x100",
+   "category": "cookware",
+   "name": "Brass Pot 02",
+   "peers_n": 9,
+   "id": "plant_14_ph_brass_pot_02",
+   "verdict": "wrong_scale",
+   "factor": 0.01,
+   "basis": [
+    "category"
+   ]
+  },
+  {
+   "base": "ph_brass_pot_02",
+   "kind": "control",
+   "transform": "none",
+   "category": "cookware",
+   "name": "Brass Pot 02",
+   "peers_n": 9,
+   "id": "control_14_ph_brass_pot_02",
+   "verdict": "ok",
+   "factor": null,
+   "basis": [
+    "category"
+   ]
+  },
+  {
+   "base": "ph_industrial_pipe_lamp",
+   "kind": "plant",
+   "transform": "x0.01",
+   "category": "lamp",
+   "name": "Industrial Pipe Lamp",
+   "peers_n": 9,
+   "id": "plant_15_ph_industrial_pipe_lamp",
+   "verdict": "wrong_scale",
+   "factor": null,
+   "basis": [
+    "category"
+   ]
+  },
+  {
+   "base": "ph_industrial_pipe_lamp",
+   "kind": "control",
+   "transform": "none",
+   "category": "lamp",
+   "name": "Industrial Pipe Lamp",
+   "peers_n": 9,
+   "id": "control_15_ph_industrial_pipe_lamp",
+   "verdict": "ok",
+   "factor": null,
+   "basis": [
+    "category"
+   ]
+  },
+  {
+   "base": "ph_wooden_broom",
+   "kind": "plant",
+   "transform": "x2",
+   "category": "garden_tool",
+   "name": "Wooden Broom",
+   "peers_n": 10,
+   "id": "plant_16_ph_wooden_broom",
+   "verdict": "suspect",
+   "factor": null,
+   "basis": [
+    "category"
+   ]
+  },
+  {
+   "base": "ph_wooden_broom",
+   "kind": "control",
+   "transform": "none",
+   "category": "garden_tool",
+   "name": "Wooden Broom",
+   "peers_n": 10,
+   "id": "control_16_ph_wooden_broom",
+   "verdict": "ok",
+   "factor": null,
+   "basis": [
+    "category"
+   ]
+  },
+  {
+   "base": "gso_asics_gel1140v_whiteroyalsilver",
+   "kind": "plant",
+   "transform": "x0.5",
+   "category": "shoe",
+   "name": "ASICS GEL1140V WhiteRoyalSilver",
+   "peers_n": 11,
+   "id": "plant_17_gso_asics_gel1140v_whiteroyalsilver",
+   "verdict": "ok",
+   "factor": null,
+   "basis": [
+    "category"
+   ]
+  },
+  {
+   "base": "gso_asics_gel1140v_whiteroyalsilver",
+   "kind": "control",
+   "transform": "none",
+   "category": "shoe",
+   "name": "ASICS GEL1140V WhiteRoyalSilver",
+   "peers_n": 11,
+   "id": "control_17_gso_asics_gel1140v_whiteroyalsilver",
+   "verdict": "ok",
+   "factor": null,
+   "basis": [
+    "category"
+   ]
+  },
+  {
+   "base": "ph_hanging_picture_frame_03",
+   "kind": "plant",
+   "transform": "z*2",
+   "category": "wall_decor",
+   "name": "Hanging Picture Frame 03",
+   "peers_n": 11,
+   "id": "plant_18_ph_hanging_picture_frame_03",
+   "verdict": "ok",
+   "factor": null,
+   "basis": [
+    "category"
+   ]
+  },
+  {
+   "base": "ph_hanging_picture_frame_03",
+   "kind": "control",
+   "transform": "none",
+   "category": "wall_decor",
+   "name": "Hanging Picture Frame 03",
+   "peers_n": 11,
+   "id": "control_18_ph_hanging_picture_frame_03",
+   "verdict": "ok",
+   "factor": null,
+   "basis": [
+    "category"
+   ]
+  },
+  {
+   "base": "ph_chandelier_02",
+   "kind": "plant",
+   "transform": "x*0.5",
+   "category": "ceiling_light",
+   "name": "Chandelier 02",
+   "peers_n": 12,
+   "id": "plant_19_ph_chandelier_02",
+   "verdict": "ok",
+   "factor": null,
+   "basis": [
+    "category"
+   ]
+  },
+  {
+   "base": "ph_chandelier_02",
+   "kind": "control",
+   "transform": "none",
+   "category": "ceiling_light",
+   "name": "Chandelier 02",
+   "peers_n": 12,
+   "id": "control_19_ph_chandelier_02",
+   "verdict": "ok",
+   "factor": null,
+   "basis": [
+    "category"
+   ]
+  },
+  {
+   "base": "gso_black_forest_fruit_snacks_juicy_filled_centers_1",
+   "kind": "plant",
+   "transform": "x1000",
+   "category": "packaged_food",
+   "name": "Black Forest Fruit Snacks Juicy Filled Centers 10 pouches 9 oz total",
+   "peers_n": 12,
+   "id": "plant_20_gso_black_forest_fruit_snacks_juicy_filled_centers_",
+   "verdict": "suspect",
+   "factor": null,
+   "basis": [
+    "category"
+   ]
+  },
+  {
+   "base": "gso_black_forest_fruit_snacks_juicy_filled_centers_1",
+   "kind": "control",
+   "transform": "none",
+   "category": "packaged_food",
+   "name": "Black Forest Fruit Snacks Juicy Filled Centers 10 pouches 9 oz total",
+   "peers_n": 12,
+   "id": "control_20_gso_black_forest_fruit_snacks_juicy_filled_center",
+   "verdict": "ok",
+   "factor": null,
+   "basis": [
+    "category"
+   ]
+  },
+  {
+   "base": "ph_food_pears_asian_01",
+   "kind": "plant",
+   "transform": "x0.001",
+   "category": "produce",
+   "name": "Pears Asian 01",
+   "peers_n": 12,
+   "id": "plant_21_ph_food_pears_asian_01",
+   "verdict": "wrong_scale",
+   "factor": null,
+   "basis": [
+    "category"
+   ]
+  },
+  {
+   "base": "ph_food_pears_asian_01",
+   "kind": "control",
+   "transform": "none",
+   "category": "produce",
+   "name": "Pears Asian 01",
+   "peers_n": 12,
+   "id": "control_21_ph_food_pears_asian_01",
+   "verdict": "ok",
+   "factor": null,
+   "basis": [
+    "category"
+   ]
+  },
+  {
+   "base": "ph_standing_chalkboard_01",
+   "kind": "plant",
+   "transform": "x39.37",
+   "category": "stationery",
+   "name": "Standing Chalkboard 01",
+   "peers_n": 12,
+   "id": "plant_22_ph_standing_chalkboard_01",
+   "verdict": "wrong_scale",
+   "factor": null,
+   "basis": [
+    "category"
+   ]
+  },
+  {
+   "base": "ph_standing_chalkboard_01",
+   "kind": "control",
+   "transform": "none",
+   "category": "stationery",
+   "name": "Standing Chalkboard 01",
+   "peers_n": 12,
+   "id": "control_22_ph_standing_chalkboard_01",
+   "verdict": "ok",
+   "factor": null,
+   "basis": [
+    "category"
+   ]
+  },
+  {
+   "base": "ph_wooden_display_shelves_01",
+   "kind": "plant",
+   "transform": "x0.0254",
+   "category": "shelving",
+   "name": "Wooden Display Shelves 01",
+   "peers_n": 13,
+   "id": "plant_23_ph_wooden_display_shelves_01",
+   "verdict": "wrong_scale",
+   "factor": 39.37,
+   "basis": [
+    "category"
+   ]
+  },
+  {
+   "base": "ph_wooden_display_shelves_01",
+   "kind": "control",
+   "transform": "none",
+   "category": "shelving",
+   "name": "Wooden Display Shelves 01",
+   "peers_n": 13,
+   "id": "control_23_ph_wooden_display_shelves_01",
+   "verdict": "ok",
+   "factor": null,
+   "basis": [
+    "category"
+   ]
+  },
+  {
+   "base": "ph_sofa_02",
+   "kind": "plant",
+   "transform": "x100",
+   "category": "sofa",
+   "name": "Sofa 02",
+   "peers_n": 13,
+   "id": "plant_24_ph_sofa_02",
+   "verdict": "wrong_scale",
+   "factor": 0.01,
+   "basis": [
+    "category"
+   ]
+  },
+  {
+   "base": "ph_sofa_02",
+   "kind": "control",
+   "transform": "none",
+   "category": "sofa",
+   "name": "Sofa 02",
+   "peers_n": 13,
+   "id": "control_24_ph_sofa_02",
+   "verdict": "ok",
+   "factor": null,
+   "basis": [
+    "function",
+    "category"
+   ]
+  },
+  {
+   "base": "ph_folding_wooden_stool",
+   "kind": "plant",
+   "transform": "x0.01",
+   "category": "stool",
+   "name": "Folding Wooden Stool",
+   "peers_n": 14,
+   "id": "plant_25_ph_folding_wooden_stool",
+   "verdict": "wrong_scale",
+   "factor": 100.0,
+   "basis": [
+    "category"
+   ]
+  },
+  {
+   "base": "ph_folding_wooden_stool",
+   "kind": "control",
+   "transform": "none",
+   "category": "stool",
+   "name": "Folding Wooden Stool",
+   "peers_n": 14,
+   "id": "control_25_ph_folding_wooden_stool",
+   "verdict": "ok",
+   "factor": null,
+   "basis": [
+    "function",
+    "category"
+   ]
+  },
+  {
+   "base": "ph_brass_vase_04",
+   "kind": "plant",
+   "transform": "x2",
+   "category": "vase",
+   "name": "Brass Vase 04",
+   "peers_n": 14,
+   "id": "plant_26_ph_brass_vase_04",
+   "verdict": "ok",
+   "factor": null,
+   "basis": [
+    "category"
+   ]
+  },
+  {
+   "base": "ph_brass_vase_04",
+   "kind": "control",
+   "transform": "none",
+   "category": "vase",
+   "name": "Brass Vase 04",
+   "peers_n": 14,
+   "id": "control_26_ph_brass_vase_04",
+   "verdict": "ok",
+   "factor": null,
+   "basis": [
+    "category"
+   ]
+  },
+  {
+   "base": "ph_painted_wooden_table",
+   "kind": "plant",
+   "transform": "x0.5",
+   "category": "dining_table",
+   "name": "Painted Wooden Table",
+   "peers_n": 15,
+   "id": "plant_27_ph_painted_wooden_table",
+   "verdict": "ok",
+   "factor": null,
+   "basis": [
+    "function",
+    "category"
+   ]
+  },
+  {
+   "base": "ph_painted_wooden_table",
+   "kind": "control",
+   "transform": "none",
+   "category": "dining_table",
+   "name": "Painted Wooden Table",
+   "peers_n": 15,
+   "id": "control_27_ph_painted_wooden_table",
+   "verdict": "ok",
+   "factor": null,
+   "basis": [
+    "function",
+    "category"
+   ]
+  },
+  {
+   "base": "ph_gothic_statue",
+   "kind": "plant",
+   "transform": "z*2",
+   "category": "figurine",
+   "name": "Gothic Statue",
+   "peers_n": 16,
+   "id": "plant_28_ph_gothic_statue",
+   "verdict": "ok",
+   "factor": null,
+   "basis": [
+    "category"
+   ]
+  },
+  {
+   "base": "ph_gothic_statue",
+   "kind": "control",
+   "transform": "none",
+   "category": "figurine",
+   "name": "Gothic Statue",
+   "peers_n": 16,
+   "id": "control_28_ph_gothic_statue",
+   "verdict": "ok",
+   "factor": null,
+   "basis": [
+    "category"
+   ]
+  },
+  {
+   "base": "ph_old_gas_mask",
+   "kind": "plant",
+   "transform": "x*0.5",
+   "category": "personal_item",
+   "name": "Old Gas Mask",
+   "peers_n": 16,
+   "id": "plant_29_ph_old_gas_mask",
+   "verdict": "ok",
+   "factor": null,
+   "basis": [
+    "category"
+   ]
+  },
+  {
+   "base": "ph_old_gas_mask",
+   "kind": "control",
+   "transform": "none",
+   "category": "personal_item",
+   "name": "Old Gas Mask",
+   "peers_n": 16,
+   "id": "control_29_ph_old_gas_mask",
+   "verdict": "ok",
+   "factor": null,
+   "basis": [
+    "category"
+   ]
+  },
+  {
+   "base": "gso_ecoforms_plant_container_gp16amocha",
+   "kind": "plant",
+   "transform": "x1000",
+   "category": "planter",
+   "name": "Ecoforms Plant Container GP16AMOCHA",
+   "peers_n": 16,
+   "id": "plant_30_gso_ecoforms_plant_container_gp16amocha",
+   "verdict": "wrong_scale",
+   "factor": 0.001,
+   "basis": [
+    "category"
+   ]
+  },
+  {
+   "base": "gso_ecoforms_plant_container_gp16amocha",
+   "kind": "control",
+   "transform": "none",
+   "category": "planter",
+   "name": "Ecoforms Plant Container GP16AMOCHA",
+   "peers_n": 16,
+   "id": "control_30_gso_ecoforms_plant_container_gp16amocha",
+   "verdict": "ok",
+   "factor": null,
+   "basis": [
+    "category"
+   ]
+  },
+  {
+   "base": "ph_wooden_lantern_01",
+   "kind": "plant",
+   "transform": "x0.001",
+   "category": "small_light",
+   "name": "Wooden Lantern 01",
+   "peers_n": 16,
+   "id": "plant_31_ph_wooden_lantern_01",
+   "verdict": "wrong_scale",
+   "factor": null,
+   "basis": [
+    "noun",
+    "category"
+   ]
+  },
+  {
+   "base": "ph_wooden_lantern_01",
+   "kind": "control",
+   "transform": "none",
+   "category": "small_light",
+   "name": "Wooden Lantern 01",
+   "peers_n": 16,
+   "id": "control_31_ph_wooden_lantern_01",
+   "verdict": "ok",
+   "factor": null,
+   "basis": [
+    "noun",
+    "category"
+   ]
+  },
+  {
+   "base": "ph_painted_wooden_cabinet",
+   "kind": "plant",
+   "transform": "x39.37",
+   "category": "cabinet",
+   "name": "Painted Wooden Cabinet",
+   "peers_n": 19,
+   "id": "plant_32_ph_painted_wooden_cabinet",
+   "verdict": "wrong_scale",
+   "factor": null,
+   "basis": [
+    "category"
+   ]
+  },
+  {
+   "base": "ph_painted_wooden_cabinet",
+   "kind": "control",
+   "transform": "none",
+   "category": "cabinet",
+   "name": "Painted Wooden Cabinet",
+   "peers_n": 19,
+   "id": "control_32_ph_painted_wooden_cabinet",
+   "verdict": "ok",
+   "factor": null,
+   "basis": [
+    "category"
+   ]
+  },
+  {
+   "base": "ph_metal_jug",
+   "kind": "plant",
+   "transform": "x0.0254",
+   "category": "tableware",
+   "name": "Metal Jug",
+   "peers_n": 21,
+   "id": "plant_33_ph_metal_jug",
+   "verdict": "wrong_scale",
+   "factor": null,
+   "basis": [
+    "category"
+   ]
+  },
+  {
+   "base": "ph_metal_jug",
+   "kind": "control",
+   "transform": "none",
+   "category": "tableware",
+   "name": "Metal Jug",
+   "peers_n": 21,
+   "id": "control_33_ph_metal_jug",
+   "verdict": "ok",
+   "factor": null,
+   "basis": [
+    "category"
+   ]
+  },
+  {
+   "base": "ph_old_military_crate",
+   "kind": "plant",
+   "transform": "x100",
+   "category": "box",
+   "name": "Old Military Crate",
+   "peers_n": 22,
+   "id": "plant_34_ph_old_military_crate",
+   "verdict": "wrong_scale",
+   "factor": 0.001,
+   "basis": [
+    "category"
+   ]
+  },
+  {
+   "base": "ph_old_military_crate",
+   "kind": "control",
+   "transform": "none",
+   "category": "box",
+   "name": "Old Military Crate",
+   "peers_n": 22,
+   "id": "control_34_ph_old_military_crate",
+   "verdict": "ok",
+   "factor": null,
+   "basis": [
+    "category"
+   ]
+  },
+  {
+   "base": "ph_crowbar_01",
+   "kind": "plant",
+   "transform": "x0.01",
+   "category": "hand_tool",
+   "name": "Crowbar 01",
+   "peers_n": 22,
+   "id": "plant_35_ph_crowbar_01",
+   "verdict": "wrong_scale",
+   "factor": null,
+   "basis": [
+    "category"
+   ]
+  },
+  {
+   "base": "ph_crowbar_01",
+   "kind": "control",
+   "transform": "none",
+   "category": "hand_tool",
+   "name": "Crowbar 01",
+   "peers_n": 22,
+   "id": "control_35_ph_crowbar_01",
+   "verdict": "ok",
+   "factor": null,
+   "basis": [
+    "category"
+   ]
+  },
+  {
+   "base": "ph_modular_pipes",
+   "kind": "plant",
+   "transform": "x2",
+   "category": "outdoor_prop",
+   "name": "Modular Pipes",
+   "peers_n": 23,
+   "id": "plant_36_ph_modular_pipes",
+   "verdict": "ok",
+   "factor": null,
+   "basis": [
+    "category"
+   ]
+  },
+  {
+   "base": "ph_modular_pipes",
+   "kind": "control",
+   "transform": "none",
+   "category": "outdoor_prop",
+   "name": "Modular Pipes",
+   "peers_n": 23,
+   "id": "control_36_ph_modular_pipes",
+   "verdict": "ok",
+   "factor": null,
+   "basis": [
+    "category"
+   ]
+  },
+  {
+   "base": "gso_android_figure_chrome",
+   "kind": "plant",
+   "transform": "x0.5",
+   "category": "toy",
+   "name": "Android Figure Chrome",
+   "peers_n": 23,
+   "id": "plant_37_gso_android_figure_chrome",
+   "verdict": "ok",
+   "factor": null,
+   "basis": [
+    "category"
+   ]
+  },
+  {
+   "base": "gso_android_figure_chrome",
+   "kind": "control",
+   "transform": "none",
+   "category": "toy",
+   "name": "Android Figure Chrome",
+   "peers_n": 23,
+   "id": "control_37_gso_android_figure_chrome",
+   "verdict": "ok",
+   "factor": null,
+   "basis": [
+    "category"
+   ]
+  },
+  {
+   "base": "ph_rockingchair_01",
+   "kind": "plant",
+   "transform": "z*2",
+   "category": "chair",
+   "name": "Rockingchair 01",
+   "peers_n": 26,
+   "id": "plant_38_ph_rockingchair_01",
+   "verdict": "suspect",
+   "factor": null,
+   "basis": [
+    "category"
+   ]
+  },
+  {
+   "base": "ph_rockingchair_01",
+   "kind": "control",
+   "transform": "none",
+   "category": "chair",
+   "name": "Rockingchair 01",
+   "peers_n": 26,
+   "id": "control_38_ph_rockingchair_01",
+   "verdict": "ok",
+   "factor": null,
+   "basis": [
+    "function",
+    "category"
+   ]
+  },
+  {
+   "base": "ph_shrub_03",
+   "kind": "plant",
+   "transform": "x*0.5",
+   "category": "plant",
+   "name": "Shrub 03",
+   "peers_n": 26,
+   "id": "plant_39_ph_shrub_03",
+   "verdict": "ok",
+   "factor": null,
+   "basis": [
+    "category"
+   ]
+  },
+  {
+   "base": "ph_shrub_03",
+   "kind": "control",
+   "transform": "none",
+   "category": "plant",
+   "name": "Shrub 03",
+   "peers_n": 26,
+   "id": "control_39_ph_shrub_03",
+   "verdict": "ok",
+   "factor": null,
+   "basis": [
+    "category"
+   ]
+  }
+ ]
+}

@@ -1,0 +1,261 @@
+[
+ {
+  "room": "bedroom",
+  "text": "room 4x4.5m h=2.7m door=s:1.2",
+  "ok": true,
+  "err": null,
+  "reply": "room 4x4.5 m h 2.7 m, 1 door(s); floor, wall_n wall_e wall_s wall_w"
+ },
+ {
+  "room": "bedroom",
+  "text": "add abo_b0719snksy as bed on floor against wall_n",
+  "ok": true,
+  "err": null,
+  "reply": "+bed abo_b0719snksy at (0.00,1.14,0.00) settled drift 0.0mm pen -0.0mm gap 0.0mm"
+ },
+ {
+  "room": "bedroom",
+  "text": "add ph_classicnightstand_01 as stand_1 on floor against wall_n near bed max=0.3m",
+  "ok": false,
+  "err": "RELATION_VIOLATED",
+  "reply": "ERR RELATION_VIOLATED stand_1: near bed: 1.36 m (max 0.30 m)"
+ },
+ {
+  "room": "bedroom",
+  "text": "add ph_painted_wooden_nightstand as stand_2 on floor against wall_n near bed max=0.3m",
+  "ok": false,
+  "err": "RELATION_VIOLATED",
+  "reply": "ERR RELATION_VIOLATED stand_2: near bed: 1.31 m (max 0.30 m)"
+ },
+ {
+  "room": "bedroom",
+  "text": "add abo_b07374sbfm as lamp_1 on stand_1",
+  "ok": false,
+  "err": "UNKNOWN_TARGET",
+  "reply": "ERR UNKNOWN_TARGET no item 'stand_1'; items: bed"
+ },
+ {
+  "room": "bedroom",
+  "text": "add abo_b07374m818 as lamp_2 on stand_2",
+  "ok": false,
+  "err": "UNKNOWN_TARGET",
+  "reply": "ERR UNKNOWN_TARGET no item 'stand_2'; items: bed"
+ },
+ {
+  "room": "bedroom",
+  "text": "add ph_gothiccabinet_01 as wardrobe on floor against wall_e",
+  "ok": true,
+  "err": null,
+  "reply": "+wardrobe ph_gothiccabinet_01 at (1.44,0.00,0.00) settled drift 0.0mm pen 0.0mm gap 0.0mm"
+ },
+ {
+  "room": "bedroom",
+  "text": "add abo_b075z7hqhy as desk on floor against wall_w",
+  "ok": true,
+  "err": null,
+  "reply": "+desk abo_b075z7hqhy at (-1.65,0.00,0.00) settled drift 0.0mm pen 0.0mm gap 0.0mm"
+ },
+ {
+  "room": "bedroom",
+  "text": "add ph_dining_chair_02 as chair on floor facing desk near desk max=0.4m",
+  "ok": false,
+  "err": "NO_FREE_SPOT",
+  "reply": "ERR NO_FREE_SPOT no free spot on floor: footprint needs 0.246 m2, 10.542 m2 is free but not in one piece"
+ },
+ {
+  "room": "bedroom",
+  "text": "add abo_b06xdd4ytd as rug on floor centred",
+  "ok": false,
+  "err": "NO_FREE_SPOT",
+  "reply": "ERR NO_FREE_SPOT no free spot on floor: footprint needs 2.229 m2, 10.542 m2 is free but not in one piece"
+ },
+ {
+  "room": "bedroom",
+  "text": "add ph_book_encyclopedia_set_01 as books on desk",
+  "ok": true,
+  "err": null,
+  "reply": "+books ph_book_encyclopedia_set_01 at (-1.71,0.01,0.76) settled drift 0.0mm pen 0.0mm gap -0.0mm"
+ },
+ {
+  "room": "bedroom",
+  "text": "add ph_ceramic_vase_02 as vase on desk",
+  "ok": true,
+  "err": null,
+  "reply": "+vase ph_ceramic_vase_02 at (-1.50,0.01,0.76) settled drift 0.0mm pen 0.0mm gap -0.0mm"
+ },
+ {
+  "room": "living",
+  "text": "room 5x6m h=2.7m door=e",
+  "ok": true,
+  "err": null,
+  "reply": "room 5x6 m h 2.7 m, 1 door(s); floor, wall_n wall_e wall_s wall_w"
+ },
+ {
+  "room": "living",
+  "text": "add abo_b071fmsy5m as sofa on floor against wall_s",
+  "ok": true,
+  "err": null,
+  "reply": "+sofa abo_b071fmsy5m at (0.00,-2.51,0.00) settled drift 0.0mm pen -0.0mm gap 0.0mm"
+ },
+ {
+  "room": "living",
+  "text": "add ph_modern_coffee_table_02 as ctable on floor near sofa max=0.5m",
+  "ok": false,
+  "err": "NO_FREE_SPOT",
+  "reply": "ERR NO_FREE_SPOT no free spot on floor: footprint needs 1.438 m2, 27.522 m2 is free but not in one piece"
+ },
+ {
+  "room": "living",
+  "text": "add abo_b07124wczy as arm_1 on floor facing ctable near ctable max=0.6m",
+  "ok": false,
+  "err": "UNKNOWN_TARGET",
+  "reply": "ERR UNKNOWN_TARGET nothing called 'ctable' to face"
+ },
+ {
+  "room": "living",
+  "text": "add abo_b07124wczy as arm_2 on floor facing ctable near ctable max=0.6m",
+  "ok": false,
+  "err": "UNKNOWN_TARGET",
+  "reply": "ERR UNKNOWN_TARGET nothing called 'ctable' to face"
+ },
+ {
+  "room": "living",
+  "text": "add ph_side_table_01 as side on floor near sofa max=0.3m",
+  "ok": false,
+  "err": "NO_FREE_SPOT",
+  "reply": "ERR NO_FREE_SPOT no free spot on floor: footprint needs 0.247 m2, 27.522 m2 is free but not in one piece"
+ },
+ {
+  "room": "living",
+  "text": "add abo_b07374sbfl as floorlamp on floor near sofa max=0.5m",
+  "ok": false,
+  "err": "NO_FREE_SPOT",
+  "reply": "ERR NO_FREE_SPOT no free spot on floor: footprint needs 0.411 m2, 27.522 m2 is free but not in one piece"
+ },
+ {
+  "room": "living",
+  "text": "add abo_b075z6ys1z as shelf on floor against wall_n",
+  "ok": true,
+  "err": null,
+  "reply": "+shelf abo_b075z6ys1z at (0.00,2.82,0.00) settled drift 0.0mm pen 0.0mm gap 0.0mm"
+ },
+ {
+  "room": "living",
+  "text": "add gso_crayola_crayons_24_count as item_1 on shelf",
+  "ok": true,
+  "err": null,
+  "reply": "+item_1 gso_crayola_crayons_24_count at (0.00,2.82,1.86) settled drift 0.0mm pen 0.0mm gap -0.0mm"
+ },
+ {
+  "room": "living",
+  "text": "add ph_ceramic_vase_04 as item_2 on shelf",
+  "ok": true,
+  "err": null,
+  "reply": "+item_2 ph_ceramic_vase_04 at (-0.13,2.82,1.86) settled drift 0.0mm pen 0.0mm gap -0.0mm"
+ },
+ {
+  "room": "living",
+  "text": "add gso_bradshaw_international_11642_7_qt_mp_plastic_bow as bowl on ctable",
+  "ok": false,
+  "err": "UNKNOWN_TARGET",
+  "reply": "ERR UNKNOWN_TARGET no item 'ctable'; items: sofa shelf item_1 item_2"
+ },
+ {
+  "room": "living",
+  "text": "scatter 3 ph_food_apple_01 inside bowl as fruit seed=3",
+  "ok": false,
+  "err": "UNKNOWN_TARGET",
+  "reply": "ERR UNKNOWN_TARGET no item 'bowl'; items: sofa shelf item_1 item_2"
+ },
+ {
+  "room": "living",
+  "text": "add ph_potted_plant_04 as plant on side",
+  "ok": false,
+  "err": "UNKNOWN_TARGET",
+  "reply": "ERR UNKNOWN_TARGET no item 'side'; items: sofa shelf item_1 item_2"
+ },
+ {
+  "room": "classroom",
+  "text": "room 6x7m h=3m door=w:2",
+  "ok": true,
+  "err": null,
+  "reply": "room 6x7 m h 3 m, 1 door(s); floor, wall_n wall_e wall_s wall_w"
+ },
+ {
+  "room": "classroom",
+  "text": "add ph_schooldesk_01 as desk on floor against wall_n row=4 spacing=0.3m",
+  "ok": true,
+  "err": null,
+  "reply": "+desk_1 ph_schooldesk_01 at (-1.52,3.23,0.00) settled drift 0.0mm pen 0.0mm gap 0.0mm | +desk_2 ph_schooldesk_01 at (-0.51,3.23,0.00) settled drift 0.0mm pen 0.0mm gap 0.0mm"
+ },
+ {
+  "room": "classroom",
+  "text": "add ph_schoolchair_01 as chair_1 on floor facing desk_1 near desk_1 max=0.4m",
+  "ok": false,
+  "err": "NO_FREE_SPOT",
+  "reply": "ERR NO_FREE_SPOT no free spot on floor: footprint needs 0.379 m2, 39.638 m2 is free but not in one piece"
+ },
+ {
+  "room": "classroom",
+  "text": "add ph_schoolchair_01 as chair_2 on floor facing desk_2 near desk_2 max=0.4m",
+  "ok": false,
+  "err": "NO_FREE_SPOT",
+  "reply": "ERR NO_FREE_SPOT no free spot on floor: footprint needs 0.379 m2, 39.638 m2 is free but not in one piece"
+ },
+ {
+  "room": "classroom",
+  "text": "add ph_schoolchair_01 as chair_3 on floor facing desk_3 near desk_3 max=0.4m",
+  "ok": false,
+  "err": "NO_FREE_SPOT",
+  "reply": "ERR NO_FREE_SPOT no free spot on floor: footprint needs 0.379 m2, 39.638 m2 is free but not in one piece"
+ },
+ {
+  "room": "classroom",
+  "text": "add ph_schoolchair_01 as chair_4 on floor facing desk_4 near desk_4 max=0.4m",
+  "ok": false,
+  "err": "NO_FREE_SPOT",
+  "reply": "ERR NO_FREE_SPOT no free spot on floor: footprint needs 0.379 m2, 39.638 m2 is free but not in one piece"
+ },
+ {
+  "room": "classroom",
+  "text": "add ph_metal_office_desk as teacher on floor centred",
+  "ok": true,
+  "err": null,
+  "reply": "+teacher ph_metal_office_desk at (-0.00,0.07,0.00) settled drift 0.0mm pen 0.0mm gap 0.0mm"
+ },
+ {
+  "room": "classroom",
+  "text": "add ph_standing_chalkboard_01 as board on floor against wall_s",
+  "ok": true,
+  "err": null,
+  "reply": "+board ph_standing_chalkboard_01 at (0.00,-3.12,0.00) settled drift 0.0mm pen 0.0mm gap 0.0mm"
+ },
+ {
+  "room": "classroom",
+  "text": "add ph_metal_trash_can as bin on floor against wall_e",
+  "ok": true,
+  "err": null,
+  "reply": "+bin ph_metal_trash_can at (2.72,0.00,0.00) settled drift 0.0mm pen 0.0mm gap 0.0mm"
+ },
+ {
+  "room": "classroom",
+  "text": "add ph_potted_plant_02 as plant on floor against wall_e",
+  "ok": true,
+  "err": null,
+  "reply": "+plant ph_potted_plant_02 at (2.67,1.22,0.00) settled drift 0.0mm pen 0.0mm gap 0.0mm"
+ },
+ {
+  "room": "classroom",
+  "text": "add ph_clipboard as clip on teacher",
+  "ok": true,
+  "err": null,
+  "reply": "+clip ph_clipboard at (0.00,0.10,0.79) settled drift 0.0mm pen 0.0mm gap -0.0mm"
+ },
+ {
+  "room": "classroom",
+  "text": "add gso_cole_hardware_mug_classic_blue as mug on teacher",
+  "ok": true,
+  "err": null,
+  "reply": "+mug gso_cole_hardware_mug_classic_blue at (0.21,0.09,0.79) settled drift 0.0mm pen 0.0mm gap 0.0mm"
+ }
+]

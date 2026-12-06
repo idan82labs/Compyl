@@ -1,0 +1,107 @@
+[
+ {
+  "id": "v2_cube_no_bottom",
+  "boundary_edges": 4,
+  "how": "estimated:HOLES_FILLED",
+  "volume_l": 24.0,
+  "err_l": 15.6353,
+  "truth_l": 24.0,
+  "capacity_l": [],
+  "mass_kg": 1.2,
+  "bracketed": true,
+  "rel_err_of_value": 0.0,
+  "interval_width_rel": 1.303
+ },
+ {
+  "id": "v2_box_tube_two_holes",
+  "boundary_edges": 8,
+  "how": "estimated:HOLES_FILLED",
+  "volume_l": 24.0,
+  "err_l": 11.0558,
+  "truth_l": 24.0,
+  "capacity_l": [],
+  "mass_kg": 1.2,
+  "bracketed": true,
+  "rel_err_of_value": 0.0,
+  "interval_width_rel": 0.921
+ },
+ {
+  "id": "v2_cylinder_no_bottom",
+  "boundary_edges": 64,
+  "how": "estimated:HOLES_FILLED",
+  "volume_l": 2.8229,
+  "err_l": 0.4513,
+  "truth_l": 2.8229,
+  "capacity_l": [],
+  "mass_kg": 0.3165,
+  "bracketed": true,
+  "rel_err_of_value": 0.0,
+  "interval_width_rel": 0.32
+ },
+ {
+  "id": "v2_sphere_300_holes",
+  "boundary_edges": 842,
+  "how": "estimated:VOXEL_SOLID",
+  "volume_l": 7.2237,
+  "err_l": 7.2237,
+  "truth_l": 7.2226,
+  "capacity_l": [],
+  "mass_kg": 0.5102,
+  "bracketed": true,
+  "rel_err_of_value": 0.0001,
+  "interval_width_rel": 2.0
+ },
+ {
+  "id": "v2_sphere_side_hole",
+  "boundary_edges": 64,
+  "how": "estimated:VOXEL_SOLID",
+  "volume_l": 0.2391,
+  "err_l": 0.2391,
+  "truth_l": 7.2226,
+  "capacity_l": [
+   0.8521
+  ],
+  "mass_kg": 0.1195,
+  "bracketed": false,
+  "rel_err_of_value": -0.9669,
+  "interval_width_rel": 0.066
+ },
+ {
+  "id": "v2_torus_cut_open",
+  "boundary_edges": 64,
+  "how": "estimated:HOLES_FILLED",
+  "volume_l": 4.5077,
+  "err_l": 0.2655,
+  "truth_l": 4.7037,
+  "capacity_l": [],
+  "mass_kg": 0.6796,
+  "bracketed": true,
+  "rel_err_of_value": -0.0417,
+  "interval_width_rel": 0.113
+ },
+ {
+  "id": "v2_L_prism_no_bottom",
+  "boundary_edges": 7,
+  "how": "estimated:HOLES_FILLED",
+  "volume_l": 10.5,
+  "err_l": 11.8942,
+  "truth_l": 10.5,
+  "capacity_l": [],
+  "mass_kg": 0.93,
+  "bracketed": true,
+  "rel_err_of_value": 0.0,
+  "interval_width_rel": 2.266
+ },
+ {
+  "id": "v2_bowl_single_surface",
+  "boundary_edges": 94,
+  "how": "estimated:VOXEL_SOLID",
+  "volume_l": 0.0713,
+  "err_l": 0.0713,
+  "truth_l": null,
+  "capacity_l": [
+   1.8207
+  ],
+  "mass_kg": 0.0356
+ }
+]

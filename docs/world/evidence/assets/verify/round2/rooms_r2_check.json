@@ -1,0 +1,402 @@
+[
+{
+"scene": "scene_bedroom",
+"name": "bed",
+"asset": "abo_b0719snksy",
+"how": "add abo_b0719snksy as bed on floor against wall_n",
+"pen_item_mm": 0.0,
+"pen_with": null,
+"pen_floor_mm": 0.0,
+"pen_wall_mm": 0.0,
+"support_gap_mm": 0.0,
+"rests_on": [
+"floor"
+],
+"supported": true,
+"tilt_deg": 0.0,
+"in_door_zone": false,
+"rel": {
+"against_gap_err_mm": 1.0,
+"against_front_deg": 0.0
+}
+},
+{
+"scene": "scene_bedroom",
+"name": "wardrobe",
+"asset": "ph_gothiccabinet_01",
+"how": "add ph_gothiccabinet_01 as wardrobe on floor against wall_e",
+"pen_item_mm": 0.0,
+"pen_with": null,
+"pen_floor_mm": 0.0,
+"pen_wall_mm": 0.0,
+"support_gap_mm": 0.0,
+"rests_on": [
+"floor"
+],
+"supported": true,
+"tilt_deg": 0.0,
+"in_door_zone": false,
+"rel": {
+"against_gap_err_mm": 1.0,
+"against_front_deg": 0.0
+}
+},
+{
+"scene": "scene_bedroom",
+"name": "desk",
+"asset": "abo_b075z7hqhy",
+"how": "add abo_b075z7hqhy as desk on floor against wall_w",
+"pen_item_mm": 0.0,
+"pen_with": null,
+"pen_floor_mm": 0.0,
+"pen_wall_mm": 0.0,
+"support_gap_mm": 0.0,
+"rests_on": [
+"floor"
+],
+"supported": true,
+"tilt_deg": 0.0,
+"in_door_zone": false,
+"rel": {
+"against_gap_err_mm": 1.0,
+"against_front_deg": 0.0
+}
+},
+{
+"scene": "scene_bedroom",
+"name": "books",
+"asset": "ph_book_encyclopedia_set_01",
+"how": "add ph_book_encyclopedia_set_01 as books on desk",
+"pen_item_mm": 0.0,
+"pen_with": null,
+"pen_floor_mm": 0.0,
+"pen_wall_mm": 0.0,
+"support_gap_mm": -0.0,
+"rests_on": [
+"desk"
+],
+"supported": true,
+"tilt_deg": 0.0,
+"in_door_zone": false,
+"rel": {
+"on_target": "desk",
+"on_ok": true
+}
+},
+{
+"scene": "scene_bedroom",
+"name": "vase",
+"asset": "ph_ceramic_vase_02",
+"how": "add ph_ceramic_vase_02 as vase on desk",
+"pen_item_mm": 0.0,
+"pen_with": null,
+"pen_floor_mm": 0.0,
+"pen_wall_mm": 0.0,
+"support_gap_mm": -0.0,
+"rests_on": [
+"desk"
+],
+"supported": true,
+"tilt_deg": 0.0,
+"in_door_zone": false,
+"rel": {
+"on_target": "desk",
+"on_ok": true
+}
+},
+{
+"scene": "scene_classroom",
+"name": "desk_1",
+"asset": "ph_schooldesk_01",
+"how": "add ph_schooldesk_01 as desk on floor against wall_n row=4 spacing=0.3m",
+"pen_item_mm": 0.0,
+"pen_with": null,
+"pen_floor_mm": 0.0,
+"pen_wall_mm": 0.0,
+"support_gap_mm": 0.0,
+"rests_on": [
+"floor"
+],
+"supported": true,
+"tilt_deg": 0.0,
+"in_door_zone": false,
+"rel": {
+"against_gap_err_mm": 1.0,
+"against_front_deg": 0.0,
+"row_offaxis_m": 0.0,
+"row_spacing_err_mm": 0.0
+}
+},
+{
+"scene": "scene_classroom",
+"name": "desk_2",
+"asset": "ph_schooldesk_01",
+"how": "add ph_schooldesk_01 as desk on floor against wall_n row=4 spacing=0.3m",
+"pen_item_mm": 0.0,
+"pen_with": null,
+"pen_floor_mm": 0.0,
+"pen_wall_mm": 0.0,
+"support_gap_mm": 0.0,
+"rests_on": [
+"floor"
+],
+"supported": true,
+"tilt_deg": 0.0,
+"in_door_zone": false,
+"rel": {
+"against_gap_err_mm": 1.0,
+"against_front_deg": 0.0
+}
+},
+{
+"scene": "scene_classroom",
+"name": "desk_3",
+"asset": "ph_schooldesk_01",
+"how": "add ph_schooldesk_01 as desk on floor against wall_n row=4 spacing=0.3m",
+"pen_item_mm": 0.0,
+"pen_with": null,
+"pen_floor_mm": 0.0,
+"pen_wall_mm": 0.0,
+"support_gap_mm": 0.0,
+"rests_on": [
+"floor"
+],
+"supported": true,
+"tilt_deg": 0.0,
+"in_door_zone": false,
+"rel": {
+"against_gap_err_mm": 1.0,
+"against_front_deg": 0.0
+}
+},
+{
+"scene": "scene_classroom",
+"name": "desk_4",
+"asset": "ph_schooldesk_01",
+"how": "add ph_schooldesk_01 as desk on floor against wall_n row=4 spacing=0.3m",
+"pen_item_mm": 0.0,
+"pen_with": null,
+"pen_floor_mm": 0.0,
+"pen_wall_mm": 0.0,
+"support_gap_mm": 0.0,
+"rests_on": [
+"floor"
+],
+"supported": true,
+"tilt_deg": 0.0,
+"in_door_zone": false,
+"rel": {
+"against_gap_err_mm": 1.0,
+"against_front_deg": 0.0
+}
+},
+{
+"scene": "scene_classroom",
+"name": "teacher",
+"asset": "ph_metal_office_desk",
+"how": "add ph_metal_office_desk as teacher on floor centred",
+"pen_item_mm": 0.0,
+"pen_with": "clip",
+"pen_floor_mm": 0.0,
+"pen_wall_mm": 0.0,
+"support_gap_mm": 0.0,
+"rests_on": [
+"floor"
+],
+"supported": true,
+"tilt_deg": 0.0,
+"in_door_zone": false,
+"rel": {
+"centred_err_m": 0.071
+}
+},
+{
+"scene": "scene_classroom",
+"name": "board",
+"asset": "ph_standing_chalkboard_01",
+"how": "add ph_standing_chalkboard_01 as board on floor against wall_s",
+"pen_item_mm": 0.0,
+"pen_with": null,
+"pen_floor_mm": 0.0,
+"pen_wall_mm": 0.0,
+"support_gap_mm": 0.0,
+"rests_on": [
+"floor"
+],
+"supported": true,
+"tilt_deg": 0.0,
+"in_door_zone": false,
+"rel": {
+"against_gap_err_mm": 1.0,
+"against_front_deg": 0.0
+}
+},
+{
+"scene": "scene_classroom",
+"name": "bin",
+"asset": "ph_metal_trash_can",
+"how": "add ph_metal_trash_can as bin on floor against wall_e",
+"pen_item_mm": 0.0,
+"pen_with": null,
+"pen_floor_mm": 0.0,
+"pen_wall_mm": 0.0,
+"support_gap_mm": 0.0,
+"rests_on": [
+"floor"
+],
+"supported": true,
+"tilt_deg": 0.0,
+"in_door_zone": false,
+"rel": {
+"against_gap_err_mm": 1.0,
+"against_front_deg": 0.0
+}
+},
+{
+"scene": "scene_classroom",
+"name": "plant",
+"asset": "ph_potted_plant_02",
+"how": "add ph_potted_plant_02 as plant on floor against wall_e",
+"pen_item_mm": 0.0,
+"pen_with": null,
+"pen_floor_mm": 0.0,
+"pen_wall_mm": 0.0,
+"support_gap_mm": 0.0,
+"rests_on": [
+"floor"
+],
+"supported": true,
+"tilt_deg": 0.0,
+"in_door_zone": false,
+"rel": {
+"against_gap_err_mm": 1.0,
+"against_front_deg": 0.0
+}
+},
+{
+"scene": "scene_classroom",
+"name": "clip",
+"asset": "ph_clipboard",
+"how": "add ph_clipboard as clip on teacher",
+"pen_item_mm": 0.0,
+"pen_with": "teacher",
+"pen_floor_mm": 0.0,
+"pen_wall_mm": 0.0,
+"support_gap_mm": -0.0,
+"rests_on": [
+"teacher"
+],
+"supported": true,
+"tilt_deg": 0.0,
+"in_door_zone": false,
+"rel": {
+"on_target": "teacher",
+"on_ok": true
+}
+},
+{
+"scene": "scene_classroom",
+"name": "mug",
+"asset": "gso_cole_hardware_mug_classic_blue",
+"how": "add gso_cole_hardware_mug_classic_blue as mug on teacher",
+"pen_item_mm": 0.0,
+"pen_with": null,
+"pen_floor_mm": 0.0,
+"pen_wall_mm": 0.0,
+"support_gap_mm": 0.0,
+"rests_on": [
+"teacher"
+],
+"supported": true,
+"tilt_deg": 0.0,
+"in_door_zone": false,
+"rel": {
+"on_target": "teacher",
+"on_ok": true
+}
+},
+{
+"scene": "scene_living",
+"name": "sofa",
+"asset": "abo_b071fmsy5m",
+"how": "add abo_b071fmsy5m as sofa on floor against wall_s",
+"pen_item_mm": 0.0,
+"pen_with": null,
+"pen_floor_mm": 0.0,
+"pen_wall_mm": 0.0,
+"support_gap_mm": 0.0,
+"rests_on": [
+"floor"
+],
+"supported": true,
+"tilt_deg": 0.0,
+"in_door_zone": false,
+"rel": {
+"against_gap_err_mm": 1.0,
+"against_front_deg": 0.0
+}
+},
+{
+"scene": "scene_living",
+"name": "shelf",
+"asset": "abo_b075z6ys1z",
+"how": "add abo_b075z6ys1z as shelf on floor against wall_n",
+"pen_item_mm": 0.0,
+"pen_with": null,
+"pen_floor_mm": 0.0,
+"pen_wall_mm": 0.0,
+"support_gap_mm": 0.0,
+"rests_on": [
+"floor"
+],
+"supported": true,
+"tilt_deg": 0.0,
+"in_door_zone": false,
+"rel": {
+"against_gap_err_mm": 1.0,
+"against_front_deg": 0.0
+}
+},
+{
+"scene": "scene_living",
+"name": "item_1",
+"asset": "gso_crayola_crayons_24_count",
+"how": "add gso_crayola_crayons_24_count as item_1 on shelf",
+"pen_item_mm": 0.0,
+"pen_with": null,
+"pen_floor_mm": 0.0,
+"pen_wall_mm": 0.0,
+"support_gap_mm": -0.0,
+"rests_on": [
+"shelf"
+],
+"supported": true,
+"tilt_deg": 0.0,
+"in_door_zone": false,
+"rel": {
+"on_target": "shelf",
+"on_ok": true
+}
+},
+{
+"scene": "scene_living",
+"name": "item_2",
+"asset": "ph_ceramic_vase_04",
+"how": "add ph_ceramic_vase_04 as item_2 on shelf",
+"pen_item_mm": 0.0,
+"pen_with": null,
+"pen_floor_mm": 0.0,
+"pen_wall_mm": 0.0,
+"support_gap_mm": -0.0,
+"rests_on": [
+"shelf"
+],
+"supported": true,
+"tilt_deg": 0.0,
+"in_door_zone": false,
+"rel": {
+"on_target": "shelf",
+"on_ok": true
+}
+}
+]

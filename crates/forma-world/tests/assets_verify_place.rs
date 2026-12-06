@@ -134,3 +134,53 @@ fn a_row_keeps_its_spacing_or_is_refused() {
         );
     }
 }
+
+/// Round 2: `near <item> max=…` is checked centre to centre, so any pair whose half-sizes add
+/// up to more than `max` is refused even when the room is empty (fresh rooms: a coffee table
+/// "near sofa max=0.5m" with 27.5 m2 free, four classroom chairs "near desk_k max=0.4m" — all
+/// `NO_FREE_SPOT`). An agent's "near" is a gap between the objects.
+#[test]
+fn near_with_a_max_gap_is_satisfiable_beside_a_big_item() {
+    let f = ingested("verify_near");
+    let mut lib = Library::open(&f.lib);
+    let mut s = Scene {
+        room: Some(Room {
+            w: 4.0,
+            d: 4.0,
+            h: 2.5,
+            doors: Vec::new(),
+        }),
+        ..Scene::default()
+    };
+    place::add(
+        &mut s,
+        &mut lib,
+        "syn_table",
+        "table",
+        &Spec {
+            on: Some("floor".into()),
+            centred: true,
+            ..Spec::default()
+        },
+        "",
+    )
+    .expect("table");
+    // A 0.20 x 0.12 m block within 0.4 m of a 1.2 x 0.8 m table: e.g. touching its long side.
+    let r = place::add(
+        &mut s,
+        &mut lib,
+        "syn_block",
+        "box",
+        &Spec {
+            on: Some("floor".into()),
+            near: Some(("table".into(), 0.4)),
+            ..Spec::default()
+        },
+        "",
+    );
+    assert!(
+        r.is_ok(),
+        "refused although the floor around the table is empty: {:?}",
+        r.err()
+    );
+}

@@ -354,3 +354,189 @@ facts are presented to agents as measured truth, fix or relabel:
    (~20 % false "unstable").
 6. Reword "held out" for the ABO mass check; fix the empty-query and door-height (2.0 vs 1.8 m)
    statements; make the referee check relations with size ranges not taken from the engine.
+
+---
+
+# Round 2 — `claude/world-assets` at `966256c`
+
+Merged into the verify branch (fast-forward: the builder had already merged round 1; none of my
+round-1 files were changed). Library rebuilt from the same lock (0 bad files) as ingest v14:
+`ingest_report.py` again reproduces the committed `ingest_summary.json` and all 615 rows of
+`ingest_table.csv` exactly (231 s, 4 threads). Inputs below are **fresh**: assets, rooms,
+scenes and queries not used in round 1 (ids excluded by construction where sampled). Raw outputs:
+`docs/world/evidence/assets/verify/round2/`.
+
+Round-1 tests on `966256c`: all 6 now pass (`assets_verify_volume` 4/4, `assets_verify_place`
+facing and row). New failing tests: `assets_verify_scale.rs` (2), `assets_verify_place.rs`
+`near_with_a_max_gap_is_satisfiable_beside_a_big_item`, `assets_verify_search.rs` (1).
+
+| # | Item | Verdict |
+|---|---|---|
+| R2-1 | Placement: facing, rows, relations refused not warned, 0 pen / 0 unsupported | **HOLDS WITH LIMITS** — facing/row/against/centred/on hold on a fresh seed (0 violations, 509 items); binoculars dispute: **not a penetration** (builder right); but `near` with a `max` is unsatisfiable for normal furniture (10/10 feasible asks refused in my rooms), the bench's `near` is vacuous (default max 10 m), 1 item accepted with its centre of mass 60 mm outside its contact, items that fall over (84–90°) are accepted with `WARN`, one statement takes ~21 min |
+| R2-2 | Scale detector | **HOLDS WITH LIMITS** for unit errors (21/24 flagged, 0/40 false flags) — **DOES NOT HOLD** for ×2/×0.5/one-axis errors (0/16 `wrong_scale`) and **crashes** the ingest on ×1000 files (2/4); citations: 20 of 57 noun rows cited, 37 "estimate"; the noun table contains my round-1 cases |
+| R2-3 | Open-scan volume, static rest test, mass | **HOLDS WITH LIMITS** — holes filled exactly on 6/6 closable shapes (bounds very wide); 39/40 default-pose agreement with MuJoCo; mass now described honestly as in-sample (`mass_split` reproduces) |
+| R2-4 | Search on fresh queries | **HOLDS** for budget and filters; relevance **P@1 0.65, P@5 0.48** on 60 fresh queries; functional asks still fail (failing test) |
+| R2-5 | Open items: seats/cubbies; front | as the builder says: 2 of 21 fresh seating pieces have no seat, round-1 misses (display-shelf bottom row, one armchair) still open, rocker runners read as shelves; source front right on **24/24** fresh fronted assets |
+
+## R2-1 Placement
+
+1. **Reproduce.** `place_bench.py --seed 1` on v14 is still running at the time of writing (scene
+   17 of 31 after 22 min). It re-creates the builder's statement
+   `add ph_metal_jug as bowl on tbl` in scene 12, which in the builder's own evidence took
+   **1,265 s** and was accepted with `WARN MOVED 47.3 mm, 43.7 deg` (the jug tipped onto its side);
+   my run spent ~21 min on it too. A single statement taking 21 minutes is a liveness defect
+   for an agent tool.
+2. **Fresh, independent.**
+   * `place_bench.py --seed 7` (31 scenes the builder never ran): **509 items**; engine re-check 0
+     penetrations > 1 mm, 0 unsupported, back-gap error max 0.0 mm, drift > 5 mm **4/509** (max
+     **235 mm**). My geometry check (`verify_scenes.py`): relations **0 violations** in 7 checks
+     (against gap and front 207, facing 31, near 31, row spacing and line 25, centred 29, on/inside
+     242) — facing and rows are fixed.
+   * **Binoculars dispute** (seed 7 has the same case twice: 49.7 mm on a school desk, 32.1 mm on a
+     shelf by my round-1 sign test). Third measurement (`verify/pen_third.py`): generalized winding
+     number of 6,000 sample points each way (robust for open meshes) — **0 points inside** with
+     depth > 0 (2 of 4,148 at w > 0.5 with depth 0.0 mm); vertical depth below the desk top
+     **0.0 mm**. **The builder is right: no penetration.** My closest-face sign test misfires on the
+     open strap ribbon. The same measurement also clears my round-1 marginal 1.28 mm pairs
+     (0 points inside). `round2/binoculars_third_measurement.jsonl`.
+   * **Support:** 1 item unsupported by my check, and the engine says so itself:
+     `gso_bradshaw…bowl on tbl` (seed 7, scene 4) is accepted with
+     `WARN MOVED 0.8 mm, 6.4 deg … centre of mass -60.1 mm inside its contact, tipping angle -37.2 deg`
+     — a bowl left tilted with its centre of mass 6 cm outside its contact. "0 unsupported" holds
+     for the engine's gate but not physically for this item.
+   * **Items that fall over are accepted:** carved elephant `on tbl` moved 235 mm and rotated 84°,
+     stacking cups 92.6 mm / 90°, a figure inside a bowl 85° (seed 7; builder's seed 1 jug 44°). The
+     final state rests, so it passes the gates; the object the agent asked to stand on the table is
+     lying on its side, reported only as `WARN MOVED`.
+   * **`near` (fresh rooms, `verify/rooms_r2.py`).** Three rooms of mine (bedroom, living room,
+     classroom; 37 statements). Every `near X max=…` ask was refused although it fits:
+     nightstands `against wall_n near bed max=0.3m` → `RELATION_VIOLATED near bed: 1.36 m`; a coffee
+     table `near sofa max=0.5m` with 27.5 m² free → `NO_FREE_SPOT`; side table, floor lamp, desk chair
+     and four classroom chairs `near desk_k max=0.4m` → `NO_FREE_SPOT` — **10/10 feasible asks
+     refused**, 7 more statements then fail as cascades. Cause (`place.rs`): `near` is measured
+     **centre to centre** (`cands.retain(|c| (c - tc).length() <= max)`), so a 1.2 m table can never be
+     "within 0.5 m" of a sofa; without `max` the default is **10 m** (`surface.rs`), while the reference
+     card shows `max=0.5m`. The bench writes `near f0` without `max`, so its 31/31 `near` passes are
+     vacuous. The refusal names the wrong limit ("free but not in one piece"). Failing test:
+     `near_with_a_max_gap_is_satisfiable_beside_a_big_item`. My check of the 19 placed items in these
+     rooms: 0 penetrations, 0 unsupported, 0 relation violations (one `centred` desk reads 7 cm off
+     by my bounding-box centre; the engine centres the footprint).
+3. **Verdict: HOLDS WITH LIMITS.**
+
+## R2-2 Scale detector
+
+1. **Reproduce.** v14 verdicts 555 ok / 13 wrong_scale / 9 suspect / 38 no_evidence — as committed.
+2. **Independent** (`verify/plant_scale.py` → `round2/plant_scale.json`): 40 bases, one per
+   category, categories with the fewest library peers first, never ABO (no listing to lean on),
+   none of my round-1 reference assets; each copy keeps the real name, tags and category (a
+   mis-exported file of the same object); unscaled copies are controls; one process per asset.
+
+   | Planted error | n | `wrong_scale` | `suspect` | `ok` | crash |
+   |---|---|---|---|---|---|
+   | ×1000 (mm read as m) | 4 | 1 | 1 | 0 | **2** |
+   | ×0.001, ×39.37, ×0.0254, ×100, ×0.01 | 20 | **20** | 0 | 0 | 0 |
+   | ×2, ×0.5 | 8 | **0** | 2 | 6 | 0 |
+   | one axis (z×2, x×0.5) | 8 | **0** | 1 | 7 | 0 |
+   | controls (×1) | 40 | 0 | 0 | **40** | 0 |
+
+   * Unit errors: 21/24 `wrong_scale`, 22/24 flagged — and **0 false flags on 40 controls**.
+     Factor named on 9 of 21: right 8, wrong 1 (a ×100 crate told ×0.001).
+   * **Crash:** a cabinet or a door exported in mm (2 km tall) **aborts the ingest process**
+     (`memory allocation of 35,776,298,448 / 54,556,956,672 bytes failed` in `facts::surfaces`);
+     in a batch ingest every other asset is lost with it. Failing test
+     `a_millimetre_file_read_as_metres_is_reported_not_a_crash` (72 GB requested).
+   * ×2 / ×0.5 / one-axis: **0/16 `wrong_scale`** (3 `suspect`). A synthetic dining chair at twice
+     its size (seat 0.90 m, 1.80 m tall) is `ok` ("height of a chair 1.8, range 0.70–1.25, off 1.44")
+     — failing test `a_chair_at_twice_its_size_is_wrong_scale` (control at ×1 passes). The doc's
+     rule (category off > ×2.5, specific evidence off > ×1.5 beyond its range) makes these
+     undetectable by design; say so in the gate.
+   * Citations: the noun table has 57 rows: **20 cite a standard or rule** (NFL, MLB, ITF, R&A,
+     FIBA, IFAB, ANSI C78.20, ISO/IEC 7810, EN 13698/ISO 6780, MUTCD, IATA, ISO 9407, ANSI MH2,
+     Neufert …), **37 are marked "estimate"**. Several rows are exactly my round-1 cases (american
+     football, rubber duck, laptop, succulent, sapling, commode/chest of drawers, hand plane, jerrycan,
+     baseball, light bulb, apple, ukulele), so "verifier's cases 9/9" is in-sample; the builder says
+     this plainly (only B2 is clean). Some cited rows are thin ("ukulele: soprano–baritone 53–76 cm"
+     has no source; "Neufert: case furniture 0.6–1.8 m wide").
+3. **Verdict: HOLDS WITH LIMITS** — precise (0 false flags), good on unit errors, blind to factors
+   under ×2.5, and must not crash on the very files it is meant to catch.
+
+## R2-3 Open-scan volume, static rest test, mass
+
+* **Volume** (`verify/analytic2.py` → `round2/analytic2.json`; 8 fresh open shapes): holes filled
+  and the value **exact** for a cube without bottom, a box tube with two holes, a cylinder without
+  bottom, an L-shaped prism (non-convex hole) — and −4 % for a cut torus; all bracketed, but the
+  bounds are wide (±46 % to ±113 % of the value). A sphere with 300 holes (> 200 loops): voxel value
+  right (+0.01 %) with a ±100 % bound. **A ball with a side hole** is read as a vessel:
+  0.24 ± 0.24 L for 7.22 L plus a 0.85 L "capacity" — ambiguous by nature (a thin shell that holds
+  water is a valid reading), noted, no test. Library: 173 of 174 open shells end as
+  `unknown:OPEN_SHELL` with the [shell, hull] interval, 1 filled — honest but uninformative for mass.
+* **Static rest test** (`round2/rest_mujoco_r2.json`, 40 fresh assets, one per category, MuJoCo,
+  40 drops each): default-pose stability agrees **39/40** (round 1: 31/40). The one disagreement
+  (`abo_b07b8nsy3z`, engine "unstable") has a 10.3 mm static margin with the COM 0.35 m high
+  (1.7° tipping angle, below the engine's 5° rule) — a defensible call. Stable sets identical on
+  17/40; drop shares still differ by a median total variation of 0.23 (12 drops per asset).
+* **Mass:** `mass_split.py` reproduces `mass_split.json` exactly; the doc now says "tuned
+  in-sample" and gives a real split (72→76 % and 70→70 % within ×2). The "n = 18–25" statement is
+  about the held-out *category mass ranges* (`priors/holdout.json`), and is fair: too few to
+  calibrate. Agreed.
+* **Verdict: HOLDS WITH LIMITS.**
+
+## R2-4 Search
+
+* 60 fresh queries (`verify/queries_r2.txt`, written before running; 10 functional asks, attributes,
+  units, negation), labelled from rank-shuffled lists (`verify/search_labels_r2.py`):
+  **P@1 0.65, P@5 0.48, recall@5 0.72** (53 queries with an answer in the library); max reply
+  **115** o200k, 0 over 120; 0 filter violations in 28 checks; 5 empty replies.
+* Functional asks: "something that holds 6 bottles" → nothing; "a place to put my keys by the door"
+  → doors and windows; "somewhere to store toys" → toys; "something to stand on to reach a high
+  shelf" → shelves; "something to carry groceries in" → a food pack; "a surface to work standing
+  up" → standing lamps. ("something to sit on" now works on the library: 5 chairs, seat 38–55 cm.)
+  Others: "horse figure" → Android figures (the horse statue not found); "retro radio" misses the
+  boombox and transceiver; "running shoes" includes golf shoes.
+* My round-1 queries on v14 score as in round 1 (P@1 0.72, P@5 0.52 by pool rules) — consistent
+  with the builder's own finding that they did not improve.
+* Failing test `somewhere_to_put_a_cup_down_is_a_surface_not_the_cup` (fixture library has a
+  0.75 m table; the reply is empty; on the real library it returns an armchair's back rail).
+* **Verdict: HOLDS** (budget, filters); relevance on realistic asks is the weak point.
+
+## R2-5 Surfaces, front
+
+* Surfaces on 30 fresh furniture assets (`round2/surfaces_r2.json`, `surfaces_r2_iso.jpg`):
+  81 engine surfaces. Seating: a seat on **19 of 21** pieces; missing on `ph_barbershopchair_01`
+  (tufted seat, only the footrest found) and `ph_mid_century_lounge_chair` (reclined seat).
+  Spurious: `ph_rockingchair_01` `shelf_1/2` on the rocker runners at 4 cm. Round-1 misses re-checked
+  on v14: `ph_modern_arm_chair_01` seat now found; `abo_b07124wch8` still no seat;
+  `ph_wooden_display_shelves_01` bottom row still missing; the cake-pan rim surface and the round
+  table's leg-frame shelf are gone. Matches the builder's own "open" list.
+* Front (`round2/front_r2_*.jpg`): 40 fresh assets from front-bearing categories, rendered from
+  the declared front: **24 have a front, all 24 right** (16 none). With round 1: **65/68** right.
+  The builder's labels contain only `-y` or `none` (no other direction ever chosen), which fits the
+  convention being right but could not have caught a 90° error had there been one.
+
+## R2 Referee
+
+* Builder's 8 controls: 8/8. My round-1 8 rooms on the new referee: **8/8** (enclosed crate and the
+  1.8–2.0 m door band are fixed).
+* 10 fresh rooms (`verify/referee_controls_r2.py`): 9/10 correct — relations `on`, `inside`,
+  `against_wall`, `facing`, a 2 mm mug-into-desk penetration, a shelf at 1.93 m in the door zone, an
+  enclosed crate and a ×3 mug are all detected. **Wrong:** the same room with the chair's rotation
+  applied to its mesh (identical geometry, identity transform) fails `facing` (front 180° off): the
+  referee reads the front from the object's transform and the asset's −Y, a convention the room
+  trial README does not give the Blender arm — tell both arms, or judge facing from geometry.
+* Referee bug: `MATS` (object matrices) is a module-level cache never cleared, so when several
+  rooms are judged in one process (as `referee_controls.py` does) later rooms reuse earlier rooms'
+  orientations; my facing control passed wrongly until I cleared it. The CLI (one room per process)
+  is not affected.
+
+## Round 2 recommendation
+
+**Merge with conditions** (fewer than round 1). Placement relations, support on geometry, the
+open-scan bound and the unit-error detector now hold on fresh inputs. Before merge:
+1. `near`: measure the gap between footprints (or document centre distance and a sane default;
+   10 m is not one) — failing test.
+2. Ingest must survive mm-as-m files (cap the surface grid, refuse with a finding) — failing test.
+3. Refuse or re-pose items that fall over or end with their centre of mass outside their contact
+   instead of accepting them with `WARN`; bound statement time (21 min).
+4. State in the scale gate that ×2/×0.5 and one-axis errors are not detected (or use the seat/top
+   heights that are already measured) — failing test.
+5. Referee: clear `MATS` per call; give the front convention to both arms.

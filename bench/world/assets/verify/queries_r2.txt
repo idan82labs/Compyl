@@ -1,0 +1,61 @@
+# Round 2: 60 fresh queries written by the verifier before any was run (none used in round 1).
+something that holds 6 bottles
+a place to put my keys by the door
+somewhere to store toys
+seating for a waiting room
+something to stand on to reach a high shelf
+a light for a reading corner
+something to carry groceries in
+a surface to work standing up
+a pot to grow herbs in
+something to hang a coat on
+recliner
+armchair for a small room where length<0.8m
+stool for a kitchen counter where height>0.6m
+low bench for putting on shoes where height<0.5m
+sideboard
+bedside lamp
+pendant lamp
+table lamp where height<0.5m
+bookcase where height<1m
+display shelf
+filing cabinet
+storage chest
+wicker basket
+laundry basket
+plastic crate where capacity>20l
+salad bowl
+serving plate
+cake
+cup without a handle
+water bottle
+thermos
+pear
+pomegranate
+pumpkin
+alarm clock
+game controller
+retro radio
+old camera
+microscope
+cassette player
+claw hammer
+hatchet
+hacksaw
+spade
+rake
+mop
+fire extinguisher
+lifebuoy
+traffic barrier
+street light where height>3m
+picture frame where size<0.5m
+large mirror where height>1.5m
+statue
+horse figure
+chess set
+board game for children
+running shoes
+rain boots
+hat
+suitcase

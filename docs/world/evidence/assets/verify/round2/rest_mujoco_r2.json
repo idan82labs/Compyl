@@ -1,0 +1,1908 @@
+[
+ {
+  "id": "ph_vintage_flashlight",
+  "category": "small_light",
+  "com_how": "voxel",
+  "mass": 0.4281,
+  "engine_default_stable": true,
+  "engine_poses": [
+   "default",
+   "p1",
+   "p2"
+  ],
+  "mj_default_tilt_deg": 0.0,
+  "mj_default_stable": true,
+  "mj_share": {
+   "default": 0.525,
+   "p1": 0.225,
+   "p2": 0.25
+  },
+  "engine_share": {
+   "default": 0.583,
+   "p1": 0.25,
+   "p2": 0.167
+  },
+  "unmatched_clusters": [],
+  "mj_stable_set": [
+   "default",
+   "p1",
+   "p2"
+  ],
+  "engine_poses_never_reached": [],
+  "tv_distance": 0.083
+ },
+ {
+  "id": "ph_portable_welding_cart",
+  "category": "workshop",
+  "com_how": "voxel",
+  "mass": 55.6705,
+  "engine_default_stable": true,
+  "engine_poses": [
+   "default",
+   "p1",
+   "p2",
+   "p3"
+  ],
+  "mj_default_tilt_deg": 0.84,
+  "mj_default_stable": true,
+  "mj_share": {
+   "p1": 0.5,
+   "p3": 0.15,
+   "p2": 0.275,
+   "default": 0.075
+  },
+  "engine_share": {
+   "default": 0.083,
+   "p1": 0.417,
+   "p2": 0.333,
+   "p3": 0.166
+  },
+  "unmatched_clusters": [],
+  "mj_stable_set": [
+   "default",
+   "p1",
+   "p2",
+   "p3"
+  ],
+  "engine_poses_never_reached": [],
+  "tv_distance": 0.083
+ },
+ {
+  "id": "abo_b075hwds6p",
+  "category": "planter",
+  "com_how": "exact",
+  "mass": 1.1119,
+  "engine_default_stable": true,
+  "engine_poses": [
+   "default",
+   "p1",
+   "p2",
+   "p3",
+   "p4",
+   "p5",
+   "p6",
+   "p7",
+   "p8"
+  ],
+  "mj_default_tilt_deg": 0.0,
+  "mj_default_stable": true,
+  "mj_share": {
+   "p7": 0.075,
+   "p8": 0.125,
+   "p3": 0.075,
+   "p4": 0.05,
+   "unmatched": 0.3,
+   "p1": 0.15,
+   "p2": 0.075,
+   "p6": 0.075,
+   "default": 0.075
+  },
+  "engine_share": {
+   "default": 0.083,
+   "p1": 0.333,
+   "p2": 0.166,
+   "p3": 0.083,
+   "p4": 0.083,
+   "p5": 0.083,
+   "p6": 0.083,
+   "p7": 0.083,
+   "p8": 0.0
+  },
+  "unmatched_clusters": [
+   {
+    "down": [
+     0.942,
+     -0.334,
+     -0.019
+    ],
+    "n": 4
+   },
+   {
+    "down": [
+     -0.477,
+     0.879,
+     -0.019
+    ],
+    "n": 3
+   },
+   {
+    "down": [
+     -0.983,
+     -0.182,
+     -0.019
+    ],
+    "n": 2
+   },
+   {
+    "down": [
+     0.609,
+     -0.793,
+     -0.019
+    ],
+    "n": 2
+   },
+   {
+    "down": [
+     -0.131,
+     -0.991,
+     -0.019
+    ],
+    "n": 1
+   }
+  ],
+  "mj_stable_set": [
+   "default",
+   "p1",
+   "p2",
+   "p3",
+   "p4",
+   "p6",
+   "p7",
+   "p8"
+  ],
+  "engine_poses_never_reached": [
+   "p5"
+  ],
+  "tv_distance": 0.424
+ },
+ {
+  "id": "ph_cigarette_case",
+  "category": "personal_item",
+  "com_how": "voxel",
+  "mass": 0.3658,
+  "engine_default_stable": true,
+  "engine_poses": [
+   "default",
+   "p1"
+  ],
+  "mj_default_tilt_deg": 0.13,
+  "mj_default_stable": true,
+  "mj_share": {
+   "default": 0.5,
+   "p1": 0.5
+  },
+  "engine_share": {
+   "default": 0.5,
+   "p1": 0.5
+  },
+  "unmatched_clusters": [],
+  "mj_stable_set": [
+   "default",
+   "p1"
+  ],
+  "engine_poses_never_reached": [],
+  "tv_distance": 0.0
+ },
+ {
+  "id": "ph_food_pears_asian_01",
+  "category": "produce",
+  "com_how": "exact",
+  "mass": 0.2097,
+  "engine_default_stable": true,
+  "engine_poses": [
+   "default",
+   "p1",
+   "p2",
+   "p3",
+   "p4"
+  ],
+  "mj_default_tilt_deg": 0.01,
+  "mj_default_stable": true,
+  "mj_share": {
+   "default": 0.375,
+   "p3": 0.375,
+   "p1": 0.225,
+   "p2": 0.025
+  },
+  "engine_share": {
+   "default": 0.417,
+   "p1": 0.417,
+   "p2": 0.083,
+   "p3": 0.083,
+   "p4": 0.0
+  },
+  "unmatched_clusters": [],
+  "mj_stable_set": [
+   "default",
+   "p1",
+   "p3"
+  ],
+  "engine_poses_never_reached": [
+   "p4"
+  ],
+  "tv_distance": 0.292
+ },
+ {
+  "id": "ph_woodentable_01",
+  "category": "coffee_table",
+  "com_how": "exact",
+  "mass": 24.1913,
+  "engine_default_stable": true,
+  "engine_poses": [
+   "default",
+   "p1",
+   "p2",
+   "p3",
+   "p4",
+   "p5"
+  ],
+  "mj_default_tilt_deg": 0.0,
+  "mj_default_stable": true,
+  "mj_share": {
+   "default": 0.225,
+   "p1": 0.5,
+   "p2": 0.15,
+   "p5": 0.1,
+   "p4": 0.025
+  },
+  "engine_share": {
+   "default": 0.333,
+   "p1": 0.417,
+   "p2": 0.25,
+   "p3": 0.0,
+   "p4": 0.0,
+   "p5": 0.0
+  },
+  "unmatched_clusters": [],
+  "mj_stable_set": [
+   "default",
+   "p1",
+   "p2",
+   "p5"
+  ],
+  "engine_poses_never_reached": [
+   "p3"
+  ],
+  "tv_distance": 0.208
+ },
+ {
+  "id": "ph_painted_wooden_stool",
+  "category": "stool",
+  "com_how": "voxel",
+  "mass": 8.0462,
+  "engine_default_stable": true,
+  "engine_poses": [
+   "default",
+   "p1",
+   "p2",
+   "p3",
+   "p4",
+   "p5"
+  ],
+  "mj_default_tilt_deg": 0.0,
+  "mj_default_stable": true,
+  "mj_share": {
+   "p1": 0.2,
+   "p5": 0.175,
+   "p4": 0.15,
+   "p2": 0.175,
+   "p3": 0.225,
+   "default": 0.075
+  },
+  "engine_share": {
+   "default": 0.0,
+   "p1": 0.333,
+   "p2": 0.25,
+   "p3": 0.25,
+   "p4": 0.083,
+   "p5": 0.083
+  },
+  "unmatched_clusters": [],
+  "mj_stable_set": [
+   "default",
+   "p1",
+   "p2",
+   "p3",
+   "p4",
+   "p5"
+  ],
+  "engine_poses_never_reached": [],
+  "tv_distance": 0.233
+ },
+ {
+  "id": "ph_propane_tank",
+  "category": "can_bottle",
+  "com_how": "voxel",
+  "mass": 20.32,
+  "engine_default_stable": true,
+  "engine_poses": [
+   "default",
+   "p1",
+   "p2",
+   "p3",
+   "p4",
+   "p5",
+   "p6",
+   "p7",
+   "p8"
+  ],
+  "mj_default_tilt_deg": 0.0,
+  "mj_default_stable": true,
+  "mj_share": {
+   "p2": 0.05,
+   "unmatched": 0.4,
+   "p6": 0.05,
+   "p4": 0.075,
+   "p1": 0.15,
+   "p5": 0.1,
+   "p7": 0.05,
+   "p8": 0.05,
+   "default": 0.075
+  },
+  "engine_share": {
+   "default": 0.083,
+   "p1": 0.25,
+   "p2": 0.166,
+   "p3": 0.083,
+   "p4": 0.083,
+   "p5": 0.083,
+   "p6": 0.083,
+   "p7": 0.083,
+   "p8": 0.083
+  },
+  "unmatched_clusters": [
+   {
+    "down": [
+     -0.995,
+     -0.098,
+     -0.027
+    ],
+    "n": 3
+   },
+   {
+    "down": [
+     0.471,
+     -0.882,
+     -0.027
+    ],
+    "n": 5
+   },
+   {
+    "down": [
+     0.957,
+     -0.29,
+     -0.027
+    ],
+    "n": 6
+   },
+   {
+    "down": [
+     -0.098,
+     0.995,
+     0.027
+    ],
+    "n": 1
+   },
+   {
+    "down": [
+     -0.098,
+     -0.995,
+     -0.027
+    ],
+    "n": 1
+   }
+  ],
+  "mj_stable_set": [
+   "default",
+   "p1",
+   "p2",
+   "p4",
+   "p5",
+   "p6",
+   "p7",
+   "p8"
+  ],
+  "engine_poses_never_reached": [
+   "p3"
+  ],
+  "tv_distance": 0.416
+ },
+ {
+  "id": "ph_wicker_basket_01",
+  "category": "basket",
+  "com_how": "exact",
+  "mass": 0.699,
+  "engine_default_stable": true,
+  "engine_poses": [
+   "default",
+   "p1",
+   "p2"
+  ],
+  "mj_default_tilt_deg": 0.01,
+  "mj_default_stable": true,
+  "mj_share": {
+   "default": 0.675,
+   "p1": 0.3,
+   "p2": 0.025
+  },
+  "engine_share": {
+   "default": 0.667,
+   "p1": 0.333,
+   "p2": 0.0
+  },
+  "unmatched_clusters": [],
+  "mj_stable_set": [
+   "default",
+   "p1"
+  ],
+  "engine_poses_never_reached": [],
+  "tv_distance": 0.033
+ },
+ {
+  "id": "abo_b075z7hqhy",
+  "category": "desk",
+  "com_how": "voxel",
+  "mass": 98.4775,
+  "engine_default_stable": true,
+  "engine_poses": [
+   "default",
+   "p1",
+   "p2",
+   "p3",
+   "p4",
+   "p5"
+  ],
+  "mj_default_tilt_deg": 0.0,
+  "mj_default_stable": true,
+  "mj_share": {
+   "default": 0.225,
+   "p3": 0.225,
+   "p1": 0.25,
+   "p4": 0.05,
+   "p2": 0.225,
+   "p5": 0.025
+  },
+  "engine_share": {
+   "default": 0.333,
+   "p1": 0.333,
+   "p2": 0.25,
+   "p3": 0.083,
+   "p4": 0.0,
+   "p5": 0.0
+  },
+  "unmatched_clusters": [],
+  "mj_stable_set": [
+   "default",
+   "p1",
+   "p2",
+   "p3",
+   "p4"
+  ],
+  "engine_poses_never_reached": [],
+  "tv_distance": 0.217
+ },
+ {
+  "id": "ph_woodentable_03",
+  "category": "cabinet",
+  "com_how": "voxel",
+  "mass": 78.7436,
+  "engine_default_stable": true,
+  "engine_poses": [
+   "default",
+   "p1",
+   "p2",
+   "p3",
+   "p4",
+   "p5"
+  ],
+  "mj_default_tilt_deg": 0.0,
+  "mj_default_stable": true,
+  "mj_share": {
+   "default": 0.2,
+   "p4": 0.275,
+   "p2": 0.175,
+   "p3": 0.075,
+   "p1": 0.25,
+   "p5": 0.025
+  },
+  "engine_share": {
+   "default": 0.333,
+   "p1": 0.25,
+   "p2": 0.25,
+   "p3": 0.083,
+   "p4": 0.083,
+   "p5": 0.0
+  },
+  "unmatched_clusters": [],
+  "mj_stable_set": [
+   "default",
+   "p1",
+   "p2",
+   "p3",
+   "p4"
+  ],
+  "engine_poses_never_reached": [],
+  "tv_distance": 0.217
+ },
+ {
+  "id": "gso_android_figure_chrome",
+  "category": "toy",
+  "com_how": "exact",
+  "mass": 0.0223,
+  "engine_default_stable": true,
+  "engine_poses": [
+   "default",
+   "p1",
+   "p2",
+   "p3",
+   "p4",
+   "p5",
+   "p6"
+  ],
+  "mj_default_tilt_deg": 0.91,
+  "mj_default_stable": true,
+  "mj_share": {
+   "p2": 0.3,
+   "p6": 0.025,
+   "p1": 0.2,
+   "unmatched": 0.2,
+   "p4": 0.125,
+   "p3": 0.125,
+   "default": 0.025
+  },
+  "engine_share": {
+   "default": 0.0,
+   "p1": 0.666,
+   "p2": 0.167,
+   "p3": 0.083,
+   "p4": 0.083,
+   "p5": 0.0,
+   "p6": 0.0
+  },
+  "unmatched_clusters": [
+   {
+    "down": [
+     0.601,
+     0.799,
+     0.003
+    ],
+    "n": 5
+   },
+   {
+    "down": [
+     0.253,
+     0.967,
+     -0.0
+    ],
+    "n": 3
+   }
+  ],
+  "mj_stable_set": [
+   "p1",
+   "p2",
+   "p3",
+   "p4"
+  ],
+  "engine_poses_never_reached": [
+   "p5"
+  ],
+  "tv_distance": 0.467
+ },
+ {
+  "id": "gso_asics_gellinksmaster_whitecoffeesand",
+  "category": "shoe",
+  "com_how": "exact",
+  "mass": 0.4896,
+  "engine_default_stable": true,
+  "engine_poses": [
+   "default",
+   "p1",
+   "p2",
+   "p3"
+  ],
+  "mj_default_tilt_deg": 1.89,
+  "mj_default_stable": true,
+  "mj_share": {
+   "default": 0.275,
+   "p1": 0.375,
+   "p2": 0.325,
+   "p3": 0.025
+  },
+  "engine_share": {
+   "default": 0.417,
+   "p1": 0.333,
+   "p2": 0.25,
+   "p3": 0.0
+  },
+  "unmatched_clusters": [],
+  "mj_stable_set": [
+   "default",
+   "p1",
+   "p2"
+  ],
+  "engine_poses_never_reached": [],
+  "tv_distance": 0.142
+ },
+ {
+  "id": "abo_b07149t97d",
+  "category": "ceiling_light",
+  "com_how": "voxel",
+  "mass": 1.3002,
+  "engine_default_stable": true,
+  "engine_poses": [
+   "default",
+   "p1",
+   "p2",
+   "p3",
+   "p4",
+   "p5",
+   "p6",
+   "p7"
+  ],
+  "mj_default_tilt_deg": 0.02,
+  "mj_default_stable": true,
+  "mj_share": {
+   "default": 0.1,
+   "unmatched": 0.45,
+   "p1": 0.05,
+   "p2": 0.1,
+   "p6": 0.05,
+   "p4": 0.1,
+   "p5": 0.15
+  },
+  "engine_share": {
+   "default": 0.0,
+   "p1": 0.332,
+   "p2": 0.249,
+   "p3": 0.166,
+   "p4": 0.083,
+   "p5": 0.083,
+   "p6": 0.083,
+   "p7": 0.0
+  },
+  "unmatched_clusters": [
+   {
+    "down": [
+     -0.321,
+     -0.939,
+     0.125
+    ],
+    "n": 4
+   },
+   {
+    "down": [
+     0.38,
+     -0.916,
+     0.125
+    ],
+    "n": 3
+   },
+   {
+    "down": [
+     -0.927,
+     0.354,
+     0.125
+    ],
+    "n": 1
+   },
+   {
+    "down": [
+     0.323,
+     -0.297,
+     -0.899
+    ],
+    "n": 3
+   },
+   {
+    "down": [
+     0.518,
+     0.846,
+     0.125
+    ],
+    "n": 4
+   },
+   {
+    "down": [
+     -0.693,
+     -0.71,
+     0.125
+    ],
+    "n": 1
+   },
+   {
+    "down": [
+     -0.373,
+     0.163,
+     -0.913
+    ],
+    "n": 1
+   },
+   {
+    "down": [
+     0.916,
+     -0.38,
+     0.125
+    ],
+    "n": 1
+   }
+  ],
+  "mj_stable_set": [
+   "default",
+   "p1",
+   "p2",
+   "p4",
+   "p5",
+   "p6"
+  ],
+  "engine_poses_never_reached": [
+   "p3",
+   "p7"
+  ],
+  "tv_distance": 0.632
+ },
+ {
+  "id": "ph_vintage_telephone_wall_clock",
+  "category": "wall_decor",
+  "com_how": "voxel",
+  "mass": 3.7924,
+  "engine_default_stable": true,
+  "engine_poses": [
+   "default",
+   "p1",
+   "p2",
+   "p3",
+   "p4",
+   "p5"
+  ],
+  "mj_default_tilt_deg": 0.0,
+  "mj_default_stable": true,
+  "mj_share": {
+   "p2": 0.325,
+   "p3": 0.15,
+   "p4": 0.175,
+   "p1": 0.3,
+   "default": 0.05
+  },
+  "engine_share": {
+   "default": 0.083,
+   "p1": 0.583,
+   "p2": 0.25,
+   "p3": 0.083,
+   "p4": 0.0,
+   "p5": 0.0
+  },
+  "unmatched_clusters": [],
+  "mj_stable_set": [
+   "default",
+   "p1",
+   "p2",
+   "p3",
+   "p4"
+  ],
+  "engine_poses_never_reached": [
+   "p5"
+  ],
+  "tv_distance": 0.317
+ },
+ {
+  "id": "ph_concrete_cat_statue",
+  "category": "figurine",
+  "com_how": "exact",
+  "mass": 4.985,
+  "engine_default_stable": true,
+  "engine_poses": [
+   "default",
+   "p1",
+   "p2",
+   "p3",
+   "p4"
+  ],
+  "mj_default_tilt_deg": 0.01,
+  "mj_default_stable": true,
+  "mj_share": {
+   "p1": 0.4,
+   "p2": 0.3,
+   "p4": 0.025,
+   "p3": 0.175,
+   "default": 0.1
+  },
+  "engine_share": {
+   "default": 0.083,
+   "p1": 0.417,
+   "p2": 0.333,
+   "p3": 0.167,
+   "p4": 0.0
+  },
+  "unmatched_clusters": [],
+  "mj_stable_set": [
+   "default",
+   "p1",
+   "p2",
+   "p3"
+  ],
+  "engine_poses_never_reached": [],
+  "tv_distance": 0.05
+ },
+ {
+  "id": "ph_television_01",
+  "category": "electronics",
+  "com_how": "voxel",
+  "mass": 8.1354,
+  "engine_default_stable": true,
+  "engine_poses": [
+   "default",
+   "p1",
+   "p2",
+   "p3",
+   "p4",
+   "p5"
+  ],
+  "mj_default_tilt_deg": 0.0,
+  "mj_default_stable": true,
+  "mj_share": {
+   "default": 0.225,
+   "p4": 0.175,
+   "p5": 0.1,
+   "p3": 0.125,
+   "p1": 0.175,
+   "p2": 0.2
+  },
+  "engine_share": {
+   "default": 0.333,
+   "p1": 0.25,
+   "p2": 0.25,
+   "p3": 0.083,
+   "p4": 0.083,
+   "p5": 0.0
+  },
+  "unmatched_clusters": [],
+  "mj_stable_set": [
+   "default",
+   "p1",
+   "p2",
+   "p3",
+   "p4",
+   "p5"
+  ],
+  "engine_poses_never_reached": [],
+  "tv_distance": 0.233
+ },
+ {
+  "id": "gso_nordic_ware_original_bundt_pan",
+  "category": "cookware",
+  "com_how": "exact",
+  "mass": 2.4978,
+  "engine_default_stable": true,
+  "engine_poses": [
+   "default",
+   "p1"
+  ],
+  "mj_default_tilt_deg": 0.88,
+  "mj_default_stable": true,
+  "mj_share": {
+   "default": 0.7,
+   "p1": 0.3
+  },
+  "engine_share": {
+   "default": 0.667,
+   "p1": 0.333
+  },
+  "unmatched_clusters": [],
+  "mj_stable_set": [
+   "default",
+   "p1"
+  ],
+  "engine_poses_never_reached": [],
+  "tv_distance": 0.033
+ },
+ {
+  "id": "ph_painted_wooden_sofa",
+  "category": "sofa",
+  "com_how": "voxel",
+  "mass": 73.3573,
+  "engine_default_stable": true,
+  "engine_poses": [
+   "default",
+   "p1",
+   "p2",
+   "p3",
+   "p4",
+   "p5"
+  ],
+  "mj_default_tilt_deg": 0.0,
+  "mj_default_stable": true,
+  "mj_share": {
+   "default": 0.275,
+   "p2": 0.35,
+   "p1": 0.275,
+   "p4": 0.025,
+   "p3": 0.05,
+   "p5": 0.025
+  },
+  "engine_share": {
+   "default": 0.417,
+   "p1": 0.333,
+   "p2": 0.167,
+   "p3": 0.083,
+   "p4": 0.0,
+   "p5": 0.0
+  },
+  "unmatched_clusters": [],
+  "mj_stable_set": [
+   "default",
+   "p1",
+   "p2",
+   "p3"
+  ],
+  "engine_poses_never_reached": [],
+  "tv_distance": 0.233
+ },
+ {
+  "id": "abo_b073g7bvbp",
+  "category": "bench",
+  "com_how": "exact",
+  "mass": 31.69,
+  "engine_default_stable": true,
+  "engine_poses": [
+   "default",
+   "p1",
+   "p2",
+   "p3",
+   "p4",
+   "p5"
+  ],
+  "mj_default_tilt_deg": 0.0,
+  "mj_default_stable": true,
+  "mj_share": {
+   "default": 0.2,
+   "p3": 0.1,
+   "p1": 0.5,
+   "p2": 0.175,
+   "p5": 0.025
+  },
+  "engine_share": {
+   "default": 0.333,
+   "p1": 0.333,
+   "p2": 0.25,
+   "p3": 0.083,
+   "p4": 0.0,
+   "p5": 0.0
+  },
+  "unmatched_clusters": [],
+  "mj_stable_set": [
+   "default",
+   "p1",
+   "p2",
+   "p3"
+  ],
+  "engine_poses_never_reached": [
+   "p4"
+  ],
+  "tv_distance": 0.208
+ },
+ {
+  "id": "ph_ceramic_vase_01",
+  "category": "vase",
+  "com_how": "exact",
+  "mass": 2.1188,
+  "engine_default_stable": true,
+  "engine_poses": [
+   "default",
+   "p1",
+   "p2",
+   "p3",
+   "p4",
+   "p5",
+   "p6",
+   "p7",
+   "p8",
+   "p9"
+  ],
+  "mj_default_tilt_deg": 0.0,
+  "mj_default_stable": true,
+  "mj_share": {
+   "p5": 0.1,
+   "p3": 0.075,
+   "unmatched": 0.3,
+   "p2": 0.075,
+   "p8": 0.05,
+   "p6": 0.075,
+   "p1": 0.1,
+   "p4": 0.075,
+   "p9": 0.075,
+   "default": 0.075
+  },
+  "engine_share": {
+   "default": 0.083,
+   "p1": 0.499,
+   "p2": 0.083,
+   "p3": 0.083,
+   "p4": 0.083,
+   "p5": 0.083,
+   "p6": 0.083,
+   "p7": 0.0,
+   "p8": 0.0,
+   "p9": 0.0
+  },
+  "unmatched_clusters": [
+   {
+    "down": [
+     0.408,
+     -0.901,
+     0.147
+    ],
+    "n": 1
+   },
+   {
+    "down": [
+     -0.294,
+     0.941,
+     0.165
+    ],
+    "n": 5
+   },
+   {
+    "down": [
+     0.607,
+     0.775,
+     0.174
+    ],
+    "n": 4
+   },
+   {
+    "down": [
+     0.981,
+     -0.084,
+     0.174
+    ],
+    "n": 1
+   },
+   {
+    "down": [
+     -0.179,
+     -0.974,
+     0.135
+    ],
+    "n": 1
+   }
+  ],
+  "mj_stable_set": [
+   "default",
+   "p1",
+   "p2",
+   "p3",
+   "p4",
+   "p5",
+   "p6",
+   "p8",
+   "p9"
+  ],
+  "engine_poses_never_reached": [
+   "p7"
+  ],
+  "tv_distance": 0.441
+ },
+ {
+  "id": "ph_gothicbed_01",
+  "category": "bed",
+  "com_how": "voxel",
+  "mass": 167.1699,
+  "engine_default_stable": true,
+  "engine_poses": [
+   "default",
+   "p1",
+   "p2",
+   "p3",
+   "p4"
+  ],
+  "mj_default_tilt_deg": 0.0,
+  "mj_default_stable": true,
+  "mj_share": {
+   "default": 0.5,
+   "p3": 0.075,
+   "p1": 0.15,
+   "p2": 0.15,
+   "p4": 0.05,
+   "unmatched": 0.075
+  },
+  "engine_share": {
+   "default": 0.583,
+   "p1": 0.167,
+   "p2": 0.167,
+   "p3": 0.083,
+   "p4": 0.0
+  },
+  "unmatched_clusters": [
+   {
+    "down": [
+     0.998,
+     -0.01,
+     0.063
+    ],
+    "n": 3
+   }
+  ],
+  "mj_stable_set": [
+   "default",
+   "p1",
+   "p2",
+   "p3",
+   "p4"
+  ],
+  "engine_poses_never_reached": [],
+  "tv_distance": 0.125
+ },
+ {
+  "id": "ph_wooden_axe_03",
+  "category": "hand_tool",
+  "com_how": "voxel",
+  "mass": 4.1409,
+  "engine_default_stable": false,
+  "engine_poses": [
+   "default",
+   "p1",
+   "p2",
+   "p3"
+  ],
+  "mj_default_tilt_deg": 88.98,
+  "mj_default_stable": false,
+  "mj_share": {
+   "p1": 0.475,
+   "p2": 0.5,
+   "p3": 0.025
+  },
+  "engine_share": {
+   "default": 0.0,
+   "p1": 0.75,
+   "p2": 0.25,
+   "p3": 0.0
+  },
+  "unmatched_clusters": [],
+  "mj_stable_set": [
+   "p1",
+   "p2"
+  ],
+  "engine_poses_never_reached": [],
+  "tv_distance": 0.275
+ },
+ {
+  "id": "ph_exterior_aircon_unit",
+  "category": "outdoor_prop",
+  "com_how": "voxel",
+  "mass": 97.0516,
+  "engine_default_stable": false,
+  "engine_poses": [
+   "default",
+   "p1",
+   "p2",
+   "p3",
+   "p4",
+   "p5"
+  ],
+  "mj_default_tilt_deg": 94.02,
+  "mj_default_stable": false,
+  "mj_share": {
+   "p2": 0.625,
+   "p3": 0.1,
+   "p1": 0.275
+  },
+  "engine_share": {
+   "default": 0.0,
+   "p1": 0.667,
+   "p2": 0.333,
+   "p3": 0.0,
+   "p4": 0.0,
+   "p5": 0.0
+  },
+  "unmatched_clusters": [],
+  "mj_stable_set": [
+   "p1",
+   "p2",
+   "p3"
+  ],
+  "engine_poses_never_reached": [
+   "p4",
+   "p5"
+  ],
+  "tv_distance": 0.392
+ },
+ {
+  "id": "abo_b075zbw1rr",
+  "category": "shelving",
+  "com_how": "exact",
+  "mass": 16.3681,
+  "engine_default_stable": true,
+  "engine_poses": [
+   "default",
+   "p1",
+   "p2",
+   "p3",
+   "p4",
+   "p5"
+  ],
+  "mj_default_tilt_deg": 0.0,
+  "mj_default_stable": true,
+  "mj_share": {
+   "p2": 0.35,
+   "p4": 0.15,
+   "p5": 0.075,
+   "default": 0.1,
+   "p3": 0.05,
+   "p1": 0.275
+  },
+  "engine_share": {
+   "default": 0.167,
+   "p1": 0.417,
+   "p2": 0.25,
+   "p3": 0.083,
+   "p4": 0.083,
+   "p5": 0.0
+  },
+  "unmatched_clusters": [],
+  "mj_stable_set": [
+   "default",
+   "p1",
+   "p2",
+   "p3",
+   "p4",
+   "p5"
+  ],
+  "engine_poses_never_reached": [],
+  "tv_distance": 0.242
+ },
+ {
+  "id": "abo_b01mt1nylh",
+  "category": "dining_table",
+  "com_how": "voxel",
+  "mass": 21.0424,
+  "engine_default_stable": true,
+  "engine_poses": [
+   "default",
+   "p1",
+   "p2",
+   "p3",
+   "p4",
+   "p5"
+  ],
+  "mj_default_tilt_deg": 0.0,
+  "mj_default_stable": true,
+  "mj_share": {
+   "default": 0.275,
+   "p4": 0.125,
+   "p2": 0.25,
+   "p3": 0.05,
+   "p1": 0.2,
+   "unmatched": 0.075,
+   "p5": 0.025
+  },
+  "engine_share": {
+   "default": 0.333,
+   "p1": 0.25,
+   "p2": 0.25,
+   "p3": 0.083,
+   "p4": 0.083,
+   "p5": 0.0
+  },
+  "unmatched_clusters": [
+   {
+    "down": [
+     0.0,
+     -0.52,
+     0.854
+    ],
+    "n": 3
+   }
+  ],
+  "mj_stable_set": [
+   "default",
+   "p1",
+   "p2",
+   "p3",
+   "p4"
+  ],
+  "engine_poses_never_reached": [],
+  "tv_distance": 0.141
+ },
+ {
+  "id": "abo_b07hk6n3jm",
+  "category": "appliance",
+  "com_how": "voxel",
+  "mass": 5.0301,
+  "engine_default_stable": true,
+  "engine_poses": [
+   "default",
+   "p1",
+   "p2",
+   "p3",
+   "p4",
+   "p5"
+  ],
+  "mj_default_tilt_deg": 0.48,
+  "mj_default_stable": true,
+  "mj_share": {
+   "default": 0.4,
+   "p2": 0.075,
+   "p4": 0.15,
+   "p3": 0.25,
+   "p1": 0.125
+  },
+  "engine_share": {
+   "default": 0.5,
+   "p1": 0.167,
+   "p2": 0.167,
+   "p3": 0.083,
+   "p4": 0.083,
+   "p5": 0.0
+  },
+  "unmatched_clusters": [],
+  "mj_stable_set": [
+   "default",
+   "p1",
+   "p2",
+   "p3",
+   "p4"
+  ],
+  "engine_poses_never_reached": [
+   "p5"
+  ],
+  "tv_distance": 0.234
+ },
+ {
+  "id": "gso_big_dot_pink_pencil_case",
+  "category": "stationery",
+  "com_how": "exact",
+  "mass": 0.7219,
+  "engine_default_stable": true,
+  "engine_poses": [
+   "default",
+   "p1",
+   "p2",
+   "p3",
+   "p4"
+  ],
+  "mj_default_tilt_deg": 0.72,
+  "mj_default_stable": true,
+  "mj_share": {
+   "p2": 0.4,
+   "p3": 0.05,
+   "default": 0.225,
+   "p1": 0.3,
+   "p4": 0.025
+  },
+  "engine_share": {
+   "default": 0.25,
+   "p1": 0.5,
+   "p2": 0.25,
+   "p3": 0.0,
+   "p4": 0.0
+  },
+  "unmatched_clusters": [],
+  "mj_stable_set": [
+   "default",
+   "p1",
+   "p2",
+   "p3"
+  ],
+  "engine_poses_never_reached": [],
+  "tv_distance": 0.225
+ },
+ {
+  "id": "gso_crunch_girl_scouts_candy_bars_peanut_butter_crem",
+  "category": "box",
+  "com_how": "exact",
+  "mass": 0.2266,
+  "engine_default_stable": true,
+  "engine_poses": [
+   "default",
+   "p1",
+   "p2",
+   "p3",
+   "p4",
+   "p5"
+  ],
+  "mj_default_tilt_deg": 0.29,
+  "mj_default_stable": true,
+  "mj_share": {
+   "p2": 0.35,
+   "p4": 0.125,
+   "p5": 0.075,
+   "default": 0.1,
+   "p3": 0.05,
+   "p1": 0.3
+  },
+  "engine_share": {
+   "default": 0.167,
+   "p1": 0.417,
+   "p2": 0.25,
+   "p3": 0.083,
+   "p4": 0.083,
+   "p5": 0.0
+  },
+  "unmatched_clusters": [],
+  "mj_stable_set": [
+   "default",
+   "p1",
+   "p2",
+   "p3",
+   "p4",
+   "p5"
+  ],
+  "engine_poses_never_reached": [],
+  "tv_distance": 0.217
+ },
+ {
+  "id": "abo_b07124wch8",
+  "category": "chair",
+  "com_how": "voxel",
+  "mass": 20.8507,
+  "engine_default_stable": true,
+  "engine_poses": [
+   "default",
+   "p1",
+   "p2",
+   "p3",
+   "p4"
+  ],
+  "mj_default_tilt_deg": 0.0,
+  "mj_default_stable": true,
+  "mj_share": {
+   "default": 0.2,
+   "p3": 0.15,
+   "p1": 0.275,
+   "p4": 0.125,
+   "p2": 0.25
+  },
+  "engine_share": {
+   "default": 0.333,
+   "p1": 0.333,
+   "p2": 0.25,
+   "p3": 0.083,
+   "p4": 0.0
+  },
+  "unmatched_clusters": [],
+  "mj_stable_set": [
+   "default",
+   "p1",
+   "p2",
+   "p3",
+   "p4"
+  ],
+  "engine_poses_never_reached": [],
+  "tv_distance": 0.192
+ },
+ {
+  "id": "ph_dustpan",
+  "category": "garden_tool",
+  "com_how": "exact",
+  "mass": 0.1403,
+  "engine_default_stable": true,
+  "engine_poses": [
+   "default",
+   "p1"
+  ],
+  "mj_default_tilt_deg": 0.01,
+  "mj_default_stable": true,
+  "mj_share": {
+   "default": 0.575,
+   "p1": 0.425
+  },
+  "engine_share": {
+   "default": 0.583,
+   "p1": 0.417
+  },
+  "unmatched_clusters": [],
+  "mj_stable_set": [
+   "default",
+   "p1"
+  ],
+  "engine_poses_never_reached": [],
+  "tv_distance": 0.008
+ },
+ {
+  "id": "gso_ks_chocolate_cube_box_assortment_by_neuhaus_2010",
+  "category": "packaged_food",
+  "com_how": "voxel",
+  "mass": 1.2332,
+  "engine_default_stable": true,
+  "engine_poses": [
+   "default",
+   "p1",
+   "p2",
+   "p3",
+   "p4",
+   "p5",
+   "p6"
+  ],
+  "mj_default_tilt_deg": 1.07,
+  "mj_default_stable": true,
+  "mj_share": {
+   "default": 0.2,
+   "p5": 0.15,
+   "unmatched": 0.1,
+   "p6": 0.125,
+   "p1": 0.25,
+   "p3": 0.15,
+   "p4": 0.025
+  },
+  "engine_share": {
+   "default": 0.333,
+   "p1": 0.25,
+   "p2": 0.167,
+   "p3": 0.083,
+   "p4": 0.083,
+   "p5": 0.083,
+   "p6": 0.0
+  },
+  "unmatched_clusters": [
+   {
+    "down": [
+     -0.065,
+     -0.962,
+     -0.266
+    ],
+    "n": 3
+   },
+   {
+    "down": [
+     0.227,
+     -0.972,
+     -0.063
+    ],
+    "n": 1
+   }
+  ],
+  "mj_stable_set": [
+   "default",
+   "p1",
+   "p3",
+   "p5",
+   "p6"
+  ],
+  "engine_poses_never_reached": [
+   "p2"
+  ],
+  "tv_distance": 0.358
+ },
+ {
+  "id": "gso_bradshaw_international_11642_7_qt_mp_plastic_bow",
+  "category": "tableware",
+  "com_how": "voxel",
+  "mass": 0.4088,
+  "engine_default_stable": true,
+  "engine_poses": [
+   "default",
+   "p1",
+   "p2"
+  ],
+  "mj_default_tilt_deg": 0.89,
+  "mj_default_stable": true,
+  "mj_share": {
+   "default": 0.725,
+   "p1": 0.275
+  },
+  "engine_share": {
+   "default": 0.667,
+   "p1": 0.25,
+   "p2": 0.083
+  },
+  "unmatched_clusters": [],
+  "mj_stable_set": [
+   "default",
+   "p1"
+  ],
+  "engine_poses_never_reached": [
+   "p2"
+  ],
+  "tv_distance": 0.083
+ },
+ {
+  "id": "ph_side_table_01",
+  "category": "side_table",
+  "com_how": "voxel",
+  "mass": 14.5942,
+  "engine_default_stable": true,
+  "engine_poses": [
+   "default",
+   "p1",
+   "p2",
+   "p3",
+   "p4",
+   "p5"
+  ],
+  "mj_default_tilt_deg": 0.0,
+  "mj_default_stable": true,
+  "mj_share": {
+   "default": 0.175,
+   "p4": 0.15,
+   "p3": 0.175,
+   "p5": 0.125,
+   "p2": 0.15,
+   "p1": 0.225
+  },
+  "engine_share": {
+   "default": 0.333,
+   "p1": 0.25,
+   "p2": 0.25,
+   "p3": 0.083,
+   "p4": 0.083,
+   "p5": 0.0
+  },
+  "unmatched_clusters": [],
+  "mj_stable_set": [
+   "default",
+   "p1",
+   "p2",
+   "p3",
+   "p4",
+   "p5"
+  ],
+  "engine_poses_never_reached": [],
+  "tv_distance": 0.283
+ },
+ {
+  "id": "abo_b074vc69p9",
+  "category": "pillow",
+  "com_how": "exact",
+  "mass": 0.9142,
+  "engine_default_stable": false,
+  "engine_poses": [
+   "default",
+   "p1",
+   "p2"
+  ],
+  "mj_default_tilt_deg": 99.65,
+  "mj_default_stable": false,
+  "mj_share": {
+   "p2": 0.625,
+   "p1": 0.375
+  },
+  "engine_share": {
+   "default": 0.0,
+   "p1": 0.583,
+   "p2": 0.417
+  },
+  "unmatched_clusters": [],
+  "mj_stable_set": [
+   "p1",
+   "p2"
+  ],
+  "engine_poses_never_reached": [],
+  "tv_distance": 0.208
+ },
+ {
+  "id": "ph_shrub_sorrel_01",
+  "category": "plant",
+  "com_how": "voxel",
+  "mass": 0.3798,
+  "engine_default_stable": true,
+  "engine_poses": [
+   "default",
+   "p1",
+   "p2"
+  ],
+  "mj_default_tilt_deg": 0.41,
+  "mj_default_stable": true,
+  "mj_share": {
+   "default": 0.425,
+   "p1": 0.575
+  },
+  "engine_share": {
+   "default": 0.5,
+   "p1": 0.5,
+   "p2": 0.0
+  },
+  "unmatched_clusters": [],
+  "mj_stable_set": [
+   "default",
+   "p1"
+  ],
+  "engine_poses_never_reached": [
+   "p2"
+  ],
+  "tv_distance": 0.075
+ },
+ {
+  "id": "abo_b07b8nsy3z",
+  "category": "clock",
+  "com_how": "voxel",
+  "mass": 3.4257,
+  "engine_default_stable": false,
+  "engine_poses": [
+   "default",
+   "p1",
+   "p2",
+   "p3",
+   "p4",
+   "p5"
+  ],
+  "mj_default_tilt_deg": 0.02,
+  "mj_default_stable": true,
+  "mj_share": {
+   "p2": 0.525,
+   "p1": 0.475
+  },
+  "engine_share": {
+   "default": 0.0,
+   "p1": 0.667,
+   "p2": 0.25,
+   "p3": 0.083,
+   "p4": 0.0,
+   "p5": 0.0
+  },
+  "unmatched_clusters": [],
+  "mj_stable_set": [
+   "p1",
+   "p2"
+  ],
+  "engine_poses_never_reached": [
+   "p3",
+   "p4",
+   "p5"
+  ],
+  "tv_distance": 0.275
+ },
+ {
+  "id": "ph_ottoman_01",
+  "category": "ottoman",
+  "com_how": "voxel",
+  "mass": 26.1146,
+  "engine_default_stable": true,
+  "engine_poses": [
+   "default",
+   "p1",
+   "p2",
+   "p3",
+   "p4",
+   "p5"
+  ],
+  "mj_default_tilt_deg": 0.0,
+  "mj_default_stable": true,
+  "mj_share": {
+   "default": 0.175,
+   "p3": 0.4,
+   "p2": 0.125,
+   "p1": 0.2,
+   "p4": 0.025,
+   "p5": 0.075
+  },
+  "engine_share": {
+   "default": 0.333,
+   "p1": 0.25,
+   "p2": 0.167,
+   "p3": 0.167,
+   "p4": 0.083,
+   "p5": 0.0
+  },
+  "unmatched_clusters": [],
+  "mj_stable_set": [
+   "default",
+   "p1",
+   "p2",
+   "p3",
+   "p5"
+  ],
+  "engine_poses_never_reached": [],
+  "tv_distance": 0.308
+ },
+ {
+  "id": "abo_b07374sbfm",
+  "category": "lamp",
+  "com_how": "voxel",
+  "mass": 2.1735,
+  "engine_default_stable": true,
+  "engine_poses": [
+   "default",
+   "p1",
+   "p2",
+   "p3",
+   "p4",
+   "p5",
+   "p6",
+   "p7"
+  ],
+  "mj_default_tilt_deg": 0.0,
+  "mj_default_stable": true,
+  "mj_share": {
+   "p1": 0.225,
+   "p7": 0.075,
+   "p4": 0.15,
+   "p3": 0.15,
+   "p6": 0.15,
+   "p2": 0.175,
+   "default": 0.05,
+   "unmatched": 0.025
+  },
+  "engine_share": {
+   "default": 0.0,
+   "p1": 0.333,
+   "p2": 0.167,
+   "p3": 0.167,
+   "p4": 0.167,
+   "p5": 0.083,
+   "p6": 0.083,
+   "p7": 0.0
+  },
+  "unmatched_clusters": [
+   {
+    "down": [
+     0.868,
+     -0.476,
+     -0.144
+    ],
+    "n": 1
+   }
+  ],
+  "mj_stable_set": [
+   "default",
+   "p1",
+   "p2",
+   "p3",
+   "p4",
+   "p6",
+   "p7"
+  ],
+  "engine_poses_never_reached": [
+   "p5"
+  ],
+  "tv_distance": 0.225
+ },
+ {
+  "id": "abo_b077pr596w",
+  "category": "rack",
+  "com_how": "voxel",
+  "mass": 33.684,
+  "engine_default_stable": true,
+  "engine_poses": [
+   "default",
+   "p1",
+   "p2",
+   "p3",
+   "p4"
+  ],
+  "mj_default_tilt_deg": 0.01,
+  "mj_default_stable": true,
+  "mj_share": {
+   "p2": 0.425,
+   "p3": 0.15,
+   "unmatched": 0.075,
+   "p4": 0.025,
+   "p1": 0.275,
+   "default": 0.05
+  },
+  "engine_share": {
+   "default": 0.083,
+   "p1": 0.5,
+   "p2": 0.25,
+   "p3": 0.083,
+   "p4": 0.083
+  },
+  "unmatched_clusters": [
+   {
+    "down": [
+     1.0,
+     0.0,
+     0.0
+    ],
+    "n": 3
+   }
+  ],
+  "mj_stable_set": [
+   "default",
+   "p1",
+   "p2",
+   "p3"
+  ],
+  "engine_poses_never_reached": [],
+  "tv_distance": 0.317
+ }
+]

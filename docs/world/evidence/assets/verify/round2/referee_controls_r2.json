@@ -1,0 +1,216 @@
+[
+ {
+  "room": "positive",
+  "expected": "valid",
+  "valid": true,
+  "flagged": [],
+  "correct": true,
+  "detail": {}
+ },
+ {
+  "room": "chair_rotation_baked",
+  "expected": "valid",
+  "valid": false,
+  "flagged": [
+   "relation_fail"
+  ],
+  "correct": false,
+  "detail": {
+   "relation_fail": [
+    {
+     "name": "chair",
+     "relation": "facing",
+     "target": "desk",
+     "why": "front 180 deg from the nearest desk"
+    }
+   ]
+  }
+ },
+ {
+  "room": "chair_facing_away",
+  "expected": "relation_fail",
+  "valid": false,
+  "flagged": [
+   "relation_fail"
+  ],
+  "correct": true,
+  "detail": {
+   "relation_fail": [
+    {
+     "name": "chair",
+     "relation": "facing",
+     "target": "desk",
+     "why": "front 180 deg from the nearest desk"
+    }
+   ]
+  }
+ },
+ {
+  "room": "mug_on_floor",
+  "expected": "relation_fail",
+  "valid": false,
+  "flagged": [
+   "relation_fail"
+  ],
+  "correct": true,
+  "detail": {
+   "relation_fail": [
+    {
+     "name": "mug_1",
+     "relation": "on",
+     "target": "desk",
+     "why": "not resting on any desk"
+    }
+   ]
+  }
+ },
+ {
+  "room": "cabinet_20cm_off_wall",
+  "expected": "relation_fail",
+  "valid": false,
+  "flagged": [
+   "relation_fail"
+  ],
+  "correct": true,
+  "detail": {
+   "relation_fail": [
+    {
+     "name": "cabinet",
+     "relation": "against_wall",
+     "target": null,
+     "why": "0.200 m from the nearest wall"
+    }
+   ]
+  }
+ },
+ {
+  "room": "fruit_beside_bowl",
+  "expected": "relation_fail",
+  "valid": false,
+  "flagged": [
+   "relation_fail"
+  ],
+  "correct": true,
+  "detail": {
+   "relation_fail": [
+    {
+     "name": "fruit_1",
+     "relation": "inside",
+     "target": "bowl",
+     "why": "not resting on any bowl"
+    }
+   ]
+  }
+ },
+ {
+  "room": "mug_2mm_into_desk",
+  "expected": "penetrations",
+  "valid": false,
+  "flagged": [
+   "penetrations",
+   "floating",
+   "relation_fail"
+  ],
+  "correct": true,
+  "detail": {
+   "penetrations": [
+    {
+     "a": "desk",
+     "b": "mug_1",
+     "depth_mm": 2.0
+    }
+   ],
+   "floating": [
+    {
+     "name": "mug_1",
+     "gap_mm": 748.0
+    }
+   ],
+   "relation_fail": [
+    {
+     "name": "mug_1",
+     "relation": "on",
+     "target": "desk",
+     "why": "not resting on any desk"
+    }
+   ]
+  }
+ },
+ {
+  "room": "shelf_1_95m_in_door_zone",
+  "expected": "door_blocked",
+  "valid": false,
+  "flagged": [
+   "floating",
+   "door_blocked"
+  ],
+  "correct": true,
+  "detail": {
+   "floating": [
+    {
+     "name": "shelf",
+     "gap_mm": 1930.0
+    }
+   ],
+   "door_blocked": [
+    {
+     "name": "shelf"
+    }
+   ]
+  }
+ },
+ {
+  "room": "crate_enclosed_in_cabinet",
+  "expected": "enclosed",
+  "valid": false,
+  "flagged": [
+   "penetrations",
+   "floating",
+   "enclosed"
+  ],
+  "correct": true,
+  "detail": {
+   "penetrations": [
+    {
+     "a": "crate",
+     "b": "cabinet",
+     "enclosed": true,
+     "depth_mm": 150.0
+    }
+   ],
+   "floating": [
+    {
+     "name": "crate",
+     "gap_mm": 200.0
+    }
+   ],
+   "enclosed": [
+    {
+     "name": "crate",
+     "in": "cabinet"
+    }
+   ]
+  }
+ },
+ {
+  "room": "mug_x3",
+  "expected": "scale_errors",
+  "valid": false,
+  "flagged": [
+   "scale_errors"
+  ],
+  "correct": true,
+  "detail": {
+   "scale_errors": [
+    {
+     "name": "mug_1",
+     "value_m": 0.3,
+     "range": [
+      0.07,
+      0.18
+     ]
+    }
+   ]
+  }
+ }
+]

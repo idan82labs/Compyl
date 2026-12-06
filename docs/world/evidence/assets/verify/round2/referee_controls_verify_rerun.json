@@ -1,0 +1,169 @@
+[
+ {
+  "control": "box_inside_cabinet",
+  "expected_kind": "penetrations",
+  "valid": false,
+  "flagged": [
+   "penetrations",
+   "floating"
+  ],
+  "detected": true,
+  "detail": {
+   "penetrations": [
+    {
+     "a": "crate",
+     "b": "cabinet",
+     "enclosed": true,
+     "depth_mm": 150.0
+    }
+   ],
+   "floating": [
+    {
+     "name": "crate",
+     "gap_mm": 200.0
+    }
+   ]
+  }
+ },
+ {
+  "control": "desk_into_wall",
+  "expected_kind": "penetrations",
+  "valid": false,
+  "flagged": [
+   "penetrations"
+  ],
+  "detected": true,
+  "detail": {
+   "penetrations": [
+    {
+     "a": "desk",
+     "b": "wall_n",
+     "depth_mm": 50.0
+    }
+   ]
+  }
+ },
+ {
+  "control": "chair_sunk_in_floor",
+  "expected_kind": "penetrations",
+  "valid": false,
+  "flagged": [
+   "penetrations",
+   "floating"
+  ],
+  "detected": true,
+  "detail": {
+   "penetrations": [
+    {
+     "a": "chair",
+     "b": "floor",
+     "depth_mm": 30.0
+    }
+   ],
+   "floating": [
+    {
+     "name": "chair",
+     "gap_mm": 70.0
+    }
+   ]
+  }
+ },
+ {
+  "control": "mug_over_edge",
+  "expected_kind": "tipping",
+  "valid": false,
+  "flagged": [
+   "tipping"
+  ],
+  "detected": true,
+  "detail": {
+   "tipping": [
+    {
+     "name": "mug_1",
+     "contacts": 2
+    }
+   ]
+  }
+ },
+ {
+  "control": "rod_through_desk_top",
+  "expected_kind": "penetrations",
+  "valid": false,
+  "flagged": [
+   "penetrations",
+   "floating"
+  ],
+  "detected": true,
+  "detail": {
+   "penetrations": [
+    {
+     "a": "desk",
+     "b": "lamp",
+     "depth_mm": 58.09
+    }
+   ],
+   "floating": [
+    {
+     "name": "lamp",
+     "gap_mm": 676.2
+    }
+   ]
+  }
+ },
+ {
+  "control": "narrow_walkway",
+  "expected_kind": "unreachable",
+  "valid": false,
+  "flagged": [
+   "unreachable"
+  ],
+  "detected": true,
+  "detail": {
+   "unreachable": [
+    {
+     "name": "desk"
+    }
+   ]
+  }
+ },
+ {
+  "control": "mug_floating_on_desk",
+  "expected_kind": "floating",
+  "valid": false,
+  "flagged": [
+   "floating"
+  ],
+  "detected": true,
+  "detail": {
+   "floating": [
+    {
+     "name": "mug_1",
+     "gap_mm": 10.0
+    }
+   ]
+  }
+ },
+ {
+  "control": "shelf_over_door_at_1_9m",
+  "expected_kind": "door_blocked",
+  "valid": false,
+  "flagged": [
+   "floating",
+   "door_blocked"
+  ],
+  "detected": true,
+  "detail": {
+   "floating": [
+    {
+     "name": "shelf",
+     "gap_mm": 1880.0
+    }
+   ],
+   "door_blocked": [
+    {
+     "name": "shelf"
+    }
+   ]
+  }
+ }
+]

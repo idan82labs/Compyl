@@ -1,0 +1,1012 @@
+{
+ "queries": 60,
+ "p_at_1": 0.65,
+ "p_at_5": 0.479,
+ "recall_at_5_where_category_exists": 0.723,
+ "n_with_relevant_in_library": 53,
+ "empty": 5,
+ "filter_checks": 28,
+ "filter_violations": [],
+ "per_query": [
+  {
+   "q": 1,
+   "query": "something that holds 6 bottles",
+   "results": [],
+   "hits": [],
+   "pool": 3,
+   "note": ""
+  },
+  {
+   "q": 2,
+   "query": "a place to put my keys by the door",
+   "results": [
+    "door_1",
+    "window_1",
+    "window_4",
+    "fence_1",
+    "window_3"
+   ],
+   "hits": [
+    false,
+    false,
+    false,
+    false,
+    false
+   ],
+   "pool": 8,
+   "note": ""
+  },
+  {
+   "q": 3,
+   "query": "somewhere to store toys",
+   "results": [
+    "toy_21",
+    "toy_9",
+    "toy_23",
+    "toy_13",
+    "toy_16"
+   ],
+   "hits": [
+    false,
+    false,
+    false,
+    false,
+    false
+   ],
+   "pool": 21,
+   "note": ""
+  },
+  {
+   "q": 4,
+   "query": "seating for a waiting room",
+   "results": [
+    "chair_4",
+    "chair_9",
+    "chair_17",
+    "ottoman_5",
+    "bench_4"
+   ],
+   "hits": [
+    true,
+    true,
+    true,
+    false,
+    true
+   ],
+   "pool": 44,
+   "note": ""
+  },
+  {
+   "q": 5,
+   "query": "something to stand on to reach a high shelf",
+   "results": [
+    "shelving_3",
+    "shelving_7",
+    "shelving_12",
+    "shelving_2",
+    "shelving_4"
+   ],
+   "hits": [
+    false,
+    false,
+    false,
+    false,
+    false
+   ],
+   "pool": 17,
+   "note": ""
+  },
+  {
+   "q": 6,
+   "query": "a light for a reading corner",
+   "results": [
+    "ceiling_light_12",
+    "ceiling_light_10",
+    "wall_light_2",
+    "ceiling_light_4",
+    "wall_light_3"
+   ],
+   "hits": [
+    false,
+    false,
+    true,
+    false,
+    true
+   ],
+   "pool": 12,
+   "note": ""
+  },
+  {
+   "q": 7,
+   "query": "something to carry groceries in",
+   "results": [
+    "packaged_food_11"
+   ],
+   "hits": [
+    false
+   ],
+   "pool": 7,
+   "note": ""
+  },
+  {
+   "q": 8,
+   "query": "a surface to work standing up",
+   "results": [
+    "figurine_16",
+    "figurine_15",
+    "stationery_10",
+    "lamp_4",
+    "lamp_7"
+   ],
+   "hits": [
+    false,
+    false,
+    false,
+    false,
+    false
+   ],
+   "pool": 0,
+   "note": ""
+  },
+  {
+   "q": 9,
+   "query": "a pot to grow herbs in",
+   "results": [],
+   "hits": [],
+   "pool": 16,
+   "note": ""
+  },
+  {
+   "q": 10,
+   "query": "something to hang a coat on",
+   "results": [],
+   "hits": [],
+   "pool": 2,
+   "note": ""
+  },
+  {
+   "q": 11,
+   "query": "recliner",
+   "results": [
+    "chair_17"
+   ],
+   "hits": [
+    true
+   ],
+   "pool": 1,
+   "note": ""
+  },
+  {
+   "q": 12,
+   "query": "armchair for a small room where length<0.8m",
+   "results": [
+    "chair_24",
+    "chair_14",
+    "chair_15",
+    "chair_16",
+    "chair_26"
+   ],
+   "hits": [
+    false,
+    false,
+    false,
+    false,
+    false
+   ],
+   "pool": 1,
+   "note": ""
+  },
+  {
+   "q": 13,
+   "query": "stool for a kitchen counter where height>0.6m",
+   "results": [
+    "stool_5",
+    "stool_4",
+    "stool_7",
+    "stool_9",
+    "stool_11"
+   ],
+   "hits": [
+    true,
+    true,
+    false,
+    true,
+    true
+   ],
+   "pool": 7,
+   "note": ""
+  },
+  {
+   "q": 14,
+   "query": "low bench for putting on shoes where height<0.5m",
+   "results": [
+    "bench_1",
+    "bench_2"
+   ],
+   "hits": [
+    true,
+    true
+   ],
+   "pool": 2,
+   "note": ""
+  },
+  {
+   "q": 15,
+   "query": "sideboard",
+   "results": [
+    "cabinet_7",
+    "cabinet_8",
+    "cabinet_11",
+    "cabinet_12",
+    "cabinet_13"
+   ],
+   "hits": [
+    true,
+    true,
+    false,
+    false,
+    false
+   ],
+   "pool": 2,
+   "note": ""
+  },
+  {
+   "q": 16,
+   "query": "bedside lamp",
+   "results": [
+    "lamp_6",
+    "lamp_5",
+    "lamp_9",
+    "lamp_2",
+    "lamp_4"
+   ],
+   "hits": [
+    true,
+    true,
+    true,
+    true,
+    false
+   ],
+   "pool": 8,
+   "note": ""
+  },
+  {
+   "q": 17,
+   "query": "pendant lamp",
+   "results": [
+    "ceiling_light_9",
+    "ceiling_light_11",
+    "lamp_9",
+    "lamp_6",
+    "lamp_2"
+   ],
+   "hits": [
+    true,
+    true,
+    false,
+    false,
+    false
+   ],
+   "pool": 6,
+   "note": ""
+  },
+  {
+   "q": 18,
+   "query": "table lamp where height<0.5m",
+   "results": [
+    "lamp_9",
+    "lamp_6",
+    "lamp_2",
+    "toy_3",
+    "wall_light_2"
+   ],
+   "hits": [
+    true,
+    true,
+    true,
+    false,
+    false
+   ],
+   "pool": 3,
+   "note": ""
+  },
+  {
+   "q": 19,
+   "query": "bookcase where height<1m",
+   "results": [
+    "shelving_4"
+   ],
+   "hits": [
+    true
+   ],
+   "pool": 1,
+   "note": ""
+  },
+  {
+   "q": 20,
+   "query": "display shelf",
+   "results": [
+    "shelving_12",
+    "shelving_7",
+    "shelving_10",
+    "shelving_2",
+    "shelving_4"
+   ],
+   "hits": [
+    true,
+    true,
+    true,
+    true,
+    true
+   ],
+   "pool": 13,
+   "note": ""
+  },
+  {
+   "q": 21,
+   "query": "filing cabinet",
+   "results": [
+    "cabinet_18",
+    "cabinet_17",
+    "cabinet_14",
+    "cabinet_16",
+    "cabinet_11"
+   ],
+   "hits": [
+    false,
+    false,
+    false,
+    false,
+    false
+   ],
+   "pool": 0,
+   "note": ""
+  },
+  {
+   "q": 22,
+   "query": "storage chest",
+   "results": [
+    "box_5",
+    "box_15",
+    "box_19",
+    "box_17",
+    "box_13"
+   ],
+   "hits": [
+    false,
+    false,
+    true,
+    false,
+    false
+   ],
+   "pool": 1,
+   "note": ""
+  },
+  {
+   "q": 23,
+   "query": "wicker basket",
+   "results": [
+    "basket_7",
+    "basket_6",
+    "basket_5",
+    "basket_2",
+    "basket_4"
+   ],
+   "hits": [
+    true,
+    true,
+    false,
+    false,
+    false
+   ],
+   "pool": 2,
+   "note": ""
+  },
+  {
+   "q": 24,
+   "query": "laundry basket",
+   "results": [
+    "basket_5",
+    "basket_2",
+    "basket_4",
+    "basket_7",
+    "basket_1"
+   ],
+   "hits": [
+    false,
+    false,
+    false,
+    false,
+    false
+   ],
+   "pool": 0,
+   "note": ""
+  },
+  {
+   "q": 25,
+   "query": "plastic crate where capacity>20l",
+   "results": [
+    "box_17",
+    "box_13",
+    "box_14"
+   ],
+   "hits": [
+    true,
+    true,
+    false
+   ],
+   "pool": 2,
+   "note": ""
+  },
+  {
+   "q": 26,
+   "query": "salad bowl",
+   "results": [
+    "tableware_20",
+    "tableware_8",
+    "tableware_7",
+    "tableware_10",
+    "tableware_21"
+   ],
+   "hits": [
+    true,
+    false,
+    true,
+    true,
+    false
+   ],
+   "pool": 5,
+   "note": ""
+  },
+  {
+   "q": 27,
+   "query": "serving plate",
+   "results": [
+    "tableware_16",
+    "tableware_3",
+    "tableware_14",
+    "tableware_17",
+    "tableware_20"
+   ],
+   "hits": [
+    true,
+    false,
+    false,
+    false,
+    false
+   ],
+   "pool": 1,
+   "note": ""
+  },
+  {
+   "q": 28,
+   "query": "cake",
+   "results": [
+    "baked_food_1",
+    "baked_food_4",
+    "baked_food_2",
+    "baked_food_3",
+    "cookware_2"
+   ],
+   "hits": [
+    true,
+    true,
+    false,
+    false,
+    false
+   ],
+   "pool": 2,
+   "note": ""
+  },
+  {
+   "q": 29,
+   "query": "cup without a handle",
+   "results": [
+    "tableware_3",
+    "tableware_1",
+    "tableware_2",
+    "tableware_6",
+    "tableware_5"
+   ],
+   "hits": [
+    true,
+    false,
+    false,
+    false,
+    false
+   ],
+   "pool": 2,
+   "note": ""
+  },
+  {
+   "q": 30,
+   "query": "water bottle",
+   "results": [
+    "bottle_3",
+    "can_bottle_19",
+    "can_bottle_27",
+    "can_bottle_21",
+    "can_bottle_10"
+   ],
+   "hits": [
+    false,
+    false,
+    false,
+    false,
+    false
+   ],
+   "pool": 2,
+   "note": ""
+  },
+  {
+   "q": 31,
+   "query": "thermos",
+   "results": [
+    "bottle_1",
+    "bottle_2",
+    "bottle_3"
+   ],
+   "hits": [
+    true,
+    true,
+    false
+   ],
+   "pool": 2,
+   "note": ""
+  },
+  {
+   "q": 32,
+   "query": "pear",
+   "results": [
+    "produce_8"
+   ],
+   "hits": [
+    true
+   ],
+   "pool": 1,
+   "note": ""
+  },
+  {
+   "q": 33,
+   "query": "pomegranate",
+   "results": [
+    "produce_9"
+   ],
+   "hits": [
+    true
+   ],
+   "pool": 1,
+   "note": ""
+  },
+  {
+   "q": 34,
+   "query": "pumpkin",
+   "results": [],
+   "hits": [],
+   "pool": 0,
+   "note": ""
+  },
+  {
+   "q": 35,
+   "query": "alarm clock",
+   "results": [
+    "clock_2",
+    "clock_1",
+    "wall_decor_11",
+    "wall_decor_10"
+   ],
+   "hits": [
+    false,
+    false,
+    false,
+    false
+   ],
+   "pool": 0,
+   "note": ""
+  },
+  {
+   "q": 36,
+   "query": "game controller",
+   "results": [
+    "electronics_17"
+   ],
+   "hits": [
+    true
+   ],
+   "pool": 1,
+   "note": ""
+  },
+  {
+   "q": 37,
+   "query": "retro radio",
+   "results": [
+    "electronics_24",
+    "electronics_10",
+    "electronics_26",
+    "electronics_16",
+    "electronics_22"
+   ],
+   "hits": [
+    false,
+    false,
+    false,
+    false,
+    false
+   ],
+   "pool": 2,
+   "note": ""
+  },
+  {
+   "q": 38,
+   "query": "old camera",
+   "results": [
+    "electronics_31",
+    "electronics_19",
+    "electronics_15",
+    "electronics_26",
+    "electronics_16"
+   ],
+   "hits": [
+    true,
+    false,
+    false,
+    false,
+    false
+   ],
+   "pool": 2,
+   "note": ""
+  },
+  {
+   "q": 39,
+   "query": "microscope",
+   "results": [
+    "electronics_18",
+    "electronics_28"
+   ],
+   "hits": [
+    true,
+    true
+   ],
+   "pool": 2,
+   "note": ""
+  },
+  {
+   "q": 40,
+   "query": "cassette player",
+   "results": [
+    "electronics_22",
+    "electronics_12",
+    "electronics_8"
+   ],
+   "hits": [
+    true,
+    true,
+    true
+   ],
+   "pool": 3,
+   "note": ""
+  },
+  {
+   "q": 41,
+   "query": "claw hammer",
+   "results": [
+    "hand_tool_3",
+    "hand_tool_22",
+    "hand_tool_17",
+    "hand_tool_2",
+    "hand_tool_10"
+   ],
+   "hits": [
+    true,
+    true,
+    true,
+    false,
+    false
+   ],
+   "pool": 3,
+   "note": ""
+  },
+  {
+   "q": 42,
+   "query": "hatchet",
+   "results": [
+    "hand_tool_8",
+    "hand_tool_20"
+   ],
+   "hits": [
+    true,
+    true
+   ],
+   "pool": 4,
+   "note": ""
+  },
+  {
+   "q": 43,
+   "query": "hacksaw",
+   "results": [
+    "hand_tool_14"
+   ],
+   "hits": [
+    true
+   ],
+   "pool": 1,
+   "note": ""
+  },
+  {
+   "q": 44,
+   "query": "spade",
+   "results": [
+    "garden_tool_7",
+    "garden_tool_8"
+   ],
+   "hits": [
+    true,
+    false
+   ],
+   "pool": 1,
+   "note": ""
+  },
+  {
+   "q": 45,
+   "query": "rake",
+   "results": [
+    "garden_tool_5",
+    "garden_tool_6",
+    "garden_tool_10",
+    "garden_tool_1",
+    "garden_tool_8"
+   ],
+   "hits": [
+    false,
+    false,
+    false,
+    false,
+    false
+   ],
+   "pool": 0,
+   "note": ""
+  },
+  {
+   "q": 46,
+   "query": "mop",
+   "results": [],
+   "hits": [],
+   "pool": 0,
+   "note": ""
+  },
+  {
+   "q": 47,
+   "query": "fire extinguisher",
+   "results": [
+    "outdoor_prop_6",
+    "outdoor_prop_5"
+   ],
+   "hits": [
+    true,
+    false
+   ],
+   "pool": 1,
+   "note": ""
+  },
+  {
+   "q": 48,
+   "query": "lifebuoy",
+   "results": [
+    "outdoor_prop_8"
+   ],
+   "hits": [
+    true
+   ],
+   "pool": 1,
+   "note": ""
+  },
+  {
+   "q": 49,
+   "query": "traffic barrier",
+   "results": [
+    "outdoor_prop_2",
+    "outdoor_prop_1",
+    "fence_3",
+    "fence_2",
+    "fence_1"
+   ],
+   "hits": [
+    true,
+    true,
+    false,
+    false,
+    false
+   ],
+   "pool": 2,
+   "note": ""
+  },
+  {
+   "q": 50,
+   "query": "street light where height>3m",
+   "results": [
+    "street_light_3"
+   ],
+   "hits": [
+    true
+   ],
+   "pool": 1,
+   "note": ""
+  },
+  {
+   "q": 51,
+   "query": "picture frame where size<0.5m",
+   "results": [
+    "figurine_16",
+    "figurine_15",
+    "wall_decor_11",
+    "wall_decor_2",
+    "stool_10"
+   ],
+   "hits": [
+    true,
+    true,
+    false,
+    false,
+    false
+   ],
+   "pool": 2,
+   "note": ""
+  },
+  {
+   "q": 52,
+   "query": "large mirror where height>1.5m",
+   "results": [
+    "wall_decor_1"
+   ],
+   "hits": [
+    true
+   ],
+   "pool": 1,
+   "note": ""
+  },
+  {
+   "q": 53,
+   "query": "statue",
+   "results": [
+    "figurine_10",
+    "figurine_6",
+    "figurine_8",
+    "figurine_2",
+    "figurine_3"
+   ],
+   "hits": [
+    true,
+    true,
+    true,
+    true,
+    true
+   ],
+   "pool": 7,
+   "note": ""
+  },
+  {
+   "q": 54,
+   "query": "horse figure",
+   "results": [
+    "toy_10",
+    "toy_11",
+    "toy_12",
+    "toy_9",
+    "toy_13"
+   ],
+   "hits": [
+    false,
+    false,
+    false,
+    false,
+    false
+   ],
+   "pool": 2,
+   "note": ""
+  },
+  {
+   "q": 55,
+   "query": "chess set",
+   "results": [
+    "toy_19",
+    "book_1",
+    "book_2",
+    "desk_6",
+    "chair_19"
+   ],
+   "hits": [
+    true,
+    false,
+    false,
+    false,
+    false
+   ],
+   "pool": 1,
+   "note": ""
+  },
+  {
+   "q": 56,
+   "query": "board game for children",
+   "results": [
+    "toy_17",
+    "toy_16",
+    "toy_18",
+    "toy_1",
+    "toy_22"
+   ],
+   "hits": [
+    true,
+    false,
+    true,
+    true,
+    true
+   ],
+   "pool": 8,
+   "note": ""
+  },
+  {
+   "q": 57,
+   "query": "running shoes",
+   "results": [
+    "shoe_11",
+    "shoe_8",
+    "shoe_9",
+    "shoe_1",
+    "shoe_2"
+   ],
+   "hits": [
+    false,
+    false,
+    false,
+    true,
+    true
+   ],
+   "pool": 7,
+   "note": ""
+  },
+  {
+   "q": 58,
+   "query": "rain boots",
+   "results": [
+    "shoe_11",
+    "shoe_8",
+    "shoe_9",
+    "shoe_1",
+    "shoe_2"
+   ],
+   "hits": [
+    true,
+    false,
+    false,
+    false,
+    false
+   ],
+   "pool": 1,
+   "note": ""
+  },
+  {
+   "q": 59,
+   "query": "hat",
+   "results": [
+    "personal_item_4"
+   ],
+   "hits": [
+    true
+   ],
+   "pool": 1,
+   "note": ""
+  },
+  {
+   "q": 60,
+   "query": "suitcase",
+   "results": [
+    "personal_item_16"
+   ],
+   "hits": [
+    true
+   ],
+   "pool": 1,
+   "note": ""
+  }
+ ]
+}

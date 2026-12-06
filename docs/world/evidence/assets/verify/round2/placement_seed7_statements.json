@@ -1,0 +1,6088 @@
+[
+{
+"scene": 0,
+"kind": "room",
+"text": "room 5.9x4.5m h=2.7m door=s",
+"ok": true,
+"err": null,
+"s": 0.002,
+"reply": [
+" room 5.9x4.5 m h 2.7 m, 1 door(s); floor, wall_n wall_e wall_s wall_w"
+]
+},
+{
+"scene": 0,
+"kind": "against",
+"text": "add ph_gothiccommode_01 as f0 on floor against wall_e gap=5cm",
+"ok": true,
+"err": null,
+"s": 0.171,
+"reply": [
+" +f0 ph_gothiccommode_01 at (2.61,0.00,0.00) settled drift 0.0mm pen -0.0mm gap 0.0mm"
+]
+},
+{
+"scene": 0,
+"kind": "against",
+"text": "add abo_b07177355j as f1 on floor against wall_s gap=5cm",
+"ok": true,
+"err": null,
+"s": 0.343,
+"reply": [
+" +f1 abo_b07177355j at (-0.74,-1.98,0.00) settled drift 0.0mm pen 0.0mm gap 0.0mm"
+]
+},
+{
+"scene": 0,
+"kind": "against",
+"text": "add abo_b075x25byc as f2 on floor against wall_w",
+"ok": true,
+"err": null,
+"s": 0.633,
+"reply": [
+" +f2 abo_b075x25byc at (-2.36,0.00,0.00) settled drift 0.0mm pen 0.0mm gap 0.0mm"
+]
+},
+{
+"scene": 0,
+"kind": "centred",
+"text": "add abo_b07124wn22 as mid on floor centred",
+"ok": true,
+"err": null,
+"s": 0.772,
+"reply": [
+" +mid abo_b07124wn22 at (0.00,-0.02,0.00) settled drift 0.0mm pen 0.0mm gap 0.0mm"
+]
+},
+{
+"scene": 0,
+"kind": "facing_near",
+"text": "add ph_mid_century_lounge_chair as seat1 on floor facing f0 near f0",
+"ok": true,
+"err": null,
+"s": 1.171,
+"reply": [
+" +seat1 ph_mid_century_lounge_chair at (1.71,-0.02,0.00) settled drift 0.0mm pen 0.0mm gap 0.0mm"
+]
+},
+{
+"scene": 0,
+"kind": "row",
+"text": "add ph_metal_stool_03 as row on floor against wall_n row=2 spacing=0.05m",
+"ok": true,
+"err": null,
+"s": 1.187,
+"reply": [
+" +row_1 ph_metal_stool_03 at (-0.26,2.01,0.00) settled drift 0.0mm pen 0.0mm gap 0.0mm",
+" +row_2 ph_metal_stool_03 at (0.26,2.01,0.00) settled drift 0.0mm pen 0.0mm gap 0.0mm"
+]
+},
+{
+"scene": 0,
+"kind": "against",
+"text": "add abo_b07177355j as tbl on floor against wall_n gap=2cm",
+"ok": true,
+"err": null,
+"s": 1.192,
+"reply": [
+" +tbl abo_b07177355j at (-0.78,2.01,0.00) settled drift 0.0mm pen 0.0mm gap 0.0mm"
+]
+},
+{
+"scene": 0,
+"kind": "on_top",
+"text": "add ph_lantern_01 as top0 on tbl",
+"ok": true,
+"err": null,
+"s": 1.31,
+"reply": [
+" +top0 ph_lantern_01 at (-0.78,2.03,0.58) settled drift 0.0mm pen 0.0mm gap -0.0mm"
+]
+},
+{
+"scene": 0,
+"kind": "on_top",
+"text": "add gso_3d_dollhouse_sofa as top1 on tbl",
+"ok": true,
+"err": null,
+"s": 1.39,
+"reply": [
+" +top1 gso_3d_dollhouse_sofa at (-0.77,2.14,0.58) settled drift 0.0mm pen 0.0mm gap -0.0mm"
+]
+},
+{
+"scene": 0,
+"kind": "on_top",
+"text": "add ph_vintage_video_camera as top2 on tbl",
+"ok": true,
+"err": null,
+"s": 1.561,
+"reply": [
+" +top2 ph_vintage_video_camera at (-0.71,1.93,0.58) settled drift 0.0mm pen 0.0mm gap -0.0mm"
+]
+},
+{
+"scene": 0,
+"kind": "on_top",
+"text": "add gso_bia_cordon_bleu_white_porcelain_utensil_holder_9 as top3 on tbl",
+"ok": true,
+"err": null,
+"s": 1.951,
+"reply": [
+" +top3 gso_bia_cordon_bleu_white_porcelain_utensil_holder_9 at (-0.84,1.91,0.58) settled drift 0.0mm pen 0.0mm gap -0.0mm"
+]
+},
+{
+"scene": 0,
+"kind": "against",
+"text": "add abo_b075zbw1rr as shelf on floor against wall_w",
+"ok": true,
+"err": null,
+"s": 2.29,
+"reply": [
+" +shelf abo_b075zbw1rr at (-2.77,-1.02,0.00) settled drift 0.0mm pen 0.0mm gap 0.0mm"
+]
+},
+{
+"scene": 0,
+"kind": "on_shelf",
+"text": "add gso_3d_dollhouse_sofa as sh0 on shelf.shelf_2",
+"ok": true,
+"err": null,
+"s": 2.056,
+"reply": [
+" +sh0 gso_3d_dollhouse_sofa at (-2.78,-1.01,0.52) settled drift 0.0mm pen 0.0mm gap -0.0mm"
+]
+},
+{
+"scene": 0,
+"kind": "on_shelf",
+"text": "add gso_3d_dollhouse_lamp as sh1 on shelf.shelf_1",
+"ok": true,
+"err": null,
+"s": 2.598,
+"reply": [
+" +sh1 gso_3d_dollhouse_lamp at (-2.77,-1.02,0.11) settled drift 0.0mm pen 0.0mm gap -0.0mm"
+]
+},
+{
+"scene": 0,
+"kind": "on_shelf",
+"text": "add gso_3d_dollhouse_happy_brother as sh2 on shelf.shelf_1",
+"ok": true,
+"err": null,
+"s": 2.224,
+"reply": [
+" +sh2 gso_3d_dollhouse_happy_brother at (-2.72,-1.01,0.11) settled drift 0.0mm pen 0.0mm gap 0.0mm"
+]
+},
+{
+"scene": 0,
+"kind": "on_shelf",
+"text": "add gso_mens_mako_canoe_moc_2eye_boat_shoe_in_coffee_k9e as sh3 on shelf.shelf_2",
+"ok": true,
+"err": null,
+"s": 2.412,
+"reply": [
+" +sh3 gso_mens_mako_canoe_moc_2eye_boat_shoe_in_coffee_k9e at (-2.76,-1.18,0.52) settled drift 0.0mm pen 0.0mm gap -0.0mm"
+]
+},
+{
+"scene": 0,
+"kind": "on_top",
+"text": "add gso_chef_style_round_cake_pan_9_inch_pan as bowl on tbl",
+"ok": false,
+"err": "NO_FREE_SPOT",
+"s": 2.439,
+"reply": [
+" ERR NO_FREE_SPOT no free spot on tbl: footprint needs 0.047 m2, 0.168 m2 is free but not in one piece"
+]
+},
+{
+"scene": 0,
+"kind": "inside",
+"text": "add ph_food_lychee_01 as in0 inside bowl",
+"ok": false,
+"err": "UNKNOWN_TARGET",
+"s": 0.266,
+"reply": [
+" ERR UNKNOWN_TARGET no item 'bowl'; items: f0 f1 f2 mid seat1 row_1 row_2 tbl"
+]
+},
+{
+"scene": 0,
+"kind": "scatter",
+"text": "scatter 4 gso_balderdash_game on mid as sc seed=0",
+"ok": false,
+"err": "UNSUPPORTED",
+"s": 10.024,
+"reply": [
+" ERR UNSUPPORTED sc_1 does not rest on mid (gap 0.5 mm or centre of mass off it)"
+]
+},
+{
+"scene": 1,
+"kind": "room",
+"text": "room 5.0x5.1m h=2.7m door=n",
+"ok": true,
+"err": null,
+"s": 0.002,
+"reply": [
+" room 5x5.1 m h 2.7 m, 1 door(s); floor, wall_n wall_e wall_s wall_w"
+]
+},
+{
+"scene": 1,
+"kind": "against",
+"text": "add ph_worn_metal_rack as f0 on floor against wall_e",
+"ok": true,
+"err": null,
+"s": 0.127,
+"reply": [
+" +f0 ph_worn_metal_rack at (2.20,0.00,0.00) settled drift 0.0mm pen -0.0mm gap 0.0mm"
+]
+},
+{
+"scene": 1,
+"kind": "against",
+"text": "add abo_b074l4976t as f1 on floor against wall_w gap=1cm",
+"ok": true,
+"err": null,
+"s": 0.226,
+"reply": [
+" +f1 abo_b074l4976t at (-2.09,0.00,0.00) settled drift 0.0mm pen 0.0mm gap 0.0mm"
+]
+},
+{
+"scene": 1,
+"kind": "against",
+"text": "add ph_wooden_display_shelves_01 as f2 on floor against wall_n gap=1cm",
+"ok": true,
+"err": null,
+"s": 0.313,
+"reply": [
+" +f2 ph_wooden_display_shelves_01 at (-0.66,2.00,0.00) settled drift 0.0mm pen 0.0mm gap 0.0mm"
+]
+},
+{
+"scene": 1,
+"kind": "centred",
+"text": "add ph_industrial_coffee_table as mid on floor centred",
+"ok": true,
+"err": null,
+"s": 0.663,
+"reply": [
+" +mid ph_industrial_coffee_table at (-0.00,0.00,0.00) settled drift 0.0mm pen 0.0mm gap 0.0mm"
+]
+},
+{
+"scene": 1,
+"kind": "facing_near",
+"text": "add ph_outdoor_table_chair_set_01 as seat1 on floor facing f0 near f0",
+"ok": true,
+"err": null,
+"s": 0.844,
+"reply": [
+" +seat1 ph_outdoor_table_chair_set_01 at (1.09,0.45,0.00) settled drift 0.0mm pen 0.0mm gap 0.0mm"
+]
+},
+{
+"scene": 1,
+"kind": "row",
+"text": "add ph_wooden_stool_01 as row on floor against wall_s row=3 spacing=0.1m",
+"ok": true,
+"err": null,
+"s": 1.193,
+"reply": [
+" +row_1 ph_wooden_stool_01 at (-0.53,-2.33,0.00) settled drift 0.0mm pen 0.0mm gap 0.0mm",
+" +row_2 ph_wooden_stool_01 at (-0.00,-2.33,0.00) settled drift 0.0mm pen 0.0mm gap 0.0mm"
+]
+},
+{
+"scene": 1,
+"kind": "against",
+"text": "add abo_b075z8628k as tbl on floor against wall_s gap=2cm",
+"ok": true,
+"err": null,
+"s": 1.339,
+"reply": [
+" +tbl abo_b075z8628k at (-1.46,-2.29,0.00) settled drift 0.0mm pen 0.0mm gap 0.0mm"
+]
+},
+{
+"scene": 1,
+"kind": "on_top",
+"text": "add gso_cole_hardware_plant_saucer_glazed_9 as top0 on tbl",
+"ok": true,
+"err": null,
+"s": 1.341,
+"reply": [
+" +top0 gso_cole_hardware_plant_saucer_glazed_9 at (-1.45,-2.30,0.80) settled drift 0.0mm pen 0.0mm gap 0.0mm"
+]
+},
+{
+"scene": 1,
+"kind": "on_top",
+"text": "add gso_jarrosil_activated_silicon as top1 on tbl",
+"ok": true,
+"err": null,
+"s": 1.689,
+"reply": [
+" +top1 gso_jarrosil_activated_silicon at (-1.45,-2.16,0.80) settled drift 0.0mm pen 0.0mm gap 0.0mm"
+]
+},
+{
+"scene": 1,
+"kind": "against",
+"text": "add abo_b075z6ys1z as shelf on floor against wall_n",
+"ok": true,
+"err": null,
+"s": 1.537,
+"reply": [
+" +shelf abo_b075z6ys1z at (0.90,2.37,0.00) settled drift 0.0mm pen 0.0mm gap 0.0mm"
+]
+},
+{
+"scene": 1,
+"kind": "on_shelf",
+"text": "add ph_small_plastic_torch as sh0 on shelf.shelf_4",
+"ok": true,
+"err": null,
+"s": 1.644,
+"reply": [
+" +sh0 ph_small_plastic_torch at (0.93,2.38,1.47) settled drift 0.2mm pen 0.0mm gap 0.0mm WARN resting on p1 (as authored it tips) WARN MOVED 0.2 mm, 0.1 deg while settling: centre of mass 2.0 mm inside its contact, tipping angle 4.6 deg (needs 5 mm and 5 deg)"
+]
+},
+{
+"scene": 1,
+"kind": "on_shelf",
+"text": "add ph_carved_wooden_elephant as sh1 on shelf.shelf_4",
+"ok": true,
+"err": null,
+"s": 1.935,
+"reply": [
+" +sh1 ph_carved_wooden_elephant at (0.81,2.37,1.42) settled drift 0.0mm pen 0.0mm gap 0.0mm"
+]
+},
+{
+"scene": 1,
+"kind": "on_shelf",
+"text": "add gso_mens_mako_canoe_moc_2eye_boat_shoe_in_coffee_9d0 as sh2 on shelf.shelf_1",
+"ok": true,
+"err": null,
+"s": 1.972,
+"reply": [
+" +sh2 gso_mens_mako_canoe_moc_2eye_boat_shoe_in_coffee_9d0 at (0.90,2.38,0.10) settled drift 0.0mm pen 0.0mm gap -0.0mm"
+]
+},
+{
+"scene": 1,
+"kind": "on_top",
+"text": "add gso_bradshaw_international_11642_7_qt_mp_plastic_bow as bowl on tbl",
+"ok": true,
+"err": null,
+"s": 2.231,
+"reply": [
+" +bowl gso_bradshaw_international_11642_7_qt_mp_plastic_bow at (-1.71,-2.29,0.80) settled drift 0.0mm pen 0.0mm gap 0.0mm"
+]
+},
+{
+"scene": 1,
+"kind": "inside",
+"text": "add ph_food_lychee_01 as in0 inside bowl",
+"ok": true,
+"err": null,
+"s": 2.44,
+"reply": [
+" +in0 ph_food_lychee_01 at (-1.70,-2.26,0.83) settled drift 1.5mm pen 0.0mm gap 0.0mm WARN resting on p1 (as authored it tips) WARN MOVED 1.5 mm, 0.9 deg while settling: centre of mass 4.9 mm inside its contact, tipping angle 13.7 deg (needs 5 mm and 5 deg)"
+]
+},
+{
+"scene": 1,
+"kind": "scatter",
+"text": "scatter 4 ph_lambis_shell on mid as sc seed=1",
+"ok": true,
+"err": null,
+"s": 2.455,
+"reply": [
+" +sc x4 on mid seed=1 from 1 asset(s): max pen 0.0mm max drift 0.0mm"
+]
+},
+{
+"scene": 2,
+"kind": "room",
+"text": "room 4.6x5.9m h=2.7m door=w",
+"ok": true,
+"err": null,
+"s": 0.002,
+"reply": [
+" room 4.6x5.9 m h 2.7 m, 1 door(s); floor, wall_n wall_e wall_s wall_w"
+]
+},
+{
+"scene": 2,
+"kind": "against",
+"text": "add ph_gallinera_table as f0 on floor against wall_w gap=5cm",
+"ok": true,
+"err": null,
+"s": 0.166,
+"reply": [
+" +f0 ph_gallinera_table at (-1.99,-0.88,0.00) settled drift 0.0mm pen -0.0mm gap 0.0mm"
+]
+},
+{
+"scene": 2,
+"kind": "against",
+"text": "add ph_gothicbed_01 as f1 on floor against wall_e gap=5cm",
+"ok": true,
+"err": null,
+"s": 0.367,
+"reply": [
+" +f1 ph_gothicbed_01 at (1.23,0.00,0.00) settled drift 0.0mm pen 0.0mm gap 0.0mm"
+]
+},
+{
+"scene": 2,
+"kind": "against",
+"text": "add ph_steel_frame_shelves_02 as f2 on floor against wall_s gap=5cm",
+"ok": true,
+"err": null,
+"s": 0.406,
+"reply": [
+" +f2 ph_steel_frame_shelves_02 at (0.00,-2.65,0.00) settled drift 0.0mm pen 0.0mm gap 0.0mm"
+]
+},
+{
+"scene": 2,
+"kind": "centred",
+"text": "add ph_small_wooden_table_01 as mid on floor centred",
+"ok": false,
+"err": "NO_FREE_SPOT",
+"s": 0.527,
+"reply": [
+" ERR NO_FREE_SPOT no free spot on floor: footprint needs 0.403 m2, 22.597 m2 is free but not in one piece"
+]
+},
+{
+"scene": 2,
+"kind": "facing_near",
+"text": "add abo_b07124wczy as seat1 on floor facing f0 near f0",
+"ok": true,
+"err": null,
+"s": 0.787,
+"reply": [
+" +seat1 abo_b07124wczy at (-1.34,-0.87,0.00) settled drift 0.0mm pen 0.0mm gap 0.0mm"
+]
+},
+{
+"scene": 2,
+"kind": "row",
+"text": "add abo_b0714qglsd as row on floor against wall_n row=3 spacing=0.1m",
+"ok": true,
+"err": null,
+"s": 0.976,
+"reply": [
+" +row_1 abo_b0714qglsd at (-0.95,2.48,0.00) settled drift 0.0mm pen 0.0mm gap 0.0mm",
+" +row_2 abo_b0714qglsd at (-0.00,2.48,0.00) settled drift 0.0mm pen 0.0mm gap 0.0mm"
+]
+},
+{
+"scene": 2,
+"kind": "against",
+"text": "add ph_schooldesk_01 as tbl on floor against wall_n gap=2cm",
+"ok": true,
+"err": null,
+"s": 1.151,
+"reply": [
+" +tbl ph_schooldesk_01 at (-1.74,2.66,0.00) settled drift 0.0mm pen 0.0mm gap 0.0mm"
+]
+},
+{
+"scene": 2,
+"kind": "on_top",
+"text": "add gso_3d_dollhouse_swing as top0 on tbl",
+"ok": true,
+"err": null,
+"s": 1.469,
+"reply": [
+" +top0 gso_3d_dollhouse_swing at (-1.74,2.65,0.88) settled drift 0.0mm pen 0.0mm gap -0.0mm"
+]
+},
+{
+"scene": 2,
+"kind": "on_top",
+"text": "add gso_3d_dollhouse_sofa as top1 on tbl",
+"ok": true,
+"err": null,
+"s": 1.607,
+"reply": [
+" +top1 gso_3d_dollhouse_sofa at (-1.73,2.75,0.88) settled drift 0.0mm pen 0.0mm gap 0.0mm"
+]
+},
+{
+"scene": 2,
+"kind": "on_top",
+"text": "add ph_binoculars as top2 on tbl",
+"ok": true,
+"err": null,
+"s": 1.664,
+"reply": [
+" +top2 ph_binoculars at (-1.61,2.55,0.88) settled drift 0.0mm pen 0.0mm gap -0.0mm"
+]
+},
+{
+"scene": 2,
+"kind": "on_top",
+"text": "add ph_wooden_candlestick as top3 on tbl",
+"ok": true,
+"err": null,
+"s": 2.198,
+"reply": [
+" +top3 ph_wooden_candlestick at (-1.85,2.65,0.88) settled drift 0.0mm pen 0.0mm gap -0.0mm"
+]
+},
+{
+"scene": 2,
+"kind": "against",
+"text": "add ph_wooden_display_shelves_01 as shelf on floor against wall_e",
+"ok": true,
+"err": null,
+"s": 2.161,
+"reply": [
+" +shelf ph_wooden_display_shelves_01 at (1.76,-0.94,0.00) settled drift 0.0mm pen 0.0mm gap 0.0mm"
+]
+},
+{
+"scene": 2,
+"kind": "on_shelf",
+"text": "add ph_food_avocado_01 as sh0 on shelf.shelf_6",
+"ok": true,
+"err": null,
+"s": 2.493,
+"reply": [
+" +sh0 ph_food_avocado_01 at (2.12,-1.00,0.85) settled drift 0.0mm pen 0.0mm gap 0.0mm WARN resting on p1 (as authored it tips)"
+]
+},
+{
+"scene": 2,
+"kind": "on_shelf",
+"text": "add abo_b075hr7ljg as sh1 on shelf.shelf_8",
+"ok": true,
+"err": null,
+"s": 2.402,
+"reply": [
+" +sh1 abo_b075hr7ljg at (1.76,-0.94,1.16) settled drift 0.0mm pen 0.0mm gap 0.0mm"
+]
+},
+{
+"scene": 2,
+"kind": "on_shelf",
+"text": "add ph_ceramic_vase_02 as sh2 on shelf.shelf_3",
+"ok": true,
+"err": null,
+"s": 2.964,
+"reply": [
+" +sh2 ph_ceramic_vase_02 at (2.11,-0.94,0.41) settled drift 0.0mm pen 0.0mm gap 0.0mm"
+]
+},
+{
+"scene": 2,
+"kind": "on_top",
+"text": "add ph_wooden_bowl_01 as bowl on tbl",
+"ok": false,
+"err": "NO_FREE_SPOT",
+"s": 2.764,
+"reply": [
+" ERR NO_FREE_SPOT no free spot on tbl: footprint needs 0.074 m2, 0.294 m2 is free but not in one piece"
+]
+},
+{
+"scene": 2,
+"kind": "inside",
+"text": "add gso_android_figure_panda as in0 inside bowl",
+"ok": false,
+"err": "UNKNOWN_TARGET",
+"s": 0.218,
+"reply": [
+" ERR UNKNOWN_TARGET no item 'bowl'; items: f0 f1 f2 seat1 row_1 row_2 row_3 tbl"
+]
+},
+{
+"scene": 2,
+"kind": "scatter",
+"text": "scatter 5 ph_portable_searchlight on mid as sc seed=2",
+"ok": false,
+"err": "UNKNOWN_TARGET",
+"s": 0.056,
+"reply": [
+" ERR UNKNOWN_TARGET no item 'mid'; items: f0 f1 f2 seat1 row_1 row_2 row_3 tbl"
+]
+},
+{
+"scene": 3,
+"kind": "room",
+"text": "room 5.3x4.5m h=2.7m door=e",
+"ok": true,
+"err": null,
+"s": 0.002,
+"reply": [
+" room 5.3x4.5 m h 2.7 m, 1 door(s); floor, wall_n wall_e wall_s wall_w"
+]
+},
+{
+"scene": 3,
+"kind": "against",
+"text": "add ph_shelf_01 as f0 on floor against wall_e gap=1cm",
+"ok": true,
+"err": null,
+"s": 0.104,
+"reply": [
+" +f0 ph_shelf_01 at (2.51,-0.96,0.00) settled drift 0.0mm pen -0.0mm gap 0.0mm"
+]
+},
+{
+"scene": 3,
+"kind": "against",
+"text": "add ph_woodentable_02 as f1 on floor against wall_s gap=1cm",
+"ok": true,
+"err": null,
+"s": 0.294,
+"reply": [
+" +f1 ph_woodentable_02 at (0.00,-2.09,0.00) settled drift 0.0mm pen 0.0mm gap 0.0mm"
+]
+},
+{
+"scene": 3,
+"kind": "against",
+"text": "add abo_b0728ksp2r as f2 on floor against wall_n gap=1cm",
+"ok": true,
+"err": null,
+"s": 0.559,
+"reply": [
+" +f2 abo_b0728ksp2r at (0.00,1.99,0.00) settled drift 0.0mm pen 0.0mm gap 0.0mm"
+]
+},
+{
+"scene": 3,
+"kind": "centred",
+"text": "add ph_coffeetable_01 as mid on floor centred",
+"ok": true,
+"err": null,
+"s": 0.634,
+"reply": [
+" +mid ph_coffeetable_01 at (0.00,-0.00,0.00) settled drift 0.0mm pen 0.0mm gap 0.0mm"
+]
+},
+{
+"scene": 3,
+"kind": "facing_near",
+"text": "add ph_metal_stool_03 as seat1 on floor facing f0 near f0",
+"ok": true,
+"err": null,
+"s": 0.879,
+"reply": [
+" +seat1 ph_metal_stool_03 at (2.13,-0.95,0.00) settled drift 0.0mm pen 0.0mm gap 0.0mm"
+]
+},
+{
+"scene": 3,
+"kind": "row",
+"text": "add ph_gallinera_chair as row on floor against wall_w row=3 spacing=0.05m",
+"ok": true,
+"err": null,
+"s": 0.853,
+"reply": [
+" +row_1 ph_gallinera_chair at (-2.35,-0.63,0.00) settled drift 0.0mm pen 0.0mm gap 0.0mm",
+" +row_2 ph_gallinera_chair at (-2.35,-0.00,0.00) settled drift 0.0mm pen 0.0mm gap 0.0mm"
+]
+},
+{
+"scene": 3,
+"kind": "against",
+"text": "add abo_b0728ksp33 as tbl on floor against wall_w gap=2cm",
+"ok": true,
+"err": null,
+"s": 1.097,
+"reply": [
+" +tbl abo_b0728ksp33 at (-2.40,-1.22,0.00) settled drift 0.0mm pen 0.0mm gap 0.0mm"
+]
+},
+{
+"scene": 3,
+"kind": "on_top",
+"text": "add gso_cole_hardware_plant_saucer_brown_125 as top0 on tbl",
+"ok": true,
+"err": null,
+"s": 1.161,
+"reply": [
+" +top0 gso_cole_hardware_plant_saucer_brown_125 at (-2.38,-1.22,0.61) settled drift 0.0mm pen 0.0mm gap -0.0mm"
+]
+},
+{
+"scene": 3,
+"kind": "on_top",
+"text": "add gso_black_forest_fruit_snacks_juicy_filled_centers_1 as top1 on tbl",
+"ok": false,
+"err": "NO_FREE_SPOT",
+"s": 0.978,
+"reply": [
+" ERR NO_FREE_SPOT no free spot on tbl: footprint needs 0.012 m2, 0.142 m2 is free but not in one piece"
+]
+},
+{
+"scene": 3,
+"kind": "against",
+"text": "add abo_b075zbw1rr as shelf on floor against wall_n",
+"ok": true,
+"err": null,
+"s": 1.313,
+"reply": [
+" +shelf abo_b075zbw1rr at (-0.72,2.07,0.00) settled drift 0.0mm pen 0.0mm gap 0.0mm"
+]
+},
+{
+"scene": 3,
+"kind": "on_shelf",
+"text": "add abo_b075hr7ld2 as sh0 on shelf.shelf_2",
+"ok": true,
+"err": null,
+"s": 1.581,
+"reply": [
+" +sh0 abo_b075hr7ld2 at (-0.72,2.07,0.52) settled drift 0.0mm pen 0.0mm gap -0.0mm"
+]
+},
+{
+"scene": 3,
+"kind": "on_shelf",
+"text": "add gso_cole_hardware_plant_saucer_glazed_9 as sh1 on shelf.shelf_2",
+"ok": true,
+"err": null,
+"s": 1.561,
+"reply": [
+" +sh1 gso_cole_hardware_plant_saucer_glazed_9 at (-0.53,2.08,0.52) settled drift 0.0mm pen 0.0mm gap 0.0mm"
+]
+},
+{
+"scene": 3,
+"kind": "on_top",
+"text": "add gso_nordic_ware_original_bundt_pan as bowl on tbl",
+"ok": false,
+"err": "NO_FREE_SPOT",
+"s": 1.452,
+"reply": [
+" ERR NO_FREE_SPOT no free spot on tbl: footprint needs 0.054 m2, 0.142 m2 is free but not in one piece"
+]
+},
+{
+"scene": 3,
+"kind": "inside",
+"text": "add gso_android_figure_panda as in0 inside bowl",
+"ok": false,
+"err": "UNKNOWN_TARGET",
+"s": 0.212,
+"reply": [
+" ERR UNKNOWN_TARGET no item 'bowl'; items: f0 f1 f2 mid seat1 row_1 row_2 row_3"
+]
+},
+{
+"scene": 3,
+"kind": "scatter",
+"text": "scatter 5 gso_black_forest_fruit_snacks_28_pack_grape on mid as sc seed=3",
+"ok": true,
+"err": null,
+"s": 1.532,
+"reply": [
+" +sc x5 on mid seed=3 from 1 asset(s): max pen 0.0mm max drift 0.0mm"
+]
+},
+{
+"scene": 4,
+"kind": "room",
+"text": "room 5.9x5.2m h=2.7m door=s",
+"ok": true,
+"err": null,
+"s": 0.002,
+"reply": [
+" room 5.9x5.2 m h 2.7 m, 1 door(s); floor, wall_n wall_e wall_s wall_w"
+]
+},
+{
+"scene": 4,
+"kind": "against",
+"text": "add ph_painted_wooden_cabinet as f0 on floor against wall_w gap=1cm",
+"ok": true,
+"err": null,
+"s": 0.198,
+"reply": [
+" +f0 ph_painted_wooden_cabinet at (-2.63,0.00,0.00) settled drift 0.0mm pen -0.0mm gap 0.0mm"
+]
+},
+{
+"scene": 4,
+"kind": "against",
+"text": "add ph_painted_wooden_cabinet as f1 on floor against wall_s",
+"ok": true,
+"err": null,
+"s": 0.2,
+"reply": [
+" +f1 ph_painted_wooden_cabinet at (-1.06,-2.29,0.00) settled drift 0.0mm pen 0.0mm gap 0.0mm"
+]
+},
+{
+"scene": 4,
+"kind": "against",
+"text": "add ph_sofa_01 as f2 on floor against wall_e gap=5cm",
+"ok": true,
+"err": null,
+"s": 0.3,
+"reply": [
+" +f2 ph_sofa_01 at (2.57,0.00,0.00) settled drift 0.0mm pen 0.0mm gap 0.0mm"
+]
+},
+{
+"scene": 4,
+"kind": "centred",
+"text": "add ph_round_wooden_table_01 as mid on floor centred",
+"ok": true,
+"err": null,
+"s": 0.61,
+"reply": [
+" +mid ph_round_wooden_table_01 at (-0.00,0.00,0.00) settled drift 0.0mm pen 0.0mm gap 0.0mm"
+]
+},
+{
+"scene": 4,
+"kind": "facing_near",
+"text": "add abo_b07124wcsf as seat1 on floor facing f0 near f0",
+"ok": true,
+"err": null,
+"s": 1.087,
+"reply": [
+" +seat1 abo_b07124wcsf at (-1.88,0.00,0.00) settled drift 0.0mm pen 0.0mm gap 0.0mm"
+]
+},
+{
+"scene": 4,
+"kind": "row",
+"text": "add abo_b072y4bh7d as row on floor against wall_n row=2 spacing=0.05m",
+"ok": true,
+"err": null,
+"s": 1.124,
+"reply": [
+" +row_1 abo_b072y4bh7d at (-0.36,2.27,0.00) settled drift 0.0mm pen 0.0mm gap 0.0mm",
+" +row_2 abo_b072y4bh7d at (0.36,2.27,0.00) settled drift 0.0mm pen 0.0mm gap 0.0mm"
+]
+},
+{
+"scene": 4,
+"kind": "against",
+"text": "add ph_dining_table as tbl on floor against wall_n gap=2cm",
+"ok": true,
+"err": null,
+"s": 1.223,
+"reply": [
+" +tbl ph_dining_table at (-1.76,1.88,0.00) settled drift 0.0mm pen 0.0mm gap 0.0mm"
+]
+},
+{
+"scene": 4,
+"kind": "on_top",
+"text": "add gso_baby_elements_stacking_cups as top0 on tbl",
+"ok": true,
+"err": null,
+"s": 1.446,
+"reply": [
+" +top0 gso_baby_elements_stacking_cups at (-1.66,2.02,0.87) settled drift 92.6mm pen 0.0mm gap 0.0mm WARN MOVED 92.6 mm, 90.1 deg while settling: 2 contact point(s)"
+]
+},
+{
+"scene": 4,
+"kind": "on_top",
+"text": "add ph_carved_wooden_elephant as top1 on tbl",
+"ok": true,
+"err": null,
+"s": 2.024,
+"reply": [
+" +top1 ph_carved_wooden_elephant at (-1.58,1.76,0.83) settled drift 235.3mm pen 0.0mm gap 0.0mm WARN MOVED 235.3 mm, 84.0 deg while settling: 1 contact point(s)"
+]
+},
+{
+"scene": 4,
+"kind": "against",
+"text": "add ph_wooden_bookshelf_worn as shelf on floor against wall_w",
+"ok": true,
+"err": null,
+"s": 1.676,
+"reply": [
+" +shelf ph_wooden_bookshelf_worn at (-2.66,-1.30,0.00) settled drift 0.0mm pen 0.0mm gap 0.0mm"
+]
+},
+{
+"scene": 4,
+"kind": "on_shelf",
+"text": "add abo_b075hr7dm7 as sh0 on shelf.shelf_5",
+"ok": true,
+"err": null,
+"s": 2.409,
+"reply": [
+" +sh0 abo_b075hr7dm7 at (-2.65,-1.30,1.28) settled drift 0.0mm pen 0.0mm gap 0.0mm"
+]
+},
+{
+"scene": 4,
+"kind": "on_shelf",
+"text": "add gso_black_forest_fruit_snacks_juicy_filled_centers_1 as sh1 on shelf.shelf_5",
+"ok": true,
+"err": null,
+"s": 2.03,
+"reply": [
+" +sh1 gso_black_forest_fruit_snacks_juicy_filled_centers_1 at (-2.76,-1.30,1.28) settled drift 0.0mm pen 0.0mm gap 0.0mm"
+]
+},
+{
+"scene": 4,
+"kind": "on_top",
+"text": "add gso_bradshaw_international_11642_7_qt_mp_plastic_bow as bowl on tbl",
+"ok": true,
+"err": null,
+"s": 12.901,
+"reply": [
+" +bowl gso_bradshaw_international_11642_7_qt_mp_plastic_bow at (-1.50,2.00,0.82) settled drift 0.8mm pen 0.0mm gap 0.0mm WARN MOVED 0.8 mm, 6.4 deg while settling: centre of mass -60.1 mm inside its contact, tipping angle -37.2 deg (needs 5 mm and 5 deg)"
+]
+},
+{
+"scene": 4,
+"kind": "inside",
+"text": "add ph_food_lime_01 as in0 inside bowl",
+"ok": false,
+"err": "NO_FREE_SPOT",
+"s": 2.021,
+"reply": [
+" ERR NO_FREE_SPOT no free spot on bowl: footprint needs 0.004 m2, 0.000 m2 is free but not in one piece"
+]
+},
+{
+"scene": 4,
+"kind": "scatter",
+"text": "scatter 6 abo_b075hwds6p on mid as sc seed=4",
+"ok": true,
+"err": null,
+"s": 2.672,
+"reply": [
+" +sc x6 on mid seed=4 from 1 asset(s): max pen 0.0mm max drift 0.0mm"
+]
+},
+{
+"scene": 5,
+"kind": "room",
+"text": "room 5.1x5.9m h=2.7m door=e",
+"ok": true,
+"err": null,
+"s": 0.002,
+"reply": [
+" room 5.1x5.9 m h 2.7 m, 1 door(s); floor, wall_n wall_e wall_s wall_w"
+]
+},
+{
+"scene": 5,
+"kind": "against",
+"text": "add abo_b071fmsy5s as f0 on floor against wall_w gap=1cm",
+"ok": true,
+"err": null,
+"s": 0.186,
+"reply": [
+" +f0 abo_b071fmsy5s at (-2.04,0.00,0.00) settled drift 0.0mm pen -0.0mm gap 0.0mm"
+]
+},
+{
+"scene": 5,
+"kind": "against",
+"text": "add ph_side_table_tall_01 as f1 on floor against wall_n gap=1cm",
+"ok": true,
+"err": null,
+"s": 0.303,
+"reply": [
+" +f1 ph_side_table_tall_01 at (0.00,2.75,0.00) settled drift 0.0mm pen 0.0mm gap 0.0mm"
+]
+},
+{
+"scene": 5,
+"kind": "against",
+"text": "add ph_sofa_01 as f2 on floor against wall_e gap=1cm",
+"ok": true,
+"err": null,
+"s": 0.487,
+"reply": [
+" +f2 ph_sofa_01 at (2.21,-1.26,0.00) settled drift 0.0mm pen 0.0mm gap 0.0mm"
+]
+},
+{
+"scene": 5,
+"kind": "centred",
+"text": "add abo_b07124wn22 as mid on floor centred",
+"ok": true,
+"err": null,
+"s": 0.53,
+"reply": [
+" +mid abo_b07124wn22 at (0.00,-0.02,0.00) settled drift 0.0mm pen 0.0mm gap 0.0mm"
+]
+},
+{
+"scene": 5,
+"kind": "facing_near",
+"text": "add abo_b071j7q32j as seat1 on floor facing f0 near f0",
+"ok": true,
+"err": null,
+"s": 1.094,
+"reply": [
+" +seat1 abo_b071j7q32j at (-1.09,0.01,0.00) settled drift 0.0mm pen 0.0mm gap 0.0mm"
+]
+},
+{
+"scene": 5,
+"kind": "row",
+"text": "add abo_b0717b4y3x as row on floor against wall_s row=3 spacing=0.2m",
+"ok": true,
+"err": null,
+"s": 0.995,
+"reply": [
+" +row_1 abo_b0717b4y3x at (-1.08,-2.50,0.00) settled drift 0.0mm pen 0.0mm gap 0.0mm",
+" +row_2 abo_b0717b4y3x at (0.00,-2.50,0.00) settled drift 0.0mm pen 0.0mm gap 0.0mm"
+]
+},
+{
+"scene": 5,
+"kind": "against",
+"text": "add abo_b075z6ys29 as tbl on floor against wall_s gap=2cm",
+"ok": false,
+"err": "DOES_NOT_FIT",
+"s": 1.131,
+"reply": [
+" ERR DOES_NOT_FIT does not fit against wall_s: needs 1.20 m, largest gap is 1.03 m"
+]
+},
+{
+"scene": 5,
+"kind": "on_top",
+"text": "add gso_cole_hardware_bowl_scirocco_yellowblue as top0 on tbl",
+"ok": false,
+"err": "UNKNOWN_TARGET",
+"s": 0.294,
+"reply": [
+" ERR UNKNOWN_TARGET no item 'tbl'; items: f0 f1 f2 mid seat1 row_1 row_2 row_3"
+]
+},
+{
+"scene": 5,
+"kind": "on_top",
+"text": "add ph_signal_flashlight as top1 on tbl",
+"ok": false,
+"err": "UNKNOWN_TARGET",
+"s": 0.106,
+"reply": [
+" ERR UNKNOWN_TARGET no item 'tbl'; items: f0 f1 f2 mid seat1 row_1 row_2 row_3"
+]
+},
+{
+"scene": 5,
+"kind": "on_top",
+"text": "add abo_b075hr7ljg as top2 on tbl",
+"ok": false,
+"err": "UNKNOWN_TARGET",
+"s": 0.282,
+"reply": [
+" ERR UNKNOWN_TARGET no item 'tbl'; items: f0 f1 f2 mid seat1 row_1 row_2 row_3"
+]
+},
+{
+"scene": 5,
+"kind": "against",
+"text": "add abo_b075zbw1rr as shelf on floor against wall_e",
+"ok": true,
+"err": null,
+"s": 1.113,
+"reply": [
+" +shelf abo_b075zbw1rr at (2.37,0.88,0.00) settled drift 0.0mm pen 0.0mm gap 0.0mm"
+]
+},
+{
+"scene": 5,
+"kind": "on_shelf",
+"text": "add gso_black_forest_fruit_snacks_28_pack_grape as sh0 on shelf.shelf_1",
+"ok": true,
+"err": null,
+"s": 1.233,
+"reply": [
+" +sh0 gso_black_forest_fruit_snacks_28_pack_grape at (2.37,0.89,0.11) settled drift 0.0mm pen 0.0mm gap -0.0mm"
+]
+},
+{
+"scene": 5,
+"kind": "on_shelf",
+"text": "add ph_spray_paint_bottles as sh1 on shelf.shelf_2",
+"ok": true,
+"err": null,
+"s": 1.274,
+"reply": [
+" +sh1 ph_spray_paint_bottles at (2.37,0.88,0.52) settled drift 0.0mm pen 0.0mm gap 0.0mm"
+]
+},
+{
+"scene": 5,
+"kind": "on_shelf",
+"text": "add gso_android_figure_panda as sh2 on shelf.shelf_2",
+"ok": true,
+"err": null,
+"s": 1.497,
+"reply": [
+" +sh2 gso_android_figure_panda at (2.44,0.88,0.52) settled drift 0.0mm pen 0.0mm gap 0.0mm"
+]
+},
+{
+"scene": 5,
+"kind": "on_top",
+"text": "add ph_metal_jug as bowl on tbl",
+"ok": false,
+"err": "UNKNOWN_TARGET",
+"s": 0.296,
+"reply": [
+" ERR UNKNOWN_TARGET no item 'tbl'; items: f0 f1 f2 mid seat1 row_1 row_2 row_3"
+]
+},
+{
+"scene": 5,
+"kind": "inside",
+"text": "add ph_food_lime_01 as in0 inside bowl",
+"ok": false,
+"err": "UNKNOWN_TARGET",
+"s": 0.25,
+"reply": [
+" ERR UNKNOWN_TARGET no item 'bowl'; items: f0 f1 f2 mid seat1 row_1 row_2 row_3"
+]
+},
+{
+"scene": 5,
+"kind": "scatter",
+"text": "scatter 5 gso_cole_hardware_butter_dish_square_red on mid as sc seed=5",
+"ok": false,
+"err": "NO_FREE_SPOT",
+"s": 1.611,
+"reply": [
+" ERR NO_FREE_SPOT placed 4 of 5: no free spot left on mid after 400 seeded tries"
+]
+},
+{
+"scene": 6,
+"kind": "room",
+"text": "room 5.0x5.5m h=2.7m door=e",
+"ok": true,
+"err": null,
+"s": 0.002,
+"reply": [
+" room 5x5.5 m h 2.7 m, 1 door(s); floor, wall_n wall_e wall_s wall_w"
+]
+},
+{
+"scene": 6,
+"kind": "against",
+"text": "add abo_b075z6ys1z as f0 on floor against wall_s",
+"ok": true,
+"err": null,
+"s": 0.122,
+"reply": [
+" +f0 abo_b075z6ys1z at (0.00,-2.57,0.00) settled drift 0.0mm pen -0.0mm gap 0.0mm"
+]
+},
+{
+"scene": 6,
+"kind": "against",
+"text": "add ph_vintage_wooden_drawer_01 as f1 on floor against wall_w gap=1cm",
+"ok": true,
+"err": null,
+"s": 0.213,
+"reply": [
+" +f1 ph_vintage_wooden_drawer_01 at (-1.99,0.00,0.00) settled drift 0.0mm pen 0.0mm gap 0.0mm"
+]
+},
+{
+"scene": 6,
+"kind": "against",
+"text": "add ph_gothiccabinet_01 as f2 on floor against wall_n gap=5cm",
+"ok": true,
+"err": null,
+"s": 0.587,
+"reply": [
+" +f2 ph_gothiccabinet_01 at (0.00,2.14,0.00) settled drift 0.0mm pen 0.0mm gap 0.0mm"
+]
+},
+{
+"scene": 6,
+"kind": "centred",
+"text": "add abo_b01m5bdh0h as mid on floor centred",
+"ok": true,
+"err": null,
+"s": 0.688,
+"reply": [
+" +mid abo_b01m5bdh0h at (0.00,0.02,0.00) settled drift 0.0mm pen 0.0mm gap 0.0mm"
+]
+},
+{
+"scene": 6,
+"kind": "facing_near",
+"text": "add abo_b01d7pg5eo as seat1 on floor facing f0 near f0",
+"ok": true,
+"err": null,
+"s": 1.118,
+"reply": [
+" +seat1 abo_b01d7pg5eo at (-0.10,-1.97,0.00) settled drift 0.0mm pen 0.0mm gap 0.0mm"
+]
+},
+{
+"scene": 6,
+"kind": "row",
+"text": "add ph_barbershopchair_01 as row on floor against wall_e row=3 spacing=0.1m",
+"ok": false,
+"err": "DOES_NOT_FIT",
+"s": 1.251,
+"reply": [
+" ERR DOES_NOT_FIT does not fit against wall_e: needs 2.47 m, largest gap is 2.30 m"
+]
+},
+{
+"scene": 6,
+"kind": "against",
+"text": "add abo_b074kn35k2 as tbl on floor against wall_e gap=2cm",
+"ok": true,
+"err": null,
+"s": 1.309,
+"reply": [
+" +tbl abo_b074kn35k2 at (2.27,-0.76,0.00) settled drift 0.0mm pen 0.0mm gap 0.0mm"
+]
+},
+{
+"scene": 6,
+"kind": "on_top",
+"text": "add ph_carved_wooden_plate as top0 on tbl",
+"ok": true,
+"err": null,
+"s": 1.313,
+"reply": [
+" +top0 ph_carved_wooden_plate at (2.28,-0.76,0.69) settled drift 0.0mm pen 0.0mm gap 0.0mm"
+]
+},
+{
+"scene": 6,
+"kind": "on_top",
+"text": "add ph_magnifying_glass_01 as top1 on tbl",
+"ok": true,
+"err": null,
+"s": 1.388,
+"reply": [
+" +top1 ph_magnifying_glass_01 at (2.42,-0.56,0.71) settled drift 0.0mm pen 0.0mm gap 0.0mm WARN resting on p1 (as authored it tips)"
+]
+},
+{
+"scene": 6,
+"kind": "on_top",
+"text": "add ph_cassette_player as top2 on tbl",
+"ok": true,
+"err": null,
+"s": 1.342,
+"reply": [
+" +top2 ph_cassette_player at (2.40,-0.97,0.72) settled drift 0.0mm pen 0.0mm gap -0.0mm WARN resting on p1 (as authored it tips)"
+]
+},
+{
+"scene": 6,
+"kind": "on_top",
+"text": "add ph_clipboard as top3 on tbl",
+"ok": false,
+"err": "NO_FREE_SPOT",
+"s": 1.46,
+"reply": [
+" ERR NO_FREE_SPOT no free spot on tbl: footprint needs 0.074 m2, 0.126 m2 is free but not in one piece"
+]
+},
+{
+"scene": 6,
+"kind": "against",
+"text": "add abo_b075z6ys1z as shelf on floor against wall_s",
+"ok": true,
+"err": null,
+"s": 1.325,
+"reply": [
+" +shelf abo_b075z6ys1z at (-0.88,-2.57,0.00) settled drift 0.0mm pen 0.0mm gap 0.0mm"
+]
+},
+{
+"scene": 6,
+"kind": "on_shelf",
+"text": "add gso_ecoforms_plant_container_b4_har as sh0 on shelf.shelf_4",
+"ok": true,
+"err": null,
+"s": 1.533,
+"reply": [
+" +sh0 gso_ecoforms_plant_container_b4_har at (-0.88,-2.57,1.42) settled drift 0.0mm pen 0.0mm gap 0.0mm"
+]
+},
+{
+"scene": 6,
+"kind": "on_shelf",
+"text": "add gso_crayola_crayons_120_crayons as sh1 on shelf.shelf_3",
+"ok": true,
+"err": null,
+"s": 1.976,
+"reply": [
+" +sh1 gso_crayola_crayons_120_crayons at (-0.87,-2.56,0.97) settled drift 0.0mm pen 0.0mm gap -0.0mm"
+]
+},
+{
+"scene": 6,
+"kind": "on_top",
+"text": "add gso_cole_hardware_plant_saucer_brown_125 as bowl on tbl",
+"ok": false,
+"err": "NO_FREE_SPOT",
+"s": 1.278,
+"reply": [
+" ERR NO_FREE_SPOT no free spot on tbl: footprint needs 0.076 m2, 0.126 m2 is free but not in one piece"
+]
+},
+{
+"scene": 6,
+"kind": "inside",
+"text": "add ph_food_lime_01 as in0 inside bowl",
+"ok": false,
+"err": "UNKNOWN_TARGET",
+"s": 0.252,
+"reply": [
+" ERR UNKNOWN_TARGET no item 'bowl'; items: f0 f1 f2 mid seat1 tbl top0 top1"
+]
+},
+{
+"scene": 6,
+"kind": "scatter",
+"text": "scatter 3 abo_b075hr7dm7 on mid as sc seed=6",
+"ok": true,
+"err": null,
+"s": 1.838,
+"reply": [
+" +sc x3 on mid seed=6 from 1 asset(s): max pen 0.0mm max drift 0.0mm"
+]
+},
+{
+"scene": 7,
+"kind": "room",
+"text": "room 5.8x5.5m h=2.7m door=n",
+"ok": true,
+"err": null,
+"s": 0.002,
+"reply": [
+" room 5.8x5.5 m h 2.7 m, 1 door(s); floor, wall_n wall_e wall_s wall_w"
+]
+},
+{
+"scene": 7,
+"kind": "against",
+"text": "add ph_round_wooden_table_02 as f0 on floor against wall_s gap=5cm",
+"ok": true,
+"err": null,
+"s": 0.44,
+"reply": [
+" +f0 ph_round_wooden_table_02 at (0.00,-2.30,0.00) settled drift 0.0mm pen -0.0mm gap 0.0mm"
+]
+},
+{
+"scene": 7,
+"kind": "against",
+"text": "add ph_drawer_cabinet as f1 on floor against wall_n",
+"ok": true,
+"err": null,
+"s": 0.722,
+"reply": [
+" +f1 ph_drawer_cabinet at (-1.04,2.50,0.00) settled drift 0.0mm pen 0.0mm gap 0.0mm"
+]
+},
+{
+"scene": 7,
+"kind": "against",
+"text": "add ph_painted_wooden_cabinet as f2 on floor against wall_w gap=1cm",
+"ok": true,
+"err": null,
+"s": 0.831,
+"reply": [
+" +f2 ph_painted_wooden_cabinet at (-2.58,0.00,0.00) settled drift 0.0mm pen 0.0mm gap 0.0mm"
+]
+},
+{
+"scene": 7,
+"kind": "centred",
+"text": "add ph_round_wooden_table_01 as mid on floor centred",
+"ok": true,
+"err": null,
+"s": 1.193,
+"reply": [
+" +mid ph_round_wooden_table_01 at (-0.00,0.00,0.00) settled drift 0.0mm pen 0.0mm gap 0.0mm"
+]
+},
+{
+"scene": 7,
+"kind": "facing_near",
+"text": "add abo_b0714qglsd as seat1 on floor facing f0 near f0",
+"ok": true,
+"err": null,
+"s": 1.821,
+"reply": [
+" +seat1 abo_b0714qglsd at (-0.10,-1.43,0.00) settled drift 0.0mm pen 0.0mm gap 0.0mm"
+]
+},
+{
+"scene": 7,
+"kind": "row",
+"text": "add abo_b072y2mry2 as row on floor against wall_e row=2 spacing=0.05m",
+"ok": true,
+"err": null,
+"s": 2.104,
+"reply": [
+" +row_1 abo_b072y2mry2 at (2.58,-0.36,0.00) settled drift 0.0mm pen 0.0mm gap 0.0mm",
+" +row_2 abo_b072y2mry2 at (2.58,0.36,0.00) settled drift 0.0mm pen 0.0mm gap 0.0mm"
+]
+},
+{
+"scene": 7,
+"kind": "against",
+"text": "add abo_b01m5bdh0h as tbl on floor against wall_e gap=2cm",
+"ok": true,
+"err": null,
+"s": 1.863,
+"reply": [
+" +tbl abo_b01m5bdh0h at (2.52,-1.22,0.00) settled drift 0.0mm pen 0.0mm gap 0.0mm"
+]
+},
+{
+"scene": 7,
+"kind": "on_top",
+"text": "add ph_oil_tin as top0 on tbl",
+"ok": true,
+"err": null,
+"s": 1.801,
+"reply": [
+" +top0 ph_oil_tin at (2.63,-1.22,0.57) settled drift 0.0mm pen 0.0mm gap 0.0mm"
+]
+},
+{
+"scene": 7,
+"kind": "on_top",
+"text": "add gso_black_forest_fruit_snacks_28_pack_grape as top1 on tbl",
+"ok": true,
+"err": null,
+"s": 2.091,
+"reply": [
+" +top1 gso_black_forest_fruit_snacks_28_pack_grape at (2.49,-1.20,0.57) settled drift 0.0mm pen 0.0mm gap -0.0mm"
+]
+},
+{
+"scene": 7,
+"kind": "against",
+"text": "add ph_wooden_bookshelf_worn as shelf on floor against wall_w",
+"ok": true,
+"err": null,
+"s": 1.906,
+"reply": [
+" +shelf ph_wooden_bookshelf_worn at (-2.61,-1.30,0.00) settled drift 0.0mm pen 0.0mm gap 0.0mm"
+]
+},
+{
+"scene": 7,
+"kind": "on_shelf",
+"text": "add ph_cassette_player as sh0 on shelf.shelf_2",
+"ok": true,
+"err": null,
+"s": 2.031,
+"reply": [
+" +sh0 ph_cassette_player at (-2.49,-1.31,0.42) settled drift 0.0mm pen 0.0mm gap 0.0mm WARN resting on p1 (as authored it tips)"
+]
+},
+{
+"scene": 7,
+"kind": "on_shelf",
+"text": "add ph_sweet_potato as sh1 on shelf.shelf_5",
+"ok": true,
+"err": null,
+"s": 2.597,
+"reply": [
+" +sh1 ph_sweet_potato at (-2.55,-1.30,1.29) settled drift 0.3mm pen 0.0mm gap 0.0mm WARN resting on p1 (as authored it tips) WARN MOVED 0.3 mm, 0.1 deg while settling: centre of mass 4.8 mm inside its contact, tipping angle 9.9 deg (needs 5 mm and 5 deg)"
+]
+},
+{
+"scene": 7,
+"kind": "on_shelf",
+"text": "add gso_big_dot_aqua_pencil_case as sh2 on shelf.shelf_1",
+"ok": true,
+"err": null,
+"s": 2.306,
+"reply": [
+" +sh2 gso_big_dot_aqua_pencil_case at (-2.60,-1.32,0.11) settled drift 0.0mm pen 0.0mm gap 0.0mm"
+]
+},
+{
+"scene": 7,
+"kind": "on_top",
+"text": "add abo_b075hr7lhq as bowl on tbl",
+"ok": true,
+"err": null,
+"s": 2.624,
+"reply": [
+" +bowl abo_b075hr7lhq at (2.63,-1.07,0.57) settled drift 0.0mm pen 0.0mm gap 0.0mm"
+]
+},
+{
+"scene": 7,
+"kind": "inside",
+"text": "add ph_food_lychee_01 as in0 inside bowl",
+"ok": false,
+"err": "NO_FREE_SPOT",
+"s": 2.476,
+"reply": [
+" ERR NO_FREE_SPOT no free spot on bowl: footprint needs 0.002 m2, 0.000 m2 is free but not in one piece"
+]
+},
+{
+"scene": 7,
+"kind": "scatter",
+"text": "scatter 6 gso_aroma_stainless_steel_milk_frother_2_cup on mid as sc seed=7",
+"ok": true,
+"err": null,
+"s": 2.999,
+"reply": [
+" +sc x6 on mid seed=7 from 1 asset(s): max pen 0.0mm max drift 0.0mm"
+]
+},
+{
+"scene": 8,
+"kind": "room",
+"text": "room 5.6x4.0m h=2.7m door=e",
+"ok": true,
+"err": null,
+"s": 0.002,
+"reply": [
+" room 5.6x4 m h 2.7 m, 1 door(s); floor, wall_n wall_e wall_s wall_w"
+]
+},
+{
+"scene": 8,
+"kind": "against",
+"text": "add ph_vintage_cabinet_01 as f0 on floor against wall_w",
+"ok": true,
+"err": null,
+"s": 0.188,
+"reply": [
+" +f0 ph_vintage_cabinet_01 at (-2.46,0.00,0.00) settled drift 0.0mm pen -0.0mm gap 0.0mm"
+]
+},
+{
+"scene": 8,
+"kind": "against",
+"text": "add ph_classicnightstand_01 as f1 on floor against wall_e gap=1cm",
+"ok": true,
+"err": null,
+"s": 0.386,
+"reply": [
+" +f1 ph_classicnightstand_01 at (2.58,-0.74,0.00) settled drift 0.0mm pen 0.0mm gap 0.0mm"
+]
+},
+{
+"scene": 8,
+"kind": "against",
+"text": "add ph_wooden_table_02 as f2 on floor against wall_n gap=1cm",
+"ok": true,
+"err": null,
+"s": 0.616,
+"reply": [
+" +f2 ph_wooden_table_02 at (0.00,1.64,0.00) settled drift 0.0mm pen 0.0mm gap 0.0mm"
+]
+},
+{
+"scene": 8,
+"kind": "centred",
+"text": "add abo_b07177355j as mid on floor centred",
+"ok": true,
+"err": null,
+"s": 0.879,
+"reply": [
+" +mid abo_b07177355j at (0.01,0.01,0.00) settled drift 0.0mm pen 0.0mm gap 0.0mm"
+]
+},
+{
+"scene": 8,
+"kind": "facing_near",
+"text": "add abo_b07124wcsf as seat1 on floor facing f0 near f0",
+"ok": true,
+"err": null,
+"s": 1.162,
+"reply": [
+" +seat1 abo_b07124wcsf at (-1.67,0.00,0.00) settled drift 0.0mm pen 0.0mm gap 0.0mm"
+]
+},
+{
+"scene": 8,
+"kind": "row",
+"text": "add ph_gallinera_chair as row on floor against wall_s row=3 spacing=0.2m",
+"ok": true,
+"err": null,
+"s": 1.121,
+"reply": [
+" +row_1 ph_gallinera_chair at (-0.78,-1.70,0.00) settled drift 0.0mm pen 0.0mm gap 0.0mm",
+" +row_2 ph_gallinera_chair at (-0.00,-1.70,0.00) settled drift 0.0mm pen 0.0mm gap 0.0mm"
+]
+},
+{
+"scene": 8,
+"kind": "against",
+"text": "add ph_modern_wooden_cabinet as tbl on floor against wall_s gap=2cm",
+"ok": false,
+"err": "DOES_NOT_FIT",
+"s": 1.214,
+"reply": [
+" ERR DOES_NOT_FIT does not fit against wall_s: needs 2.44 m, largest gap is 1.73 m"
+]
+},
+{
+"scene": 8,
+"kind": "on_top",
+"text": "add ph_lambis_shell as top0 on tbl",
+"ok": false,
+"err": "UNKNOWN_TARGET",
+"s": 0.146,
+"reply": [
+" ERR UNKNOWN_TARGET no item 'tbl'; items: f0 f1 f2 mid seat1 row_1 row_2 row_3"
+]
+},
+{
+"scene": 8,
+"kind": "on_top",
+"text": "add ph_pull_chain_light_socket as top1 on tbl",
+"ok": false,
+"err": "UNKNOWN_TARGET",
+"s": 0.255,
+"reply": [
+" ERR UNKNOWN_TARGET no item 'tbl'; items: f0 f1 f2 mid seat1 row_1 row_2 row_3"
+]
+},
+{
+"scene": 8,
+"kind": "on_top",
+"text": "add gso_big_dot_aqua_pencil_case as top2 on tbl",
+"ok": false,
+"err": "UNKNOWN_TARGET",
+"s": 0.132,
+"reply": [
+" ERR UNKNOWN_TARGET no item 'tbl'; items: f0 f1 f2 mid seat1 row_1 row_2 row_3"
+]
+},
+{
+"scene": 8,
+"kind": "on_top",
+"text": "add ph_spray_paint_bottles_02 as top3 on tbl",
+"ok": false,
+"err": "UNKNOWN_TARGET",
+"s": 0.168,
+"reply": [
+" ERR UNKNOWN_TARGET no item 'tbl'; items: f0 f1 f2 mid seat1 row_1 row_2 row_3"
+]
+},
+{
+"scene": 8,
+"kind": "against",
+"text": "add abo_b075z7sqnd as shelf on floor against wall_n",
+"ok": true,
+"err": null,
+"s": 1.422,
+"reply": [
+" +shelf abo_b075z7sqnd at (-1.46,1.74,0.00) settled drift 0.0mm pen 0.0mm gap 0.0mm"
+]
+},
+{
+"scene": 8,
+"kind": "on_shelf",
+"text": "add abo_b075hr7lhq as sh0 on shelf.shelf_2",
+"ok": true,
+"err": null,
+"s": 1.589,
+"reply": [
+" +sh0 abo_b075hr7lhq at (-1.45,1.75,0.79) settled drift 0.0mm pen 0.0mm gap 0.0mm"
+]
+},
+{
+"scene": 8,
+"kind": "on_shelf",
+"text": "add gso_cole_hardware_plant_saucer_glazed_9 as sh1 on shelf.shelf_1",
+"ok": true,
+"err": null,
+"s": 1.708,
+"reply": [
+" +sh1 gso_cole_hardware_plant_saucer_glazed_9 at (-1.45,1.75,0.25) settled drift 0.0mm pen 0.0mm gap 0.0mm"
+]
+},
+{
+"scene": 8,
+"kind": "on_shelf",
+"text": "add gso_black_forest_fruit_snacks_juicy_filled_centers_1 as sh2 on shelf.shelf_1",
+"ok": true,
+"err": null,
+"s": 1.904,
+"reply": [
+" +sh2 gso_black_forest_fruit_snacks_juicy_filled_centers_1 at (-1.47,1.60,0.26) settled drift 0.0mm pen 0.0mm gap -0.0mm"
+]
+},
+{
+"scene": 8,
+"kind": "on_shelf",
+"text": "add gso_black_decker_cm2035b_12cup_thermal_coffeemaker as sh3 on shelf.shelf_2",
+"ok": false,
+"err": "PENETRATES",
+"s": 2.013,
+"reply": [
+" ERR PENETRATES sh3 would penetrate 18.6 mm after settling"
+]
+},
+{
+"scene": 8,
+"kind": "on_top",
+"text": "add ph_wooden_bowl_01 as bowl on tbl",
+"ok": false,
+"err": "UNKNOWN_TARGET",
+"s": 0.194,
+"reply": [
+" ERR UNKNOWN_TARGET no item 'tbl'; items: f0 f1 f2 mid seat1 row_1 row_2 row_3"
+]
+},
+{
+"scene": 8,
+"kind": "inside",
+"text": "add ph_food_lychee_01 as in0 inside bowl",
+"ok": false,
+"err": "UNKNOWN_TARGET",
+"s": 0.271,
+"reply": [
+" ERR UNKNOWN_TARGET no item 'bowl'; items: f0 f1 f2 mid seat1 row_1 row_2 row_3"
+]
+},
+{
+"scene": 8,
+"kind": "scatter",
+"text": "scatter 5 gso_balderdash_game on mid as sc seed=8",
+"ok": true,
+"err": null,
+"s": 1.826,
+"reply": [
+" +sc x5 on mid seed=8 from 1 asset(s): max pen 0.0mm max drift 0.0mm"
+]
+},
+{
+"scene": 9,
+"kind": "room",
+"text": "room 5.5x3.8m h=2.7m door=w",
+"ok": true,
+"err": null,
+"s": 0.005,
+"reply": [
+" room 5.5x3.8 m h 2.7 m, 1 door(s); floor, wall_n wall_e wall_s wall_w"
+]
+},
+{
+"scene": 9,
+"kind": "against",
+"text": "add abo_b075z8629f as f0 on floor against wall_e",
+"ok": true,
+"err": null,
+"s": 0.396,
+"reply": [
+" +f0 abo_b075z8629f at (2.42,0.00,0.00) settled drift 0.0mm pen -0.0mm gap 0.0mm"
+]
+},
+{
+"scene": 9,
+"kind": "against",
+"text": "add abo_b071fjr46l as f1 on floor against wall_s gap=5cm",
+"ok": true,
+"err": null,
+"s": 0.601,
+"reply": [
+" +f1 abo_b071fjr46l at (0.00,-1.58,0.00) settled drift 0.0mm pen 0.0mm gap 0.0mm"
+]
+},
+{
+"scene": 9,
+"kind": "against",
+"text": "add ph_shelf_01 as f2 on floor against wall_w gap=5cm",
+"ok": true,
+"err": null,
+"s": 0.646,
+"reply": [
+" +f2 ph_shelf_01 at (-2.57,-0.96,0.00) settled drift 0.0mm pen 0.0mm gap 0.0mm"
+]
+},
+{
+"scene": 9,
+"kind": "centred",
+"text": "add abo_b01m5bdh0h as mid on floor centred",
+"ok": true,
+"err": null,
+"s": 1.038,
+"reply": [
+" +mid abo_b01m5bdh0h at (0.00,0.02,0.00) settled drift 0.0mm pen 0.0mm gap 0.0mm"
+]
+},
+{
+"scene": 9,
+"kind": "facing_near",
+"text": "add abo_b07124wczy as seat1 on floor facing f0 near f0",
+"ok": true,
+"err": null,
+"s": 1.198,
+"reply": [
+" +seat1 abo_b07124wczy at (2.23,0.66,0.00) settled drift 0.0mm pen 0.0mm gap 0.0mm"
+]
+},
+{
+"scene": 9,
+"kind": "row",
+"text": "add ph_modern_arm_chair_01 as row on floor against wall_n row=3 spacing=0.2m",
+"ok": true,
+"err": null,
+"s": 1.48,
+"reply": [
+" +row_1 ph_modern_arm_chair_01 at (-1.02,1.41,0.00) settled drift 0.0mm pen 0.0mm gap 0.0mm",
+" +row_2 ph_modern_arm_chair_01 at (0.00,1.41,0.00) settled drift 0.0mm pen 0.0mm gap 0.0mm"
+]
+},
+{
+"scene": 9,
+"kind": "against",
+"text": "add ph_gothiccommode_01 as tbl on floor against wall_n gap=2cm",
+"ok": true,
+"err": null,
+"s": 1.551,
+"reply": [
+" +tbl ph_gothiccommode_01 at (-2.02,1.59,0.00) settled drift 0.0mm pen 0.0mm gap 0.0mm"
+]
+},
+{
+"scene": 9,
+"kind": "on_top",
+"text": "add ph_seeding_tray_01 as top0 on tbl",
+"ok": true,
+"err": null,
+"s": 1.752,
+"reply": [
+" +top0 ph_seeding_tray_01 at (-2.02,1.59,1.21) settled drift 0.0mm pen 0.0mm gap 0.0mm"
+]
+},
+{
+"scene": 9,
+"kind": "on_top",
+"text": "add gso_crayola_crayons_24_count as top1 on tbl",
+"ok": true,
+"err": null,
+"s": 1.783,
+"reply": [
+" +top1 gso_crayola_crayons_24_count at (-2.03,1.46,1.21) settled drift 0.0mm pen 0.0mm gap 0.0mm"
+]
+},
+{
+"scene": 9,
+"kind": "on_top",
+"text": "add gso_logitech_ultimate_ears_boom_wireless_speaker_nig as top2 on tbl",
+"ok": true,
+"err": null,
+"s": 1.792,
+"reply": [
+" +top2 gso_logitech_ultimate_ears_boom_wireless_speaker_nig at (-2.03,1.76,1.21) settled drift 0.0mm pen 0.0mm gap 0.0mm"
+]
+},
+{
+"scene": 9,
+"kind": "on_top",
+"text": "add ph_metal_jug as top3 on tbl",
+"ok": true,
+"err": null,
+"s": 2.093,
+"reply": [
+" +top3 ph_metal_jug at (-2.25,1.60,1.21) settled drift 0.0mm pen 0.0mm gap 0.0mm"
+]
+},
+{
+"scene": 9,
+"kind": "against",
+"text": "add ph_steel_frame_shelves_03 as shelf on floor against wall_w",
+"ok": false,
+"err": "DOES_NOT_FIT",
+"s": 2.188,
+"reply": [
+" ERR DOES_NOT_FIT does not fit against wall_w: needs 2.35 m, largest gap is 0.85 m"
+]
+},
+{
+"scene": 9,
+"kind": "on_shelf",
+"text": "add ph_retro_multimeter as sh0 on shelf.shelf_2",
+"ok": false,
+"err": "UNKNOWN_TARGET",
+"s": 0.283,
+"reply": [
+" ERR UNKNOWN_TARGET no item 'shelf'; items: f0 f1 f2 mid seat1 row_1 row_2 row_3"
+]
+},
+{
+"scene": 9,
+"kind": "on_shelf",
+"text": "add ph_small_oil_can_01 as sh1 on shelf.shelf_3",
+"ok": false,
+"err": "UNKNOWN_TARGET",
+"s": 0.217,
+"reply": [
+" ERR UNKNOWN_TARGET no item 'shelf'; items: f0 f1 f2 mid seat1 row_1 row_2 row_3"
+]
+},
+{
+"scene": 9,
+"kind": "on_shelf",
+"text": "add ph_vintage_stapler as sh2 on shelf.shelf_2",
+"ok": false,
+"err": "UNKNOWN_TARGET",
+"s": 0.109,
+"reply": [
+" ERR UNKNOWN_TARGET no item 'shelf'; items: f0 f1 f2 mid seat1 row_1 row_2 row_3"
+]
+},
+{
+"scene": 9,
+"kind": "on_top",
+"text": "add ph_carved_wooden_plate as bowl on tbl",
+"ok": true,
+"err": null,
+"s": 2.29,
+"reply": [
+" +bowl ph_carved_wooden_plate at (-1.75,1.60,1.21) settled drift 0.0mm pen 0.0mm gap 0.0mm"
+]
+},
+{
+"scene": 9,
+"kind": "inside",
+"text": "add gso_android_figure_panda as in0 inside bowl",
+"ok": true,
+"err": null,
+"s": 3.215,
+"reply": [
+" +in0 gso_android_figure_panda at (-1.75,1.59,1.22) settled drift 0.4mm pen 0.0mm gap 0.0mm WARN MOVED 0.4 mm, 3.3 deg while settling: centre of mass 1.9 mm inside its contact, tipping angle 2.7 deg (needs 5 mm and 5 deg)"
+]
+},
+{
+"scene": 9,
+"kind": "scatter",
+"text": "scatter 6 ph_katana_stand_01 on mid as sc seed=9",
+"ok": true,
+"err": null,
+"s": 2.657,
+"reply": [
+" +sc x6 on mid seed=9 from 1 asset(s): max pen 0.0mm max drift 0.0mm"
+]
+},
+{
+"scene": 10,
+"kind": "room",
+"text": "room 3.7x4.1m h=2.7m door=s",
+"ok": true,
+"err": null,
+"s": 0.007,
+"reply": [
+" room 3.7x4.1 m h 2.7 m, 1 door(s); floor, wall_n wall_e wall_s wall_w"
+]
+},
+{
+"scene": 10,
+"kind": "against",
+"text": "add abo_b071h75k71 as f0 on floor against wall_s",
+"ok": true,
+"err": null,
+"s": 0.295,
+"reply": [
+" +f0 abo_b071h75k71 at (-0.96,-1.07,0.00) settled drift 0.0mm pen -0.0mm gap 0.0mm"
+]
+},
+{
+"scene": 10,
+"kind": "against",
+"text": "add ph_gothiccommode_01 as f1 on floor against wall_e",
+"ok": true,
+"err": null,
+"s": 0.483,
+"reply": [
+" +f1 ph_gothiccommode_01 at (1.56,0.00,0.00) settled drift 0.0mm pen 0.0mm gap 0.0mm"
+]
+},
+{
+"scene": 10,
+"kind": "against",
+"text": "add abo_b075z7hqk5 as f2 on floor against wall_w",
+"ok": true,
+"err": null,
+"s": 0.75,
+"reply": [
+" +f2 abo_b075z7hqk5 at (-1.64,0.46,0.00) settled drift 0.0mm pen 0.0mm gap 0.0mm"
+]
+},
+{
+"scene": 10,
+"kind": "centred",
+"text": "add ph_small_wooden_table_01 as mid on floor centred",
+"ok": false,
+"err": "NO_FREE_SPOT",
+"s": 0.96,
+"reply": [
+" ERR NO_FREE_SPOT no free spot on floor: footprint needs 0.403 m2, 11.267 m2 is free but not in one piece"
+]
+},
+{
+"scene": 10,
+"kind": "facing_near",
+"text": "add abo_b075ymn1j8 as seat1 on floor facing f0 near f0",
+"ok": true,
+"err": null,
+"s": 1.127,
+"reply": [
+" +seat1 abo_b075ymn1j8 at (-0.12,-0.85,0.00) settled drift 0.0mm pen 0.0mm gap 0.0mm"
+]
+},
+{
+"scene": 10,
+"kind": "row",
+"text": "add abo_b0717b4y3x as row on floor against wall_n row=3 spacing=0.1m",
+"ok": true,
+"err": null,
+"s": 1.213,
+"reply": [
+" +row_1 abo_b0717b4y3x at (-0.98,1.60,0.00) settled drift 0.0mm pen 0.0mm gap 0.0mm",
+" +row_2 abo_b0717b4y3x at (-0.00,1.60,0.00) settled drift 0.0mm pen 0.0mm gap 0.0mm"
+]
+},
+{
+"scene": 10,
+"kind": "against",
+"text": "add abo_b074kkmqbg as tbl on floor against wall_n gap=2cm",
+"ok": false,
+"err": "DOES_NOT_FIT",
+"s": 0.928,
+"reply": [
+" ERR DOES_NOT_FIT does not fit against wall_n: needs 0.47 m, largest gap is 0.43 m"
+]
+},
+{
+"scene": 10,
+"kind": "on_top",
+"text": "add gso_ecoforms_plant_container_12_pot_nova as top0 on tbl",
+"ok": false,
+"err": "UNKNOWN_TARGET",
+"s": 0.493,
+"reply": [
+" ERR UNKNOWN_TARGET no item 'tbl'; items: f0 f1 f2 seat1 row_1 row_2 row_3"
+]
+},
+{
+"scene": 10,
+"kind": "on_top",
+"text": "add gso_cole_hardware_bowl_scirocco_yellowblue as top1 on tbl",
+"ok": false,
+"err": "UNKNOWN_TARGET",
+"s": 0.3,
+"reply": [
+" ERR UNKNOWN_TARGET no item 'tbl'; items: f0 f1 f2 seat1 row_1 row_2 row_3"
+]
+},
+{
+"scene": 10,
+"kind": "on_top",
+"text": "add ph_lemon as top2 on tbl",
+"ok": false,
+"err": "UNKNOWN_TARGET",
+"s": 0.213,
+"reply": [
+" ERR UNKNOWN_TARGET no item 'tbl'; items: f0 f1 f2 seat1 row_1 row_2 row_3"
+]
+},
+{
+"scene": 10,
+"kind": "on_top",
+"text": "add ph_seeding_tray_01 as top3 on tbl",
+"ok": false,
+"err": "UNKNOWN_TARGET",
+"s": 0.2,
+"reply": [
+" ERR UNKNOWN_TARGET no item 'tbl'; items: f0 f1 f2 seat1 row_1 row_2 row_3"
+]
+},
+{
+"scene": 10,
+"kind": "against",
+"text": "add ph_shelf_01 as shelf on floor against wall_e",
+"ok": true,
+"err": null,
+"s": 0.775,
+"reply": [
+" +shelf ph_shelf_01 at (1.72,-1.12,0.00) settled drift 0.0mm pen 0.0mm gap 0.0mm"
+]
+},
+{
+"scene": 10,
+"kind": "on_shelf",
+"text": "add gso_crayola_crayons_120_crayons as sh0 on shelf.shelf_3",
+"ok": true,
+"err": null,
+"s": 0.813,
+"reply": [
+" +sh0 gso_crayola_crayons_120_crayons at (1.71,-1.11,0.66) settled drift 0.0mm pen 0.0mm gap 0.0mm"
+]
+},
+{
+"scene": 10,
+"kind": "on_shelf",
+"text": "add ph_brass_pot_01 as sh1 on shelf.shelf_1",
+"ok": false,
+"err": "NO_HEADROOM",
+"s": 0.339,
+"reply": [
+" ERR NO_HEADROOM does not fit: needs 0.291 m height, headroom on shelf.shelf_1 is 0.215 m"
+]
+},
+{
+"scene": 10,
+"kind": "on_shelf",
+"text": "add ph_clipboard as sh2 on shelf.shelf_1",
+"ok": false,
+"err": "DOES_NOT_FIT",
+"s": 0.105,
+"reply": [
+" ERR DOES_NOT_FIT does not fit: needs 0.23 m, shelf.shelf_1 is 0.20 m"
+]
+},
+{
+"scene": 10,
+"kind": "on_top",
+"text": "add gso_spritz_easter_basket_plastic_teal as bowl on tbl",
+"ok": false,
+"err": "UNKNOWN_TARGET",
+"s": 0.353,
+"reply": [
+" ERR UNKNOWN_TARGET no item 'tbl'; items: f0 f1 f2 seat1 row_1 row_2 row_3 shelf"
+]
+},
+{
+"scene": 10,
+"kind": "inside",
+"text": "add ph_food_lychee_01 as in0 inside bowl",
+"ok": false,
+"err": "UNKNOWN_TARGET",
+"s": 0.271,
+"reply": [
+" ERR UNKNOWN_TARGET no item 'bowl'; items: f0 f1 f2 seat1 row_1 row_2 row_3 shelf"
+]
+},
+{
+"scene": 10,
+"kind": "scatter",
+"text": "scatter 6 ph_multi_cleaner_5_litre on mid as sc seed=10",
+"ok": false,
+"err": "UNKNOWN_TARGET",
+"s": 0.058,
+"reply": [
+" ERR UNKNOWN_TARGET no item 'mid'; items: f0 f1 f2 seat1 row_1 row_2 row_3 shelf"
+]
+},
+{
+"scene": 11,
+"kind": "room",
+"text": "room 4.8x4.2m h=2.7m door=s",
+"ok": true,
+"err": null,
+"s": 0.003,
+"reply": [
+" room 4.8x4.2 m h 2.7 m, 1 door(s); floor, wall_n wall_e wall_s wall_w"
+]
+},
+{
+"scene": 11,
+"kind": "against",
+"text": "add abo_b071fmsy5m as f0 on floor against wall_e",
+"ok": true,
+"err": null,
+"s": 0.149,
+"reply": [
+" +f0 abo_b071fmsy5m at (1.91,0.00,0.00) settled drift 0.0mm pen -0.0mm gap 0.0mm"
+]
+},
+{
+"scene": 11,
+"kind": "against",
+"text": "add abo_b075z7sqnd as f1 on floor against wall_s gap=1cm",
+"ok": true,
+"err": null,
+"s": 0.278,
+"reply": [
+" +f1 abo_b075z7sqnd at (-1.34,-1.83,0.00) settled drift 0.0mm pen 0.0mm gap 0.0mm"
+]
+},
+{
+"scene": 11,
+"kind": "against",
+"text": "add abo_b07124wmx5 as f2 on floor against wall_w",
+"ok": true,
+"err": null,
+"s": 0.387,
+"reply": [
+" +f2 abo_b07124wmx5 at (-1.91,0.00,0.00) settled drift 0.0mm pen 0.0mm gap 0.0mm"
+]
+},
+{
+"scene": 11,
+"kind": "centred",
+"text": "add ph_coffeetable_01 as mid on floor centred",
+"ok": true,
+"err": null,
+"s": 0.48,
+"reply": [
+" +mid ph_coffeetable_01 at (0.00,-0.00,0.00) settled drift 0.0mm pen 0.0mm gap 0.0mm"
+]
+},
+{
+"scene": 11,
+"kind": "facing_near",
+"text": "add abo_b071fmsmh4 as seat1 on floor facing f0 near f0",
+"ok": true,
+"err": null,
+"s": 1.085,
+"reply": [
+" +seat1 abo_b071fmsmh4 at (1.70,1.46,-0.00) settled drift 0.0mm pen 0.0mm gap 0.0mm"
+]
+},
+{
+"scene": 11,
+"kind": "row",
+"text": "add ph_mid_century_lounge_chair as row on floor against wall_n row=3 spacing=0.1m",
+"ok": false,
+"err": "DOES_NOT_FIT",
+"s": 0.974,
+"reply": [
+" ERR DOES_NOT_FIT does not fit against wall_n: needs 3.23 m, largest gap is 2.43 m"
+]
+},
+{
+"scene": 11,
+"kind": "against",
+"text": "add abo_b0728ksp33 as tbl on floor against wall_n gap=2cm",
+"ok": true,
+"err": null,
+"s": 0.832,
+"reply": [
+" +tbl abo_b0728ksp33 at (0.00,1.85,0.00) settled drift 0.0mm pen 0.0mm gap 0.0mm"
+]
+},
+{
+"scene": 11,
+"kind": "on_top",
+"text": "add ph_seeding_tray_01 as top0 on tbl",
+"ok": true,
+"err": null,
+"s": 1.038,
+"reply": [
+" +top0 ph_seeding_tray_01 at (-0.00,1.83,0.61) settled drift 0.0mm pen 0.0mm gap -0.0mm"
+]
+},
+{
+"scene": 11,
+"kind": "on_top",
+"text": "add ph_wooden_bowl_02 as top1 on tbl",
+"ok": true,
+"err": null,
+"s": 1.506,
+"reply": [
+" +top1 ph_wooden_bowl_02 at (0.19,1.83,0.61) settled drift 0.0mm pen 0.0mm gap -0.0mm"
+]
+},
+{
+"scene": 11,
+"kind": "on_top",
+"text": "add ph_portable_searchlight as top2 on tbl",
+"ok": false,
+"err": "NO_FREE_SPOT",
+"s": 1.6,
+"reply": [
+" ERR NO_FREE_SPOT no free spot on tbl: footprint needs 0.038 m2, 0.157 m2 is free but not in one piece"
+]
+},
+{
+"scene": 11,
+"kind": "on_top",
+"text": "add ph_brass_vase_04 as top3 on tbl",
+"ok": true,
+"err": null,
+"s": 1.445,
+"reply": [
+" +top3 ph_brass_vase_04 at (-0.16,1.83,0.61) settled drift 0.0mm pen 0.0mm gap -0.0mm"
+]
+},
+{
+"scene": 11,
+"kind": "against",
+"text": "add abo_b075z6ys1z as shelf on floor against wall_s",
+"ok": true,
+"err": null,
+"s": 1.337,
+"reply": [
+" +shelf abo_b075z6ys1z at (0.90,-1.92,0.00) settled drift 0.0mm pen 0.0mm gap 0.0mm"
+]
+},
+{
+"scene": 11,
+"kind": "on_shelf",
+"text": "add gso_cole_hardware_plant_saucer_glazed_9 as sh0 on shelf.shelf_4",
+"ok": true,
+"err": null,
+"s": 1.508,
+"reply": [
+" +sh0 gso_cole_hardware_plant_saucer_glazed_9 at (0.91,-1.92,1.41) settled drift 0.0mm pen 0.0mm gap -0.0mm"
+]
+},
+{
+"scene": 11,
+"kind": "on_shelf",
+"text": "add gso_3m_vinyl_tape_green_1_x_36_yd as sh1 on shelf.shelf_3",
+"ok": true,
+"err": null,
+"s": 1.547,
+"reply": [
+" +sh1 gso_3m_vinyl_tape_green_1_x_36_yd at (0.90,-1.92,0.97) settled drift 0.0mm pen 0.0mm gap -0.0mm"
+]
+},
+{
+"scene": 11,
+"kind": "on_top",
+"text": "add abo_b075hr7lhq as bowl on tbl",
+"ok": false,
+"err": "NO_FREE_SPOT",
+"s": 1.609,
+"reply": [
+" ERR NO_FREE_SPOT no free spot on tbl: footprint needs 0.020 m2, 0.153 m2 is free but not in one piece"
+]
+},
+{
+"scene": 11,
+"kind": "inside",
+"text": "add ph_food_lychee_01 as in0 inside bowl",
+"ok": false,
+"err": "UNKNOWN_TARGET",
+"s": 0.263,
+"reply": [
+" ERR UNKNOWN_TARGET no item 'bowl'; items: f0 f1 f2 mid seat1 tbl top0 top1"
+]
+},
+{
+"scene": 11,
+"kind": "scatter",
+"text": "scatter 4 gso_android_figure_orange on mid as sc seed=11",
+"ok": true,
+"err": null,
+"s": 1.686,
+"reply": [
+" +sc x4 on mid seed=11 from 1 asset(s): max pen 0.0mm max drift 0.0mm"
+]
+},
+{
+"scene": 12,
+"kind": "room",
+"text": "room 4.2x3.8m h=2.7m door=n",
+"ok": true,
+"err": null,
+"s": 0.009,
+"reply": [
+" room 4.2x3.8 m h 2.7 m, 1 door(s); floor, wall_n wall_e wall_s wall_w"
+]
+},
+{
+"scene": 12,
+"kind": "against",
+"text": "add abo_b075z8628k as f0 on floor against wall_w gap=5cm",
+"ok": true,
+"err": null,
+"s": 0.219,
+"reply": [
+" +f0 abo_b075z8628k at (-1.81,0.00,0.00) settled drift 0.0mm pen -0.0mm gap 0.0mm"
+]
+},
+{
+"scene": 12,
+"kind": "against",
+"text": "add abo_b071j7q3jm as f1 on floor against wall_s",
+"ok": true,
+"err": null,
+"s": 0.372,
+"reply": [
+" +f1 abo_b071j7q3jm at (0.00,-1.38,0.00) settled drift 0.0mm pen 0.0mm gap 0.0mm"
+]
+},
+{
+"scene": 12,
+"kind": "against",
+"text": "add ph_wooden_bookshelf_worn as f2 on floor against wall_e gap=5cm",
+"ok": true,
+"err": null,
+"s": 0.692,
+"reply": [
+" +f2 ph_wooden_bookshelf_worn at (1.76,0.00,0.00) settled drift 0.0mm pen 0.0mm gap 0.0mm"
+]
+},
+{
+"scene": 12,
+"kind": "centred",
+"text": "add ph_classicnightstand_01 as mid on floor centred",
+"ok": true,
+"err": null,
+"s": 0.864,
+"reply": [
+" +mid ph_classicnightstand_01 at (0.00,0.00,0.00) settled drift 0.0mm pen 0.0mm gap 0.0mm"
+]
+},
+{
+"scene": 12,
+"kind": "facing_near",
+"text": "add abo_b0719wqh8s as seat1 on floor facing f0 near f0",
+"ok": true,
+"err": null,
+"s": 1.851,
+"reply": [
+" +seat1 abo_b0719wqh8s at (-1.16,-0.01,0.00) settled drift 0.0mm pen 0.0mm gap 0.0mm"
+]
+},
+{
+"scene": 12,
+"kind": "row",
+"text": "add abo_b072y2mry2 as row on floor against wall_n row=3 spacing=0.05m",
+"ok": false,
+"err": "DOES_NOT_FIT",
+"s": 1.232,
+"reply": [
+" ERR DOES_NOT_FIT does not fit against wall_n: needs 2.12 m, largest gap is 1.65 m"
+]
+},
+{
+"scene": 12,
+"kind": "against",
+"text": "add abo_b074kljqkv as tbl on floor against wall_n gap=2cm",
+"ok": true,
+"err": null,
+"s": 0.933,
+"reply": [
+" +tbl abo_b074kljqkv at (-0.86,1.67,0.00) settled drift 0.0mm pen 0.0mm gap 0.0mm"
+]
+},
+{
+"scene": 12,
+"kind": "on_top",
+"text": "add ph_binoculars as top0 on tbl",
+"ok": true,
+"err": null,
+"s": 1.022,
+"reply": [
+" +top0 ph_binoculars at (-0.86,1.66,0.79) settled drift 0.0mm pen 0.0mm gap 0.0mm"
+]
+},
+{
+"scene": 12,
+"kind": "on_top",
+"text": "add ph_all_purpose_cleaner as top1 on tbl",
+"ok": true,
+"err": null,
+"s": 1.118,
+"reply": [
+" +top1 ph_all_purpose_cleaner at (-1.02,1.68,0.79) settled drift 0.0mm pen 0.0mm gap -0.0mm"
+]
+},
+{
+"scene": 12,
+"kind": "against",
+"text": "add ph_steel_frame_shelves_03 as shelf on floor against wall_w",
+"ok": false,
+"err": "DOES_NOT_FIT",
+"s": 1.231,
+"reply": [
+" ERR DOES_NOT_FIT does not fit against wall_w: needs 2.35 m, largest gap is 1.20 m"
+]
+},
+{
+"scene": 12,
+"kind": "on_shelf",
+"text": "add ph_magnifying_glass_01 as sh0 on shelf.shelf_2",
+"ok": false,
+"err": "UNKNOWN_TARGET",
+"s": 0.09,
+"reply": [
+" ERR UNKNOWN_TARGET no item 'shelf'; items: f0 f1 f2 mid seat1 tbl top0 top1"
+]
+},
+{
+"scene": 12,
+"kind": "on_shelf",
+"text": "add gso_little_debbie_chocolate_cupcakes_8_ct as sh1 on shelf.shelf_3",
+"ok": false,
+"err": "UNKNOWN_TARGET",
+"s": 0.082,
+"reply": [
+" ERR UNKNOWN_TARGET no item 'shelf'; items: f0 f1 f2 mid seat1 tbl top0 top1"
+]
+},
+{
+"scene": 12,
+"kind": "on_shelf",
+"text": "add abo_b075hr7lhq as sh2 on shelf.shelf_3",
+"ok": false,
+"err": "UNKNOWN_TARGET",
+"s": 0.396,
+"reply": [
+" ERR UNKNOWN_TARGET no item 'shelf'; items: f0 f1 f2 mid seat1 tbl top0 top1"
+]
+},
+{
+"scene": 12,
+"kind": "on_top",
+"text": "add abo_b075hwds6p as bowl on tbl",
+"ok": true,
+"err": null,
+"s": 1.704,
+"reply": [
+" +bowl abo_b075hwds6p at (-0.67,1.68,0.79) settled drift 0.0mm pen 0.0mm gap -0.0mm"
+]
+},
+{
+"scene": 12,
+"kind": "inside",
+"text": "add gso_android_figure_panda as in0 inside bowl",
+"ok": true,
+"err": null,
+"s": 1.636,
+"reply": [
+" +in0 gso_android_figure_panda at (-0.68,1.68,0.79) settled drift 0.0mm pen 0.0mm gap 0.0mm"
+]
+},
+{
+"scene": 12,
+"kind": "scatter",
+"text": "scatter 4 abo_b075hr7lhq on mid as sc seed=12",
+"ok": false,
+"err": "NO_FREE_SPOT",
+"s": 2.122,
+"reply": [
+" ERR NO_FREE_SPOT placed 2 of 4: no free spot left on mid after 400 seeded tries"
+]
+},
+{
+"scene": 13,
+"kind": "room",
+"text": "room 4.1x4.6m h=2.7m door=w",
+"ok": true,
+"err": null,
+"s": 0.002,
+"reply": [
+" room 4.1x4.6 m h 2.7 m, 1 door(s); floor, wall_n wall_e wall_s wall_w"
+]
+},
+{
+"scene": 13,
+"kind": "against",
+"text": "add ph_wooden_table_02 as f0 on floor against wall_n gap=1cm",
+"ok": true,
+"err": null,
+"s": 0.255,
+"reply": [
+" +f0 ph_wooden_table_02 at (0.00,1.94,0.00) settled drift 0.0mm pen -0.0mm gap 0.0mm"
+]
+},
+{
+"scene": 13,
+"kind": "against",
+"text": "add ph_vintage_cabinet_01 as f1 on floor against wall_e gap=1cm",
+"ok": true,
+"err": null,
+"s": 0.535,
+"reply": [
+" +f1 ph_vintage_cabinet_01 at (1.70,0.00,0.00) settled drift 0.0mm pen 0.0mm gap 0.0mm"
+]
+},
+{
+"scene": 13,
+"kind": "against",
+"text": "add abo_b075x25byc as f2 on floor against wall_s",
+"ok": true,
+"err": null,
+"s": 0.848,
+"reply": [
+" +f2 abo_b075x25byc at (0.00,-1.71,0.00) settled drift 0.0mm pen 0.0mm gap 0.0mm"
+]
+},
+{
+"scene": 13,
+"kind": "centred",
+"text": "add ph_modern_coffee_table_01 as mid on floor centred",
+"ok": true,
+"err": null,
+"s": 1.177,
+"reply": [
+" +mid ph_modern_coffee_table_01 at (-0.00,0.00,0.00) settled drift 0.0mm pen 0.0mm gap 0.0mm"
+]
+},
+{
+"scene": 13,
+"kind": "facing_near",
+"text": "add abo_b072y4bh7d as seat1 on floor facing f0 near f0",
+"ok": true,
+"err": null,
+"s": 1.469,
+"reply": [
+" +seat1 abo_b072y4bh7d at (0.01,1.25,0.00) settled drift 0.0mm pen 0.0mm gap 0.0mm"
+]
+},
+{
+"scene": 13,
+"kind": "row",
+"text": "add abo_b071fmsmh4 as row on floor against wall_w row=3 spacing=0.1m",
+"ok": false,
+"err": "DOES_NOT_FIT",
+"s": 1.317,
+"reply": [
+" ERR DOES_NOT_FIT does not fit against wall_w: needs 4.01 m, largest gap is 1.85 m"
+]
+},
+{
+"scene": 13,
+"kind": "against",
+"text": "add abo_b01mt1nylh as tbl on floor against wall_w gap=2cm",
+"ok": true,
+"err": null,
+"s": 1.611,
+"reply": [
+" +tbl abo_b01mt1nylh at (-1.67,-0.96,0.00) settled drift 0.0mm pen 0.0mm gap 0.0mm"
+]
+},
+{
+"scene": 13,
+"kind": "on_top",
+"text": "add abo_b075hr7ld2 as top0 on tbl",
+"ok": true,
+"err": null,
+"s": 1.945,
+"reply": [
+" +top0 abo_b075hr7ld2 at (-1.78,-0.96,0.57) settled drift 0.0mm pen 0.0mm gap 0.0mm"
+]
+},
+{
+"scene": 13,
+"kind": "on_top",
+"text": "add gso_3m_vinyl_tape_green_1_x_36_yd as top1 on tbl",
+"ok": true,
+"err": null,
+"s": 1.706,
+"reply": [
+" +top1 gso_3m_vinyl_tape_green_1_x_36_yd at (-1.90,-0.95,0.57) settled drift 0.0mm pen 0.0mm gap 0.0mm"
+]
+},
+{
+"scene": 13,
+"kind": "against",
+"text": "add ph_wooden_display_shelves_01 as shelf on floor against wall_s",
+"ok": true,
+"err": null,
+"s": 1.883,
+"reply": [
+" +shelf ph_wooden_display_shelves_01 at (-0.78,-1.76,0.00) settled drift 0.0mm pen 0.0mm gap 0.0mm"
+]
+},
+{
+"scene": 13,
+"kind": "on_shelf",
+"text": "add ph_lemon as sh0 on shelf.shelf_3",
+"ok": true,
+"err": null,
+"s": 1.747,
+"reply": [
+" +sh0 ph_lemon at (-0.74,-2.14,0.44) settled drift 0.0mm pen 0.0mm gap 0.0mm WARN resting on p1 (as authored it tips)"
+]
+},
+{
+"scene": 13,
+"kind": "on_shelf",
+"text": "add gso_3d_dollhouse_sink as sh1 on shelf.shelf_2",
+"ok": true,
+"err": null,
+"s": 2.066,
+"reply": [
+" +sh1 gso_3d_dollhouse_sink at (-0.78,-1.76,0.41) settled drift 0.0mm pen 0.0mm gap 0.0mm"
+]
+},
+{
+"scene": 13,
+"kind": "on_shelf",
+"text": "add ph_food_apple_01 as sh2 on shelf.shelf_9",
+"ok": true,
+"err": null,
+"s": 2.128,
+"reply": [
+" +sh2 ph_food_apple_01 at (-0.78,-2.11,1.16) settled drift 0.0mm pen 0.0mm gap 0.0mm"
+]
+},
+{
+"scene": 13,
+"kind": "on_top",
+"text": "add gso_nordic_ware_original_bundt_pan as bowl on tbl",
+"ok": true,
+"err": null,
+"s": 2.476,
+"reply": [
+" +bowl gso_nordic_ware_original_bundt_pan at (-1.77,-1.16,0.57) settled drift 0.0mm pen 0.0mm gap 0.0mm"
+]
+},
+{
+"scene": 13,
+"kind": "inside",
+"text": "add ph_food_lychee_01 as in0 inside bowl",
+"ok": false,
+"err": "PENETRATES",
+"s": 24.124,
+"reply": [
+" ERR PENETRATES in0 would penetrate 8.8 mm after settling"
+]
+},
+{
+"scene": 13,
+"kind": "scatter",
+"text": "scatter 6 gso_jarrosil_activated_silicon on mid as sc seed=13",
+"ok": true,
+"err": null,
+"s": 2.42,
+"reply": [
+" +sc x6 on mid seed=13 from 1 asset(s): max pen 0.0mm max drift 0.0mm"
+]
+},
+{
+"scene": 14,
+"kind": "room",
+"text": "room 3.9x4.6m h=2.7m door=e",
+"ok": true,
+"err": null,
+"s": 0.002,
+"reply": [
+" room 3.9x4.6 m h 2.7 m, 1 door(s); floor, wall_n wall_e wall_s wall_w"
+]
+},
+{
+"scene": 14,
+"kind": "against",
+"text": "add ph_woodentable_02 as f0 on floor against wall_n gap=1cm",
+"ok": true,
+"err": null,
+"s": 0.261,
+"reply": [
+" +f0 ph_woodentable_02 at (0.00,2.14,0.00) settled drift 0.0mm pen -0.0mm gap 0.0mm"
+]
+},
+{
+"scene": 14,
+"kind": "against",
+"text": "add abo_b075z7hqhy as f1 on floor against wall_w",
+"ok": true,
+"err": null,
+"s": 0.385,
+"reply": [
+" +f1 abo_b075z7hqhy at (-1.60,0.00,0.00) settled drift 0.0mm pen 0.0mm gap 0.0mm"
+]
+},
+{
+"scene": 14,
+"kind": "against",
+"text": "add ph_chinese_console_table as f2 on floor against wall_e",
+"ok": true,
+"err": null,
+"s": 0.379,
+"reply": [
+" +f2 ph_chinese_console_table at (1.78,-1.32,0.00) settled drift 0.0mm pen 0.0mm gap 0.0mm"
+]
+},
+{
+"scene": 14,
+"kind": "centred",
+"text": "add ph_modern_coffee_table_02 as mid on floor centred",
+"ok": true,
+"err": null,
+"s": 0.57,
+"reply": [
+" +mid ph_modern_coffee_table_02 at (0.02,-0.01,0.00) settled drift 0.0mm pen 0.0mm gap 0.0mm"
+]
+},
+{
+"scene": 14,
+"kind": "facing_near",
+"text": "add abo_b072y2s76t as seat1 on floor facing f0 near f0",
+"ok": true,
+"err": null,
+"s": 0.802,
+"reply": [
+" +seat1 abo_b072y2s76t at (0.17,1.68,0.00) settled drift 0.0mm pen 0.0mm gap 0.0mm"
+]
+},
+{
+"scene": 14,
+"kind": "row",
+"text": "add abo_b00ifhpveu as row on floor against wall_s row=3 spacing=0.1m",
+"ok": true,
+"err": null,
+"s": 1.107,
+"reply": [
+" +row_1 abo_b00ifhpveu at (-0.68,-1.98,0.00) settled drift 0.0mm pen 0.0mm gap 0.0mm",
+" +row_2 abo_b00ifhpveu at (-0.00,-1.98,0.00) settled drift 0.0mm pen 0.0mm gap 0.0mm"
+]
+},
+{
+"scene": 14,
+"kind": "against",
+"text": "add abo_b07177355j as tbl on floor against wall_s gap=2cm",
+"ok": true,
+"err": null,
+"s": 1.094,
+"reply": [
+" +tbl abo_b07177355j at (-1.26,-2.06,0.00) settled drift 0.0mm pen 0.0mm gap 0.0mm"
+]
+},
+{
+"scene": 14,
+"kind": "on_top",
+"text": "add gso_mens_billfish_slip_on_in_coffee_e8bpke9lfgo as top0 on tbl",
+"ok": true,
+"err": null,
+"s": 1.236,
+"reply": [
+" +top0 gso_mens_billfish_slip_on_in_coffee_e8bpke9lfgo at (-1.25,-2.08,0.58) settled drift 0.0mm pen 0.0mm gap -0.0mm"
+]
+},
+{
+"scene": 14,
+"kind": "on_top",
+"text": "add ph_pull_chain_light_socket as top1 on tbl",
+"ok": true,
+"err": null,
+"s": 7.653,
+"reply": [
+" +top1 ph_pull_chain_light_socket at (-1.35,-2.16,0.57) settled drift 0.3mm pen 0.0mm gap 0.0mm WARN resting on p1 (as authored it tips) WARN MOVED 0.3 mm, 0.1 deg while settling: centre of mass 4.4 mm inside its contact, tipping angle 5.5 deg (needs 5 mm and 5 deg)"
+]
+},
+{
+"scene": 14,
+"kind": "on_top",
+"text": "add gso_crayola_crayons_24_count as top2 on tbl",
+"ok": true,
+"err": null,
+"s": 1.549,
+"reply": [
+" +top2 gso_crayola_crayons_24_count at (-1.26,-1.99,0.58) settled drift 0.0mm pen 0.0mm gap -0.0mm"
+]
+},
+{
+"scene": 14,
+"kind": "against",
+"text": "add abo_b075zbw1rr as shelf on floor against wall_e",
+"ok": true,
+"err": null,
+"s": 1.64,
+"reply": [
+" +shelf abo_b075zbw1rr at (1.77,0.88,0.00) settled drift 0.0mm pen 0.0mm gap 0.0mm"
+]
+},
+{
+"scene": 14,
+"kind": "on_shelf",
+"text": "add gso_android_figure_panda as sh0 on shelf.shelf_2",
+"ok": true,
+"err": null,
+"s": 2.025,
+"reply": [
+" +sh0 gso_android_figure_panda at (1.77,0.88,0.52) settled drift 0.0mm pen 0.0mm gap -0.0mm"
+]
+},
+{
+"scene": 14,
+"kind": "on_shelf",
+"text": "add gso_android_figure_orange as sh1 on shelf.shelf_1",
+"ok": true,
+"err": null,
+"s": 2.152,
+"reply": [
+" +sh1 gso_android_figure_orange at (1.77,0.88,0.11) settled drift 0.0mm pen 0.0mm gap -0.0mm"
+]
+},
+{
+"scene": 14,
+"kind": "on_top",
+"text": "add ph_brass_pan_01 as bowl on tbl",
+"ok": false,
+"err": "NO_FREE_SPOT",
+"s": 1.752,
+"reply": [
+" ERR NO_FREE_SPOT no free spot on tbl: footprint needs 0.051 m2, 0.181 m2 is free but not in one piece"
+]
+},
+{
+"scene": 14,
+"kind": "inside",
+"text": "add ph_food_lychee_01 as in0 inside bowl",
+"ok": false,
+"err": "UNKNOWN_TARGET",
+"s": 0.261,
+"reply": [
+" ERR UNKNOWN_TARGET no item 'bowl'; items: f0 f1 f2 mid seat1 row_1 row_2 row_3"
+]
+},
+{
+"scene": 14,
+"kind": "scatter",
+"text": "scatter 5 gso_2_of_jenga_classic_game on mid as sc seed=14",
+"ok": false,
+"err": "PENETRATES",
+"s": 5.06,
+"reply": [
+" ERR PENETRATES sc_5 would penetrate 4.4 mm after settling"
+]
+},
+{
+"scene": 15,
+"kind": "room",
+"text": "room 5.1x3.7m h=2.7m door=s",
+"ok": true,
+"err": null,
+"s": 0.002,
+"reply": [
+" room 5.1x3.7 m h 2.7 m, 1 door(s); floor, wall_n wall_e wall_s wall_w"
+]
+},
+{
+"scene": 15,
+"kind": "against",
+"text": "add ph_classicnightstand_01 as f0 on floor against wall_n gap=5cm",
+"ok": true,
+"err": null,
+"s": 0.254,
+"reply": [
+" +f0 ph_classicnightstand_01 at (0.00,1.59,0.00) settled drift 0.0mm pen -0.0mm gap 0.0mm"
+]
+},
+{
+"scene": 15,
+"kind": "against",
+"text": "add ph_steel_frame_shelves_02 as f1 on floor against wall_w",
+"ok": true,
+"err": null,
+"s": 0.291,
+"reply": [
+" +f1 ph_steel_frame_shelves_02 at (-2.30,0.00,0.00) settled drift 0.0mm pen 0.0mm gap 0.0mm"
+]
+},
+{
+"scene": 15,
+"kind": "against",
+"text": "add abo_b075zbw1rr as f2 on floor against wall_s gap=5cm",
+"ok": true,
+"err": null,
+"s": 0.473,
+"reply": [
+" +f2 abo_b075zbw1rr at (-0.88,-1.62,0.00) settled drift 0.0mm pen 0.0mm gap 0.0mm"
+]
+},
+{
+"scene": 15,
+"kind": "centred",
+"text": "add abo_b071fjr46l as mid on floor centred",
+"ok": true,
+"err": null,
+"s": 0.627,
+"reply": [
+" +mid abo_b071fjr46l at (0.01,-0.01,0.00) settled drift 0.0mm pen 0.0mm gap 0.0mm"
+]
+},
+{
+"scene": 15,
+"kind": "facing_near",
+"text": "add abo_b07124wch8 as seat1 on floor facing f0 near f0",
+"ok": true,
+"err": null,
+"s": 1.121,
+"reply": [
+" +seat1 abo_b07124wch8 at (0.01,0.83,0.00) settled drift 0.0mm pen 0.0mm gap 0.0mm"
+]
+},
+{
+"scene": 15,
+"kind": "row",
+"text": "add ph_painted_wooden_stool as row on floor against wall_e row=3 spacing=0.2m",
+"ok": true,
+"err": null,
+"s": 1.185,
+"reply": [
+" +row_1 ph_painted_wooden_stool at (2.35,-0.58,0.00) settled drift 0.0mm pen 0.0mm gap 0.0mm",
+" +row_2 ph_painted_wooden_stool at (2.35,0.00,0.00) settled drift 0.0mm pen 0.0mm gap 0.0mm"
+]
+},
+{
+"scene": 15,
+"kind": "against",
+"text": "add ph_schooldesk_01 as tbl on floor against wall_e gap=2cm",
+"ok": true,
+"err": null,
+"s": 1.299,
+"reply": [
+" +tbl ph_schooldesk_01 at (2.26,-1.14,0.00) settled drift 0.0mm pen 0.0mm gap 0.0mm"
+]
+},
+{
+"scene": 15,
+"kind": "on_top",
+"text": "add gso_black_and_decker_pbj2000_fusionblade_blender_jar as top0 on tbl",
+"ok": true,
+"err": null,
+"s": 1.365,
+"reply": [
+" +top0 gso_black_and_decker_pbj2000_fusionblade_blender_jar at (2.25,-1.14,0.88) settled drift 0.0mm pen 0.0mm gap -0.0mm"
+]
+},
+{
+"scene": 15,
+"kind": "on_top",
+"text": "add ph_small_plastic_torch as top1 on tbl",
+"ok": true,
+"err": null,
+"s": 1.772,
+"reply": [
+" +top1 ph_small_plastic_torch at (2.24,-0.99,0.93) settled drift 0.4mm pen 0.0mm gap 0.0mm WARN resting on p1 (as authored it tips) WARN MOVED 0.4 mm, 0.5 deg while settling: centre of mass 2.0 mm inside its contact, tipping angle 4.6 deg (needs 5 mm and 5 deg)"
+]
+},
+{
+"scene": 15,
+"kind": "on_top",
+"text": "add ph_retro_multimeter as top2 on tbl",
+"ok": true,
+"err": null,
+"s": 1.739,
+"reply": [
+" +top2 ph_retro_multimeter at (2.11,-1.25,0.88) settled drift 0.0mm pen 0.0mm gap 0.0mm"
+]
+},
+{
+"scene": 15,
+"kind": "on_top",
+"text": "add ph_wooden_bowl_01 as top3 on tbl",
+"ok": false,
+"err": "NO_FREE_SPOT",
+"s": 1.648,
+"reply": [
+" ERR NO_FREE_SPOT no free spot on tbl: footprint needs 0.074 m2, 0.311 m2 is free but not in one piece"
+]
+},
+{
+"scene": 15,
+"kind": "against",
+"text": "add abo_b074kkxlk1 as shelf on floor against wall_s",
+"ok": true,
+"err": null,
+"s": 1.644,
+"reply": [
+" +shelf abo_b074kkxlk1 at (0.74,-1.65,0.00) settled drift 0.0mm pen 0.0mm gap 0.0mm"
+]
+},
+{
+"scene": 15,
+"kind": "on_shelf",
+"text": "add gso_ecoforms_plant_container_b4_har as sh0 on shelf.shelf_1",
+"ok": true,
+"err": null,
+"s": 2.386,
+"reply": [
+" +sh0 gso_ecoforms_plant_container_b4_har at (0.74,-1.64,0.62) settled drift 0.0mm pen 0.0mm gap -0.0mm"
+]
+},
+{
+"scene": 15,
+"kind": "on_shelf",
+"text": "add abo_b075hwdsc6 as sh1 on shelf.shelf_1",
+"ok": true,
+"err": null,
+"s": 2.444,
+"reply": [
+" +sh1 abo_b075hwdsc6 at (0.68,-1.73,0.62) settled drift 0.0mm pen 0.0mm gap -0.0mm"
+]
+},
+{
+"scene": 15,
+"kind": "on_shelf",
+"text": "add gso_big_dot_pink_pencil_case as sh2 on shelf.shelf_3",
+"ok": true,
+"err": null,
+"s": 2.304,
+"reply": [
+" +sh2 gso_big_dot_pink_pencil_case at (0.72,-1.65,1.36) settled drift 0.0mm pen 0.0mm gap -0.0mm"
+]
+},
+{
+"scene": 15,
+"kind": "on_shelf",
+"text": "add ph_cleaner_tin_01 as sh3 on shelf.shelf_1",
+"ok": true,
+"err": null,
+"s": 2.559,
+"reply": [
+" +sh3 ph_cleaner_tin_01 at (0.76,-1.54,0.62) settled drift 0.0mm pen 0.0mm gap 0.0mm"
+]
+},
+{
+"scene": 15,
+"kind": "on_top",
+"text": "add ph_brass_pan_01 as bowl on tbl",
+"ok": true,
+"err": null,
+"s": 2.228,
+"reply": [
+" +bowl ph_brass_pan_01 at (2.26,-0.89,0.88) settled drift 0.0mm pen 0.0mm gap 0.0mm"
+]
+},
+{
+"scene": 15,
+"kind": "inside",
+"text": "add ph_food_lime_01 as in0 inside bowl",
+"ok": true,
+"err": null,
+"s": 2.367,
+"reply": [
+" +in0 ph_food_lime_01 at (2.42,-0.88,0.92) settled drift 0.0mm pen 0.0mm gap 0.0mm WARN resting on p1 (as authored it tips)"
+]
+},
+{
+"scene": 15,
+"kind": "scatter",
+"text": "scatter 4 ph_vintage_flashlight on mid as sc seed=15",
+"ok": true,
+"err": null,
+"s": 2.717,
+"reply": [
+" +sc x4 on mid seed=15 from 1 asset(s): max pen 0.0mm max drift 0.0mm"
+]
+},
+{
+"scene": 16,
+"kind": "room",
+"text": "room 4.2x4.6m h=2.7m door=w",
+"ok": true,
+"err": null,
+"s": 0.002,
+"reply": [
+" room 4.2x4.6 m h 2.7 m, 1 door(s); floor, wall_n wall_e wall_s wall_w"
+]
+},
+{
+"scene": 16,
+"kind": "against",
+"text": "add ph_wooden_bookshelf_worn as f0 on floor against wall_e",
+"ok": true,
+"err": null,
+"s": 0.141,
+"reply": [
+" +f0 ph_wooden_bookshelf_worn at (1.81,0.00,0.00) settled drift 0.0mm pen -0.0mm gap 0.0mm"
+]
+},
+{
+"scene": 16,
+"kind": "against",
+"text": "add ph_small_wooden_table_01 as f1 on floor against wall_w gap=1cm",
+"ok": true,
+"err": null,
+"s": 0.256,
+"reply": [
+" +f1 ph_small_wooden_table_01 at (-1.87,-0.92,0.00) settled drift 0.0mm pen 0.0mm gap 0.0mm"
+]
+},
+{
+"scene": 16,
+"kind": "against",
+"text": "add abo_b0718wyq8d as f2 on floor against wall_s gap=1cm",
+"ok": true,
+"err": null,
+"s": 0.349,
+"reply": [
+" +f2 abo_b0718wyq8d at (0.00,-1.31,0.00) settled drift 0.0mm pen 0.0mm gap 0.0mm"
+]
+},
+{
+"scene": 16,
+"kind": "centred",
+"text": "add ph_classicnightstand_01 as mid on floor centred",
+"ok": true,
+"err": null,
+"s": 0.617,
+"reply": [
+" +mid ph_classicnightstand_01 at (0.00,0.00,0.00) settled drift 0.0mm pen 0.0mm gap 0.0mm"
+]
+},
+{
+"scene": 16,
+"kind": "facing_near",
+"text": "add abo_b075ymn19p as seat1 on floor facing f0 near f0",
+"ok": true,
+"err": null,
+"s": 0.903,
+"reply": [
+" +seat1 abo_b075ymn19p at (1.21,0.03,0.00) settled drift 0.0mm pen 0.0mm gap 0.0mm"
+]
+},
+{
+"scene": 16,
+"kind": "row",
+"text": "add abo_b075ymn1j8 as row on floor against wall_n row=3 spacing=0.1m",
+"ok": true,
+"err": null,
+"s": 0.824,
+"reply": [
+" +row_1 abo_b075ymn1j8 at (-0.56,2.01,0.00) settled drift 0.0mm pen 0.0mm gap 0.0mm",
+" +row_2 abo_b075ymn1j8 at (0.00,2.01,0.00) settled drift 0.0mm pen 0.0mm gap 0.0mm"
+]
+},
+{
+"scene": 16,
+"kind": "against",
+"text": "add ph_classicconsole_01 as tbl on floor against wall_n gap=2cm",
+"ok": false,
+"err": "DOES_NOT_FIT",
+"s": 1.022,
+"reply": [
+" ERR DOES_NOT_FIT does not fit against wall_n: needs 1.54 m, largest gap is 1.31 m"
+]
+},
+{
+"scene": 16,
+"kind": "on_top",
+"text": "add ph_plastic_bottle_gallon as top0 on tbl",
+"ok": false,
+"err": "UNKNOWN_TARGET",
+"s": 0.134,
+"reply": [
+" ERR UNKNOWN_TARGET no item 'tbl'; items: f0 f1 f2 mid seat1 row_1 row_2 row_3"
+]
+},
+{
+"scene": 16,
+"kind": "on_top",
+"text": "add gso_mens_mako_canoe_moc_2eye_boat_shoe_in_coffee_9d0 as top1 on tbl",
+"ok": false,
+"err": "UNKNOWN_TARGET",
+"s": 0.125,
+"reply": [
+" ERR UNKNOWN_TARGET no item 'tbl'; items: f0 f1 f2 mid seat1 row_1 row_2 row_3"
+]
+},
+{
+"scene": 16,
+"kind": "against",
+"text": "add abo_b074kkxlk1 as shelf on floor against wall_s",
+"ok": true,
+"err": null,
+"s": 0.893,
+"reply": [
+" +shelf abo_b074kkxlk1 at (-0.78,-2.10,0.00) settled drift 0.0mm pen 0.0mm gap 0.0mm"
+]
+},
+{
+"scene": 16,
+"kind": "on_shelf",
+"text": "add gso_crayola_crayons_120_crayons as sh0 on shelf.shelf_1",
+"ok": true,
+"err": null,
+"s": 1.108,
+"reply": [
+" +sh0 gso_crayola_crayons_120_crayons at (-0.77,-2.09,0.62) settled drift 0.0mm pen 0.0mm gap 0.0mm"
+]
+},
+{
+"scene": 16,
+"kind": "on_shelf",
+"text": "add gso_black_forest_fruit_snacks_28_pack_grape as sh1 on shelf.shelf_2",
+"ok": true,
+"err": null,
+"s": 1.185,
+"reply": [
+" +sh1 gso_black_forest_fruit_snacks_28_pack_grape at (-0.77,-2.10,1.00) settled drift 0.0mm pen 0.0mm gap 0.0mm"
+]
+},
+{
+"scene": 16,
+"kind": "on_shelf",
+"text": "add gso_jarrow_glucosamine_chondroitin_combination_120_c as sh2 on shelf.shelf_3",
+"ok": true,
+"err": null,
+"s": 1.32,
+"reply": [
+" +sh2 gso_jarrow_glucosamine_chondroitin_combination_120_c at (-0.78,-2.10,1.36) settled drift 0.0mm pen 0.0mm gap 0.0mm"
+]
+},
+{
+"scene": 16,
+"kind": "on_shelf",
+"text": "add gso_nordic_ware_original_bundt_pan as sh3 on shelf.shelf_3",
+"ok": false,
+"err": "NO_FREE_SPOT",
+"s": 1.141,
+"reply": [
+" ERR NO_FREE_SPOT no free spot on shelf.shelf_3: footprint needs 0.054 m2, 0.128 m2 is free but not in one piece"
+]
+},
+{
+"scene": 16,
+"kind": "on_top",
+"text": "add ph_wicker_basket_02 as bowl on tbl",
+"ok": false,
+"err": "UNKNOWN_TARGET",
+"s": 0.254,
+"reply": [
+" ERR UNKNOWN_TARGET no item 'tbl'; items: f0 f1 f2 mid seat1 row_1 row_2 row_3"
+]
+},
+{
+"scene": 16,
+"kind": "inside",
+"text": "add gso_android_figure_panda as in0 inside bowl",
+"ok": false,
+"err": "UNKNOWN_TARGET",
+"s": 0.25,
+"reply": [
+" ERR UNKNOWN_TARGET no item 'bowl'; items: f0 f1 f2 mid seat1 row_1 row_2 row_3"
+]
+},
+{
+"scene": 16,
+"kind": "scatter",
+"text": "scatter 6 abo_b075hr7ld2 on mid as sc seed=16",
+"ok": true,
+"err": null,
+"s": 1.127,
+"reply": [
+" +sc x6 on mid seed=16 from 1 asset(s): max pen 0.0mm max drift 0.0mm"
+]
+},
+{
+"scene": 17,
+"kind": "room",
+"text": "room 5.9x3.7m h=2.7m door=s",
+"ok": true,
+"err": null,
+"s": 0.002,
+"reply": [
+" room 5.9x3.7 m h 2.7 m, 1 door(s); floor, wall_n wall_e wall_s wall_w"
+]
+},
+{
+"scene": 17,
+"kind": "against",
+"text": "add abo_b075zbw22k as f0 on floor against wall_n gap=5cm",
+"ok": true,
+"err": null,
+"s": 0.088,
+"reply": [
+" +f0 abo_b075zbw22k at (0.00,1.59,-0.00) settled drift 0.0mm pen -0.0mm gap 0.0mm"
+]
+},
+{
+"scene": 17,
+"kind": "against",
+"text": "add ph_vintage_wooden_drawer_01 as f1 on floor against wall_w gap=1cm",
+"ok": true,
+"err": null,
+"s": 0.189,
+"reply": [
+" +f1 ph_vintage_wooden_drawer_01 at (-2.44,0.00,0.00) settled drift 0.0mm pen 0.0mm gap 0.0mm"
+]
+},
+{
+"scene": 17,
+"kind": "against",
+"text": "add ph_side_table_tall_01 as f2 on floor against wall_s gap=1cm",
+"ok": true,
+"err": null,
+"s": 0.316,
+"reply": [
+" +f2 ph_side_table_tall_01 at (-0.66,-1.65,0.00) settled drift 0.0mm pen 0.0mm gap 0.0mm"
+]
+},
+{
+"scene": 17,
+"kind": "centred",
+"text": "add ph_small_wooden_table_01 as mid on floor centred",
+"ok": true,
+"err": null,
+"s": 0.423,
+"reply": [
+" +mid ph_small_wooden_table_01 at (0.00,0.00,0.00) settled drift 0.0mm pen 0.0mm gap 0.0mm"
+]
+},
+{
+"scene": 17,
+"kind": "facing_near",
+"text": "add abo_b0719wqh8s as seat1 on floor facing f0 near f0",
+"ok": true,
+"err": null,
+"s": 0.972,
+"reply": [
+" +seat1 abo_b0719wqh8s at (-0.00,0.95,0.00) settled drift 0.0mm pen 0.0mm gap 0.0mm"
+]
+},
+{
+"scene": 17,
+"kind": "row",
+"text": "add ph_schoolchair_01 as row on floor against wall_e row=2 spacing=0.1m",
+"ok": true,
+"err": null,
+"s": 0.913,
+"reply": [
+" +row_1 ph_schoolchair_01 at (2.61,-0.33,-0.00) settled drift 0.1mm pen 0.0mm gap -0.0mm",
+" +row_2 ph_schoolchair_01 at (2.61,0.33,-0.00) settled drift 0.1mm pen 0.0mm gap -0.0mm"
+]
+},
+{
+"scene": 17,
+"kind": "against",
+"text": "add abo_b07177355j as tbl on floor against wall_e gap=2cm",
+"ok": true,
+"err": null,
+"s": 1.007,
+"reply": [
+" +tbl abo_b07177355j at (2.71,-0.92,0.00) settled drift 0.0mm pen 0.0mm gap 0.0mm"
+]
+},
+{
+"scene": 17,
+"kind": "on_top",
+"text": "add abo_b075hr7lhq as top0 on tbl",
+"ok": true,
+"err": null,
+"s": 1.384,
+"reply": [
+" +top0 abo_b075hr7lhq at (2.73,-0.92,0.58) settled drift 0.0mm pen 0.0mm gap -0.0mm"
+]
+},
+{
+"scene": 17,
+"kind": "on_top",
+"text": "add gso_mens_mako_canoe_moc_2eye_boat_shoe_in_coffee_k9e as top1 on tbl",
+"ok": true,
+"err": null,
+"s": 1.41,
+"reply": [
+" +top1 gso_mens_mako_canoe_moc_2eye_boat_shoe_in_coffee_k9e at (2.73,-0.78,0.58) settled drift 0.0mm pen 0.0mm gap -0.0mm"
+]
+},
+{
+"scene": 17,
+"kind": "on_top",
+"text": "add ph_multi_cleaner_5_litre as top2 on tbl",
+"ok": true,
+"err": null,
+"s": 1.484,
+"reply": [
+" +top2 ph_multi_cleaner_5_litre at (2.58,-0.92,0.58) settled drift 0.0mm pen 0.0mm gap -0.0mm"
+]
+},
+{
+"scene": 17,
+"kind": "against",
+"text": "add abo_b075z6ys1z as shelf on floor against wall_s",
+"ok": true,
+"err": null,
+"s": 1.582,
+"reply": [
+" +shelf abo_b075z6ys1z at (0.90,-1.67,0.00) settled drift 0.0mm pen 0.0mm gap 0.0mm"
+]
+},
+{
+"scene": 17,
+"kind": "on_shelf",
+"text": "add gso_ks_chocolate_cube_box_assortment_by_neuhaus_2010 as sh0 on shelf.shelf_4",
+"ok": true,
+"err": null,
+"s": 1.757,
+"reply": [
+" +sh0 gso_ks_chocolate_cube_box_assortment_by_neuhaus_2010 at (0.90,-1.68,1.41) settled drift 0.0mm pen 0.0mm gap -0.0mm"
+]
+},
+{
+"scene": 17,
+"kind": "on_shelf",
+"text": "add gso_ecoforms_cup_b4_san as sh1 on shelf.shelf_2",
+"ok": true,
+"err": null,
+"s": 2.227,
+"reply": [
+" +sh1 gso_ecoforms_cup_b4_san at (0.90,-1.66,0.53) settled drift 0.0mm pen 0.0mm gap 0.0mm"
+]
+},
+{
+"scene": 17,
+"kind": "on_shelf",
+"text": "add gso_ace_coffee_mug_kristen_16_oz_cup as sh2 on shelf.shelf_1",
+"ok": true,
+"err": null,
+"s": 2.457,
+"reply": [
+" +sh2 gso_ace_coffee_mug_kristen_16_oz_cup at (0.92,-1.67,0.10) settled drift 0.0mm pen 0.0mm gap -0.0mm"
+]
+},
+{
+"scene": 17,
+"kind": "on_top",
+"text": "add gso_chef_style_round_cake_pan_9_inch_pan as bowl on tbl",
+"ok": false,
+"err": "NO_FREE_SPOT",
+"s": 2.227,
+"reply": [
+" ERR NO_FREE_SPOT no free spot on tbl: footprint needs 0.047 m2, 0.153 m2 is free but not in one piece"
+]
+},
+{
+"scene": 17,
+"kind": "inside",
+"text": "add ph_food_lychee_01 as in0 inside bowl",
+"ok": false,
+"err": "UNKNOWN_TARGET",
+"s": 0.263,
+"reply": [
+" ERR UNKNOWN_TARGET no item 'bowl'; items: f0 f1 f2 mid seat1 row_1 row_2 tbl"
+]
+},
+{
+"scene": 17,
+"kind": "scatter",
+"text": "scatter 4 ph_small_plastic_torch on mid as sc seed=17",
+"ok": true,
+"err": null,
+"s": 2.606,
+"reply": [
+" +sc x4 on mid seed=17 from 1 asset(s): max pen 0.0mm max drift 0.4mm"
+]
+},
+{
+"scene": 18,
+"kind": "room",
+"text": "room 5.7x5.3m h=2.7m door=s",
+"ok": true,
+"err": null,
+"s": 0.002,
+"reply": [
+" room 5.7x5.3 m h 2.7 m, 1 door(s); floor, wall_n wall_e wall_s wall_w"
+]
+},
+{
+"scene": 18,
+"kind": "against",
+"text": "add ph_painted_wooden_cabinet as f0 on floor against wall_n",
+"ok": true,
+"err": null,
+"s": 0.193,
+"reply": [
+" +f0 ph_painted_wooden_cabinet at (0.00,2.34,0.00) settled drift 0.0mm pen -0.0mm gap 0.0mm"
+]
+},
+{
+"scene": 18,
+"kind": "against",
+"text": "add abo_b073g82hbv as f1 on floor against wall_s",
+"ok": true,
+"err": null,
+"s": 0.251,
+"reply": [
+" +f1 abo_b073g82hbv at (-0.96,-2.41,0.00) settled drift 0.0mm pen 0.0mm gap 0.0mm"
+]
+},
+{
+"scene": 18,
+"kind": "against",
+"text": "add ph_sofa_02 as f2 on floor against wall_w gap=5cm",
+"ok": true,
+"err": null,
+"s": 0.322,
+"reply": [
+" +f2 ph_sofa_02 at (-2.39,0.00,0.00) settled drift 0.0mm pen 0.0mm gap 0.0mm"
+]
+},
+{
+"scene": 18,
+"kind": "centred",
+"text": "add ph_side_table_tall_01 as mid on floor centred",
+"ok": true,
+"err": null,
+"s": 0.524,
+"reply": [
+" +mid ph_side_table_tall_01 at (0.00,0.00,0.00) settled drift 0.0mm pen 0.0mm gap 0.0mm"
+]
+},
+{
+"scene": 18,
+"kind": "facing_near",
+"text": "add ph_metal_stool_02 as seat1 on floor facing f0 near f0",
+"ok": true,
+"err": null,
+"s": 1.435,
+"reply": [
+" +seat1 ph_metal_stool_02 at (-0.00,1.80,-0.00) settled drift 25.2mm pen 0.0mm gap 0.0mm WARN MOVED 25.2 mm, 0.2 deg while settling: centre of mass -211.4 mm inside its contact, tipping angle -29.0 deg (needs 5 mm and 5 deg)"
+]
+},
+{
+"scene": 18,
+"kind": "row",
+"text": "add ph_chinese_stool as row on floor against wall_e row=2 spacing=0.1m",
+"ok": true,
+"err": null,
+"s": 1.172,
+"reply": [
+" +row_1 ph_chinese_stool at (2.60,-0.35,0.00) settled drift 0.0mm pen 0.0mm gap 0.0mm",
+" +row_2 ph_chinese_stool at (2.60,0.35,0.00) settled drift 0.0mm pen 0.0mm gap 0.0mm"
+]
+},
+{
+"scene": 18,
+"kind": "against",
+"text": "add ph_chinese_console_table as tbl on floor against wall_e gap=2cm",
+"ok": true,
+"err": null,
+"s": 1.189,
+"reply": [
+" +tbl ph_chinese_console_table at (2.66,-1.52,0.00) settled drift 0.0mm pen 0.0mm gap 0.0mm"
+]
+},
+{
+"scene": 18,
+"kind": "on_top",
+"text": "add ph_bleach_bottle as top0 on tbl",
+"ok": true,
+"err": null,
+"s": 1.251,
+"reply": [
+" +top0 ph_bleach_bottle at (2.66,-1.52,0.63) settled drift 0.0mm pen 0.0mm gap 0.0mm"
+]
+},
+{
+"scene": 18,
+"kind": "on_top",
+"text": "add gso_balderdash_game as top1 on tbl",
+"ok": true,
+"err": null,
+"s": 1.341,
+"reply": [
+" +top1 gso_balderdash_game at (2.59,-1.54,0.63) settled drift 0.0mm pen 0.0mm gap -0.0mm"
+]
+},
+{
+"scene": 18,
+"kind": "on_top",
+"text": "add ph_bunsen_burner as top2 on tbl",
+"ok": true,
+"err": null,
+"s": 1.503,
+"reply": [
+" +top2 ph_bunsen_burner at (2.72,-1.44,0.63) settled drift 0.0mm pen 0.0mm gap 0.0mm"
+]
+},
+{
+"scene": 18,
+"kind": "against",
+"text": "add abo_b074kkxlk1 as shelf on floor against wall_s",
+"ok": true,
+"err": null,
+"s": 1.643,
+"reply": [
+" +shelf abo_b074kkxlk1 at (0.74,-2.45,0.00) settled drift 0.0mm pen 0.0mm gap 0.0mm"
+]
+},
+{
+"scene": 18,
+"kind": "on_shelf",
+"text": "add ph_food_lychee_01 as sh0 on shelf.shelf_1",
+"ok": true,
+"err": null,
+"s": 1.996,
+"reply": [
+" +sh0 ph_food_lychee_01 at (0.76,-2.44,0.64) settled drift 1.4mm pen 0.0mm gap 0.0mm WARN resting on p1 (as authored it tips) WARN MOVED 1.4 mm, 0.4 deg while settling: centre of mass 4.9 mm inside its contact, tipping angle 13.7 deg (needs 5 mm and 5 deg)"
+]
+},
+{
+"scene": 18,
+"kind": "on_shelf",
+"text": "add gso_crayola_crayons_120_crayons as sh1 on shelf.shelf_3",
+"ok": true,
+"err": null,
+"s": 1.936,
+"reply": [
+" +sh1 gso_crayola_crayons_120_crayons at (0.75,-2.45,1.36) settled drift 0.0mm pen 0.0mm gap 0.0mm"
+]
+},
+{
+"scene": 18,
+"kind": "on_shelf",
+"text": "add abo_b075hr7ld2 as sh2 on shelf.shelf_3",
+"ok": false,
+"err": "PENETRATES",
+"s": 2.078,
+"reply": [
+" ERR PENETRATES sh2 would penetrate 22.9 mm after settling"
+]
+},
+{
+"scene": 18,
+"kind": "on_top",
+"text": "add gso_nordic_ware_original_bundt_pan as bowl on tbl",
+"ok": true,
+"err": null,
+"s": 2.082,
+"reply": [
+" +bowl gso_nordic_ware_original_bundt_pan at (2.66,-1.78,0.63) settled drift 0.0mm pen 0.0mm gap 0.0mm"
+]
+},
+{
+"scene": 18,
+"kind": "inside",
+"text": "add ph_food_lime_01 as in0 inside bowl",
+"ok": false,
+"err": "NO_FREE_SPOT",
+"s": 2.031,
+"reply": [
+" ERR NO_FREE_SPOT no free spot on bowl: footprint needs 0.004 m2, 0.000 m2 is free but not in one piece"
+]
+},
+{
+"scene": 18,
+"kind": "scatter",
+"text": "scatter 6 ph_croissant on mid as sc seed=18",
+"ok": false,
+"err": "NO_FREE_SPOT",
+"s": 1.971,
+"reply": [
+" ERR NO_FREE_SPOT placed 2 of 6: no free spot left on mid after 400 seeded tries"
+]
+},
+{
+"scene": 19,
+"kind": "room",
+"text": "room 4.4x4.6m h=2.7m door=n",
+"ok": true,
+"err": null,
+"s": 0.002,
+"reply": [
+" room 4.4x4.6 m h 2.7 m, 1 door(s); floor, wall_n wall_e wall_s wall_w"
+]
+},
+{
+"scene": 19,
+"kind": "against",
+"text": "add abo_b071fmsy5m as f0 on floor against wall_w",
+"ok": true,
+"err": null,
+"s": 0.151,
+"reply": [
+" +f0 abo_b071fmsy5m at (-1.71,0.00,0.00) settled drift 0.0mm pen -0.0mm gap 0.0mm"
+]
+},
+{
+"scene": 19,
+"kind": "against",
+"text": "add abo_b075zbw1rr as f1 on floor against wall_e gap=5cm",
+"ok": true,
+"err": null,
+"s": 0.291,
+"reply": [
+" +f1 abo_b075zbw1rr at (1.97,0.00,0.00) settled drift 0.0mm pen 0.0mm gap 0.0mm"
+]
+},
+{
+"scene": 19,
+"kind": "against",
+"text": "add abo_b073g7bvbp as f2 on floor against wall_n",
+"ok": true,
+"err": null,
+"s": 0.366,
+"reply": [
+" +f2 abo_b073g7bvbp at (-0.98,2.05,0.00) settled drift 0.0mm pen 0.0mm gap 0.0mm"
+]
+},
+{
+"scene": 19,
+"kind": "centred",
+"text": "add ph_coffeetable_01 as mid on floor centred",
+"ok": true,
+"err": null,
+"s": 0.429,
+"reply": [
+" +mid ph_coffeetable_01 at (0.00,-0.00,0.00) settled drift 0.0mm pen 0.0mm gap 0.0mm"
+]
+},
+{
+"scene": 19,
+"kind": "facing_near",
+"text": "add ph_mid_century_lounge_chair as seat1 on floor facing f0 near f0",
+"ok": true,
+"err": null,
+"s": 1.047,
+"reply": [
+" +seat1 ph_mid_century_lounge_chair at (-1.65,-1.48,0.00) settled drift 0.0mm pen 0.0mm gap 0.0mm"
+]
+},
+{
+"scene": 19,
+"kind": "row",
+"text": "add ph_painted_wooden_stool as row on floor against wall_s row=3 spacing=0.05m",
+"ok": true,
+"err": null,
+"s": 0.968,
+"reply": [
+" +row_1 ph_painted_wooden_stool at (-0.43,-2.10,0.00) settled drift 0.0mm pen 0.0mm gap 0.0mm",
+" +row_2 ph_painted_wooden_stool at (-0.00,-2.10,0.00) settled drift 0.0mm pen 0.0mm gap 0.0mm"
+]
+},
+{
+"scene": 19,
+"kind": "against",
+"text": "add ph_wooden_table_02 as tbl on floor against wall_s gap=2cm",
+"ok": true,
+"err": null,
+"s": 1.147,
+"reply": [
+" +tbl ph_wooden_table_02 at (1.20,-1.93,0.00) settled drift 0.0mm pen 0.0mm gap 0.0mm"
+]
+},
+{
+"scene": 19,
+"kind": "on_top",
+"text": "add ph_leather_cleaner_can as top0 on tbl",
+"ok": true,
+"err": null,
+"s": 1.193,
+"reply": [
+" +top0 ph_leather_cleaner_can at (1.20,-1.92,0.80) settled drift 0.0mm pen 0.0mm gap 0.0mm"
+]
+},
+{
+"scene": 19,
+"kind": "on_top",
+"text": "add abo_b075hwdsc6 as top1 on tbl",
+"ok": true,
+"err": null,
+"s": 1.277,
+"reply": [
+" +top1 abo_b075hwdsc6 at (1.28,-1.96,0.80) settled drift 0.0mm pen 0.0mm gap 0.0mm"
+]
+},
+{
+"scene": 19,
+"kind": "on_top",
+"text": "add ph_food_pears_asian_01 as top2 on tbl",
+"ok": true,
+"err": null,
+"s": 1.457,
+"reply": [
+" +top2 ph_food_pears_asian_01 at (1.12,-1.95,0.80) settled drift 0.0mm pen 0.0mm gap 0.0mm"
+]
+},
+{
+"scene": 19,
+"kind": "against",
+"text": "add ph_steel_frame_shelves_03 as shelf on floor against wall_n",
+"ok": false,
+"err": "DOES_NOT_FIT",
+"s": 1.514,
+"reply": [
+" ERR DOES_NOT_FIT does not fit against wall_n: needs 2.35 m, largest gap is 1.75 m"
+]
+},
+{
+"scene": 19,
+"kind": "on_shelf",
+"text": "add gso_allergenfree_jarrodophilus as sh0 on shelf.shelf_1",
+"ok": false,
+"err": "UNKNOWN_TARGET",
+"s": 0.139,
+"reply": [
+" ERR UNKNOWN_TARGET no item 'shelf'; items: f0 f1 f2 mid seat1 row_1 row_2 row_3"
+]
+},
+{
+"scene": 19,
+"kind": "on_shelf",
+"text": "add ph_jug_01 as sh1 on shelf.shelf_4",
+"ok": false,
+"err": "UNKNOWN_TARGET",
+"s": 0.271,
+"reply": [
+" ERR UNKNOWN_TARGET no item 'shelf'; items: f0 f1 f2 mid seat1 row_1 row_2 row_3"
+]
+},
+{
+"scene": 19,
+"kind": "on_top",
+"text": "add ph_wooden_bowl_01 as bowl on tbl",
+"ok": true,
+"err": null,
+"s": 1.643,
+"reply": [
+" +bowl ph_wooden_bowl_01 at (1.25,-1.74,0.80) settled drift 0.0mm pen 0.0mm gap 0.0mm"
+]
+},
+{
+"scene": 19,
+"kind": "inside",
+"text": "add gso_android_figure_panda as in0 inside bowl",
+"ok": true,
+"err": null,
+"s": 2.06,
+"reply": [
+" +in0 gso_android_figure_panda at (1.25,-1.74,0.82) settled drift 0.0mm pen 0.0mm gap 0.0mm"
+]
+},
+{
+"scene": 19,
+"kind": "scatter",
+"text": "scatter 4 gso_mens_mako_canoe_moc_2eye_boat_shoe_in_coffee_9d0 on mid as sc seed=19",
+"ok": true,
+"err": null,
+"s": 1.804,
+"reply": [
+" +sc x4 on mid seed=19 from 1 asset(s): max pen 0.0mm max drift 0.0mm"
+]
+},
+{
+"scene": 20,
+"kind": "room",
+"text": "room 4.7x4.4m h=2.7m door=e",
+"ok": true,
+"err": null,
+"s": 0.004,
+"reply": [
+" room 4.7x4.4 m h 2.7 m, 1 door(s); floor, wall_n wall_e wall_s wall_w"
+]
+},
+{
+"scene": 20,
+"kind": "against",
+"text": "add ph_painted_wooden_cabinet_02 as f0 on floor against wall_n gap=5cm",
+"ok": true,
+"err": null,
+"s": 0.099,
+"reply": [
+" +f0 ph_painted_wooden_cabinet_02 at (0.00,1.78,-0.00) settled drift 4.5mm pen 0.0mm gap 0.0mm"
+]
+},
+{
+"scene": 20,
+"kind": "against",
+"text": "add abo_b075z6ys29 as f1 on floor against wall_w gap=1cm",
+"ok": true,
+"err": null,
+"s": 0.282,
+"reply": [
+" +f1 abo_b075z6ys29 at (-2.06,0.00,0.00) settled drift 0.0mm pen 0.0mm gap 0.0mm"
+]
+},
+{
+"scene": 20,
+"kind": "against",
+"text": "add ph_sofa_01 as f2 on floor against wall_e gap=5cm",
+"ok": true,
+"err": null,
+"s": 0.408,
+"reply": [
+" +f2 ph_sofa_01 at (1.97,-1.26,0.00) settled drift 0.0mm pen 0.0mm gap 0.0mm"
+]
+},
+{
+"scene": 20,
+"kind": "centred",
+"text": "add ph_round_wooden_table_01 as mid on floor centred",
+"ok": true,
+"err": null,
+"s": 0.668,
+"reply": [
+" +mid ph_round_wooden_table_01 at (-0.00,0.00,0.00) settled drift 0.0mm pen 0.0mm gap 0.0mm"
+]
+},
+{
+"scene": 20,
+"kind": "facing_near",
+"text": "add abo_b0719wqh8s as seat1 on floor facing f0 near f0",
+"ok": true,
+"err": null,
+"s": 1.333,
+"reply": [
+" +seat1 abo_b0719wqh8s at (0.95,1.74,0.00) settled drift 0.0mm pen 0.0mm gap 0.0mm"
+]
+},
+{
+"scene": 20,
+"kind": "row",
+"text": "add abo_b072y2mry2 as row on floor against wall_s row=2 spacing=0.05m",
+"ok": true,
+"err": null,
+"s": 1.23,
+"reply": [
+" +row_1 abo_b072y2mry2 at (-0.36,-1.88,0.00) settled drift 0.0mm pen 0.0mm gap 0.0mm",
+" +row_2 abo_b072y2mry2 at (0.36,-1.88,0.00) settled drift 0.0mm pen 0.0mm gap 0.0mm"
+]
+},
+{
+"scene": 20,
+"kind": "against",
+"text": "add abo_b074l4976t as tbl on floor against wall_s gap=2cm",
+"ok": true,
+"err": null,
+"s": 1.433,
+"reply": [
+" +tbl abo_b074l4976t at (-1.52,-1.78,0.00) settled drift 0.0mm pen 0.0mm gap 0.0mm"
+]
+},
+{
+"scene": 20,
+"kind": "on_top",
+"text": "add ph_pot_enamel_01 as top0 on tbl",
+"ok": true,
+"err": null,
+"s": 1.547,
+"reply": [
+" +top0 ph_pot_enamel_01 at (-1.58,-1.54,0.75) settled drift 0.0mm pen 0.0mm gap -0.0mm"
+]
+},
+{
+"scene": 20,
+"kind": "on_top",
+"text": "add ph_sweet_potato as top1 on tbl",
+"ok": true,
+"err": null,
+"s": 2.244,
+"reply": [
+" +top1 ph_sweet_potato at (-1.45,-1.68,0.77) settled drift 0.4mm pen 0.0mm gap -0.0mm WARN resting on p1 (as authored it tips) WARN MOVED 0.4 mm, 0.3 deg while settling: centre of mass 4.8 mm inside its contact, tipping angle 9.9 deg (needs 5 mm and 5 deg)"
+]
+},
+{
+"scene": 20,
+"kind": "on_top",
+"text": "add gso_ecoforms_plant_bowl_turquoise_7 as top2 on tbl",
+"ok": true,
+"err": null,
+"s": 1.945,
+"reply": [
+" +top2 gso_ecoforms_plant_bowl_turquoise_7 at (-1.57,-1.73,0.75) settled drift 0.0mm pen 0.0mm gap -0.0mm"
+]
+},
+{
+"scene": 20,
+"kind": "on_top",
+"text": "add ph_metal_jug as top3 on tbl",
+"ok": true,
+"err": null,
+"s": 2.312,
+"reply": [
+" +top3 ph_metal_jug at (-1.35,-1.57,0.75) settled drift 0.0mm pen 0.0mm gap -0.0mm"
+]
+},
+{
+"scene": 20,
+"kind": "against",
+"text": "add ph_painted_wooden_shelves as shelf on floor against wall_w",
+"ok": true,
+"err": null,
+"s": 2.463,
+"reply": [
+" +shelf ph_painted_wooden_shelves at (-2.17,-0.88,-0.00) settled drift 0.0mm pen 0.0mm gap 0.0mm"
+]
+},
+{
+"scene": 20,
+"kind": "on_shelf",
+"text": "add gso_black_and_decker_pbj2000_fusionblade_blender_jar as sh0 on shelf.shelf_1",
+"ok": false,
+"err": "NO_HEADROOM",
+"s": 0.089,
+"reply": [
+" ERR NO_HEADROOM does not fit: needs 0.300 m height, headroom on shelf.shelf_1 is 0.242 m"
+]
+},
+{
+"scene": 20,
+"kind": "on_shelf",
+"text": "add gso_jarrosil_activated_silicon as sh1 on shelf.shelf_1",
+"ok": true,
+"err": null,
+"s": 2.251,
+"reply": [
+" +sh1 gso_jarrosil_activated_silicon at (-2.18,-0.85,0.46) settled drift 0.0mm pen 0.0mm gap -0.0mm"
+]
+},
+{
+"scene": 20,
+"kind": "on_shelf",
+"text": "add gso_cole_hardware_mug_classic_blue as sh2 on shelf.shelf_1",
+"ok": true,
+"err": null,
+"s": 2.552,
+"reply": [
+" +sh2 gso_cole_hardware_mug_classic_blue at (-2.21,-0.96,0.46) settled drift 0.0mm pen 0.0mm gap 0.0mm"
+]
+},
+{
+"scene": 20,
+"kind": "on_top",
+"text": "add ph_wicker_basket_01 as bowl on tbl",
+"ok": true,
+"err": null,
+"s": 2.764,
+"reply": [
+" +bowl ph_wicker_basket_01 at (-1.89,-1.65,0.75) settled drift 0.0mm pen 0.0mm gap -0.0mm"
+]
+},
+{
+"scene": 20,
+"kind": "inside",
+"text": "add gso_android_figure_panda as in0 inside bowl",
+"ok": true,
+"err": null,
+"s": 10.647,
+"reply": [
+" +in0 gso_android_figure_panda at (-1.89,-1.65,0.77) settled drift 0.7mm pen 0.0mm gap -0.0mm WARN MOVED 0.7 mm, 8.9 deg while settling: centre of mass 0.4 mm inside its contact, tipping angle 0.6 deg (needs 5 mm and 5 deg)"
+]
+},
+{
+"scene": 20,
+"kind": "scatter",
+"text": "scatter 5 ph_brass_pot_01 on mid as sc seed=20",
+"ok": true,
+"err": null,
+"s": 4.421,
+"reply": [
+" +sc x5 on mid seed=20 from 1 asset(s): max pen 0.0mm max drift 0.8mm"
+]
+},
+{
+"scene": 21,
+"kind": "room",
+"text": "room 5.7x5.4m h=2.7m door=e",
+"ok": true,
+"err": null,
+"s": 0.002,
+"reply": [
+" room 5.7x5.4 m h 2.7 m, 1 door(s); floor, wall_n wall_e wall_s wall_w"
+]
+},
+{
+"scene": 21,
+"kind": "against",
+"text": "add ph_wooden_bookshelf_worn as f0 on floor against wall_n",
+"ok": true,
+"err": null,
+"s": 0.138,
+"reply": [
+" +f0 ph_wooden_bookshelf_worn at (0.00,2.41,0.00) settled drift 0.0mm pen -0.0mm gap 0.0mm"
+]
+},
+{
+"scene": 21,
+"kind": "against",
+"text": "add ph_old_bed_frame as f1 on floor against wall_s gap=1cm",
+"ok": true,
+"err": null,
+"s": 0.279,
+"reply": [
+" +f1 ph_old_bed_frame at (0.00,-1.69,0.00) settled drift 0.0mm pen 0.0mm gap 0.0mm"
+]
+},
+{
+"scene": 21,
+"kind": "against",
+"text": "add ph_gallinera_table as f2 on floor against wall_e",
+"ok": true,
+"err": null,
+"s": 0.38,
+"reply": [
+" +f2 ph_gallinera_table at (2.59,-0.88,0.00) settled drift 0.0mm pen 0.0mm gap 0.0mm"
+]
+},
+{
+"scene": 21,
+"kind": "centred",
+"text": "add ph_woodentable_01 as mid on floor centred",
+"ok": true,
+"err": null,
+"s": 0.435,
+"reply": [
+" +mid ph_woodentable_01 at (0.00,-0.00,0.00) settled drift 0.0mm pen 0.0mm gap 0.0mm"
+]
+},
+{
+"scene": 21,
+"kind": "facing_near",
+"text": "add ph_barbershopchair_01 as seat1 on floor facing f0 near f0",
+"ok": true,
+"err": null,
+"s": 0.786,
+"reply": [
+" +seat1 ph_barbershopchair_01 at (-0.04,1.45,0.00) settled drift 0.0mm pen 0.0mm gap 0.0mm"
+]
+},
+{
+"scene": 21,
+"kind": "row",
+"text": "add ph_wheelchair_01 as row on floor against wall_w row=3 spacing=0.05m",
+"ok": true,
+"err": null,
+"s": 0.971,
+"reply": [
+" +row_1 ph_wheelchair_01 at (-2.31,-0.87,-0.00) settled drift 2.8mm pen 0.0mm gap -0.0mm",
+" +row_2 ph_wheelchair_01 at (-2.31,0.00,-0.00) settled drift 2.8mm pen 0.0mm gap -0.0mm"
+]
+},
+{
+"scene": 21,
+"kind": "against",
+"text": "add ph_round_wooden_table_02 as tbl on floor against wall_w gap=2cm",
+"ok": true,
+"err": null,
+"s": 1.371,
+"reply": [
+" +tbl ph_round_wooden_table_02 at (-2.43,-1.70,0.00) settled drift 0.0mm pen 0.0mm gap 0.0mm"
+]
+},
+{
+"scene": 21,
+"kind": "on_top",
+"text": "add ph_spray_paint_bottles as top0 on tbl",
+"ok": true,
+"err": null,
+"s": 1.466,
+"reply": [
+" +top0 ph_spray_paint_bottles at (-2.43,-1.70,0.75) settled drift 0.0mm pen 0.0mm gap 0.0mm"
+]
+},
+{
+"scene": 21,
+"kind": "on_top",
+"text": "add gso_ecoforms_plant_bowl_atlas_low as top1 on tbl",
+"ok": true,
+"err": null,
+"s": 1.981,
+"reply": [
+" +top1 gso_ecoforms_plant_bowl_atlas_low at (-2.63,-1.70,0.75) settled drift 0.0mm pen 0.0mm gap 0.0mm"
+]
+},
+{
+"scene": 21,
+"kind": "on_top",
+"text": "add gso_android_figure_panda as top2 on tbl",
+"ok": true,
+"err": null,
+"s": 1.79,
+"reply": [
+" +top2 gso_android_figure_panda at (-2.37,-1.71,0.75) settled drift 0.0mm pen 0.0mm gap -0.0mm"
+]
+},
+{
+"scene": 21,
+"kind": "on_top",
+"text": "add gso_little_debbie_chocolate_cupcakes_8_ct as top3 on tbl",
+"ok": true,
+"err": null,
+"s": 1.859,
+"reply": [
+" +top3 gso_little_debbie_chocolate_cupcakes_8_ct at (-2.31,-1.72,0.75) settled drift 0.0mm pen 0.0mm gap -0.0mm"
+]
+},
+{
+"scene": 21,
+"kind": "against",
+"text": "add abo_b075zbw1rr as shelf on floor against wall_s",
+"ok": true,
+"err": null,
+"s": 2.211,
+"reply": [
+" +shelf abo_b075zbw1rr at (-0.88,-2.52,0.00) settled drift 0.0mm pen 0.0mm gap 0.0mm"
+]
+},
+{
+"scene": 21,
+"kind": "on_shelf",
+"text": "add ph_magnifying_glass_01 as sh0 on shelf.shelf_2",
+"ok": true,
+"err": null,
+"s": 2.153,
+"reply": [
+" +sh0 ph_magnifying_glass_01 at (-0.88,-2.67,0.54) settled drift 0.0mm pen 0.0mm gap 0.0mm WARN resting on p1 (as authored it tips)"
+]
+},
+{
+"scene": 21,
+"kind": "on_shelf",
+"text": "add ph_binoculars as sh1 on shelf.shelf_1",
+"ok": true,
+"err": null,
+"s": 2.17,
+"reply": [
+" +sh1 ph_binoculars at (-0.88,-2.54,0.11) settled drift 0.0mm pen 0.0mm gap 0.0mm"
+]
+},
+{
+"scene": 21,
+"kind": "on_shelf",
+"text": "add gso_bia_porcelain_ramekin_with_glazed_rim_35_45_oz_c as sh2 on shelf.shelf_1",
+"ok": true,
+"err": null,
+"s": 2.465,
+"reply": [
+" +sh2 gso_bia_porcelain_ramekin_with_glazed_rim_35_45_oz_c at (-1.00,-2.50,0.11) settled drift 0.0mm pen 0.0mm gap -0.0mm"
+]
+},
+{
+"scene": 21,
+"kind": "on_top",
+"text": "add ph_brass_pot_02 as bowl on tbl",
+"ok": false,
+"err": "NO_FREE_SPOT",
+"s": 2.12,
+"reply": [
+" ERR NO_FREE_SPOT no free spot on tbl: footprint needs 0.076 m2, 0.352 m2 is free but not in one piece"
+]
+},
+{
+"scene": 21,
+"kind": "inside",
+"text": "add ph_food_lychee_01 as in0 inside bowl",
+"ok": false,
+"err": "UNKNOWN_TARGET",
+"s": 0.269,
+"reply": [
+" ERR UNKNOWN_TARGET no item 'bowl'; items: f0 f1 f2 mid seat1 row_1 row_2 row_3"
+]
+},
+{
+"scene": 21,
+"kind": "scatter",
+"text": "scatter 3 ph_planter_pot_clay on mid as sc seed=21",
+"ok": true,
+"err": null,
+"s": 2.704,
+"reply": [
+" +sc x3 on mid seed=21 from 1 asset(s): max pen 0.0mm max drift 0.0mm"
+]
+},
+{
+"scene": 22,
+"kind": "room",
+"text": "room 5.8x5.8m h=2.7m door=w",
+"ok": true,
+"err": null,
+"s": 0.002,
+"reply": [
+" room 5.8x5.8 m h 2.7 m, 1 door(s); floor, wall_n wall_e wall_s wall_w"
+]
+},
+{
+"scene": 22,
+"kind": "against",
+"text": "add abo_b071fmsy5m as f0 on floor against wall_s",
+"ok": true,
+"err": null,
+"s": 0.152,
+"reply": [
+" +f0 abo_b071fmsy5m at (0.00,-2.41,0.00) settled drift 0.0mm pen -0.0mm gap 0.0mm"
+]
+},
+{
+"scene": 22,
+"kind": "against",
+"text": "add abo_b073g7bvbp as f1 on floor against wall_n",
+"ok": true,
+"err": null,
+"s": 0.221,
+"reply": [
+" +f1 abo_b073g7bvbp at (0.00,2.65,0.00) settled drift 0.0mm pen 0.0mm gap 0.0mm"
+]
+},
+{
+"scene": 22,
+"kind": "against",
+"text": "add ph_vintage_wooden_drawer_01 as f2 on floor against wall_e gap=5cm",
+"ok": true,
+"err": null,
+"s": 0.32,
+"reply": [
+" +f2 ph_vintage_wooden_drawer_01 at (2.35,0.00,0.00) settled drift 0.0mm pen 0.0mm gap 0.0mm"
+]
+},
+{
+"scene": 22,
+"kind": "centred",
+"text": "add abo_b0714qglvp as mid on floor centred",
+"ok": true,
+"err": null,
+"s": 0.514,
+"reply": [
+" +mid abo_b0714qglvp at (-0.00,0.00,0.00) settled drift 0.0mm pen 0.0mm gap 0.0mm"
+]
+},
+{
+"scene": 22,
+"kind": "facing_near",
+"text": "add ph_outdoor_table_chair_set_01 as seat1 on floor facing f0 near f0",
+"ok": true,
+"err": null,
+"s": 0.721,
+"reply": [
+" +seat1 ph_outdoor_table_chair_set_01 at (0.22,-1.08,0.00) settled drift 0.0mm pen 0.0mm gap 0.0mm"
+]
+},
+{
+"scene": 22,
+"kind": "row",
+"text": "add abo_b0714qglsd as row on floor against wall_w row=2 spacing=0.05m",
+"ok": true,
+"err": null,
+"s": 0.889,
+"reply": [
+" +row_1 abo_b0714qglsd at (-2.43,0.88,0.00) settled drift 0.0mm pen 0.0mm gap 0.0mm",
+" +row_2 abo_b0714qglsd at (-2.43,1.78,0.00) settled drift 0.0mm pen 0.0mm gap 0.0mm"
+]
+},
+{
+"scene": 22,
+"kind": "against",
+"text": "add ph_woodentable_01 as tbl on floor against wall_w gap=2cm",
+"ok": true,
+"err": null,
+"s": 0.942,
+"reply": [
+" +tbl ph_woodentable_01 at (-2.55,-1.36,0.00) settled drift 0.0mm pen 0.0mm gap 0.0mm"
+]
+},
+{
+"scene": 22,
+"kind": "on_top",
+"text": "add gso_ecoforms_plant_container_fb6_tur as top0 on tbl",
+"ok": true,
+"err": null,
+"s": 1.235,
+"reply": [
+" +top0 gso_ecoforms_plant_container_fb6_tur at (-2.55,-1.36,0.55) settled drift 0.0mm pen 0.0mm gap -0.0mm"
+]
+},
+{
+"scene": 22,
+"kind": "on_top",
+"text": "add ph_wooden_bowl_01 as top1 on tbl",
+"ok": true,
+"err": null,
+"s": 1.447,
+"reply": [
+" +top1 ph_wooden_bowl_01 at (-2.53,-1.59,0.55) settled drift 0.0mm pen 0.0mm gap 0.0mm"
+]
+},
+{
+"scene": 22,
+"kind": "against",
+"text": "add abo_b074kkxlk1 as shelf on floor against wall_e",
+"ok": true,
+"err": null,
+"s": 1.484,
+"reply": [
+" +shelf abo_b074kkxlk1 at (2.70,-1.14,0.00) settled drift 0.0mm pen 0.0mm gap 0.0mm"
+]
+},
+{
+"scene": 22,
+"kind": "on_shelf",
+"text": "add gso_nordic_ware_original_bundt_pan as sh0 on shelf.shelf_1",
+"ok": true,
+"err": null,
+"s": 1.971,
+"reply": [
+" +sh0 gso_nordic_ware_original_bundt_pan at (2.70,-1.14,0.62) settled drift 0.0mm pen 0.0mm gap -0.0mm"
+]
+},
+{
+"scene": 22,
+"kind": "on_shelf",
+"text": "add gso_jarrow_formulas_glucosamine_hci_mega_1000_100_ct as sh1 on shelf.shelf_3",
+"ok": true,
+"err": null,
+"s": 2.105,
+"reply": [
+" +sh1 gso_jarrow_formulas_glucosamine_hci_mega_1000_100_ct at (2.71,-1.14,1.36) settled drift 0.0mm pen 0.0mm gap -0.0mm"
+]
+},
+{
+"scene": 22,
+"kind": "on_shelf",
+"text": "add ph_lightbulb_01 as sh2 on shelf.shelf_3",
+"ok": true,
+"err": null,
+"s": 4.126,
+"reply": [
+" +sh2 ph_lightbulb_01 at (2.73,-1.07,1.37) settled drift 0.3mm pen 0.0mm gap 0.0mm WARN resting on p1 (as authored it tips) WARN MOVED 0.3 mm, 0.1 deg while settling: centre of mass 2.6 mm inside its contact, tipping angle 5.4 deg (needs 5 mm and 5 deg)"
+]
+},
+{
+"scene": 22,
+"kind": "on_shelf",
+"text": "add gso_baby_elements_stacking_cups as sh3 on shelf.shelf_1",
+"ok": false,
+"err": "NO_HEADROOM",
+"s": 0.101,
+"reply": [
+" ERR NO_HEADROOM does not fit: needs 0.346 m height, headroom on shelf.shelf_1 is 0.346 m"
+]
+},
+{
+"scene": 22,
+"kind": "on_top",
+"text": "add gso_bia_cordon_bleu_white_porcelain_utensil_holder_9 as bowl on tbl",
+"ok": true,
+"err": null,
+"s": 2.312,
+"reply": [
+" +bowl gso_bia_cordon_bleu_white_porcelain_utensil_holder_9 at (-2.61,-1.21,0.55) settled drift 0.0mm pen 0.0mm gap -0.0mm"
+]
+},
+{
+"scene": 22,
+"kind": "inside",
+"text": "add ph_food_lime_01 as in0 inside bowl",
+"ok": true,
+"err": null,
+"s": 2.589,
+"reply": [
+" +in0 ph_food_lime_01 at (-2.64,-1.19,0.59) settled drift 0.0mm pen 0.0mm gap -0.0mm WARN resting on p1 (as authored it tips)"
+]
+},
+{
+"scene": 22,
+"kind": "scatter",
+"text": "scatter 5 ph_small_plastic_torch on mid as sc seed=22",
+"ok": false,
+"err": "UNSUPPORTED",
+"s": 5.023,
+"reply": [
+" ERR UNSUPPORTED sc_2 does not rest on mid (gap -0.0 mm or centre of mass off it)"
+]
+},
+{
+"scene": 23,
+"kind": "room",
+"text": "room 5.5x3.5m h=2.7m door=e",
+"ok": true,
+"err": null,
+"s": 0.002,
+"reply": [
+" room 5.5x3.5 m h 2.7 m, 1 door(s); floor, wall_n wall_e wall_s wall_w"
+]
+},
+{
+"scene": 23,
+"kind": "against",
+"text": "add ph_classicconsole_01 as f0 on floor against wall_n gap=5cm",
+"ok": true,
+"err": null,
+"s": 0.168,
+"reply": [
+" +f0 ph_classicconsole_01 at (0.00,1.40,0.00) settled drift 0.0mm pen -0.0mm gap 0.0mm"
+]
+},
+{
+"scene": 23,
+"kind": "against",
+"text": "add abo_b075z7hqhy as f1 on floor against wall_w gap=1cm",
+"ok": true,
+"err": null,
+"s": 0.239,
+"reply": [
+" +f1 abo_b075z7hqhy at (-2.39,0.00,0.00) settled drift 0.0mm pen 0.0mm gap 0.0mm"
+]
+},
+{
+"scene": 23,
+"kind": "against",
+"text": "add ph_wooden_bookshelf_worn as f2 on floor against wall_e",
+"ok": false,
+"err": "DOES_NOT_FIT",
+"s": 0.315,
+"reply": [
+" ERR DOES_NOT_FIT does not fit against wall_e: needs 1.37 m, largest gap is 1.30 m"
+]
+},
+{
+"scene": 23,
+"kind": "centred",
+"text": "add ph_classicnightstand_01 as mid on floor centred",
+"ok": true,
+"err": null,
+"s": 0.435,
+"reply": [
+" +mid ph_classicnightstand_01 at (0.00,-0.00,0.00) settled drift 0.0mm pen 0.0mm gap 0.0mm"
+]
+},
+{
+"scene": 23,
+"kind": "facing_near",
+"text": "add abo_b01d7pg5eo as seat1 on floor facing f0 near f0",
+"ok": true,
+"err": null,
+"s": 0.778,
+"reply": [
+" +seat1 abo_b01d7pg5eo at (0.11,0.69,0.00) settled drift 0.0mm pen 0.0mm gap 0.0mm"
+]
+},
+{
+"scene": 23,
+"kind": "row",
+"text": "add ph_metal_stool_03 as row on floor against wall_s row=3 spacing=0.05m",
+"ok": true,
+"err": null,
+"s": 0.844,
+"reply": [
+" +row_1 ph_metal_stool_03 at (-0.51,-1.51,0.00) settled drift 0.0mm pen 0.0mm gap 0.0mm",
+" +row_2 ph_metal_stool_03 at (0.00,-1.51,0.00) settled drift 0.0mm pen 0.0mm gap 0.0mm"
+]
+},
+{
+"scene": 23,
+"kind": "against",
+"text": "add abo_b01m5bdh0h as tbl on floor against wall_s gap=2cm",
+"ok": true,
+"err": null,
+"s": 0.908,
+"reply": [
+" +tbl abo_b01m5bdh0h at (-1.26,-1.37,0.00) settled drift 0.0mm pen 0.0mm gap 0.0mm"
+]
+},
+{
+"scene": 23,
+"kind": "on_top",
+"text": "add ph_pot_enamel_01 as top0 on tbl",
+"ok": true,
+"err": null,
+"s": 1.253,
+"reply": [
+" +top0 ph_pot_enamel_01 at (-1.26,-1.48,0.57) settled drift 0.0mm pen 0.0mm gap -0.0mm"
+]
+},
+{
+"scene": 23,
+"kind": "on_top",
+"text": "add ph_lambis_shell as top1 on tbl",
+"ok": true,
+"err": null,
+"s": 1.177,
+"reply": [
+" +top1 ph_lambis_shell at (-1.32,-1.36,0.57) settled drift 0.0mm pen 0.0mm gap -0.0mm"
+]
+},
+{
+"scene": 23,
+"kind": "against",
+"text": "add abo_b075z6ys1z as shelf on floor against wall_w",
+"ok": false,
+"err": "DOES_NOT_FIT",
+"s": 1.331,
+"reply": [
+" ERR DOES_NOT_FIT does not fit against wall_w: needs 0.87 m, largest gap is 0.85 m"
+]
+},
+{
+"scene": 23,
+"kind": "on_shelf",
+"text": "add ph_lantern_01 as sh0 on shelf.shelf_3",
+"ok": false,
+"err": "UNKNOWN_TARGET",
+"s": 0.186,
+"reply": [
+" ERR UNKNOWN_TARGET no item 'shelf'; items: f0 f1 mid seat1 row_1 row_2 row_3 tbl"
+]
+},
+{
+"scene": 23,
+"kind": "on_shelf",
+"text": "add gso_ecoforms_plant_container_b4_har as sh1 on shelf.shelf_4",
+"ok": false,
+"err": "UNKNOWN_TARGET",
+"s": 0.374,
+"reply": [
+" ERR UNKNOWN_TARGET no item 'shelf'; items: f0 f1 mid seat1 row_1 row_2 row_3 tbl"
+]
+},
+{
+"scene": 23,
+"kind": "on_top",
+"text": "add abo_b075hwds6p as bowl on tbl",
+"ok": true,
+"err": null,
+"s": 1.556,
+"reply": [
+" +bowl abo_b075hwds6p at (-1.39,-1.62,0.57) settled drift 0.0mm pen 0.0mm gap 0.0mm"
+]
+},
+{
+"scene": 23,
+"kind": "inside",
+"text": "add ph_food_lychee_01 as in0 inside bowl",
+"ok": true,
+"err": null,
+"s": 4.975,
+"reply": [
+" +in0 ph_food_lychee_01 at (-1.38,-1.61,0.59) settled drift 1.2mm pen 0.0mm gap 0.0mm WARN resting on p1 (as authored it tips) WARN MOVED 1.2 mm, 0.5 deg while settling: centre of mass 4.9 mm inside its contact, tipping angle 13.7 deg (needs 5 mm and 5 deg)"
+]
+},
+{
+"scene": 23,
+"kind": "scatter",
+"text": "scatter 6 ph_can_rusted on mid as sc seed=23",
+"ok": true,
+"err": null,
+"s": 1.932,
+"reply": [
+" +sc x6 on mid seed=23 from 1 asset(s): max pen 0.0mm max drift 0.0mm"
+]
+},
+{
+"scene": 24,
+"kind": "room",
+"text": "room 3.5x4.2m h=2.7m door=e",
+"ok": true,
+"err": null,
+"s": 0.002,
+"reply": [
+" room 3.5x4.2 m h 2.7 m, 1 door(s); floor, wall_n wall_e wall_s wall_w"
+]
+},
+{
+"scene": 24,
+"kind": "against",
+"text": "add abo_b074kn35k2 as f0 on floor against wall_s gap=1cm",
+"ok": true,
+"err": null,
+"s": 0.197,
+"reply": [
+" +f0 abo_b074kn35k2 at (0.00,-1.88,0.00) settled drift 0.0mm pen -0.0mm gap 0.0mm"
+]
+},
+{
+"scene": 24,
+"kind": "against",
+"text": "add abo_b074kljqkv as f1 on floor against wall_e",
+"ok": true,
+"err": null,
+"s": 0.402,
+"reply": [
+" +f1 abo_b074kljqkv at (1.54,-0.86,0.00) settled drift 0.0mm pen 0.0mm gap 0.0mm"
+]
+},
+{
+"scene": 24,
+"kind": "against",
+"text": "add ph_side_table_tall_01 as f2 on floor against wall_w",
+"ok": true,
+"err": null,
+"s": 0.486,
+"reply": [
+" +f2 ph_side_table_tall_01 at (-1.56,0.00,0.00) settled drift 0.0mm pen 0.0mm gap 0.0mm"
+]
+},
+{
+"scene": 24,
+"kind": "centred",
+"text": "add ph_coffee_table_round_01 as mid on floor centred",
+"ok": true,
+"err": null,
+"s": 0.792,
+"reply": [
+" +mid ph_coffee_table_round_01 at (-0.00,-0.00,0.00) settled drift 0.0mm pen 0.0mm gap 0.0mm"
+]
+},
+{
+"scene": 24,
+"kind": "facing_near",
+"text": "add ph_chinese_armchair as seat1 on floor facing f0 near f0",
+"ok": true,
+"err": null,
+"s": 0.811,
+"reply": [
+" +seat1 ph_chinese_armchair at (-0.01,-1.26,0.00) settled drift 0.0mm pen 0.0mm gap 0.0mm"
+]
+},
+{
+"scene": 24,
+"kind": "row",
+"text": "add abo_b0717b4y3x as row on floor against wall_n row=3 spacing=0.2m",
+"ok": true,
+"err": null,
+"s": 1.134,
+"reply": [
+" +row_1 abo_b0717b4y3x at (-1.08,1.65,0.00) settled drift 0.0mm pen 0.0mm gap 0.0mm",
+" +row_2 abo_b0717b4y3x at (-0.00,1.65,0.00) settled drift 0.0mm pen 0.0mm gap 0.0mm"
+]
+},
+{
+"scene": 24,
+"kind": "against",
+"text": "add abo_b074kljqkv as tbl on floor against wall_n gap=2cm",
+"ok": false,
+"err": "DOES_NOT_FIT",
+"s": 1.134,
+"reply": [
+" ERR DOES_NOT_FIT does not fit against wall_n: needs 0.80 m, largest gap is 0.23 m"
+]
+},
+{
+"scene": 24,
+"kind": "on_top",
+"text": "add ph_plastic_thermos as top0 on tbl",
+"ok": false,
+"err": "UNKNOWN_TARGET",
+"s": 0.11,
+"reply": [
+" ERR UNKNOWN_TARGET no item 'tbl'; items: f0 f1 f2 mid seat1 row_1 row_2 row_3"
+]
+},
+{
+"scene": 24,
+"kind": "on_top",
+"text": "add ph_katana_stand_01 as top1 on tbl",
+"ok": false,
+"err": "UNKNOWN_TARGET",
+"s": 0.112,
+"reply": [
+" ERR UNKNOWN_TARGET no item 'tbl'; items: f0 f1 f2 mid seat1 row_1 row_2 row_3"
+]
+},
+{
+"scene": 24,
+"kind": "against",
+"text": "add ph_wooden_display_shelves_01 as shelf on floor against wall_s",
+"ok": true,
+"err": null,
+"s": 1.108,
+"reply": [
+" +shelf ph_wooden_display_shelves_01 at (0.60,-1.56,0.00) settled drift 0.0mm pen 0.0mm gap 0.0mm"
+]
+},
+{
+"scene": 24,
+"kind": "on_shelf",
+"text": "add gso_black_forest_fruit_snacks_28_pack_grape as sh0 on shelf.shelf_7",
+"ok": true,
+"err": null,
+"s": 1.226,
+"reply": [
+" +sh0 gso_black_forest_fruit_snacks_28_pack_grape at (0.61,-1.20,1.16) settled drift 0.0mm pen 0.0mm gap -0.0mm"
+]
+},
+{
+"scene": 24,
+"kind": "on_shelf",
+"text": "add gso_3d_dollhouse_refrigerator as sh1 on shelf.shelf_4",
+"ok": true,
+"err": null,
+"s": 1.178,
+"reply": [
+" +sh1 gso_3d_dollhouse_refrigerator at (0.60,-1.21,0.79) settled drift 0.0mm pen 0.0mm gap -0.0mm"
+]
+},
+{
+"scene": 24,
+"kind": "on_shelf",
+"text": "add abo_b075hwds6p as sh2 on shelf.shelf_3",
+"ok": true,
+"err": null,
+"s": 1.627,
+"reply": [
+" +sh2 abo_b075hwds6p at (0.60,-1.91,0.41) settled drift 0.0mm pen 0.0mm gap 0.0mm"
+]
+},
+{
+"scene": 24,
+"kind": "on_shelf",
+"text": "add ph_katana_stand_01 as sh3 on shelf.shelf_1",
+"ok": true,
+"err": null,
+"s": 1.563,
+"reply": [
+" +sh3 ph_katana_stand_01 at (0.60,-1.21,0.41) settled drift 0.0mm pen 0.0mm gap 0.0mm"
+]
+},
+{
+"scene": 24,
+"kind": "on_top",
+"text": "add abo_b075hwds6p as bowl on tbl",
+"ok": false,
+"err": "UNKNOWN_TARGET",
+"s": 0.424,
+"reply": [
+" ERR UNKNOWN_TARGET no item 'tbl'; items: f0 f1 f2 mid seat1 row_1 row_2 row_3"
+]
+},
+{
+"scene": 24,
+"kind": "inside",
+"text": "add gso_android_figure_panda as in0 inside bowl",
+"ok": false,
+"err": "UNKNOWN_TARGET",
+"s": 0.214,
+"reply": [
+" ERR UNKNOWN_TARGET no item 'bowl'; items: f0 f1 f2 mid seat1 row_1 row_2 row_3"
+]
+},
+{
+"scene": 24,
+"kind": "scatter",
+"text": "scatter 3 ph_food_lime_01 on mid as sc seed=24",
+"ok": true,
+"err": null,
+"s": 1.898,
+"reply": [
+" +sc x3 on mid seed=24 from 1 asset(s): max pen 0.0mm max drift 0.0mm"
+]
+},
+{
+"scene": 25,
+"kind": "room",
+"text": "room 5.8x4.3m h=2.7m door=n",
+"ok": true,
+"err": null,
+"s": 0.002,
+"reply": [
+" room 5.8x4.3 m h 2.7 m, 1 door(s); floor, wall_n wall_e wall_s wall_w"
+]
+},
+{
+"scene": 25,
+"kind": "against",
+"text": "add abo_b07121rm99 as f0 on floor against wall_n gap=1cm",
+"ok": true,
+"err": null,
+"s": 0.125,
+"reply": [
+" +f0 abo_b07121rm99 at (-1.00,1.89,0.00) settled drift 0.0mm pen -0.0mm gap 0.0mm"
+]
+},
+{
+"scene": 25,
+"kind": "against",
+"text": "add ph_old_bed_frame as f1 on floor against wall_w gap=1cm",
+"ok": true,
+"err": null,
+"s": 0.272,
+"reply": [
+" +f1 ph_old_bed_frame at (-1.89,0.00,0.00) settled drift 0.0mm pen 0.0mm gap 0.0mm"
+]
+},
+{
+"scene": 25,
+"kind": "against",
+"text": "add ph_drawer_cabinet as f2 on floor against wall_s gap=1cm",
+"ok": true,
+"err": null,
+"s": 0.343,
+"reply": [
+" +f2 ph_drawer_cabinet at (0.00,-1.89,0.00) settled drift 0.0mm pen 0.0mm gap 0.0mm"
+]
+},
+{
+"scene": 25,
+"kind": "centred",
+"text": "add abo_b0728ksp2r as mid on floor centred",
+"ok": true,
+"err": null,
+"s": 0.631,
+"reply": [
+" +mid abo_b0728ksp2r at (0.00,-0.05,0.00) settled drift 0.0mm pen 0.0mm gap 0.0mm"
+]
+},
+{
+"scene": 25,
+"kind": "facing_near",
+"text": "add abo_b0717b4y3x as seat1 on floor facing f0 near f0",
+"ok": true,
+"err": null,
+"s": 1.016,
+"reply": [
+" +seat1 abo_b0717b4y3x at (-1.00,1.17,0.00) settled drift 0.0mm pen 0.0mm gap 0.0mm"
+]
+},
+{
+"scene": 25,
+"kind": "row",
+"text": "add abo_b00ifhpveu as row on floor against wall_e row=2 spacing=0.1m",
+"ok": true,
+"err": null,
+"s": 1.058,
+"reply": [
+" +row_1 abo_b00ifhpveu at (2.58,-0.34,0.00) settled drift 0.0mm pen 0.0mm gap 0.0mm",
+" +row_2 abo_b00ifhpveu at (2.58,0.34,0.00) settled drift 0.0mm pen 0.0mm gap 0.0mm"
+]
+},
+{
+"scene": 25,
+"kind": "against",
+"text": "add abo_b07177355j as tbl on floor against wall_e gap=2cm",
+"ok": true,
+"err": null,
+"s": 1.197,
+"reply": [
+" +tbl abo_b07177355j at (2.66,-0.92,0.00) settled drift 0.0mm pen 0.0mm gap 0.0mm"
+]
+},
+{
+"scene": 25,
+"kind": "on_top",
+"text": "add ph_lambis_shell as top0 on tbl",
+"ok": true,
+"err": null,
+"s": 1.356,
+"reply": [
+" +top0 ph_lambis_shell at (2.67,-0.92,0.58) settled drift 0.0mm pen 0.0mm gap -0.0mm"
+]
+},
+{
+"scene": 25,
+"kind": "on_top",
+"text": "add gso_bia_cordon_bleu_white_porcelain_utensil_holder_9 as top1 on tbl",
+"ok": true,
+"err": null,
+"s": 1.626,
+"reply": [
+" +top1 gso_bia_cordon_bleu_white_porcelain_utensil_holder_9 at (2.80,-0.92,0.58) settled drift 0.0mm pen 0.0mm gap -0.0mm"
+]
+},
+{
+"scene": 25,
+"kind": "on_top",
+"text": "add ph_vintage_stapler as top2 on tbl",
+"ok": true,
+"err": null,
+"s": 1.852,
+"reply": [
+" +top2 ph_vintage_stapler at (2.60,-0.92,0.58) settled drift 0.0mm pen 0.0mm gap -0.0mm"
+]
+},
+{
+"scene": 25,
+"kind": "against",
+"text": "add abo_b075zbw1rr as shelf on floor against wall_w",
+"ok": true,
+"err": null,
+"s": 1.765,
+"reply": [
+" +shelf abo_b075zbw1rr at (-2.72,-0.88,0.00) settled drift 0.0mm pen 0.0mm gap 0.0mm"
+]
+},
+{
+"scene": 25,
+"kind": "on_shelf",
+"text": "add ph_binoculars as sh0 on shelf.shelf_2",
+"ok": true,
+"err": null,
+"s": 1.971,
+"reply": [
+" +sh0 ph_binoculars at (-2.71,-0.88,0.53) settled drift 0.0mm pen 0.0mm gap -0.0mm"
+]
+},
+{
+"scene": 25,
+"kind": "on_shelf",
+"text": "add gso_android_figure_orange as sh1 on shelf.shelf_1",
+"ok": true,
+"err": null,
+"s": 2.011,
+"reply": [
+" +sh1 gso_android_figure_orange at (-2.72,-0.88,0.11) settled drift 0.0mm pen 0.0mm gap 0.0mm"
+]
+},
+{
+"scene": 25,
+"kind": "on_shelf",
+"text": "add ph_planter_pot_clay as sh2 on shelf.shelf_1",
+"ok": true,
+"err": null,
+"s": 2.46,
+"reply": [
+" +sh2 ph_planter_pot_clay at (-2.71,-1.06,0.11) settled drift 0.0mm pen 0.0mm gap -0.0mm"
+]
+},
+{
+"scene": 25,
+"kind": "on_top",
+"text": "add ph_brass_goblets as bowl on tbl",
+"ok": false,
+"err": "NO_FREE_SPOT",
+"s": 2.476,
+"reply": [
+" ERR NO_FREE_SPOT no free spot on tbl: footprint needs 0.094 m2, 0.187 m2 is free but not in one piece"
+]
+},
+{
+"scene": 25,
+"kind": "inside",
+"text": "add ph_food_lychee_01 as in0 inside bowl",
+"ok": false,
+"err": "UNKNOWN_TARGET",
+"s": 0.271,
+"reply": [
+" ERR UNKNOWN_TARGET no item 'bowl'; items: f0 f1 f2 mid seat1 row_1 row_2 tbl"
+]
+},
+{
+"scene": 25,
+"kind": "scatter",
+"text": "scatter 5 ph_magnifying_glass_01 on mid as sc seed=25",
+"ok": false,
+"err": "NO_FREE_SPOT",
+"s": 2.155,
+"reply": [
+" ERR NO_FREE_SPOT placed 4 of 5: no free spot left on mid after 400 seeded tries"
+]
+},
+{
+"scene": 26,
+"kind": "room",
+"text": "room 3.6x4.5m h=2.7m door=w",
+"ok": true,
+"err": null,
+"s": 0.002,
+"reply": [
+" room 3.6x4.5 m h 2.7 m, 1 door(s); floor, wall_n wall_e wall_s wall_w"
+]
+},
+{
+"scene": 26,
+"kind": "against",
+"text": "add abo_b07121rm99 as f0 on floor against wall_s gap=1cm",
+"ok": true,
+"err": null,
+"s": 0.127,
+"reply": [
+" +f0 abo_b07121rm99 at (0.00,-1.99,0.00) settled drift 0.0mm pen -0.0mm gap 0.0mm"
+]
+},
+{
+"scene": 26,
+"kind": "against",
+"text": "add abo_b0717b4tlx as f1 on floor against wall_e",
+"ok": true,
+"err": null,
+"s": 0.237,
+"reply": [
+" +f1 abo_b0717b4tlx at (1.33,0.00,0.00) settled drift 0.0mm pen 0.0mm gap 0.0mm"
+]
+},
+{
+"scene": 26,
+"kind": "against",
+"text": "add abo_b075z7hqk5 as f2 on floor against wall_n",
+"ok": true,
+"err": null,
+"s": 0.355,
+"reply": [
+" +f2 abo_b075z7hqk5 at (0.00,2.04,0.00) settled drift 0.0mm pen 0.0mm gap 0.0mm"
+]
+},
+{
+"scene": 26,
+"kind": "centred",
+"text": "add abo_b07124wmzz as mid on floor centred",
+"ok": true,
+"err": null,
+"s": 0.485,
+"reply": [
+" +mid abo_b07124wmzz at (0.00,-0.00,0.00) settled drift 0.0mm pen 0.0mm gap 0.0mm"
+]
+},
+{
+"scene": 26,
+"kind": "facing_near",
+"text": "add ph_folding_wooden_stool as seat1 on floor facing f0 near f0",
+"ok": true,
+"err": null,
+"s": 0.828,
+"reply": [
+" +seat1 ph_folding_wooden_stool at (0.03,-1.44,0.00) settled drift 0.0mm pen 0.0mm gap 0.0mm"
+]
+},
+{
+"scene": 26,
+"kind": "row",
+"text": "add ph_greenchair_01 as row on floor against wall_w row=3 spacing=0.1m",
+"ok": false,
+"err": "DOES_NOT_FIT",
+"s": 1.002,
+"reply": [
+" ERR DOES_NOT_FIT does not fit against wall_w: needs 2.22 m, largest gap is 1.80 m"
+]
+},
+{
+"scene": 26,
+"kind": "against",
+"text": "add ph_painted_wooden_cabinet_02 as tbl on floor against wall_w gap=2cm",
+"ok": true,
+"err": null,
+"s": 0.919,
+"reply": [
+" +tbl ph_painted_wooden_cabinet_02 at (-1.41,-0.96,-0.00) settled drift 4.5mm pen 0.0mm gap -0.0mm"
+]
+},
+{
+"scene": 26,
+"kind": "on_top",
+"text": "add gso_just_for_men_shampooin_haircolor_jet_black_60 as top0 on tbl",
+"ok": true,
+"err": null,
+"s": 0.877,
+"reply": [
+" +top0 gso_just_for_men_shampooin_haircolor_jet_black_60 at (-1.61,-0.96,2.45) settled drift 0.0mm pen 0.0mm gap 0.0mm"
+]
+},
+{
+"scene": 26,
+"kind": "on_top",
+"text": "add ph_brass_pot_01 as top1 on tbl",
+"ok": false,
+"err": "PENETRATES",
+"s": 6.41,
+"reply": [
+" ERR PENETRATES top1 would penetrate 34.2 mm after settling"
+]
+},
+{
+"scene": 26,
+"kind": "against",
+"text": "add abo_b075zbw22k as shelf on floor against wall_e",
+"ok": true,
+"err": null,
+"s": 0.995,
+"reply": [
+" +shelf abo_b075zbw22k at (1.59,-1.32,-0.00) settled drift 0.0mm pen 0.0mm gap 0.0mm"
+]
+},
+{
+"scene": 26,
+"kind": "on_shelf",
+"text": "add gso_3d_dollhouse_swing as sh0 on shelf.shelf_1",
+"ok": true,
+"err": null,
+"s": 1.374,
+"reply": [
+" +sh0 gso_3d_dollhouse_swing at (1.59,-1.32,0.79) settled drift 0.0mm pen 0.0mm gap -0.0mm"
+]
+},
+{
+"scene": 26,
+"kind": "on_shelf",
+"text": "add gso_ecoforms_plant_container_fb6_tur as sh1 on shelf.shelf_1",
+"ok": true,
+"err": null,
+"s": 1.993,
+"reply": [
+" +sh1 gso_ecoforms_plant_container_fb6_tur at (1.58,-1.18,0.80) settled drift 0.0mm pen 0.0mm gap -0.0mm"
+]
+},
+{
+"scene": 26,
+"kind": "on_top",
+"text": "add ph_jug_01 as bowl on tbl",
+"ok": false,
+"err": "PENETRATES",
+"s": 1.769,
+"reply": [
+" ERR PENETRATES bowl would penetrate 31.1 mm after settling"
+]
+},
+{
+"scene": 26,
+"kind": "inside",
+"text": "add ph_food_lychee_01 as in0 inside bowl",
+"ok": false,
+"err": "UNKNOWN_TARGET",
+"s": 0.273,
+"reply": [
+" ERR UNKNOWN_TARGET no item 'bowl'; items: f0 f1 f2 mid seat1 tbl top0 shelf"
+]
+},
+{
+"scene": 26,
+"kind": "scatter",
+"text": "scatter 6 ph_oil_tin on mid as sc seed=26",
+"ok": false,
+"err": "UNSUPPORTED",
+"s": 4.785,
+"reply": [
+" ERR UNSUPPORTED sc_3 does not rest on mid (gap 0.7 mm or centre of mass off it)"
+]
+},
+{
+"scene": 27,
+"kind": "room",
+"text": "room 3.8x4.7m h=2.7m door=w",
+"ok": true,
+"err": null,
+"s": 0.002,
+"reply": [
+" room 3.8x4.7 m h 2.7 m, 1 door(s); floor, wall_n wall_e wall_s wall_w"
+]
+},
+{
+"scene": 27,
+"kind": "against",
+"text": "add abo_b073g7bvbp as f0 on floor against wall_w gap=5cm",
+"ok": true,
+"err": null,
+"s": 0.125,
+"reply": [
+" +f0 abo_b073g7bvbp at (-1.60,-0.98,0.00) settled drift 0.0mm pen -0.0mm gap 0.0mm"
+]
+},
+{
+"scene": 27,
+"kind": "against",
+"text": "add abo_b075z6ys29 as f1 on floor against wall_e gap=1cm",
+"ok": true,
+"err": null,
+"s": 0.275,
+"reply": [
+" +f1 abo_b075z6ys29 at (1.61,0.00,0.00) settled drift 0.0mm pen 0.0mm gap 0.0mm"
+]
+},
+{
+"scene": 27,
+"kind": "against",
+"text": "add ph_classicconsole_01 as f2 on floor against wall_s gap=1cm",
+"ok": true,
+"err": null,
+"s": 0.385,
+"reply": [
+" +f2 ph_classicconsole_01 at (0.00,-2.04,0.00) settled drift 0.0mm pen 0.0mm gap 0.0mm"
+]
+},
+{
+"scene": 27,
+"kind": "centred",
+"text": "add ph_ottoman_01 as mid on floor centred",
+"ok": true,
+"err": null,
+"s": 0.491,
+"reply": [
+" +mid ph_ottoman_01 at (-0.01,-0.00,0.00) settled drift 0.0mm pen 0.0mm gap 0.0mm"
+]
+},
+{
+"scene": 27,
+"kind": "facing_near",
+"text": "add abo_b0714qglsd as seat1 on floor facing f0 near f0",
+"ok": true,
+"err": null,
+"s": 0.869,
+"reply": [
+" +seat1 abo_b0714qglsd at (-0.87,-0.98,0.00) settled drift 0.0mm pen 0.0mm gap 0.0mm"
+]
+},
+{
+"scene": 27,
+"kind": "row",
+"text": "add ph_painted_wooden_stool as row on floor against wall_n row=2 spacing=0.1m",
+"ok": true,
+"err": null,
+"s": 1.134,
+"reply": [
+" +row_1 ph_painted_wooden_stool at (-0.24,2.15,0.00) settled drift 0.0mm pen 0.0mm gap 0.0mm",
+" +row_2 ph_painted_wooden_stool at (0.24,2.15,0.00) settled drift 0.0mm pen 0.0mm gap 0.0mm"
+]
+},
+{
+"scene": 27,
+"kind": "against",
+"text": "add ph_wooden_picnic_table as tbl on floor against wall_n gap=2cm",
+"ok": false,
+"err": "DOES_NOT_FIT",
+"s": 1.093,
+"reply": [
+" ERR DOES_NOT_FIT does not fit against wall_n: needs 2.24 m, largest gap is 0.89 m"
+]
+},
+{
+"scene": 27,
+"kind": "on_top",
+"text": "add gso_jarrosil_activated_silicon_5exdzhielap as top0 on tbl",
+"ok": false,
+"err": "UNKNOWN_TARGET",
+"s": 0.111,
+"reply": [
+" ERR UNKNOWN_TARGET no item 'tbl'; items: f0 f1 f2 mid seat1 row_1 row_2"
+]
+},
+{
+"scene": 27,
+"kind": "on_top",
+"text": "add ph_horse_statue_01 as top1 on tbl",
+"ok": false,
+"err": "UNKNOWN_TARGET",
+"s": 0.219,
+"reply": [
+" ERR UNKNOWN_TARGET no item 'tbl'; items: f0 f1 f2 mid seat1 row_1 row_2"
+]
+},
+{
+"scene": 27,
+"kind": "against",
+"text": "add abo_b075z6ys1z as shelf on floor against wall_s",
+"ok": true,
+"err": null,
+"s": 0.99,
+"reply": [
+" +shelf abo_b075z6ys1z at (-1.22,-2.17,0.00) settled drift 0.0mm pen 0.0mm gap 0.0mm"
+]
+},
+{
+"scene": 27,
+"kind": "on_shelf",
+"text": "add ph_plastic_jerrycan as sh0 on shelf.shelf_3",
+"ok": false,
+"err": "NO_FREE_SPOT",
+"s": 1.197,
+"reply": [
+" ERR NO_FREE_SPOT no free spot on shelf.shelf_3: footprint needs 0.086 m2, 0.292 m2 is free but not in one piece"
+]
+},
+{
+"scene": 27,
+"kind": "on_shelf",
+"text": "add gso_cole_hardware_bowl_scirocco_yellowblue as sh1 on shelf.shelf_4",
+"ok": true,
+"err": null,
+"s": 1.364,
+"reply": [
+" +sh1 gso_cole_hardware_bowl_scirocco_yellowblue at (-1.22,-2.17,1.42) settled drift 0.0mm pen 0.0mm gap 0.0mm"
+]
+},
+{
+"scene": 27,
+"kind": "on_top",
+"text": "add gso_bradshaw_international_11642_7_qt_mp_plastic_bow as bowl on tbl",
+"ok": false,
+"err": "UNKNOWN_TARGET",
+"s": 0.305,
+"reply": [
+" ERR UNKNOWN_TARGET no item 'tbl'; items: f0 f1 f2 mid seat1 row_1 row_2 shelf"
+]
+},
+{
+"scene": 27,
+"kind": "inside",
+"text": "add gso_android_figure_panda as in0 inside bowl",
+"ok": false,
+"err": "UNKNOWN_TARGET",
+"s": 0.212,
+"reply": [
+" ERR UNKNOWN_TARGET no item 'bowl'; items: f0 f1 f2 mid seat1 row_1 row_2 shelf"
+]
+},
+{
+"scene": 27,
+"kind": "scatter",
+"text": "scatter 3 gso_just_for_men_shampooin_haircolor_jet_black_60 on mid as sc seed=27",
+"ok": false,
+"err": "UNSUPPORTED",
+"s": 1.52,
+"reply": [
+" ERR UNSUPPORTED sc_2 does not rest on mid (gap inf mm or centre of mass off it)"
+]
+},
+{
+"scene": 28,
+"kind": "room",
+"text": "room 4.7x5.3m h=2.7m door=w",
+"ok": true,
+"err": null,
+"s": 0.002,
+"reply": [
+" room 4.7x5.3 m h 2.7 m, 1 door(s); floor, wall_n wall_e wall_s wall_w"
+]
+},
+{
+"scene": 28,
+"kind": "against",
+"text": "add abo_b0728ksp2r as f0 on floor against wall_e gap=1cm",
+"ok": true,
+"err": null,
+"s": 0.319,
+"reply": [
+" +f0 abo_b0728ksp2r at (2.09,0.00,0.00) settled drift 0.0mm pen -0.0mm gap 0.0mm"
+]
+},
+{
+"scene": 28,
+"kind": "against",
+"text": "add ph_side_table_01 as f1 on floor against wall_s gap=5cm",
+"ok": true,
+"err": null,
+"s": 0.621,
+"reply": [
+" +f1 ph_side_table_01 at (0.00,-2.37,0.00) settled drift 0.0mm pen 0.0mm gap 0.0mm"
+]
+},
+{
+"scene": 28,
+"kind": "against",
+"text": "add abo_b075z6ys29 as f2 on floor against wall_n gap=5cm",
+"ok": true,
+"err": null,
+"s": 0.95,
+"reply": [
+" +f2 abo_b075z6ys29 at (0.00,2.32,0.00) settled drift 0.0mm pen 0.0mm gap 0.0mm"
+]
+},
+{
+"scene": 28,
+"kind": "centred",
+"text": "add abo_b0714qgrsl as mid on floor centred",
+"ok": true,
+"err": null,
+"s": 1.013,
+"reply": [
+" +mid abo_b0714qgrsl at (0.00,0.03,0.00) settled drift 0.0mm pen 0.0mm gap 0.0mm"
+]
+},
+{
+"scene": 28,
+"kind": "facing_near",
+"text": "add ph_chinese_armchair as seat1 on floor facing f0 near f0",
+"ok": true,
+"err": null,
+"s": 1.256,
+"reply": [
+" +seat1 ph_chinese_armchair at (1.43,-0.01,0.00) settled drift 0.0mm pen 0.0mm gap 0.0mm"
+]
+},
+{
+"scene": 28,
+"kind": "row",
+"text": "add ph_chinese_armchair as row on floor against wall_w row=3 spacing=0.2m",
+"ok": false,
+"err": "DOES_NOT_FIT",
+"s": 1.13,
+"reply": [
+" ERR DOES_NOT_FIT does not fit against wall_w: needs 2.94 m, largest gap is 2.20 m"
+]
+},
+{
+"scene": 28,
+"kind": "against",
+"text": "add abo_b075z7hqhy as tbl on floor against wall_w gap=2cm",
+"ok": true,
+"err": null,
+"s": 1.169,
+"reply": [
+" +tbl abo_b075z7hqhy at (-1.98,-1.36,0.00) settled drift 0.0mm pen 0.0mm gap 0.0mm"
+]
+},
+{
+"scene": 28,
+"kind": "on_top",
+"text": "add gso_jarrow_glucosamine_chondroitin_combination_120_c as top0 on tbl",
+"ok": true,
+"err": null,
+"s": 1.262,
+"reply": [
+" +top0 gso_jarrow_glucosamine_chondroitin_combination_120_c at (-1.99,-1.36,0.76) settled drift 0.0mm pen 0.0mm gap -0.0mm"
+]
+},
+{
+"scene": 28,
+"kind": "on_top",
+"text": "add gso_jbl_charge_speaker_portable_wireless_wired_green as top1 on tbl",
+"ok": true,
+"err": null,
+"s": 1.294,
+"reply": [
+" +top1 gso_jbl_charge_speaker_portable_wireless_wired_green at (-2.06,-1.34,0.76) settled drift 0.0mm pen 0.0mm gap -0.0mm"
+]
+},
+{
+"scene": 28,
+"kind": "on_top",
+"text": "add gso_crayola_crayons_120_crayons as top2 on tbl",
+"ok": true,
+"err": null,
+"s": 1.335,
+"reply": [
+" +top2 gso_crayola_crayons_120_crayons at (-1.91,-1.34,0.76) settled drift 0.0mm pen 0.0mm gap -0.0mm"
+]
+},
+{
+"scene": 28,
+"kind": "against",
+"text": "add ph_steel_frame_shelves_02 as shelf on floor against wall_e",
+"ok": true,
+"err": null,
+"s": 1.478,
+"reply": [
+" +shelf ph_steel_frame_shelves_02 at (2.10,-0.62,0.00) settled drift 0.0mm pen 0.0mm gap 0.0mm"
+]
+},
+{
+"scene": 28,
+"kind": "on_shelf",
+"text": "add gso_jarrosil_activated_silicon as sh0 on shelf.shelf_2",
+"ok": true,
+"err": null,
+"s": 1.507,
+"reply": [
+" +sh0 gso_jarrosil_activated_silicon at (2.10,-0.62,0.64) settled drift 0.0mm pen 0.0mm gap 0.0mm"
+]
+},
+{
+"scene": 28,
+"kind": "on_shelf",
+"text": "add gso_bradshaw_international_11642_7_qt_mp_plastic_bow as sh1 on shelf.shelf_3",
+"ok": true,
+"err": null,
+"s": 1.743,
+"reply": [
+" +sh1 gso_bradshaw_international_11642_7_qt_mp_plastic_bow at (2.09,-0.62,1.15) settled drift 0.0mm pen 0.0mm gap -0.0mm"
+]
+},
+{
+"scene": 28,
+"kind": "on_top",
+"text": "add ph_wicker_basket_02 as bowl on tbl",
+"ok": true,
+"err": null,
+"s": 2.064,
+"reply": [
+" +bowl ph_wicker_basket_02 at (-2.01,-1.06,0.76) settled drift 0.0mm pen 0.0mm gap -0.0mm"
+]
+},
+{
+"scene": 28,
+"kind": "inside",
+"text": "add gso_android_figure_panda as in0 inside bowl",
+"ok": true,
+"err": null,
+"s": 10.391,
+"reply": [
+" +in0 gso_android_figure_panda at (-2.00,-1.13,0.79) settled drift 18.0mm pen 0.0mm gap 0.0mm WARN MOVED 18.0 mm, 84.8 deg while settling: centre of mass -4.9 mm inside its contact, tipping angle -7.0 deg (needs 5 mm and 5 deg)"
+]
+},
+{
+"scene": 28,
+"kind": "scatter",
+"text": "scatter 5 ph_brass_vase_04 on mid as sc seed=28",
+"ok": true,
+"err": null,
+"s": 2.27,
+"reply": [
+" +sc x5 on mid seed=28 from 1 asset(s): max pen 0.0mm max drift 0.0mm"
+]
+},
+{
+"scene": 29,
+"kind": "room",
+"text": "room 4.8x4.1m h=2.7m door=e",
+"ok": true,
+"err": null,
+"s": 0.002,
+"reply": [
+" room 4.8x4.1 m h 2.7 m, 1 door(s); floor, wall_n wall_e wall_s wall_w"
+]
+},
+{
+"scene": 29,
+"kind": "against",
+"text": "add abo_b07121rm99 as f0 on floor against wall_w",
+"ok": true,
+"err": null,
+"s": 0.13,
+"reply": [
+" +f0 abo_b07121rm99 at (-2.15,0.00,0.00) settled drift 0.0mm pen -0.0mm gap 0.0mm"
+]
+},
+{
+"scene": 29,
+"kind": "against",
+"text": "add abo_b01m4oyboi as f1 on floor against wall_e gap=1cm",
+"ok": true,
+"err": null,
+"s": 0.219,
+"reply": [
+" +f1 abo_b01m4oyboi at (2.12,-1.00,0.00) settled drift 0.0mm pen 0.0mm gap 0.0mm"
+]
+},
+{
+"scene": 29,
+"kind": "against",
+"text": "add abo_b075z6ys1z as f2 on floor against wall_s gap=1cm",
+"ok": true,
+"err": null,
+"s": 0.26,
+"reply": [
+" +f2 abo_b075z6ys1z at (0.00,-1.86,0.00) settled drift 0.0mm pen 0.0mm gap 0.0mm"
+]
+},
+{
+"scene": 29,
+"kind": "centred",
+"text": "add ph_ottoman_01 as mid on floor centred",
+"ok": true,
+"err": null,
+"s": 0.362,
+"reply": [
+" +mid ph_ottoman_01 at (-0.01,-0.00,0.00) settled drift 0.0mm pen 0.0mm gap 0.0mm"
+]
+},
+{
+"scene": 29,
+"kind": "facing_near",
+"text": "add abo_b07124wch8 as seat1 on floor facing f0 near f0",
+"ok": true,
+"err": null,
+"s": 0.749,
+"reply": [
+" +seat1 abo_b07124wch8 at (-1.36,0.01,0.00) settled drift 0.0mm pen 0.0mm gap 0.0mm"
+]
+},
+{
+"scene": 29,
+"kind": "row",
+"text": "add ph_chinese_armchair as row on floor against wall_n row=2 spacing=0.05m",
+"ok": true,
+"err": null,
+"s": 0.739,
+"reply": [
+" +row_1 ph_chinese_armchair at (-0.45,1.65,0.00) settled drift 0.0mm pen 0.0mm gap 0.0mm",
+" +row_2 ph_chinese_armchair at (0.45,1.65,0.00) settled drift 0.0mm pen 0.0mm gap 0.0mm"
+]
+},
+{
+"scene": 29,
+"kind": "against",
+"text": "add abo_b01mt1nylh as tbl on floor against wall_n gap=2cm",
+"ok": true,
+"err": null,
+"s": 0.949,
+"reply": [
+" +tbl abo_b01mt1nylh at (-1.38,1.67,0.00) settled drift 0.0mm pen 0.0mm gap 0.0mm"
+]
+},
+{
+"scene": 29,
+"kind": "on_top",
+"text": "add gso_crayola_bonus_64_crayons as top0 on tbl",
+"ok": true,
+"err": null,
+"s": 1.012,
+"reply": [
+" +top0 gso_crayola_bonus_64_crayons at (-1.38,1.78,0.57) settled drift 0.0mm pen 0.0mm gap 0.0mm"
+]
+},
+{
+"scene": 29,
+"kind": "on_top",
+"text": "add gso_ace_coffee_mug_kristen_16_oz_cup as top1 on tbl",
+"ok": true,
+"err": null,
+"s": 1.266,
+"reply": [
+" +top1 gso_ace_coffee_mug_kristen_16_oz_cup at (-1.36,1.70,0.57) settled drift 0.0mm pen 0.0mm gap -0.0mm"
+]
+},
+{
+"scene": 29,
+"kind": "against",
+"text": "add ph_painted_wooden_shelves as shelf on floor against wall_s",
+"ok": true,
+"err": null,
+"s": 1.297,
+"reply": [
+" +shelf ph_painted_wooden_shelves at (-0.70,-1.87,-0.00) settled drift 0.0mm pen 0.0mm gap 0.0mm"
+]
+},
+{
+"scene": 29,
+"kind": "on_shelf",
+"text": "add ph_magnifying_glass_01 as sh0 on shelf.shelf_1",
+"ok": false,
+"err": "NO_FREE_SPOT",
+"s": 1.329,
+"reply": [
+" ERR NO_FREE_SPOT no free spot on shelf.shelf_1: footprint needs 0.023 m2, 0.085 m2 is free but not in one piece"
+]
+},
+{
+"scene": 29,
+"kind": "on_shelf",
+"text": "add abo_b075hr7ky9 as sh1 on shelf.shelf_1",
+"ok": false,
+"err": "NO_HEADROOM",
+"s": 0.202,
+"reply": [
+" ERR NO_HEADROOM does not fit: needs 0.282 m height, headroom on shelf.shelf_1 is 0.242 m"
+]
+},
+{
+"scene": 29,
+"kind": "on_top",
+"text": "add ph_wooden_bucket_01 as bowl on tbl",
+"ok": true,
+"err": null,
+"s": 1.579,
+"reply": [
+" +bowl ph_wooden_bucket_01 at (-1.64,1.72,0.57) settled drift 0.0mm pen 0.0mm gap 0.0mm"
+]
+},
+{
+"scene": 29,
+"kind": "inside",
+"text": "add ph_food_lychee_01 as in0 inside bowl",
+"ok": false,
+"err": "DOES_NOT_FIT",
+"s": 0.271,
+"reply": [
+" ERR DOES_NOT_FIT does not fit: needs 0.04 m, bowl is 0.05 m"
+]
+},
+{
+"scene": 29,
+"kind": "scatter",
+"text": "scatter 5 ph_cassette_player on mid as sc seed=29",
+"ok": false,
+"err": "NO_FREE_SPOT",
+"s": 1.446,
+"reply": [
+" ERR NO_FREE_SPOT placed 4 of 5: no free spot left on mid after 400 seeded tries"
+]
+},
+{
+"scene": 30,
+"kind": "room",
+"text": "room 3.9x4.0m h=2.7m door=s",
+"ok": true,
+"err": null,
+"s": 0.002,
+"reply": [
+" room 3.9x4 m h 2.7 m, 1 door(s); floor, wall_n wall_e wall_s wall_w"
+]
+},
+{
+"scene": 30,
+"kind": "against",
+"text": "add abo_b01m5bdh0h as f0 on floor against wall_e gap=1cm",
+"ok": true,
+"err": null,
+"s": 0.234,
+"reply": [
+" +f0 abo_b01m5bdh0h at (1.58,0.00,0.00) settled drift 0.0mm pen -0.0mm gap 0.0mm"
+]
+},
+{
+"scene": 30,
+"kind": "against",
+"text": "add ph_painted_wooden_nightstand as f1 on floor against wall_w gap=5cm",
+"ok": true,
+"err": null,
+"s": 0.571,
+"reply": [
+" +f1 ph_painted_wooden_nightstand at (-1.64,0.00,0.00) settled drift 0.0mm pen 0.0mm gap 0.0mm"
+]
+},
+{
+"scene": 30,
+"kind": "against",
+"text": "add ph_metal_office_desk as f2 on floor against wall_n",
+"ok": true,
+"err": null,
+"s": 0.573,
+"reply": [
+" +f2 ph_metal_office_desk at (0.00,1.53,0.00) settled drift 0.0mm pen 0.0mm gap 0.0mm"
+]
+},
+{
+"scene": 30,
+"kind": "centred",
+"text": "add ph_gothic_coffee_table as mid on floor centred",
+"ok": true,
+"err": null,
+"s": 0.756,
+"reply": [
+" +mid ph_gothic_coffee_table at (0.00,-0.00,0.00) settled drift 0.0mm pen 0.0mm gap 0.0mm"
+]
+},
+{
+"scene": 30,
+"kind": "facing_near",
+"text": "add abo_b07124wczy as seat1 on floor facing f0 near f0",
+"ok": true,
+"err": null,
+"s": 1.244,
+"reply": [
+" +seat1 abo_b07124wczy at (1.52,-0.88,0.00) settled drift 0.0mm pen 0.0mm gap 0.0mm"
+]
+},
+{
+"scene": 30,
+"kind": "row",
+"text": "add abo_b075ymn19p as row on floor against wall_s row=2 spacing=0.1m",
+"ok": true,
+"err": null,
+"s": 1.364,
+"reply": [
+" +row_1 abo_b075ymn19p at (-1.38,-1.72,0.00) settled drift 0.0mm pen 0.0mm gap 0.0mm",
+" +row_2 abo_b075ymn19p at (-0.73,-1.72,0.00) settled drift 0.0mm pen 0.0mm gap 0.0mm"
+]
+},
+{
+"scene": 30,
+"kind": "against",
+"text": "add ph_modern_coffee_table_01 as tbl on floor against wall_s gap=2cm",
+"ok": true,
+"err": null,
+"s": 1.452,
+"reply": [
+" +tbl ph_modern_coffee_table_01 at (0.76,-1.38,0.00) settled drift 0.0mm pen 0.0mm gap 0.0mm"
+]
+},
+{
+"scene": 30,
+"kind": "on_top",
+"text": "add gso_3d_dollhouse_swing as top0 on tbl",
+"ok": true,
+"err": null,
+"s": 1.76,
+"reply": [
+" +top0 gso_3d_dollhouse_swing at (0.76,-1.38,0.39) settled drift 0.0mm pen 0.0mm gap 0.0mm"
+]
+},
+{
+"scene": 30,
+"kind": "on_top",
+"text": "add ph_horse_statue_01 as top1 on tbl",
+"ok": true,
+"err": null,
+"s": 1.763,
+"reply": [
+" +top1 ph_horse_statue_01 at (0.66,-1.44,0.39) settled drift 0.0mm pen 0.0mm gap 0.0mm"
+]
+},
+{
+"scene": 30,
+"kind": "on_top",
+"text": "add gso_animal_crossing_new_leaf_nintendo_3ds_game as top2 on tbl",
+"ok": true,
+"err": null,
+"s": 1.869,
+"reply": [
+" +top2 gso_animal_crossing_new_leaf_nintendo_3ds_game at (0.77,-1.25,0.39) settled drift 0.0mm pen 0.0mm gap 0.0mm"
+]
+},
+{
+"scene": 30,
+"kind": "against",
+"text": "add ph_shelf_01 as shelf on floor against wall_n",
+"ok": false,
+"err": "DOES_NOT_FIT",
+"s": 1.984,
+"reply": [
+" ERR DOES_NOT_FIT does not fit against wall_n: needs 1.00 m, largest gap is 0.95 m"
+]
+},
+{
+"scene": 30,
+"kind": "on_shelf",
+"text": "add gso_bradshaw_international_11642_7_qt_mp_plastic_bow as sh0 on shelf.shelf_6",
+"ok": false,
+"err": "UNKNOWN_TARGET",
+"s": 0.313,
+"reply": [
+" ERR UNKNOWN_TARGET no item 'shelf'; items: f0 f1 f2 mid seat1 row_1 row_2 tbl"
+]
+},
+{
+"scene": 30,
+"kind": "on_shelf",
+"text": "add ph_spray_paint_bottles_02 as sh1 on shelf.shelf_1",
+"ok": false,
+"err": "UNKNOWN_TARGET",
+"s": 0.238,
+"reply": [
+" ERR UNKNOWN_TARGET no item 'shelf'; items: f0 f1 f2 mid seat1 row_1 row_2 tbl"
+]
+},
+{
+"scene": 30,
+"kind": "on_shelf",
+"text": "add gso_cole_hardware_bowl_scirocco_yellowblue as sh2 on shelf.shelf_4",
+"ok": false,
+"err": "UNKNOWN_TARGET",
+"s": 0.296,
+"reply": [
+" ERR UNKNOWN_TARGET no item 'shelf'; items: f0 f1 f2 mid seat1 row_1 row_2 tbl"
+]
+},
+{
+"scene": 30,
+"kind": "on_shelf",
+"text": "add gso_little_debbie_chocolate_cupcakes_8_ct as sh3 on shelf.shelf_4",
+"ok": false,
+"err": "UNKNOWN_TARGET",
+"s": 0.082,
+"reply": [
+" ERR UNKNOWN_TARGET no item 'shelf'; items: f0 f1 f2 mid seat1 row_1 row_2 tbl"
+]
+},
+{
+"scene": 30,
+"kind": "on_top",
+"text": "add gso_nordic_ware_original_bundt_pan as bowl on tbl",
+"ok": true,
+"err": null,
+"s": 2.062,
+"reply": [
+" +bowl gso_nordic_ware_original_bundt_pan at (0.81,-1.57,0.39) settled drift 0.0mm pen 0.0mm gap 0.0mm"
+]
+},
+{
+"scene": 30,
+"kind": "inside",
+"text": "add ph_food_lychee_01 as in0 inside bowl",
+"ok": false,
+"err": "PENETRATES",
+"s": 17.27,
+"reply": [
+" ERR PENETRATES in0 would penetrate 11.0 mm after settling"
+]
+},
+{
+"scene": 30,
+"kind": "scatter",
+"text": "scatter 5 ph_all_purpose_cleaner on mid as sc seed=30",
+"ok": false,
+"err": "NO_SURFACE",
+"s": 0.057,
+"reply": [
+" ERR NO_SURFACE mid (ph_gothic_coffee_table) has no support surface"
+]
+}
+]
