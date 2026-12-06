@@ -1,0 +1,90 @@
+{
+ "items": 503,
+ "pen_over_1mm": [
+  {
+   "scene": "scene_005",
+   "name": "tbl",
+   "asset": "abo_b07121rm99",
+   "pen_item_mm": 16.78,
+   "pen_with": "top0",
+   "pen_wall_mm": 0.0,
+   "pen_floor_mm": 0.0
+  },
+  {
+   "scene": "scene_005",
+   "name": "top0",
+   "asset": "ph_binoculars",
+   "pen_item_mm": 16.78,
+   "pen_with": "tbl",
+   "pen_wall_mm": 0.0,
+   "pen_floor_mm": 0.0
+  },
+  {
+   "scene": "scene_013",
+   "name": "tbl",
+   "asset": "ph_wooden_table_02",
+   "pen_item_mm": 39.58,
+   "pen_with": "top0",
+   "pen_wall_mm": 0.0,
+   "pen_floor_mm": 0.0
+  },
+  {
+   "scene": "scene_013",
+   "name": "top0",
+   "asset": "ph_binoculars",
+   "pen_item_mm": 39.58,
+   "pen_with": "tbl",
+   "pen_wall_mm": 0.0,
+   "pen_floor_mm": 0.0
+  }
+ ],
+ "max_pen_mm": 39.58,
+ "unsupported": [],
+ "gap_over_3mm": 0,
+ "in_door_zone": [],
+ "tilt_over_5deg": 31,
+ "relations": {
+  "against_gap>5mm": {
+   "n": 199,
+   "violations": 0
+  },
+  "against_front>30deg": {
+   "n": 199,
+   "violations": 0
+  },
+  "centred>5cm": {
+   "n": 29,
+   "violations": 0
+  },
+  "facing>30deg": {
+   "n": 26,
+   "violations": 0
+  },
+  "near>max": {
+   "n": 26,
+   "violations": 0
+  },
+  "row_spacing>5mm": {
+   "n": 27,
+   "violations": 0
+  },
+  "row_offaxis>2cm": {
+   "n": 27,
+   "violations": 0
+  },
+  "on/inside target not under it": {
+   "n": 249,
+   "violations": 0
+  }
+ },
+ "by_kind_n": {
+  "against": 137,
+  "centred": 29,
+  "facing_near": 26,
+  "row": 62,
+  "on_shelf": 71,
+  "scatter": 91,
+  "on_top": 76,
+  "inside": 11
+ }
+}

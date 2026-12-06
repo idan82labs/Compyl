@@ -141,9 +141,10 @@ a forced re-ingest is byte-identical (test `reingest_is_idempotent_and_determini
 default contact stiffness (30/60 Hz) it stays within 0.02° from an exact start. Asset
 settles therefore use `rest::settle_profile` (dt 1/240 s, 4 substeps, 30/60 Hz). A VHACD
 proxy rocked objects that rest flat; on a plane the contact is a hull facet, so the hull is
-used for settling. Confirmations start 1° off (seeded axis) so unstable equilibria fall. A
-residual creep remains for some light objects (§9.2, §9.4) — the main open problem of this
-slice.
+used for settling. Confirmations start 1° off (seeded axis) so unstable equilibria fall.
+Since the static test (resting poses and placement) a pose that is statically stable is
+never simulated, so this creep no longer reaches results; what is still simulated is listed
+with its reason (§9.4).
 
 **Penetration depth** (placement gate and `room check`): a vertex of one item is inside
 another when it lies in that item's voxel-solid interior, or in its surface band behind the
@@ -283,16 +284,16 @@ Blender's rigid-body solver (Bullet, convex hull, its own centre of mass, 72 fra
 | Gate | Result |
 |---|---|
 | Dimensions within 1 mm | **30 / 30**; largest difference 0.005 mm (f32 storage in the files), frame origin within 0.003 mm |
-| Resting pose agreement (both stable or both not, 2° tolerance) | **26 / 30** |
+| Resting pose agreement (both stable or both not, 2° tolerance) | **30 / 30** (26 / 30 before the static test) |
+| Default pose against the verifier's MuJoCo drops (40 assets, `spotcheck/mujoco_default_agreement.json`) | **37 / 40** (31 / 40 audited) |
 
-The four disagreements are light, flat-based objects (two ABO vases/appliances, a lamp, a
-propane torch) that the engine leaves rocking 3–6° where Bullet rests at 0°. Diagnosis,
-measured: the solver's contact creep (§5) — with the engine's stiff `accurate` contacts a
-level 0.49 kg lamp crept 7.2°; the softer settle profile fixed it unperturbed but not with
-the 1° perturbation that unstable equilibria require (without the perturbation a light bulb
-balanced on its tip; with it, it falls, as in Blender). Not closed here; what would close it:
-a resting-contact treatment in the physics core (the `dyn` track) or sleeping on confirmed
-quasi-static equilibrium.
+The four Blender disagreements were light, flat-based objects the solver left rocking 3–6°;
+they are now confirmed statically (centre of mass ≥ 5 mm inside the contact polygon and a
+tipping angle ≥ 5°) and never simulated. Seven of the verifier's eight false "unstable"
+defaults are stable now; the eighth, a picture frame on a 4 mm edge, stays unstable by the
+5 mm rule. Two new disagreements with MuJoCo: a scanned football and an onion that rest on a
+small flat facet by the static test and roll 5–10° in MuJoCo. Drop shares come from 12
+drops (± 0.14 per pose) and are a coarse estimate, not probabilities to quote.
 
 ### 9.3 Search (`search/search_sheet.csv`, `search/search_summary.json`)
 
@@ -328,44 +329,66 @@ armchairs), "drinking glass", "baking tin", "telephone", "toy car", "glass vase"
 "traffic cone" (the head noun matches a tag or a synonym, so they are not empty). Functional
 asks and negation are next slice item (c).
 
-### 9.4 Placement (`placement/summary.json`)
+### 9.4 Placement (`placement/summary.json`, `placement/placements.json`, `dyn_repro/cases.json`)
 
-35 seeded scenes (`place_bench.py --seed 1`), 633 statements through the agent surface,
-**501 placed items** re-verified at the end by `world room check`. Library: ingest v6 (v7 only drops shelves inside closed compartments from the offered surfaces).
+31 seeded scenes (`place_bench.py --seed 1`), 555 statements through the agent surface,
+**503 placed items** re-verified at the end by `world room check`. Library: ingest v13.
 
-| Gate | Result |
+| Gate | Result (audited revision in brackets) |
 |---|---|
-| Interpenetration > 1 mm after settling | **0 / 501** (max 0.59 mm) |
-| Unsupported (lowest point > 2 mm off its support, or centre of mass off its contact polygon) | **0 / 501** (max gap 1.8 mm) |
-| Drift from the resolved pose ≤ 5 mm | **not met: 112 / 501 exceed it**; median 0.76 mm, p90 15 mm, p95 26 mm, max 116 mm |
-| Back-to-wall gap error ≤ 5 mm (`against`, 216 items) | **not met: 34 / 216 exceed it**, max 111 mm |
-| Constructed impossible cases refused with the pre-stated code | **9 / 10**; the tenth ("sofa on a mug", expected `DOES_NOT_FIT`) was refused as `NO_SURFACE` — correct, different code |
+| Interpenetration > 1 mm | **0 / 503**, max 0.013 mm (0 / 501, max 0.59) |
+| Unsupported (support measured on the owner's geometry) | **0 / 503**, max gap 0.0 mm (0 / 501 by the old surface-record check; the verifier found 3 floating) |
+| Relations violated on the final poses (facing, row, centred, near, against) | **0 / 503** — violations now refuse the statement |
+| Back-to-wall gap error ≤ 5 mm (199 `against` items) | **0 / 199 exceed**, max 0.0 mm (34 / 216, max 111 mm) |
+| Drift from the resolved pose ≤ 5 mm | **3 / 503 exceed**, median 0.0 mm, p95 0.07 mm, max 47 mm (112 / 501, max 116 mm) |
+| Simulated at all | 22 / 503 (statically unstable); every one reports how far it moved and why |
+| Constructed impossible cases refused with the pre-stated code | 9 / 10 (unchanged; "sofa on a mug" is `NO_SURFACE`) |
 
-By relation (n, max penetration mm, unsupported, max drift mm): against 149 / 0.23 / 0 / 116;
-centred 31 / 0.59 / 0 / 82; facing+near 29 / 0 / 0 / 34; row 67 / 0.09 / 0 / 17; on a named
-shelf 70 / 0.23 / 0 / 29; on a top 69 / 0.08 / 0 / 68; inside a container 13 / 0 / 0 / 34;
-scatter 73 / 0.59 / 0 / 32. Median statement 1.4 s (settle and verification included).
+The three that moved more than 5 mm are statically unstable and say so: a figurine dropped
+into a wicker basket and into a waste basket (centre of mass 5–12 mm outside its contact on
+the basket's curved floor) and a jug on a table top (28 mm outside: the jug's as-authored
+pose leans). `dyn_repro.py` extracted each as the shortest statement list (room, support
+chain, statement) and replayed it in a fresh session: one reproduces alone (the figurine in
+the wicker basket, 18 mm), two only move with their full scene's earlier items present.
+They are for the `dyn` track (`dyn_repro/cases.json`).
 
-193 of 633 statements were refused: 90 `UNKNOWN_TARGET` are cascades (a piece refused, then
-the statements that name it), 34 `UNSUPPORTED` and 10 `PENETRATES` are settles the
-verification rejected, 29 `DOES_NOT_FIT`, 20 `NO_FREE_SPOT`, 8 `NO_HEADROOM`, 2 `NO_SURFACE`.
-Nothing that violated a hard gate was ever kept.
+**Independent re-check** with the verifier's own tool (`verify/verify_scenes.py`: trimesh,
+FCL, own loader and centre of mass; `placement/verifier_scene_check*.json`) on the same 503
+items: 0 unsupported, 0 gaps > 3 mm, 0 in door zones, 0 violations of against (gap, front),
+facing, near, row (spacing, line), centred or on/inside; 31 items rest tilted > 5° (their
+chosen resting pose). It reports **2 penetrations**: the same binoculars asset on two table
+tops, 16.8 and 39.6 mm. Measured directly (`ph_binoculars` in scene 13): its lowest vertex is
+0.0000 mm above the flat table top and no vertex of the 15,412 near the top is below it, so
+I read these as the closest-face sign test misfiring on the asset's open strap ribbon, not a
+penetration — confidence moderate; the verifier should judge.
 
-Why drift fails: the largest drifts are light, stable furniture (side tables, stools, chairs:
-default pose stable within 0.3°) that slide several centimetres while settling on a flat
-floor — the same slow contact creep as in §9.2, not a geometric cause. Final poses remain
-valid (rows above), but they are not where the relation put them. What would close it: a
-resting-contact fix in the physics core, or a vertical-only settle for items whose resting
-pose was already confirmed at ingest.
+127 of 555 statements were refused: 68 `UNKNOWN_TARGET` cascades, 22 `DOES_NOT_FIT`, 20
+`NO_FREE_SPOT` (rows that no longer split into scattered members land here), 5
+`NO_HEADROOM`, 5 `PENETRATES`, 4 `UNSUPPORTED`, 3 `NO_SURFACE`. Median statement 1.3 s.
+Verifier's tests: `facing_turns_each_item_towards_its_target` and
+`a_row_keeps_its_spacing_or_is_refused` pass.
 
 ### 9.5 Referee and room trial (`referee/`, `room_trial/`)
 
-Referee controls: **8 / 8 correct** — the positive control passes; floating 50 mm, chair
-30 mm into a desk (measured 30.0 mm), crate in the door zone, walkway blocked by a row of
-cabinets, a 0.8 m "mug", a missing chair and a post leaning on one edge are each detected
-as planted. Building the controls caught two referee faults first (edge-through-face
-penetrations missed; a mis-built control) and the dry run a third (vertex-mean centre of
-mass flagged flat boards as tipping; now area-weighted).
+Referee controls: **8 / 8** of the builder's and **8 / 8** of the verifier's
+(`referee/referee_controls_verify.json`; 6 / 8 audited). Fixed after the audit: the door
+zone is checked for every part below the door's height (2.0 m unless the brief says
+otherwise — the old test sat inside the walkway loop and skipped parts above 1.8 m); a body
+wholly inside a closed solid (a crate shut in a cabinet) is reported (`enclosed`, and as a
+penetration); the brief's **relations** are checked (`on`, `inside`, `against_wall`,
+`near`, `facing` with the front as local −Y); and the size ranges in the briefs come from
+cited sources or stated estimates (`src` per role), not from the engine's priors.
+
+**Arm packages** (`room_trial/README.md`): both arms get the same `models/`, `hdris/`,
+`materials/` and `published_metadata.json` (each source's name, categories, published
+dimensions with their axis note, ABO listing dimensions, tags, licence, path); neither gets
+listing weights or the lock file; the engine arm additionally has the engine's measurements
+through `ask`/`world`, which is what is under test.
+
+**Replay** (`room_trial/replay/`): the three dry-run rooms' final statements, replayed
+unchanged on the current engine, are all accepted and all three are **valid** under the new
+referee (relations included: the kitchen chairs now face the table — the audited run had
+them 53–128° off).
 
 Dry run of the engine arm by the builder (biased: I know the system and the aliases; a fresh
 agent will need more calls). Times include one Cycles render per room (~90 s at 64 spp,

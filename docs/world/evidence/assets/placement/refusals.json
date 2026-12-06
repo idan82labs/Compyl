@@ -21,7 +21,7 @@
   "expected": "NO_HEADROOM",
   "got": "NO_HEADROOM",
   "correct": true,
-  "reply": " ERR NO_HEADROOM does not fit: needs 0.636 m height, headroom on sh.shelf_1 is 0.081 m"
+  "reply": " ERR NO_HEADROOM does not fit: needs 0.636 m height, headroom on sh.shelf_1 is 0.346 m"
  },
  {
   "case": "inside a sofa",
@@ -61,7 +61,7 @@
   "expected": "UNKNOWN_SURFACE",
   "got": "UNKNOWN_SURFACE",
   "correct": true,
-  "reply": " ERR UNKNOWN_SURFACE sh has no surface 'shelf_99'; surfaces: top shelf_6 shelf_5 shelf_4 shelf_3 shelf_2 shelf_1"
+  "reply": " ERR UNKNOWN_SURFACE sh has no surface 'shelf_99'; surfaces: top shelf_3 shelf_2 shelf_1"
  },
  {
   "case": "door zone",
@@ -77,6 +77,6 @@
   "expected": "NO_FREE_SPOT",
   "got": "NO_FREE_SPOT",
   "correct": true,
-  "reply": " ERR NO_FREE_SPOT placed 20 of 200: no free spot left on t after 400 seeded tries"
+  "reply": " ERR NO_FREE_SPOT placed 19 of 200: no free spot left on t after 400 seeded tries"
  }
 ]

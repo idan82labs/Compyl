@@ -1,0 +1,73 @@
+[
+ {
+  "case": "scene_005_in0",
+  "asset": "gso_android_figure_panda",
+  "statements": [
+   "room 5.9x5.1m h=2.7m door=e:0.0:0.9",
+   "add abo_b07121rm99 as tbl on floor against wall_w gap=2cm",
+   "add ph_wicker_basket_02 as bowl on tbl",
+   "add gso_android_figure_panda as in0 inside bowl"
+  ],
+  "bench": {
+   "drift_mm": 17.97,
+   "wall_gap_err_mm": null,
+   "settled": "centre of mass -4.9 mm inside its contact, tipping angle -7.0 deg (needs 5 mm and 5 deg)"
+  },
+  "replay": {
+   "drift_mm": 17.97,
+   "wall_gap_err_mm": 0,
+   "settled": "centre of mass -4.9 mm inside its contact, tipping angle -7.0 deg (needs 5 mm and 5 deg)",
+   "last_reply": [
+    " +in0 gso_android_figure_panda at (-2.68,-0.02,1.55) settled drift 18.0mm pen 0.0mm gap 0.0mm WARN MOVED 18.0 mm, 84.8 deg while settling: centre of mass -4.9 mm inside its contact, tipping angle -7.0 deg (needs 5 mm and 5 deg)"
+   ]
+  },
+  "reproduces": true
+ },
+ {
+  "case": "scene_012_bowl",
+  "asset": "ph_metal_jug",
+  "statements": [
+   "room 3.5x5.6m h=2.7m door=w:0.0:0.9",
+   "add abo_b075z6ys29 as tbl on floor against wall_e gap=2cm",
+   "add ph_metal_jug as bowl on tbl"
+  ],
+  "bench": {
+   "drift_mm": 47.27,
+   "wall_gap_err_mm": null,
+   "settled": "centre of mass -28.0 mm inside its contact, tipping angle -14.7 deg (needs 5 mm and 5 deg)"
+  },
+  "replay": {
+   "drift_mm": 0.0,
+   "wall_gap_err_mm": 0,
+   "settled": null,
+   "last_reply": [
+    " +bowl ph_metal_jug at (1.36,0.00,0.76) settled drift 0.0mm pen 0.0mm gap 0.0mm"
+   ]
+  },
+  "reproduces": false
+ },
+ {
+  "case": "scene_018_in0",
+  "asset": "gso_android_figure_panda",
+  "statements": [
+   "room 5.6x4.7m h=2.7m door=w:0.0:0.9",
+   "add ph_gothiccommode_01 as tbl on floor against wall_w gap=2cm",
+   "add gso_hefty_waste_basket_decorative_bronze_85_liter as bowl on tbl",
+   "add gso_android_figure_panda as in0 inside bowl"
+  ],
+  "bench": {
+   "drift_mm": 33.72,
+   "wall_gap_err_mm": null,
+   "settled": "centre of mass -12.0 mm inside its contact, tipping angle -16.7 deg (needs 5 mm and 5 deg)"
+  },
+  "replay": {
+   "drift_mm": null,
+   "wall_gap_err_mm": null,
+   "settled": null,
+   "last_reply": [
+    " ERR PENETRATES in0 would penetrate 4.3 mm after settling"
+   ]
+  },
+  "reproduces": false
+ }
+]

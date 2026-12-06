@@ -3,13 +3,8 @@
  "max_dim_diff_mm": 0.005,
  "dims_within_1mm": 30,
  "max_frame_origin_diff_mm": 0.0026,
- "pose_agree": 26,
- "engine_stable": 24,
+ "pose_agree": 30,
+ "engine_stable": 28,
  "blender_stable": 28,
- "disagreements": [
-  "abo_b075hwdt12",
-  "abo_b07hk3ptpx",
-  "ph_industrial_pipe_lamp",
-  "ph_propane_torch"
- ]
+ "disagreements": []
 }

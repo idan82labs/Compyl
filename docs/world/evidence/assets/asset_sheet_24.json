@@ -1,270 +1,30 @@
 {
- "hdri": "hdri_aarfontein_dawn",
- "samples": 32,
- "assets": [
-  {
-   "id": "ph_dining_chair_02",
-   "category": "chair",
-   "obb_m": [
-    0.57642,
-    0.43357,
-    0.97338
-   ],
-   "mass_kg": 10.9853,
-   "mass_how": "estimated:DENSITY_PRIOR chair"
-  },
-  {
-   "id": "abo_b071fmsy5m",
-   "category": "sofa",
-   "obb_m": [
-    1.75123,
-    0.96889,
-    0.9199
-   ],
-   "mass_kg": 98.4669,
-   "mass_how": "estimated:DENSITY_PRIOR sofa"
-  },
-  {
-   "id": "ph_folding_wooden_stool",
-   "category": "stool",
-   "obb_m": [
-    0.54708,
-    0.52783,
-    0.44197
-   ],
-   "mass_kg": 6.0059,
-   "mass_how": "estimated:DENSITY_PRIOR stool"
-  },
-  {
-   "id": "ph_painted_wooden_table",
-   "category": "dining_table",
-   "obb_m": [
-    2.4056,
-    1.13698,
-    0.95864
-   ],
-   "mass_kg": 57.2052,
-   "mass_how": "estimated:DENSITY_PRIOR dining_table"
-  },
-  {
-   "id": "abo_b075z7hqk5",
-   "category": "desk",
-   "obb_m": [
-    1.06749,
-    0.41696,
-    0.78537
-   ],
-   "mass_kg": 25.2616,
-   "mass_how": "estimated:DENSITY_PRIOR desk"
-  },
-  {
-   "id": "ph_shelf_01",
-   "category": "shelving",
-   "obb_m": [
-    1.00344,
-    0.25698,
-    2.08031
-   ],
-   "mass_kg": 52.3401,
-   "mass_how": "estimated:DENSITY_PRIOR shelving"
-  },
-  {
-   "id": "ph_chinese_commode",
-   "category": "cabinet",
-   "obb_m": [
-    4.49049,
-    1.1699,
-    2.01987
-   ],
-   "mass_kg": 252.1731,
-   "mass_how": "estimated:DENSITY_PRIOR cabinet"
-  },
-  {
-   "id": "abo_b07374sbfm",
-   "category": "lamp",
-   "obb_m": [
-    0.27568,
-    0.27565,
-    0.50085
-   ],
-   "mass_kg": 2.1735,
-   "mass_how": "estimated:DENSITY_PRIOR lamp"
-  },
-  {
-   "id": "gso_cole_hardware_mug_classic_blue",
-   "category": "tableware",
-   "obb_m": [
-    0.15354,
-    0.12547,
-    0.09477
-   ],
-   "mass_kg": 0.5027,
-   "mass_how": "estimated:DENSITY_PRIOR tableware"
-  },
-  {
-   "id": "ph_brass_pot_01",
-   "category": "cookware",
-   "obb_m": [
-    0.30121,
-    0.30108,
-    0.29095
-   ],
-   "mass_kg": 7.2208,
-   "mass_how": "estimated:DENSITY_PRIOR cookware"
-  },
-  {
-   "id": "ph_food_pears_asian_01",
-   "category": "produce",
-   "obb_m": [
-    0.14321,
-    0.11905,
-    0.07118
-   ],
-   "mass_kg": 0.2097,
-   "mass_how": "estimated:DENSITY_PRIOR produce"
-  },
-  {
-   "id": "ph_hamburger_buns",
-   "category": "baked_food",
-   "obb_m": [
-    0.39723,
-    0.11379,
-    0.06339
-   ],
-   "mass_kg": 0.3288,
-   "mass_how": "estimated:DENSITY_PRIOR baked_food"
-  },
-  {
-   "id": "ph_classic_laptop",
-   "category": "electronics",
-   "obb_m": [
-    0.65193,
-    0.48594,
-    0.54281
-   ],
-   "mass_kg": 9.9377,
-   "mass_how": "estimated:DENSITY_PRIOR electronics"
-  },
-  {
-   "id": "ph_tongue_groove_pliers",
-   "category": "hand_tool",
-   "obb_m": [
-    0.24488,
-    0.06042,
-    0.01387
-   ],
-   "mass_kg": 0.4427,
-   "mass_how": "estimated:DENSITY_PRIOR hand_tool"
-  },
-  {
-   "id": "ph_drill_press_01",
-   "category": "power_tool",
-   "obb_m": [
-    0.59879,
-    0.35435,
-    0.90113
-   ],
-   "mass_kg": 49.553,
-   "mass_how": "estimated:DENSITY_PRIOR power_tool"
-  },
-  {
-   "id": "gso_ecoforms_plant_container_b4_har",
-   "category": "planter",
-   "obb_m": [
-    0.10083,
-    0.10066,
-    0.07165
-   ],
-   "mass_kg": 0.0898,
-   "mass_how": "estimated:DENSITY_PRIOR planter"
-  },
-  {
-   "id": "ph_othonna_cerarioides",
-   "category": "potted_plant",
-   "obb_m": [
-    3.97128,
-    1.79153,
-    1.96959
-   ],
-   "mass_kg": 1472.3957,
-   "mass_how": "estimated:DENSITY_PRIOR potted_plant"
-  },
-  {
-   "id": "ph_ceramic_vase_02",
-   "category": "vase",
-   "obb_m": [
-    0.21798,
-    0.21798,
-    0.30918
-   ],
-   "mass_kg": 3.5053,
-   "mass_how": "estimated:DENSITY_PRIOR vase"
-  },
-  {
-   "id": "ph_wicker_basket_01",
-   "category": "basket",
-   "obb_m": [
-    0.38345,
-    0.29392,
-    0.11742
-   ],
-   "mass_kg": 0.699,
-   "mass_how": "estimated:DENSITY_PRIOR basket"
-  },
-  {
-   "id": "ph_cheesebox_01",
-   "category": "box",
-   "obb_m": [
-    0.2404,
-    0.10662,
-    0.06597
-   ],
-   "mass_kg": 0.5008,
-   "mass_how": "estimated:DENSITY_PRIOR box"
-  },
-  {
-   "id": "gso_android_lego",
-   "category": "toy",
-   "obb_m": [
-    0.0968,
-    0.02178,
-    0.10635
-   ],
-   "mass_kg": 0.0324,
-   "mass_how": "estimated:DENSITY_PRIOR toy"
-  },
-  {
-   "id": "gso_asics_gelblur33_20_gs_flash_yellowhot_punchsilve",
-   "category": "shoe",
-   "obb_m": [
-    0.25358,
-    0.09903,
-    0.11454
-   ],
-   "mass_kg": 0.3596,
-   "mass_how": "estimated:DENSITY_PRIOR shoe"
-  },
-  {
-   "id": "ph_metal_jerrycan",
-   "category": "can_bottle",
-   "obb_m": [
-    0.35033,
-    0.17174,
-    0.45516
-   ],
-   "mass_kg": 14.1744,
-   "mass_how": "estimated:DENSITY_PRIOR can_bottle"
-  },
-  {
-   "id": "abo_b073g947xm",
-   "category": "bench",
-   "obb_m": [
-    0.98907,
-    0.50474,
-    0.50076
-   ],
-   "mass_kg": 35.0833,
-   "mass_how": "estimated:DENSITY_PRIOR bench"
-  }
+ "reference": "10 cm checker, 1.80 m figure (0.45 x 0.25 x 1.80 m block) and 10 cm cube in every tile",
+ "captions": "engine-measured OBB and estimated mass from the sidecar",
+ "ids": [
+  "ph_chinese_armchair",
+  "abo_b071fmsy5s",
+  "ph_chinese_stool",
+  "abo_b0728ksp33",
+  "abo_b075z7hqk5",
+  "ph_shelf_01",
+  "ph_drawer_cabinet",
+  "abo_b073751dmj",
+  "gso_cole_hardware_plant_saucer_brown_125",
+  "ph_brass_pot_01",
+  "ph_food_pears_asian_01",
+  "ph_filmstrip_projector_8mm",
+  "ph_mousetrap",
+  "gso_ecoforms_plant_bowl_turquoise_7",
+  "ph_potted_plant_02",
+  "ph_brass_vase_03",
+  "gso_squirt_strain_fruit_basket",
+  "ph_cheesebox_01",
+  "gso_android_figure_panda",
+  "gso_asics_gellinksmaster_whitecoffeesand",
+  "ph_leather_cleaner_can",
+  "abo_b073g947xm",
+  "abo_b0714qglvp",
+  "ph_ceiling_fan"
  ]
 }
