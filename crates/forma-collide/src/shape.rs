@@ -31,9 +31,12 @@ pub enum Shape {
     },
     /// Convex hull of a mesh, in the geom frame.
     Convex(Arc<ConvexHull>),
-    /// A height field (specified, not implemented: collisions fail loudly).
+    /// A height field: collides cell by cell as triangular prisms (see `crate::hfield`).
     HeightField(Arc<dyn HeightField>),
-    /// A signed-distance shape (specified, not implemented: collisions fail loudly).
+    /// A small polytope given by its vertices (≤ [`MAX_POLY`]; a triangle, a height-field
+    /// prism): the convex solver's building block for non-convex geometry. Not a geom type.
+    Poly(Poly),
+    /// A signed-distance shape: collides with convex shapes (see `crate::sdf`).
     Sdf(Arc<dyn SignedDistance>),
 }
 
@@ -48,7 +51,7 @@ impl Shape {
             Shape::Ellipsoid { .. } => 4,
             Shape::Cylinder { .. } => 5,
             Shape::Box { .. } => 6,
-            Shape::Convex(_) => 7,
+            Shape::Convex(_) | Shape::Poly(_) => 7,
             Shape::Sdf(_) => 8,
         }
     }
@@ -87,6 +90,7 @@ impl Shape {
             } => sqrt(radius * radius + half_length * half_length),
             Shape::Box { half } => norm(half),
             Shape::Convex(h) => h.rbound,
+            Shape::Poly(p) => p.pts().iter().map(norm).fold(0.0, f64::max),
         }
     }
 
@@ -106,6 +110,7 @@ impl Shape {
             } => ([0.0; 3], [*radius, *radius, *half_length]),
             Shape::Box { half } => ([0.0; 3], *half),
             Shape::Convex(h) => h.aabb,
+            Shape::Poly(p) => p.aabb(),
         })
     }
 
@@ -209,6 +214,7 @@ pub fn support_local(shape: &Shape, dir: &V3, hint: usize) -> (V3, usize) {
             let i = h.support_index(dir, hint);
             (h.verts[i], i)
         }
+        Shape::Poly(p) => p.support(dir),
         Shape::Plane | Shape::HeightField(_) | Shape::Sdf(_) => ([0.0; 3], 0),
     }
 }
@@ -263,6 +269,23 @@ pub fn point_distance(shape: &Shape, p: &V3) -> f64 {
             } else {
                 crate::convex::point_hull_distance(h, p)
             }
+        }
+        Shape::Poly(poly) => {
+            // unsigned outside; inside a full-dimensional polytope the (negative) depth
+            let pt = Shape::Poly(Poly::new(&[*p]));
+            let id = [1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0];
+            let a = crate::convex::Placed {
+                shape: &pt,
+                pos: [0.0; 3],
+                mat: id,
+            };
+            let b = crate::convex::Placed {
+                shape,
+                pos: [0.0; 3],
+                mat: id,
+            };
+            let _ = poly;
+            crate::convex::query(&a, &b, &crate::convex::ConvexOptions::default()).dist
         }
         Shape::HeightField(hf) => hf.distance(p),
         Shape::Sdf(s) => s.distance(p),
@@ -419,10 +442,10 @@ fn root3(r0: f64, r1: f64, z: &[f64; 3], g: f64) -> f64 {
 
 /// Interface for height-field collision (MuJoCo `hfield`): a grid of elevations over the
 /// rectangle `[-sx, sx] × [-sy, sy]`, elevation `z ∈ [0, sz]` above a base of depth `base`
-/// (MuJoCo `size = [sx, sy, sz, base]`). The reference collides each grid cell as two
-/// triangular prisms with the convex solver; an implementation here must do the same to be
-/// comparable. Not implemented: geoms with this shape make collision fail with
-/// [`crate::CollideError::Unsupported`].
+/// (MuJoCo `size = [sx, sy, sz, base]`). Collision goes cell by cell through
+/// [`HeightField::prisms`] (default: the two triangular prisms of the cell, split along its
+/// `(r, c)–(r+1, c+1)` diagonal), see `crate::hfield`; `crate::hfield::GridHeightField` is
+/// the grid implementation.
 pub trait HeightField: std::fmt::Debug + Send + Sync {
     /// `[sx, sy, sz, base]`.
     fn size(&self) -> [f64; 4];
@@ -432,16 +455,118 @@ pub trait HeightField: std::fmt::Debug + Send + Sync {
     fn elevation(&self, row: usize, col: usize) -> f64;
     /// Signed vertical distance of a point above the surface (local frame).
     fn distance(&self, p: &V3) -> f64;
+    /// The two prisms of cell `(row, col)` (`row < nrow − 1`, `col < ncol − 1`); `None`
+    /// for a hole.
+    fn prisms(&self, row: usize, col: usize) -> Option<[Poly; 2]> {
+        let [sx, sy, sz, base] = self.size();
+        let (nrow, ncol) = self.dims();
+        let node = |r: usize, c: usize| {
+            [
+                -sx + 2.0 * sx * c as f64 / (ncol - 1) as f64,
+                -sy + 2.0 * sy * r as f64 / (nrow - 1) as f64,
+                sz * self.elevation(r, c),
+            ]
+        };
+        let (a, b, d, e) = (
+            node(row, col),
+            node(row, col + 1),
+            node(row + 1, col + 1),
+            node(row + 1, col),
+        );
+        let p = |t: [V3; 3]| {
+            Poly::new(&[
+                t[0],
+                t[1],
+                t[2],
+                [t[0][0], t[0][1], -base],
+                [t[1][0], t[1][1], -base],
+                [t[2][0], t[2][1], -base],
+            ])
+        };
+        Some([p([a, b, d]), p([a, d, e])])
+    }
 }
 
 /// Interface for signed-distance shapes (MuJoCo `sdf` plugin geoms): a field `φ(x)` that is
-/// negative inside, with its gradient, and a bounding box. The reference finds contacts by
-/// gradient descent on `max(φ₁, φ₂)` from seeded points; an implementation here must state its
-/// tolerance. Not implemented: geoms with this shape make collision fail with
-/// [`crate::CollideError::Unsupported`].
+/// negative inside, with its gradient, and a bounding box. Collision with convex shapes is in
+/// `crate::sdf` (conditional gradient on the shape's support function, stated tolerance);
+/// plane–SDF and SDF–SDF fail with [`crate::CollideError::Unsupported`].
 pub trait SignedDistance: std::fmt::Debug + Send + Sync {
     fn distance(&self, p: &V3) -> f64;
     fn gradient(&self, p: &V3) -> V3;
     /// Local bounds (centre, half-sizes).
     fn aabb(&self) -> (V3, V3);
+}
+
+/// Largest vertex count of a [`Shape::Poly`].
+pub const MAX_POLY: usize = 8;
+
+/// The convex hull of up to [`MAX_POLY`] points (possibly flat: a triangle), allocation-free.
+#[derive(Clone, Copy, Debug)]
+pub struct Poly {
+    pub n: usize,
+    pub v: [V3; MAX_POLY],
+}
+
+impl Poly {
+    pub fn new(pts: &[V3]) -> Poly {
+        assert!(
+            !pts.is_empty() && pts.len() <= MAX_POLY,
+            "Poly takes 1..=8 points"
+        );
+        let mut v = [[0.0; 3]; MAX_POLY];
+        v[..pts.len()].copy_from_slice(pts);
+        Poly { n: pts.len(), v }
+    }
+
+    pub fn pts(&self) -> &[V3] {
+        &self.v[..self.n]
+    }
+
+    /// Bounds (centre, half-sizes).
+    pub fn aabb(&self) -> (V3, V3) {
+        let mut lo = [f64::INFINITY; 3];
+        let mut hi = [f64::NEG_INFINITY; 3];
+        for p in self.pts() {
+            for k in 0..3 {
+                lo[k] = lo[k].min(p[k]);
+                hi[k] = hi[k].max(p[k]);
+            }
+        }
+        (
+            [
+                0.5 * (lo[0] + hi[0]),
+                0.5 * (lo[1] + hi[1]),
+                0.5 * (lo[2] + hi[2]),
+            ],
+            [
+                0.5 * (hi[0] - lo[0]),
+                0.5 * (hi[1] - lo[1]),
+                0.5 * (hi[2] - lo[2]),
+            ],
+        )
+    }
+
+    pub fn centroid(&self) -> V3 {
+        let mut c = [0.0; 3];
+        for p in self.pts() {
+            for k in 0..3 {
+                c[k] += p[k] / self.n as f64;
+            }
+        }
+        c
+    }
+
+    pub fn support(&self, dir: &V3) -> (V3, usize) {
+        let mut best = 0;
+        let mut bd = f64::NEG_INFINITY;
+        for (i, p) in self.pts().iter().enumerate() {
+            let d = dot(p, dir);
+            if d > bd {
+                bd = d;
+                best = i;
+            }
+        }
+        (self.v[best], best)
+    }
 }

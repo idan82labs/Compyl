@@ -23,6 +23,7 @@ pub mod broadphase;
 pub mod collider;
 pub mod contact;
 pub mod convex;
+pub mod hfield;
 pub mod manifold;
 pub mod math;
 pub mod mesh;
@@ -30,8 +31,10 @@ pub mod params;
 pub mod patch;
 pub mod primitive;
 pub mod query;
+pub mod sdf;
 pub mod shape;
 pub mod source;
+pub mod trimesh;
 
 pub use collider::{Candidate, CollideOptions, Collider};
 pub use contact::{Contact, ContactKey, PreContact};

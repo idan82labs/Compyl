@@ -31,8 +31,11 @@ use forma_dyn::{mjcf, Model};
 mod ccd;
 mod closed;
 mod coherence;
+mod hfield;
 mod robot;
 mod scale;
+mod sdf;
+mod trimesh;
 mod wrench;
 
 pub type Fields = BTreeMap<String, Vec<f64>>;
@@ -1118,6 +1121,9 @@ fn main() {
         "worstcase" => worstcase(),
         "wrench" => wrench_gate(&args[2]),
         "batch" => robot::batch(&args[2], &args[3], &args[4]),
+        "trimesh" => trimesh::gate(args.get(2).map_or(10_000, |a| a.parse().expect("points"))),
+        "hfield" => hfield::gate(args.get(2).map_or(4_000, |a| a.parse().expect("shapes"))),
+        "sdf" => sdf::gate(args.get(2).map_or(2_000, |a| a.parse().expect("poses"))),
         "ccd" => ccd::gate(args.get(2).map_or(2_000, |a| a.parse().expect("bullets"))),
         "coherence" => coherence::gate(args.get(2).map_or(10_000, |a| a.parse().expect("steps"))),
         "convexstats" => convexstats(&args[2]),

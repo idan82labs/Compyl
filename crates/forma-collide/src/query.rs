@@ -362,8 +362,70 @@ fn ray_local(shape: &Shape, o: &V3, d: &V3) -> Option<(f64, V3)> {
             }
             Some((tin, nin))
         }
+        Shape::Poly(p) => ray_poly(p, o, d),
         Shape::HeightField(_) | Shape::Sdf(_) => None,
     }
+}
+
+/// First hit of a ray on a small polytope: triangles by Möller–Trumbore; other vertex sets
+/// by the hull's faces, enumerated by brute force (every plane through three vertices with
+/// all vertices on one side), which is fine for ≤ 8 vertices.
+fn ray_poly(p: &crate::shape::Poly, o: &V3, d: &V3) -> Option<(f64, V3)> {
+    let v = p.pts();
+    let mut best: Option<(f64, V3)> = None;
+    let n = v.len();
+    let mut tri = |a: &V3, b: &V3, c: &V3| {
+        let e1 = sub(b, a);
+        let e2 = sub(c, a);
+        let h = crate::math::cross(d, &e2);
+        let det = dot(&e1, &h);
+        if det.abs() < 1e-300 {
+            return;
+        }
+        let s = sub(o, a);
+        let u = dot(&s, &h) / det;
+        if !(0.0..=1.0).contains(&u) {
+            return;
+        }
+        let q = crate::math::cross(&s, &e1);
+        let w = dot(d, &q) / det;
+        if w < 0.0 || u + w > 1.0 {
+            return;
+        }
+        let t = dot(&e2, &q) / det;
+        if t >= 0.0 && best.is_none_or(|b| t < b.0) {
+            let mut nrm = crate::math::normalized(&crate::math::cross(&e1, &e2));
+            if dot(&nrm, d) > 0.0 {
+                nrm = scl(&nrm, -1.0);
+            }
+            best = Some((t, nrm));
+        }
+    };
+    if n == 3 {
+        tri(&v[0], &v[1], &v[2]);
+        return best;
+    }
+    for i in 0..n {
+        for j in i + 1..n {
+            for k in j + 1..n {
+                let nrm = crate::math::cross(&sub(&v[j], &v[i]), &sub(&v[k], &v[i]));
+                if norm(&nrm) < 1e-300 {
+                    continue;
+                }
+                let side = |x: &V3| dot(&nrm, &sub(x, &v[i]));
+                let (mut pos, mut neg) = (false, false);
+                for x in v {
+                    let sd = side(x);
+                    pos |= sd > 1e-12 * norm(&nrm);
+                    neg |= sd < -1e-12 * norm(&nrm);
+                }
+                if !(pos && neg) {
+                    tri(&v[i], &v[j], &v[k]);
+                }
+            }
+        }
+    }
+    best
 }
 
 /// Rigid motion over a step: linear velocity of the geom origin and angular velocity (world).

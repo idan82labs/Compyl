@@ -1023,3 +1023,155 @@ fn batch_is_identical_for_any_thread_count() {
         .collide(&xpos[1..], &xmat, &mut vec![Vec::new(); 37])
         .is_err());
 }
+
+// ---------------------------------------------- height fields, SDFs, triangle meshes
+
+#[test]
+fn flat_height_field_matches_the_plane() {
+    let hf = forma_collide::hfield::GridHeightField::new([1.0, 1.0, 0.2, 0.1], 5, 5, vec![0.5; 25])
+        .expect("field");
+    let h = Shape::HeightField(Arc::new(hf));
+    let ball = Shape::Sphere { radius: 0.1 };
+    let mut con = vec![PreContact::default(); 8];
+    let opts = CollideOptions::default();
+    // 1 cm deep at (0.13, -0.27): surface at z = 0.1
+    let n = narrow_shapes(
+        &mut con,
+        0.0,
+        &h,
+        &[0.0; 3],
+        &IDENTITY,
+        &ball,
+        &[0.13, -0.27, 0.19],
+        &IDENTITY,
+        &opts,
+    )
+    .expect("hfield");
+    assert!(n >= 1);
+    let d = con[..n]
+        .iter()
+        .map(|c| c.dist)
+        .fold(f64::INFINITY, f64::min);
+    assert!((d + 0.01).abs() < 1e-12, "{d}");
+    // separated by 2 cm with a 5 cm margin
+    let n = narrow_shapes(
+        &mut con,
+        0.05,
+        &h,
+        &[0.0; 3],
+        &IDENTITY,
+        &ball,
+        &[0.0, 0.0, 0.22],
+        &IDENTITY,
+        &opts,
+    )
+    .expect("hfield");
+    let d = con[..n]
+        .iter()
+        .map(|c| c.dist)
+        .fold(f64::INFINITY, f64::min);
+    assert!((d - 0.02).abs() < 1e-12, "{d}");
+    // outside the field's rectangle: nothing
+    let n = narrow_shapes(
+        &mut con,
+        0.05,
+        &h,
+        &[0.0; 3],
+        &IDENTITY,
+        &ball,
+        &[3.0, 0.0, 0.15],
+        &IDENTITY,
+        &opts,
+    )
+    .expect("hfield");
+    assert_eq!(n, 0);
+    assert!(
+        forma_collide::hfield::GridHeightField::new([1.0, 1.0, 0.2, 0.1], 5, 5, vec![1.5; 25])
+            .is_err()
+    );
+}
+
+#[test]
+fn sdf_sphere_against_box_is_the_box_distance() {
+    let f = Shape::Sdf(Arc::new(forma_collide::sdf::SdfSphere { radius: 0.3 }));
+    let b = Shape::Box {
+        half: [0.1, 0.2, 0.05],
+    };
+    let m = rot([1.0, 2.0, 3.0], 0.7);
+    let c = [0.25, 0.4, -0.2];
+    let mut con = vec![PreContact::default(); 8];
+    let n = narrow_shapes(
+        &mut con,
+        1.0,
+        &b,
+        &c,
+        &m,
+        &f,
+        &[0.0; 3],
+        &IDENTITY,
+        &CollideOptions::default(),
+    )
+    .expect("sdf");
+    assert!(n >= 1);
+    let local = forma_collide::math::mul_mtv(&m, &sub(&[0.0; 3], &c));
+    let exact = point_distance(&b, &local) - 0.3;
+    assert!(
+        (con[0].dist - exact).abs() < 1e-12,
+        "{} vs {exact}",
+        con[0].dist
+    );
+    // normal from the box towards the field: towards the origin
+    assert!(dot(&con[0].normal, &c) < 0.0);
+}
+
+#[test]
+fn triangle_mesh_point_and_shape_distance() {
+    // a unit cube as 12 triangles (outward)
+    let v: Vec<V3> = (0..8)
+        .map(|i| [(i & 1) as f64, ((i >> 1) & 1) as f64, ((i >> 2) & 1) as f64])
+        .collect();
+    let t = vec![
+        [0, 2, 3],
+        [0, 3, 1],
+        [4, 5, 7],
+        [4, 7, 6],
+        [0, 1, 5],
+        [0, 5, 4],
+        [2, 6, 7],
+        [2, 7, 3],
+        [0, 4, 6],
+        [0, 6, 2],
+        [1, 3, 7],
+        [1, 7, 5],
+    ];
+    let m = forma_collide::trimesh::TriMesh::new(v, t).expect("mesh");
+    let r = m.closest_point(&[2.0, 0.5, 0.5]);
+    assert!((r.dist - 1.0).abs() < 1e-15);
+    assert!((m.signed_distance(&[0.5, 0.5, 0.25]) + 0.25).abs() < 1e-15);
+    assert!((m.winding_number(&[0.5, 0.5, 0.5]) - 1.0).abs() < 1e-12);
+    let (d, n) = m
+        .shape_distance(
+            &[0.0; 3],
+            &IDENTITY,
+            &Shape::Sphere { radius: 0.2 },
+            &[0.5, 0.5, 1.5],
+            &IDENTITY,
+            &ConvexOptions::default(),
+        )
+        .expect("distance");
+    assert!((d.dist - 0.3).abs() < 1e-12, "{}", d.dist);
+    assert!((n[2] + 1.0).abs() < 1e-12);
+    let mut out = [PreContact::default(); 8];
+    let k = m.shape_contacts(
+        &[0.0; 3],
+        &IDENTITY,
+        &Shape::Sphere { radius: 0.2 },
+        &[0.5, 0.5, 1.15],
+        &IDENTITY,
+        0.0,
+        &ConvexOptions::default(),
+        &mut out,
+    );
+    assert!(k >= 1 && out[..k].iter().all(|c| c.dist < 0.0));
+    assert!(forma_collide::trimesh::TriMesh::new(vec![[0.0; 3]], vec![[0, 1, 2]]).is_err());
+}

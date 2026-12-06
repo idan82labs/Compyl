@@ -405,6 +405,10 @@ impl Collider {
                 }
                 Shape::Box { half } => (*p, abs_rot(m, half)),
                 Shape::Convex(hull) => (add(&mul_mv(m, &hull.aabb.0), p), abs_rot(m, &hull.aabb.1)),
+                Shape::Poly(poly) => {
+                    let (c, h) = poly.aabb();
+                    (add(&mul_mv(m, &c), p), abs_rot(m, &h))
+                }
             };
             for k in 0..3 {
                 // a relative pad of a few ulps keeps the bounds conservative under rounding
@@ -892,12 +896,41 @@ pub fn narrow_shapes(
     if r1 > r2 {
         return Err(CollideError::Invalid("shapes not in type order".into()));
     }
-    if matches!(s1, Shape::HeightField(_) | Shape::Sdf(_))
-        || matches!(s2, Shape::HeightField(_) | Shape::Sdf(_))
-    {
-        return Err(CollideError::Unsupported(
-            "height field / SDF collision".into(),
-        ));
+    if let Shape::HeightField(hf) = s1 {
+        return match s2 {
+            Shape::Plane | Shape::HeightField(_) => Ok(0),
+            Shape::Sdf(_) => Err(CollideError::Unsupported(
+                "height field–SDF collision".into(),
+            )),
+            _ => Ok(crate::hfield::collide(
+                con,
+                margin,
+                hf.as_ref(),
+                pos1,
+                mat1,
+                s2,
+                pos2,
+                mat2,
+                &opts.convex,
+            )),
+        };
+    }
+    if let Shape::Sdf(f) = s2 {
+        return match s1 {
+            Shape::Plane | Shape::Sdf(_) => Err(CollideError::Unsupported(
+                "plane–SDF and SDF–SDF collision".into(),
+            )),
+            _ => Ok(crate::sdf::collide(
+                con,
+                margin,
+                s1,
+                pos1,
+                mat1,
+                f.as_ref(),
+                pos2,
+                mat2,
+            )),
+        };
     }
     let mo = manifold::Ctx { opts };
     let n = match (r1, r2) {

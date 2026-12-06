@@ -92,6 +92,7 @@ impl<'a> Core<'a> {
     fn center(&self) -> V3 {
         match self.obj.shape {
             Shape::Convex(h) => add(&mul_mv(&self.obj.mat, &h.centroid), &self.obj.pos),
+            Shape::Poly(p) => add(&mul_mv(&self.obj.mat, &p.centroid()), &self.obj.pos),
             _ => self.obj.pos,
         }
     }
