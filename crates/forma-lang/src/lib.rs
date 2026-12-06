@@ -6,6 +6,7 @@
 //!   (`new f box 4 2 .4` / `sub f cyl .5 1 @ ...`).
 
 pub mod compact;
+pub mod edit;
 pub mod pipeline;
 
 use forma_core::{Observation, Scene};
@@ -49,6 +50,37 @@ pub fn eval_script(scene: &mut Scene, dialect: Dialect, src: &str) -> Result<Obs
             #[cfg(target_arch = "wasm32")]
             let ms = 0.0;
             Ok(scene.observe(ms, Some(&prev)))
+        }
+        Err(err) => {
+            scene.abort_transaction(tx);
+            Err(err)
+        }
+    }
+}
+
+pub use pipeline::{IncrStats, ProgramCache};
+
+/// Evaluate a whole pipe-dialect program incrementally: statements unchanged since the run
+/// recorded in `cache` (and not reading anything that changed) keep their results, the rest
+/// are re-evaluated in order. Transactional like [`eval_script`]: on error the scene and the
+/// cache are left as they were.
+pub fn eval_program_incremental(scene: &mut Scene, src: &str, cache: &mut ProgramCache) -> Result<(Observation, IncrStats), String> {
+    #[cfg(not(target_arch = "wasm32"))]
+    let t0 = Instant::now();
+    let prev = scene.invariants_map();
+    let tx = scene.begin_transaction();
+    scene.take_notes();
+    scene.take_warnings();
+    let mut trial = cache.clone();
+    match pipeline::eval_pipe_incremental(scene, src, &mut trial) {
+        Ok(stats) => {
+            scene.commit_transaction(tx);
+            *cache = trial;
+            #[cfg(not(target_arch = "wasm32"))]
+            let ms = t0.elapsed().as_secs_f64() * 1000.0;
+            #[cfg(target_arch = "wasm32")]
+            let ms = 0.0;
+            Ok((scene.observe(ms, Some(&prev)), stats))
         }
         Err(err) => {
             scene.abort_transaction(tx);
@@ -229,16 +261,24 @@ mod tests {
     }
 
     #[test]
-    fn test_fallback_bevel_segs_warning() {
+    fn test_general_bevel_segs_is_a_fillet_not_a_chamfer() {
+        // Used to fall back to a 1-segment chamfer with a warning; now a true rounded fillet.
         let mut s = Scene::new();
         s.strict_manifold = true;
-        let obs = eval_script(&mut s, Dialect::Pipe, "a = box(2, 2, 2) | bevel(all, 0.3, segs=4)").unwrap();
+        let obs = eval_script(
+            &mut s,
+            Dialect::Pipe,
+            "a = box(2, 2, 2) | bevel(all, 0.3, segs=4)",
+        )
+        .unwrap();
         assert!(obs.ok);
         assert!(
-            obs.warnings.iter().any(|w| w.contains("fell back to 1-segment chamfer")),
-            "expected fallback warning, got {:?}",
+            !obs.warnings.iter().any(|w| w.contains("chamfer")),
+            "{:?}",
             obs.warnings
         );
+        let m = s.get_part("a").unwrap();
+        assert!(m.faces.iter().any(|f| f.has_tag("fillet")));
     }
 
     #[test]

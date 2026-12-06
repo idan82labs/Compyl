@@ -402,6 +402,7 @@ dependencies = [
  "forma-core",
  "forma-lang",
  "libm",
+ "png",
  "rapier3d-f64",
  "serde",
  "serde_json",

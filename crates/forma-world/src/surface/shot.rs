@@ -565,6 +565,11 @@ pub fn check_syntax(text: &str) -> Result<(), String> {
 }
 
 pub fn run(s: &mut Session, text: &str) -> Out {
+    // CONTRACT CHANGE (model): kernel-built models preview in-process and render finals in
+    // Cycles through the fixed model.build / model.render bridge commands.
+    if crate::model::surface::is_model(s) {
+        return crate::model::surface::shot(s, text);
+    }
     let mut out = Out::new("shot");
     out.more_findings = "shot preflight".into();
     let r = (|| -> R<()> {

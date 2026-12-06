@@ -15,6 +15,7 @@ pub mod lint;
 pub mod mannequin;
 pub mod math;
 pub mod mcp;
+pub mod model; // CONTRACT CHANGE (model)
 pub mod motion;
 pub mod oracle;
 pub mod relations;
