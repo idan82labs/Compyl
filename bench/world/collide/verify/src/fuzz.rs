@@ -6,7 +6,7 @@
 //! interval [lo, hi]. A violation is a pose where the two intervals are disjoint by more than the
 //! referee's own slack: the reported interval does not contain the true value.
 
-use crate::referee::{signed_distance, M3};
+use crate::referee::{signed_distance, M3, V3};
 use crate::{fmt_geo, our_shape, ref_shape, Geo, Rng};
 use forma_collide::convex::{query, ConvexOptions, Placed};
 
@@ -68,6 +68,32 @@ fn rand_geo(rng: &mut Rng, t: usize, s: f64) -> Geo {
         3 | 5 => [f(), f(), 0.0],
         _ => [f(), f(), f()],
     };
+    // FUZZ_FAM=3 (round 3): mesh families not used before — dense near-curved hulls (points on
+    // an ellipsoid) and n-gon prisms (many coplanar side faces, sharp parallel caps)
+    let fam3 = std::env::var("FUZZ_FAM").is_ok_and(|v| v == "3");
+    if t == 7 && fam3 {
+        let ax = [s * rng.logu(0.05, 1.0), s * rng.logu(0.05, 1.0), s * rng.logu(0.05, 1.0)];
+        let pts: Vec<V3> = if rng.u() < 0.5 {
+            let n = 60 + (rng.next() % 240) as usize;
+            (0..n)
+                .map(|_| {
+                    let u = rng.unit();
+                    [ax[0] * u[0], ax[1] * u[1], ax[2] * u[2]]
+                })
+                .collect()
+        } else {
+            let n = 3 + (rng.next() % 30) as usize;
+            let mut v = Vec::new();
+            for k in 0..n {
+                let a = 2.0 * std::f64::consts::PI * k as f64 / n as f64;
+                for z in [-ax[2], ax[2]] {
+                    v.push([ax[0] * a.cos(), ax[1] * a.sin(), z]);
+                }
+            }
+            v
+        };
+        return Geo { t, size: [0.0; 3], pos: [0.0; 3], mat: [1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0], pts };
+    }
     let pts = if t == 7 {
         let n = 4 + (rng.next() % 40) as usize;
         let ax = [rng.logu(0.05, 1.0), rng.logu(0.05, 1.0), rng.logu(0.05, 1.0)];
@@ -120,6 +146,9 @@ pub fn run(n: usize, seed: u64, out: &str) {
     let mut stats: std::collections::BTreeMap<(usize, usize, &str), Stats> = Default::default();
     let mut bad = String::new();
     let mut all = String::new();
+    // FUZZ_DUMP=1: every pose record to OUT.poses (for the MuJoCo and collision-pass comparison)
+    let dump_all = std::env::var("FUZZ_DUMP").is_ok();
+    let mut all_poses = String::new();
     for it in 0..n {
         let t1 = TYPES[(rng.next() % 6) as usize];
         let t2 = TYPES[(rng.next() % 6) as usize];
@@ -235,6 +264,9 @@ pub fn run(n: usize, seed: u64, out: &str) {
         });
         st.n += 1;
         all += &format!("{t1} {t2} {regime} {:e} {:e} {:e} {:e} {}\n", r.dist, r.err, iv.lo, iv.hi, u8::from(iv.converged));
+        if dump_all {
+            all_poses += &format!("{} {} {:e}\n", fmt_geo(&a), fmt_geo(&b), 0.0);
+        }
         if !iv.converged {
             st.unconverged += 1;
         }
@@ -307,5 +339,8 @@ pub fn run(n: usize, seed: u64, out: &str) {
     if !out.is_empty() {
         std::fs::write(out, bad).expect("write");
         std::fs::write(format!("{out}.all"), all).expect("write");
+        if dump_all {
+            std::fs::write(format!("{out}.poses"), all_poses).expect("write");
+        }
     }
 }

@@ -118,3 +118,40 @@ rays, TOI, allocations, determinism, batch, SDF and triangle-mesh distance hold 
 Blocking: the collision pass must not drop a contact whose certified interval reaches below the
 margin (the new failing test passes). Also: restate the speed table at this head, and scope the
 box–box bit-identity claim to `box_face_override`.
+
+## Round 3: head e4d23be
+
+Builder's head merged (fast-forward; harness untouched). All 10 earlier failing tests pass.
+Fresh fuzz seeds 31 (new families: exact concentric, ratios 1e3–1e6, thin shapes, quarter-turn
+alignment, 1e5 m offsets, plus two mesh families not used before: dense near-curved hulls of
+60–300 points and 3–32-gon prisms) and 32 (original families), 25,000 pairs each, every pose
+also run through MuJoCo 4.1 and the collision pass; disagreements adjudicated by the certified
+referee on MuJoCo's own poses. New robots: Unitree Go1, Kinova Gen3 (ANYmal B and Allegro hand
+are rejected loudly by the loader).
+
+**Blocker closed: yes** — no contact that MuJoCo or the truth requires is dropped. **But the fix
+introduced three new blocking defects** (phantom contacts, over-deep contacts, a call that does not
+return); new failing tests below.
+
+| Item | Evidence | Verdict |
+|---|---|---|
+| Missed contacts | seed 32: 572 pairs where MuJoCo has a contact and ours none — referee: 0 truly penetrating (487 certainly separated: MuJoCo's 1e-6 tolerance; 85 touching within 1e-10). Seed 31: every miss also missed by MuJoCo's own transcribed colliders (capsule–box 33/70, box–box 6, sphere–capsule 1). 60 penetrating pairs that MuJoCo misses are found by ours | **holds** |
+| Certificate | 50,000 pairs: 0 violations; point estimate never on the wrong side of 0 (0 of 23,112 penetrating) | **holds** |
+| Undecided share (interval straddles the margin) | seed 32: 1.45 % at 0, 2e-4 at 0.1 mm, **4e-5 at 1 mm**; seed 31: 1.4 % at 0, 4.4e-4 at 0.1 mm, **3.6e-4 at 1 mm** | ≤ 1e-4 at 1 mm **only on the original families** |
+| Phantom contacts (truth certainly separated, ours active, MuJoCo none) | seed 32: 25 (worst: 1.5 cm box vs a large mesh, 72 µm apart, reported **13.8 mm** deep); seed 31: 8 (worst: cylinder–box **1.45 m apart, reported 2.37 m deep**; ellipsoid–mesh 1.5 mm) | **does not hold** — test `undecided_pairs_get_phantom_deep_contacts` |
+| Over-deep contacts (ours > 1 mm deeper than truth, MuJoCo within 1 mm) | seed 32: 11 (cylinder–cylinder 0.07 m reported 11.1 m; touching pair 3.4e-7 m reported 0.30 m); seed 31: 12 (cylinder–cylinder **3.8 mm reported 186 m**); both manifold modes. A further 78 over-deep cases are MuJoCo's own (multiccd manifolds), reproduced | **does not hold** — test `contacts_far_deeper_than_truth` |
+| Termination | one pose (24-point hull 87 × 89 × 1,438 m, 1.3 mm box 44 m away, margin 1 mm): `narrow_shapes` runs for minutes; the convex query on it does at any margin | **does not hold** — test `collision_pass_stalls_on_one_pose` |
+| Robots (new) | Go1: pairs equal, analytic identical, 2,236 / 2,236 contacts, convex ≤ 7.9e-7 m vs `mj_geomDistance`; Gen3: pairs equal, analytic identical, convex ≤ 3.4e-9 m (counts 965 / 1,419: manifolds) | **holds** |
+| Bit-identity | default (`Auto`) differs by design (plane–box/capsule/cylinder 64–69 % of poses, box–box 32 %); `reference()` + `box_face_override`: 0 differences on 12 × 1,000 fresh poses | holds in that configuration only |
+| Decomposition (own shapes U, T, cross, stair, bracket with holes, thin-walled box; axis-aligned and rotated) | aligned: union contains the solid on all six; rotated T: **430 / 30,000 interior samples outside every hull, up to 18 cm deep**, while reporting converged with bound 1.9e-8 m; rotated U 2 (4.2 cm), bracket 1; the crate's own inside test agrees with ours on all samples. Hollow box 27–32 hulls, bound 7 cm, not converged | **does not hold** — `tests/decomp_shapes.rs` |
+| Speed (reference manifolds, min of 5, load ≈ 1–2) | humanoid 0.96, H1 0.99, G1 1.33, Spot 1.31, Panda 1.42, Go2 1.58, ANYmal 2.28, 10³ 2.40, 10⁴ 2.23 | **reproduces** (within 0.08) — but this is not the default mode |
+| `Auto` cost and default-mode speed | auto / reference: G1 2.02, Spot 2.97, Panda 2.07, others 1.04–1.18; default mode against MuJoCo: G1 2.69, Spot 3.90, Panda 2.95 | cost claim reproduces; the restated table describes the non-default mode |
+| `Auto` wrench / equilibrium | `Auto`'s boundary points are emitted at distance exactly 0 and therefore `exclude = true` at the default margin (4 of 6 points of a tilted box): no force reaches them. Static-equilibrium LP (active points only), bodies that truly rest but cannot be held: auto 12 / 14 / 23 / 9 / 9 / 17, reference 12 / 15 / 23 / 13 / 9 / 17, MuJoCo 11 / 15 / 16 / 11 / 9 / 17 (box–box, mesh–box, mesh–mesh, mesh–plane, cylinder–box, capsule–box) | wrench gain not delivered under the contract — test `auto_patch_points_are_inactive_at_default_margin`; coherence not re-tested |
+
+**Recommendation: do not merge yet.** The missed-contact blocker is closed, and filters, flags,
+analytic colliders, rays, TOI, allocation and determinism stand. But the rule that closed it
+("undecided → contact at the deep end") and the convex manifolds now inject phantom and grossly
+over-deep contacts (metres on centimetre shapes) that would kick bodies, and one collision call
+does not return. Merge when `undecided_pairs_get_phantom_deep_contacts`,
+`contacts_far_deeper_than_truth` and `collision_pass_stalls_on_one_pose` pass; the decomposition
+and `Auto` findings can follow as conditions.

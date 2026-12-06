@@ -47,7 +47,8 @@ def build(a, b, opts, margin):
     assets = ""
     for k, g in enumerate((a, b)):
         if g["t"] == 7:
-            assets += f'<mesh name="m{k}" vertex="{" ".join(repr(float(x)) for p in g["pts"] for x in p)}"/>'
+            shell = ' inertia="shell"' if opts.get("_shell") else ""
+            assets += f'<mesh name="m{k}"{shell} vertex="{" ".join(repr(float(x)) for p in g["pts"] for x in p)}"/>'
     o = []
     for key in ("ccd_tolerance", "ccd_iterations"):
         if key in opts:
@@ -82,7 +83,16 @@ def main():
         # the record's margin is the pair's: MuJoCo adds the two geom margins
         if "margin" in opts:
             margin = 2.0 * float(opts["margin"])
-        m = build(a, b, opts, 0.5 * margin)
+        try:
+            m = build(a, b, opts, 0.5 * margin)
+        except ValueError:
+            # tiny meshes: MuJoCo refuses volume inertia; shell inertia does not touch collision
+            try:
+                m = build(a, b, dict(opts, _shell=1), 0.5 * margin)
+            except ValueError:
+                poses_out.append(line.strip())
+                mj_out.append("-1 nan")
+                continue
         d = mujoco.MjData(m)
         k = 0
         for g in (a, b):

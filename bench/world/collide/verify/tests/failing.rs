@@ -226,3 +226,153 @@ fn collision_pass_misses_contacts_fresh_seed() {
     }
     assert!(missed.is_empty(), "no contact on poses {missed:?} (MuJoCo: at least one each)");
 }
+
+/// Round 3 (head e4d23be): "undecided pairs get a contact at the deep end". On 25,000 fresh
+/// fuzz pairs (seed 32) 46 pairs the certified referee proves separated (truth ≥ the first number
+/// in tests/data/spurious_contacts.truth) get an active contact. Worst: a 1.5 cm box against a
+/// large mesh, truly 72 µm apart (MuJoCo: no contact, 67 µm), reported 13.8 mm deep — nearly the
+/// box's own size, a phantom contact that would kick the body. Statement: no contact deeper than
+/// 0.1 mm on a pair that is certainly separated.
+#[test]
+fn undecided_pairs_get_phantom_deep_contacts() {
+    let dir = concat!(env!("CARGO_MANIFEST_DIR"), "/tests/data/");
+    let text = std::fs::read_to_string(format!("{dir}spurious_contacts.txt")).expect("data");
+    let mut bad = Vec::new();
+    for (i, line) in text.lines().filter(|l| !l.trim().is_empty()).enumerate() {
+        let v: Vec<f64> = line.split_whitespace().map(|x| x.parse().expect("num")).collect();
+        let mut k = 0;
+        let mut geo = || {
+            let t = v[k] as usize;
+            let size = [v[k + 1], v[k + 2], v[k + 3]];
+            let pos = [v[k + 4], v[k + 5], v[k + 6]];
+            let mut mat = [0.0; 9];
+            mat.copy_from_slice(&v[k + 7..k + 16]);
+            let np = v[k + 16] as usize;
+            let pts: Vec<[f64; 3]> = (0..np).map(|i| [v[k + 17 + 3 * i], v[k + 18 + 3 * i], v[k + 19 + 3 * i]]).collect();
+            k += 17 + 3 * np;
+            let s = match t {
+                2 => Shape::Sphere { radius: size[0] },
+                3 => Shape::Capsule { radius: size[0], half_length: size[1] },
+                4 => Shape::Ellipsoid { radii: size },
+                5 => Shape::Cylinder { radius: size[0], half_length: size[1] },
+                6 => Shape::Box { half: size },
+                _ => Shape::Convex(std::sync::Arc::new(forma_collide::mesh::ConvexHull::new(&pts).expect("hull"))),
+            };
+            (t, pos, mat, s)
+        };
+        let a = geo();
+        let b = geo();
+        let (a, b) = if a.0 > b.0 { (b, a) } else { (a, b) };
+        let mut c = [PreContact::default(); MAX_CONTACT_PAIR];
+        let n = narrow_shapes(&mut c, 0.0, &a.3, &a.1, &a.2, &b.3, &b.1, &b.2, &CollideOptions::default()).expect("narrow");
+        let deepest = c[..n].iter().map(|x| x.dist).fold(f64::INFINITY, f64::min);
+        if deepest < -1e-4 {
+            bad.push((i, deepest));
+        }
+    }
+    assert!(bad.is_empty(), "phantom contacts deeper than 0.1 mm on certainly separated pairs: {bad:?}");
+}
+
+/// Round 3 (head e4d23be): on fresh pairs (seeds 31 and 32, MuJoCo's own poses), 23 penetrating
+/// pairs get a deepest contact more than 1 mm deeper than the certified truth while MuJoCo's is
+/// within 1 mm (cylinder–cylinder 0.0696 m deep reported at 11.1 m; cylinder–mesh 46.8 m at
+/// 297.8 m), in both `Auto` and `Reference` manifold modes. A contact that deep kicks the body.
+#[test]
+fn contacts_far_deeper_than_truth() {
+    let dir = concat!(env!("CARGO_MANIFEST_DIR"), "/tests/data/");
+    let text = std::fs::read_to_string(format!("{dir}overdeep_contacts.txt")).expect("data");
+    let truth: Vec<f64> = std::fs::read_to_string(format!("{dir}overdeep_contacts.truth")).expect("truth").lines().map(|l| l.split_whitespace().next().expect("lo").parse().expect("num")).collect();
+    let mut bad = Vec::new();
+    for (i, line) in text.lines().filter(|l| !l.trim().is_empty()).enumerate() {
+        let v: Vec<f64> = line.split_whitespace().map(|x| x.parse().expect("num")).collect();
+        let mut k = 0;
+        let mut geo = || {
+            let t = v[k] as usize;
+            let size = [v[k + 1], v[k + 2], v[k + 3]];
+            let pos = [v[k + 4], v[k + 5], v[k + 6]];
+            let mut mat = [0.0; 9];
+            mat.copy_from_slice(&v[k + 7..k + 16]);
+            let np = v[k + 16] as usize;
+            let pts: Vec<[f64; 3]> = (0..np).map(|i| [v[k + 17 + 3 * i], v[k + 18 + 3 * i], v[k + 19 + 3 * i]]).collect();
+            k += 17 + 3 * np;
+            let s = match t {
+                2 => Shape::Sphere { radius: size[0] },
+                3 => Shape::Capsule { radius: size[0], half_length: size[1] },
+                4 => Shape::Ellipsoid { radii: size },
+                5 => Shape::Cylinder { radius: size[0], half_length: size[1] },
+                6 => Shape::Box { half: size },
+                _ => Shape::Convex(std::sync::Arc::new(forma_collide::mesh::ConvexHull::new(&pts).expect("hull"))),
+            };
+            (t, pos, mat, s)
+        };
+        let a = geo();
+        let b = geo();
+        let (a, b) = if a.0 > b.0 { (b, a) } else { (a, b) };
+        let mut c = [PreContact::default(); MAX_CONTACT_PAIR];
+        let n = narrow_shapes(&mut c, 0.0, &a.3, &a.1, &a.2, &b.3, &b.1, &b.2, &CollideOptions::default()).expect("narrow");
+        let deepest = c[..n].iter().map(|x| x.dist).fold(f64::INFINITY, f64::min);
+        if deepest < truth[i] - 1e-3 {
+            bad.push((i, deepest, truth[i]));
+        }
+    }
+    assert!(bad.is_empty(), "contacts more than 1 mm deeper than the certified truth (index, ours, truth lower bound): {bad:?}");
+}
+
+/// Round 3: the default `ManifoldMode::Auto` widens the patch with boundary points at distance
+/// exactly 0. At MuJoCo's default margin 0 the contract marks them `exclude = dist >=
+/// includemargin` = true: they are generated but carry no force, so the wrench coverage that
+/// `Auto` is credited with does not reach a solver that follows the contract. A box tilted 1°
+/// pressing 1 mm into the floor: every point of the patch should be usable.
+#[test]
+fn auto_patch_points_are_inactive_at_default_margin() {
+    let xml = r#"<mujoco><worldbody><geom type="plane" size="0 0 1"/>
+      <body><freejoint/><geom type="box" size="0.1 0.05 0.02"/></body></worldbody></mujoco>"#;
+    let m = forma_dyn::mjcf::load_str(xml).expect("model");
+    let mut c = forma_collide::Collider::new(&m, CollideOptions::default()).expect("collider");
+    let th = 1f64.to_radians();
+    let rot = [th.cos(), 0.0, th.sin(), 0.0, 1.0, 0.0, -th.sin(), 0.0, th.cos()];
+    // lowest corner 1 mm below the floor
+    let low = -(0.1 * th.sin() + 0.02 * th.cos());
+    let id = [1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0];
+    c.set_geom_poses(&[[0.0; 3], [0.0, 0.0, -0.001 - low]], &[id, rot]);
+    let mut out = Vec::new();
+    c.collide(&mut out).expect("collide");
+    let inactive: Vec<f64> = out.iter().filter(|k| k.exclude).map(|k| k.dist).collect();
+    assert!(inactive.is_empty(), "{} of {} patch contacts are generated inactive (dist {:?})", inactive.len(), out.len(), inactive);
+}
+
+/// Round 3: one collision-pass call that does not return. A convex hull of 24 points (87 × 89 ×
+/// 1,438 m) and a 1.3 × 3.7 × 1.2 mm box 44 m away, pair margin 1 mm (truth: separated by
+/// 8.2e-6 m, inside the margin band; tests/data/stall_pose.txt, fresh fuzz seed 31 with the new
+/// families). `narrow_shapes` runs for minutes (the convex query on the same pose also does, at
+/// any margin). A collision step must finish: budget 5 s here.
+#[test]
+fn collision_pass_stalls_on_one_pose() {
+    let text = std::fs::read_to_string(concat!(env!("CARGO_MANIFEST_DIR"), "/tests/data/stall_pose.txt")).expect("data");
+    let v: Vec<f64> = text.split_whitespace().map(|x| x.parse().expect("num")).collect();
+    let (tx, rx) = std::sync::mpsc::channel();
+    std::thread::spawn(move || {
+        let mut k = 0;
+        let mut geo = || {
+            let t = v[k] as usize;
+            let size = [v[k + 1], v[k + 2], v[k + 3]];
+            let pos = [v[k + 4], v[k + 5], v[k + 6]];
+            let mut mat = [0.0; 9];
+            mat.copy_from_slice(&v[k + 7..k + 16]);
+            let np = v[k + 16] as usize;
+            let pts: Vec<[f64; 3]> = (0..np).map(|i| [v[k + 17 + 3 * i], v[k + 18 + 3 * i], v[k + 19 + 3 * i]]).collect();
+            k += 17 + 3 * np;
+            let s = if t == 6 { Shape::Box { half: size } } else { Shape::Convex(std::sync::Arc::new(forma_collide::mesh::ConvexHull::new(&pts).expect("hull"))) };
+            (t, pos, mat, s)
+        };
+        let a = geo();
+        let b = geo();
+        let margin = v[k];
+        let (a, b) = if a.0 > b.0 { (b, a) } else { (a, b) };
+        let mut c = [PreContact::default(); MAX_CONTACT_PAIR];
+        let n = narrow_shapes(&mut c, margin, &a.3, &a.1, &a.2, &b.3, &b.1, &b.2, &CollideOptions::default()).expect("narrow");
+        let _ = tx.send(n);
+    });
+    let r = rx.recv_timeout(std::time::Duration::from_secs(5));
+    assert!(r.is_ok(), "narrow_shapes did not return within 5 s");
+}

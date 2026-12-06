@@ -206,18 +206,28 @@ fn read_lines(path: &str) -> Vec<String> {
 fn narrow(path: &str) {
     // MJ_BOX=1: MuJoCo's box–box face preference (the reference's behaviour; off by default
     // since the builder's re-work)
+    // MANIFOLD=ref: MuJoCo's manifolds (CollideOptions::reference()); default is the crate's
+    let base = if std::env::var("MANIFOLD").is_ok_and(|v| v == "ref") {
+        CollideOptions::reference()
+    } else {
+        CollideOptions::default()
+    };
     let opts = CollideOptions {
         box_face_override: std::env::var("MJ_BOX").is_ok(),
-        ..CollideOptions::default()
+        ..base
     };
     for line in read_lines(path) {
+        let t_start = std::time::Instant::now();
         let Some((a0, b0, margin)) = parse_line(&line) else { continue };
         // the collision table wants type order; the convex query takes either
         let (a, b) = if a0.t > b0.t { (b0, a0) } else { (a0, b0) };
         let (sa, sb) = (our_shape(&a), our_shape(&b));
         let mut con = [PreContact::default(); MAX_CONTACT_PAIR];
-        let n = narrow_shapes(&mut con, margin, &sa, &a.pos, &a.mat, &sb, &b.pos, &b.mat, &opts)
-            .expect("narrow");
+        let n = if std::env::var("NARROW_NOPASS").is_ok() {
+            0
+        } else {
+            narrow_shapes(&mut con, margin, &sa, &a.pos, &a.mat, &sb, &b.pos, &b.mat, &opts).expect("narrow")
+        };
         let mut s = format!("{n}");
         for c in &con[..n] {
             // the contact frame as the collision pass completes it (normal row normalised)
@@ -230,7 +240,7 @@ fn narrow(path: &str) {
                 c.dist, c.pos[0], c.pos[1], c.pos[2], f[0], f[1], f[2]
             );
         }
-        if a.t != 0 {
+        if a.t != 0 && std::env::var("NARROW_NOQ").is_err() {
             let r = query(
                 &Placed {
                     shape: &sa,
@@ -248,6 +258,9 @@ fn narrow(path: &str) {
                 " Q {:e} {:e} {:e} {:e} {:e}",
                 r.dist, r.normal[0], r.normal[1], r.normal[2], r.err
             );
+        }
+        if std::env::var("NARROW_TIME").is_ok() {
+            s += &format!(" T {:e}", t_start.elapsed().as_secs_f64());
         }
         println!("{s}");
     }
