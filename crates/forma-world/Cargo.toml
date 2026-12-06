@@ -30,3 +30,8 @@ workspace = true
 [[example]]
 name = "graph_scale"
 path = "../../bench/world/scale/graph_scale.rs"
+
+# Track expect: T30/T31 packages, independent checks and scale timings.
+[[example]]
+name = "expect_bench"
+path = "../../bench/world/expect/expect_bench.rs"

@@ -185,7 +185,12 @@ impl Cx<'_> {
     }
 
     pub fn name(&self, id: NodeId) -> String {
-        short(self.g, id)
+        if let Some(n) = self.cache.names.borrow().get(&id) {
+            return n.clone();
+        }
+        let n = short(self.g, id);
+        self.cache.names.borrow_mut().insert(id, n.clone());
+        n
     }
 }
 

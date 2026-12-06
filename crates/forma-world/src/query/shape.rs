@@ -49,15 +49,21 @@ pub struct Sep {
     pub exact: bool,
 }
 
-/// Meshes built once per (geometry, scale).
+/// Meshes built once per (geometry, scale), and reply names (shortest unique suffixes, which
+/// cost a scan of every namesake to compute) until the next structural change.
 #[derive(Default)]
 pub struct ShapeCache {
     meshes: HashMap<(u64, u64), (Arc<TriMesh>, bool)>,
+    pub names: std::cell::RefCell<HashMap<NodeId, String>>,
 }
 
 impl ShapeCache {
     pub fn new() -> Self {
         Self::default()
+    }
+    /// Forget cached names (after a node was added, removed or renamed).
+    pub fn names_changed(&self) {
+        self.names.borrow_mut().clear();
     }
 }
 

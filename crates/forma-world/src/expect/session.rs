@@ -79,6 +79,8 @@ pub struct ExpectSession {
     pub base: Option<Graph>,
     /// Counters of the last patch.
     pub last: ExpectCounters,
+    /// Wall time of the last re-check (change set, re-evaluation, report), ms.
+    pub last_ms: f64,
     mirror: Vec<Option<(V3, V3)>>,
 }
 
@@ -99,6 +101,7 @@ impl ExpectSession {
             log: Vec::new(),
             base,
             last: ExpectCounters::default(),
+            last_ms: 0.0,
             mirror: Vec::new(),
         };
         s.refresh_mirror_all();
@@ -329,7 +332,11 @@ impl ExpectSession {
         let Some(entry) = self.gs.journal.last().cloned() else {
             return Vec::new();
         };
+        let t0 = std::time::Instant::now();
         let ch = self.change_of(&entry, nodes0);
+        if !ch.containers.is_empty() || self.gs.g.nodes.len() != nodes0 {
+            self.cache.names_changed();
+        }
         let c0 = self.ex.counters;
         let lines = self.with(|cx, ex, _| {
             let changed = ex.recheck(cx, &ch);
@@ -341,6 +348,7 @@ impl ExpectSession {
         for &id in &ch.nodes {
             self.mirror[id.ix()] = self.gs.d.bounds(id);
         }
+        self.last_ms = t0.elapsed().as_secs_f64() * 1000.0;
         lines
     }
 
