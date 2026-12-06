@@ -203,6 +203,12 @@ against MuJoCo's 2.5 ms broadphase. What would close it: Nesterov-accelerated GJ
 RSS 2022) for curved shapes, an analytic closed form for cylinder–box and ellipsoid–plane-like
 pairs, a uniform grid or BVH broadphase for large scenes, and SIMD for the box tests.
 
+Slice 2 (RESULTS, S2-A): EPA with face adjacency, cube-map-seeded mesh supports and a fast
+mode certified to 1e-9 m (`CollideOptions::fast()`). Accurate / fast against MuJoCo: humanoid
+0.94 / 0.94, H1 1.08 / 0.91, Spot 1.06 / 1.08, Panda 1.18 / 1.25, G1 1.24 / 1.20, Go2
+1.40 / 1.25, ANYmal 1.44 / 1.26, 10³ and 10⁴ primitives 2.1–2.5 / 1.7–1.9. Parity is not met
+on five of seven robots.
+
 ## 9. What the contact solver should know
 
 * **Manifolds** are already reduced as MuJoCo reduces them: ≤ 8 points box–box, ≤ 4 for face

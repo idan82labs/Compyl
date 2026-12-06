@@ -235,6 +235,40 @@ capsule–box at core distance 1.04e-3 m — |ours − exact| = 5.2e-16, |harnes
 exact| = 3.3e-12; box–box at 2.1e-4 m — 7.8e-17 vs 1.1e-12. **Verdict: both misses were the
 harness's double-precision closed form, not ours.**
 
+### S2-A. Speed against the reference's C API, accurate and fast modes
+
+Same protocol as D5 (release, one thread, best of 7, MuJoCo through `timing.c`); accurate mode
+certifies convex distances to 1e-12 m (default), fast mode (`CollideOptions::fast()`,
+`ConvexOptions::fast()`) to 1e-9 m. One run, load 0.6–0.9; the Spot fast-mode figure of that
+run (22.2 µs) was an outlier, two reruns gave 14.6 and 14.8 µs, reported below.
+
+| scene | ours accurate µs | ours fast µs | MuJoCo µs | ratio accurate / fast |
+|---|---|---|---|---|
+| humanoid | 4.94 | 4.95 | 5.26 | **0.94 / 0.94** |
+| G1 | 111.4 | 107.7 | 89.8 | 1.24 / 1.20 |
+| Go2 | 14.69 | 13.12 | 10.49 | 1.40 / 1.25 |
+| ANYmal C | 26.83 | 23.42 | 18.57 | 1.44 / 1.26 |
+| Panda | 8.33 | 8.77 | 7.04 | 1.18 / 1.25 |
+| H1 | 6.97 | 5.89 | 6.47 | 1.08 / **0.91** |
+| Spot | 14.30 | 14.6 | 13.53 | 1.06 / 1.08 |
+| 10³ mixed primitives | 3,232 | 2,525 | 1,514 | 2.13 / 1.67 |
+| 10⁴ mixed primitives | 42,028 | 32,440 | 17,023 | 2.47 / 1.91 |
+
+**Parity is not met** except on the humanoid (both modes) and H1 (fast mode). What changed in
+slice 2 (commit `119a4c2`): EPA with face adjacency (horizon by BFS over neighbours instead of
+an edge table), mesh supports seeded from a 6×8×8 cube map of directions, reusable clip
+buffers, the fast mode. Instruction counts (callgrind, per pass, ours incl. pose update vs
+MuJoCo incl. kinematics): G1 578 k vs 536 k, ANYmal 260 k vs 155 k; EPA ≈ 39 k instructions
+per call, our gather (filters + SAP + midphase) ≈ 56 k per ANYmal pass.
+
+Not yet tried (from the literature, cited from memory, not re-fetched): Nesterov-accelerated
+GJK and EPA warm starts (Montaut, Le Lidec, Petrik, Sivic, Carpentier, "Collision Detection
+Accelerated: An Optimization Perspective", RSS 2022); per-pair cached simplices / separating
+axes across steps (frame coherence, Cameron, ICRA 1997); closed forms for cylinder pairs;
+uniform-grid hashing for the 10⁴ scene (Teschner et al., VMV 2003) or incremental SAP
+(Tracy, Buss, Woods, IEEE VR 2009); Ericson, *Real-Time Collision Detection* (2005) ch. 7 for
+both.
+
 ### S2-B. Wrench equivalence of manifolds
 
 `collide wrench FILE` (`examples/collide/wrench.rs`). Dense reference: the contact patch is
