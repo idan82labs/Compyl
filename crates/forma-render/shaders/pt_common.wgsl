@@ -109,11 +109,81 @@ fn oct_decode(p: u32) -> vec3f {
 // Box culling with a relative slack (src/accel/tlas.rs `cull`): exactly tied surfaces are visited.
 fn cull(t: f32) -> f32 { return t * (1.0 + 1e-5); }
 fn finite3(v: vec3f) -> bool { return all(abs(v) <= vec3f(FMAX)); }
-// Scale-relative secondary-ray offset (src/accel/trace.rs `offset_origin`).
-fn offset_origin(p: vec3f, ng: vec3f, o: vec3f) -> vec3f {
-    let a = max(abs(p), abs(o));
-    let m = max(max(a.x, a.y), a.z);
-    return p + ng * max(m * (1.0 / 32768.0), 1e-30);
+// Rounding-error bounds and spawned-ray origins (src/accel/trace.rs `gamma`, `hit_point`,
+// `offset_by`; PBR 3rd ed. §3.9).
+const UNIT_ROUNDOFF: f32 = 5.96046448e-8;
+fn gamma(n: f32) -> f32 { return n * UNIT_ROUNDOFF / (1.0 - n * UNIT_ROUNDOFF); }
+fn next_up(x: f32) -> f32 {
+    let b = bitcast<u32>(x);
+    if (b == 0u || b == 0x80000000u) { return bitcast<f32>(1u); }
+    return bitcast<f32>(select(b - 1u, b + 1u, x > 0.0));
+}
+fn next_down(x: f32) -> f32 {
+    let b = bitcast<u32>(x);
+    if (b == 0u || b == 0x80000000u) { return bitcast<f32>(0x80000001u); }
+    return bitcast<f32>(select(b + 1u, b - 1u, x > 0.0));
+}
+struct HitPoint { p: vec3f, e: vec3f }
+// Möller–Trumbore test on a triangle record, the arithmetic of src/accel/trace.rs `tri_hit`:
+// (t, u, v), or t = BIG on a miss. The ray-query kernels decide every hardware candidate with
+// it, so every backend accepts and rejects hits (self-hits above all) by the same rounding.
+fn recip(x: f32) -> f32 {
+    let r = 1.0 / x;
+    return fma(r, fma(-x, r, 1.0), r);
+}
+fn mt_hit(tr: Tri, o: vec3f, d: vec3f) -> vec3f {
+    let miss = vec3f(BIG, 0.0, 0.0);
+    let h = cross(d, tr.e2);
+    let det = dot(tr.e1, h);
+    if (abs(det) < 1e-12) { return miss; }
+    // Vulkan allows 2.5 ulp for division; one Newton step with fused multiply-adds brings
+    // 1/det to the correctly rounded value the CPU computes (barycentrics place the hit point).
+    let inv = recip(det);
+    let s = o - tr.v0;
+    let u = dot(s, h) * inv;
+    if (u < 0.0 || u > 1.0) { return miss; }
+    let q = cross(s, tr.e1);
+    let v = dot(d, q) * inv;
+    if (v < 0.0 || u + v > 1.0) { return miss; }
+    let t = dot(tr.e2, q) * inv;
+    if (t > T_MIN) { return vec3f(t, u, v); }
+    return miss;
+}
+// Plane distance below which the Möller–Trumbore test can re-hit the spawning triangle
+// (src/accel/trace.rs `mt_bound`).
+fn mt_bound(tr: Tri) -> f32 {
+    let a1 = abs(tr.e1);
+    let a2 = abs(tr.e2);
+    let s = a1 + a2;
+    let sx = vec3f(s.y * a1.z + s.z * a1.y, s.z * a1.x + s.x * a1.z, s.x * a1.y + s.y * a1.x);
+    let area2 = length(cross(tr.e1, tr.e2));
+    if (area2 <= 0.0) { return 0.0; }
+    return gamma(6.0) * dot(a2, sx) / area2;
+}
+// Ray point projected onto the record's plane and its plane-distance bound, without the
+// intersection-test term (src/accel/trace.rs `plane_point`).
+fn plane_point(tr: Tri, o: vec3f, d: vec3f, t: f32) -> HitPoint {
+    let pt = o + d * t;
+    let n = cross(tr.e1, tr.e2);
+    let nn = dot(n, n);
+    if (!(nn > 0.0) || nn > FMAX) { return HitPoint(pt, (abs(o) + abs(d * t)) * gamma(2.0)); }
+    let w = pt - tr.v0;
+    let corr = n * (dot(w, n) / nn);
+    let p = pt - corr;
+    let a1 = abs(tr.e1);
+    let a2 = abs(tr.e2);
+    let big_n = vec3f(a1.y * a2.z + a1.z * a2.y, a1.z * a2.x + a1.x * a2.z, a1.x * a2.y + a1.y * a2.x);
+    let tilt = gamma(2.0) * length(w) * length(big_n) / sqrt(nn);
+    return HitPoint(p, vec3f(tilt) + abs(corr) * gamma(9.0) + abs(p) * gamma(1.0));
+}
+fn offset_by(p: vec3f, ng: vec3f, err: vec3f) -> vec3f {
+    let d = 2.0 * dot(abs(ng), err);
+    let off = ng * d;
+    var po = p + off;
+    if (off.x > 0.0) { po.x = next_up(po.x); } else if (off.x < 0.0) { po.x = next_down(po.x); }
+    if (off.y > 0.0) { po.y = next_up(po.y); } else if (off.y < 0.0) { po.y = next_down(po.y); }
+    if (off.z > 0.0) { po.z = next_up(po.z); } else if (off.z < 0.0) { po.z = next_down(po.z); }
+    return po;
 }
 
 // ---------------------------------------------------------------- camera (src/scene/camera.rs)
@@ -409,7 +479,8 @@ fn radiance(o_in: vec3f, d_in: vec3f, tmax0: f32) -> PathOut {
             break;
         }
         let tr = hit_tri(hit);
-        let pos = o + d * hit.t;
+        let hp = hit_point(hit, tr, o, d);
+        let pos = hp.p;
         let nn = normals(tr, d, hit.u, hit.v);
         let m = mat_at(tr.mat);
         if (max_c(m.emission) > 0.0) {
@@ -434,7 +505,7 @@ fn radiance(o_in: vec3f, d_in: vec3f, tmax0: f32) -> PathOut {
             normal = nn.ns;
         }
         if (lum(lb.kd) + lum(lb.ks) <= 0.0) { break; }
-        x.po = offset_origin(pos, nn.ng, o);
+        x.po = offset_by(pos, nn.ng, hp.e);
         x.beta = beta;
         x.last = depth + 1u == P.max_depth;
         // Emissive triangles.

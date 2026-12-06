@@ -24,31 +24,143 @@ pub struct Hit {
 /// Traversal stack depth (both backends).
 pub const STACK: usize = 64;
 /// Minimum hit distance (both backends). Zero: self-intersection is avoided by offsetting
-/// secondary-ray origins ([`offset_origin`]), so occluders arbitrarily close to a surface are
-/// still found at every scene scale.
+/// secondary-ray origins by a bound on their rounding error ([`offset_by`]), so occluders
+/// arbitrarily close to a surface are still found at every scene scale and position.
 pub const T_MIN: f32 = 0.0;
 
-/// Secondary-ray origin offset relative to the coordinate magnitude (2⁻¹⁵ ≈ 3.1e-5, i.e.
-/// 256 ulps of an `f32`): hit points computed as `o + t·d` carry an error proportional to the
-/// larger of `|o|` and `|p|`, so a fixed offset either fails at large scale (acne) or leaks
-/// at small scale.
-pub const OFFSET_REL: f32 = 1.0 / 32768.0;
-/// Floor of the offset (metres), far below any modelled feature.
-pub const OFFSET_MIN: f32 = 1e-30;
+/// Unit roundoff of `f32` (2⁻²⁴).
+pub const UNIT_ROUNDOFF: f32 = f32::EPSILON * 0.5;
 
-/// Offset a hit point `p` along the geometric normal `ng` (facing the side the new ray leaves
-/// from) by a scale-relative amount. `o` is the origin of the ray that found `p`.
-/// `shaders/pt_common.wgsl` (`offset_origin`) is identical.
+/// `γ(n) = n·u / (1 − n·u)`: the bound on the relative error of `n` chained `f32` operations
+/// (Higham; Pharr, Jakob, Humphreys, *Physically Based Rendering* 3rd ed., §3.9.1).
 #[inline(always)]
-pub fn offset_origin(p: V3, ng: V3, o: V3) -> V3 {
-    let m =
-        p.x.abs()
-            .max(p.y.abs())
-            .max(p.z.abs())
-            .max(o.x.abs())
-            .max(o.y.abs())
-            .max(o.z.abs());
-    p + ng * (OFFSET_REL * m).max(OFFSET_MIN)
+pub fn gamma(n: i32) -> f32 {
+    let nu = n as f32 * UNIT_ROUNDOFF;
+    nu / (1.0 - nu)
+}
+
+#[inline(always)]
+fn next_up(x: f32) -> f32 {
+    if x.is_infinite() && x > 0.0 {
+        return x;
+    }
+    let x = if x == -0.0 { 0.0 } else { x };
+    let b = x.to_bits();
+    f32::from_bits(if x >= 0.0 { b + 1 } else { b - 1 })
+}
+
+#[inline(always)]
+fn next_down(x: f32) -> f32 {
+    if x.is_infinite() && x < 0.0 {
+        return x;
+    }
+    let x = if x == 0.0 { -0.0 } else { x };
+    let b = x.to_bits();
+    f32::from_bits(if x <= -0.0 { b + 1 } else { b - 1 })
+}
+
+fn abs3(v: V3) -> V3 {
+    crate::math::v3(v.x.abs(), v.y.abs(), v.z.abs())
+}
+
+/// Hit point of a ray `o + t·d` on triangle record `tr`, projected onto the record's plane,
+/// and a per-component bound on its distance from that plane (PBR 3rd ed. §3.9 error
+/// analysis). `o + t·d` keeps the ray's tangential precision (what shading sees); its
+/// distance from the plane carries the error of `t` and of `|o|`, so the point is moved onto
+/// the plane: `w = p_t − v0`, `n = e1 × e2`, `k = (w·n)/(n·n)`, `p = p_t − n·k`. What is left
+/// of the plane distance:
+/// * the computed normal's tilt: each component of `e1 × e2` rounds twice, so the projection
+///   plane leans by at most `γ2·|N|/|n|` with `N = |e1| ⊗ |e2|` (`⊗` as in [`mt_bound`]),
+///   giving `γ2·|w|·|N|/|n|` at distance `|w|` from `v0`;
+/// * the correction `n·k` itself, wrong by `γ9` of its size (`w` one rounding, the two dot
+///   products three each, the division and the product one each); it is the measured plane
+///   distance of `p_t`, so this term is second order (`γ9·γ2·|p_t|`, 1e-11 m at 1 km);
+/// * the final subtraction, half an ulp of each coordinate (`γ1·|p|`).
+///
+/// Nothing depends on the camera beyond that second-order term; a degenerate record returns
+/// `p_t` with the bound `γ2·(|o| + |t·d|)` of its evaluation.
+#[inline(always)]
+pub fn plane_point(tr: &TriRec, o: V3, d: V3, t: f32) -> (V3, V3) {
+    let pt = o + d * t;
+    let n = tr.e1.cross(tr.e2);
+    let nn = n.dot(n);
+    if nn <= 0.0 || !nn.is_finite() {
+        return (pt, (abs3(o) + abs3(d * t)) * gamma(2));
+    }
+    let w = pt - tr.v0;
+    let corr = n * (w.dot(n) / nn);
+    let p = pt - corr;
+    let a1 = abs3(tr.e1);
+    let a2 = abs3(tr.e2);
+    let big_n = crate::math::v3(
+        a1.y * a2.z + a1.z * a2.y,
+        a1.z * a2.x + a1.x * a2.z,
+        a1.x * a2.y + a1.y * a2.x,
+    );
+    let tilt = gamma(2) * w.len() * big_n.len() / nn.sqrt();
+    let err = crate::math::v3(tilt, tilt, tilt) + abs3(corr) * gamma(9) + abs3(p) * gamma(1);
+    (p, err)
+}
+
+/// Distance from a triangle's plane below which [`tri_hit`] can get the sign of `t` wrong for
+/// a ray starting on the triangle, so the spawning triangle is hit again. `t·det` is
+/// `N = e2·(s × e1)` with `s = o − v0`; the subtraction rounds once (relative `u` per
+/// component), each cross-product component rounds twice, the dot product three times, so
+/// `|N̂ − N| ≤ γ6·Σ|e2|·(|s| ⊗ |e1|)` (`(a ⊗ b)_x = a_y·b_z + a_z·b_y`; PBR 3rd ed. §3.9.1
+/// rules for sums of products, an FMA only tightens it), and the true value is
+/// `|e1 × e2|·dist(o, plane)`. For a ray spawned on the triangle `|s_c| ≤ |e1_c| + |e2_c|`.
+/// The bound depends on the triangle's shape only (not on its position, the camera or the ray).
+/// `shaders/pt_common.wgsl` (`mt_bound`) is identical.
+#[inline(always)]
+pub fn mt_bound(tr: &TriRec) -> f32 {
+    let a1 = abs3(tr.e1);
+    let a2 = abs3(tr.e2);
+    let s = a1 + a2;
+    let sx = crate::math::v3(
+        s.y * a1.z + s.z * a1.y,
+        s.z * a1.x + s.x * a1.z,
+        s.x * a1.y + s.y * a1.x,
+    );
+    let area2 = tr.e1.cross(tr.e2).len();
+    if area2 <= 0.0 {
+        return 0.0;
+    }
+    gamma(6) * a2.dot(sx) / area2
+}
+
+/// Spawn a secondary-ray origin from hit point `p` with per-component error bound `err`:
+/// offset along the geometric normal `ng` (facing the side the new ray leaves from) by twice
+/// `|ng|·err` (`err` includes [`mt_bound`], the intersection test's own error; the factor 2
+/// absorbs the second-order terms: rounding of `d` itself and `s` growing by the offset), then round every moved component away from `p`
+/// (PBR §3.9.5, `OffsetRayOrigin`). No term depends on the camera or on the ray's origin, so
+/// contact shadows do not change with camera distance; components that are exact (a floor at
+/// z = 0) get no offset. `shaders/pt_common.wgsl` (`offset_by`) is identical.
+#[inline(always)]
+pub fn offset_by(p: V3, ng: V3, err: V3) -> V3 {
+    let d = 2.0 * (ng.x.abs() * err.x + ng.y.abs() * err.y + ng.z.abs() * err.z);
+    let off = ng * d;
+    let mut po = p + off;
+    let r = |x: f32, o: f32| {
+        if o > 0.0 {
+            next_up(x)
+        } else if o < 0.0 {
+            next_down(x)
+        } else {
+            x
+        }
+    };
+    po.x = r(po.x, off.x);
+    po.y = r(po.y, off.y);
+    po.z = r(po.z, off.z);
+    po
+}
+
+/// Spawn from a point known only by its coordinates (each assumed correct to γ₇ of its own
+/// magnitude). The third argument, the previous ray's origin, is no longer used — it made the
+/// offset grow with camera distance — and is kept for source compatibility.
+#[inline(always)]
+pub fn offset_origin(p: V3, ng: V3, _o: V3) -> V3 {
+    offset_by(p, ng, abs3(p) * gamma(7))
 }
 
 /// Möller–Trumbore. Returns `(t, u, v)`; `t = f32::MAX` on a miss.
@@ -94,6 +206,20 @@ impl Geo<'_> {
         match self.two {
             None => self.tris[h.tri as usize],
             Some(t) => t.hit_tri(h),
+        }
+    }
+
+    /// World-space hit point and its per-component error bound (see [`hit_point`]); for
+    /// transformed instances the bound adds the instance transform's rounding.
+    #[inline(always)]
+    pub fn hit_point(&self, h: &Hit, tr: &TriRec, o: V3, d: V3) -> (V3, V3) {
+        let (p, e) = plane_point(tr, o, d, h.t);
+        match self.two {
+            None => {
+                let m = mt_bound(tr);
+                (p, e + crate::math::v3(m, m, m))
+            }
+            Some(t) => t.world_hit_point(h, p, e, tr),
         }
     }
 

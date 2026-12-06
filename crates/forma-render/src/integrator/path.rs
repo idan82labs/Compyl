@@ -5,7 +5,7 @@
 
 use std::f32::consts::PI;
 
-use crate::accel::trace::{offset_origin, Geo};
+use crate::accel::trace::{offset_by, Geo};
 use crate::math::{oct_decode, onb, v3, V3};
 use crate::rng::Rng;
 use crate::scene::camera::camera_ray;
@@ -14,8 +14,8 @@ use crate::scene::pack::{LightRec, LightTri, MatRec, Params, TriRec, NONE, SMOOT
 use crate::shading::bsdf::{self, Lobes};
 use crate::shading::lights;
 
-/// Former fixed offset of secondary-ray origins (metres); origins now use the scale-relative
-/// [`offset_origin`].
+/// Former fixed offset of secondary-ray origins (metres); origins now use the rounding-error
+/// bound of the hit point ([`offset_by`]).
 pub const RAY_EPS: f32 = 1e-4;
 
 /// Read-only scene view used by the CPU integrator.
@@ -138,7 +138,7 @@ pub fn radiance(s: &SceneView, o_in: V3, d_in: V3, tmax0: f32, rng: &mut Rng) ->
             break;
         }
         let tr = &s.geo.hit_tri(&hit);
-        let pos = o + d * hit.t;
+        let (pos, perr) = s.geo.hit_point(&hit, tr, o, d);
         let (ng, ns) = normals(tr, d, hit.u, hit.v);
         let m = &s.mats[tr.mat as usize];
         if m.emission.max_c() > 0.0 {
@@ -162,7 +162,7 @@ pub fn radiance(s: &SceneView, o_in: V3, d_in: V3, tmax0: f32, rng: &mut Rng) ->
         if lobes.is_black() {
             break;
         }
-        let po = offset_origin(pos, ng, o);
+        let po = offset_by(pos, ng, perr);
         // At the last vertex no BSDF ray follows, so light samples take the full weight.
         let last = depth + 1 == p.max_depth;
         // ---- next-event estimation ----

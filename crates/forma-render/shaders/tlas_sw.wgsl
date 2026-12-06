@@ -17,22 +17,7 @@ fn ray_aabb(o: vec3f, inv: vec3f, bmin: vec3f, bmax: vec3f, tmax: f32) -> f32 {
     let tf = min(min(min(tf3.x, tf3.y), tf3.z), tmax);
     return select(BIG, tn, tn <= tf);
 }
-fn tri_hit_rec(tr: Tri, o: vec3f, d: vec3f) -> vec3f {
-    let miss = vec3f(BIG, 0.0, 0.0);
-    let h = cross(d, tr.e2);
-    let det = dot(tr.e1, h);
-    if (abs(det) < 1e-12) { return miss; }
-    let inv = 1.0 / det;
-    let s = o - tr.v0;
-    let u = dot(s, h) * inv;
-    if (u < 0.0 || u > 1.0) { return miss; }
-    let q = cross(s, tr.e1);
-    let v = dot(d, q) * inv;
-    if (v < 0.0 || u + v > 1.0) { return miss; }
-    let t = dot(tr.e2, q) * inv;
-    if (t > T_MIN) { return vec3f(t, u, v); }
-    return miss;
-}
+fn tri_hit_rec(tr: Tri, o: vec3f, d: vec3f) -> vec3f { return mt_hit(tr, o, d); }
 fn traverse(o: vec3f, d: vec3f, tmax: f32, anyhit: bool) -> Hit {
     var best = Hit(tmax, NO_HIT, 0.0, 0.0, NO_HIT);
     var best_id = NO_HIT;
@@ -53,7 +38,7 @@ fn traverse(o: vec3f, d: vec3f, tmax: f32, anyhit: bool) -> Hit {
                 var ld = d;
                 var linv = inv;
                 if ((r.flags & INST_IDENTITY) == 0u) {
-                    lo = xf_point(r.r0, r.r1, r.r2, o);
+                    lo = xf_vec(r.r0, r.r1, r.r2, o - vec3f(r.r0.w, r.r1.w, r.r2.w));
                     ld = xf_vec(r.r0, r.r1, r.r2, d);
                     linv = safe_inv(ld);
                 }

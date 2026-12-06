@@ -16,25 +16,7 @@ fn ray_aabb(o: vec3f, inv: vec3f, bmin: vec3f, bmax: vec3f, tmax: f32) -> f32 {
     let tf = min(min(min(tf3.x, tf3.y), tf3.z), tmax);
     return select(BIG, tn, tn <= tf);
 }
-fn tri_hit(i: u32, o: vec3f, d: vec3f) -> vec3f {
-    let v0 = tris[i].v0;
-    let e1 = tris[i].e1;
-    let e2 = tris[i].e2;
-    let miss = vec3f(BIG, 0.0, 0.0);
-    let h = cross(d, e2);
-    let det = dot(e1, h);
-    if (abs(det) < 1e-12) { return miss; }
-    let inv = 1.0 / det;
-    let s = o - v0;
-    let u = dot(s, h) * inv;
-    if (u < 0.0 || u > 1.0) { return miss; }
-    let q = cross(s, e1);
-    let v = dot(d, q) * inv;
-    if (v < 0.0 || u + v > 1.0) { return miss; }
-    let t = dot(e2, q) * inv;
-    if (t > T_MIN) { return vec3f(t, u, v); }
-    return miss;
-}
+fn tri_hit(i: u32, o: vec3f, d: vec3f) -> vec3f { return mt_hit(tris[i], o, d); }
 fn traverse(o: vec3f, d: vec3f, tmax: f32, anyhit: bool) -> Hit {
     let inv = safe_inv(d);
     var best = Hit(tmax, NO_HIT, 0.0, 0.0, NO_HIT);
@@ -80,3 +62,8 @@ fn trace_closest(o: vec3f, d: vec3f, tmax: f32) -> Hit { return traverse(o, d, t
 fn trace_any(o: vec3f, d: vec3f, tmax: f32) -> bool { return traverse(o, d, tmax, true).tri != NO_HIT; }
 fn hit_tri(h: Hit) -> Tri { return tris[h.tri]; }
 fn light_tri(i: u32) -> Tri { return tris[i]; }
+fn hit_point(h: Hit, tr: Tri, o: vec3f, d: vec3f) -> HitPoint {
+    var hp = plane_point(tr, o, d, h.t);
+    hp.e = hp.e + vec3f(mt_bound(tr));
+    return hp;
+}

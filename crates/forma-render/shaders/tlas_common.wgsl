@@ -6,6 +6,7 @@
 // offset, [4] light_map offset; blas_info = 4 u32 per BLAS (node offset, triangle offset in its
 // chunk, chunk, normal offset in f32 words (4 per vertex) or NO_HIT); cold = 4 u32 per instance id (object id,
 // binding, light map, -); fwd = 12 f32 (bits) per instance id, row-major world_from_local.
+// r0..r2: rebased inverse — L⁻¹ in xyz, the forward translation T in w (x ↦ L⁻¹·(x − T)).
 struct Inst { r0: vec4f, r1: vec4f, r2: vec4f, blas: u32, id: u32, flags: u32, pad: u32 }
 @group(0) @binding(7) var<storage, read> insts: array<Inst>;
 @group(0) @binding(8) var<storage, read> imeta: array<u32>;
@@ -107,3 +108,30 @@ fn hit_tri(h: Hit) -> Tri {
     return t;
 }
 fn light_tri(i: u32) -> Tri { return lrecs[i]; }
+// Hit point plus the instance transform's rounding (src/accel/tlas.rs `instance_error`).
+fn absm(a: vec4f, b: vec4f, c: vec4f, v: vec3f) -> vec3f {
+    return vec3f(dot(abs(a.xyz), v), dot(abs(b.xyz), v), dot(abs(c.xyz), v));
+}
+fn hit_point(h: Hit, tr: Tri, o: vec3f, d: vec3f) -> HitPoint {
+    var hp = plane_point(tr, o, d, h.t);
+    let r = insts[h.inst];
+    if ((r.flags & INST_IDENTITY) != 0u) {
+        hp.e = hp.e + vec3f(mt_bound(tr));
+        return hp;
+    }
+    let bo = imeta[0] + 4u * r.blas;
+    let lt = tri_at(imeta[bo + 2u], imeta[bo + 1u] + h.tri);
+    let xl = abs(lt.v0) + abs(lt.e1 * h.u) + abs(lt.e2 * h.v);
+    let fo = imeta[2] + 12u * r.id;
+    let f0 = fwd_row(fo, 0u);
+    let f1 = fwd_row(fo, 1u);
+    let f2 = fwd_row(fo, 2u);
+    let g = gamma(3.0);
+    let fwd = (absm(f0, f1, f2, xl) + abs(vec3f(f0.w, f1.w, f2.w))) * g;
+    let loc = absm(r.r0, r.r1, r.r2, abs(hp.p - vec3f(r.r0.w, r.r1.w, r.r2.w))) * gamma(4.0);
+    let back = absm(f0, f1, f2, loc) * 2.0;
+    // The test runs in instance space: its error carried to world by |L| (as on the CPU).
+    let mt = absm(f0, f1, f2, vec3f(mt_bound(lt)));
+    hp.e = hp.e + fwd + back + mt;
+    return hp;
+}

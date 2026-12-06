@@ -35,7 +35,11 @@ pub const INST_HIDDEN: u32 = 2;
 #[cfg_attr(feature = "gpu", derive(bytemuck::Pod, bytemuck::Zeroable))]
 #[repr(C)]
 pub struct InstRec {
-    /// `local_from_world`.
+    /// `local_from_world`, stored rebased: columns 0–2 are the inverse linear part `L⁻¹`,
+    /// column 3 is the *forward* translation `T`, and a world point maps as `L⁻¹·(x − T)`
+    /// ([`inv_point`]). Subtracting `T` first is exact for points near the instance (Sterbenz),
+    /// so a ray reaches instance space with an error at the instance's own scale instead of
+    /// ε·|x| — what keeps instances far from the origin consistent with one another.
     pub inv: Affine,
     /// BLAS index (a unique mesh or one of its LOD levels).
     pub blas: u32,
@@ -199,7 +203,7 @@ impl TwoLevel {
         let rec = |id: u32| {
             let f = &self.fwd[id as usize];
             InstRec {
-                inv: f.inverse().unwrap_or(Affine::IDENTITY),
+                inv: rebased_inverse(f),
                 blas: blas_of[id as usize],
                 id,
                 flags: if f.is_identity() { INST_IDENTITY } else { 0 },
@@ -294,7 +298,7 @@ impl TwoLevel {
                         (o, d, inv)
                     } else {
                         let ld = r.inv.vector(d);
-                        (r.inv.point(o), ld, safe_inv(ld))
+                        (inv_point(&r.inv, o), ld, safe_inv(ld))
                     };
                     let b = &self.blas[r.blas as usize];
                     let key = (r.id, k);
@@ -355,6 +359,64 @@ impl TwoLevel {
         self.world_tri(r, h.tri)
     }
 
+    /// Extra per-component error bound of a world-space hit point on a transformed instance:
+    /// the forward transform of the local hit (γ₃·(|L|·|x| + |T|)), and the transform of
+    /// world points back into instance space for the next rays, mapped to world by `|L|`
+    /// (γ₃·|L|·(|L⁻¹|·|p| + |T⁻¹|)), doubled to cover the rounding of the stored inverse
+    /// (PBR §3.9.3). Zero for identity instances.
+    pub fn instance_error(&self, h: &Hit, p: V3) -> V3 {
+        let r = &self.insts[h.inst as usize];
+        if r.flags & INST_IDENTITY != 0 {
+            return V3::ZERO;
+        }
+        let lt = &self.blas[r.blas as usize].tris[h.tri as usize];
+        let a = |v: V3| crate::math::v3(v.x.abs(), v.y.abs(), v.z.abs());
+        let xl = a(lt.v0) + a(lt.e1 * h.u) + a(lt.e2 * h.v);
+        let f = &self.fwd[r.id as usize];
+        let fi = &r.inv;
+        let absm = |m: &Affine, v: V3| {
+            crate::math::v3(
+                m.m[0][0].abs() * v.x + m.m[0][1].abs() * v.y + m.m[0][2].abs() * v.z,
+                m.m[1][0].abs() * v.x + m.m[1][1].abs() * v.y + m.m[1][2].abs() * v.z,
+                m.m[2][0].abs() * v.x + m.m[2][1].abs() * v.y + m.m[2][2].abs() * v.z,
+            )
+        };
+        let tr = |m: &Affine| crate::math::v3(m.m[0][3].abs(), m.m[1][3].abs(), m.m[2][3].abs());
+        let g = super::trace::gamma(3);
+        let fwd = (absm(f, xl) + tr(f)) * g;
+        // Back into instance space: L⁻¹·(p − T); the subtraction and three products round.
+        let back = absm(
+            f,
+            absm(
+                fi,
+                a(p - crate::math::v3(fi.m[0][3], fi.m[1][3], fi.m[2][3])),
+            ) * super::trace::gamma(4),
+        ) * 2.0;
+        let _ = tr(fi);
+        fwd + back
+    }
+
+    /// Error bound of a two-level hit point `p` ([`super::trace::plane_point`] on the world
+    /// record `tr`, bound `e`). Identity instances: the record is the tested triangle, so add
+    /// its [`super::trace::mt_bound`]. Transformed instances: the test ran in instance space on
+    /// the local record, so add its `mt_bound` carried to world by `|L|` (enough for the plane
+    /// distance: a world offset `δ` along the world normal is `δ/|L⁻ᵀn_l| ≥ δ/|Lᵀn_w|` locally)
+    /// and [`TwoLevel::instance_error`] (the rebuilt world record against the local plane, and
+    /// the inverse transform of the spawned origin).
+    pub fn world_hit_point(&self, h: &Hit, p: V3, e: V3, tr: &TriRec) -> (V3, V3) {
+        let r = &self.insts[h.inst as usize];
+        if r.flags & INST_IDENTITY != 0 {
+            let m = super::trace::mt_bound(tr);
+            return (p, e + crate::math::v3(m, m, m));
+        }
+        let lt = &self.blas[r.blas as usize].tris[h.tri as usize];
+        let m = super::trace::mt_bound(lt);
+        let f = &self.fwd[r.id as usize].m;
+        let row = |i: usize| (f[i][0].abs() + f[i][1].abs() + f[i][2].abs()) * m;
+        let mt = crate::math::v3(row(0), row(1), row(2));
+        (p, e + mt + self.instance_error(h, p))
+    }
+
     /// World-space record of triangle slot `slot` of the BLAS of instance record `r`.
     pub fn world_tri(&self, r: &InstRec, slot: u32) -> TriRec {
         let b = &self.blas[r.blas as usize];
@@ -389,6 +451,24 @@ impl TwoLevel {
         };
         t
     }
+}
+
+/// The rebased inverse stored in [`InstRec::inv`] (identity for the identity).
+pub fn rebased_inverse(f: &Affine) -> Affine {
+    if f.is_identity() {
+        return Affine::IDENTITY;
+    }
+    let mut m = f.inverse().unwrap_or(Affine::IDENTITY);
+    for i in 0..3 {
+        m.m[i][3] = f.m[i][3];
+    }
+    m
+}
+
+/// World point → instance space with a rebased inverse: `L⁻¹·(x − T)`.
+#[inline(always)]
+pub fn inv_point(inv: &Affine, x: V3) -> V3 {
+    inv.vector(x - crate::math::v3(inv.m[0][3], inv.m[1][3], inv.m[2][3]))
 }
 
 /// Box-culling distance: boxes are tested against a slightly larger `t` than the best hit, so
