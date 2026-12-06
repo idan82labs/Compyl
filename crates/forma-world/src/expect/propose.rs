@@ -366,7 +366,7 @@ fn round_len(x: f64) -> f64 {
 /// The top `n` candidates in the world, ranked and de-duplicated, without claims already
 /// stated (and verified to hold now).
 pub fn propose(cx: &mut Cx, ex: &Expectations, n: usize) -> Vec<Candidate> {
-    propose_in(cx, ex, cx.g.root, n)
+    propose_in(cx, ex, cx.g.root, n).0
 }
 
 /// Stated confidence that a candidate is the author's intent: the rate at which proposals of
@@ -387,8 +387,179 @@ pub fn confidence(c: &Candidate) -> f64 {
     }
 }
 
-pub fn propose_in(cx: &mut Cx, ex: &Expectations, scope: NodeId, n: usize) -> Vec<Candidate> {
+/// Things a candidate names (whole paths of the claim text).
+fn named(g: &Graph, claim: &str) -> Vec<NodeId> {
+    claim
+        .split_whitespace()
+        .flat_map(|w| {
+            // A glob names its members (`G/book_*`).
+            if w.contains('*') {
+                return g.glob(w).into_iter().filter(|&x| is_thing(g, x)).collect();
+            }
+            g.resolve(w)
+                .ok()
+                .filter(|&id| g.path(id) == w)
+                .into_iter()
+                .collect::<Vec<_>>()
+        })
+        .collect()
+}
+
+/// Proposals with the majority and without what is flagged: candidates are dropped, and
+/// listed as flags, when (1) they name a thing `ask outliers` claims (conf ≥ 0.6), its object
+/// or its parent's count; (2) they count a kind in a group differently from most peer groups
+/// (≥ 3 groups, ≥ 75 % agree); (3) they keep a gap under a loose thing (loose things rest:
+/// such a gap is a defect, not intent). Ranked by information: claims only about structure or
+/// fixed things count a tenth; a symmetry of one row of identical things (implied by its
+/// pattern) or of one object's own parts counts a fifth.
+pub fn propose_in(
+    cx: &mut Cx,
+    ex: &Expectations,
+    scope: NodeId,
+    n: usize,
+) -> (Vec<Candidate>, Vec<String>) {
     let mut v = all(cx, scope);
+    let g = cx.g;
+    let mut flags: Vec<String> = Vec::new();
+    // (1) Things the set questions claim.
+    let ids = crate::query::shape::things_of(g, scope);
+    let attrs = crate::query::sets::parse_attrs(None);
+    let found = crate::query::sets::outliers(cx, &ids, &attrs);
+    let mut bad: HashSet<NodeId> = HashSet::new();
+    for o in found.iter().filter(|o| o.conf >= 0.6) {
+        bad.insert(o.id);
+        bad.extend(g.descendants(o.id));
+        if let Some(p) = g.node(o.id).parent {
+            if crate::query::sets::is_cluster(g, p) || crate::query::sets::is_object(g, p) {
+                bad.insert(p);
+                bad.extend(g.descendants(p));
+            }
+        }
+    }
+    let parents: HashSet<NodeId> = bad.iter().filter_map(|&b| g.node(b).parent).collect();
+    // (2) Count majorities over peer groups (same name stem and parent kind).
+    let mut counts: BTreeMap<(String, String), Vec<(NodeId, usize)>> = BTreeMap::new();
+    for c in &v {
+        if c.kind != "count" {
+            continue;
+        }
+        let w: Vec<&str> = c.claim.split_whitespace().collect();
+        if let (Some(gp), Some(k), Some(st)) = (w.first(), w.get(2), w.get(3)) {
+            if let (Ok(id), Ok(k)) = (g.resolve(gp), k.parse::<usize>()) {
+                counts
+                    .entry((crate::query::sets::group_key(g, id), st.to_string()))
+                    .or_default()
+                    .push((id, k));
+            }
+        }
+    }
+    let mut minority: BTreeMap<NodeId, String> = BTreeMap::new();
+    for ((_, st), gs) in &counts {
+        if gs.len() < 3 {
+            continue;
+        }
+        let mut by: BTreeMap<usize, usize> = BTreeMap::new();
+        for (_, k) in gs {
+            *by.entry(*k).or_insert(0) += 1;
+        }
+        let (maj, m) = by
+            .iter()
+            .max_by_key(|x| *x.1)
+            .map(|(a, b)| (*a, *b))
+            .unwrap_or((0, 0));
+        if m as f64 >= 0.75 * gs.len() as f64 {
+            for (id, k) in gs {
+                if *k != maj {
+                    minority.insert(
+                        *id,
+                        format!("{k} {st} where {m} of {} peer groups have {maj}", gs.len()),
+                    );
+                }
+            }
+        }
+    }
+    v.retain(|c| {
+        let ns = named(g, &c.claim);
+        let first = ns.first().copied();
+        let why = if ns.iter().any(|x| bad.contains(x)) {
+            Some("names a thing claimed by ask outliers".to_string())
+        } else if c.kind == "count" && first.is_some_and(|f| parents.contains(&f)) {
+            Some("counts a group holding a thing claimed by ask outliers".to_string())
+        } else if c.kind == "count" {
+            first.and_then(|f| minority.get(&f).cloned())
+        } else if c.kind == "clearance" && ns.len() == 2 && gap_under_loose(cx, ns[0], ns[1]) {
+            Some("a gap under a loose thing (it should rest)".to_string())
+        } else {
+            None
+        };
+        match why {
+            Some(w) => {
+                flags.push(format!("{} -- {w}", super::display(g, &c.claim)));
+                false
+            }
+            None => true,
+        }
+    });
+    // Information: structure and fixed things say little; a row's symmetry is its pattern; an
+    // object's own symmetry is its model's.
+    let patterned: HashSet<String> = v
+        .iter()
+        .filter(|c| c.kind == "pattern")
+        .filter_map(|c| {
+            let glob = c.claim.split_whitespace().next()?;
+            glob.rsplit_once('/').map(|x| x.0.to_string())
+        })
+        .collect();
+    for c in &mut v {
+        let ns = named(g, &c.claim);
+        // A count is about its counted things; other claims about everything they name.
+        let counted: Option<Vec<NodeId>> = (c.kind == "count")
+            .then(|| {
+                let st = c.claim.split_whitespace().nth(3)?;
+                let grp = *ns.first()?;
+                Some(
+                    kids(g, grp)
+                        .into_iter()
+                        .filter(|&k| super::claim::plural(stem(&g.node(k).name), 2) == st)
+                        .collect(),
+                )
+            })
+            .flatten();
+        let things: Vec<NodeId> = counted.unwrap_or_else(|| {
+            ns.iter()
+                .flat_map(|&x| {
+                    if is_thing(g, x) {
+                        vec![x]
+                    } else {
+                        crate::query::shape::things_of(g, x)
+                    }
+                })
+                .collect()
+        });
+        let fixed = !things.is_empty()
+            && things
+                .iter()
+                .all(|&t| !dynamic(g, t) || crate::query::sets::structure(cx, t));
+        if fixed {
+            c.score *= 0.1;
+        }
+        if c.kind == "symmetry" {
+            if let Some(&grp) = ns.first() {
+                let one_stem = {
+                    let st: HashSet<&str> = kids(g, grp)
+                        .iter()
+                        .map(|&k| stem(&g.node(k).name))
+                        .collect();
+                    st.len() == 1
+                };
+                if (one_stem && patterned.contains(&g.path(grp)))
+                    || crate::query::sets::is_object(g, grp)
+                {
+                    c.score *= 0.2;
+                }
+            }
+        }
+    }
     let stated: HashSet<String> = ex.live().map(|e| e.text.clone()).collect();
     let mut seen: HashSet<String> = HashSet::new();
     v.retain(|c| {
@@ -408,6 +579,22 @@ pub fn propose_in(cx: &mut Cx, ex: &Expectations, scope: NodeId, n: usize) -> Ve
             && !c.claim.contains("_* on ")
             && rows.iter().any(|r| c.claim.starts_with(&format!("{r}_"))))
     });
+    // Repetition says less each time: the k-th claim of one shape (its first path replaced by
+    // the path's peer-group key) counts 1/(1+k).
+    v.sort_by(|a, b| b.score.total_cmp(&a.score).then(a.claim.cmp(&b.claim)));
+    let mut shapes: BTreeMap<String, usize> = BTreeMap::new();
+    for c in &mut v {
+        let mut w = c.claim.split_whitespace();
+        let head = w.next().unwrap_or("");
+        let key = g
+            .resolve(head)
+            .ok()
+            .map_or(head.to_string(), |id| crate::query::sets::group_key(g, id));
+        let shape = format!("{key} {}", w.collect::<Vec<_>>().join(" "));
+        let k = shapes.entry(shape).or_insert(0);
+        c.score /= 1.0 + *k as f64;
+        *k += 1;
+    }
     v.sort_by(|a, b| b.score.total_cmp(&a.score).then(a.claim.cmp(&b.claim)));
     // A proposal must hold where it is made: each is checked by the claim's own evaluation
     // (a family's acceptance test can be looser than the claim it writes).
@@ -433,5 +620,21 @@ pub fn propose_in(cx: &mut Cx, ex: &Expectations, scope: NodeId, n: usize) -> Ve
     for c in &mut v {
         c.claim = super::display(cx.g, &c.claim);
     }
-    v
+    flags.sort();
+    flags.dedup();
+    (v, flags)
+}
+
+/// A gap under a loose thing: one of the two is dynamic and lies above the other with
+/// overlapping footprints.
+fn gap_under_loose(cx: &Cx, a: NodeId, b: NodeId) -> bool {
+    let (Some(ba), Some(bb)) = (world_bounds(cx.d, a), world_bounds(cx.d, b)) else {
+        return false;
+    };
+    let (ua, la) = (cx.d.rules.to_up(ba.0), cx.d.rules.to_up(ba.1));
+    let (ub, lb) = (cx.d.rules.to_up(bb.0), cx.d.rules.to_up(bb.1));
+    let (alo, ahi) = (ua.min(la), ua.max(la));
+    let (blo, bhi) = (ub.min(lb), ub.max(lb));
+    let over = alo.x < bhi.x && blo.x < ahi.x && alo.y < bhi.y && blo.y < ahi.y;
+    over && ((alo.z >= bhi.z && dynamic(cx.g, a)) || (blo.z >= ahi.z && dynamic(cx.g, b)))
 }

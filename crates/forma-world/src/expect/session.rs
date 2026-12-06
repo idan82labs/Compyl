@@ -760,15 +760,23 @@ impl ExpectSession {
     }
 
     fn propose(&mut self, n: usize, scope: Option<NodeId>) -> Vec<String> {
-        let cands = self.with(|cx, ex, _| {
+        let (cands, flags) = self.with(|cx, ex, _| {
             let sc = scope.unwrap_or(cx.g.root);
             super::propose::propose_in(cx, ex, sc, n)
         });
         self.candidates = cands;
         let mut v = vec![format!(
-            "{} candidates (accept: world expect accept 1-{} | 2,5):",
+            "{} candidates (accept: world expect accept 1-{} | 2,5){}:",
             self.candidates.len(),
-            self.candidates.len().max(1)
+            self.candidates.len().max(1),
+            if flags.is_empty() {
+                String::new()
+            } else {
+                format!(
+                    "; {} not proposed (minority or flagged), listed last",
+                    flags.len()
+                )
+            }
         )];
         for (k, c) in self.candidates.iter().enumerate() {
             v.push(format!(
@@ -778,6 +786,9 @@ impl ExpectSession {
                 c.why,
                 crate::query::fmt::trim(c.conf, 2)
             ));
+        }
+        for f in flags {
+            v.push(format!("not proposed: {f}"));
         }
         v
     }
