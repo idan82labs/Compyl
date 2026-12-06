@@ -26,6 +26,9 @@ struct Args {
     every: usize,
     quiet: bool,
     check: bool,
+    /// Global Newton solve (4 substeps, broad phase every substep, tol 1e-5 m/s, contact and
+    /// limits inside the solve, joint rigid bodies) instead of the XPBD preview.
+    newton: bool,
 }
 
 fn parse() -> Args {
@@ -42,6 +45,7 @@ fn parse() -> Args {
         every: 1,
         quiet: false,
         check: false,
+        newton: false,
     };
     let v: Vec<String> = std::env::args().skip(1).collect();
     let mut i = 0;
@@ -80,6 +84,7 @@ fn parse() -> Args {
             "--f32" => a.f32 = true,
             "--quiet" => a.quiet = true,
             "--check" => a.check = true,
+            "--newton" => a.newton = true,
             s => a.scene = s.into(),
         }
         i += 1;
@@ -154,6 +159,16 @@ fn run<R: Real>(a: &Args) {
         eprintln!("unknown scene or fabric");
         std::process::exit(2);
     };
+    if a.newton {
+        s.world.params.solver =
+            forma_soft::world::Solver::Newton(forma_soft::newton::NewtonOptions {
+                tol: 1e-5,
+                ..Default::default()
+            });
+        s.world.params.substeps = 4;
+        s.world.params.broad_every = 1;
+        s.world.params.joint_rigid = true;
+    }
     if let Some(ss) = a.substeps {
         s.world.params.substeps = ss;
     }
@@ -218,13 +233,18 @@ fn run<R: Real>(a: &Args) {
     let tot = p.total().max(1e-12);
     println!(
         "summary scene={} vertices={nv} frames={} mean_ms={mean:.2} median_ms={:.2} max_ms={:.2} \
-         self_intersections={selfx} obstacle_penetrations={obs} rigid_penetrations={rig} vmax_end={:.5} max_margin_use={:.2}",
+         self_intersections={selfx} obstacle_penetrations={obs} rigid_penetrations={rig} vmax_end={:.5} max_margin_use={:.2} \
+         frozen_particles={} freeze_substeps={} newton_iters={} ccd_limited={}",
         s.name,
         a.frames,
         sorted.get(sorted.len() / 2).copied().unwrap_or(0.0),
         sorted.last().copied().unwrap_or(0.0),
         s.world.max_speed(),
-        s.world.max_margin_use
+        s.world.max_margin_use,
+        s.world.frozen_particles,
+        s.world.freeze_substeps,
+        s.world.newton.stats.newton_iters,
+        s.world.newton.stats.ccd_limited
     );
     println!(
         "profile_pct predict={:.1} broad={:.1} membrane={:.1} bending={:.1} other={:.1} obstacles={:.1} rigid={:.1} self={:.1} velocity={:.1}",

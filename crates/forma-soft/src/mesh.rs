@@ -12,6 +12,10 @@ pub struct ClothMesh {
     pub pos: Vec<[f64; 3]>,
     pub uv: Vec<[f64; 2]>,
     pub tris: Vec<[u32; 3]>,
+    /// Per-triangle rest (pattern) coordinates, when a triangle's rest shape cannot come from
+    /// per-vertex `uv` (a closed tube whose seam is welded). Global solve only: the XPBD
+    /// hinges need per-vertex `uv` and are not built for such meshes.
+    pub tri_uv: Option<Vec<[[f64; 2]; 3]>>,
 }
 
 /// Placement of a flat panel: world position of uv (0,0) and the world directions of u and v.

@@ -20,12 +20,6 @@ use forma_soft::world::Solver;
 use forma_soft::{Params, SoftWorld};
 
 const G: f64 = 9.80665;
-/// Reference quality for static gates: one Gauss–Seidel sweep per substep from λ = 0 has a
-/// static bias that grows with resolution (measured +188 % on a 41-row strip at 40 × 1), so
-/// static answers are computed with converged substeps (80 × 16) and settle-only damping
-/// (stated in docs/world/soft2.md).
-const REF_SUBSTEPS: usize = 80;
-const REF_ITERATIONS: usize = 16;
 
 /// The global solve used by the static gates (slice 2): backward Euler minimised by Newton
 /// with the plate-bending triangles; XPBD is the labelled preview mode.
@@ -175,42 +169,9 @@ fn gate_cantilever_matches_beam_theory_in_small_deflection() {
     assert!(failures.is_empty(), "cantilever gate not met: {failures:?}");
 }
 
-/// Union area of the triangles projected on the XY plane, rasterised on a fine grid.
-fn projected_area(pos: &[V3<f64>], tris: &[[u32; 3]], half: f64, res: usize) -> f64 {
-    let cell = 2.0 * half / res as f64;
-    let mut hit = vec![false; res * res];
-    for t in tris {
-        let p = [pos[t[0] as usize], pos[t[1] as usize], pos[t[2] as usize]];
-        let lo = p[0].cmin(p[1]).cmin(p[2]);
-        let hi = p[0].cmax(p[1]).cmax(p[2]);
-        let i0 = (((lo.x + half) / cell).floor().max(0.0)) as usize;
-        let i1 = (((hi.x + half) / cell).ceil() as usize).min(res);
-        let j0 = (((lo.y + half) / cell).floor().max(0.0)) as usize;
-        let j1 = (((hi.y + half) / cell).ceil() as usize).min(res);
-        let edge = |a: V3<f64>, b: V3<f64>, x: f64, y: f64| {
-            (b.x - a.x) * (y - a.y) - (b.y - a.y) * (x - a.x)
-        };
-        for j in j0..j1 {
-            for i in i0..i1 {
-                let (x, y) = (
-                    -half + (i as f64 + 0.5) * cell,
-                    -half + (j as f64 + 0.5) * cell,
-                );
-                let e0 = edge(p[0], p[1], x, y);
-                let e1 = edge(p[1], p[2], x, y);
-                let e2 = edge(p[2], p[0], x, y);
-                if (e0 >= 0.0 && e1 >= 0.0 && e2 >= 0.0) || (e0 <= 0.0 && e1 <= 0.0 && e2 <= 0.0) {
-                    hit[j * res + i] = true;
-                }
-            }
-        }
-    }
-    hit.iter().filter(|&&h| h).count() as f64 * cell * cell
-}
-
-#[test]
-fn gate_cusick_drape_coefficient_of_cotton_in_measured_range() {
-    let fab = Fabric::cotton();
+/// Cusick drape (30 cm specimen clamped on an 18 cm disc) on the global solve; returns the drape
+/// coefficient, the time it took to fall asleep and the self-intersections at the end.
+fn cusick(fab: &Fabric) -> (f64, f64, bool, usize) {
     let (r, rd) = (0.15, 0.09);
     let mut mesh = ClothMesh::disc(r, 30, Frame::horizontal([0.0, 0.0, 0.5]));
     // break the mesh's six-fold symmetry with a seeded 0.1 mm height noise
@@ -224,7 +185,7 @@ fn gate_cusick_drape_coefficient_of_cotton_in_measured_range() {
     let mut b = SceneBuilder::new();
     b.add_cloth(
         &mesh,
-        &fab,
+        fab,
         &ClothOptions {
             aero: false,
             ..Default::default()
@@ -237,11 +198,13 @@ fn gate_cusick_drape_coefficient_of_cotton_in_measured_range() {
         b.build(),
         Params {
             self_collision: true,
-            substeps: REF_SUBSTEPS / 2,
-            iterations: REF_ITERATIONS / 2,
-            air_density: 0.0,
             sleep: Some(SleepParams::default()),
-            ..Default::default()
+            broad_every: 1,
+            solver: Solver::Newton(NewtonOptions {
+                tol: CUSICK_TOL,
+                ..Default::default()
+            }),
+            ..newton_params(CUSICK_SUBSTEPS)
         },
     );
     w.obstacles.push(Obstacle::new(
@@ -261,17 +224,48 @@ fn gate_cusick_drape_coefficient_of_cotton_in_measured_range() {
         t += 1.0 / 30.0;
     }
     let pos = w.model.positions();
-    let a = projected_area(&pos, &w.model.tris, 0.16, 1600);
+    let a = forma_soft::metrics::projected_area(&pos, &w.model.tris, 0.16, 1600);
     let pi = std::f64::consts::PI;
     let dc = (a - pi * rd * rd) / (pi * r * r - pi * rd * rd);
     let crossings = forma_soft::metrics::self_intersections(&pos, &w.model.tris, &w.model.edges);
-    println!(
-        "cusick cotton: drape coefficient {dc:.3} (asleep {} at {t:.2} s), self-intersections {crossings}",
-        w.is_asleep(0)
-    );
-    assert!(
-        (0.30..=0.63).contains(&dc),
-        "drape coefficient {dc:.3} outside 0.30–0.63"
-    );
-    assert_eq!(crossings, 0);
+    (dc, t, w.is_asleep(0), crossings)
+}
+
+const CUSICK_SUBSTEPS: usize = 4;
+/// Newton velocity tolerance for the dynamic drape (m/s): 20× below the sleep speed. The
+/// static gates use the default 1e-9.
+const CUSICK_TOL: f64 = 1e-5;
+
+/// Measured Cusick drape-coefficient ranges (30 cm specimen, 18 cm disc), as cited by the
+/// engine's material table (`world/soft_materials.rs`): cotton 0.30–0.63 (AJER review 29.8–56.9 %;
+/// Žunič Lojen 2007 0.34–0.63); wool 0.34–0.60 (Žunič Lojen 2007; Eryürük 2015 0.405 ± 0.095);
+/// denim 0.85–0.95 (Taştan Özkan 2025, stretch denims 408–429 g/m²; our denim is a 380 g/m²
+/// KES-measured sample, so the range is the nearest measured one, not the same fabric).
+#[test]
+fn gate_cusick_drape_coefficient_in_measured_range() {
+    let mut failures = Vec::new();
+    let cases = [
+        (Fabric::cotton(), 0.30, 0.63),
+        (Fabric::wool(), 0.34, 0.60),
+        (Fabric::denim(), 0.85, 0.95),
+    ];
+    // the three drapes are independent: run them side by side (each is deterministic)
+    let results: Vec<_> = std::thread::scope(|sc| {
+        let hs: Vec<_> = cases
+            .iter()
+            .map(|(f, _, _)| sc.spawn(move || cusick(f)))
+            .collect();
+        hs.into_iter().map(|h| h.join().expect("drape")).collect()
+    });
+    for ((fab, lo, hi), (dc, t, asleep, crossings)) in cases.iter().zip(results) {
+        let (lo, hi) = (*lo, *hi);
+        println!(
+            "cusick {}: drape coefficient {dc:.3} (range {lo}–{hi}; asleep {asleep} at {t:.2} s), self-intersections {crossings}",
+            fab.name
+        );
+        if !(lo..=hi).contains(&dc) || crossings != 0 {
+            failures.push(format!("{}: DC {dc:.3}, crossings {crossings}", fab.name));
+        }
+    }
+    assert!(failures.is_empty(), "Cusick gate not met: {failures:?}");
 }

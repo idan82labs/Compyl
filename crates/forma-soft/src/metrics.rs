@@ -153,6 +153,39 @@ pub fn hash_positions<R: Real>(pos: &[V3<R>]) -> u64 {
     h
 }
 
+/// Union area of the triangles projected on the XY plane, rasterised on a fine grid.
+pub fn projected_area(pos: &[V3<f64>], tris: &[[u32; 3]], half: f64, res: usize) -> f64 {
+    let cell = 2.0 * half / res as f64;
+    let mut hit = vec![false; res * res];
+    for t in tris {
+        let p = [pos[t[0] as usize], pos[t[1] as usize], pos[t[2] as usize]];
+        let lo = p[0].cmin(p[1]).cmin(p[2]);
+        let hi = p[0].cmax(p[1]).cmax(p[2]);
+        let i0 = (((lo.x + half) / cell).floor().max(0.0)) as usize;
+        let i1 = (((hi.x + half) / cell).ceil() as usize).min(res);
+        let j0 = (((lo.y + half) / cell).floor().max(0.0)) as usize;
+        let j1 = (((hi.y + half) / cell).ceil() as usize).min(res);
+        let edge = |a: V3<f64>, b: V3<f64>, x: f64, y: f64| {
+            (b.x - a.x) * (y - a.y) - (b.y - a.y) * (x - a.x)
+        };
+        for j in j0..j1 {
+            for i in i0..i1 {
+                let (x, y) = (
+                    -half + (i as f64 + 0.5) * cell,
+                    -half + (j as f64 + 0.5) * cell,
+                );
+                let e0 = edge(p[0], p[1], x, y);
+                let e1 = edge(p[1], p[2], x, y);
+                let e2 = edge(p[2], p[0], x, y);
+                if (e0 >= 0.0 && e1 >= 0.0 && e2 >= 0.0) || (e0 <= 0.0 && e1 <= 0.0 && e2 <= 0.0) {
+                    hit[j * res + i] = true;
+                }
+            }
+        }
+    }
+    hit.iter().filter(|&&h| h).count() as f64 * cell * cell
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

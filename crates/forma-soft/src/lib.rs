@@ -9,6 +9,7 @@
 
 pub mod collide;
 pub mod coupling;
+pub mod garment;
 pub mod material;
 pub mod mesh;
 pub mod metrics;
