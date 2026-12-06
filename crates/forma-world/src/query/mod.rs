@@ -27,9 +27,11 @@
 
 pub mod compare;
 pub mod fmt;
+pub mod import;
 pub mod measure;
 pub mod motion;
 pub mod relate;
+pub mod sets;
 pub mod shape;
 pub mod view;
 
@@ -50,7 +52,7 @@ use crate::math::V3;
 pub const BUDGET: usize = 200;
 
 /// The verbs this module answers (first word of an `ask` statement; `what` is skipped).
-pub const VERBS: [&str; 24] = [
+pub const VERBS: [&str; 30] = [
     "distance",
     "clearance",
     "angle",
@@ -75,6 +77,12 @@ pub const VERBS: [&str; 24] = [
     "visible",
     "hides",
     "compare",
+    "outliers",
+    "attachments",
+    "loads",
+    "entry",
+    "agg",
+    "top",
 ];
 
 /// A query error: stable code and one line.
@@ -304,6 +312,12 @@ pub fn answer(cx: &mut Cx, text: &str) -> QR<Vec<String>> {
         "uses" | "depends" => q_uses(cx, &ws, verb == "depends")?,
         "sees" | "visible" | "hides" => q_view(cx, &ws, &verb)?,
         "compare" => q_compare(cx, &ws)?,
+        "outliers" => q_outliers(cx, &ws)?,
+        "attachments" => q_attachments(cx, &ws)?,
+        "loads" => q_loads(cx, &ws)?,
+        "entry" => q_entry(cx, &ws)?,
+        "agg" => q_agg(cx, &ws)?,
+        "top" => q_top(cx, &ws)?,
         other => {
             return err(
                 "UNKNOWN_QUERY",
@@ -1212,4 +1226,197 @@ pub fn all_things(g: &Graph) -> Vec<NodeId> {
         .map(NodeId)
         .filter(|&i| is_thing(g, i))
         .collect()
+}
+
+/// The things of the words from `from` on, or every thing of the world.
+fn set_of(cx: &mut Cx, ws: &Words, from: usize, stops: &[&str]) -> QR<(Vec<NodeId>, usize)> {
+    let (s, k) = ws.span(from, stops);
+    if s.is_empty() {
+        return Ok((things_of(cx.g, cx.g.root), k));
+    }
+    Ok((cx.things(&s)?, k))
+}
+
+fn q_outliers(cx: &mut Cx, ws: &Words) -> QR<Vec<String>> {
+    let (ids, k) = set_of(cx, ws, 1, &["by"])?;
+    let attrs = sets::parse_attrs(
+        ws.w.get(k + 1)
+            .map(String::as_str)
+            .filter(|_| k < ws.w.len()),
+    );
+    if attrs.is_empty() {
+        return err(
+            "BAD_ARG",
+            "by size,mass,material,tilt,facing,height,spacing,room,roomtype",
+        );
+    }
+    let v = sets::outliers(cx, &ids, &attrs);
+    let groups = sets::n_groups(cx.g, &ids);
+    Ok(sets::outlier_lines(cx, &v, groups, ids.len()))
+}
+
+fn q_attachments(cx: &mut Cx, ws: &Words) -> QR<Vec<String>> {
+    let (ids, _) = set_of(cx, ws, 1, &[])?;
+    let v = sets::attachments(cx, &ids);
+    let tol = cx.d.rules.contact_tol;
+    // A thing with several targets (a cable's `connects`) is loose when it touches none.
+    let mut by: std::collections::BTreeMap<(NodeId, &str), Vec<(NodeId, f64)>> = Default::default();
+    for (i, key, t, d) in &v {
+        by.entry((*i, key)).or_default().push((*t, *d));
+    }
+    let bad: Vec<_> = by
+        .iter()
+        .filter(|(_, ts)| ts.iter().all(|x| x.1 > tol))
+        .collect();
+    let mut l = vec![format!(
+        "attachments: {} declared, {} touching none of their targets (gap > {})",
+        by.len(),
+        bad.len(),
+        len(tol)
+    )];
+    for ((i, key), ts) in bad {
+        let t: Vec<String> = ts
+            .iter()
+            .map(|(t, d)| format!("{} gap {}", cx.name(*t), len(*d)))
+            .collect();
+        l.push(format!("{} {key}: {}", cx.name(*i), t.join(", ")));
+    }
+    Ok(l)
+}
+
+fn q_loads(cx: &mut Cx, ws: &Words) -> QR<Vec<String>> {
+    let (ids, _) = set_of(cx, ws, 1, &[])?;
+    let mut v = sets::loads(cx, &ids);
+    v.sort_by(|a, b| (b.1 / b.2).total_cmp(&(a.1 / a.2)));
+    let over = v.iter().filter(|x| x.1 > x.2).count();
+    let mut l = vec![format!(
+        "loads: {} rated things, {over} over their limit (load carried through supports)",
+        v.len()
+    )];
+    for (t, load, lim, which, top) in v {
+        let most = match top {
+            Some((x, k)) if load > lim => {
+                format!("; largest share {} from {}", pct(k / load), cx.name(x))
+            }
+            _ => String::new(),
+        };
+        l.push(format!(
+            "{} {which}: {} of {} ({}){}{most}",
+            cx.name(t),
+            kg(load),
+            kg(lim),
+            pct(load / lim.max(1e-9)),
+            if load > lim { " OVER" } else { "" }
+        ));
+    }
+    Ok(l)
+}
+
+fn q_entry(cx: &mut Cx, ws: &Words) -> QR<Vec<String>> {
+    let (ids, _) = set_of(cx, ws, 1, &[])?;
+    let mut fits = Vec::new();
+    let mut l = Vec::new();
+    let mut none = 0;
+    for i in ids {
+        match sets::entry(cx, i) {
+            None => none += 1,
+            Some((ok, m, d, t)) => {
+                if ok {
+                    fits.push(i);
+                } else {
+                    l.push(format!(
+                        "{} cannot pass {}: {t} (short by {})",
+                        cx.name(i),
+                        cx.name(d),
+                        len(-m)
+                    ));
+                }
+            }
+        }
+    }
+    l.insert(
+        0,
+        format!(
+            "entry: {} do not fit through any door of their room, {} fit, {none} in rooms without doors",
+            l.len(),
+            fits.len()
+        ),
+    );
+    Ok(l)
+}
+
+fn q_agg(cx: &mut Cx, ws: &Words) -> QR<Vec<String>> {
+    // agg F ATTR of SELECTOR [by kind|parent] [top K]
+    let f = ws.w.get(1).cloned().unwrap_or_default();
+    let a = ws.w.get(2).cloned().unwrap_or_default();
+    if ws.w.get(3).map(String::as_str) != Some("of") {
+        return err(
+            "BAD_ARG",
+            "agg count|sum|mean|min|max|median <attr> of <selector> [by kind|parent] [top K]",
+        );
+    }
+    let (ids, k) = set_of(cx, ws, 4, &["by", "top"])?;
+    let mut k = k;
+    let mut by = None;
+    let mut top = 12usize;
+    while k < ws.w.len() {
+        match ws.w[k].as_str() {
+            "by" => by = ws.w.get(k + 1).map(String::as_str),
+            "top" => top = ws.w.get(k + 1).and_then(|x| x.parse().ok()).unwrap_or(top),
+            _ => {}
+        }
+        k += 2;
+    }
+    let mut v = sets::agg(cx, &ids, &f, &a, by).map_err(|m| QErr("BAD_ARG", m))?;
+    v.sort_by(|x, y| y.2.total_cmp(&x.2));
+    let n = v.len();
+    let mut l = vec![format!("{f} {a}: {n} group(s) of {} things", ids.len())];
+    for (g, c, x) in v.into_iter().take(top) {
+        l.push(format!("{g} {} (n={c})", trim(x, 4)));
+    }
+    if n > top {
+        l.push(format!("... {} more groups (top {})", n - top, n));
+    }
+    Ok(l)
+}
+
+fn q_top(cx: &mut Cx, ws: &Words) -> QR<Vec<String>> {
+    // top K <selector> by <attr> [asc]
+    let kk: usize =
+        ws.w.get(1)
+            .and_then(|x| x.parse().ok())
+            .ok_or_else(|| QErr("BAD_ARG", "top K <selector> by <attr> [asc]".into()))?;
+    let (ids, k) = set_of(cx, ws, 2, &["by"])?;
+    let a =
+        ws.w.get(k + 1)
+            .cloned()
+            .ok_or_else(|| QErr("BAD_ARG", "top K <selector> by <attr> [asc]".into()))?;
+    let asc = ws.w.get(k + 2).map(String::as_str) == Some("asc");
+    let mut v = Vec::new();
+    for i in ids {
+        if let Some(x) = sets::attr(cx, i, &a) {
+            v.push((i, x));
+        } else if !matches!(a.as_str(), "height" | "top" | "volume" | "density") {
+            return err(
+                "BAD_ARG",
+                format!("unknown attribute '{a}' (attributes: {})", sets::ATTR_NAMES),
+            );
+        }
+    }
+    v.sort_by(|x, y| {
+        if asc {
+            x.1.total_cmp(&y.1)
+        } else {
+            y.1.total_cmp(&x.1)
+        }
+    });
+    let mut l = vec![format!(
+        "top {kk} of {} by {a}{}",
+        v.len(),
+        if asc { " (ascending)" } else { "" }
+    )];
+    for (i, x) in v.into_iter().take(kk) {
+        l.push(format!("{} {}", cx.name(i), trim(x, 4)));
+    }
+    Ok(l)
 }

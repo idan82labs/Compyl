@@ -711,7 +711,10 @@ pub fn print(c: &Claim) -> String {
             limit,
         } => format!("{a} gap {}", opv(*op, len_stmt(*limit), *limit)),
         Claim::Travel { a, op, limit, over } => {
-            format!("{a} travel {} over {over}", opv(*op, len_stmt(*limit), *limit))
+            format!(
+                "{a} travel {} over {over}",
+                opv(*op, len_stmt(*limit), *limit)
+            )
         }
         Claim::Ratio {
             a,

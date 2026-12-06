@@ -7,6 +7,10 @@
 //! expect_bench check-t30 WORLD    the 20 fix-task checks on an exported world
 //! expect_bench grade-t30 ANSWERS  grades {"answers":[{"id":1,"answer":...}]} against the truth
 //! expect_bench scale [MAX]        query and expectation timings at 10^2..MAX things
+//! expect_bench foreign WORLD OUT   the scripted set-query reference on a plain export: calls,
+//!                                 reply tokens, and the claims ("<kind> <path>") it derives
+//! expect_bench own [N]            the same reference on this engine's generated worlds with
+//!                                 defects planted by an independent JSON planter
 //! ```
 
 use std::collections::BTreeMap;
@@ -142,6 +146,383 @@ fn scale(max: usize) {
     }
 }
 
+/// The scripted reference on a foreign world: four set questions, claims read off the reply
+/// lines (as an agent would: the first word names the thing, the second the attribute).
+fn foreign(world: &str, out: &str) {
+    let v = read(world);
+    if let Ok(qs) = std::env::var("FOREIGN_Q") {
+        let (g, rules) = forma_world::query::import::from_export(&v).expect("import");
+        let mut s = ExpectSession::new(GraphSession::new(g, rules), None);
+        for q in qs.split(';') {
+            let (tool, t) = q.trim().split_once(' ').unwrap_or(("ask", q));
+            println!("> {tool} {t}\n{}", s.call(tool, t).text);
+        }
+        return;
+    }
+    let (claims, stats) = reference(&v);
+    std::fs::write(out, format!("{}\n", claims.join("\n"))).expect("write");
+    println!("{stats}");
+}
+
+/// The scripted reference on a plain export: four set questions; claims read off the reply
+/// lines as an agent would (the first word names the thing, the second the attribute).
+fn reference(v: &Value) -> (Vec<String>, Value) {
+    let (g, rules) = forma_world::query::import::from_export(v).expect("import");
+    let t0 = Instant::now();
+    let mut s = ExpectSession::new(GraphSession::new(g, rules), None);
+    let open_ms = t0.elapsed().as_secs_f64() * 1000.0;
+    let mut claims: Vec<String> = Vec::new();
+    let mut calls = 0;
+    let mut tokens = 0;
+    let mut low = 0;
+    let t1 = Instant::now();
+    for q in [
+        "outliers budget=4000",
+        "attachments budget=1000",
+        "loads budget=1000",
+        "entry budget=1000",
+    ] {
+        let r = s.call("ask", q);
+        calls += 1;
+        tokens += forma_world::graph::tokens::estimate(&r.text);
+        if std::env::var("FOREIGN_TRACE").is_ok() {
+            println!("> ask {q}\n{}", r.text);
+        }
+        for line in r.text.lines().skip(1) {
+            let mut w = line.split_whitespace();
+            let (Some(name), Some(attr)) = (w.next(), w.next()) else {
+                continue;
+            };
+            let Ok(id) = s.gs.g.resolve(name) else {
+                continue;
+            };
+            let path = s.gs.g.path(id);
+            let conf: f64 = line
+                .rsplit_once("conf ")
+                .and_then(|x| x.1.trim().parse().ok())
+                .unwrap_or(1.0);
+            if conf < 0.6 {
+                low += 1;
+                continue;
+            }
+            let kind = match attr {
+                a if !a.ends_with(':') && a != "cannot" => continue,
+                a if a.starts_with("capacity")
+                    || a.starts_with("max_top")
+                    || a.ends_with("_to:")
+                    || a.starts_with("hangs")
+                    || a.starts_with("connects")
+                    || a == "cannot" =>
+                {
+                    if line.contains("OVER") {
+                        // A load made by one thing whose own mass is implausible is that
+                        // thing's fault, already claimed.
+                        let from = line.rsplit_once(" from ").map(|x| x.1.trim());
+                        let shared = line
+                            .split("largest share ")
+                            .nth(1)
+                            .and_then(|x| x.split('%').next())
+                            .and_then(|x| x.parse::<f64>().ok())
+                            .unwrap_or(0.0);
+                        let blamed = from.is_some_and(|f| {
+                            s.gs.g.resolve(f).is_ok_and(|id| {
+                                let p = s.gs.g.path(id);
+                                claims
+                                    .iter()
+                                    .any(|c| c.starts_with("mass_implausible") && c.ends_with(&p))
+                            })
+                        });
+                        if blamed && shared > 50.0 {
+                            continue;
+                        }
+                        if attr == "max_top_load_kg:" {
+                            "heavy_on_fragile"
+                        } else {
+                            "overloaded_shelf"
+                        }
+                    } else if attr == "connects:" {
+                        "dangling_connector"
+                    } else if attr == "cannot" {
+                        "too_big_for_door"
+                    } else if attr.ends_with("_to:") || attr.starts_with("hangs") {
+                        "floating detached"
+                    } else {
+                        continue;
+                    }
+                }
+                a => match a.trim_end_matches(':') {
+                    "size" => "set_mismatch size",
+                    "material" => "set_mismatch material",
+                    "units" => "wrong_units",
+                    "mass" | "density" => "mass_implausible",
+                    "tilt" if line.contains("upside down") => "upside_down",
+                    "tilt" => "on_side tilt",
+                    "facing" => "facing_away",
+                    "reach" => "out_of_reach",
+                    "spacing" => "pattern_gap",
+                    "room" => "left_room",
+                    "roomtype" => "wrong_room_type",
+                    "mirror" => "mirror_asymmetry",
+                    "duplicate" => "duplicate",
+                    "height" => "floating height",
+                    _ => continue,
+                },
+            };
+            claims.push(format!("{kind} {path}"));
+        }
+    }
+    let ask_ms = t1.elapsed().as_secs_f64() * 1000.0;
+    let stats = json!({"calls": calls, "reply_tokens": tokens, "claims": claims.len(),
+           "below_conf": low, "open_ms": open_ms, "ask_ms": ask_ms});
+    (claims, stats)
+}
+
+/// Seeded generator for the own-world planter (splitmix64).
+struct Mix(u64);
+impl Mix {
+    fn next(&mut self) -> u64 {
+        self.0 = self.0.wrapping_add(0x9e37_79b9_7f4a_7c15);
+        let mut z = self.0;
+        z = (z ^ (z >> 30)).wrapping_mul(0xbf58_476d_1ce4_e5b9);
+        z = (z ^ (z >> 27)).wrapping_mul(0x94d0_49bb_1331_11eb);
+        z ^ (z >> 31)
+    }
+    fn pick(&mut self, n: usize) -> usize {
+        (self.next() % n.max(1) as u64) as usize
+    }
+}
+
+fn qmul(a: [f64; 4], b: [f64; 4]) -> [f64; 4] {
+    let ([ax, ay, az, aw], [bx, by, bz, bw]) = (a, b);
+    [
+        aw * bx + ax * bw + ay * bz - az * by,
+        aw * by - ax * bz + ay * bw + az * bx,
+        aw * bz + ax * by - ay * bx + az * bw,
+        aw * bw - ax * bx - ay * by - az * bz,
+    ]
+}
+
+/// Plants defects of the kinds the set questions cover into a plain export of one of this
+/// engine's generated worlds (an independent planter: edits on the JSON, not engine calls).
+/// Returns the world and the truth (kind, subject path).
+fn plant_own(mut w: Value, seed: u64) -> (Value, Vec<(String, String)>) {
+    let mut r = Mix(seed);
+    let nodes = w["nodes"].as_array().cloned().unwrap_or_default();
+    let key = |p: &str| {
+        let (par, name) = p.rsplit_once('/').unwrap_or(("", p));
+        let k: String = name
+            .chars()
+            .map(|c| if c.is_ascii_digit() { '#' } else { c })
+            .collect();
+        (par.to_string(), k)
+    };
+    // Movable things (dynamic, placed, not in the library) and their sibling-kind counts.
+    let movable: Vec<usize> = (0..nodes.len())
+        .filter(|&i| {
+            let n = &nodes[i];
+            n["role"] == "dynamic" && n.get("position").is_some() && n["library"] != true
+        })
+        .collect();
+    let mut sib: BTreeMap<(String, String), Vec<usize>> = BTreeMap::new();
+    for &i in &movable {
+        sib.entry(key(nodes[i]["path"].as_str().unwrap_or("")))
+            .or_default()
+            .push(i);
+    }
+    let rows: Vec<Vec<usize>> = sib.values().filter(|v| v.len() >= 5).cloned().collect();
+    let peers: Vec<usize> = sib
+        .values()
+        .filter(|v| v.len() >= 3)
+        .flatten()
+        .copied()
+        .collect();
+    let mut used: std::collections::BTreeSet<usize> = Default::default();
+    let mut truth = Vec::new();
+    let take = |r: &mut Mix, from: &[usize], used: &mut std::collections::BTreeSet<usize>| {
+        for _ in 0..200 {
+            let i = from[r.pick(from.len())];
+            let p = nodes[i]["path"].as_str().unwrap_or("").to_string();
+            if used.iter().all(|&u| {
+                let q = nodes[u]["path"].as_str().unwrap_or("");
+                // Not the same thing, not in the same parent (keeps peers clean).
+                key(q).0 != key(&p).0
+            }) {
+                used.insert(i);
+                return Some(i);
+            }
+        }
+        None
+    };
+    let half = |n: &Value, ax: usize| {
+        let (lo, hi) = (&n["box_min"], &n["box_max"]);
+        (hi[ax].as_f64().unwrap_or(0.0) - lo[ax].as_f64().unwrap_or(0.0))
+            * n["scale"].as_f64().unwrap_or(1.0)
+    };
+    let box_of = |i: usize, w: &Value| -> Value {
+        // A use takes its part's box.
+        let n = &w["nodes"][i];
+        match n["part"].as_str() {
+            Some(pp) => w["nodes"]
+                .as_array()
+                .and_then(|a| a.iter().find(|x| x["path"] == pp))
+                .map(|x| json!({"box_min": x["box_min"], "box_max": x["box_max"], "scale": n["scale"]}))
+                .unwrap_or(Value::Null),
+            None => n.clone(),
+        }
+    };
+    let rot = |n: &Value| -> [f64; 4] {
+        n["rotation_xyzw"]
+            .as_array()
+            .map(|a| [0, 1, 2, 3].map(|k| a[k].as_f64().unwrap_or(0.0)))
+            .unwrap_or([0.0, 0.0, 0.0, 1.0])
+    };
+    let s2 = std::f64::consts::FRAC_1_SQRT_2;
+    for kind in [
+        "upside_down",
+        "on_side",
+        "wrong_units",
+        "mass_implausible",
+        "set_mismatch_size",
+        "set_mismatch_material",
+        "pattern_gap",
+        "duplicate",
+        "out_of_reach",
+    ] {
+        let from: &[usize] = match kind {
+            "set_mismatch_size" | "set_mismatch_material" | "wrong_units" | "mass_implausible" => {
+                &peers
+            }
+            "pattern_gap" => &[],
+            _ => &movable,
+        };
+        if kind == "pattern_gap" {
+            if rows.is_empty() {
+                continue;
+            }
+            let row = &rows[r.pick(rows.len())];
+            let mut row = row.clone();
+            row.sort_by(|a, b| {
+                let pa = &nodes[*a]["position"];
+                let pb = &nodes[*b]["position"];
+                pa[0]
+                    .as_f64()
+                    .partial_cmp(&pb[0].as_f64())
+                    .unwrap_or(std::cmp::Ordering::Equal)
+                    .then(
+                        pa[1]
+                            .as_f64()
+                            .partial_cmp(&pb[1].as_f64())
+                            .unwrap_or(std::cmp::Ordering::Equal),
+                    )
+            });
+            let i = row[row.len() / 2];
+            let p = nodes[i]["path"].as_str().unwrap_or("").to_string();
+            if let Some(a) = w["nodes"].as_array_mut() {
+                a.retain(|n| n["path"] != p.as_str());
+            }
+            truth.push((kind.to_string(), p));
+            continue;
+        }
+        let Some(i) = take(&mut r, from, &mut used) else {
+            continue;
+        };
+        let path = nodes[i]["path"].as_str().unwrap_or("").to_string();
+        let Some(ix) = w["nodes"]
+            .as_array()
+            .and_then(|a| a.iter().position(|n| n["path"] == path.as_str()))
+        else {
+            continue;
+        };
+        let bx = box_of(ix, &w);
+        let n = &mut w["nodes"][ix];
+        match kind {
+            "upside_down" | "on_side" => {
+                let q = if kind == "upside_down" {
+                    [1.0, 0.0, 0.0, 0.0]
+                } else {
+                    [s2, 0.0, 0.0, s2]
+                };
+                let h = if kind == "upside_down" {
+                    half(&bx, 2)
+                } else {
+                    0.5 * half(&bx, 1)
+                };
+                n["rotation_xyzw"] = json!(qmul(rot(n), q));
+                n["position"][2] = json!(n["position"][2].as_f64().unwrap_or(0.0) + h);
+            }
+            "wrong_units" => n["scale"] = json!(0.001 * n["scale"].as_f64().unwrap_or(1.0)),
+            "mass_implausible" => {
+                n["mass_kg"] = json!(1000.0 * n["mass_kg"].as_f64().unwrap_or(1.0))
+            }
+            "set_mismatch_size" => n["scale"] = json!(0.6 * n["scale"].as_f64().unwrap_or(1.0)),
+            "set_mismatch_material" => n["material"] = json!("glass"),
+            "out_of_reach" => {
+                n["position"][2] = json!(n["position"][2].as_f64().unwrap_or(0.0) + 2.2)
+            }
+            "duplicate" => {
+                let mut c = n.clone();
+                c["path"] = json!(format!("{path}_copy"));
+                if let Some(a) = w["nodes"].as_array_mut() {
+                    a.push(c);
+                }
+            }
+            _ => {}
+        }
+        truth.push((kind.to_string(), path));
+    }
+    (w, truth)
+}
+
+/// P/R of the reference on this engine's own generated worlds with planted defects (and on
+/// the clean worlds), scored by path and kind.
+fn own(n: usize) {
+    for theme in forma_world::graph::gen::THEMES {
+        for seed in [1u64, 2] {
+            let gw = generate(theme, n, seed, false).expect("theme");
+            let mut gs = GraphSession::new(gw.graph, gw.rules);
+            let clean = export_json(&mut gs);
+            let (c0, _) = reference(&clean);
+            let (w, truth) = plant_own(clean, seed * 7919 + n as u64);
+            let (claims, stats) = reference(&w);
+            fn kind_of(k: &str) -> &str {
+                match k {
+                    "set_mismatch_size" | "set_mismatch_material" => "set_mismatch",
+                    o => o,
+                }
+            }
+            let hit = |c: &str, k: &str, p: &str| {
+                let (ck, cp) = c.split_once(' ').unwrap_or((c, ""));
+                let cp = cp.rsplit(' ').next().unwrap_or(cp);
+                let parent = |x: &str| {
+                    x.rsplit_once('/')
+                        .map_or(String::new(), |y| y.0.to_string())
+                };
+                ck == kind_of(k)
+                    && (cp == p
+                        || p.starts_with(&format!("{cp}/"))
+                        || cp == format!("{p}_copy")
+                        || k == "pattern_gap" && parent(cp) == parent(p))
+            };
+            let det = truth
+                .iter()
+                .filter(|(k, p)| claims.iter().any(|c| hit(c, k, p)))
+                .count();
+            let tp = claims
+                .iter()
+                .filter(|c| truth.iter().any(|(k, p)| hit(c, k, p)))
+                .count();
+            println!(
+                "{}",
+                json!({"world": format!("{theme}_{n}_s{seed}"), "planted": truth.len(), "detected": det,
+                       "claims": claims.len(), "claims_tp": tp, "clean_claims": c0.len(),
+                       "missed": truth.iter().filter(|(k, p)| !claims.iter().any(|c| hit(c, k, p))).collect::<Vec<_>>(),
+                       "false": claims.iter().filter(|c| !truth.iter().any(|(k, p)| hit(c, k, p))).take(8).collect::<Vec<_>>(),
+                       "stats": stats})
+            );
+        }
+    }
+}
+
 fn main() {
     let args: Vec<String> = std::env::args().collect();
     match args.get(1).map(String::as_str) {
@@ -230,6 +611,8 @@ fn main() {
                 }
             }
         }
+        Some("foreign") => foreign(&args[2], &args[3]),
+        Some("own") => own(args.get(2).and_then(|x| x.parse().ok()).unwrap_or(1000)),
         Some("scale") => scale(args.get(2).and_then(|x| x.parse().ok()).unwrap_or(100_000)),
         _ => eprintln!("usage: expect_bench package DIR | check-t31 WORLD | check-t30 WORLD | grade-t30 ANSWERS | scale [MAX]"),
     }
