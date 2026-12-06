@@ -1254,6 +1254,10 @@ impl NewtonSolver {
     /// for 6B + 1 right-hand sides, the bodies' dense Schur complement is solved, then back-
     /// substituted. No friction in the joint contact (stated gap). On return each body holds its
     /// new pose.
+    #[expect(
+        clippy::too_many_arguments,
+        reason = "the solve's inputs: model, masses, step, gravity and the three contact sets"
+    )]
     pub fn solve_joint<R: Real>(
         &mut self,
         model: &Model<R>,
