@@ -291,3 +291,70 @@ cap) until `small_shadows_on_a_large_ground_triangle` and `…_on_sliver_triangl
 or re-base it; (3) restate the 8-bounce miss as "two-level arithmetic differs from the flat
 oracle beyond the oracle's own rounding" and keep the convergence test as the gate; (4) gate
 T-G1 on several seeds (80.8 dB is one seed). Everything else re-verified holds.
+
+# Round 3 (builder head cfcd123, merged into this branch)
+
+Fresh inputs: new scenes in `verify/src/bin/r3.rs` (`verify r3|r3-occluder|r3-origin|r3-wide|r3-acne|r3-travel|r3-bolts|r3-t36-acne`), new tie seeds (71, 72), a supersampled referee (`scripts/referee_ss.py`, 6×6 sub-pixel rays per pixel with sun, 4×4 with sky; classes counted where ≥ 50 % of the footprint is one mesh), T36 re-run in this session. Failing tests: `verify/tests/regressions.rs` (9 tests, 6 pass, 3 fail).
+
+| # | builder's claim | my result | verdict |
+|---|---|---|---|
+| 1 | offsets fixed (per-ray `t_err`, spawn from the hit point's own rounding) | round-2 failures fixed; **three new defects**, below | partly holds |
+| 2a | 4-wide traversal bit-identical to binary | 0 of 900,000 rays differ in any bit (closest hit and any-hit; random tree with degenerate triangles, clean tree, 2,000 bolts) | holds |
+| 2b | floating origin bit-identical at 1 / 10 km | no popping; bit-identical only through the f64 entry; `Renderer::update` never rebases | holds as "no popping", not as stated |
+| 3 | T36 restated | reproduced within noise except machine equal-error/TTFP; fair headline below | holds, with the headline below |
+| 4 | warehouse: overlap was the scene's bug; fixed layout bins 1.0016/1.0017, racks 1.047 both | confirmed on both fixtures; racks 1.047 is the referee's pixel-centre footprint (supersampled 0.999 / 0.998) | holds |
+| 5 | open defect: smooth instanced metal bolts ours 0.37, Cycles 0.62 of referee | **refuted — my referee's artifact**; supersampled, ours 0.98–1.05 and Cycles 1.04–1.24 (sun) | no defect in ours; no test |
+| 6 | T-G1 five seeds; ray query gated at direct light; 4-bounce bolts and 8-bounce oracle parity missed; LOD 3.55 dB missed; `tests/gpu.rs` fails on kernel errors | reproduced on lavapipe (numbers below), one stated figure not reproduced | holds as stated misses |
+
+## 1. Offsets
+
+Holds (fresh scenes): 2 km tilted ground with 2–30 mm parts 0.0 % of contact-shadow pixels lost (20 km: 1.1 %, same as flat); sliver fans apex 1e-3 / 1e-5 rad 0.0 / 0.5 %; the six earlier regressions pass; light-tight box at the origin: 0 inside pixels lit (flat 3–4); grazing sun 0.2° at 1 km 0.4 % lost; duplicate-instance ties on seeds 71/72: 0 mismatches.
+
+New defects (each a failing test):
+
+- **Rotated instances shadow themselves** (`rotated_instanced_ground_has_no_acne`). A 100 m ground mesh placed by a rotation-only instance transform, camera 5.5 m away, sun 30°, direct light: 18 % / 41 % / 52 % of ground pixels darkened at 0.05 / 0.3 / 1 rad; flat path 0 %, unrotated instance 0 %. Scale-independent (2 m ground seen from 10 cm: 37 %; ×1e5: 59 %). `verify_r3_rotated_instance_acne.png`: 2 m ground (grain near the camera) | 100 km ground (triangle pattern) | flat. Probable cause (medium confidence): `Tlas::world_hit_point` (tlas.rs ~499) leaves the rotation's rounding of the hit point, and of the shadow ray's origin taken back into instance space, to the local `t_err`, which does not cover it once the plane is rotated. T36 impact: machine and street two-level vs flat differ on 0.000 % / 0.008 % of lit pixels (direct light); the warehouse cannot be flattened in 15 GiB, but its referee agreement (racks/bins/crates within 0.1 %, supersampled) shows no visible effect there. Any scene with a large, tilted instanced surface (ramp, roof, terrain tile) is exposed.
+- **`t_err` rejects real occluders at short range** (`large_occluder_is_hit_at_short_range`). `t_err` grows with `|o − v0|`, the distance to the triangle's first vertex, so a ray that does not start on a large triangle misses it when closer than 79 µm / 0.79 mm / 7.9 mm (wall half-size 100 m / 1 km / 10 km), at every incidence. Test: 50/50 rays from 0.2 mm in front of a 2 km wall miss it. A thin part lying on a big floor or against a big wall leaks light through the wall within that band.
+- **Tilted sliver ground invisible** (`sliver_ground_stays_visible`). Fan of 20,000 slivers 100 m long (apex 1e-6 rad), tilted 0.3 rad: 0 of 5,760 camera pixels hit it (two-triangle ground: 5,760; untilted fan: visible).
+
+Other, not gated: through `instances::prepare` (no rebase — the path `dense-bench` uses) contact shadows of 2–30 mm parts on a ×200 instanced ground lose 8.8 % at 1 km and 52.9 % at 10 km, vs 3.3 % / 3.5 % through `prepare_at_camera` (flat at camera 3.9 % / 8.1 %); light leaks into a closed box at 1 km in world coordinates: two-level 130 px vs flat 83 (1 % panel overlap 88 vs 54); grazing sun 0.2° at 10 km 6.2 % lost.
+
+## 2. Wide traversal and floating origin
+
+Wide vs binary: bit-identical, as claimed (table). Floating origin, moving camera (a 2.4 m dolly across the 9,999 → 10,001 m rebase steps, 25 frames): frame-to-frame change at a rebase equals the same dolly at the origin within 3 % (e.g. 0.1038 vs 0.1041) — **no popping**. Bolts moved 1 / 10 / 30 km rendered around the camera vs the origin image: 70.1 / 48.9 / 31.3 dB, not bit-identical — the instance transforms are f32 in world coordinates, so the input itself is not the same scene; bit-identity holds only through `prepare_at_camera_f64` / `set_transforms_f64`, which should be how the claim is worded. `Renderer::update` never rebases: following a camera to 30 km its origin stays [0, 0, 0] (10 km: 6.0 % of contact-shadow pixels lost vs 5.1 % after a fresh `prepare`) — an animation that travels far must re-prepare.
+
+## 3. T36 (this session, 480×270, 16 spp, 4 bounces, render-only)
+
+| scene | ms/spp ours vs Cycles (builder) | mine | animation frame (builder) | mine | TTFP (builder) | mine | equal error (builder) | mine |
+|---|---|---|---|---|---|---|---|---|
+| machine | 0.98–1.05× | 1.05× | 1.28× | 1.20× | 2.9× | 6.2×* | 1.08× / 1.05× | 1.42× / 1.44× |
+| warehouse | 1.40–1.93× | 2.11× | 6.1× | 6.10× | 6.9× | 8.0× | 6.98× own / 3.68× Cycles' | 7.26× / 3.95× |
+| street | 0.96–1.07× | 1.18× | 4.9× | 5.13× | 3.0× | 3.6× | 0.98× / 0.97× | 1.03× / 1.03× |
+
+\* my Cycles machine run had a cold start (first render 517 ms); not re-timed, so the builder's 2.9× stands as the better number. Equal error: "own" = each renderer against its own converged image; second number = both against Cycles' converged image. Warehouse systematic RMS ours vs Cycles 9.4 %, dominated by the bolts (66 % of the squared difference), where the referee says Cycles is the biased side (item 5) — so the 7× is defensible and 4× is the conservative floor.
+
+**Fair headline:** per sample, parity with Cycles CPU on the machine and the street (0.96–1.18×) and 1.4–2.1× ahead on the warehouse; at equal error, parity on machine and street (0.97–1.4×) and 4–7× on the warehouse; animation frames 1.2–1.3× (machine) and 5–6× (warehouse, street); first pixel 3–8×. The large factors come from instancing-heavy scenes and from per-frame updates, not from faster tracing in general.
+
+## 4. Warehouse — who is right, both fixtures
+
+Delta sun, no sky, no bounces, 1024 spp both; referee as in round 2. Fixed layout (`warehouse`), pixel-centre: bins ours 1.0021 / Cycles 1.0020, racks 1.048 / 1.047 — **confirms the builder's numbers**. Supersampled 6×6: racks 0.999 / 0.998, bins 1.001 / 1.001, crates 1.000 / 1.000 — the 1.047 is the pixel-centre referee on thin rack members, not either renderer. Sky only (supersampled 4×4, 64 cosine samples): bins ours 1.006, Cycles 1.022. Old layout (`warehouse_overlap`), re-run at cfcd123, supersampled 6×6: racks ours **1.0005**, Cycles **0.651**; bins 1.0002 / 0.912; floor 1.0000 / 0.9999; crates 1.0002 / 1.0002 — **confirms** the overlap as the cause of Cycles' darkness (round 2's pixel-centre numbers: racks 1.017 / 0.958). The coincident-shelf explanation is consistent with both: Cycles is dark only where the racks overlapped, and matches once they do not.
+
+## 5. Bolts — the open defect is mine, and Cycles is the bright side
+
+The "ours 0.37 of the referee" figure came from my pixel-centre `referee_direct.py` on sub-pixel bolts (a bolt's interior pixels are few and its smooth normals vary within a pixel). With the footprint matched (`referee_ss.py`):
+
+| warehouse bolts (4 meshes) | ours / referee | Cycles / referee |
+|---|---|---|
+| sun, 6×6 | 0.994 / 1.014 / 0.981 / 1.052 | 1.243 / 1.043 / 1.204 / 1.070 |
+| sky, 4×4 | 0.974 / 1.014 / 0.907 / 0.970 | 2.383 / 1.198 / 2.790 / 1.459 |
+
+Isolated bolt scene (`verify r3-bolts`, warehouse bolt and placement, sun only): two-level = flat = identity-instance (102.3 / 105.9 / 92.2 dB); smooth metal ours 1.016 (supersampled 1.020), Cycles 1.243 (1.210); flat-shaded metal 0.958 / 0.959; smooth dielectric 1.004 / 1.007. Ours reproduces its documented shading model on instanced smooth metal; Cycles is over-bright on smooth glossy metal (its shading-normal adjustment), most under the sky. No failing test: there is no defect in ours to pin. dense.md §9.1's "not resolved" paragraph should be replaced by this.
+
+## 6. GPU
+
+lavapipe (llvmpipe 256-bit Vulkan), `--features gpu,hw-rt`: `dense_gpu` 5/5 and `gpu` 8/8 pass, none skipped. T-G1 two-level Cornell seeds 1–5: 108.3 / 102.2 / 116.9 / 116.7 / 114.1 dB (claim 102–117: reproduced); light kinds × seeds 3–5: 93.7–141.2 dB. Ray query vs software kernel, direct light: bolts 92.3 dB, skewed identical (gate met); 4 bounces: bolts **76.3 dB (missed, as stated)**, skewed 127.9 dB. Ray query vs CPU at 4 bounces: bolts 72.8 dB (as stated), **skewed 63.6 dB — dense.md states 79.4 dB ("was 63.5"); not reproduced here** (not gated). T-G3 151.8 dB. CPU `dense_two_level` 11/11: 8-bounce oracle parity skewed 65.9 dB, character shared-BLAS 74.1 dB (missed, as stated); convergence test passes (gate of record). LOD 3.55 dB: stated miss, not re-measured this round. `tests/gpu.rs` and `dense_gpu.rs` now fail when the adapter exists and the error names a shader, validation or pipeline; the filter is a substring match, so a panic inside kernel creation whose text lacks those words would still print SKIP (untested; low risk).
+
+## Round 3 verdict
+
+Items 2a, 3, 4, 6 hold as stated (with the T36 headline above and the f64 wording of 2b); item 5 is withdrawn (my referee's artifact); item 1 has three new defects, one of them serious.
+
+**mergeable: no** — rotated instances shadow themselves (18–52 % of a rotated instanced ground's pixels; flat 0 %; `rotated_instanced_ground_has_no_acne`). Once that test passes: **yes**, with these stated gaps — `t_err` misses large occluders within ≈ 8e-7 × the triangle's half-size (0.8 mm at 1 km; `large_occluder_is_hit_at_short_range`); tilted slivers of apex ~1e-6 rad invisible (`sliver_ground_stays_visible`); `instances::prepare` and `Renderer::update` do not rebase (far-from-origin scenes must use `prepare_at_camera`/re-prepare); floating-origin bit-identity only for f64 transforms; 8-bounce oracle parity (65.9–74.1 dB) with convergence as gate; LOD loss 3.55 dB; ray-query 4-bounce bolts 76.3 dB; skewed ray-query-vs-CPU figure in dense.md to be corrected (63.6 dB here); the warehouse bolt paragraph of dense.md §9.1 to be replaced (no defect in ours; Cycles over-bright on smooth metal).
