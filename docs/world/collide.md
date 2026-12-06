@@ -81,7 +81,9 @@ capsule–box (up to two points) and box–box (separating axes, then a clipped 
 to 8 points, or one edge–edge contact) — transcribe MuJoCo 4.1's `engine_collision_primitive.c`
 and `engine_collision_box.c` (Apache-2.0, credited in the source) operation for operation. On
 12 pair types × 1,000 random poses, counts, positions, frames and distances are
-**bit-identical** to MuJoCo, and plane–ellipsoid (MuJoCo's `mjc_PlaneConvex`) agrees to
+**bit-identical** to MuJoCo — box–box **only with `CollideOptions::box_face_override = true`**
+and the reference manifold mode (`CollideOptions::reference()`; by default box–box differs on
+91 of 1,000 fresh poses in count, per the independent verification) — and plane–ellipsoid (MuJoCo's `mjc_PlaneConvex`) agrees to
 7.1e-14. One intentional difference, an option: MuJoCo's box–box prefers a face axis over a
 nearly parallel edge axis within 5 %, which keeps the face manifold but reports a depth up to
 5 % deeper than the minimal translation (1.0e-2 m on 10⁴ random poses of 0.05–0.8 m boxes);

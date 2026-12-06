@@ -186,7 +186,7 @@ pub fn query_cutoff(o1: &Placed, o2: &Placed, opt: &ConvexOptions, cutoff: f64) 
         mat: o2.mat,
     };
     let mut r = query_local(&l1, &l2, opt, cutoff);
-    polish(&l1, &l2, &mut r, opt);
+    polish(&l1, &l2, &mut r, opt, cutoff);
     // rounding of the computation itself (support points, simplex, witness differences) on
     // the scale of the problem, added to the algorithm's certificate
     let c1 = Core::new(l1);
@@ -493,16 +493,22 @@ fn lower_along(c1: &Core, c2: &Core, u: &V3) -> f64 {
     dot(u, &w) - 8.0 * f64::EPSILON * (norm(&a) + norm(&b) + norm(&w))
 }
 
-/// Narrow a wide interval of a non-penetrating estimate: the distance is at most the witness
+/// Narrow a wide interval of a non-penetrating estimate (in the collision pass only one that
+/// cannot decide contact at the margin): the distance is at most the witness
 /// points' separation (they lie in the shapes) and at least the best support-plane bound over
 /// candidate normals (the witness direction, the boxes' SAT axes, the cylinders' axes, and the
 /// planes through a mesh's support vertex and pairs of its neighbours: faces of flat contacts,
 /// where a witness direction off by θ loses θ × the face size).
-fn polish(o1: &Placed, o2: &Placed, r: &mut ConvexResult, opt: &ConvexOptions) {
+fn polish(o1: &Placed, o2: &Placed, r: &mut ConvexResult, opt: &ConvexOptions, cutoff: f64) {
     let (c1, c2) = (Core::full(*o1), Core::full(*o2));
     let scale = scale_of(&c1, &c2);
     let tol = opt.tol.max(16.0 * f64::EPSILON * scale);
+    // with a cutoff (the collision pass: the contact margin) only where the interval cannot
+    // decide contact at it; without one (distance queries) wherever the width matters
     if r.err.is_nan() || r.err <= tol.max(1e-7) || r.dist < 0.0 {
+        return;
+    }
+    if cutoff.is_finite() && r.dist - r.err >= cutoff.max(0.0) {
         return;
     }
     let d = sub(&r.p2, &r.p1);

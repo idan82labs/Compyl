@@ -88,7 +88,10 @@ distance, gate 1e-9.
 | box–box (manifolds up to 8 points) | 1,554 | 0 | 0 | 0 | 0 |
 
 All PASS; the manifold pairs (box–box, plane–box/capsule/cylinder, capsule–box) reproduce
-MuJoCo's points exactly, so the polygons are identical.
+MuJoCo's points exactly, so the polygons are identical. Scope: the gate runs with `box_face_override = true` and reference
+manifolds (`opts_from_flags`); with the defaults box–box is not bit-identical (the independent
+verification: 91 of 1,000 fresh poses differ in count; the default takes the exact
+least-penetration axis, and the default manifolds are the closed-form patches, S2-B2).
 
 Convex pairs (MuJoCo's `nativeccd`, `ccd_tolerance` 1e-6). "Width" is our two-sided
 certificate: the support separation along our own normal (a lower bound on the true signed
