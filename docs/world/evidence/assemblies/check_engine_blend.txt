@@ -1,0 +1,10 @@
+CHECK parts 151 (moving 147) joints 42 triangles 299512 (unique 121796)  FAIL 0 WARN 8  26.5 s
+ WARN NOT_RIGID part spring_in_1 changes size by 17.89 % during the motion (rigid parts must not stretch)
+ WARN NOT_RIGID part spring_in_2 changes size by 17.85 % during the motion (rigid parts must not stretch)
+ WARN NOT_RIGID part spring_in_3 changes size by 9.90 % during the motion (rigid parts must not stretch)
+ WARN NOT_RIGID part spring_in_4 changes size by 16.64 % during the motion (rigid parts must not stretch)
+ WARN NOT_RIGID part spring_ex_1 changes size by 17.85 % during the motion (rigid parts must not stretch)
+ WARN NOT_RIGID part spring_ex_2 changes size by 9.89 % during the motion (rigid parts must not stretch)
+ WARN NOT_RIGID part spring_ex_3 changes size by 17.88 % during the motion (rigid parts must not stretch)
+ WARN NOT_RIGID part spring_ex_4 changes size by 16.67 % during the motion (rigid parts must not stretch)
+ ENGINE crank_total_deg=720 crank_step_dev_deg=2.328e-05 piston_1_law_mm=1.177e-05 piston_1_stroke_mm=86 piston_2_law_mm=2.797e-05 piston_2_stroke_mm=86 piston_3_law_mm=2.797e-05 piston_3_stroke_mm=86 piston_4_law_mm=1.177e-05 piston_4_stroke_mm=86 cam_ratio=0.5 in_gap_1_3_deg=180 in_gap_3_4_deg=180 in_gap_4_2_deg=180 in_gap_2_1_deg=180 ex_gap_1_3_deg=180 ex_gap_3_4_deg=180 ex_gap_4_2_deg=180 ex_gap_2_1_deg=180 lobe_separation_1_deg=225 lobe_separation_2_deg=225 lobe_separation_3_deg=225 lobe_separation_4_deg=225

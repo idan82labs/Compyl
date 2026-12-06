@@ -233,13 +233,18 @@ fn run<R: Real>(a: &Args) {
     let tot = p.total().max(1e-12);
     println!(
         "summary scene={} vertices={nv} frames={} mean_ms={mean:.2} median_ms={:.2} max_ms={:.2} \
-         self_intersections={selfx} obstacle_penetrations={obs} rigid_penetrations={rig} vmax_end={:.5} max_margin_use={:.2}",
+         self_intersections={selfx} obstacle_penetrations={obs} rigid_penetrations={rig} vmax_end={:.5} max_margin_use={:.2} \
+         frozen_particles={} freeze_substeps={} newton_iters={} ccd_limited={}",
         s.name,
         a.frames,
         sorted.get(sorted.len() / 2).copied().unwrap_or(0.0),
         sorted.last().copied().unwrap_or(0.0),
         s.world.max_speed(),
-        s.world.max_margin_use
+        s.world.max_margin_use,
+        s.world.frozen_particles,
+        s.world.freeze_substeps,
+        s.world.newton.stats.newton_iters,
+        s.world.newton.stats.ccd_limited
     );
     println!(
         "profile_pct predict={:.1} broad={:.1} membrane={:.1} bending={:.1} other={:.1} obstacles={:.1} rigid={:.1} self={:.1} velocity={:.1}",

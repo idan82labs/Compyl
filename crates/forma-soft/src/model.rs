@@ -63,6 +63,8 @@ pub struct TriBend<R> {
     pub g: [[R; 3]; 3],
     /// Rest dihedral angles.
     pub rest: [R; 3],
+    /// Rayleigh damping time (s), as the hinges'.
+    pub beta: R,
 }
 
 /// Distance constraint (rope segment, tether, spring).
@@ -780,6 +782,7 @@ impl SceneBuilder {
                 v: t.v,
                 g: t.g.map(|r| r.map(R::f)),
                 rest: t.rest.map(R::f),
+                beta: R::f(t.beta),
             })
             .collect();
         let dists: Vec<Dist<R>> = self
@@ -1016,7 +1019,12 @@ pub fn tri_bend_elements(
                         + 4.0 * d66 * m[i][2] * m[j][2]);
             }
         }
-        out.push(TriBend { v, g, rest });
+        out.push(TriBend {
+            v,
+            g,
+            rest,
+            beta: rayleigh(fab.bend_damping_ratio, OMEGA_BEND),
+        });
     }
     out
 }

@@ -428,3 +428,22 @@ The settings are matched where the two solvers allow it:
 - The shirt barely moves: wool at this resolution is stiff, and nothing pulls on its hem. It looks like a rigid tube.
 - Both garments share one colour, so the layering is hard to read.
 - The hem is still swinging 5 s after the figure stops.
+
+### 10.10 Checked against `garment::Drape` (figures.md §6) and what differs
+
+| Drape field | how forma-soft takes it | difference, and the adapter needed |
+|---|---|---|
+| rest mesh (`vertices`, quad `faces`, on the solved body) | `ClothMesh` with per-triangle pattern coordinates `tri_uv`, initial `pos` | Drape's rest shape is 3D, not flat. Adapter: split quads into triangles and unfold each rest triangle isometrically into its own 2D frame to get `tri_uv`; rest dihedrals come from the 3D rest (already supported by the plate triangles). Drape gives no warp direction, so anisotropic fabrics need a convention (for example warp along the limb or trunk axis). |
+| `attach[i] = [body_vertex, offset_m]` along the smoothed skin normal | `BodyAttach { particle, body, vertex, offset }` | Ours is a fixed world vector, which is wrong once the body rotates. To do: the offset along the body vertex's current normal. |
+| `pins` | `SceneBuilder::pin` plus `BodyAttach` | same |
+| `seams` (vertex pairs) | welded vertices (one mesh) | Adapter: merge each seam pair at load, then rebuild `tri_uv` from the rest triangles. |
+| `hems`, `weights` | not used | Weights could seed the first guess (garment::pose); not needed for the solve. |
+| posed body as collider | `SkinnedBody::set_frame` per frame (closed mesh) | Drape bodies are skinned meshes, so this matches. A non-closed body mesh needs unsigned-distance contact (to do). |
+| `fabric {name, areal_density, thickness}` | `Fabric` (full KES set) | Drape carries only density and thickness, so stiffness and damping must come from a fabric table keyed by name. |
+
+### 10.11 Dependencies
+
+- `faer` `=0.24.4`: pure-Rust sparse supernodal LLᵀ with an AMD ordering, used only through its sequential mode (`Par::Seq`), so results do not depend on the thread count.
+- `dyn-stack` `0.13`: the workspace buffers faer's low-level API needs.
+
+Both were accepted by the lead (2026-12-06). Default features are off except `std`, `sparse-linalg` (faer) and `alloc` (dyn-stack).

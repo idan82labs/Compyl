@@ -10,6 +10,7 @@
 //! Units everywhere: metres, seconds, Z up, right-handed. Quaternions in files are
 //! `w, x, y, z`; in memory they are glam quaternions.
 
+pub mod assembly;
 pub mod bake;
 pub mod buffers;
 pub mod load;
