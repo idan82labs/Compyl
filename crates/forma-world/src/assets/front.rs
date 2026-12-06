@@ -182,3 +182,175 @@ pub fn front(g: &Grid) -> FrontRec {
         how,
     }
 }
+
+/// Categories whose objects have a front (furniture faced from one side, devices with a
+/// face, wall pieces, footwear); the others answer `none`.
+pub const FRONTED: &[&str] = &[
+    "chair",
+    "sofa",
+    "bench",
+    "stool",
+    "bed",
+    "cabinet",
+    "shelving",
+    "desk",
+    "side_table",
+    "appliance",
+    "electronics",
+    "screen",
+    "clock",
+    "wall_decor",
+    "wall_light",
+    "shoe",
+    "instrument",
+    "door",
+];
+
+/// Shape plus function cues (v2): the category says whether a front exists; the cue for its
+/// direction depends on what the object is for —
+/// - seating and beds: the backrest / headboard is the high part on one side; the front is
+///   opposite it;
+/// - footwear: the heel is the taller end along the long axis; the front is the toe;
+/// - casegoods, devices, wall pieces: the front lies on the short horizontal axis, on the
+///   more open side (doors, drawers, shelves, screens recessed in a frame) — `low`
+///   confidence when the two sides differ by less than [`MIN_OPEN_DIFF`].
+///
+/// `confidence` is `high`, `low` (a direction, but a weak cue: a flag, not a fact) or `none`.
+pub fn front_v2(g: &Grid, category: &str) -> (FrontRec, &'static str) {
+    let base = front(g);
+    if !FRONTED.contains(&category) {
+        return (
+            FrontRec {
+                dir: "none".into(),
+                how: format!("category {category} has no front"),
+                ..base
+            },
+            "high",
+        );
+    }
+    let [nx, ny, nz] = g.n;
+    let solid = |x: usize, y: usize, z: usize| g.cell[g.idx(x, y, z)] != AIR;
+    let (mut lo, mut hi) = ([usize::MAX; 3], [0usize; 3]);
+    for z in 0..nz {
+        for y in 0..ny {
+            for x in 0..nx {
+                if solid(x, y, z) {
+                    for (k, v) in [x, y, z].into_iter().enumerate() {
+                        lo[k] = lo[k].min(v);
+                        hi[k] = hi[k].max(v);
+                    }
+                }
+            }
+        }
+    }
+    if lo[0] == usize::MAX {
+        return (base, "none");
+    }
+    let ext = |k: usize| (hi[k] - lo[k] + 1) as f64;
+    let mid = |k: usize| 0.5 * (lo[k] + hi[k]) as f64;
+    let side = |axis: usize, positive: bool| match (axis, positive) {
+        (0, true) => "+x",
+        (0, false) => "-x",
+        (1, true) => "+y",
+        _ => "-y",
+    };
+    let r4 = |v: f64| (v * 1e4).round() / 1e4;
+    let seating = matches!(category, "chair" | "sofa" | "bench" | "stool" | "bed");
+    if seating {
+        // Centroid of the upper band (top 40 % of the height) against the footprint centre.
+        let z0 = lo[2] + ((hi[2] - lo[2]) as f64 * 0.6) as usize;
+        let (mut sx, mut sy, mut n) = (0.0, 0.0, 0.0);
+        for z in z0..=hi[2] {
+            for y in lo[1]..=hi[1] {
+                for x in lo[0]..=hi[0] {
+                    if solid(x, y, z) {
+                        sx += x as f64;
+                        sy += y as f64;
+                        n += 1.0;
+                    }
+                }
+            }
+        }
+        if n > 0.0 {
+            let ox = (sx / n - mid(0)) / ext(0);
+            let oy = (sy / n - mid(1)) / ext(1);
+            let (axis, o) = if ox.abs() >= oy.abs() {
+                (0, ox)
+            } else {
+                (1, oy)
+            };
+            if o.abs() >= 0.08 {
+                return (
+                    FrontRec {
+                        dir: side(axis, o < 0.0).into(),
+                        margin: r4(o.abs()),
+                        how: "function: backrest/headboard is the high part; front opposite".into(),
+                        ..base
+                    },
+                    "high",
+                );
+            }
+        }
+        // No backrest (a stool, an ottoman-like bench): no front.
+        return (
+            FrontRec {
+                dir: "none".into(),
+                how: "function: no backrest".into(),
+                ..base
+            },
+            "low",
+        );
+    }
+    if category == "shoe" {
+        let axis = if ext(0) >= ext(1) { 0 } else { 1 };
+        let other = 1 - axis;
+        let band = ((hi[axis] - lo[axis]) as f64 * 0.3) as usize;
+        let top_of = |a: usize, b: usize| {
+            let mut t = 0usize;
+            for p in a..=b {
+                for w in lo[other]..=hi[other] {
+                    for z in lo[2]..=hi[2] {
+                        let mut q = [0usize; 3];
+                        q[axis] = p;
+                        q[other] = w;
+                        q[2] = z;
+                        if solid(q[0], q[1], q[2]) {
+                            t = t.max(z);
+                        }
+                    }
+                }
+            }
+            t
+        };
+        let (t_lo, t_hi) = (
+            top_of(lo[axis], lo[axis] + band),
+            top_of(hi[axis] - band, hi[axis]),
+        );
+        if t_lo != t_hi {
+            // The heel end is taller; the toe (front) is the other end.
+            return (
+                FrontRec {
+                    dir: side(axis, t_hi < t_lo).into(),
+                    margin: r4((t_lo as f64 - t_hi as f64).abs() / ext(2)),
+                    how: "function: heel is the taller end; front is the toe".into(),
+                    ..base
+                },
+                "high",
+            );
+        }
+    }
+    // Casegoods, devices, wall pieces: the short horizontal axis, more open side.
+    let axis = if ext(0) <= ext(1) { 0 } else { 1 };
+    let (a, b) = (base.open[2 * axis], base.open[2 * axis + 1]);
+    let d = (a - b).abs();
+    let dir = side(axis, a >= b);
+    (
+        FrontRec {
+            dir: dir.into(),
+            margin: r4(d),
+            how: "function: front on the short axis, more open side (doors, drawers, shelves, recessed screen)".into(),
+            ..base
+        },
+        if d >= MIN_OPEN_DIFF { "high" } else { "low" },
+    )
+}

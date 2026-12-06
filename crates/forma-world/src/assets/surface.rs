@@ -182,7 +182,10 @@ fn front_cmd(words: &[&str], out: &mut Out) {
                     c.iter()
                         .filter_map(|id| {
                             let g = l.geom(id).ok()?;
-                            Some((id.clone(), super::front::front(&g.grid)))
+                            let mut f = super::front::front(&g.grid);
+                            let (v2, conf) = super::front::front_v2(&g.grid, &g.rec.category);
+                            f.how = format!("v1 {} | v2 {} {} ({})", f.dir, v2.dir, conf, v2.how);
+                            Some((id.clone(), f))
                         })
                         .collect::<Vec<_>>()
                 })

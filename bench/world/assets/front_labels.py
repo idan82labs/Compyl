@@ -26,11 +26,11 @@ sys.path.insert(0, os.path.join(HERE, "..", "..", "..", "blender"))
 VIEWS = [("+x", (1, 0)), ("-x", (-1, 0)), ("+y", (0, 1)), ("-y", (0, -1)), ("top", None)]
 
 
-def pick(lib, n):
+def pick(lib, n, offset=0):
     ids = sorted(f[:-5] for f in os.listdir(lib)
-                 if f.endswith(".json") and f not in ("ingest_rows.json", "index.json"))
+                 if f.endswith(".json") and f not in ("ingest_rows.json", "index.json", "front.json"))
     step = len(ids) / n
-    return [ids[int(k * step)] for k in range(n)]
+    return [ids[(int(k * step) + offset) % len(ids)] for k in range(n)]
 
 
 def render(a):
@@ -42,7 +42,7 @@ def render(a):
     hd = next(e for e in lock["entries"] if e["kind"] == "hdri" and e["category"] == "outdoor")
     hdri = os.path.join(cache, "hdris", hd["id"], hd["main"])
     os.makedirs(a.out, exist_ok=True)
-    ids = pick(lib, a.n)
+    ids = pick(lib, a.n, a.offset)
     json.dump(ids, open(os.path.join(a.out, "picked.json"), "w"), indent=0)
     try:
         font = ImageFont.truetype("DejaVuSans.ttf", 13)
@@ -95,6 +95,8 @@ def main():
     r = sub.add_parser("render")
     r.add_argument("--out", required=True)
     r.add_argument("--n", type=int, default=100)
+    r.add_argument("--offset", type=int, default=0,
+                   help="second sample: --offset 3 (every k-th id shifted by 3)")
     r.add_argument("--size", type=int, default=200)
     r.add_argument("--samples", type=int, default=12)
     a = ap.parse_args()
