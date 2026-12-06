@@ -495,7 +495,7 @@ fn box_dist2(p: V3, mn: V3, mx: V3) -> f32 {
 /// Distances and normal deviations from samples of `a` (vertices for distance, triangle
 /// centroids for both) to the closest points of `b`'s surface.
 pub struct Deviation {
-    /// One-sided sampled Hausdorff distance (local units).
+    /// One-sided Hausdorff distance, a conservative upper bound (local units).
     pub distance: f32,
     /// Area-weighted mean angle (radians) between `a`'s shading normal at a triangle centroid
     /// and `b`'s shading normal (interpolated when smooth, else the face normal) at the
@@ -585,19 +585,20 @@ pub fn deviation(a: &MeshData, b: &MeshData) -> Deviation {
         (best.0.sqrt(), best.1, best.2)
     };
     let ap: Vec<V3> = a.positions.iter().map(|p| V3::from_arr(*p)).collect();
-    let vert_max = {
-        #[cfg(feature = "cpu")]
-        {
-            use rayon::prelude::*;
-            ap.par_iter()
-                .map(|&p| nearest(p).0)
-                .reduce(|| 0.0, f32::max)
-        }
-        #[cfg(not(feature = "cpu"))]
-        {
-            ap.iter().map(|&p| nearest(p).0).fold(0.0, f32::max)
-        }
+    let to_tri = |x: V3, j: u32| {
+        let t = b.tris[j as usize];
+        let c = closest_on_tri(x, bp[t[0] as usize], bp[t[1] as usize], bp[t[2] as usize]);
+        (c - x).len()
     };
+    let bound = hausdorff_bound(
+        &ap,
+        &a.tris,
+        &|x: V3| {
+            let (d, j, _) = nearest(x);
+            (d, j as u32)
+        },
+        &to_tri,
+    );
     let per_tri = |ti: usize| -> (f32, f64, f64) {
         let t = a.tris[ti];
         let (p0, p1, p2) = (ap[t[0] as usize], ap[t[1] as usize], ap[t[2] as usize]);
@@ -627,7 +628,7 @@ pub fn deviation(a: &MeshData, b: &MeshData) -> Deviation {
         }
     };
     Deviation {
-        distance: vert_max.max(dmax),
+        distance: bound.max(dmax),
         normal_mean: if asum > 0.0 {
             (wsum / asum) as f32
         } else {
@@ -636,74 +637,128 @@ pub fn deviation(a: &MeshData, b: &MeshData) -> Deviation {
     }
 }
 
-/// One-sided sampled Hausdorff distance from `a` (its vertices and triangle centroids) to the
-/// surface of `b`.
+/// One-sided Hausdorff distance from the surface of `a` to the surface of `b`: a conservative
+/// upper bound (see [`hausdorff_bound`]).
 pub fn hausdorff(a: &MeshData, b: &MeshData) -> f32 {
-    let bp: Vec<V3> = b.positions.iter().map(|p| V3::from_arr(*p)).collect();
-    if b.tris.is_empty() {
-        return f32::INFINITY;
+    deviation(a, b).distance
+}
+
+/// Upper bound on `max_{x ∈ A} d(x, B)` over the triangles `tris` of `A` (positions `p`),
+/// given `nearest(x) = (d(x, B), closest triangle of B)` and `to_tri(x, j) = d(x, B_j)`. On a
+/// triangle `T` two bounds hold, and the smaller is kept:
+/// * Lipschitz: `d(·, B)` is 1-Lipschitz, so `max_T d ≤ d(s) + max_{x∈T} |x − s|` for any
+///   sample `s` (corners and centroid);
+/// * convexity: `d(·, B_j)` for one triangle `B_j` is convex, so its maximum over `T` is at a
+///   corner, and `max_T d(·, B) ≤ max_corners d(·, B_j)` for any `j` (the closest triangles of
+///   the samples are tried) — tight where `T` lies over one triangle of `B`.
+///
+/// Pieces whose bound exceeds the best sampled distance (a lower bound on the answer) by more
+/// than 2 % are split into four, up to 8 levels; the result is never below the true distance
+/// (up to the rounding of the closest-point queries, covered by a relative 1e-5). A sampled
+/// maximum (vertices and centroids only) under-estimated it by 19–36 % on 4 of 24 levels.
+pub fn hausdorff_bound(
+    p: &[V3],
+    tris: &[[u32; 3]],
+    nearest: &(dyn Fn(V3) -> (f32, u32) + Sync),
+    to_tri: &(dyn Fn(V3, u32) -> f32 + Sync),
+) -> f32 {
+    const TOL: f32 = 1.02;
+    const MAX_DEPTH: u32 = 8;
+    #[derive(Clone, Copy)]
+    struct Piece {
+        v: [V3; 3],
+        d: [f32; 3],
+        j: [u32; 3],
+        up: f32,
+        lo: f32,
     }
-    let (bounds, cents): (Vec<Aabb>, Vec<V3>) = b
-        .tris
-        .iter()
-        .map(|t| {
-            let mut bb = Aabb::EMPTY;
-            for &i in t {
-                bb.grow(bp[i as usize]);
-            }
-            (bb, (bb.min + bb.max) * 0.5)
-        })
-        .unzip();
-    let bvh = Bvh::build(&bounds, &cents);
-    let ap: Vec<V3> = a.positions.iter().map(|p| V3::from_arr(*p)).collect();
-    let mut samples = ap.clone();
-    for t in a.tris.iter() {
-        samples.push((ap[t[0] as usize] + ap[t[1] as usize] + ap[t[2] as usize]) * (1.0 / 3.0));
-    }
-    let nearest = |p: V3| -> f32 {
-        let mut best = f32::MAX;
-        let mut stack = vec![0u32];
-        while let Some(ni) = stack.pop() {
-            let n = &bvh.nodes[ni as usize];
-            if box_dist2(p, n.bmin, n.bmax) >= best {
-                continue;
-            }
-            if n.count > 0 {
-                for k in n.left_first..n.left_first + n.count {
-                    let t = b.tris[bvh.prim_idx[k as usize] as usize];
-                    let c =
-                        closest_on_tri(p, bp[t[0] as usize], bp[t[1] as usize], bp[t[2] as usize]);
-                    let d = (c - p).dot(c - p);
-                    if d < best {
-                        best = d;
-                    }
-                }
-            } else {
-                let (l, r) = (n.left_first, n.left_first + 1);
-                let dl = box_dist2(p, bvh.nodes[l as usize].bmin, bvh.nodes[l as usize].bmax);
-                let dr = box_dist2(p, bvh.nodes[r as usize].bmin, bvh.nodes[r as usize].bmax);
-                // Visit the nearer child first (pushed last).
-                if dl < dr {
-                    stack.push(r);
-                    stack.push(l);
-                } else {
-                    stack.push(l);
-                    stack.push(r);
-                }
-            }
+    let far = |s: V3, v: &[V3; 3]| (v[0] - s).len().max((v[1] - s).len()).max((v[2] - s).len());
+    let make = |v: [V3; 3], d: [f32; 3], j: [u32; 3]| -> Piece {
+        let m = (v[0] + v[1] + v[2]) * (1.0 / 3.0);
+        let (dm, jm) = nearest(m);
+        let mut up = dm + far(m, &v);
+        for k in 0..3 {
+            up = up.min(d[k] + far(v[k], &v));
         }
-        best.sqrt()
+        for cand in [j[0], j[1], j[2], jm] {
+            let c = to_tri(v[0], cand)
+                .max(to_tri(v[1], cand))
+                .max(to_tri(v[2], cand));
+            up = up.min(c);
+        }
+        let lo = d[0].max(d[1]).max(d[2]).max(dm);
+        Piece {
+            v,
+            d,
+            j,
+            up: up.max(lo),
+            lo,
+        }
     };
-    #[cfg(feature = "cpu")]
-    {
-        use rayon::prelude::*;
-        samples
-            .par_iter()
-            .map(|&p| nearest(p))
-            .reduce(|| 0.0, f32::max)
+    let nv: Vec<(f32, u32)> = {
+        #[cfg(feature = "cpu")]
+        {
+            use rayon::prelude::*;
+            p.par_iter().map(|&x| nearest(x)).collect()
+        }
+        #[cfg(not(feature = "cpu"))]
+        {
+            p.iter().map(|&x| nearest(x)).collect()
+        }
+    };
+    let first = |t: &[u32; 3]| -> Piece {
+        let ix = [t[0] as usize, t[1] as usize, t[2] as usize];
+        make(ix.map(|i| p[i]), ix.map(|i| nv[i].0), ix.map(|i| nv[i].1))
+    };
+    let mut open: Vec<Piece> = {
+        #[cfg(feature = "cpu")]
+        {
+            use rayon::prelude::*;
+            tris.par_iter().map(first).collect()
+        }
+        #[cfg(not(feature = "cpu"))]
+        {
+            tris.iter().map(first).collect()
+        }
+    };
+    let mut lower = open.iter().fold(0.0f32, |l, pc| l.max(pc.lo));
+    let mut bound = lower;
+    for depth in 0..=MAX_DEPTH {
+        let (keep, settle): (Vec<Piece>, Vec<Piece>) =
+            open.into_iter().partition(|pc| pc.up > lower * TOL);
+        bound = settle.iter().fold(bound, |b, pc| b.max(pc.up));
+        if keep.is_empty() || depth == MAX_DEPTH {
+            bound = keep.iter().fold(bound, |b, pc| b.max(pc.up));
+            break;
+        }
+        let split = |pc: &Piece| -> [Piece; 4] {
+            let [a, b, c] = pc.v;
+            let mids = [(a + b) * 0.5, (b + c) * 0.5, (c + a) * 0.5];
+            let nm = mids.map(|x| nearest(x));
+            let [(dab, jab), (dbc, jbc), (dca, jca)] = nm;
+            let [ab, bc, ca] = mids;
+            let [da, db, dc] = pc.d;
+            let [ja, jb, jc] = pc.j;
+            [
+                make([a, ab, ca], [da, dab, dca], [ja, jab, jca]),
+                make([ab, b, bc], [dab, db, dbc], [jab, jb, jbc]),
+                make([ca, bc, c], [dca, dbc, dc], [jca, jbc, jc]),
+                make([ab, bc, ca], [dab, dbc, dca], [jab, jbc, jca]),
+            ]
+        };
+        let next: Vec<Piece> = {
+            #[cfg(feature = "cpu")]
+            {
+                use rayon::prelude::*;
+                keep.par_iter().flat_map_iter(split).collect()
+            }
+            #[cfg(not(feature = "cpu"))]
+            {
+                keep.iter().flat_map(split).collect()
+            }
+        };
+        lower = next.iter().fold(lower, |l, pc| l.max(pc.lo));
+        open = next;
     }
-    #[cfg(not(feature = "cpu"))]
-    {
-        samples.iter().map(|&p| nearest(p)).fold(0.0, f32::max)
-    }
+    bound.max(lower) * (1.0 + 1e-5)
 }

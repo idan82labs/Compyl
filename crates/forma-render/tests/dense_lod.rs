@@ -1,8 +1,8 @@
 //! Deliverable 5 of the dense track: level of detail. Simplification chains (determinism,
 //! watertightness, measured error), per-instance selection by projected pixel error, no popping
-//! (monotone levels along a monotone camera path; hysteresis against jitter), the exact switch,
-//! and the image-error budget (PSNR loss against full detail) on the machine scene and the
-//! bolts scene.
+//! (monotone levels along a monotone camera path; no toggles along a hand-held path), the exact
+//! switch, and the image-error budget (PSNR loss against full detail) on the machine and the
+//! warehouse.
 
 mod common;
 mod dense_common;
@@ -10,7 +10,7 @@ mod dense_common;
 mod dense_scenes;
 
 use common::{heavy, loadavg, settings};
-use dense_common::{bolts, mesh_data};
+use dense_common::mesh_data;
 use forma_render::lod::{self, build_chain, simplify::open_edges, LodOptions};
 use forma_render::math::v3;
 use forma_render::scene::instances::{self, InstancedScene};
@@ -18,38 +18,6 @@ use forma_render::{Backend, RenderOutput, Renderer};
 
 fn opts() -> LodOptions {
     LodOptions::default()
-}
-
-/// The bolts test scene with its bolt replaced by a high-resolution one (≈ 5k triangles,
-/// threaded smooth shank) in the same place and size.
-fn hi_bolts(w: u32, h: u32, n: usize, seed: u64) -> InstancedScene {
-    let mut s = bolts(w, h, n, seed);
-    let m = dense_scenes::bolt(0.25, 1.2, 48, 24);
-    // Shank up: rotate π about x, then lift so the head sits on z = 0.
-    let t = forma_render::accel::xform::Affine::translate(v3(0.0, 0.0, 0.175)).compose(
-        &forma_render::accel::xform::Affine::trs(
-            v3(0.0, 0.0, 0.0),
-            v3(1.0, 0.0, 0.0),
-            std::f32::consts::PI,
-            v3(1.0, 1.0, 1.0),
-        ),
-    );
-    let mut md = mesh_data("bolt_hi", &m, 1);
-    md.positions = std::sync::Arc::new(
-        md.positions
-            .iter()
-            .map(|p| t.point(forma_render::math::V3::from_arr(*p)).arr())
-            .collect(),
-    );
-    md.normals = md.normals.map(|n| {
-        std::sync::Arc::new(
-            n.iter()
-                .map(|p| t.vector(forma_render::math::V3::from_arr(*p)).norm().arr())
-                .collect(),
-        )
-    });
-    s.meshes[1] = md;
-    s
 }
 
 #[test]
@@ -169,9 +137,9 @@ fn selection_respects_pixel_budget_and_exact_switch() {
     assert_eq!(st.blas_of, st.mesh_of, "exact geometry everywhere");
 }
 
-/// No popping: along a monotone dolly-out every instance's level never decreases; under small
-/// back-and-forth camera jitter, hysteresis keeps levels fixed while the no-hysteresis variant
-/// toggles.
+/// No popping: along a monotone dolly-out every instance's level never decreases; along a
+/// hand-held camera path (dolly in and out with shake) no instance toggles A→B→A with
+/// hysteresis, while the path does make the no-hysteresis variant toggle.
 #[test]
 fn levels_do_not_pop() {
     let base = dense_scenes::machine(320, 180, 6).scene;
@@ -209,7 +177,10 @@ fn levels_do_not_pop() {
         prev = lv;
     }
     println!("dolly out: {switches} level switches over 39 frames");
-    // Jitter around a fixed distance.
+    // A hand-held camera path: dolly in from 2× to 0.6× the base distance and back out over
+    // 160 frames, with deterministic shake (±1.5 % of the distance per axis, a new offset every
+    // frame). A toggle is a level that returns to its previous value within 3 frames (A→B→A),
+    // counted per instance after the first frame. Measured with and without hysteresis.
     let count_toggles = |h: f32| {
         let mut p = instances::prepare(&base).expect("prepare");
         lod::enable(
@@ -220,42 +191,63 @@ fn levels_do_not_pop() {
             },
         )
         .expect("lod");
-        let mut last = level_of(&p);
-        let mut toggles = 0;
-        for f in 0..41 {
-            // ±0.3 m on a ≈ 18 m camera distance (±1.7 %): inside the 25 % hysteresis band.
-            let j = if f % 2 == 0 { 0.3 } else { -0.3 };
-            let eye = eye0 + dir * (6.0 + j);
+        let d0 = (eye0 - v3(0.0, 0.0, 0.3)).len();
+        let mut rng = dense_common::Sm(5);
+        let mut hist: Vec<Vec<usize>> = Vec::new();
+        let (mut toggles, mut changes) = (0usize, 0usize);
+        for f in 0..161 {
+            let ph = f as f32 / 160.0;
+            // 2 → 0.6 → 2 (cosine ease), times the base distance.
+            let k = 1.3 + 0.7 * (2.0 * std::f32::consts::PI * ph).cos();
+            let shake = v3(
+                rng.range(-1.0, 1.0),
+                rng.range(-1.0, 1.0),
+                rng.range(-1.0, 1.0),
+            ) * (0.015 * k * d0);
+            let eye = v3(0.0, 0.0, 0.3) + dir * (k * d0) + shake;
             let cam = forma_render::scenes::camera(eye, v3(0.0, 0.0, 0.3), 32.0, 320, 180);
             instances::set_camera(&mut p, &cam);
             instances::set_transforms(&mut p, &tf).expect("frame");
             let lv = level_of(&p);
-            // Frame 0 settles from the enable-time camera; count only the jitter frames.
             if f > 0 {
-                toggles += lv.iter().zip(&last).filter(|(a, b)| a != b).count();
+                let last = &hist[hist.len() - 1];
+                changes += lv.iter().zip(last).filter(|(a, b)| a != b).count();
+                for back in 2..=3usize.min(hist.len()) {
+                    let old = &hist[hist.len() - back];
+                    toggles += lv
+                        .iter()
+                        .zip(old)
+                        .zip(last)
+                        .filter(|((now, o), l)| now == o && now != l)
+                        .count();
+                }
             }
-            last = lv;
+            hist.push(lv);
         }
-        toggles
+        (toggles, changes)
     };
-    let (with, without) = (count_toggles(0.25), count_toggles(0.0));
+    let ((with, ch_with), (without, ch_without)) = (count_toggles(0.25), count_toggles(0.0));
     println!(
-        "camera jitter ±0.3 m, 40 frames after settling: {with} level toggles with hysteresis 0.25, {without} without"
+        "hand-held dolly 2x -> 0.6x -> 2x, 160 frames, ±1.5 % shake: hysteresis 0.25: {with} toggles (A→B→A within 3 frames) among {ch_with} level changes; no hysteresis: {without} toggles among {ch_without} changes"
     );
-    assert_eq!(
-        with, 0,
-        "hysteresis holds levels under jitter inside its band"
-    );
-    assert!(with <= without);
+    assert_eq!(with, 0, "levels toggle along a hand-held camera path");
+    assert!(without > 0, "the path exercises the switch distances");
 }
 
 fn psnr(a: &RenderOutput, b: &RenderOutput) -> f64 {
     forma_render::metrics::psnr_linear(&a.color, &b.color)
 }
 
-/// Image-error budget at the default setting (1 px): PSNR against a converged full-detail
-/// reference loses at most 1 dB relative to full detail at the same spp; silhouette (object-id)
-/// disagreement is reported.
+/// Image-error budget at the default setting (1 px), on the machine and the warehouse (whose
+/// bolts in far bins coarsen). Two measures:
+/// * the brief's gate, asserted: PSNR against a `ref_spp` full-detail reference loses at most
+///   1 dB relative to full detail at `spp` — relative to Monte-Carlo noise at `spp`, so it
+///   tightens as spp grows;
+/// * converged, reported met or MISSED against the same 1 dB: the LOD image and an independent
+///   full-detail image, both at `ref_spp`, against the reference; the noise-free LOD error
+///   (MSE(L,R) − MSE(F,R)) and the loss it would cost at 4× `ref_spp` are printed.
+///
+/// Silhouette (object-id) disagreement is reported.
 #[test]
 fn lod_psnr_loss_within_one_db() {
     let full_size = heavy("LOD PSNR budget at 320×180 (running 160×90)");
@@ -266,8 +258,8 @@ fn lod_psnr_loss_within_one_db() {
     };
     let r = Renderer::new(Backend::Cpu).expect("cpu");
     let scenes_: Vec<(&str, InstancedScene)> = vec![
-        ("bolts", hi_bolts(w, h, 400, 8)),
         ("machine", dense_scenes::machine(w, h, 1).scene),
+        ("warehouse", dense_scenes::warehouse(w, h, 1).scene),
     ];
     for (name, sc) in scenes_ {
         let full = instances::prepare(&sc).expect("prepare");
@@ -291,14 +283,34 @@ fn lod_psnr_loss_within_one_db() {
             .zip(&b.object_id)
             .filter(|(x, y)| x != y)
             .count();
+        // Converged: independent full and LOD images at the reference's spp.
+        let fc = r
+            .render(&full, &settings(ref_spp, 4, 98))
+            .expect("full ref");
+        let lc = r.render(&lodp, &settings(ref_spp, 4, 97)).expect("lod ref");
+        let mse = |x: &RenderOutput| {
+            x.color
+                .iter()
+                .zip(&reference.color)
+                .map(|(p, q)| (0..3).map(|c| f64::from(p[c] - q[c]).powi(2)).sum::<f64>())
+                .sum::<f64>()
+                / (3 * x.color.len()) as f64
+        };
+        let (mf, ml) = (mse(&fc), mse(&lc));
+        let sys = (ml - mf).max(0.0);
+        let loss_c = 10.0 * (ml / mf).log10();
+        let loss_4x = 10.0 * ((sys + mf / 4.0) / (mf / 4.0)).log10();
         println!(
-            "LOD {name} {w}x{h} {spp} spp: instanced tris {tri_full} → {tri_lod} ({:.1}%), levels {hist:?}; PSNR vs {ref_spp}-spp reference: full {pa:.2} dB, LOD {pb:.2} dB, loss {:.2} dB; silhouette (object id) differs on {:.3}% px; same-seed PSNR LOD vs full {:.1} dB (loadavg {})",
+            "LOD {name} {w}x{h} {spp} spp: instanced tris {tri_full} → {tri_lod} ({:.1}%), levels {hist:?}; PSNR vs {ref_spp}-spp reference: full {pa:.2} dB, LOD {pb:.2} dB, loss {:.2} dB; at {ref_spp} spp: loss {loss_c:.2} dB (1 dB budget {}), noise-free LOD MSE {sys:.2e} (full-vs-reference MSE {mf:.2e}), projected loss at {} spp {loss_4x:.2} dB; silhouette (object id) differs on {:.3}% px; same-seed PSNR LOD vs full {:.1} dB (loadavg {})",
             100.0 * tri_lod as f64 / tri_full as f64,
             pa - pb,
+            if loss_c <= 1.0 { "met" } else { "MISSED" },
+            4 * ref_spp,
             100.0 * ids as f64 / a.object_id.len() as f64,
             psnr(&a, &b),
             loadavg()
         );
+        assert!(tri_lod < tri_full, "{name}: LOD coarsens nothing");
         assert!(pa - pb <= 1.0, "{name}: LOD costs {:.2} dB", pa - pb);
     }
 }
