@@ -2060,7 +2060,7 @@ impl LangSession {
                     op: Op::Remove { path: path.clone() },
                 });
                 out.push(LOp::Add {
-                    path: path.clone(),
+                    path,
                     kind: "use".into(),
                     spec: Box::new(Spec {
                         pose: pose_arr(&pose),
