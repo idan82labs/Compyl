@@ -1,11 +1,13 @@
-//! Dense-track performance gates (deliverables 2–4), measured on this machine. Timing tests
-//! run only with `FORMA_DENSE_PERF=1` in a release build (they need an idle machine; each
-//! line records the 1-minute load average):
+//! Dense-track performance gates (deliverables 2–4), measured on this machine. Compiled in
+//! release builds only (debug timings mean nothing) and never skipped there; they need an idle
+//! machine, and each line records the 1-minute load average:
 //!
 //! * single-mesh scenes lose ≤ 10 % rays/s with two-level against the flat BVH;
 //! * TLAS rebuild for 10k instances ≤ 5 ms, for 100k ≤ 50 ms;
 //! * BVH build throughput (sequential and parallel) and bytes per triangle / per instance;
 //! * deforming-mesh refit cost and the refit-quality guard.
+
+#![cfg(not(debug_assertions))]
 
 mod common;
 mod dense_common;
@@ -19,14 +21,6 @@ use forma_render::scene::pack::NONE;
 use forma_render::{scenes, Backend, Renderer};
 use std::sync::Arc;
 use std::time::Instant;
-
-fn enabled(name: &str) -> bool {
-    let on = std::env::var("FORMA_DENSE_PERF").is_ok_and(|v| v == "1") && !cfg!(debug_assertions);
-    if !on {
-        println!("SKIP {name}: set FORMA_DENSE_PERF=1 and build with --release (timing gate)");
-    }
-    on
-}
 
 fn median(mut v: Vec<f64>) -> f64 {
     v.sort_by(f64::total_cmp);
@@ -50,9 +44,6 @@ fn big_mesh(n: u32) -> scenes::Mesh {
 
 #[test]
 fn single_mesh_two_level_rays_per_second() {
-    if !enabled("single-mesh rays/s") {
-        return;
-    }
     let r = Renderer::new(Backend::Cpu).expect("cpu");
     let s = settings(16, 4, 1);
     let mut scenes_ = vec![
@@ -129,9 +120,6 @@ fn grid_scene(n: usize) -> (InstancedScene, Vec<Affine>) {
 
 #[test]
 fn tlas_rebuild_10k_and_100k() {
-    if !enabled("TLAS rebuild") {
-        return;
-    }
     for (n, limit) in [(10_000usize, 5.0f64), (100_000, 50.0)] {
         let (sc, mut tf) = grid_scene(n);
         let mut prep = instances::prepare(&sc).expect("prepare");
@@ -158,9 +146,6 @@ fn tlas_rebuild_10k_and_100k() {
 
 #[test]
 fn bvh_build_throughput_and_bytes_per_triangle() {
-    if !enabled("BVH build throughput") {
-        return;
-    }
     for n in [700u32, 1600] {
         let m = big_mesh(n);
         let md = dense_common::mesh_data("big", &m, 0);
@@ -219,9 +204,6 @@ fn bvh_build_throughput_and_bytes_per_triangle() {
 /// rebuilds when the refit tree's SAH exceeds 1.6× the last build's.
 #[test]
 fn deforming_mesh_refit_cost_and_guard() {
-    if !enabled("deforming refit") {
-        return;
-    }
     let n = 200usize;
     let cloth = |f: f32, crumple: f32| -> MeshData {
         let mut pos = Vec::with_capacity(n * n);

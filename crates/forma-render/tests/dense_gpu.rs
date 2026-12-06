@@ -3,8 +3,8 @@
 //! tolerance (PSNR ≥ 80 dB, ≤ 0.1 % of pixels off by more than 1e-3); BLAS triangles split
 //! across storage bindings when the binding limit is small; the hardware ray-query kernel (one
 //! driver BLAS per mesh, a TLAS of transformed instances) where the adapter exposes ray
-//! queries; transforms moved between frames. Software adapters (lavapipe) are allowed; with no
-//! adapter the tests print SKIP.
+//! queries (compiled with `hw-rt` only); transforms moved between frames. Software adapters
+//! (lavapipe) are allowed; with no adapter the tests print SKIP (the one permitted skip).
 #![cfg(feature = "gpu")]
 
 mod common;
@@ -262,12 +262,9 @@ fn two_level_gpu_follows_animation() {
 /// the CPU two-level path within the T-G3 bound used for the flat kernels (PSNR ≥ 60 dB at
 /// direct lighting, where traversal order cannot matter) and the strict tolerance otherwise is
 /// reported.
+#[cfg(feature = "hw-rt")]
 #[test]
 fn two_level_ray_query_matches_cpu() {
-    if !cfg!(feature = "hw-rt") {
-        println!("SKIP two-level ray query: built without `hw-rt`");
-        return;
-    }
     let Some(g) = gpu("two-level ray query", Backend::GpuRayQuery, None) else {
         return;
     };
