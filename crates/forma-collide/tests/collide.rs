@@ -47,12 +47,13 @@ fn tmp(name: &str) -> std::path::PathBuf {
 // ------------------------------------------------------------------------- mesh readers
 
 #[test]
-fn obj_reader_keeps_referenced_vertices_only() {
+fn obj_reader_keeps_every_vertex() {
     let p = tmp("a.obj");
     std::fs::write(&p, "# cube corner\nv 0 0 0\nv 1 0 0\nv 0 1 0\nv 0 0 1\nv 9 9 9\nf 1 2 3\nf 1/1/1 2//2 4\nf -5 -4 -2\n").expect("write");
     let v = read_vertices(&p).expect("read");
-    assert_eq!(v.len(), 4, "the unreferenced vertex is dropped");
-    assert!(!v.contains(&[9.0, 9.0, 9.0]));
+    // MuJoCo builds the hull from every vertex, including ones no face references
+    assert_eq!(v.len(), 5);
+    assert!(v.contains(&[9.0, 9.0, 9.0]));
 }
 
 #[test]

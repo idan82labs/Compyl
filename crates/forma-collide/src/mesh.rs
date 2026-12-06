@@ -52,12 +52,11 @@ fn parse_f(tok: Option<&str>, line: usize) -> Result<f64, String> {
 }
 
 /// Wavefront OBJ: `v x y z [w]` and `f` records (vertex references may be `i`, `i/t`, `i//n`,
-/// `i/t/n`, negative = relative). Everything else is ignored.
+/// `i/t/n`, negative = relative; checked). All `v` records are returned, as MuJoCo uses them
+/// all for the hull. Everything else is ignored.
 pub fn read_obj(bytes: &[u8]) -> Result<Vec<V3>, String> {
     let text = std::str::from_utf8(bytes).map_err(|e| format!("not UTF-8: {e}"))?;
     let mut verts = Vec::new();
-    let mut used: Vec<bool> = Vec::new();
-    let mut any_face = false;
     for (ln, raw) in text.lines().enumerate() {
         let line = ln + 1;
         let l = raw.trim();
@@ -68,10 +67,8 @@ pub fn read_obj(bytes: &[u8]) -> Result<Vec<V3>, String> {
                 let y = parse_f(it.next(), line)?;
                 let z = parse_f(it.next(), line)?;
                 verts.push([x, y, z]);
-                used.push(false);
             }
             Some("f") => {
-                any_face = true;
                 let mut n = 0;
                 for t in it {
                     let idx = t.split('/').next().unwrap_or("");
@@ -88,7 +85,6 @@ pub fn read_obj(bytes: &[u8]) -> Result<Vec<V3>, String> {
                     if k < 0 || k as usize >= verts.len() {
                         return Err(format!("line {line}: face index {i} out of range"));
                     }
-                    used[k as usize] = true;
                     n += 1;
                 }
                 if n < 3 {
@@ -98,16 +94,9 @@ pub fn read_obj(bytes: &[u8]) -> Result<Vec<V3>, String> {
             _ => {}
         }
     }
-    if any_face {
-        Ok(verts
-            .into_iter()
-            .zip(used)
-            .filter(|(_, u)| *u)
-            .map(|(v, _)| v)
-            .collect())
-    } else {
-        Ok(verts)
-    }
+    // every vertex is kept, referenced by a face or not: MuJoCo 4.1 builds the collision hull
+    // from all of them (verified: a vertex without faces enlarges its hull)
+    Ok(verts)
 }
 
 fn dedup_exact(v: Vec<V3>) -> Vec<V3> {
