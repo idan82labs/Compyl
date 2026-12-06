@@ -160,6 +160,42 @@ pub const SYNONYMS: &[&[&str]] = &[
     &["spade", "shovel"],
 ];
 
+/// Multi-word names rewritten to one word before search ("chest of drawers" would otherwise
+/// break at "of" and search for a chest).
+pub const PHRASES: &[(&str, &str)] = &[
+    ("chest of drawers", "dresser"),
+    ("chest of drawer", "dresser"),
+    ("bedside table", "nightstand"),
+    ("bedside cabinet", "nightstand"),
+    ("night stand", "nightstand"),
+    ("end table", "nightstand"),
+    ("tea table", "coffee table"),
+];
+
+/// Sub-types defined by shape, from dictionary definitions and standard furniture sizes
+/// (Neufert): `(word, category, test)`. When the query names a sub-type its entries do not
+/// name themselves, the entries of that category whose measured shape fits the definition
+/// rank first. Test on (length, width, height) of the upright box.
+#[allow(clippy::type_complexity)]
+pub const SUBTYPES: &[(&str, &str, fn([f64; 3]) -> bool)] = &[
+    // "a tall cupboard in which clothes may be hung"; 1.8-2.1 m tall.
+    ("wardrobe", "cabinet", |d| d[2] >= 1.5),
+    ("armoire", "cabinet", |d| d[2] >= 1.5),
+    // "a low table or cabinet beside a bed": bed height 0.45-0.65 m.
+    ("nightstand", "side_table", |d| d[2] <= 0.8 && d[0] <= 0.7),
+    ("nightstand", "cabinet", |d| d[2] <= 0.8 && d[0] <= 0.7),
+    // "a flat-topped piece of furniture with cupboards and drawers": wider than tall.
+    ("sideboard", "cabinet", |d| d[0] >= 1.2 * d[2]),
+    ("credenza", "cabinet", |d| d[0] >= 1.2 * d[2]),
+    ("dresser", "cabinet", |d| d[2] <= 1.5),
+    // "a small sofa for two people": 1.2-1.9 m long.
+    ("loveseat", "sofa", |d| d[0] <= 1.9),
+    ("bookcase", "shelving", |d| d[2] >= 0.9),
+    ("bookshelf", "shelving", |d| d[2] >= 0.9),
+    ("footstool", "ottoman", |d| d[2] <= 0.5),
+    ("footstool", "stool", |d| d[2] <= 0.5),
+];
+
 /// A word and its synonyms.
 pub fn synonyms(w: &str) -> Vec<String> {
     let mut out = vec![w.to_string()];
@@ -278,10 +314,15 @@ impl Catalog {
         // Negations: words after `without`, `no`, `not`, `non` exclude entries whose name or
         // category carries a word starting with them ("chair without arms" drops armchairs;
         // tags are not used: they list features loosely).
+        let mut text = format!(" {} ", q.text.join(" ").to_lowercase());
+        for (a, b) in PHRASES {
+            text = text.replace(&format!(" {a} "), &format!(" {b} "));
+        }
+        let qtext: Vec<String> = text.split_whitespace().map(str::to_string).collect();
         let mut qw: Vec<String> = Vec::new();
         let mut neg: Vec<String> = Vec::new();
         let mut negating = false;
-        for w in q.text.iter().flat_map(|w| words(w)) {
+        for w in qtext.iter().flat_map(|w| words(w)) {
             match w.as_str() {
                 "without" | "no" | "not" | "non" => negating = true,
                 "with" | "and" | "for" | "of" | "that" | "which" => negating = false,
@@ -297,7 +338,7 @@ impl Catalog {
         let head: Option<usize> = {
             let mut k = None;
             let mut idx = 0;
-            for w in q.text.iter().flat_map(|w| words(w)) {
+            for w in qtext.iter().flat_map(|w| words(w)) {
                 if matches!(
                     w.as_str(),
                     "with" | "without" | "for" | "of" | "that" | "which" | "no" | "not"
@@ -355,6 +396,26 @@ impl Catalog {
                 alts[h].iter().any(|a| cw.contains(a))
             })
         };
+        // Query words the entry's own name or category carries (names are deliberate;
+        // source tags are loose: a lemon tagged "vegetable", a cloth sofa tagged "leather").
+        // Modifiers only: the head noun is already required.
+        let name_matched = |i: usize| {
+            alts.iter()
+                .enumerate()
+                .filter(|(k, a)| Some(*k) != head && a.iter().any(|w| name_words[i].contains(w)))
+                .count()
+        };
+        // Sub-types named by the query but not by the entry: the measured shape decides.
+        let shape_fit = |i: usize| -> bool {
+            let e = &self.entries[i];
+            qw.iter().all(|w| {
+                let defs: Vec<_> = SUBTYPES
+                    .iter()
+                    .filter(|(sw, c, _)| sw == w && *c == e.category)
+                    .collect();
+                defs.is_empty() || own[i].contains(w) || defs.iter().any(|(_, _, t)| t(e.obb))
+            })
+        };
         let expanded: Vec<String> = alts.iter().flatten().cloned().collect();
         let mut hits: Vec<(usize, f64, usize)> = (0..self.entries.len())
             .filter(|&i| q.filters.iter().all(|f| f.test(&self.entries[i])))
@@ -388,9 +449,17 @@ impl Catalog {
                 h.1 = fit + if made_for { 1e3 } else { 0.0 };
             }
         }
+        // Rank: the query's exact compound in the name; the head noun naming the entry's
+        // category; how many query words match; how many the entry's name carries; a
+        // fitting sub-type shape; then the text score.
+        let compound_v: Vec<bool> = (0..self.entries.len()).map(compound).collect();
         hits.sort_by(|a, b| {
-            b.2.cmp(&a.2)
+            compound_v[b.0]
+                .cmp(&compound_v[a.0])
                 .then(head_cat(b.0).cmp(&head_cat(a.0)))
+                .then(b.2.cmp(&a.2))
+                .then(name_matched(b.0).cmp(&name_matched(a.0)))
+                .then(shape_fit(b.0).cmp(&shape_fit(a.0)))
                 .then(b.1.total_cmp(&a.1))
                 .then_with(|| {
                     (self.entries[b.0].scale == "ok").cmp(&(self.entries[a.0].scale == "ok"))
@@ -400,7 +469,8 @@ impl Catalog {
         // Keep the entries that match as many query words as the best one and score within
         // [`RELATIVE_CUTOFF`] of it: weak neighbours do not pad the list.
         if !qw.is_empty() {
-            if let Some(&(first, top, best)) = hits.first() {
+            if let Some(&(first, _, best)) = hits.first() {
+                let top = hits.iter().map(|h| h.1).fold(f64::MIN, f64::max);
                 let cat_first = head_cat(first);
                 hits.retain(|h| {
                     h.2 == best && h.1 >= RELATIVE_CUTOFF * top && (!cat_first || head_cat(h.0))

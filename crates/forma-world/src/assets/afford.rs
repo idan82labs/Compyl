@@ -112,9 +112,11 @@ impl Need {
                     .fold(f64::MAX, f64::min)
             }
             Need::Lie => -self.surfaces(e).map(|p| p[2]).fold(0.0, f64::max),
-            Need::SitFor(_) => self
+            // A seat for k people seats about k: 0.6-0.75 m per person (Neufert), so the
+            // seat length nearest 0.675 m x k first, then the seat height nearest 0.45 m.
+            Need::SitFor(k) => self
                 .surfaces(e)
-                .map(|p| (p[0] - 0.45).abs())
+                .map(|p| (p[2] - 0.675 * *k as f64).abs() + (p[0] - 0.45).abs())
                 .fold(f64::MAX, f64::min),
             // Side-table height first (0.6 m), then anything within 0.3-1.2 m.
             Need::PutOn => self
