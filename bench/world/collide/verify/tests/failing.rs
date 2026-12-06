@@ -1,0 +1,85 @@
+//! Defects found by the verification, each as a test that states the correct behaviour.
+//! These tests FAIL at the verified head (2ff12a2); they are reports, not repairs.
+//!
+//!   cd bench/world/collide/verify && cargo test --release
+
+use forma_collide::collider::{narrow_shapes, MAX_CONTACT_PAIR};
+use forma_collide::convex::{query, ConvexOptions, Placed};
+use forma_collide::query::{time_of_impact, Motion};
+use forma_collide::{CollideOptions, PreContact, Shape};
+
+const I: [f64; 9] = [1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0];
+
+fn q(s1: &Shape, p1: [f64; 3], s2: &Shape, p2: [f64; 3]) -> (f64, f64) {
+    let r = query(
+        &Placed { shape: s1, pos: p1, mat: I },
+        &Placed { shape: s2, pos: p2, mat: I },
+        &ConvexOptions::default(),
+    );
+    (r.dist, r.err)
+}
+
+fn ncon(s1: &Shape, p1: [f64; 3], s2: &Shape, p2: [f64; 3]) -> usize {
+    let mut c = [PreContact::default(); MAX_CONTACT_PAIR];
+    narrow_shapes(&mut c, 0.0, s1, &p1, &I, s2, &p2, &I, &CollideOptions::default()).expect("narrow")
+}
+
+/// Certified interval must contain the truth. Truth from the independent referee (certified
+/// branch and bound over support functions, `collide-verify referee`) and, for the sphere
+/// inside the cylinder, the closed form −(min(400 − |(87, 29)|, 400 − 40) + 3).
+#[test]
+fn convex_query_deep_penetration_reported_as_touching() {
+    // sphere r = 3 deep inside a cylinder r = 400, half-length 400 (closed form −311.2939...)
+    let cyl = Shape::Cylinder { radius: 400.0, half_length: 400.0 };
+    let sph = Shape::Sphere { radius: 3.0 };
+    let exact = -((400.0 - (87.0f64 * 87.0 + 29.0 * 29.0).sqrt()).min(360.0) + 3.0);
+    let (d, e) = q(&sph, [87.0, 29.0, 40.0], &cyl, [0.0; 3]);
+    assert!((d - exact).abs() <= e + 1e-9, "sphere in cylinder: ours {d} ± {e}, exact {exact}");
+}
+
+#[test]
+fn convex_query_sphere_through_thin_ellipsoid() {
+    // referee: [−5.5914420940, −5.5914420939]
+    let ell = Shape::Ellipsoid { radii: [17.5, 18.2, 1.6] };
+    let sph = Shape::Sphere { radius: 4.0 };
+    let (d, e) = q(&ell, [0.0; 3], &sph, [1.8, 0.0, 0.0]);
+    assert!((d + 5.591442094).abs() <= e + 1e-8, "ours {d} ± {e}");
+}
+
+/// The collision pass drops these contacts entirely (MuJoCo 4.1 reports one each:
+/// −5.59 / −311.29 / −311.29 m).
+#[test]
+fn collision_pass_misses_deep_contacts() {
+    let ell = Shape::Ellipsoid { radii: [17.5, 18.2, 1.6] };
+    let sph = Shape::Sphere { radius: 4.0 };
+    assert!(ncon(&sph, [1.8, 0.0, 0.0], &ell, [0.0; 3]) >= 1, "sphere through thin ellipsoid");
+    let big = Shape::Cylinder { radius: 400.0, half_length: 400.0 };
+    let cap = Shape::Capsule { radius: 3.0, half_length: 1.0 };
+    assert!(ncon(&cap, [87.0, 29.0, 40.0], &big, [0.0; 3]) >= 1, "capsule inside cylinder");
+    let small = Shape::Cylinder { radius: 3.0, half_length: 2.0 };
+    assert!(ncon(&big, [0.0; 3], &small, [87.0, 29.0, 40.0]) >= 1, "cylinder inside cylinder");
+}
+
+/// A 5 mm ball at 1000 m/s grazing a 1 cm plate at 1e-3 rad hits it at t = 0.5 ms; conservative
+/// advancement stops after 10,000 iterations and reports no impact (the ball tunnels).
+#[test]
+fn time_of_impact_grazing_bullet_tunnels() {
+    let plate = Shape::Box { half: [1.0, 1.0, 0.005] };
+    let r = 0.0025;
+    let ang = 1e-3f64;
+    let gap = 0.5e-3 * 1000.0 * ang.sin();
+    let t = time_of_impact(
+        &Shape::Sphere { radius: r },
+        &[-0.6, 0.0, 0.005 + r + gap],
+        &I,
+        &Motion { lin: [1000.0 * ang.cos(), 0.0, -1000.0 * ang.sin()], ang: [0.0; 3] },
+        &plate,
+        &[0.0; 3],
+        &I,
+        &Motion::default(),
+        1e-3,
+        0.0,
+        1e-9,
+    );
+    assert!(matches!(t, Some(t) if (t - 0.5e-3).abs() < 1e-9), "got {t:?}, expected Some(5e-4)");
+}

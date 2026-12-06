@@ -1,0 +1,17 @@
+[package]
+name = "collide-verify"
+version = "0.1.0"
+edition = "2021"
+publish = false
+license = "GPL-3.0-or-later"
+description = "Independent verification harness for forma-collide (red team); not part of the engine"
+
+# Standalone: not a member of the repository workspace, so the track's crates stay untouched.
+[workspace]
+
+[dependencies]
+forma-collide = { path = "../../../../crates/forma-collide" }
+forma-dyn = { path = "../../../../crates/forma-dyn" }
+
+[profile.release]
+debug = 0
