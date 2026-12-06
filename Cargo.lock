@@ -347,6 +347,7 @@ dependencies = [
  "pollster",
  "rayon",
  "wgpu",
+ "wide",
 ]
 
 [[package]]

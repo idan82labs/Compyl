@@ -804,6 +804,107 @@ fn ours(dir: &Path, args: &[String]) -> Res<String> {
     Ok(row.json())
 }
 
+/// Traversal only: primary rays (4 per pixel, jittered) and, from their hits, shadow rays toward
+/// the first sun (any-hit) and one cosine-distributed bounce ray (closest hit). Reports Mrays/s
+/// per kind on all threads; `--mode flat|two`.
+fn trace_bench(dir: &Path, args: &[String]) -> Res<String> {
+    use forma_render::math::{onb, v3, V3};
+    use rayon::prelude::*;
+    let mode = arg_s(args, "--mode").unwrap_or_else(|| "two".into());
+    let reps: usize = arg(args, "--reps", 3);
+    let (sc, _, _) = load(dir)?;
+    let prep = if mode == "flat" {
+        instances::prepare_frame(&sc.flatten(), AccelMode::Flat).map_err(|e| e.to_string())?
+    } else {
+        instances::prepare(&sc).map_err(|e| e.to_string())?
+    };
+    let geo = prep.geo();
+    let (w, h) = (sc.camera.resolution[0], sc.camera.resolution[1]);
+    let cam = forma_render::scene::camera::pack_camera(&sc.camera);
+    let sun = sc
+        .lights
+        .iter()
+        .find_map(|l| match l {
+            forma_world::film::Light::Sun { direction, .. } => Some(V3::from_arr(*direction).norm()),
+            _ => None,
+        })
+        .unwrap_or(v3(0.3, -0.4, 0.8).norm());
+    let mut rays = Vec::new();
+    for y in 0..h {
+        for x in 0..w {
+            for k in 0..4u32 {
+                let j = forma_render::rng::pcg_hash(y * w + x + k * 7919);
+                let (jx, jy) = ((j & 0xffff) as f32 / 65536.0, (j >> 16) as f32 / 65536.0);
+                let r = forma_render::scene::camera::camera_ray(&cam, w, h, x as f32 + jx, y as f32 + jy);
+                rays.push((r.o, r.d, r.tmax));
+            }
+        }
+    }
+    let time = |f: &(dyn Fn() -> u64 + Sync)| -> (f64, u64) {
+        let mut best = f64::MAX;
+        let mut n = 0;
+        for _ in 0..reps {
+            let t = Instant::now();
+            n = f();
+            best = best.min(t.elapsed().as_secs_f64());
+        }
+        (best, n)
+    };
+    let (tp, np) = time(&|| {
+        rays.par_iter()
+            .map(|&(o, d, tm)| u64::from(geo.trace(o, d, tm, false).tri != NONE))
+            .sum::<u64>()
+            * 0
+            + rays.len() as u64
+    });
+    // Secondary rays from the hits.
+    let hits: Vec<(V3, V3, V3)> = rays
+        .par_iter()
+        .filter_map(|&(o, d, tm)| {
+            let hh = geo.trace(o, d, tm, false);
+            (hh.tri != NONE).then(|| {
+                let tr = geo.hit_tri(&hh);
+                let (p, e) = geo.hit_point(&hh, &tr, o, d);
+                let mut n = tr.e1.cross(tr.e2).norm();
+                if n.dot(d) > 0.0 {
+                    n = n * -1.0;
+                }
+                (forma_render::accel::trace::offset_by(p, n, e), n, d)
+            })
+        })
+        .collect();
+    let (ts, ns) = time(&|| {
+        hits.par_iter()
+            .map(|&(p, _, _)| u64::from(geo.occluded(p, sun, f32::MAX)))
+            .count() as u64
+    });
+    let bounce: Vec<(V3, V3)> = hits
+        .iter()
+        .enumerate()
+        .map(|(i, &(p, n, _))| {
+            let j = forma_render::rng::pcg_hash(i as u32 ^ 0x9e37_79b9);
+            let (u1, u2) = ((j & 0xffff) as f32 / 65536.0, (j >> 16) as f32 / 65536.0);
+            let (t, b) = onb(n);
+            let r = u1.sqrt();
+            let ph = 6.283_185 * u2;
+            (p, (t * (r * ph.cos()) + b * (r * ph.sin()) + n * (1.0 - u1).max(0.0).sqrt()).norm())
+        })
+        .collect();
+    let (tb, nb) = time(&|| {
+        bounce
+            .par_iter()
+            .map(|&(p, d)| u64::from(geo.trace(p, d, f32::MAX, false).tri != NONE))
+            .count() as u64
+    });
+    Ok(format!(
+        "{{\"mode\":\"{mode}\",\"primary_mrays\":{:.3},\"shadow_mrays\":{:.3},\"bounce_mrays\":{:.3},\"rays\":[{np},{ns},{nb}],\"threads\":{}}}",
+        np as f64 / tp / 1e6,
+        ns as f64 / ts / 1e6,
+        nb as f64 / tb / 1e6,
+        rayon::current_num_threads()
+    ))
+}
+
 fn main() {
     let args: Vec<String> = std::env::args().collect();
     let res = (|| -> Res<String> {
@@ -841,6 +942,10 @@ fn main() {
             "ours" => {
                 let dir = PathBuf::from(args.get(2).ok_or("export dir")?);
                 ours(&dir, &args)
+            }
+            "trace" => {
+                let dir = PathBuf::from(args.get(2).ok_or("export dir")?);
+                trace_bench(&dir, &args)
             }
             _ => Err(format!("unknown command {cmd}")),
         }

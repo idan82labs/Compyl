@@ -3,6 +3,7 @@
 
 pub mod build;
 pub mod bvh;
+pub mod bvh4;
 pub mod kernels;
 pub mod tlas;
 pub mod trace;

@@ -676,3 +676,68 @@ fn scale_invariance_1e_minus3_to_1e3() {
         }
     }
 }
+
+/// The 4-wide traversal returns bit-identical hits to the binary one (closest: `t`, `u`, `v`,
+/// slot and instance; any-hit: the boolean) on random rays and on secondary rays from their
+/// hits, through instanced scenes with sheared, mirrored, scaled and exactly duplicated copies.
+#[test]
+fn wide_traversal_matches_binary_bit_for_bit() {
+    use forma_render::accel::tlas::TraceStats;
+    for (name, sc) in [
+        ("bolts", bolts(64, 64, 150, 11)),
+        ("skewed", skewed(64, 64, 4)),
+        ("scales", scales(64, 64)),
+    ] {
+        let mut sc = sc;
+        // Exact duplicates exercise the tie-break.
+        let dup = sc.instances[1];
+        sc.instances.push(forma_render::scene::instances::Instance {
+            object_id: 9999,
+            ..dup
+        });
+        let prep = instances::prepare(&sc).expect("two");
+        let two = &prep.instancing().expect("two-level").two;
+        let mut r = Sm(7);
+        let (mut n, mut closest_diff, mut any_diff) = (0usize, 0usize, 0usize);
+        for _ in 0..40_000 {
+            let o = v3(r.range(-4.0, 4.0), r.range(-4.0, 4.0), r.range(0.05, 4.5));
+            let d = v3(r.range(-1.0, 1.0), r.range(-1.0, 1.0), r.range(-1.0, 1.0)).norm();
+            let mut st = TraceStats::default();
+            let a = two.trace_stats(o, d, f32::MAX, false, &mut st);
+            let b = two.trace_stats_binary(o, d, f32::MAX, false, &mut st);
+            n += 1;
+            let same = |a: &forma_render::accel::trace::Hit,
+                        b: &forma_render::accel::trace::Hit| {
+                a.t.to_bits() == b.t.to_bits()
+                    && a.u.to_bits() == b.u.to_bits()
+                    && a.v.to_bits() == b.v.to_bits()
+                    && a.tri == b.tri
+                    && a.inst == b.inst
+            };
+            closest_diff += usize::from(!same(&a, &b));
+            let tm = r.range(0.01, 8.0);
+            let sa = two.trace_stats(o, d, tm, true, &mut st).tri != NONE;
+            let sb = two.trace_stats_binary(o, d, tm, true, &mut st).tri != NONE;
+            any_diff += usize::from(sa != sb);
+            if a.tri != NONE {
+                // A secondary ray from the hit (offset as the integrator does).
+                let g = prep.geo();
+                let tr = g.hit_tri(&a);
+                let (p, e) = g.hit_point(&a, &tr, o, d);
+                let mut ng = tr.e1.cross(tr.e2).norm();
+                if ng.dot(d) > 0.0 {
+                    ng = ng * -1.0;
+                }
+                let po = forma_render::accel::trace::offset_by(p, ng, e);
+                let d2 =
+                    (ng + v3(r.range(-0.9, 0.9), r.range(-0.9, 0.9), r.range(-0.9, 0.9))).norm();
+                let a2 = two.trace_stats(po, d2, f32::MAX, false, &mut st);
+                let b2 = two.trace_stats_binary(po, d2, f32::MAX, false, &mut st);
+                n += 1;
+                closest_diff += usize::from(!same(&a2, &b2));
+            }
+        }
+        println!("{name}: {n} closest-hit rays, {closest_diff} differ; 40000 any-hit rays, {any_diff} differ");
+        assert_eq!(closest_diff + any_diff, 0, "{name}");
+    }
+}

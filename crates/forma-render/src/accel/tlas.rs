@@ -17,10 +17,12 @@
 //! * [`InstCold`] (16 B, instance-id order): object id, material binding, light map, spare.
 
 use super::bvh::{ray_aabb, safe_inv, Aabb, Bvh, Node};
+use super::bvh4::{Node4, TriPack};
 use super::trace::{tri_hit, Hit, STACK};
 use super::xform::Affine;
 use crate::math::{oct_encode, V3};
 use crate::scene::pack::{TriRec, NONE, SMOOTH_BIT};
+use wide::f32x4;
 
 /// Instance flag: the transform is exactly the identity (rays skip the transform).
 pub const INST_IDENTITY: u32 = 1;
@@ -72,6 +74,11 @@ const _: () = assert!(std::mem::size_of::<Affine>() == 48);
 #[derive(Clone, Debug, Default)]
 pub struct Blas {
     pub nodes: Vec<Node>,
+    /// The same tree collapsed 4-wide for CPU traversal (the GPU kernels use `nodes`); its
+    /// leaves index `packs`.
+    pub nodes4: Vec<Node4>,
+    /// Leaf triangles, four to a pack, for the 4-lane triangle test.
+    pub packs: Vec<TriPack>,
     /// Local-space triangles in BVH leaf order.
     pub tris: Vec<TriRec>,
     /// Leaf order: original local triangle per slot.
@@ -93,6 +100,13 @@ impl Default for Aabb {
     }
 }
 
+/// 4-wide nodes and leaf packs of a BLAS (also after a refit).
+pub fn wide_nodes(nodes: &[Node], tris: &[TriRec]) -> (Vec<Node4>, Vec<TriPack>) {
+    let mut n4 = super::bvh4::collapse(nodes);
+    let packs = super::bvh4::pack_leaves(&mut n4, tris, |i| tris[i].flags & !SMOOTH_BIT);
+    (n4, packs)
+}
+
 impl Blas {
     pub fn from_bvh(bvh: Bvh, tris: Vec<TriRec>, normals: Vec<V3>) -> Blas {
         let enc = normals.iter().map(|n| oct_encode(n.norm())).collect();
@@ -101,7 +115,10 @@ impl Blas {
             max: bvh.nodes[0].bmax,
         };
         let build_sah = bvh.sah_cost();
+        let (nodes4, packs) = wide_nodes(&bvh.nodes, &tris);
         Blas {
+            nodes4,
+            packs,
             nodes: bvh.nodes,
             tris,
             prim_idx: bvh.prim_idx,
@@ -136,6 +153,8 @@ pub struct TwoLevel {
     pub blas: Vec<Blas>,
     /// TLAS nodes; leaves index [`TwoLevel::insts`] directly.
     pub tlas: Vec<Node>,
+    /// `tlas` collapsed 4-wide for CPU traversal (empty when no instance is visible).
+    pub tlas4: Vec<Node4>,
     /// Hot instance records in TLAS leaf order.
     pub insts: Vec<InstRec>,
     /// Forward transforms (`world_from_local`) by instance id.
@@ -258,6 +277,11 @@ impl TwoLevel {
         } else {
             bvh.nodes
         };
+        self.tlas4 = if ids.is_empty() {
+            Vec::new()
+        } else {
+            super::bvh4::collapse(&self.tlas)
+        };
     }
 
     /// Closest hit (or any hit) with `t < tmax`.
@@ -268,6 +292,66 @@ impl TwoLevel {
 
     /// [`TwoLevel::trace`] with traversal counters.
     pub fn trace_stats(&self, o: V3, d: V3, tmax: f32, any: bool, st: &mut TraceStats) -> Hit {
+        let mut best = Hit {
+            t: tmax,
+            tri: NONE,
+            u: 0.0,
+            v: 0.0,
+            inst: NONE,
+        };
+        if self.insts.is_empty() || self.tlas4.is_empty() {
+            return best;
+        }
+        let inv = safe_inv(d);
+        let mut best_key = (NONE, NONE);
+        super::bvh4::traverse(&self.tlas4, o, inv, tmax, |first, count| {
+            st.tlas_nodes += 1;
+            for k in first..first + count {
+                let r = &self.insts[k as usize];
+                st.instances += 1;
+                let (lo, ld, linv) = if r.flags & INST_IDENTITY != 0 {
+                    (o, d, inv)
+                } else {
+                    let ld = r.inv.vector(d);
+                    (inv_point(&r.inv, o), ld, safe_inv(ld))
+                };
+                let b = &self.blas[r.blas as usize];
+                if trace_blas4(
+                    b,
+                    lo,
+                    ld,
+                    linv,
+                    tmax,
+                    any,
+                    (r.id, k),
+                    &mut best,
+                    &mut best_key,
+                    st,
+                ) && any
+                {
+                    return super::bvh4::Visit {
+                        bound: cull(best.t),
+                        stop: true,
+                    };
+                }
+            }
+            super::bvh4::Visit {
+                bound: cull(best.t),
+                stop: false,
+            }
+        });
+        best
+    }
+
+    /// The binary traversal (the reference the 4-wide one must reproduce bit for bit).
+    pub fn trace_stats_binary(
+        &self,
+        o: V3,
+        d: V3,
+        tmax: f32,
+        any: bool,
+        st: &mut TraceStats,
+    ) -> Hit {
         let mut best = Hit {
             t: tmax,
             tri: NONE,
@@ -483,10 +567,68 @@ pub(crate) fn cull(t: f32) -> f32 {
 /// Relative slack of [`cull`] (the flat traversal and `pt_common.wgsl` use the same).
 pub const CULL_SLACK: f32 = 1e-5;
 
-/// Traverse one BLAS in instance space (instance id `id`, TLAS slot `slot`), updating `best`
-/// / `best_key`. Returns `true` when this
-/// BLAS produced the current best hit.
+/// [`trace_blas`] over the 4-wide nodes.
 #[inline(always)]
+#[expect(
+    clippy::too_many_arguments,
+    reason = "hot inner loop; a struct would add copies"
+)]
+fn trace_blas4(
+    b: &Blas,
+    o: V3,
+    d: V3,
+    inv: V3,
+    tmax: f32,
+    any: bool,
+    (id, slot): (u32, u32),
+    best: &mut Hit,
+    best_key: &mut (u32, u32),
+    st: &mut TraceStats,
+) -> bool {
+    if b.tris.is_empty() {
+        return false;
+    }
+    let mut found = false;
+    let ov = [f32x4::splat(o.x), f32x4::splat(o.y), f32x4::splat(o.z)];
+    let dv = [f32x4::splat(d.x), f32x4::splat(d.y), f32x4::splat(d.z)];
+    super::bvh4::traverse(&b.nodes4, o, inv, cull(best.t), |pack, count| {
+        st.blas_nodes += 1;
+        let p = &b.packs[pack as usize];
+        let (ts, us, vs) = super::bvh4::tri_hit4(p, &ov, &dv);
+        st.tris += count;
+        // Lanes in slot order, the scalar loop's order.
+        for k in 0..count as usize {
+            let t = ts[k];
+            let key = (id, p.key[k]);
+            if t < best.t || (t == best.t && t < tmax && key < *best_key) {
+                *best = Hit {
+                    t,
+                    tri: p.slot[k],
+                    u: us[k],
+                    v: vs[k],
+                    inst: slot,
+                };
+                *best_key = key;
+                found = true;
+                if any {
+                    return super::bvh4::Visit {
+                        bound: 0.0,
+                        stop: true,
+                    };
+                }
+            }
+        }
+        super::bvh4::Visit {
+            bound: cull(best.t),
+            stop: false,
+        }
+    });
+    found
+}
+
+/// Traverse one BLAS in instance space (instance id `id`, TLAS slot `slot`), updating `best`
+/// / `best_key`. Returns `true` when this BLAS produced the current best hit. Binary nodes:
+/// the reference for [`trace_blas4`].
 #[expect(
     clippy::too_many_arguments,
     reason = "hot inner loop; a struct would add copies"

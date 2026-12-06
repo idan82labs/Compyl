@@ -99,6 +99,7 @@ version = "0.1.0"
 dependencies = [
  "forma-render",
  "forma-world",
+ "rayon",
 ]
 
 [[package]]
@@ -178,6 +179,7 @@ dependencies = [
  "forma-world",
  "png",
  "rayon",
+ "wide",
 ]
 
 [[package]]

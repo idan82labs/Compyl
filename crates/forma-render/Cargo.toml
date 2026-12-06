@@ -25,6 +25,7 @@ exr = ["dep:exr"]
 [dependencies]
 forma-world = { path = "../forma-world" }
 rayon    = { version = "1.12", optional = true }
+wide     = "1.7"
 png      = "0.18"
 exr      = { version = "1.74", optional = true }
 wgpu     = { version = "=31.0.1", optional = true, default-features = false, features = ["std", "wgsl", "vulkan", "metal", "dx12", "gles"] }

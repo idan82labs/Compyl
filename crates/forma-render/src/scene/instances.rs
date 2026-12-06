@@ -1241,6 +1241,7 @@ pub fn deform_mesh(
             min: bvh.nodes[0].bmin,
             max: bvh.nodes[0].bmax,
         };
+        (b.nodes4, b.packs) = crate::accel::tlas::wide_nodes(&bvh.nodes, &b.tris);
         b.nodes = bvh.nodes;
         b.prim_idx = bvh.prim_idx;
         b.enc = normals.iter().map(|n| oct_encode(n.norm())).collect();
