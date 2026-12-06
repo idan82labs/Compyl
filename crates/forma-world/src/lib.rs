@@ -17,6 +17,7 @@ pub mod math;
 pub mod mcp;
 pub mod motion;
 pub mod oracle;
+pub mod query; // track expect
 pub mod relations;
 pub mod rig;
 pub mod rng;
