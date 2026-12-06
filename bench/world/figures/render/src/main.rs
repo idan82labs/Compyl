@@ -213,7 +213,14 @@ fn main() {
                 .enumerate()
             {
                 for view in ["front", "side"] {
-                    match person_panel(&prep, stmt, Posed::APose, view, 1, &out.join(format!("{tag}_{i:02}_{view}.png"))) {
+                    match person_panel(
+                        &prep,
+                        stmt,
+                        Posed::APose,
+                        view,
+                        1,
+                        &out.join(format!("{tag}_{i:02}_{view}.png")),
+                    ) {
                         Ok(line) => println!("{tag} {i} {view}: {line}"),
                         Err(e) => println!("{tag} {i} {view}: {stmt}: {e}"),
                     }
@@ -502,7 +509,10 @@ fn extras(prep: &Prep, f: &Figure) -> Extras {
     Extras {
         skin_looks: sk.looks_with_hair(hs.srgb()),
         region,
-        parts: vec![(eyes.mesh.pos.clone(), eyes), (mouth.mesh.pos.clone(), mouth)],
+        parts: vec![
+            (eyes.mesh.pos.clone(), eyes),
+            (mouth.mesh.pos.clone(), mouth),
+        ],
     }
 }
 
@@ -556,12 +566,24 @@ fn dressed_meshes(
             tm.push(m0 + m as u32);
             tm.push(m0 + m as u32);
         }
-        meshes.push(mesh_multi(&format!("part{id0}_{k}"), id0 + 60 + k as u32, pp, &t, tm));
+        meshes.push(mesh_multi(
+            &format!("part{id0}_{k}"),
+            id0 + 60 + k as u32,
+            pp,
+            &t,
+            tm,
+        ));
     }
     for (k, (p, tr, c, r)) in garments.iter().enumerate() {
         let m = mats.len() as u32;
         mats.push(mat(&format!("cloth{id0}_{k}"), *c, *r as f32));
-        meshes.push(mesh(&format!("cloth{id0}_{k}"), id0 + 1 + k as u32, p, tr, m));
+        meshes.push(mesh(
+            &format!("cloth{id0}_{k}"),
+            id0 + 1 + k as u32,
+            p,
+            tr,
+            m,
+        ));
     }
     if !hair.1.is_empty() {
         // Three shades of the hair colour (per strand, ±15 %): hair is not one flat colour.
@@ -571,7 +593,13 @@ fn dressed_meshes(
             mats.push(mat(&format!("hair{id0}_{k}"), c, 0.35));
         }
         let tm: Vec<u32> = hair.2.iter().map(|&b| m + u32::from(b)).collect();
-        meshes.push(mesh_multi(&format!("hair{id0}"), id0 + 40, &hair.0, &hair.1, tm));
+        meshes.push(mesh_multi(
+            &format!("hair{id0}"),
+            id0 + 40,
+            &hair.0,
+            &hair.1,
+            tm,
+        ));
     }
 }
 
@@ -581,12 +609,36 @@ fn dressed(prep: &Prep, out: &Path) {
     use forma_figure::garment;
     use forma_figure::hair::{self, HairSpec};
     let people = [
-        ("female age=29 height=1.66m seed=201", "jeans, t-shirt, sneakers", "long brown"),
-        ("male age=41 height=1.80m seed=202", "shirt, trousers, jacket, shoes", "short dark_brown short_beard"),
-        ("female age=52 height=1.62m mass=74kg seed=203", "dress, shoes", "bob auburn"),
-        ("male age=24 height=1.76m build=athletic seed=204", "t-shirt, shorts, sneakers", "short_curly black"),
-        ("female age=35 height=1.71m seed=205", "long-sleeve shirt, skirt, shoes", "ponytail blonde"),
-        ("male age=67 height=1.72m mass=88kg seed=206", "shirt, trousers, shoes", "short grey stubble"),
+        (
+            "female age=29 height=1.66m seed=201",
+            "jeans, t-shirt, sneakers",
+            "long brown",
+        ),
+        (
+            "male age=41 height=1.80m seed=202",
+            "shirt, trousers, jacket, shoes",
+            "short dark_brown short_beard",
+        ),
+        (
+            "female age=52 height=1.62m mass=74kg seed=203",
+            "dress, shoes",
+            "bob auburn",
+        ),
+        (
+            "male age=24 height=1.76m build=athletic seed=204",
+            "t-shirt, shorts, sneakers",
+            "short_curly black",
+        ),
+        (
+            "female age=35 height=1.71m seed=205",
+            "long-sleeve shirt, skirt, shoes",
+            "ponytail blonde",
+        ),
+        (
+            "male age=67 height=1.72m mass=88kg seed=206",
+            "shirt, trousers, shoes",
+            "short grey stubble",
+        ),
     ];
     let base = [0.0f64];
     let _ = base;
@@ -607,7 +659,14 @@ fn dressed(prep: &Prep, out: &Path) {
         let ex = extras(prep, &f);
         let gs: Vec<_> = worn
             .iter()
-            .map(|w| (w.mesh.pos.clone(), w.mesh.tris(), w.drape.fabric.srgb, w.drape.fabric.roughness))
+            .map(|w| {
+                (
+                    w.mesh.pos.clone(),
+                    w.mesh.tris(),
+                    w.drape.fabric.srgb,
+                    w.drape.fabric.roughness,
+                )
+            })
             .collect();
         let h = f.anthro.stature;
         for (view, eye, w, hgt) in [
@@ -620,26 +679,61 @@ fn dressed(prep: &Prep, out: &Path) {
                 mat("skin", forma_figure::clothes::SKIN_SRGB, 0.45),
                 mat("floor", [0.55, 0.55, 0.55], 0.8),
             ];
-            dressed_meshes(&f, &f.positions, &gs, &rib, hs.srgb(), &hidden, &ex, 1, &mut meshes, &mut mats);
+            dressed_meshes(
+                &f,
+                &f.positions,
+                &gs,
+                &rib,
+                hs.srgb(),
+                &hidden,
+                &ex,
+                1,
+                &mut meshes,
+                &mut mats,
+            );
             meshes.push(floor(99, 3.0, 0.0));
             let (tgt, lens) = if view == "head" {
                 (V3::new(0.0, 0.0, h - 0.11), 50.0)
             } else {
                 (V3::new(0.0, 0.0, 0.5 * h), 50.0)
             };
-            render_with(meshes, mats, cam(eye, tgt, w, hgt, lens), &out.join(format!("dressed_{i}_{view}.png")), 64);
+            render_with(
+                meshes,
+                mats,
+                cam(eye, tgt, w, hgt, lens),
+                &out.join(format!("dressed_{i}_{view}.png")),
+                64,
+            );
         }
-        println!("dressed {i}: {full} | garments {} | hair {} strands {:?}", worn.len(), hr.strands.len(), hs.style);
+        println!(
+            "dressed {i}: {full} | garments {} | hair {} strands {:?}",
+            worn.len(),
+            hr.strands.len(),
+            hs.style
+        );
     }
 }
 
 /// The hair styles on one head, front and back.
 fn hair_styles(prep: &Prep, out: &Path) {
     use forma_figure::hair::{self, HairSpec, Style};
-    let f = forma_figure::build(prep, &FigureSpec::parse("female age=30 height=1.68m seed=210").expect("spec")).expect("build");
+    let f = forma_figure::build(
+        prep,
+        &FigureSpec::parse("female age=30 height=1.68m seed=210").expect("spec"),
+    )
+    .expect("build");
     let h = f.anthro.stature;
     let ex = extras(prep, &f);
-    let mut cols = [(0.82, 0.12), (0.28, 0.25), (0.66, 0.62), (0.95, 0.05), (0.48, 0.25), (0.18, 0.02)].into_iter().cycle();
+    let mut cols = [
+        (0.82, 0.12),
+        (0.28, 0.25),
+        (0.66, 0.62),
+        (0.95, 0.05),
+        (0.48, 0.25),
+        (0.18, 0.02),
+    ]
+    .into_iter()
+    .cycle();
     for st in Style::ALL {
         let mut hs = HairSpec::new(st, 5);
         let (m, r) = cols.next().unwrap_or((0.8, 0.1));
@@ -657,7 +751,18 @@ fn hair_styles(prep: &Prep, out: &Path) {
                 mat("floor", [0.55, 0.55, 0.55], 0.8),
             ];
             let hidden = vec![false; f.quads.len()];
-            dressed_meshes(&f, &f.positions, &[], &rib, hs.srgb(), &hidden, &ex, 1, &mut meshes, &mut mats);
+            dressed_meshes(
+                &f,
+                &f.positions,
+                &[],
+                &rib,
+                hs.srgb(),
+                &hidden,
+                &ex,
+                1,
+                &mut meshes,
+                &mut mats,
+            );
             render_with(
                 meshes,
                 mats,
@@ -698,7 +803,18 @@ fn faces(prep: &Prep, out: &Path) {
                 mat("skin", forma_figure::clothes::SKIN_SRGB, 0.45),
                 mat("floor", [0.55, 0.55, 0.55], 0.8),
             ];
-            dressed_meshes(&f, &f.positions, &[], &rib, hs.srgb(), &hidden, &ex, 1, &mut meshes, &mut mats);
+            dressed_meshes(
+                &f,
+                &f.positions,
+                &[],
+                &rib,
+                hs.srgb(),
+                &hidden,
+                &ex,
+                1,
+                &mut meshes,
+                &mut mats,
+            );
             render_with(
                 meshes,
                 mats,
@@ -743,7 +859,12 @@ fn expressions(prep: &Prep, out: &Path) {
             let parts: Vec<_> = ex0
                 .parts
                 .iter()
-                .map(|(_, part)| (skin::dqs(&part.mesh.pos, &part.mesh.weights, &mats), part.clone()))
+                .map(|(_, part)| {
+                    (
+                        skin::dqs(&part.mesh.pos, &part.mesh.weights, &mats),
+                        part.clone(),
+                    )
+                })
                 .collect();
             let ex = Extras {
                 skin_looks: ex0.skin_looks.clone(),
@@ -755,11 +876,28 @@ fn expressions(prep: &Prep, out: &Path) {
                 mat("skin", forma_figure::clothes::SKIN_SRGB, 0.45),
                 mat("floor", [0.55, 0.55, 0.55], 0.8),
             ];
-            dressed_meshes(&f, &p, &[], &rib, hs.srgb(), &hidden, &ex, 1, &mut meshes, &mut mats_r);
+            dressed_meshes(
+                &f,
+                &p,
+                &[],
+                &rib,
+                hs.srgb(),
+                &hidden,
+                &ex,
+                1,
+                &mut meshes,
+                &mut mats_r,
+            );
             render_with(
                 meshes,
                 mats_r,
-                cam(V3::new(0.1, -0.6, h - 0.1), V3::new(0.0, -0.02, h - 0.13), 400, 400, 85.0),
+                cam(
+                    V3::new(0.1, -0.6, h - 0.1),
+                    V3::new(0.0, -0.02, h - 0.13),
+                    400,
+                    400,
+                    85.0,
+                ),
                 &out.join(format!("expr_{k}_{name}.png")),
                 48,
             );
@@ -781,7 +919,11 @@ fn shape_mesh(g: &forma_figure::grasp::Grasp) -> (Vec<FV3>, Vec<[u32; 3]>) {
                 let th = std::f64::consts::PI * j as f64 / nv as f64;
                 for i in 0..nu {
                     let ph = std::f64::consts::TAU * i as f64 / nu as f64;
-                    p.push(tf(FV3::new(th.sin() * ph.cos(), th.sin() * ph.sin(), th.cos()) * radius));
+                    p.push(tf(FV3::new(
+                        th.sin() * ph.cos(),
+                        th.sin() * ph.sin(),
+                        th.cos(),
+                    ) * radius));
                 }
             }
             for j in 0..nv {
@@ -798,7 +940,11 @@ fn shape_mesh(g: &forma_figure::grasp::Grasp) -> (Vec<FV3>, Vec<[u32; 3]>) {
             for e in [-0.5, 0.5] {
                 for i in 0..n {
                     let ph = std::f64::consts::TAU * i as f64 / n as f64;
-                    p.push(tf(FV3::new(e * length, radius * ph.cos(), radius * ph.sin())));
+                    p.push(tf(FV3::new(
+                        e * length,
+                        radius * ph.cos(),
+                        radius * ph.sin(),
+                    )));
                 }
             }
             for i in 0..n {
@@ -815,7 +961,14 @@ fn shape_mesh(g: &forma_figure::grasp::Grasp) -> (Vec<FV3>, Vec<[u32; 3]>) {
                     if k & 4 == 0 { -half[2] } else { half[2] },
                 )));
             }
-            for q in [[0, 2, 3, 1], [4, 5, 7, 6], [0, 1, 5, 4], [2, 6, 7, 3], [0, 4, 6, 2], [1, 3, 7, 5]] {
+            for q in [
+                [0, 2, 3, 1],
+                [4, 5, 7, 6],
+                [0, 1, 5, 4],
+                [2, 6, 7, 3],
+                [0, 4, 6, 2],
+                [1, 3, 7, 5],
+            ] {
                 t.push([q[0], q[1], q[2]]);
                 t.push([q[0], q[2], q[3]]);
             }
@@ -827,12 +980,33 @@ fn shape_mesh(g: &forma_figure::grasp::Grasp) -> (Vec<FV3>, Vec<[u32; 3]>) {
 /// Grasps of the three shapes, hand close-ups from two sides.
 fn grasps(prep: &Prep, out: &Path) {
     use forma_figure::grasp::{self, Shape};
-    let f = forma_figure::build(prep, &FigureSpec::parse("male age=40 height=1.85m seed=52").expect("spec")).expect("build");
+    let f = forma_figure::build(
+        prep,
+        &FigureSpec::parse("male age=40 height=1.85m seed=52").expect("spec"),
+    )
+    .expect("build");
     let t = tris(&f);
     for (name, s) in [
-        ("cyl20", Shape::Cylinder { radius: 0.02, length: 0.14 }),
-        ("cyl35", Shape::Cylinder { radius: 0.035, length: 0.22 }),
-        ("box", Shape::Box { half: [0.03, 0.05, 0.015] }),
+        (
+            "cyl20",
+            Shape::Cylinder {
+                radius: 0.02,
+                length: 0.14,
+            },
+        ),
+        (
+            "cyl35",
+            Shape::Cylinder {
+                radius: 0.035,
+                length: 0.22,
+            },
+        ),
+        (
+            "box",
+            Shape::Box {
+                half: [0.03, 0.05, 0.015],
+            },
+        ),
         ("sphere", Shape::Sphere { radius: 0.04 }),
     ] {
         let g = grasp::grasp(&f, s, "L").expect("grasp");
@@ -842,7 +1016,10 @@ fn grasps(prep: &Prep, out: &Path) {
         let (sp, st) = shape_mesh(&g);
         let c = g.object_pos;
         let tg = V3::new(c.x, c.y, c.z);
-        for (view, d) in [("a", V3::new(0.25, -0.3, 0.1)), ("b", V3::new(-0.3, -0.05, -0.25))] {
+        for (view, d) in [
+            ("a", V3::new(0.25, -0.3, 0.1)),
+            ("b", V3::new(-0.3, -0.05, -0.25)),
+        ] {
             render_with(
                 vec![mesh("body", 1, &p, &t, 0), mesh("obj", 2, &sp, &st, 2)],
                 vec![
@@ -855,7 +1032,11 @@ fn grasps(prep: &Prep, out: &Path) {
                 24,
             );
         }
-        println!("grasp {name}: pen {:.2} mm touching {:?}", g.penetration * 1e3, g.touching);
+        println!(
+            "grasp {name}: pen {:.2} mm touching {:?}",
+            g.penetration * 1e3,
+            g.touching
+        );
     }
 }
 
@@ -898,25 +1079,59 @@ fn range(prep: &Prep, out: &Path) {
         let gs: Vec<_> = p
             .worn
             .iter()
-            .map(|w| (mv(&garment::pose(w, &m, &sp, &sn, &body)), w.mesh.tris(), w.drape.fabric.srgb, w.drape.fabric.roughness))
+            .map(|w| {
+                (
+                    mv(&garment::pose(w, &m, &sp, &sn, &body)),
+                    w.mesh.tris(),
+                    w.drape.fabric.srgb,
+                    w.drape.fabric.roughness,
+                )
+            })
             .collect();
         let (hp, ht, hs3) = rib3(&p.hair);
         let head = f.skeleton.index("head").unwrap_or(0);
         let hp: Vec<FV3> = hp.iter().map(|q| m[head].apply(*q) + shift).collect();
         let parts: Vec<_> = [&p.eyes, &p.mouth]
             .iter()
-            .map(|part| (mv(&skin::dqs(&part.mesh.pos, &part.mesh.weights, &m)), (*part).clone()))
+            .map(|part| {
+                (
+                    mv(&skin::dqs(&part.mesh.pos, &part.mesh.weights, &m)),
+                    (*part).clone(),
+                )
+            })
             .collect();
-        let ex = Extras { skin_looks: p.skin_looks(), region: p.regions.clone(), parts };
-        dressed_meshes(f, &mv(&sp), &gs, &(hp, ht, hs3), p.hair_spec.srgb(), &p.hidden, &ex, 1 + 100 * i as u32, &mut meshes, &mut mats);
-        println!("range {i}: {stmt}: {:.2} m {:.1} kg", f.anthro.stature, f.anthro.mass);
+        let ex = Extras {
+            skin_looks: p.skin_looks(),
+            region: p.regions.clone(),
+            parts,
+        };
+        dressed_meshes(
+            f,
+            &mv(&sp),
+            &gs,
+            &(hp, ht, hs3),
+            p.hair_spec.srgb(),
+            &p.hidden,
+            &ex,
+            1 + 100 * i as u32,
+            &mut meshes,
+            &mut mats,
+        );
+        println!(
+            "range {i}: {stmt}: {:.2} m {:.1} kg",
+            f.anthro.stature, f.anthro.mass
+        );
         x += gap + 0.25 * (f.anthro.mass / 70.0);
     }
     // The ratite.
     let c = forma_figure::creature::ratite(2.1, 105.0).expect("ratite");
     let shift = FV3::new(x + 0.4, 0.0, 0.0);
     let cp: Vec<FV3> = c.positions.iter().map(|q| *q + shift).collect();
-    let ct: Vec<[u32; 3]> = c.quads.iter().flat_map(|q| [[q[0], q[1], q[2]], [q[0], q[2], q[3]]]).collect();
+    let ct: Vec<[u32; 3]> = c
+        .quads
+        .iter()
+        .flat_map(|q| [[q[0], q[1], q[2]], [q[0], q[2], q[3]]])
+        .collect();
     let cm = mats.len() as u32;
     mats.push(mat("ratite", [0.32, 0.27, 0.22], 0.7));
     meshes.push(mesh("ratite", 9000, &cp, &ct, cm));
@@ -925,7 +1140,13 @@ fn range(prep: &Prep, out: &Path) {
     render_with(
         meshes,
         mats,
-        cam(V3::new(w / 2.0, -11.0, 1.3), V3::new(w / 2.0, 0.0, 1.0), 2400, 720, 40.0),
+        cam(
+            V3::new(w / 2.0, -11.0, 1.3),
+            V3::new(w / 2.0, 0.0, 1.0),
+            2400,
+            720,
+            40.0,
+        ),
         &out.join("range.png"),
         64,
     );
@@ -952,7 +1173,12 @@ fn both(f: &Figure, m: Motion, left: f64, right: f64, p: &mut SkinPose) {
             if let Some(j) = f.skeleton.index(&b.name.replace(".L", ".R")) {
                 let q = r.delta[i];
                 // Mirror across the sagittal plane: an axial vector (x, y, z) → (x, −y, −z).
-                p.delta[j] = FQuat { w: q.w, x: q.x, y: -q.y, z: -q.z };
+                p.delta[j] = FQuat {
+                    w: q.w,
+                    x: q.x,
+                    y: -q.y,
+                    z: -q.z,
+                };
             }
         }
     }
@@ -961,19 +1187,26 @@ fn both(f: &Figure, m: Motion, left: f64, right: f64, p: &mut SkinPose) {
 fn pose_of(f: &Figure, k: Posed) -> SkinPose {
     let mut p = SkinPose::rest(f.skeleton.bones.len());
     match k {
-        Posed::APose => {}
+        // Standing: relaxed hands, and the age's posture.
+        Posed::APose => p = forma_figure::posture::stance(f),
         Posed::Smile => {
-            p = forma_figure::face::expression_pose(f, &[(forma_figure::face::Expression::Smile, 1.0)], (0.0, 0.0));
+            p = forma_figure::face::expression_pose(
+                f,
+                &[(forma_figure::face::Expression::Smile, 1.0)],
+                (0.0, 0.0),
+            );
         }
         Posed::Walk => {
             // Mid-stride: left leg forward, right leg behind with the knee bending; arms
             // hanging and swinging opposite.
+            p = forma_figure::posture::stance(f);
             both(f, Motion::HipFlexion, 22.0, -12.0, &mut p);
             both(f, Motion::KneeFlexion, 6.0, 28.0, &mut p);
             both(f, Motion::ShoulderAbduction, 8.0, 8.0, &mut p);
             both(f, Motion::ElbowFlexion, 15.0, 25.0, &mut p);
         }
         Posed::Seated => {
+            p = forma_figure::posture::stance(f);
             both(f, Motion::HipFlexion, 88.0, 88.0, &mut p);
             both(f, Motion::KneeFlexion, 88.0, 88.0, &mut p);
             both(f, Motion::ShoulderAbduction, 8.0, 8.0, &mut p);
@@ -984,17 +1217,28 @@ fn pose_of(f: &Figure, k: Posed) -> SkinPose {
 }
 
 /// One person (garments, hair, eyes, mouth) in a pose and a view; returns a one-line summary.
-fn person_panel(prep: &Prep, stmt: &str, k: Posed, view: &str, scale: u32, out: &Path) -> Result<String, String> {
+fn person_panel(
+    prep: &Prep,
+    stmt: &str,
+    k: Posed,
+    view: &str,
+    scale: u32,
+    out: &Path,
+) -> Result<String, String> {
     use forma_figure::bvh::Bvh;
     use forma_figure::garment;
     use forma_figure::hair;
     use forma_figure::person::Person;
-    let p = Person::make(prep, &FigureSpec::parse(stmt).map_err(|e| e.to_string())?).map_err(|e| e.to_string())?;
+    let p = Person::make(prep, &FigureSpec::parse(stmt).map_err(|e| e.to_string())?)
+        .map_err(|e| e.to_string())?;
     let f = &p.figure;
     let pose = pose_of(f, k);
     let m = skin::matrices(&f.skeleton, &pose);
     let d = quality::Deformer::new(f);
-    let hip = f.skeleton.bone("upperleg01.L").map_or(FV3::ZERO, |b| b.head);
+    let hip = f
+        .skeleton
+        .bone("upperleg01.L")
+        .map_or(FV3::ZERO, |b| b.head);
     let mut sp = if k == Posed::APose || k == Posed::Smile {
         skin::dqs(&f.positions, &f.weights, &m)
     } else {
@@ -1016,7 +1260,20 @@ fn person_panel(prep: &Prep, stmt: &str, k: Posed, view: &str, scale: u32, out: 
     let gs: Vec<_> = p
         .worn
         .iter()
-        .map(|w| (mv(&garment::pose(w, &m, &sp_world, &sn, &Bvh::new(&sp_world, &dfm_tris))), w.mesh.tris(), w.drape.fabric.srgb, w.drape.fabric.roughness))
+        .map(|w| {
+            (
+                mv(&garment::pose(
+                    w,
+                    &m,
+                    &sp_world,
+                    &sn,
+                    &Bvh::new(&sp_world, &dfm_tris),
+                )),
+                w.mesh.tris(),
+                w.drape.fabric.srgb,
+                w.drape.fabric.roughness,
+            )
+        })
         .collect();
     let _ = body;
     let (hp, ht, hs3) = rib3(&p.hair);
@@ -1024,15 +1281,35 @@ fn person_panel(prep: &Prep, stmt: &str, k: Posed, view: &str, scale: u32, out: 
     let hp: Vec<FV3> = hp.iter().map(|q| m[head].apply(*q) + shift).collect();
     let parts: Vec<_> = [&p.eyes, &p.mouth]
         .iter()
-        .map(|part| (mv(&skin::dqs(&part.mesh.pos, &part.mesh.weights, &m)), (*part).clone()))
+        .map(|part| {
+            (
+                mv(&skin::dqs(&part.mesh.pos, &part.mesh.weights, &m)),
+                (*part).clone(),
+            )
+        })
         .collect();
-    let ex = Extras { skin_looks: p.skin_looks(), region: p.regions.clone(), parts };
+    let ex = Extras {
+        skin_looks: p.skin_looks(),
+        region: p.regions.clone(),
+        parts,
+    };
     let mut meshes = Vec::new();
     let mut mats = vec![
         mat("skin", forma_figure::clothes::SKIN_SRGB, 0.45),
         mat("floor", [0.55, 0.55, 0.55], 0.8),
     ];
-    dressed_meshes(f, &sp, &gs, &(hp, ht, hs3), p.hair_spec.srgb(), &p.hidden, &ex, 1, &mut meshes, &mut mats);
+    dressed_meshes(
+        f,
+        &sp,
+        &gs,
+        &(hp, ht, hs3),
+        p.hair_spec.srgb(),
+        &p.hidden,
+        &ex,
+        1,
+        &mut meshes,
+        &mut mats,
+    );
     meshes.push(floor(99, 3.0, 0.0));
     let h = f.anthro.stature;
     if k == Posed::Seated {
@@ -1046,22 +1323,68 @@ fn person_panel(prep: &Prep, stmt: &str, k: Posed, view: &str, scale: u32, out: 
         let (sx, sy, sz) = (0.24, 0.22, (seat_top - 0.005).max(0.1) / 2.0);
         let c = FV3::new(0.0, 0.08, sz);
         let corners: Vec<FV3> = (0..8)
-            .map(|i| FV3::new(c.x + if i & 1 == 1 { sx } else { -sx }, c.y + if i & 2 == 2 { sy } else { -sy }, c.z + if i & 4 == 4 { sz } else { -sz }))
+            .map(|i| {
+                FV3::new(
+                    c.x + if i & 1 == 1 { sx } else { -sx },
+                    c.y + if i & 2 == 2 { sy } else { -sy },
+                    c.z + if i & 4 == 4 { sz } else { -sz },
+                )
+            })
             .collect();
-        let q = [[0, 2, 3, 1], [4, 5, 7, 6], [0, 1, 5, 4], [2, 6, 7, 3], [0, 4, 6, 2], [1, 3, 7, 5]];
-        let t: Vec<[u32; 3]> = q.iter().flat_map(|q| [[q[0], q[1], q[2]], [q[0], q[2], q[3]]]).collect();
+        let q = [
+            [0, 2, 3, 1],
+            [4, 5, 7, 6],
+            [0, 1, 5, 4],
+            [2, 6, 7, 3],
+            [0, 4, 6, 2],
+            [1, 3, 7, 5],
+        ];
+        let t: Vec<[u32; 3]> = q
+            .iter()
+            .flat_map(|q| [[q[0], q[1], q[2]], [q[0], q[2], q[3]]])
+            .collect();
         let mi = mats.len() as u32;
         mats.push(mat("seat", [0.36, 0.25, 0.16], 0.6));
         meshes.push(mesh("seat", 98, &corners, &t, mi));
     }
     let top = sp.iter().map(|q| q.z).fold(f64::NEG_INFINITY, f64::max);
     let (eye, tgt, w, hh, lens) = match (k, view) {
-        (Posed::Smile, _) => (V3::new(0.0, -0.62, top - 0.11), V3::new(0.0, 0.0, top - 0.12), 520, 520, 60.0),
-        (_, "side") => (V3::new(5.5, -0.2, 0.5 * top + 0.05), V3::new(0.0, 0.0, 0.5 * top), 300, 600, 85.0),
-        (_, "threequarter") => (V3::new(3.6, -4.2, 0.55 * top), V3::new(0.0, 0.0, 0.5 * top), 300, 600, 75.0),
-        _ => (V3::new(0.0, -5.5, 0.5 * top + 0.05), V3::new(0.0, 0.0, 0.5 * top), 300, 600, 85.0),
+        (Posed::Smile, _) => (
+            V3::new(0.0, -0.62, top - 0.11),
+            V3::new(0.0, 0.0, top - 0.12),
+            520,
+            520,
+            60.0,
+        ),
+        (_, "side") => (
+            V3::new(5.5, -0.2, 0.5 * top + 0.05),
+            V3::new(0.0, 0.0, 0.5 * top),
+            300,
+            600,
+            85.0,
+        ),
+        (_, "threequarter") => (
+            V3::new(3.6, -4.2, 0.55 * top),
+            V3::new(0.0, 0.0, 0.5 * top),
+            300,
+            600,
+            75.0,
+        ),
+        _ => (
+            V3::new(0.0, -5.5, 0.5 * top + 0.05),
+            V3::new(0.0, 0.0, 0.5 * top),
+            300,
+            600,
+            85.0,
+        ),
     };
-    render_with(meshes, mats, cam(eye, tgt, w * scale, hh * scale, lens), out, 48);
+    render_with(
+        meshes,
+        mats,
+        cam(eye, tgt, w * scale, hh * scale, lens),
+        out,
+        48,
+    );
     Ok(format!("{stmt}: {:.2} m {:.1} kg", h, f.anthro.mass))
 }
 
@@ -1069,15 +1392,26 @@ fn person_panel(prep: &Prep, stmt: &str, k: Posed, view: &str, scale: u32, out: 
 /// ages; A-pose front and side, walking mid-stride, seated, and a smiling head close-up, at 2×.
 fn twelve(prep: &Prep, out: &Path) {
     let tones = ["light", "olive", "brown", "very_dark"];
-    let builds = [("slim", "jeans, t-shirt, sneakers"), ("average", "shirt, trousers, shoes"), ("heavy", "long-sleeve shirt, skirt, shoes")];
+    let builds = [
+        ("slim", "jeans, t-shirt, sneakers"),
+        ("average", "shirt, trousers, shoes"),
+        ("heavy", "long-sleeve shirt, skirt, shoes"),
+    ];
     let mut k = 0;
     let mut list = String::new();
     for (ti, tone) in tones.iter().enumerate() {
         for (bi, (build, wear)) in builds.iter().enumerate() {
             let sex = if (ti + bi) % 2 == 0 { "female" } else { "male" };
             let age = if (ti * 3 + bi) % 4 < 2 { 28 } else { 61 };
-            let wear = if sex == "male" && wear.contains("skirt") { "long-sleeve shirt, trousers, shoes" } else { wear };
-            let stmt = format!("{sex} age={age} build={build} skin={tone} wearing=\"{wear}\" seed={}", 700 + k);
+            let wear = if sex == "male" && wear.contains("skirt") {
+                "long-sleeve shirt, trousers, shoes"
+            } else {
+                wear
+            };
+            let stmt = format!(
+                "{sex} age={age} build={build} skin={tone} wearing=\"{wear}\" seed={}",
+                700 + k
+            );
             list.push_str(&stmt);
             list.push('\n');
             for (pk, view, name) in [
@@ -1087,7 +1421,14 @@ fn twelve(prep: &Prep, out: &Path) {
                 (Posed::Seated, "threequarter", "seated"),
                 (Posed::Smile, "front", "smile"),
             ] {
-                match person_panel(prep, &stmt, pk, view, 2, &out.join(format!("twelve_{k:02}_{name}.png"))) {
+                match person_panel(
+                    prep,
+                    &stmt,
+                    pk,
+                    view,
+                    2,
+                    &out.join(format!("twelve_{k:02}_{name}.png")),
+                ) {
                     Ok(l) => println!("twelve {k} {name}: {l}"),
                     Err(e) => println!("twelve {k} {name}: {stmt}: {e}"),
                 }

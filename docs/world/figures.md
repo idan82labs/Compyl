@@ -44,12 +44,21 @@ be a distribution. `wearing "…"` and `hair …` also read without `=`.
 **Adults** (18–90 y): unstated dimensions follow ANSUR II regressions on stature and mass,
 fitted on the **training half** of the survey (even subject ids; `bench/world/figures/fit_survey.py`);
 `vary=1` adds the survey residual with its **correlation** (Cholesky of the five dimensions'
-residual covariance). Levenberg–Marquardt with Broyden updates over **14 bounded levers** —
-height, weight, muscle, shoulders, hips, legs, arms, feet, and fat by region: waist (and
-neck), belly depth, chest, thigh (fat and depth), calf, buttocks (volume and pelvis depth).
+residual covariance). Levenberg–Marquardt with Broyden updates over **15 bounded levers** —
+height, weight, muscle, shoulders, hips, legs, arms, feet, neck height, and fat by region:
+waist (and neck), belly depth, chest, thigh, calf, buttocks (volume and pelvis depth).
 Seven gated targets (stature, mass, biacromial, hip breadth, crotch height, acromion–radiale,
-foot length; residuals in mm/kg) and **five soft girths for every adult** (chest, waist,
-buttock, thigh, calf: the survey's median for this sex, stature and mass, 3 cm per unit).
+foot length; residuals in mm/kg), **five soft girths for every adult** (chest, waist,
+buttock, thigh, calf: the survey's median for this sex, stature and mass, 1.6–4.3 cm per unit,
+each girth's own survey SD) and a soft **acromial height** (5 mm per unit; the survey's
+regression on stature, mass, crotch height and biacromial breadth): the skin top at the
+acromion's x — half the biacromial breadth — passes where the survey's does, instead of
+≈ 2 cm above it (§10). It is read on the skin triangles along vertical lines through the
+shoulder joint's coronal slab (±1.5 cm), not from a vertex window, which can miss every
+shoulder vertex on a coarse mesh. The buttock girth is taken at the level of the buttocks'
+greatest backward protrusion, as the survey's measurer places the tape.
+An unstated build with a stated mass is inferred from BMI (< 18.5 slim, ≥ 30 heavy), so a
+thin person's girths are judged against thin people.
 The start solves height and legs together from stature and crotch height and the weight
 lever from the mass (a thin or heavy person otherwise ends in a far valley where weight and
 regional fat cancel). Mass is Σ segment voxel volume × Dempster density **shifted for the
@@ -69,6 +78,16 @@ the log-log form keeps the survey's BMI extremes within 2.8 SD where a linear fi
 male of 1.70 m and 44 kg; levers past the asset's range: thigh fat,calf fat -> state a mass
 nearer the survey's range for this stature`. Neck is measured but not judged (its section is
 not yet reliable).
+
+**Stated lengths and breadths** are judged jointly before the build, conditional on stature
+and sex: the stated dimensions' residuals from the survey regressions on stature, through
+the inverse of their survey residual covariance (Mahalanobis distance). The statement is
+refused when that distance is beyond the χ² tail of 10⁻⁴ for the number of stated dimensions
+(1–5; 3.9 SD for one) — the survey's own envelope: at the plain 3 SD per dimension, real held-out
+people were refused. `male height=1.75m mass=80kg legs=0.95m` (crotch height / stature
+0.543, men's p95 0.506) gives `ERR IMPLAUSIBLE stated legs 0.950 m is +4.5 SD from the
+survey (0.844 ± 0.023 m) for a male of 1.75 m and 80 kg; the 1 stated dimension(s) together
+are 4.5 SD out, beyond every real person in the survey -> check the statement`.
 
 **Children** (1–17 y): stature and weight from the CDC 2000 growth charts (LMS, Cole 1990;
 length under 2 y), median or a correlated z-score pair with `vary` (r = 0.6 [estimated]);

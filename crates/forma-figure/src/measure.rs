@@ -268,6 +268,32 @@ pub fn slice(pos: &[V3], tris: &[[u32; 3]], z: f64) -> Vec<(f64, f64)> {
     out
 }
 
+/// Highest skin point above `(x, y0 ± dy)`: the top of the surface along vertical lines at
+/// `y0 − dy, y0 − dy/2, …, y0 + dy` (triangle intersections, so a coarse mesh cannot miss it
+/// the way a vertex window can). `None` when no line meets the surface.
+pub fn skin_top(pos: &[V3], tris: &[[u32; 3]], x: f64, y0: f64, dy: f64) -> Option<f64> {
+    let mut best = f64::NEG_INFINITY;
+    for t in tris {
+        let [a, b, c] = t.map(|i| pos[i as usize]);
+        if a.x.max(b.x).max(c.x) < x || a.x.min(b.x).min(c.x) > x {
+            continue;
+        }
+        for k in -2..=2 {
+            let y = y0 + dy * k as f64 / 2.0;
+            let d = (b.x - a.x) * (c.y - a.y) - (c.x - a.x) * (b.y - a.y);
+            if d.abs() < 1e-14 {
+                continue;
+            }
+            let u = ((x - a.x) * (c.y - a.y) - (c.x - a.x) * (y - a.y)) / d;
+            let v = ((b.x - a.x) * (y - a.y) - (x - a.x) * (b.y - a.y)) / d;
+            if u >= 0.0 && v >= 0.0 && u + v <= 1.0 {
+                best = best.max(a.z + u * (b.z - a.z) + v * (c.z - a.z));
+            }
+        }
+    }
+    best.is_finite().then_some(best)
+}
+
 /// Perimeter of the 2-D convex hull (a tape measure around the section), metres.
 pub fn hull_perimeter(pts: &[(f64, f64)]) -> f64 {
     if pts.len() < 3 {
@@ -361,12 +387,7 @@ pub fn core(b: &BodyView) -> Core {
         let mut n = 0;
         for (k, sign) in [(0usize, 1.0f64), (1, -1.0)] {
             let gh = b.lm.gh_centre(b.pos, k);
-            let top = b.pos[..b.lm.nb]
-                .iter()
-                .filter(|q| (q.y - gh.y).abs() < 0.015 && (q.x * sign - half).abs() < 0.003)
-                .map(|q| q.z)
-                .fold(f64::NEG_INFINITY, f64::max);
-            if top.is_finite() {
+            if let Some(top) = skin_top(b.pos, b.tris, sign * half, gh.y, 0.015) {
                 sum += top - lo;
                 n += 1;
             }
