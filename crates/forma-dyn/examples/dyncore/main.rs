@@ -11,6 +11,8 @@
 //! cargo run --release -p forma-dyn --example dyncore -- s3loop MODEL.xml [NSTEP]
 //! cargo run --release -p forma-dyn --example dyncore -- s3soft MODEL.xml ORACLE.trajeq.dyno
 //! cargo run --release -p forma-dyn --example dyncore -- s3linkages
+//! cargo run --release -p forma-dyn --example dyncore -- s5 MODEL.xml ORACLE.contacts.dyno
+//! cargo run --release -p forma-dyn --example dyncore -- s5timing MODEL.xml STATES.dyno [forma]
 //! ```
 //! Each command prints one gate line per quantity: the measured number, the gate and PASS or
 //! FAIL; the process exits with status 1 if any gate fails.
@@ -25,6 +27,7 @@ use forma_dyn::{aba, forward, mjcf, smooth, Data, Model};
 mod geoms;
 mod perf;
 mod s3;
+mod s5;
 
 type Fields = BTreeMap<String, Vec<f64>>;
 
@@ -95,11 +98,19 @@ fn argmax_diff(a: &[f64], b: &[f64]) -> usize {
     best.0
 }
 
+/// A model for the parity harness: MuJoCo's contact defaults
+/// ([`forma_dyn::model::ContactProfile::mujoco_defaults`]).
 fn load(path: &str) -> Model {
+    let mj = forma_dyn::model::ContactProfile::mujoco_defaults();
     let loaded = if path.ends_with(".urdf") {
-        forma_dyn::urdf::load_file(path)
+        forma_dyn::urdf::load_file(path).map(|mut m| {
+            m.opt.cone = mj.cone;
+            m.opt.impratio = mj.impratio;
+            m.opt.contact_damping = mj.damping;
+            m
+        })
     } else {
-        mjcf::load_file(path)
+        mjcf::load_file_with(path, &mj)
     };
     match loaded {
         Ok(m) => m,
@@ -111,6 +122,229 @@ fn load(path: &str) -> Model {
 }
 
 // ------------------------------------------------------------------------------------- S0
+
+/// An oracle field, or a failed gate when the oracle predates it (regenerate with
+/// `oracle.py model`): a missing field must not pass silently.
+fn field<'a>(o: &'a Fields, k: &str, g: &mut Gates) -> Option<&'a Vec<f64>> {
+    let f = o.get(k);
+    if f.is_none() {
+        g.check(
+            &format!("oracle field '{k}' present"),
+            1.0,
+            0.0,
+            "regenerate the oracle",
+        );
+    }
+    f
+}
+
+/// S0 extension (after the independent verification): options and disable flags, joint
+/// actuator-force ranges and limit parameters, equality types, objects and solver parameters,
+/// and keyframes (quaternions normalised as MuJoCo does).
+fn s0_extended(m: &Model, o: &Fields, g: &mut Gates) {
+    use forma_dyn::constraint::{ConstraintKind, Coupling};
+    use forma_dyn::model::{Cone, Integrator};
+    if let (Some(opt), Some(opt2)) = (field(o, "opt", g), field(o, "opt2", g)) {
+        let integ = match m.opt.integrator {
+            Integrator::Euler => 0.0,
+            Integrator::Rk4 => 1.0,
+            Integrator::ImplicitFast => 3.0,
+            Integrator::Variational => -1.0,
+        };
+        let dis = &m.opt.disable;
+        let bits = [
+            dis.constraint,
+            dis.equality,
+            dis.frictionloss,
+            dis.limit,
+            dis.contact,
+            dis.spring,
+            dis.damper,
+            dis.gravity,
+            dis.clampctrl,
+            false, // warmstart: not modelled as a flag (always on)
+            dis.filterparent,
+            dis.actuation,
+            dis.refsafe,
+        ];
+        let mut flags = 0u64;
+        for (i, b) in bits.iter().enumerate() {
+            flags |= u64::from(*b) << i;
+        }
+        // eulerdamp is bit 15; sensor, midphase and the collision-pipeline bits are not
+        // modelled and are masked out of MuJoCo's value
+        flags |= u64::from(dis.eulerdamp) << 15;
+        let mj_flags = (opt2[6] as u64) & (((1 << 13) - 1) | (1 << 15));
+        let ours = [
+            m.opt.timestep,
+            m.opt.gravity[0],
+            m.opt.gravity[1],
+            m.opt.gravity[2],
+            integ,
+        ];
+        g.check(
+            "opt timestep, gravity, integrator",
+            maxdiff(&ours, opt),
+            0.0,
+            "",
+        );
+        let cone = match m.opt.cone {
+            Cone::Pyramidal => 0.0,
+            Cone::Elliptic => 1.0,
+        };
+        let ours2 = [
+            m.opt.impratio,
+            cone,
+            m.opt.tolerance,
+            m.opt.iterations as f64,
+            m.opt.ls_iterations as f64,
+            m.opt.ls_tolerance,
+        ];
+        g.check(
+            "opt impratio, cone, tolerance, iterations, ls_*",
+            maxdiff(&ours2, &opt2[..6]),
+            0.0,
+            "",
+        );
+        g.check(
+            "opt disable flags (modelled bits)",
+            if flags == mj_flags { 0.0 } else { 1.0 },
+            0.0,
+            &format!("ours {flags:#x}, MuJoCo {mj_flags:#x}"),
+        );
+    }
+    if let (Some(l), Some(r)) = (
+        field(o, "jnt_actfrclimited", g),
+        field(o, "jnt_actfrcrange", g),
+    ) {
+        let lim: Vec<f64> = m
+            .joints
+            .iter()
+            .map(|j| f64::from(u8::from(j.actfrclimited)))
+            .collect();
+        let rng: Vec<f64> = m.joints.iter().flat_map(|j| j.actfrcrange).collect();
+        g.check(
+            "joint actuatorfrclimited / range",
+            maxdiff(&lim, l).max(maxdiff(&rng, r)),
+            0.0,
+            "",
+        );
+    }
+    if let (Some(mg), Some(sr), Some(si)) = (
+        field(o, "jnt_margin", g),
+        field(o, "jnt_solref", g),
+        field(o, "jnt_solimp", g),
+    ) {
+        let a: Vec<f64> = m.joints.iter().map(|j| j.margin).collect();
+        let b: Vec<f64> = m.joints.iter().flat_map(|j| j.solref).collect();
+        let c: Vec<f64> = m.joints.iter().flat_map(|j| j.solimp).collect();
+        g.check(
+            "joint limit margin, solref, solimp",
+            maxdiff(&a, mg).max(maxdiff(&b, sr)).max(maxdiff(&c, si)),
+            0.0,
+            "",
+        );
+    }
+    if !m.constraints.is_empty() {
+        if let (Some(t), Some(o1), Some(o2), Some(sr), Some(si), Some(act)) = (
+            field(o, "eq_type", g),
+            field(o, "eq_obj1id", g),
+            field(o, "eq_obj2id", g),
+            field(o, "eq_solref", g),
+            field(o, "eq_solimp", g),
+            field(o, "eq_active0", g),
+        ) {
+            let mut ty = Vec::new();
+            let mut ids = Vec::new();
+            for c in &m.constraints {
+                let (k, a, b) = match &c.kind {
+                    ConstraintKind::Connect { body1, body2, .. } => {
+                        (0.0, *body1 as f64, *body2 as f64)
+                    }
+                    ConstraintKind::Weld { body1, body2, .. } => {
+                        (1.0, *body1 as f64, *body2 as f64)
+                    }
+                    ConstraintKind::Coupling {
+                        a,
+                        b,
+                        law: Coupling::Polynomial { .. },
+                    } => (2.0, *a as f64, b.map_or(-1.0, |b| b as f64)),
+                    _ => (-1.0, -1.0, -1.0),
+                };
+                ty.push(k);
+                ids.extend([a, b]);
+            }
+            // site semantics: compare the sites' bodies
+            let site = |i: usize, id: f64| -> f64 {
+                match (o.get("eq_objtype"), o.get("site_bodyid")) {
+                    (Some(ot), Some(sb)) if ot[i] == 6.0 => sb[id as usize],
+                    _ => id,
+                }
+            };
+            let mj_ids: Vec<f64> = o1
+                .iter()
+                .zip(o2)
+                .enumerate()
+                .flat_map(|(i, (a, b))| [site(i, *a), site(i, *b)])
+                .collect();
+            g.check(
+                "equality types and objects",
+                maxdiff(&ty, t).max(maxdiff(&ids, &mj_ids)),
+                0.0,
+                "",
+            );
+            let a: Vec<f64> = m.constraints.iter().flat_map(|c| c.solref).collect();
+            let b: Vec<f64> = m.constraints.iter().flat_map(|c| c.solimp).collect();
+            let c: Vec<f64> = m
+                .constraints
+                .iter()
+                .map(|c| f64::from(u8::from(c.active)))
+                .collect();
+            g.check(
+                "equality solref, solimp, active",
+                maxdiff(&a, sr).max(maxdiff(&b, si)).max(maxdiff(&c, act)),
+                0.0,
+                "",
+            );
+        }
+    }
+    if let Some(nk) = field(o, "nkey", g) {
+        g.check(
+            "keyframe count",
+            (m.keyframes.len() as f64 - nk[0]).abs(),
+            0.0,
+            "",
+        );
+        if m.keyframes.len() as f64 == nk[0] && !m.keyframes.is_empty() {
+            let mut worst = 0.0f64;
+            for (k, name) in [
+                ("key_qpos", 0usize),
+                ("key_qvel", 1),
+                ("key_ctrl", 2),
+                ("key_act", 3),
+            ] {
+                if let Some(mj) = field(o, k, g) {
+                    let ours: Vec<f64> = m
+                        .keyframes
+                        .iter()
+                        .flat_map(|kf| match name {
+                            0 => kf.qpos.clone(),
+                            1 => kf.qvel.clone(),
+                            2 => kf.ctrl.clone(),
+                            _ => kf.act.clone(),
+                        })
+                        .collect();
+                    worst = worst.max(if ours.len() == mj.len() {
+                        maxdiff(&ours, mj)
+                    } else {
+                        f64::INFINITY
+                    });
+                }
+            }
+            g.check("keyframes qpos, qvel, ctrl, act", worst, 1e-15, "");
+        }
+    }
+}
 
 fn s0(xml: &str, oracle: &str) -> usize {
     let m = load(xml);
@@ -139,16 +373,18 @@ fn s0(xml: &str, oracle: &str) -> usize {
     }
     let nb = m.nbody();
     let total_mj: f64 = o["body_mass"].iter().sum();
+    // relative errors; a model of massless bodies only (an include fragment) has scale 0
+    let rel = |x: f64, scale: f64| if scale > 0.0 { x / scale } else { x };
     g.check(
         "total mass (rel)",
-        (m.total_mass() - total_mj).abs() / total_mj,
+        rel((m.total_mass() - total_mj).abs(), total_mj),
         1e-12,
         &format!("{:.6} kg", total_mj),
     );
     let mass: Vec<f64> = m.bodies.iter().map(|b| b.mass).collect();
     g.check(
         "per-body mass (rel to max)",
-        maxdiff(&mass, &o["body_mass"]) / maxabs(&o["body_mass"]),
+        rel(maxdiff(&mass, &o["body_mass"]), maxabs(&o["body_mass"])),
         1e-12,
         "",
     );
@@ -197,7 +433,7 @@ fn s0(xml: &str, oracle: &str) -> usize {
     let stm: Vec<f64> = m.bodies.iter().map(|b| b.subtreemass).collect();
     g.check(
         "subtree mass (rel)",
-        maxdiff(&stm, &o["body_subtreemass"]) / total_mj,
+        rel(maxdiff(&stm, &o["body_subtreemass"]), total_mj),
         1e-12,
         "",
     );
@@ -378,13 +614,29 @@ fn s0(xml: &str, oracle: &str) -> usize {
             }
             eq.extend(row);
         }
+        // site semantics (eq_objtype = site): MuJoCo keeps site ids and reads the anchors
+        // from the sites at run time; this loader stores body ids and body-frame anchors
+        let mut mj_eq = o["eq_data"].clone();
+        if let (Some(ot), Some(sp)) = (o.get("eq_objtype"), o.get("site_pos")) {
+            for (i, t) in ot.iter().enumerate() {
+                if *t == 6.0 && m.constraints.len() > i {
+                    // mjOBJ_SITE; connect: anchors are the two sites' positions
+                    let (s1, s2) = (o["eq_obj1id"][i] as usize, o["eq_obj2id"][i] as usize);
+                    mj_eq[11 * i..11 * i + 3].copy_from_slice(&sp[3 * s1..3 * s1 + 3]);
+                    mj_eq[11 * i + 3..11 * i + 6].copy_from_slice(&sp[3 * s2..3 * s2 + 3]);
+                    // MuJoCo leaves the (weld-only) torque scale at 0 for a site connect
+                    mj_eq[11 * i + 10] = 1.0;
+                }
+            }
+        }
         g.check(
             "equality data (anchors, polycoef)",
-            maxdiff(&eq, &o["eq_data"]),
+            maxdiff(&eq, &mj_eq),
             1e-12,
             "",
         );
     }
+    s0_extended(&m, &o, &mut g);
     // qpos0 kinematics
     let mut d = Data::new(&m);
     smooth::fwd_position(&m, &mut d);
@@ -1177,6 +1429,18 @@ fn main() {
             &args[2],
             args.get(3).map_or(100_000, |s| s.parse().expect("steps")),
         ),
+        "s5timing" => s5::s5timing(
+            &args[2],
+            &args[3],
+            args.get(4).is_some_and(|a| a == "forma"),
+        ),
+        "s5energy" => s5::s5energy(
+            &args[2],
+            &args[3],
+            args.get(4).map_or("0.8 0.01 0.001", String::as_str),
+            args.get(5).is_some_and(|p| p == "mujoco"),
+        ),
+        "s5" => s5::s5(&args[2], &args[3]),
         "s3soft" => s3::soft(&args[2], &args[3]),
         "s3linkages" => s3::linkages(),
         "s3energy" => s3::energy_curves(

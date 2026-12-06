@@ -1,0 +1,10 @@
+<mujoco model="b04">
+  <worldbody>
+    <frame pos="0.3 -0.2 0.5" euler="0.4 0.2 -0.3">
+      <body name="f" pos="0.1 0.2 0.3" euler="0.1 -0.2 0.3"><freejoint/>
+        <geom type="box" size="0.1 0.05 0.02"/>
+        <body pos="0.1 0 0"><joint type="hinge" axis="0 0 1"/><geom type="sphere" size="0.03" pos="0.05 0 0"/></body>
+      </body>
+    </frame>
+  </worldbody>
+</mujoco>

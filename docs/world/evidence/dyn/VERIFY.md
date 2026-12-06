@@ -1,0 +1,430 @@
+# forma-dyn: independent verification
+
+The verifier did not build forma-dyn. This report checks the builder's claims about the
+code on branch `claude/world-verify-dyn`, which was branched from `26e2a32`. That commit
+contains the interim squash `4fb5537` of `world/dyncore` (edb1597).
+
+Every claim was checked in three steps:
+1. reproduce the builder's number with the builder's harness (`oracle.py` + `dyncore`), using my own seeds;
+2. test it independently with material I wrote;
+3. give a verdict.
+
+**Oracle.** MuJoCo 4.1.0 from PyPI, in a scratch venv. Menagerie is pinned at `526cc497`,
+and the builder's `fetch_models.sh` sha256 checks pass. Third-party files are not committed.
+
+**Machine.** 4 vCPU (AVX-512, FMA). Load average was 0.1–0.8 during the timings; nothing
+else was running.
+
+**My material**, all under `bench/world/dyncore/verify/`:
+- `vor.py`: my own MuJoCo/mpmath reference generator. It shares no code with `oracle.py`.
+- `vharness/`: a standalone comparison harness that depends on forma-dyn by path and has its own workspace.
+- `vtiming.c`: a C-API timing program, linked against `libmujoco.so.4.1.0`.
+- `mjcf/`: 34 adversarial MJCF files.
+- `results/`: the raw outputs.
+- Tests in `crates/forma-dyn/tests/verify_{loader,mechanisms,conservation,alloc}.rs`. Tests
+  that fail demonstrate defects. The engine was not modified.
+
+## Summary
+
+| # | Claim | Verdict |
+|---|---|---|
+| 1 | Model loading = MuJoCo to 1e-12; loud on the unsupported | **HOLDS WITH LIMITS**: 5 silent mis-parses and 1 false rejection |
+| 2 | M, bias, forward ≤ 1e-12; ABA∘RNEA | **HOLDS WITH LIMITS**: M and bias hold; solves are κ-limited, as the revised gate says |
+| 3 | Contact-free trajectories ≤ 1e-10 over 1 s | **DOES NOT HOLD as written.** The miss is chaos-limited, not a modelling difference |
+| 4 | Mechanisms at position level | **HOLDS WITH LIMITS**: residual gates are met by construction; the shaky linkage fails; soft weld ≠ MuJoCo |
+| 5 | Conservation | **HOLDS** |
+| 6 | Contact solve | **NOT PRESENT on this branch**: unverifiable |
+| 7 | Timing vs MuJoCo C API | **DOES NOT HOLD as stated**: the inverse-dynamics comparison is not same-work |
+| 8 | Determinism | **HOLDS** (same machine; cross-architecture unverified) |
+| 9 | Honesty audit | Gate changes are all documented. Docs are stale, and the slice-1 test was ignored, not red |
+
+---
+
+## 1. Model loading
+
+**(1) Reproduced.** I ran `oracle.py model` and `dyncore s0` on all 12 models of `RESULTS.md`.
+- Every row passes, and every worst value equals the builder's table to the digit: humanoid
+  8.073e-15, Panda 1.111e-14, Cassie 9.663e-15, URDF arm 4.438e-15, and so on.
+- Output: `results/builder_s0_reproduced.txt`.
+
+**(2) Independent.** `vor.py dyn` + `vharness dyn` compare the compiled model and the
+dynamics at 300 random states per model (constraints disabled, seed 9):
+- model quantities: sizes, `opt`, masses, full inertia, `ipos`, body frames, joint axes,
+  anchors, ranges, armature, damping, `qpos0`, `qpos_spring`, **keyframe 0**, actuator gear;
+- per state: M, bias, passive force, actuator force, `act_dot`, q̈ (LᵀDL and ABA), inverse
+  dynamics, `xpos`, `xquat`, `xipos`.
+
+Builder's 12 models plus 15 other Menagerie models: kinova gen3, xArm7, LEAP hand, A1, OP3,
+Apollo, Booster T1, TALOS (κ 1.4e7), ALOHA, ToddlerBot 2xc (13 equality constraints with loops),
+Fourier N1, Berkeley humanoid, Z1, Sawyer, Barkour vb.
+- **25 of 27 match**: M ≤ 2.1e-15, bias ≤ 4.4e-14, inverse ≤ 3.5e-14, q̈ within
+  max(1e-12, 8κε) (worst 5.2e-2 of the bound).
+- **ALOHA: silent mis-parse.** The joint attribute `actuatorfrcrange` is accepted and
+  ignored. Actuator force is off by 148× relative, and q̈ by 16.7×.
+- **Barkour vb: silent mis-parse.** A body with no inertia sources gets `ipos = 0`, where
+  MuJoCo uses `ipos = body pos` (0.3176 m). Here it affects only wrenches applied to that body.
+- Fail loudly and correctly: Allegro, Robotiq 2F-85 and Stretch (mesh inertia), Skydio X2 and
+  Crazyflie (fluid), fruit fly (adhesion), MS-Human-700 (muscle), SoftFoot (spatial tendon),
+  Shadow DEX-EE (`refquat`).
+- **Rejected but valid: ANYmal B.** A geom inherits `euler` from its default class and sets
+  `quat` itself. MuJoCo lets the element override the default; the loader errors with "more
+  than one orientation specifier".
+
+Adversarial MJCF (`mjcf/`; output `results/adversarial_mjcf.txt`). These match MuJoCo:
+- nested defaults and `childclass` on bodies and frames;
+- nested `<frame>` with every orientation form; `eulerseq` `zyx`, `XYZ`, `ZXZ`;
+  `angle="degree"` on body, joint `ref`/`springref`/`range` and inertial `euler`;
+- `fromto` on capsule, cylinder, box and ellipsoid;
+- `inertiafromgeom="true"` overriding `<inertial>`; `boundmass`, `boundinertia`, `settotalmass`;
+- `<include>` (defaults and a body); non-unit joint axes; free joints inside a rotated frame;
+- fixed tendons with filterexact/affine actuators; intvelocity, damper, position
+  (`inheritrange`, `timeconst`); integrator dyn with act/ctrl/force limits;
+- connect via `site1`/`site2` (equality residual 3e-16 vs MuJoCo);
+- joint `polycoef` (7e-14); inactive equality; the `main` class.
+
+These fail loudly, which is correct: mesh-derived inertia, `mocap`, `replicate`,
+`springdamper`, weld `torquescale ≠ 1`, site-based weld.
+
+**Defects**, as failing tests in `tests/verify_loader.rs`, each with MuJoCo's value:
+
+| Defect | Effect |
+|---|---|
+| joint `actuatorfrcrange` ignored | `qfrc_actuator` 2.0 vs MuJoCo 0.5 |
+| massless moving body accepted (MuJoCo rejects) | q̈ = 1e15 per newton (floored pivot); also reached through `inertiagrouprange` (a06d) |
+| keyframe quaternions not normalised | humanoid key: \|q\| − 1 = 1.7e-7; my a01: 2.3e-2 |
+| massless-body `ipos` (MuJoCo: body `pos`) | with `boundmass`: q̈ off 23 % (test); a06: M off 38 % |
+| element orientation overriding a default orientation rejected | valid MJCF (Menagerie ANYmal B) fails |
+| unlimited ball joint range converted from degrees (MuJoCo keeps it) | stored value only; no dynamic effect |
+
+The builder's S0 harness does not compare keyframes, equality data or `opt`. That is why
+the keyframe defect passed the gate.
+
+**(3) Verdict: HOLDS WITH LIMITS.** The 1e-12 round trip holds on the supported subset of
+real robots. The claim "fails loudly on what it does not support" does not hold: there are
+5 silent mis-parses and 1 false rejection.
+
+## 2. Algorithms
+
+**(1) Reproduced** (`oracle.py states … 1000 4242`, my seed; `results/builder_s1_seed4242.txt`):
+- M ≤ 3.2e-16, bias ≤ 7.4e-16, inverse dynamics ≤ 9.5e-15 on all 12 models;
+- (a) and (b) pass on all 12;
+- (c) fails on `test_arm`: ours 1.34e-12 against MuJoCo's 4.84e-14, 13.8× over (the builder
+  measured 5.4×).
+
+Fixed 1e-12 ABA∘RNEA:
+
+| Model | ours | MuJoCo's own round trip | at 1e-12 |
+|---|---|---|---|
+| Cassie | 1.44e-10 | 1.44e-10 | fails |
+| iiwa14 | 2.46e-12 | 1.9e-9 | fails |
+| test_arm | 1.34e-12 | — | fails |
+| the other 9 | ≤ 4.7e-13 | — | pass |
+
+**(2) Independent.**
+- *Harder states* (§1 harness): velocities N(0, σ) with σ up to 30 rad/s, joints at their
+  limits, 30 % of ball rotations near π. M, bias and inverse dynamics stay ≤ 4.4e-14 on 27
+  models.
+- *Fixed 1e-12 on the unconstrained solve*: q̈ exceeds it on
+  - Cassie: 1.1e-12;
+  - test_arm: 1.6e-12;
+  - a15, a free ball-joint chain with mass ratio 2e5: 5.2e-12.
+
+  All are within 8κε.
+- *Closed form, not MuJoCo*: `vor.py chain` builds a planar 2–6 link pendulum chain and
+  computes the Lagrangian M, bias and q̈ in 50-digit mpmath. Mass ratios go up to 1e12
+  (`1e-6,1e6,…`), 60 states each (`results/chain_mpmath.txt`).
+  - ours: M ≤ 1.1e-15, bias ≤ 7.7e-15, q̈ ≤ 2.0e-14;
+  - MuJoCo: the same to the digit (q̈ on c4x: ours 3.7e-15, MuJoCo 1.9e-15).
+- *Where the q̈ gap to MuJoCo comes from* (Cassie, from the builder's own diagnostic lines):
+  - our LᵀDL on MuJoCo's (M, f): 1.27e-15 against the exact solve;
+  - our LᵀDL on our M: 9.8e-13.
+
+  The solve is fine. M differs by ulps, which κ = 9e6 amplifies.
+
+**(3) Verdict: HOLDS WITH LIMITS.** M, bias and inverse dynamics hold at 1e-12, with margin,
+everywhere. Forward and ABA∘RNEA at a fixed 1e-12 do not hold on ill-conditioned models. They
+hold under the revised max(1e-12, 8κε) gate, which is conditioning-correct. Gate (c) still fails
+on test_arm.
+
+## 3. Integrators and actuators
+
+**(1) Reproduced** with my seed 31: 48 runs, 45 with a valid reference (`results/builder_s2_seed31.txt`).
+
+| Gate | Result |
+|---|---|
+| Slice-1 1e-10 qpos over 1 s | 16 of 45 runs fail |
+| One-ulp line, 3 × MuJoCo's own one-ulp divergence (85/90 q/v checks pass) | 3 runs fail: Cassie RK4 11.3×, Spot RK4 4.3×, Panda Euler 3.5× (qvel) |
+| Calibrated line | 90 of 90 pass |
+| Teacher-forced (one step from MuJoCo's state, ≤ 8κε) | 45 of 45 pass; the worst Δv is 2.5e-12 (Cassie) |
+
+The builder reported ratios of 1.04–1.82 for the one-ulp line; the exact ratios depend on the seed.
+
+**(2) Independent**, chaos or a real difference?
+- `vharness traj` free-runs ours on MuJoCo's recorded controls. `vor.py growth` runs MuJoCo
+  against itself after (i) a perturbation the size of the teacher-forced delta and (ii) one
+  ulp. All three are sampled every 100 steps.
+- On all three failing runs, ours-vs-MuJoCo grows at exactly MuJoCo's self-divergence rate:
+  - it stays 2.5–10× above the one-ulp curve;
+  - it stays 10–70× below the curve seeded by the teacher-forced delta;
+  - it has no secular component.
+- Cassie RK4 at steps 100 / 1000 / 2000, max \|Δq\|:
+
+  | Pair | step 100 | step 1000 | step 2000 |
+  |---|---|---|---|
+  | ours vs MuJoCo | 2.4e-15 | 3.5e-12 | 2.6e-8 |
+  | MuJoCo + teacher-forced delta | 1.8e-13 | 2.5e-10 | 1.9e-6 |
+  | MuJoCo + 1 ulp | 1.0e-15 | 8.7e-13 | 5.8e-9 |
+
+- Where the run is not chaotic, the free run agrees to roundoff over the whole second:
+  - Go2, Shadow and test_arm: ≤ 4.9e-15 on all 4 integrators;
+  - iiwa14 and UR5e under native and implicitfast: ≤ 4.0e-15;
+  - UR5e RK4: 4.3e-14.
+
+  A systematic per-step difference would accumulate there; none does. The exceptions are
+  UR5e Euler (8.9e-3), which has a 1-ulp floor of the same order, and iiwa14 Euler and RK4,
+  where MuJoCo itself warns, so there is no reference.
+- MuJoCo's Euler and implicitfast give the same energy drift as ours, to 3 digits (see §5).
+
+**(3) Verdict: DOES NOT HOLD** as "≤ 1e-10 over 1 s". The miss is **chaos-limited**. Each
+step differs from MuJoCo by κε-sized rounding, which comes from M differing by ulps, and
+chaotic models amplify it at MuJoCo's own Lyapunov rate. It is not a formulation difference.
+Two consequences:
+- No implementation whose M is not bitwise MuJoCo's can meet the one-ulp line.
+- The calibrated line is a consistency check, not an accuracy bound: its perturbation is our
+  own teacher-forced error.
+
+## 4. Mechanisms at position level
+
+**(1) Reproduced** (`results/builder_s3_gear_loop.txt`):
+- `s3gear`: hard 5.530e-10 rad over 10,001 revolutions. Velocity-level 4.41e-9, MuJoCo's
+  equality 0.100. Soft mode against MuJoCo 9.1e-13. These are identical to `RESULTS.md`.
+- `s3loop`, Cassie at ×1 control with Euler: 1.001e-12 m with 638 steps subdivided, so the
+  slice-1 failure is fixed.
+- `tests/constraints.rs` passes 7/7 in release and debug.
+
+**(2) Independent** (`tests/verify_mechanisms.rs`, my own MJCF and closed forms):
+
+| Mechanism | Measured |
+|---|---|
+| Planetary set (sun, ring, planet on carrier), statics τ_r = (r_r/r_s)τ_s | q̈ 1.9e-12; Jᵀλ + Q = 3.1e-15 |
+| Planetary, driven 1e5 steps | Willis relation 5.9e-16 relative; coupling residual 1.09–1.24e-10 rad at \|q\| = 5.2e4 rad (one ulp is 1.2e-11) |
+| Planetary, torque-free, 100 s | L_z drift 0.0; energy 1.1e-15 (Euler, implicitfast, RK4) |
+| Watt II six-bar against my law-of-cosines solution | loop residual 1.0e-12 m; joint angles 2.9–3.1e-12 rad over 85 revolutions; virtual-work statics 5.2e-9 (limited by the difference quotient) |
+| Geneva n = 4, free-running | wheel against the closed-form law 1.8e-13 rad (RK4), 1.1e-12 (Euler); energy 5.1e-8 |
+| Parallelogram with a redundant third crank | q̈ against θ̈ = −K sin θ 2.2e-14, 1.5e-14 with an exactly duplicated row; 10 s trajectory against the scalar ODE 9.4e-9 rad |
+| Slider-crank, l = 2r and l = r(1+1e-4) | residual 1e-12; stays on its branch |
+| Slider-crank, l = r (change point) | silently switches to the folded branch (physically admissible); residual 1e-12; no NaN |
+| **Shaky parallelogram** (third crank +0.2 %: first-order mobile, second-order locked) | **residual 9.4e-10 m** with Euler and implicitfast (SHAKE not converged on 8 steps); **2.2e-8 m with RK4**, which has no step control; the "locked" linkage creeps 0.8 mrad. **FAILS the 1e-10 m gate** (failing test) |
+| Inconsistent constraints (one pin twice, anchors 1 mm apart) | silent least squares: residual 5.0e-4 m, no error, no flag, state finite |
+
+The planetary run reaches \|q\| = 5.2e4 rad, where one ulp is 1.2e-11 rad, so an absolute
+1e-10 rad coupling residual cannot be met there. It does meet the 1e-9 rad gear gate.
+
+MuJoCo-soft mode, checked with the builder's own `trajeq` + `s3soft` on my models:
+- connect via sites: 1.8e-15;
+- joint polynomial: 1.1e-14;
+- **weld: 3.9e-2 from step 0.** MuJoCo's rotational residual is the vector part of the error
+  quaternion in body axes; the engine uses twice the vector part in world axes. At one state,
+  q̈_z differs by 26 % (failing test `verify_soft_weld_matches_mujoco`). The builder verified
+  soft mode only on connect (Cassie) and joint (gear).
+
+**(3) Verdict: HOLDS WITH LIMITS.**
+- The residual gates (1e-10 m, 1e-9 rad) are met largely *by construction*: a Newton
+  projection to `projection_tol = 1e-12` follows every step. They measure whether the
+  projection converged, not the dynamics.
+- The physics checks pass: closed-form kinematics, statics and Willis, momentum, energy.
+- Not met:
+  - the gate on a shaky over-constrained linkage (RK4 by 220×);
+  - inconsistent constraints get no diagnostic;
+  - soft weld ≠ MuJoCo.
+
+## 5. Conservation
+
+**(1) Reproduced** (`results/builder_tests_release.txt`). Suite 11/11 in release and debug.
+
+| Test | Builder | Reproduced |
+|---|---|---|
+| t05 variational, torque-free | 3.2e-14 | \|Δp\| 3.0e-14, \|ΔL\| 5.9e-14 |
+| t05 variational, internal torques | — | 1.0e-13, 3.4e-13 |
+| t06 torque-free top | — | 1.2e-12 |
+| t07 intermediate-axis flip period | — | 1.1e-12 |
+| t08 heavy top | — | 1.2e-8 |
+
+**(2) Independent** (`tests/verify_conservation.rs`):
+
+| Test | Measured |
+|---|---|
+| Free three-body chain (free, ball, two hinges), internal torques and dampers, variational | \|Δp\|/\|p\| 6.4e-13; \|ΔL\|/\|L\| 2.8e-12 (gates 1e-12 / 1e-9). RK4 4e-5, Euler 9e-2 |
+| Tumbling asymmetric body near its intermediate axis, 100 s | RK4: L 1.7e-13, E 2.1e-14; variational: L 3.3e-12, E 1.1e-7; Euler and implicitfast: L 1.2e-2, E 2.5e-2 |
+| Heavy top, my parameters (θ = 0.7, ω₃ = 120), steady precession against the closed-form root | RK4: rate 7.9e-10 relative, nutation 9.0e-11 rad; variational: 8.1e-7 (second order) |
+| Variational, 4-link chaotic pendulum, 200 s | energy error bounded, with no secular mean drift; scales as h² (3.8e-3 / 7.9e-4 / 2.6e-4 at h = 1 / 0.5 / 0.25 ms) |
+| Euler, same pendulum | +110 % in 200 s; MuJoCo's Euler on the same model gives +109.4 %, so this is parity |
+
+**(3) Verdict: HOLDS.**
+
+## 6. Contact solve
+
+The branch has `forma_dyn::contact` only: the `Contact`, `ContactKey` and `ContactSource`
+types, 73 lines. Absent from this branch and from every pushed branch:
+- a contact solver;
+- `RowSrc::Contact`;
+- the test `contact_never_creates_energy`.
+
+`claude/world-collide` holds collision detection only.
+
+**Verdict: NOT PRESENT, unverifiable.** The following cannot be accepted until the code is
+on a branch:
+- parity with MuJoCo ≤ 5e-13;
+- the energy claim of the default profile;
+- the failing energy test.
+
+## 7. Timing
+
+**(1) and (2).** The builder's `dyncore timing`/`ctiming` and `mjc_timing.c` were interleaved
+with my `vtiming.c`.
+- Release build, one thread, best of 7–9 repetitions; load 0.1–0.8.
+- Each run repeated 2–3 times. The spread was ≤ 5 %.
+- Output: `results/timing_*.txt`.
+
+In µs, ours / MuJoCo C API:
+
+| | humanoid | G1 | Cassie |
+|---|---|---|---|
+| ID: ours (kin + comPos + comVel + RNEA) / `mj_inverse` | 1.49 / 3.68 (0.40) | 2.24 / 6.82 (0.33) | 1.97 / 5.81 (0.34) |
+| ID, **same work** (`mj_kinematics + mj_comPos + mj_comVel + mj_rne`) | 1.49 / 1.81 (**0.82**) | 2.24 / 3.21 (**0.70**) | 1.97 / 2.62 (**0.75**) |
+| forward (constraints off), MuJoCo with sensors / without | 3.62 / 3.81 / 3.78 | 5.06 / 6.95 / 5.94 | 4.57 / 5.63 / 4.69 |
+| step (constraints off), MuJoCo with sensors / without | 4.71 / 4.75 / 4.81 | 7.22 / 9.13 / 8.33 | 5.74 / 6.93 / 5.84 |
+| Cassie constrained forward (12 equality rows, Euler): ours hard / soft; MuJoCo with / without sensors | | | 8.2–8.7 / 8.5–8.6; 11.0–11.3 / **7.47–7.50** |
+| Cassie constrained step: ours hard Euler / RK4 / soft; `mj_step` with / without sensors | | | **23.5** / 40.3 / 9.6; 9.6–10.1 / 8.55 |
+
+Fairness:
+- `mj_inverse` also runs CRB, `factorM`, transmission, passive forces, sensors and the
+  constraint stage. Ours does none of these. Against the same work, the inverse-dynamics
+  advantage is 1.2–1.4×, not the 2.5–3× the builder's ratio implies.
+- G1 and Cassie have sensors, which MuJoCo's timed calls include. With them disabled:
+  - constrained forward: ours is **1.09–1.16× slower** than MuJoCo;
+  - hard step: 2.7× slower than `mj_step`;
+  - contact-free step: roughly parity (humanoid 0.98, G1 0.87, Cassie 0.98).
+- The brief's figures cannot be compared with this branch:
+  - Cassie constrained forward 12.7–17.6 vs 19.5–21.1 was measured under load ~25;
+  - humanoid step 41–43 vs 29–30 is a with-contact number, and there is no contact here.
+
+**(3) Verdict: DOES NOT HOLD as stated.**
+- The ratios against `mj_inverse` reproduce (0.33–0.40), but they compare unequal work.
+- Same-work inverse dynamics is faster than MuJoCo by 1.2–1.4×.
+- Constrained forward is slightly slower than MuJoCo; the hard step is 2.7× slower.
+
+## 8. Determinism
+
+**(1)** `determinism_hash` passes in release and debug.
+
+**(2)** `vharness hash` computes an FNV-1a hash of the state after N steps with LCG controls.
+It gives identical hashes for:
+- run vs run, debug vs release, and `-C target-cpu=native` (AVX-512 and FMA available);
+- humanoid RK4 (2000 steps), humanoid variational, Cassie hard Euler with step subdivision,
+  Cassie RK4, G1 implicitfast, and a free ball chain.
+
+No FMA contraction occurs.
+
+**(3) Verdict: HOLDS** on one machine. Bitwise equality across architectures is unverified.
+
+## 9. Honesty audit
+
+Clean:
+- `#![forbid(unsafe_code)]`;
+- no special case keyed to model names;
+- no `#[ignore]` on this branch;
+- tolerances are not per model.
+
+Per-step allocation, measured with a counting global allocator: **0 allocations in 7,000
+steps**, covering every integrator, hard constraints and limits (`verify_alloc.rs`).
+
+Gates made easier. All are documented in DYNAMICS.md §3.1–3.1.1 with the old numbers kept:
+1. S1 forward 1e-12 → max(1e-12, 8κε). For Cassie the bound is 1.6e-8, four orders looser.
+   Defensible.
+2. S1 "≤ 2 × MuJoCo's error per state" withdrawn after it failed 1000 of 1000 states on Cassie.
+3. S2 1e-10 → 3 × MuJoCo's one-ulp divergence. A "calibrated" line was then added whose
+   perturbation is our own worst one-step error. As a gate it can no longer fail on chaotic
+   amplification.
+4. Suite t05: RK4 at h = 0.1 ms → the new variational integrator at h = 1 ms. Legitimate:
+   R18 names no integrator.
+5. Inverse dynamics "≤ 1 µs" re-read as "RNEA given kinematics".
+
+Inaccuracies found:
+- In slice 1, t05 carried `#[ignore = "measured …"]` while `dyn_slice1.md` and `RESULTS.md`
+  said `cargo test` "is red on this one test" / "suite 9/10". It was not red.
+- `RESULTS.md` and DYNAMICS.md §3.1 still describe slice 1. The code now gives:
+  - suite 11/11, not 9/10 with t05 failing;
+  - the Cassie Euler loop passes (1.0e-12 m), not fails;
+  - hard step 23.5 µs, not 165.6 µs;
+  - hash `0xce0d7e584b4017ed`, not `0xe6583ca3fb33548a`.
+
+  The timing tables are against the Python binding. The interim numbers (2.93 / 7.5 µs,
+  24.3 µs, 3.2e-14) appear only in the commit message.
+- `mjcf.rs` lists cylinders under "fails loudly"; cylinders load and are correct.
+- The builder's S0 harness skips keyframes, equality data and options.
+
+Numbers that do reproduce exactly:
+- the S0 table;
+- gear 5.530e-10;
+- suite figures (t01 7.757e-15, t03 4.853e-13, t07 1.136e-12, t08 1.231e-8);
+- the Cassie loop 1.001e-12.
+
+## Recommendation
+
+**Accept** the following as verified, with the limits above:
+- tree dynamics (S1) and model compilation on the supported MJCF subset;
+- position-level mechanisms for regular linkages;
+- the variational integrator;
+- determinism.
+
+**Do not accept** the following until the conditions are met:
+1. **Loader**:
+   - implement or reject joint `actuatorfrcrange`;
+   - reject massless moving bodies;
+   - normalise keyframe quaternions;
+   - copy MuJoCo's `ipos` for bodies without inertia sources;
+   - accept element orientation overriding a default class.
+
+   The `verify_loader.rs` tests must pass. Extend the S0 harness to keyframes, equality
+   data and options.
+2. **Constraints**:
+   - expose a per-step status (projection or SHAKE not converged; residual after projection;
+     rank deficiency or inconsistency) instead of silent least squares;
+   - add step control, or a failure report, for RK4 on shaky linkages;
+   - fix the soft weld residual, or restrict the MuJoCo-soft claim to connect and joint.
+3. **S2**: state the result as "teacher-forced within 8κε; free-run divergence equal to
+   MuJoCo's own chaotic amplification", not "≤ 1e-10 over 1 s".
+4. **Timing**: publish same-work comparisons, with sensors disabled or matched in MuJoCo,
+   and measure on an idle machine.
+5. **Contact (S5)**: no claim stands until the solver is on a branch for verification.
+6. Bring `RESULTS.md` and DYNAMICS.md §3.1 up to date with the code.
+
+## Commands
+
+```sh
+S=<scratch>; V=$S/venv/bin/python; R=<repo>; VR=$R/bench/world/dyncore/verify
+bash $R/bench/world/dyncore/fetch_models.sh $S                     # + git -C $S/menagerie sparse-checkout add <robots>
+cargo build --release -p forma-dyn --examples
+(cd $VR/vharness && cargo build --release)                          # standalone workspace
+cd $S
+$V -I $VR/vor.py dyn  <xml> 300 9 ref.dyn && $VR/vharness/target/release/vharness dyn <xml> ref.dyn
+$V -I $VR/vor.py eqres <xml> 300 6 ref.eq && vharness eqres <xml> ref.eq
+$V -I $VR/vor.py chain c6x.xml c6x.ref 60 3 1e-6,1e6,1e-3,1e3,1,1e-6 && vharness chain c6x.xml c6x.ref
+vharness traj <xml> oracle/<m>.traj_RK4.dyno 100                    # ours vs MuJoCo curve
+$V -I $VR/vor.py growth <xml> oracle/<m>.traj_RK4.dyno <dq> <dv> 100   # MuJoCo self-divergence curve
+vharness hash <xml> 2000 RK4                                         # also the debug build
+cc -O2 -I$MJ/include $VR/vtiming.c $MJ/libmujoco.so.4.1.0 -Wl,-rpath,$MJ -o vtiming && ./vtiming <xml> [c]
+cargo test --release -p forma-dyn --test verify_loader --test verify_mechanisms \
+  --test verify_conservation --test verify_alloc -- --nocapture
+```
+
+Builder harness, with my seeds: `oracle.py states <xml> 1000 4242`, `oracle.py traj <xml> 1.0 31
+… [INTEGRATOR]`, `oracle.py calib`, `dyncore s0|s1|s2|s3gear|s3loop|s3soft|timing|ctiming`.
+
+Failing verification tests, all intended:
+- `verify_loader`: 6 of 6;
+- `verify_mechanisms::verify_parallelogram_locked_and_inconsistent`: the shaky-linkage
+  residual.
+
+Every other `verify_*` test passes.

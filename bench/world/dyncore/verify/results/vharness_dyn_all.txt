@@ -1,0 +1,800 @@
+model menagerie/unitree_a1/a1.xml: n=300 nv=18 worst cond(M)=1.067e3 (qacc rel err there 4.43e-16)
+  M (rel)                       8.024e-17 (state 281) ok
+  act_dot (rel)                   0.000e0 (state 0) ok
+  actuator (rel)                  0.000e0 (state 0) ok
+  actuator gear                   0.000e0 (state 0) ok
+  bias (rel)                    1.371e-14 (state 298) ok
+  body inertia (rel per body)   7.599e-15 (state 0) ok
+  body ipos                       0.000e0 (state 0) ok
+  body mass (rel)                 0.000e0 (state 0) ok
+  body pos                        0.000e0 (state 0) ok
+  body quat                       0.000e0 (state 0) ok
+  dof armature                    0.000e0 (state 0) ok
+  dof damping                     0.000e0 (state 0) ok
+  inverse (rel)                 1.682e-14 (state 261) ok
+  joint axis                      0.000e0 (state 0) ok
+  joint pos                       0.000e0 (state 0) ok
+  joint range                     0.000e0 (state 0) ok
+  joint stiffness                 0.000e0 (state 0) ok
+  key qpos                        0.000e0 (state 0) ok
+  opt timestep/gravity            0.000e0 (state 0) ok
+  passive (rel)                   0.000e0 (state 0) ok
+  qacc (rel)                    2.534e-15 (state 187) ok
+  qacc ABA (rel)                2.988e-15 (state 87) ok
+  qacc rel / max(1e-12, 8 cond eps)   1.430e-3 (state 187) ok
+  qpos0                           0.000e0 (state 0) ok
+  qpos_spring                     0.000e0 (state 0) ok
+  xipos (m)                     8.882e-16 (state 122) ok
+  xpos (m)                      4.441e-16 (state 4) ok
+  xquat                         3.331e-16 (state 111) ok
+  ignored: <asset><material>; <asset><texture>; dof frictionloss (recorded, not simulated in this slice); option 'cone' (contact solver); option 'impratio' (contact solver)
+model menagerie/aloha/aloha.xml: n=300 nv=16 worst cond(M)=3.559e3 (qacc rel err there 6.38e-1)
+  M (rel)                       1.076e-15 (state 184) ok
+  act_dot (rel)                   0.000e0 (state 0) ok
+  actuator (rel)                  1.486e2 (state 218) OVER
+  actuator gear                   0.000e0 (state 0) ok
+  bias (rel)                    2.533e-15 (state 215) ok
+  body inertia (rel per body)   4.844e-16 (state 0) ok
+  body ipos                       0.000e0 (state 0) ok
+  body mass (rel)                 0.000e0 (state 0) ok
+  body pos                        0.000e0 (state 0) ok
+  body quat                       0.000e0 (state 0) ok
+  dof armature                    0.000e0 (state 0) ok
+  dof damping                     0.000e0 (state 0) ok
+  inverse (rel)                 1.123e-15 (state 244) ok
+  joint axis                      0.000e0 (state 0) ok
+  joint pos                       0.000e0 (state 0) ok
+  joint range                     0.000e0 (state 0) ok
+  joint stiffness                 0.000e0 (state 0) ok
+  key qpos                        0.000e0 (state 0) ok
+  opt timestep/gravity            0.000e0 (state 0) ok
+  passive (rel)                   0.000e0 (state 0) ok
+  qacc (rel)                      1.668e1 (state 122) ok
+  qacc ABA (rel)                  1.668e1 (state 122) ok
+  qacc rel / max(1e-12, 8 cond eps)   1.668e13 (state 122) OVER
+  qpos0                           0.000e0 (state 0) ok
+  qpos_spring                     0.000e0 (state 0) ok
+  xipos (m)                     2.321e-15 (state 147) ok
+  xpos (m)                      2.311e-15 (state 147) ok
+  xquat                         3.331e-16 (state 61) ok
+  ignored: <asset><material>; dof frictionloss (recorded, not simulated in this slice); option 'cone' (contact solver); option 'impratio' (contact solver)
+model menagerie/anybotics_anymal_c/anymal_c.xml: n=300 nv=18 worst cond(M)=6.231e3 (qacc rel err there 1.21e-15)
+  M (rel)                       1.086e-16 (state 241) ok
+  act_dot (rel)                   0.000e0 (state 0) ok
+  actuator (rel)                  0.000e0 (state 0) ok
+  actuator gear                   0.000e0 (state 0) ok
+  bias (rel)                    7.183e-15 (state 121) ok
+  body inertia (rel per body)   4.641e-16 (state 0) ok
+  body ipos                       0.000e0 (state 0) ok
+  body mass (rel)                 0.000e0 (state 0) ok
+  body pos                        0.000e0 (state 0) ok
+  body quat                     1.110e-16 (state 0) ok
+  dof armature                    0.000e0 (state 0) ok
+  dof damping                     0.000e0 (state 0) ok
+  inverse (rel)                 6.367e-15 (state 181) ok
+  joint axis                      0.000e0 (state 0) ok
+  joint pos                       0.000e0 (state 0) ok
+  joint range                     0.000e0 (state 0) ok
+  joint stiffness                 0.000e0 (state 0) ok
+  opt timestep/gravity            0.000e0 (state 0) ok
+  passive (rel)                   0.000e0 (state 0) ok
+  qacc (rel)                    1.033e-14 (state 205) ok
+  qacc ABA (rel)                1.376e-14 (state 2) ok
+  qacc rel / max(1e-12, 8 cond eps)   1.658e-3 (state 194) ok
+  qpos0                           0.000e0 (state 0) ok
+  qpos_spring                     0.000e0 (state 0) ok
+  xipos (m)                     8.882e-16 (state 77) ok
+  xpos (m)                      8.882e-16 (state 78) ok
+  xquat                         4.441e-16 (state 263) ok
+  ignored: <asset><material>; <asset><texture>; dof frictionloss (recorded, not simulated in this slice); option 'cone' (contact solver); option 'impratio' (contact solver)
+model menagerie/apptronik_apollo/apptronik_apollo.xml: n=300 nv=38 worst cond(M)=1.571e4 (qacc rel err there 2.09e-15)
+  M (rel)                       1.757e-16 (state 150) ok
+  act_dot (rel)                   0.000e0 (state 0) ok
+  actuator (rel)                  0.000e0 (state 0) ok
+  actuator gear                   0.000e0 (state 0) ok
+  bias (rel)                    1.307e-14 (state 168) ok
+  body inertia (rel per body)   6.551e-16 (state 0) ok
+  body ipos                       0.000e0 (state 0) ok
+  body mass (rel)                 0.000e0 (state 0) ok
+  body pos                        0.000e0 (state 0) ok
+  body quat                     1.110e-16 (state 0) ok
+  dof armature                    0.000e0 (state 0) ok
+  dof damping                     0.000e0 (state 0) ok
+  inverse (rel)                 3.064e-15 (state 246) ok
+  joint axis                      0.000e0 (state 0) ok
+  joint pos                       0.000e0 (state 0) ok
+  joint range                     0.000e0 (state 0) ok
+  joint stiffness                 0.000e0 (state 0) ok
+  key qpos                        0.000e0 (state 0) ok
+  opt timestep/gravity            0.000e0 (state 0) ok
+  passive (rel)                   0.000e0 (state 0) ok
+  qacc (rel)                    2.810e-14 (state 137) ok
+  qacc ABA (rel)                3.928e-14 (state 272) ok
+  qacc rel / max(1e-12, 8 cond eps)   1.213e-3 (state 55) ok
+  qpos0                           0.000e0 (state 0) ok
+  qpos_spring                     0.000e0 (state 0) ok
+  xipos (m)                     1.332e-15 (state 49) ok
+  xpos (m)                      9.992e-16 (state 150) ok
+  xquat                         6.661e-16 (state 22) ok
+  ignored: <sensor> with 4 entries; dof frictionloss (recorded, not simulated in this slice)
+model menagerie/google_barkour_vb/barkour_vb.xml: n=300 nv=18 worst cond(M)=1.201e3 (qacc rel err there 6.92e-3)
+  M (rel)                       6.318e-17 (state 55) ok
+  act_dot (rel)                   0.000e0 (state 0) ok
+  actuator (rel)                  0.000e0 (state 0) ok
+  actuator gear                   0.000e0 (state 0) ok
+  bias (rel)                    1.464e-14 (state 153) ok
+  body inertia (rel per body)   6.312e-16 (state 0) ok
+  body ipos                      3.176e-1 (state 0) OVER
+  body mass (rel)                 0.000e0 (state 0) ok
+  body pos                        0.000e0 (state 0) ok
+  body quat                       0.000e0 (state 0) ok
+  dof armature                    0.000e0 (state 0) ok
+  dof damping                     0.000e0 (state 0) ok
+  inverse (rel)                 2.135e-14 (state 153) ok
+  joint axis                      0.000e0 (state 0) ok
+  joint pos                       0.000e0 (state 0) ok
+  joint range                     0.000e0 (state 0) ok
+  joint stiffness                 0.000e0 (state 0) ok
+  opt timestep/gravity            0.000e0 (state 0) ok
+  passive (rel)                   0.000e0 (state 0) ok
+  qacc (rel)                     3.610e-2 (state 0) ok
+  qacc ABA (rel)                 3.610e-2 (state 0) ok
+  qacc rel / max(1e-12, 8 cond eps)   1.705e10 (state 0) OVER
+  qpos0                           0.000e0 (state 0) ok
+  qpos_spring                     0.000e0 (state 0) ok
+  xipos (m)                      3.229e-1 (state 268) OVER
+  xpos (m)                      8.882e-16 (state 161) ok
+  xquat                         4.441e-16 (state 79) ok
+  ignored: <sensor> with 30 entries; dof frictionloss (recorded, not simulated in this slice)
+model menagerie/berkeley_humanoid/berkeley_humanoid.xml: n=300 nv=18 worst cond(M)=1.663e4 (qacc rel err there 2.74e-15)
+  M (rel)                       1.141e-16 (state 297) ok
+  act_dot (rel)                   0.000e0 (state 0) ok
+  actuator (rel)                  0.000e0 (state 0) ok
+  actuator gear                   0.000e0 (state 0) ok
+  bias (rel)                    1.114e-14 (state 121) ok
+  body inertia (rel per body)   8.080e-16 (state 0) ok
+  body ipos                       0.000e0 (state 0) ok
+  body mass (rel)                 0.000e0 (state 0) ok
+  body pos                        0.000e0 (state 0) ok
+  body quat                     1.110e-16 (state 0) ok
+  dof armature                    0.000e0 (state 0) ok
+  dof damping                     0.000e0 (state 0) ok
+  inverse (rel)                 1.494e-14 (state 121) ok
+  joint axis                      0.000e0 (state 0) ok
+  joint pos                       0.000e0 (state 0) ok
+  joint range                     0.000e0 (state 0) ok
+  joint stiffness                 0.000e0 (state 0) ok
+  key qpos                        0.000e0 (state 0) ok
+  opt timestep/gravity            0.000e0 (state 0) ok
+  passive (rel)                   0.000e0 (state 0) ok
+  qacc (rel)                    4.988e-14 (state 19) ok
+  qacc ABA (rel)                4.971e-14 (state 19) ok
+  qacc rel / max(1e-12, 8 cond eps)   1.735e-3 (state 19) ok
+  qpos0                           0.000e0 (state 0) ok
+  qpos_spring                     0.000e0 (state 0) ok
+  xipos (m)                     8.882e-16 (state 37) ok
+  xpos (m)                      8.882e-16 (state 127) ok
+  xquat                         5.551e-16 (state 26) ok
+  ignored: <asset><material>; <sensor> with 13 entries; dof frictionloss (recorded, not simulated in this slice)
+model menagerie/agility_cassie/cassie.xml: n=300 nv=32 worst cond(M)=9.164e6 (qacc rel err there 3.10e-14)
+  M (rel)                       1.466e-16 (state 106) ok
+  act_dot (rel)                   0.000e0 (state 0) ok
+  actuator (rel)                  0.000e0 (state 0) ok
+  actuator gear                   0.000e0 (state 0) ok
+  bias (rel)                    4.205e-15 (state 141) ok
+  body inertia (rel per body)   9.663e-15 (state 0) ok
+  body ipos                       0.000e0 (state 0) ok
+  body mass (rel)                 0.000e0 (state 0) ok
+  body pos                        0.000e0 (state 0) ok
+  body quat                     1.110e-16 (state 0) ok
+  dof armature                    0.000e0 (state 0) ok
+  dof damping                     0.000e0 (state 0) ok
+  inverse (rel)                 8.042e-15 (state 298) ok
+  joint axis                      0.000e0 (state 0) ok
+  joint pos                       0.000e0 (state 0) ok
+  joint range                   4.441e-16 (state 0) ok
+  joint stiffness                 0.000e0 (state 0) ok
+  key qpos                       3.065e-7 (state 0) OVER
+  opt timestep/gravity            0.000e0 (state 0) ok
+  passive (rel)                   0.000e0 (state 0) ok
+  qacc (rel)                    1.123e-12 (state 85) ok
+  qacc ABA (rel)                1.123e-12 (state 85) ok
+  qacc rel / max(1e-12, 8 cond eps)   7.069e-5 (state 85) ok
+  qpos0                           0.000e0 (state 0) ok
+  qpos_spring                     0.000e0 (state 0) ok
+  xipos (m)                     1.332e-15 (state 66) ok
+  xpos (m)                      1.332e-15 (state 66) ok
+  xquat                         7.772e-16 (state 131) ok
+  ignored: <asset><material>; <asset><texture>; <sensor> with 20 entries
+model menagerie/unitree_g1/g1.xml: n=300 nv=35 worst cond(M)=3.472e3 (qacc rel err there 2.07e-14)
+  M (rel)                       1.798e-16 (state 184) ok
+  act_dot (rel)                   0.000e0 (state 0) ok
+  actuator (rel)                4.907e-15 (state 281) ok
+  actuator gear                   0.000e0 (state 0) ok
+  bias (rel)                    6.593e-15 (state 270) ok
+  body inertia (rel per body)   6.505e-16 (state 0) ok
+  body ipos                       0.000e0 (state 0) ok
+  body mass (rel)                 0.000e0 (state 0) ok
+  body pos                        0.000e0 (state 0) ok
+  body quat                     1.110e-16 (state 0) ok
+  dof armature                    0.000e0 (state 0) ok
+  dof damping                     0.000e0 (state 0) ok
+  inverse (rel)                 9.916e-15 (state 270) ok
+  joint axis                      0.000e0 (state 0) ok
+  joint pos                       0.000e0 (state 0) ok
+  joint range                     0.000e0 (state 0) ok
+  joint stiffness                 0.000e0 (state 0) ok
+  key qpos                        0.000e0 (state 0) ok
+  opt timestep/gravity            0.000e0 (state 0) ok
+  passive (rel)                   0.000e0 (state 0) ok
+  qacc (rel)                    2.331e-14 (state 27) ok
+  qacc ABA (rel)                3.021e-14 (state 216) ok
+  qacc rel / max(1e-12, 8 cond eps)   3.978e-3 (state 27) ok
+  qpos0                           0.000e0 (state 0) ok
+  qpos_spring                     0.000e0 (state 0) ok
+  xipos (m)                     8.882e-16 (state 2) ok
+  xpos (m)                      8.882e-16 (state 105) ok
+  xquat                         5.551e-16 (state 60) ok
+  ignored: <asset><material>; <sensor> with 4 entries; dof frictionloss (recorded, not simulated in this slice)
+model menagerie/kinova_gen3/gen3.xml: n=300 nv=7 worst cond(M)=1.763e1 (qacc rel err there 2.86e-16)
+  M (rel)                       1.218e-15 (state 13) ok
+  act_dot (rel)                   0.000e0 (state 0) ok
+  actuator (rel)                  0.000e0 (state 0) ok
+  actuator gear                   0.000e0 (state 0) ok
+  bias (rel)                    2.748e-15 (state 3) ok
+  body inertia (rel per body)   4.624e-16 (state 0) ok
+  body ipos                       0.000e0 (state 0) ok
+  body mass (rel)                 0.000e0 (state 0) ok
+  body pos                        0.000e0 (state 0) ok
+  body quat                       0.000e0 (state 0) ok
+  dof armature                    0.000e0 (state 0) ok
+  dof damping                     0.000e0 (state 0) ok
+  inverse (rel)                 2.184e-15 (state 3) ok
+  joint axis                      0.000e0 (state 0) ok
+  joint pos                       0.000e0 (state 0) ok
+  joint range                     0.000e0 (state 0) ok
+  joint stiffness                 0.000e0 (state 0) ok
+  key qpos                        0.000e0 (state 0) ok
+  opt timestep/gravity            0.000e0 (state 0) ok
+  passive (rel)                   0.000e0 (state 0) ok
+  qacc (rel)                    1.417e-15 (state 74) ok
+  qacc ABA (rel)                1.659e-15 (state 212) ok
+  qacc rel / max(1e-12, 8 cond eps)   1.417e-3 (state 74) ok
+  qpos0                           0.000e0 (state 0) ok
+  qpos_spring                     0.000e0 (state 0) ok
+  xipos (m)                     3.331e-16 (state 3) ok
+  xpos (m)                      3.331e-16 (state 44) ok
+  xquat                         4.441e-16 (state 114) ok
+model menagerie/unitree_go2/go2.xml: n=300 nv=18 worst cond(M)=1.357e3 (qacc rel err there 5.48e-16)
+  M (rel)                       4.016e-17 (state 280) ok
+  act_dot (rel)                   0.000e0 (state 0) ok
+  actuator (rel)                  0.000e0 (state 0) ok
+  actuator gear                   0.000e0 (state 0) ok
+  bias (rel)                    4.377e-14 (state 298) ok
+  body inertia (rel per body)   6.485e-16 (state 0) ok
+  body ipos                       0.000e0 (state 0) ok
+  body mass (rel)                 0.000e0 (state 0) ok
+  body pos                        0.000e0 (state 0) ok
+  body quat                       0.000e0 (state 0) ok
+  dof armature                    0.000e0 (state 0) ok
+  dof damping                     0.000e0 (state 0) ok
+  inverse (rel)                 3.504e-14 (state 298) ok
+  joint axis                      0.000e0 (state 0) ok
+  joint pos                       0.000e0 (state 0) ok
+  joint range                     0.000e0 (state 0) ok
+  joint stiffness                 0.000e0 (state 0) ok
+  key qpos                        0.000e0 (state 0) ok
+  opt timestep/gravity            0.000e0 (state 0) ok
+  passive (rel)                   0.000e0 (state 0) ok
+  qacc (rel)                    5.117e-15 (state 143) ok
+  qacc ABA (rel)                4.294e-15 (state 143) ok
+  qacc rel / max(1e-12, 8 cond eps)   2.321e-3 (state 143) ok
+  qpos0                           0.000e0 (state 0) ok
+  qpos_spring                     0.000e0 (state 0) ok
+  xipos (m)                     4.441e-16 (state 16) ok
+  xpos (m)                      4.441e-16 (state 30) ok
+  xquat                         2.220e-16 (state 7) ok
+  ignored: <asset><material>; dof frictionloss (recorded, not simulated in this slice); option 'cone' (contact solver); option 'impratio' (contact solver)
+model menagerie/unitree_h1/h1.xml: n=300 nv=25 worst cond(M)=5.163e2 (qacc rel err there 1.89e-15)
+  M (rel)                       1.468e-16 (state 221) ok
+  act_dot (rel)                   0.000e0 (state 0) ok
+  actuator (rel)                  0.000e0 (state 0) ok
+  actuator gear                   0.000e0 (state 0) ok
+  bias (rel)                    3.604e-15 (state 239) ok
+  body inertia (rel per body)   6.388e-16 (state 0) ok
+  body ipos                       0.000e0 (state 0) ok
+  body mass (rel)                 0.000e0 (state 0) ok
+  body pos                        0.000e0 (state 0) ok
+  body quat                     1.110e-16 (state 0) ok
+  dof armature                    0.000e0 (state 0) ok
+  dof damping                     0.000e0 (state 0) ok
+  inverse (rel)                 7.145e-15 (state 176) ok
+  joint axis                      0.000e0 (state 0) ok
+  joint pos                       0.000e0 (state 0) ok
+  joint range                     0.000e0 (state 0) ok
+  joint stiffness                 0.000e0 (state 0) ok
+  opt timestep/gravity            0.000e0 (state 0) ok
+  passive (rel)                   0.000e0 (state 0) ok
+  qacc (rel)                    5.882e-15 (state 96) ok
+  qacc ABA (rel)                8.761e-15 (state 32) ok
+  qacc rel / max(1e-12, 8 cond eps)   5.882e-3 (state 96) ok
+  qpos0                           0.000e0 (state 0) ok
+  qpos_spring                     0.000e0 (state 0) ok
+  xipos (m)                     1.332e-15 (state 86) ok
+  xpos (m)                      8.882e-16 (state 67) ok
+  xquat                         5.551e-16 (state 114) ok
+  ignored: <asset><material>; <statistic>
+model mujoco/model/humanoid/humanoid.xml: n=200 nv=27 worst cond(M)=5.019e3 (qacc rel err there 1.04e-14)
+  M (rel)                       4.675e-16 (state 133) ok
+  act_dot (rel)                   0.000e0 (state 0) ok
+  actuator (rel)                  0.000e0 (state 0) ok
+  actuator gear                   0.000e0 (state 0) ok
+  bias (rel)                    5.416e-15 (state 158) ok
+  body inertia (rel per body)   8.073e-15 (state 0) ok
+  body ipos                       0.000e0 (state 0) ok
+  body mass (rel)                 0.000e0 (state 0) ok
+  body pos                        0.000e0 (state 0) ok
+  body quat                       0.000e0 (state 0) ok
+  dof armature                    0.000e0 (state 0) ok
+  dof damping                     0.000e0 (state 0) ok
+  inverse (rel)                 5.100e-15 (state 158) ok
+  joint axis                      0.000e0 (state 0) ok
+  joint pos                       0.000e0 (state 0) ok
+  joint range                     0.000e0 (state 0) ok
+  joint stiffness                 0.000e0 (state 0) ok
+  key qpos                       1.685e-7 (state 0) OVER
+  opt timestep/gravity            0.000e0 (state 0) ok
+  passive (rel)                   0.000e0 (state 0) ok
+  qacc (rel)                    4.488e-14 (state 58) ok
+  qacc ABA (rel)                4.499e-14 (state 121) ok
+  qacc rel / max(1e-12, 8 cond eps)   7.084e-3 (state 58) ok
+  qpos0                           0.000e0 (state 0) ok
+  qpos_spring                     0.000e0 (state 0) ok
+  xipos (m)                     1.332e-15 (state 133) ok
+  xpos (m)                      1.332e-15 (state 133) ok
+  xquat                         3.331e-16 (state 3) ok
+  ignored: <asset><material>; <asset><texture>; <statistic>; <visual>
+model menagerie/kuka_iiwa_14/iiwa14.xml: n=300 nv=7 worst cond(M)=6.277e3 (qacc rel err there 8.15e-16)
+  M (rel)                       1.528e-15 (state 178) ok
+  act_dot (rel)                   0.000e0 (state 0) ok
+  actuator (rel)                  0.000e0 (state 0) ok
+  actuator gear                   0.000e0 (state 0) ok
+  bias (rel)                    8.810e-16 (state 79) ok
+  body inertia (rel per body)     0.000e0 (state 0) ok
+  body ipos                       0.000e0 (state 0) ok
+  body mass (rel)                 0.000e0 (state 0) ok
+  body pos                        0.000e0 (state 0) ok
+  body quat                       0.000e0 (state 0) ok
+  dof armature                    0.000e0 (state 0) ok
+  dof damping                     0.000e0 (state 0) ok
+  inverse (rel)                 1.092e-15 (state 67) ok
+  joint axis                      0.000e0 (state 0) ok
+  joint pos                       0.000e0 (state 0) ok
+  joint range                     0.000e0 (state 0) ok
+  joint stiffness                 0.000e0 (state 0) ok
+  key qpos                        0.000e0 (state 0) ok
+  opt timestep/gravity            0.000e0 (state 0) ok
+  passive (rel)                   0.000e0 (state 0) ok
+  qacc (rel)                    1.083e-13 (state 265) ok
+  qacc ABA (rel)                1.083e-13 (state 265) ok
+  qacc rel / max(1e-12, 8 cond eps)   1.158e-2 (state 265) ok
+  qpos0                           0.000e0 (state 0) ok
+  qpos_spring                     0.000e0 (state 0) ok
+  xipos (m)                     3.053e-16 (state 10) ok
+  xpos (m)                      3.053e-16 (state 10) ok
+  xquat                         5.551e-16 (state 10) ok
+  ignored: <asset><material>
+model menagerie/leap_hand/right_hand.xml: n=300 nv=16 worst cond(M)=1.787e2 (qacc rel err there 1.02e-14)
+  M (rel)                       1.533e-15 (state 299) ok
+  act_dot (rel)                   0.000e0 (state 0) ok
+  actuator (rel)                  0.000e0 (state 0) ok
+  actuator gear                   0.000e0 (state 0) ok
+  bias (rel)                    2.736e-15 (state 266) ok
+  body inertia (rel per body)   8.304e-16 (state 0) ok
+  body ipos                       0.000e0 (state 0) ok
+  body mass (rel)                 0.000e0 (state 0) ok
+  body pos                        0.000e0 (state 0) ok
+  body quat                       0.000e0 (state 0) ok
+  dof armature                    0.000e0 (state 0) ok
+  dof damping                     0.000e0 (state 0) ok
+  inverse (rel)                 1.048e-15 (state 283) ok
+  joint axis                      0.000e0 (state 0) ok
+  joint pos                       0.000e0 (state 0) ok
+  joint range                     0.000e0 (state 0) ok
+  joint stiffness                 0.000e0 (state 0) ok
+  opt timestep/gravity            0.000e0 (state 0) ok
+  passive (rel)                   0.000e0 (state 0) ok
+  qacc (rel)                    1.178e-14 (state 299) ok
+  qacc ABA (rel)                1.240e-14 (state 299) ok
+  qacc rel / max(1e-12, 8 cond eps)   1.178e-2 (state 299) ok
+  qpos0                           0.000e0 (state 0) ok
+  qpos_spring                     0.000e0 (state 0) ok
+  xipos (m)                     6.939e-17 (state 87) ok
+  xpos (m)                      5.551e-17 (state 9) ok
+  xquat                         3.331e-16 (state 0) ok
+  ignored: <asset><material>; <sensor> with 16 entries; dof frictionloss (recorded, not simulated in this slice); option 'cone' (contact solver); option 'impratio' (contact solver)
+model menagerie/fourier_n1/n1.xml: n=300 nv=29 worst cond(M)=1.296e3 (qacc rel err there 8.63e-16)
+  M (rel)                       1.677e-16 (state 74) ok
+  act_dot (rel)                   0.000e0 (state 0) ok
+  actuator (rel)                  0.000e0 (state 0) ok
+  actuator gear                   0.000e0 (state 0) ok
+  bias (rel)                    1.093e-14 (state 40) ok
+  body inertia (rel per body)   6.229e-16 (state 0) ok
+  body ipos                       0.000e0 (state 0) ok
+  body mass (rel)                 0.000e0 (state 0) ok
+  body pos                        0.000e0 (state 0) ok
+  body quat                     1.110e-16 (state 0) ok
+  dof armature                    0.000e0 (state 0) ok
+  dof damping                     0.000e0 (state 0) ok
+  inverse (rel)                 1.480e-14 (state 40) ok
+  joint axis                      0.000e0 (state 0) ok
+  joint pos                       0.000e0 (state 0) ok
+  joint range                     0.000e0 (state 0) ok
+  joint stiffness                 0.000e0 (state 0) ok
+  opt timestep/gravity            0.000e0 (state 0) ok
+  passive (rel)                   0.000e0 (state 0) ok
+  qacc (rel)                    7.152e-15 (state 204) ok
+  qacc ABA (rel)                1.053e-14 (state 204) ok
+  qacc rel / max(1e-12, 8 cond eps)   3.110e-3 (state 204) ok
+  qpos0                           0.000e0 (state 0) ok
+  qpos_spring                     0.000e0 (state 0) ok
+  xipos (m)                     1.332e-15 (state 230) ok
+  xpos (m)                      8.882e-16 (state 74) ok
+  xquat                         4.441e-16 (state 261) ok
+  ignored: <sensor> with 3 entries
+model menagerie/robotis_op3/op3.xml: n=300 nv=26 worst cond(M)=4.301e2 (qacc rel err there 2.65e-16)
+  M (rel)                       1.808e-16 (state 108) ok
+  act_dot (rel)                   0.000e0 (state 0) ok
+  actuator (rel)                  0.000e0 (state 0) ok
+  actuator gear                   0.000e0 (state 0) ok
+  bias (rel)                    5.682e-15 (state 172) ok
+  body inertia (rel per body)   7.642e-16 (state 0) ok
+  body ipos                       0.000e0 (state 0) ok
+  body mass (rel)                 0.000e0 (state 0) ok
+  body pos                        0.000e0 (state 0) ok
+  body quat                       0.000e0 (state 0) ok
+  dof armature                    0.000e0 (state 0) ok
+  dof damping                     0.000e0 (state 0) ok
+  inverse (rel)                 8.102e-15 (state 239) ok
+  joint axis                      0.000e0 (state 0) ok
+  joint pos                       0.000e0 (state 0) ok
+  joint range                     0.000e0 (state 0) ok
+  joint stiffness                 0.000e0 (state 0) ok
+  opt timestep/gravity            0.000e0 (state 0) ok
+  passive (rel)                   0.000e0 (state 0) ok
+  qacc (rel)                    3.416e-15 (state 31) ok
+  qacc ABA (rel)                5.580e-15 (state 31) ok
+  qacc rel / max(1e-12, 8 cond eps)   3.416e-3 (state 31) ok
+  qpos0                           0.000e0 (state 0) ok
+  qpos_spring                     0.000e0 (state 0) ok
+  xipos (m)                     8.882e-16 (state 108) ok
+  xpos (m)                      4.441e-16 (state 14) ok
+  xquat                         4.441e-16 (state 118) ok
+  ignored: <asset><material>; dof frictionloss (recorded, not simulated in this slice)
+model menagerie/franka_emika_panda/panda.xml: n=300 nv=9 worst cond(M)=4.315e1 (qacc rel err there 4.34e-16)
+  M (rel)                       1.595e-15 (state 174) ok
+  act_dot (rel)                   0.000e0 (state 0) ok
+  actuator (rel)                  0.000e0 (state 0) ok
+  actuator gear                   0.000e0 (state 0) ok
+  bias (rel)                    2.494e-15 (state 26) ok
+  body inertia (rel per body)   1.111e-14 (state 0) ok
+  body ipos                       0.000e0 (state 0) ok
+  body mass (rel)                 0.000e0 (state 0) ok
+  body pos                        0.000e0 (state 0) ok
+  body quat                     1.110e-16 (state 0) ok
+  dof armature                    0.000e0 (state 0) ok
+  dof damping                     0.000e0 (state 0) ok
+  inverse (rel)                 2.553e-15 (state 26) ok
+  joint axis                      0.000e0 (state 0) ok
+  joint pos                       0.000e0 (state 0) ok
+  joint range                     0.000e0 (state 0) ok
+  joint stiffness                 0.000e0 (state 0) ok
+  key qpos                        0.000e0 (state 0) ok
+  opt timestep/gravity            0.000e0 (state 0) ok
+  passive (rel)                   0.000e0 (state 0) ok
+  qacc (rel)                    2.929e-15 (state 237) ok
+  qacc ABA (rel)                3.594e-15 (state 163) ok
+  qacc rel / max(1e-12, 8 cond eps)   2.929e-3 (state 237) ok
+  qpos0                           0.000e0 (state 0) ok
+  qpos_spring                     0.000e0 (state 0) ok
+  xipos (m)                     3.997e-15 (state 124) ok
+  xpos (m)                      3.997e-15 (state 124) ok
+  xquat                         6.661e-16 (state 214) ok
+  ignored: <asset><material>
+model menagerie/rethink_robotics_sawyer/sawyer.xml: n=300 nv=7 worst cond(M)=4.961e0 (qacc rel err there 3.64e-16)
+  M (rel)                       1.122e-15 (state 241) ok
+  act_dot (rel)                   0.000e0 (state 0) ok
+  actuator (rel)                  0.000e0 (state 0) ok
+  actuator gear                   0.000e0 (state 0) ok
+  bias (rel)                    1.125e-14 (state 100) ok
+  body inertia (rel per body)   1.043e-14 (state 0) ok
+  body ipos                       0.000e0 (state 0) ok
+  body mass (rel)                 0.000e0 (state 0) ok
+  body pos                        0.000e0 (state 0) ok
+  body quat                       0.000e0 (state 0) ok
+  dof armature                    0.000e0 (state 0) ok
+  dof damping                     0.000e0 (state 0) ok
+  inverse (rel)                 8.402e-15 (state 100) ok
+  joint axis                      0.000e0 (state 0) ok
+  joint pos                       0.000e0 (state 0) ok
+  joint range                     0.000e0 (state 0) ok
+  joint stiffness                 0.000e0 (state 0) ok
+  key qpos                        0.000e0 (state 0) ok
+  opt timestep/gravity            0.000e0 (state 0) ok
+  passive (rel)                   0.000e0 (state 0) ok
+  qacc (rel)                    5.746e-15 (state 100) ok
+  qacc ABA (rel)                4.669e-15 (state 100) ok
+  qacc rel / max(1e-12, 8 cond eps)   5.746e-3 (state 100) ok
+  qpos0                           0.000e0 (state 0) ok
+  qpos_spring                     0.000e0 (state 0) ok
+  xipos (m)                     3.886e-16 (state 246) ok
+  xpos (m)                      3.886e-16 (state 246) ok
+  xquat                         6.661e-16 (state 241) ok
+  ignored: <asset><material>; dof frictionloss (recorded, not simulated in this slice)
+model menagerie/shadow_hand/right_hand.xml: n=300 nv=24 worst cond(M)=5.452e1 (qacc rel err there 1.54e-16)
+  M (rel)                       1.896e-15 (state 239) ok
+  act_dot (rel)                   0.000e0 (state 0) ok
+  actuator (rel)                  0.000e0 (state 0) ok
+  actuator gear                   0.000e0 (state 0) ok
+  bias (rel)                    3.604e-15 (state 58) ok
+  body inertia (rel per body)     0.000e0 (state 0) ok
+  body ipos                       0.000e0 (state 0) ok
+  body mass (rel)                 0.000e0 (state 0) ok
+  body pos                        0.000e0 (state 0) ok
+  body quat                       0.000e0 (state 0) ok
+  dof armature                    0.000e0 (state 0) ok
+  dof damping                     0.000e0 (state 0) ok
+  inverse (rel)                 5.653e-15 (state 58) ok
+  joint axis                    1.110e-16 (state 0) ok
+  joint pos                       0.000e0 (state 0) ok
+  joint range                     0.000e0 (state 0) ok
+  joint stiffness                 0.000e0 (state 0) ok
+  opt timestep/gravity            0.000e0 (state 0) ok
+  passive (rel)                   0.000e0 (state 0) ok
+  qacc (rel)                    4.371e-15 (state 193) ok
+  qacc ABA (rel)                1.033e-14 (state 54) ok
+  qacc rel / max(1e-12, 8 cond eps)   4.371e-3 (state 193) ok
+  qpos0                           0.000e0 (state 0) ok
+  qpos_spring                     0.000e0 (state 0) ok
+  xipos (m)                     1.665e-16 (state 128) ok
+  xpos (m)                      1.110e-16 (state 89) ok
+  xquat                         4.441e-16 (state 131) ok
+  ignored: <asset><material>; dof frictionloss (recorded, not simulated in this slice); option 'cone' (contact solver); option 'impratio' (contact solver)
+model menagerie/boston_dynamics_spot/spot.xml: n=300 nv=18 worst cond(M)=9.546e3 (qacc rel err there 2.02e-15)
+  M (rel)                       3.529e-17 (state 31) ok
+  act_dot (rel)                   0.000e0 (state 0) ok
+  actuator (rel)                  0.000e0 (state 0) ok
+  actuator gear                   0.000e0 (state 0) ok
+  bias (rel)                    2.410e-14 (state 190) ok
+  body inertia (rel per body)     0.000e0 (state 0) ok
+  body ipos                       0.000e0 (state 0) ok
+  body mass (rel)                 0.000e0 (state 0) ok
+  body pos                        0.000e0 (state 0) ok
+  body quat                       0.000e0 (state 0) ok
+  dof armature                    0.000e0 (state 0) ok
+  dof damping                     0.000e0 (state 0) ok
+  inverse (rel)                 2.446e-14 (state 190) ok
+  joint axis                      0.000e0 (state 0) ok
+  joint pos                       0.000e0 (state 0) ok
+  joint range                     0.000e0 (state 0) ok
+  joint stiffness                 0.000e0 (state 0) ok
+  key qpos                        0.000e0 (state 0) ok
+  opt timestep/gravity            0.000e0 (state 0) ok
+  passive (rel)                   0.000e0 (state 0) ok
+  qacc (rel)                    5.377e-15 (state 269) ok
+  qacc ABA (rel)                6.194e-15 (state 99) ok
+  qacc rel / max(1e-12, 8 cond eps)   3.939e-4 (state 269) ok
+  qpos0                           0.000e0 (state 0) ok
+  qpos_spring                     0.000e0 (state 0) ok
+  xipos (m)                     8.882e-16 (state 60) ok
+  xpos (m)                      4.441e-16 (state 6) ok
+  xquat                         2.220e-16 (state 32) ok
+  ignored: <asset><material>; <visual>; option 'cone' (contact solver); option 'impratio' (contact solver)
+model menagerie/booster_t1/t1.xml: n=300 nv=29 worst cond(M)=6.091e3 (qacc rel err there 5.21e-15)
+  M (rel)                       1.826e-16 (state 75) ok
+  act_dot (rel)                   0.000e0 (state 0) ok
+  actuator (rel)                  0.000e0 (state 0) ok
+  actuator gear                   0.000e0 (state 0) ok
+  bias (rel)                    3.363e-15 (state 36) ok
+  body inertia (rel per body)   6.378e-16 (state 0) ok
+  body ipos                       0.000e0 (state 0) ok
+  body mass (rel)                 0.000e0 (state 0) ok
+  body pos                        0.000e0 (state 0) ok
+  body quat                       0.000e0 (state 0) ok
+  dof armature                    0.000e0 (state 0) ok
+  dof damping                     0.000e0 (state 0) ok
+  inverse (rel)                 4.584e-15 (state 177) ok
+  joint axis                      0.000e0 (state 0) ok
+  joint pos                       0.000e0 (state 0) ok
+  joint range                     0.000e0 (state 0) ok
+  joint stiffness                 0.000e0 (state 0) ok
+  key qpos                        0.000e0 (state 0) ok
+  opt timestep/gravity            0.000e0 (state 0) ok
+  passive (rel)                   0.000e0 (state 0) ok
+  qacc (rel)                    1.896e-14 (state 284) ok
+  qacc ABA (rel)                1.700e-14 (state 284) ok
+  qacc rel / max(1e-12, 8 cond eps)   2.398e-3 (state 284) ok
+  qpos0                           0.000e0 (state 0) ok
+  qpos_spring                     0.000e0 (state 0) ok
+  xipos (m)                     8.882e-16 (state 192) ok
+  xpos (m)                      4.441e-16 (state 13) ok
+  xquat                         4.441e-16 (state 88) ok
+  ignored: <asset><material>; <sensor> with 3 entries; dof frictionloss (recorded, not simulated in this slice)
+model menagerie/pal_talos/talos.xml: n=300 nv=50 worst cond(M)=1.399e7 (qacc rel err there 2.11e-14)
+  M (rel)                       1.417e-16 (state 60) ok
+  act_dot (rel)                   0.000e0 (state 0) ok
+  actuator (rel)                  0.000e0 (state 0) ok
+  actuator gear                   0.000e0 (state 0) ok
+  bias (rel)                    2.917e-15 (state 252) ok
+  body inertia (rel per body)   5.985e-15 (state 0) ok
+  body ipos                       0.000e0 (state 0) ok
+  body mass (rel)                 0.000e0 (state 0) ok
+  body pos                        0.000e0 (state 0) ok
+  body quat                       0.000e0 (state 0) ok
+  dof armature                    0.000e0 (state 0) ok
+  dof damping                     0.000e0 (state 0) ok
+  inverse (rel)                 3.196e-15 (state 262) ok
+  joint axis                      0.000e0 (state 0) ok
+  joint pos                       0.000e0 (state 0) ok
+  joint range                     0.000e0 (state 0) ok
+  joint stiffness                 0.000e0 (state 0) ok
+  opt timestep/gravity            0.000e0 (state 0) ok
+  passive (rel)                   0.000e0 (state 0) ok
+  qacc (rel)                    8.714e-13 (state 277) ok
+  qacc ABA (rel)                8.762e-13 (state 277) ok
+  qacc rel / max(1e-12, 8 cond eps)   3.891e-5 (state 277) ok
+  qpos0                           0.000e0 (state 0) ok
+  qpos_spring                     0.000e0 (state 0) ok
+  xipos (m)                     1.332e-15 (state 159) ok
+  xpos (m)                      1.332e-15 (state 159) ok
+  xquat                         4.441e-16 (state 54) ok
+  ignored: <asset><material>; dof frictionloss (recorded, not simulated in this slice)
+model /home/user/Compyl/bench/world/dyncore/models/test_arm.urdf: n=300 nv=4 worst cond(M)=2.352e4 (qacc rel err there 2.95e-13)
+  M (rel)                       1.427e-15 (state 276) ok
+  act_dot (rel)                   0.000e0 (state 0) ok
+  actuator (rel)                  0.000e0 (state 0) ok
+  actuator gear                   0.000e0 (state 0) ok
+  bias (rel)                    1.223e-14 (state 286) ok
+  body inertia (rel per body)   4.438e-15 (state 0) ok
+  body ipos                       0.000e0 (state 0) ok
+  body mass (rel)                 0.000e0 (state 0) ok
+  body pos                        0.000e0 (state 0) ok
+  body quat                     1.110e-16 (state 0) ok
+  dof armature                    0.000e0 (state 0) ok
+  dof damping                     0.000e0 (state 0) ok
+  inverse (rel)                 4.558e-15 (state 181) ok
+  joint axis                      0.000e0 (state 0) ok
+  joint pos                       0.000e0 (state 0) ok
+  joint range                     0.000e0 (state 0) ok
+  joint stiffness                 0.000e0 (state 0) ok
+  opt timestep/gravity            0.000e0 (state 0) ok
+  passive (rel)                   0.000e0 (state 0) ok
+  qacc (rel)                    1.570e-12 (state 286) ok
+  qacc ABA (rel)                1.570e-12 (state 286) ok
+  qacc rel / max(1e-12, 8 cond eps)   5.159e-2 (state 78) ok
+  qpos0                           0.000e0 (state 0) ok
+  qpos_spring                     0.000e0 (state 0) ok
+  xipos (m)                     2.165e-15 (state 251) ok
+  xpos (m)                      2.165e-15 (state 251) ok
+  xquat                         4.441e-16 (state 140) ok
+  ignored: dof frictionloss (recorded, not simulated in this slice)
+model menagerie/toddlerbot_2xc/toddlerbot_2xc.xml: n=300 nv=50 worst cond(M)=2.742e6 (qacc rel err there 2.43e-16)
+  M (rel)                       1.989e-16 (state 180) ok
+  act_dot (rel)                   0.000e0 (state 0) ok
+  actuator (rel)                  0.000e0 (state 0) ok
+  actuator gear                   0.000e0 (state 0) ok
+  bias (rel)                    9.341e-15 (state 119) ok
+  body inertia (rel per body)   9.959e-15 (state 0) ok
+  body ipos                       0.000e0 (state 0) ok
+  body mass (rel)                 0.000e0 (state 0) ok
+  body pos                        0.000e0 (state 0) ok
+  body quat                       0.000e0 (state 0) ok
+  dof armature                    0.000e0 (state 0) ok
+  dof damping                     0.000e0 (state 0) ok
+  inverse (rel)                 1.463e-14 (state 119) ok
+  joint axis                      0.000e0 (state 0) ok
+  joint pos                       0.000e0 (state 0) ok
+  joint range                     0.000e0 (state 0) ok
+  joint stiffness                 0.000e0 (state 0) ok
+  key qpos                        0.000e0 (state 0) ok
+  opt timestep/gravity            0.000e0 (state 0) ok
+  passive (rel)                   0.000e0 (state 0) ok
+  qacc (rel)                    2.759e-14 (state 149) ok
+  qacc ABA (rel)                2.772e-14 (state 149) ok
+  qacc rel / max(1e-12, 8 cond eps)   5.977e-6 (state 149) ok
+  qpos0                           0.000e0 (state 0) ok
+  qpos_spring                     0.000e0 (state 0) ok
+  xipos (m)                     8.882e-16 (state 85) ok
+  xpos (m)                      8.882e-16 (state 85) ok
+  xquat                         4.441e-16 (state 28) ok
+  ignored: <asset><material>; dof frictionloss (recorded, not simulated in this slice)
+model menagerie/universal_robots_ur5e/ur5e.xml: n=300 nv=6 worst cond(M)=4.036e1 (qacc rel err there 1.14e-16)
+  M (rel)                       2.120e-15 (state 99) ok
+  act_dot (rel)                   0.000e0 (state 0) ok
+  actuator (rel)                  0.000e0 (state 0) ok
+  actuator gear                   0.000e0 (state 0) ok
+  bias (rel)                    2.772e-15 (state 208) ok
+  body inertia (rel per body)     0.000e0 (state 0) ok
+  body ipos                       0.000e0 (state 0) ok
+  body mass (rel)                 0.000e0 (state 0) ok
+  body pos                        0.000e0 (state 0) ok
+  body quat                       0.000e0 (state 0) ok
+  dof armature                    0.000e0 (state 0) ok
+  dof damping                     0.000e0 (state 0) ok
+  inverse (rel)                 2.725e-15 (state 173) ok
+  joint axis                      0.000e0 (state 0) ok
+  joint pos                       0.000e0 (state 0) ok
+  joint range                     0.000e0 (state 0) ok
+  joint stiffness                 0.000e0 (state 0) ok
+  key qpos                        0.000e0 (state 0) ok
+  opt timestep/gravity            0.000e0 (state 0) ok
+  passive (rel)                   0.000e0 (state 0) ok
+  qacc (rel)                    3.346e-15 (state 278) ok
+  qacc ABA (rel)                4.264e-15 (state 131) ok
+  qacc rel / max(1e-12, 8 cond eps)   3.346e-3 (state 278) ok
+  qpos0                           0.000e0 (state 0) ok
+  qpos_spring                     0.000e0 (state 0) ok
+  xipos (m)                     3.608e-16 (state 150) ok
+  xpos (m)                      2.914e-16 (state 103) ok
+  xquat                         4.441e-16 (state 150) ok
+  ignored: <asset><material>
+model menagerie/ufactory_xarm7/xarm7.xml: n=300 nv=13 worst cond(M)=5.405e2 (qacc rel err there 1.98e-16)
+  M (rel)                       1.465e-15 (state 234) ok
+  act_dot (rel)                   0.000e0 (state 0) ok
+  actuator (rel)                  0.000e0 (state 0) ok
+  actuator gear                   0.000e0 (state 0) ok
+  bias (rel)                    1.554e-15 (state 234) ok
+  body inertia (rel per body)   7.334e-16 (state 0) ok
+  body ipos                       0.000e0 (state 0) ok
+  body mass (rel)                 0.000e0 (state 0) ok
+  body pos                        0.000e0 (state 0) ok
+  body quat                       0.000e0 (state 0) ok
+  dof armature                    0.000e0 (state 0) ok
+  dof damping                     0.000e0 (state 0) ok
+  inverse (rel)                 1.625e-15 (state 163) ok
+  joint axis                      0.000e0 (state 0) ok
+  joint pos                       0.000e0 (state 0) ok
+  joint range                     0.000e0 (state 0) ok
+  joint stiffness                 0.000e0 (state 0) ok
+  key qpos                        0.000e0 (state 0) ok
+  opt timestep/gravity            0.000e0 (state 0) ok
+  passive (rel)                   0.000e0 (state 0) ok
+  qacc (rel)                    1.564e-15 (state 76) ok
+  qacc ABA (rel)                2.286e-15 (state 291) ok
+  qacc rel / max(1e-12, 8 cond eps)   1.564e-3 (state 76) ok
+  qpos0                           0.000e0 (state 0) ok
+  qpos_spring                     0.000e0 (state 0) ok
+  xipos (m)                     3.331e-16 (state 29) ok
+  xpos (m)                      2.498e-16 (state 221) ok
+  xquat                         4.441e-16 (state 66) ok
+  ignored: <asset><material>; dof frictionloss (recorded, not simulated in this slice)
+model menagerie/unitree_z1/z1.xml: n=300 nv=6 worst cond(M)=4.931e3 (qacc rel err there 1.47e-16)
+  M (rel)                       1.856e-15 (state 30) ok
+  act_dot (rel)                   0.000e0 (state 0) ok
+  actuator (rel)                  0.000e0 (state 0) ok
+  actuator gear                   0.000e0 (state 0) ok
+  bias (rel)                    2.734e-15 (state 146) ok
+  body inertia (rel per body)   8.859e-16 (state 0) ok
+  body ipos                       0.000e0 (state 0) ok
+  body mass (rel)                 0.000e0 (state 0) ok
+  body pos                        0.000e0 (state 0) ok
+  body quat                       0.000e0 (state 0) ok
+  dof armature                    0.000e0 (state 0) ok
+  dof damping                     0.000e0 (state 0) ok
+  inverse (rel)                 1.836e-15 (state 182) ok
+  joint axis                      0.000e0 (state 0) ok
+  joint pos                       0.000e0 (state 0) ok
+  joint range                     0.000e0 (state 0) ok
+  joint stiffness                 0.000e0 (state 0) ok
+  key qpos                        0.000e0 (state 0) ok
+  opt timestep/gravity            0.000e0 (state 0) ok
+  passive (rel)                   0.000e0 (state 0) ok
+  qacc (rel)                    8.192e-14 (state 210) ok
+  qacc ABA (rel)                8.089e-14 (state 210) ok
+  qacc rel / max(1e-12, 8 cond eps)   1.481e-2 (state 210) ok
+  qpos0                           0.000e0 (state 0) ok
+  qpos_spring                     0.000e0 (state 0) ok
+  xipos (m)                     2.220e-16 (state 57) ok
+  xpos (m)                      2.220e-16 (state 57) ok
+  xquat                         3.331e-16 (state 103) ok
+  ignored: dof frictionloss (recorded, not simulated in this slice)

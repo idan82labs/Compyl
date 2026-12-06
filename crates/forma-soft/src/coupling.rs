@@ -49,6 +49,14 @@ pub trait RigidSide<R: Real> {
     /// Adds a rigid velocity correction (dv, dw) after `end_substep` and moves the pose by
     /// h·dv and the rotation h·dw, keeping pose and velocity consistent.
     fn adjust_velocity(&mut self, _b: usize, _dv: V3<R>, _dw: V3<R>, _h: R) {}
+    /// For the joint rigid–cloth solve: geometry, mass, body-frame principal inertia and the
+    /// predicted pose (after `begin_substep`). `None` (default): the body is coupled by
+    /// per-substep contact impulses instead.
+    fn joint_body(&self, _b: usize) -> Option<JointShape<R>> {
+        None
+    }
+    /// Sets the pose found by the joint solve (velocities follow in `end_substep`).
+    fn set_pose(&mut self, _b: usize, _p: V3<R>, _q: Quat<R>) {}
     /// Whether any body was acted on by something outside the soft–rigid system (ground,
     /// scripted contact) during the last substep. Default: true (unknown).
     fn external_contact(&self) -> bool {
@@ -67,6 +75,9 @@ pub struct MomentumState<R> {
     pub v: V3<R>,
     pub w: V3<R>,
 }
+
+/// A body's data for the joint solve: geometry, mass, body-frame principal inertia, pose.
+pub type JointShape<R> = (Geom<R>, R, V3<R>, Pose<R>);
 
 /// No rigid bodies.
 pub struct NoRigid;
@@ -344,6 +355,20 @@ impl<R: Real> RigidSide<R> for RigidSet<R> {
     }
     fn external_contact(&self) -> bool {
         self.ground_hits > 0 || self.bodies.iter().any(|b| b.kinematic)
+    }
+    fn joint_body(&self, b: usize) -> Option<JointShape<R>> {
+        let bd = &self.bodies[b];
+        if bd.kinematic {
+            return None;
+        }
+        Some((bd.geom.clone(), bd.mass, bd.inertia, bd.pose))
+    }
+    fn set_pose(&mut self, b: usize, p: V3<R>, q: Quat<R>) {
+        let bd = &mut self.bodies[b];
+        if !bd.kinematic {
+            bd.pose.p = p;
+            bd.pose.q = q;
+        }
     }
 }
 

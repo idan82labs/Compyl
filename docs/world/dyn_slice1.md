@@ -288,7 +288,12 @@ Test 5 with internal torques is a truncation error, not a conservation bug.
 - RK4 conserves linear momentum only to its truncation error, because internal torques
   enter through the configuration-dependent `M⁻¹`.
 - It would pass with a momentum-conserving (variational) integrator or `h ≤ 25 µs`. The test
-  keeps the R18 gate, so `cargo test -p forma-dyn` is red on this one test.
+  keeps the R18 gate.
+- **Correction (2026-12-06, after the independent verification):** the sentence here said
+  `cargo test -p forma-dyn` "is red on this one test". It was not: the test carried
+  `#[ignore = "measured …"]`, so the suite reported it as ignored. Slice 2 runs t05 with the
+  variational integrator (3.2e-14, pass) and keeps the RK4 order check as `t05b`; nothing is
+  ignored.
 
 ### S3: holonomic constraints
 
@@ -439,7 +444,7 @@ close it:
 
   All are conditioning (see §4).
 - S2: chaotic models exceed 1e-10 at MuJoCo's own sensitivity floor.
-- Suite test 5 (torqued) fails with RK4 at 1 ms: a 4th-order truncation error.
+- Suite test 5 (torqued) fails with RK4 at 1 ms: a 4th-order truncation error. (The test was `#[ignore]`d in this slice; see the correction under §4, S2. Fixed in slice 2.)
 - S3:
   - Cassie hard Euler at full control amplitude diverges after ~20–24 s;
   - Euler and implicitfast closed loops lose their kinetic energy after the drive stops; the

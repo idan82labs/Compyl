@@ -1,0 +1,13 @@
+<mujoco model="a19">
+  <worldbody>
+    <body name="a">
+      <joint name="ja" type="hinge" axis="0 1 0" range="-1 1"/>
+      <geom type="capsule" fromto="0 0 0 0.3 0 0" size="0.02"/>
+    </body>
+  </worldbody>
+  <actuator>
+    <general joint="ja" gear="2.5" dyntype="integrator" gaintype="affine" gainprm="1 0.5 -0.2" biastype="affine" biasprm="0 -3 -0.1" actlimited="true" actrange="-1 2" ctrllimited="true" ctrlrange="-1 1" forcelimited="true" forcerange="-4 3"/>
+    <general joint="ja" dyntype="filter" dynprm="0.2" actearly="true"/>
+    <position joint="ja" kp="40" timeconst="0.05"/>
+  </actuator>
+</mujoco>

@@ -1,0 +1,80 @@
+timing humanoid (nv 27, nbody 17), µs, best of 7×20000; load 0.13 0.06 0.02 → 0.13 0.06 0.02
+  kinematics + com_pos                  1.005
+  CRBA                                  0.684
+  LᵀDL factor                           0.623
+  velocities (com_vel)                  0.185
+  RNEA (given kinematics)               0.306
+  inverse dynamics from (q,q̇,q̈)       1.485
+  ABA (given kinematics)                3.001
+  forward (all stages)                  3.615
+  step (contact-free)                   4.706
+model mujoco/model/humanoid/humanoid.xml nv 27 nsensor 0 nu 21 load 0.13 0.06 0.02 -> 0.20 0.08 0.03
+  kin+comPos 1.128 crb 0.528 factorM 0.356 comVel 0.235 rne 0.426
+  id_same_work 1.809 mj_inverse 3.681 mj_inverse_nosensor 3.761
+  forward 3.810 forward_nosensor 3.779 step 4.748 step_nosensor 4.806
+timing g1 (nv 35, nbody 31), µs, best of 7×20000; load 0.20 0.08 0.03 → 0.27 0.10 0.03
+  kinematics + com_pos                  1.483
+  CRBA                                  0.973
+  LᵀDL factor                           0.857
+  velocities (com_vel)                  0.218
+  RNEA (given kinematics)               0.506
+  inverse dynamics from (q,q̇,q̈)       2.244
+  ABA (given kinematics)                3.807
+  forward (all stages)                  5.055
+  step (contact-free)                   7.218
+model menagerie/unitree_g1/g1.xml nv 35 nsensor 4 nu 29 load 0.27 0.10 0.03 -> 0.33 0.11 0.04
+  kin+comPos 2.260 crb 0.748 factorM 0.504 comVel 0.300 rne 0.656
+  id_same_work 3.213 mj_inverse 6.820 mj_inverse_nosensor 5.757
+  forward 6.947 forward_nosensor 5.938 step 9.128 step_nosensor 8.328
+timing cassie (nv 32, nbody 26), µs, best of 7×20000; load 0.33 0.11 0.04 → 0.33 0.11 0.04
+  kinematics + com_pos                  1.377
+  CRBA                                  0.888
+  LᵀDL factor                           0.770
+  velocities (com_vel)                  0.171
+  RNEA (given kinematics)               0.443
+  inverse dynamics from (q,q̇,q̈)       1.968
+  ABA (given kinematics)                3.822
+  forward (all stages)                  4.568
+  step (contact-free)                   5.736
+model menagerie/agility_cassie/cassie.xml nv 32 nsensor 20 nu 10 load 0.33 0.11 0.04 -> 0.38 0.13 0.04
+  kin+comPos 1.789 crb 0.688 factorM 0.425 comVel 0.281 rne 0.567
+  id_same_work 2.623 mj_inverse 5.814 mj_inverse_nosensor 4.871
+  forward 5.634 forward_nosensor 4.689 step 6.933 step_nosensor 5.837
+timing humanoid (nv 27, nbody 17), µs, best of 7×20000; load 0.38 0.13 0.04 → 0.43 0.14 0.05
+  kinematics + com_pos                  1.016
+  CRBA                                  0.695
+  LᵀDL factor                           0.779
+  velocities (com_vel)                  0.181
+  RNEA (given kinematics)               0.299
+  inverse dynamics from (q,q̇,q̈)       1.513
+  ABA (given kinematics)                2.979
+  forward (all stages)                  3.726
+  step (contact-free)                   4.716
+model mujoco/model/humanoid/humanoid.xml nv 27 nsensor 0 nu 21 load 0.43 0.14 0.05 -> 0.48 0.16 0.05
+  kin+comPos 1.129 crb 0.513 factorM 0.356 comVel 0.233 rne 0.424
+  id_same_work 1.804 mj_inverse 3.822 mj_inverse_nosensor 3.804
+  forward 3.887 forward_nosensor 3.875 step 4.872 step_nosensor 4.846
+timing g1 (nv 35, nbody 31), µs, best of 7×20000; load 0.48 0.16 0.05 → 0.48 0.16 0.05
+  kinematics + com_pos                  1.515
+  CRBA                                  0.974
+  LᵀDL factor                           0.867
+  velocities (com_vel)                  0.225
+  RNEA (given kinematics)               0.520
+  inverse dynamics from (q,q̇,q̈)       2.288
+  ABA (given kinematics)                3.855
+  forward (all stages)                  5.102
+  step (contact-free)                   7.191
+model menagerie/unitree_g1/g1.xml nv 35 nsensor 4 nu 29 load 0.48 0.16 0.05 -> 0.52 0.17 0.06
+  kin+comPos 2.196 crb 0.734 factorM 0.483 comVel 0.299 rne 0.654
+  id_same_work 3.167 mj_inverse 6.675 mj_inverse_nosensor 5.792
+  forward 7.034 forward_nosensor 6.090 step 9.115 step_nosensor 8.330
+timing cassie (nv 32, nbody 26), µs, best of 7×20000; load 0.52 0.17 0.06 → 0.56 0.18 0.06
+  kinematics + com_pos                  1.360
+  CRBA                                  0.901
+  LᵀDL factor                           0.774
+  velocities (com_vel)                  0.175
+  RNEA (given kinematics)               0.455
+  inverse dynamics from (q,q̇,q̈)       2.023
+  ABA (given kinematics)                3.713
+  forward (all stages)                  4.387
+  step (contact-free)                   6.017

@@ -22,6 +22,9 @@ pub fn run(s: &mut Session, text: &str) -> Out {
     if let Some(o) = crate::assets::surface::world(s, text) {
         return o; // CONTRACT CHANGE (assets)
     }
+    if let Some(p) = text.trim_start().strip_prefix("assemble ") {
+        return crate::assembly::surface::world_assemble(&s.dir, p, s.state.revision);
+    }
     let mut out = Out::new("world");
     // CONTRACT CHANGE (model): `world edit <edits>` changes a model (.fp) program in place.
     if let Some(edits) = text.trim_start().strip_prefix("edit") {

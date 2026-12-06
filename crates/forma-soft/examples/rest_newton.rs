@@ -36,11 +36,21 @@ fn main() {
     });
     s.world.params.substeps = substeps;
     s.world.params.broad_every = 1;
+    s.world.params.joint_rigid = std::env::var("JOINT").is_ok();
     let t0 = Instant::now();
     let frames = (stated / s.dt).round() as usize;
     for f in 0..frames {
         s.step();
         if f % 15 == 14 {
+            if let Some(b) = s.rigid.bodies.first() {
+                println!(
+                    "  body z {:.4} vz {:.4}, cloth vmax {:.3e}, joint solves {}",
+                    b.pose.p.z,
+                    b.pose.v.z,
+                    s.world.max_speed(),
+                    s.world.newton.stats.solves
+                );
+            }
             println!(
                 "t={:.2} s speed {:.3e} m/s wall {:.1} s newton {} unconverged {} frozen {}",
                 (f + 1) as f64 * s.dt,
@@ -54,9 +64,21 @@ fn main() {
     }
     let at = speed(&s);
     let mut worst: f64 = 0.0;
-    for _ in 0..(10.0 / s.dt).round() as usize {
+    for f in 0..(10.0 / s.dt).round() as usize {
         s.step();
         worst = worst.max(speed(&s));
+        if f % 15 == 14 {
+            let bz = s.rigid.bodies.first().map(|b| (b.pose.p.z, b.pose.v.z));
+            println!(
+                "hold t={:.2} s speed {:.3e} body {:?} cloth asleep {} newton {} unconverged {}",
+                stated + (f + 1) as f64 * s.dt,
+                speed(&s),
+                bz,
+                s.world.is_asleep(0),
+                s.world.newton.stats.newton_iters,
+                s.world.newton.stats.unconverged
+            );
+        }
     }
     let mid = s.world.model.n() / 2;
     s.world.poke(mid, V3::new(0.0, 0.0, 0.5));

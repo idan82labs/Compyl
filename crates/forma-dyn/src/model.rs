@@ -100,15 +100,28 @@ pub struct Options {
     pub projection_iters: usize,
     /// Which post-step projections run in [`ConstraintMode::Hard`].
     pub projection: Projection,
-    /// Step-size control of first-order integrators in [`ConstraintMode::Hard`] with full
-    /// projection: a step whose SHAKE-type position correction is larger than this fraction
-    /// of the step's own motion, `‖Δq‖_M > substep_tol · ‖h q̇‖_M`, or whose correction does
-    /// not converge, is rejected and replaced by two half steps (recursively). The correction
+    /// Step-size control in [`ConstraintMode::Hard`] with full projection (Euler,
+    /// implicitfast, RK4): a step whose position correction (SHAKE-type for the first-order
+    /// integrators, the plain projection for RK4) is larger than this fraction of the step's
+    /// own motion, `‖Δq‖_M > substep_tol · ‖h q̇‖_M`, or whose correction or projection does
+    /// not converge (unless the constraints are inconsistent, which no step size fixes), is
+    /// rejected and replaced by two half steps (recursively). The correction
     /// is the local error of linearising the constraints over the step, so a large ratio
     /// means the step does not resolve the constraint geometry: typically a closed loop
     /// passing close to a singular (dead-centre) configuration within one step. `∞`
     /// disables it.
     pub substep_tol: f64,
+    /// RK4 only, with [`Options::substep_tol`]: the largest accepted velocity-projection
+    /// correction relative to the velocity, `‖Δq̇‖_M / ‖q̇‖_M` (`ConWork::vel_rel`). On a step
+    /// that resolves the constraint geometry it is at roundoff to 1e-9; where a closed loop
+    /// passes a dead centre within one step it reaches 1e-4, and that one step changes the
+    /// momentum of a free-floating mechanism by that order. **Off (`∞`) by default:** at
+    /// 1e-6 the free-floating parallelogram keeps its momentum to the unpinned tree's level
+    /// (`tests/constraint_physics.rs`), but halving steps at a dead centre degrades the
+    /// redundant parallelogram's trajectory (`verify_parallelogram_redundant`: 9.4e-9 →
+    /// 6.0e-7 rad); both measured in `DYNAMICS.md` §3.1.3. The underlying limit is the
+    /// acceleration solve near a dead centre, not this control.
+    pub substep_vel_tol: f64,
     /// Maximum number of halvings of one step (a step at this depth is accepted as it is).
     pub substep_max_depth: usize,
     /// MuJoCo's `opt.solmix` (`mjtSolMix`): mixing of `solref`/`solimp` of two geoms of equal
@@ -117,6 +130,109 @@ pub struct Options {
     /// MuJoCo's `opt.fricmix` (`mjtFricMix`): mixing of friction at equal priority.
     /// [`FRICMIX_MAX`] (default), [`FRICMIX_GEOMETRIC`] or [`FRICMIX_MIN`].
     pub fricmix: u8,
+    /// Friction cone of contacts with `condim > 1` (MuJoCo `opt.cone`). Default elliptic
+    /// ([`ContactProfile::forma`]); MuJoCo's default is pyramidal.
+    pub cone: Cone,
+    /// Ratio of frictional to normal impedance (MuJoCo `opt.impratio`). Default 100
+    /// ([`ContactProfile::forma`]); MuJoCo's default is 1.
+    pub impratio: f64,
+    /// Reference velocity of the contact rows ([`ContactDamping`]). Default
+    /// [`ContactDamping::Step`]; MuJoCo's model is [`ContactDamping::Solref`].
+    pub contact_damping: ContactDamping,
+    /// Termination of the convex constraint solve ([`crate::solver`]): it stops when the
+    /// scaled cost improvement or gradient norm falls below this (MuJoCo `opt.tolerance`,
+    /// default 1e-8). `0` is the accuracy mode: Newton iterations continue until the cost
+    /// stops decreasing at rounding level (or `iterations` is reached).
+    pub tolerance: f64,
+    /// Maximum Newton iterations of the convex solve (MuJoCo `opt.iterations`, default 100).
+    pub iterations: usize,
+    /// Maximum iterations of the exact line search (MuJoCo `opt.ls_iterations`, default 50).
+    pub ls_iterations: usize,
+    /// Line-search tolerance relative to the initial slope (MuJoCo `opt.ls_tolerance`,
+    /// default 0.01).
+    pub ls_tolerance: f64,
+}
+
+/// The damping part of a contact row's reference acceleration `aref`.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum ContactDamping {
+    /// MuJoCo's soft model: `aref = −B·v − K·d·(dist − margin)` on every row, with `B`, `K`
+    /// from `solref` (friction rows: `K = 0`, `B` from `solreffriction`). Its friction rows
+    /// relax the slip velocity over the time constant (`1/B` ≈ 10 ms at the default
+    /// `solref`) while the sticking force follows the free acceleration at once; when the
+    /// load reverses during that lag the friction force does positive work (a thrown box
+    /// gains up to 2.2e-6 of its energy while in contact; docs/world/DYNAMICS.md §3.1.2).
+    Solref,
+    /// Velocity level (the engine default): every contact row targets zero velocity at the end
+    /// of the step, `aref = −J v/h`, plus a gap term on the normal: inside the speculative band
+    /// (`0 ≤ dist < margin`) `−dist/h²` (the normal velocity may close the gap in this step
+    /// but not cross it), in penetration the spring `−K·d·dist` (`K` from `solref`). Over a
+    /// step the friction rows do work `h²·fᵀy ≤ 0` (`y = J a − aref`, `J v⁺ = h·y`; the
+    /// friction cost φ is convex with its minimum at `y = 0` and `f = −∇φ(y)`, so
+    /// `fᵀy ≤ φ(0) − φ(y) ≤ 0`): friction never adds energy. The normal and friction rows are
+    /// decoupled; the friction bound is `friction · f_n` at a fixed point over solves. The surface is at `dist = 0`; `margin` is only the band in which a
+    /// contact acts before touchdown.
+    Step,
+}
+
+/// Defaults of the contact parameters that MJCF leaves unspecified, and the contact model.
+/// [`ContactProfile::forma`] is the engine default, the set under which every contact gate
+/// passes; [`ContactProfile::mujoco_defaults`] reproduces MuJoCo for parity runs.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct ContactProfile {
+    pub cone: Cone,
+    pub impratio: f64,
+    pub damping: ContactDamping,
+    /// Default geom `solref`.
+    pub solref: [f64; 2],
+    /// Default geom `solimp`.
+    pub solimp: [f64; 5],
+    /// Default geom `margin`.
+    pub margin: f64,
+}
+
+impl ContactProfile {
+    /// The engine default: elliptic cones, `impratio` 100, velocity-level contact rows, a
+    /// penetration spring of time constant 5 ms, impedance 0.99 → 0.999 over 1 mm (each step
+    /// a row removes 99 % of its velocity error, not MuJoCo's 90 %), a 1 cm speculative band.
+    pub const fn forma() -> Self {
+        ContactProfile {
+            cone: Cone::Elliptic,
+            impratio: 100.0,
+            damping: ContactDamping::Step,
+            solref: [0.005, 1.0],
+            solimp: [0.99, 0.999, 0.001, 0.5, 2.0],
+            margin: 0.01,
+        }
+    }
+
+    /// MuJoCo's defaults: pyramidal cones, `impratio` 1, its soft model, `solref` (0.02, 1),
+    /// `solimp` (0.9, 0.95, 0.001, 0.5, 2), no margin.
+    pub const fn mujoco_defaults() -> Self {
+        ContactProfile {
+            cone: Cone::Pyramidal,
+            impratio: 1.0,
+            damping: ContactDamping::Solref,
+            solref: [0.02, 1.0],
+            solimp: [0.9, 0.95, 0.001, 0.5, 2.0],
+            margin: 0.0,
+        }
+    }
+}
+
+impl Default for ContactProfile {
+    fn default() -> Self {
+        Self::forma()
+    }
+}
+
+/// Friction cone model of the convex constraint solve.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Cone {
+    /// `2(condim − 1)` unilateral edge rows (MuJoCo's default).
+    Pyramidal,
+    /// One elliptic cone per contact.
+    Elliptic,
 }
 
 /// `opt.solmix`: arithmetic average (MuJoCo's `mjSOLMIX_AVERAGE`, default).
@@ -148,7 +264,8 @@ pub enum ConstraintMode {
     /// projection and a velocity projection after every step (default).
     Hard,
     /// MuJoCo's soft equality model (`solref`/`solimp` impedance, regularised solve, no
-    /// projection), for comparison only. Limits are not enforced in this mode.
+    /// projection), for comparison only. With contacts, friction loss or a limit row present,
+    /// every row goes through the convex solve (MuJoCo's soft limits, `dist < margin`).
     MujocoSoft,
 }
 
@@ -164,9 +281,17 @@ impl Default for Options {
             projection_iters: 12,
             projection: Projection::Full,
             substep_tol: 0.05,
+            substep_vel_tol: f64::INFINITY,
             substep_max_depth: 6,
             solmix: SOLMIX_AVERAGE,
             fricmix: FRICMIX_MAX,
+            cone: ContactProfile::forma().cone,
+            impratio: ContactProfile::forma().impratio,
+            contact_damping: ContactProfile::forma().damping,
+            tolerance: 1e-8,
+            iterations: 100,
+            ls_iterations: 50,
+            ls_tolerance: 0.01,
         }
     }
 }
@@ -217,6 +342,12 @@ pub struct Joint {
     /// soft-constraint comparison mode.
     pub solref: [f64; 2],
     pub solimp: [f64; 5],
+    /// Limit rows exist while the distance to the limit is below this (MuJoCo `margin`).
+    pub margin: f64,
+    /// Joint-level actuator force limit (MuJoCo `actuatorfrclimited`/`actuatorfrcrange`):
+    /// the total `qfrc_actuator` of a hinge or slide dof is clamped to `actfrcrange`.
+    pub actfrclimited: bool,
+    pub actfrcrange: [f64; 2],
 }
 
 /// One degree of freedom.
@@ -228,8 +359,13 @@ pub struct Dof {
     pub parent: Option<usize>,
     pub armature: f64,
     pub damping: f64,
-    /// Coulomb friction loss (a constraint in MuJoCo; recorded, not yet simulated).
+    /// Coulomb friction loss: a row of the convex constraint solve ([`crate::solver`]),
+    /// which runs with contacts or in [`ConstraintMode::MujocoSoft`]; not simulated by the
+    /// hard solve.
     pub frictionloss: f64,
+    /// Solver parameters of the friction-loss row (MuJoCo `solreffriction`, `solimpfriction`).
+    pub solref_friction: [f64; 2],
+    pub solimp_friction: [f64; 5],
 }
 
 /// A fixed tendon: `length = Σ coef_k · qpos[joint_k]` (hinge/slide joints only).
@@ -244,6 +380,10 @@ pub struct Tendon {
     pub lengthspring: [f64; 2],
     pub limited: bool,
     pub range: [f64; 2],
+    /// Limit solver parameters (`solreflimit`, `solimplimit`) and margin.
+    pub solref: [f64; 2],
+    pub solimp: [f64; 5],
+    pub margin: f64,
 }
 
 /// Actuator transmission.
@@ -374,6 +514,11 @@ pub struct Model {
     pub body_invweight0: Vec<[f64; 2]>,
     /// Mean inverse inertia per dof at qpos0 (MuJoCo `dof_invweight0`).
     pub dof_invweight0: Vec<f64>,
+    /// Inverse inertia seen by each fixed tendon at qpos0 (MuJoCo `tendon_invweight0`).
+    pub tendon_invweight0: Vec<f64>,
+    /// Mean diagonal of the joint-space inertia at qpos0 (MuJoCo `stat.meaninertia`): the
+    /// scale of the convex solve's termination test.
+    pub meaninertia: f64,
 }
 
 impl Model {

@@ -59,6 +59,11 @@ pub struct Params {
     pub solver: Solver,
     /// Exact momentum projection of closed systems (see `SoftWorld::momentum_projection`).
     pub momentum_projection: bool,
+    /// With the Newton solver: dynamic rigid bodies join the global solve (barrier contact)
+    /// instead of exchanging per-substep contact impulses. Experimental and off by default:
+    /// with the XPBD tether and freeze passes still running after the solve, the box on held
+    /// cloth bounces off (measured, docs/world/soft2_gates.md).
+    pub joint_rigid: bool,
 }
 
 /// Which method solves the elastic elements (membranes, hinges, bilateral springs, tets).
@@ -96,6 +101,7 @@ impl Default for Params {
             chain_newton: 4,
             solver: Solver::Xpbd,
             momentum_projection: true,
+            joint_rigid: false,
         }
     }
 }
@@ -187,6 +193,12 @@ pub struct SoftWorld<R: Real> {
     pub model: Model<R>,
     pub params: Params,
     pub obstacles: Vec<Obstacle<R>>,
+    /// Skinned bodies (garments): positions set per frame with `SkinnedBody::set_frame`.
+    pub skinned: Vec<crate::garment::SkinnedBody<R>>,
+    /// Garment particles that follow a skinned-body vertex (kinematic).
+    pub body_attach: Vec<crate::garment::BodyAttach>,
+    /// Fraction of the frame reached at the end of the current substep.
+    sub_frac: f64,
     pub selfcol: SelfCollision<R>,
     pub attachments: Vec<Attachment<R>>,
     /// Velocity of each kinematic particle (scripted motion).
@@ -211,6 +223,8 @@ pub struct SoftWorld<R: Real> {
     mom_target: Option<([f64; 3], [f64; 3], [f64; 3])>,
     /// Substeps on which the momentum projection was applied.
     pub momentum_projections: u64,
+    /// Bodies solved jointly in the current substep.
+    joint_bodies: Vec<usize>,
     tri_force: Vec<V3<R>>,
     v_tri_off: Vec<u32>,
     v_tri: Vec<u32>,
@@ -235,6 +249,8 @@ pub struct SoftWorld<R: Real> {
     /// Particles put back to their start-of-substep position by the last-resort freeze
     /// (see `freeze_intersections`), summed over all substeps.
     pub frozen_particles: usize,
+    /// Substeps in which the freeze guard reverted at least one particle.
+    pub freeze_substeps: usize,
 }
 
 const PAR_MIN: usize = 96;
@@ -303,8 +319,12 @@ impl<R: Real> SoftWorld<R> {
                 .collect(),
             chain_scratch: xpbd::ChainScratch::default(),
             newton: crate::newton::NewtonSolver::default(),
+            skinned: Vec::new(),
+            body_attach: Vec::new(),
+            sub_frac: 1.0,
             mom_target: None,
             momentum_projections: 0,
+            joint_bodies: Vec::new(),
             tri_force: vec![V3::zero(); model.tris.len()],
             sleep: vec![SleepState::default(); model.objects.len()],
             wake_flags: vec![false; model.objects.len()],
@@ -332,6 +352,7 @@ impl<R: Real> SoftWorld<R> {
             last_contacts: 0,
             unresolved_crossings: 0,
             frozen_particles: 0,
+            freeze_substeps: 0,
             failsafe_passes: 0,
         }
     }
@@ -401,7 +422,16 @@ impl<R: Real> SoftWorld<R> {
         }
         let ns = self.params.substeps.max(1);
         let h = dt / ns as f64;
-        for _ in 0..ns {
+        // a moving skinned body keeps the garments on it awake
+        if self.skinned.iter().any(|b| b.max_speed() > 1e-4) {
+            for o in 0..self.model.objects.len() {
+                if self.sleep.get(o).is_some_and(|s| s.asleep) {
+                    self.wake(o);
+                }
+            }
+        }
+        for k in 0..ns {
+            self.sub_frac = (k + 1) as f64 / ns as f64;
             self.substep(h, rs);
         }
         self.time += dt;
@@ -441,6 +471,16 @@ impl<R: Real> SoftWorld<R> {
         rs.begin_substep(h, g);
         for o in &mut self.obstacles {
             o.advance(h);
+        }
+        for sb in &mut self.skinned {
+            sb.at(self.sub_frac);
+        }
+        // attached garment particles reach their body vertex (plus offset) at the substep end
+        for a in &self.body_attach {
+            let sb = &self.skinned[a.body as usize];
+            let target = sb.vertex(a.vertex as usize) + V3::from_f64(a.offset);
+            let i = a.particle as usize;
+            self.kin_vel[i] = (target - self.model.x.get(i)) * (R::ONE / h);
         }
         self.aero(hf);
         {
@@ -554,13 +594,68 @@ impl<R: Real> SoftWorld<R> {
             if let Solver::Newton(opts) = self.params.solver {
                 if _it == 0 {
                     self.newton.options = opts;
-                    self.newton
-                        .solve(&self.model, &self.w_eff, hf, self.params.gravity);
+                    let mut bodies = Vec::new();
+                    let mut ids = Vec::new();
+                    if self.params.joint_rigid {
+                        for b in 0..rs.num_bodies() {
+                            if rs.inv_mass(b) <= R::ZERO {
+                                continue;
+                            }
+                            if let Some((geom, mass, inertia, pose)) = rs.joint_body(b) {
+                                let q = crate::real::Quat {
+                                    w: pose.q.w.to_f64(),
+                                    v: pose.q.v.cast::<f64>(),
+                                };
+                                let p = pose.p.cast::<f64>();
+                                bodies.push(crate::newton::JointBody::new(
+                                    geom,
+                                    mass.to_f64(),
+                                    [inertia.x.to_f64(), inertia.y.to_f64(), inertia.z.to_f64()],
+                                    [p.x, p.y, p.z],
+                                    q,
+                                ));
+                                ids.push(b);
+                            }
+                        }
+                    }
+                    self.joint_bodies.clone_from(&ids);
+                    let mut obs: Vec<&dyn crate::collide::Collider<R>> = Vec::new();
+                    if opts.obstacles {
+                        for o in &self.obstacles {
+                            obs.push(o);
+                        }
+                        for sb in &self.skinned {
+                            obs.push(sb);
+                        }
+                    }
+                    self.newton.solve_joint(
+                        &self.model,
+                        &self.w_eff,
+                        hf,
+                        self.params.gravity,
+                        &mut bodies,
+                        &obs,
+                        if opts.self_contact && self.selfcol.enabled {
+                            &self.selfcol.pairs
+                        } else {
+                            &[]
+                        },
+                    );
+                    if opts.obstacles {
+                        ext_contacts += self.newton.stats.obstacle_candidates;
+                    }
+                    for (b, jb) in ids.into_iter().zip(bodies) {
+                        let q = crate::real::Quat {
+                            w: R::f(jb.q.w),
+                            v: V3::from_f64([jb.q.v.x, jb.q.v.y, jb.q.v.z]),
+                        };
+                        rs.set_pose(b, V3::from_f64(jb.p), q);
+                    }
                 }
                 let t1 = Instant::now();
                 self.profile.membrane += (t1 - t0).as_secs_f64();
                 run_colored(&self.model.dists, &mut self.lam_d, |c, l| {
-                    if !crate::newton::newton_owns_dist(c) {
+                    if !crate::newton::newton_owns_dist(c, &opts) {
                         xpbd::dist(c, l, &ctx)
                     }
                 });
@@ -605,14 +700,22 @@ impl<R: Real> SoftWorld<R> {
                 self.chain_pass(h, rs);
             }
             contacts += self.attachments_pass(rs);
-            contacts += self.rigid_contacts(rs);
-            contacts += self.body_feature_contacts(rs);
+            if self.joint_bodies.is_empty() {
+                contacts += self.rigid_contacts(rs);
+                contacts += self.body_feature_contacts(rs);
+            }
             let t4 = Instant::now();
             self.profile.rigid += (t4 - t3).as_secs_f64();
-            let oc = self.obstacle_pass();
-            ext_contacts += oc;
-            contacts += oc;
-            if self.params.limit_passes > 0 {
+            let (newton_obstacles, newton_limits) = match self.params.solver {
+                Solver::Newton(o) => (o.obstacles, o.limits),
+                Solver::Xpbd => (false, false),
+            };
+            if !newton_obstacles {
+                let oc = self.obstacle_pass();
+                ext_contacts += oc;
+                contacts += oc;
+            }
+            if self.params.limit_passes > 0 && !newton_limits {
                 let ctx = Ctx {
                     x: &self.model.x,
                     xp: &self.model.x_prev,
@@ -632,7 +735,11 @@ impl<R: Real> SoftWorld<R> {
             }
             let t5 = Instant::now();
             self.profile.obstacles += (t5 - t4).as_secs_f64();
-            if self.selfcol.enabled {
+            let newton_self = match self.params.solver {
+                Solver::Newton(o) => o.self_contact,
+                Solver::Xpbd => false,
+            };
+            if self.selfcol.enabled && !newton_self {
                 for _ in 0..self.params.self_passes.max(1) {
                     // sleeping particles do not move: the effective masses are used
                     contacts += self.selfcol.project(&self.model, &self.w_eff, R::ONE).0;
@@ -654,11 +761,21 @@ impl<R: Real> SoftWorld<R> {
                 self.failsafe_passes += extra;
             }
             // contacts with obstacles have the last word (after limits and self contact)
-            if self.params.limit_passes > 0 || self.selfcol.enabled {
+            if (self.params.limit_passes > 0 || self.selfcol.enabled) && !newton_obstacles {
                 ext_contacts += self.obstacle_pass();
             }
+            if newton_obstacles && self.selfcol.enabled && !newton_self {
+                // the self-contact passes ran after the solve: clamp what they pushed into a
+                // collider (obstacles and skinned bodies); the freeze below then re-checks
+                ext_contacts += self.collider_clamp();
+            }
             if self.selfcol.enabled {
-                self.frozen_particles += self.freeze_intersections();
+                // last-resort guard only: reported, never how a gate is met
+                let f = self.freeze_intersections();
+                if f > 0 {
+                    self.freeze_substeps += 1;
+                }
+                self.frozen_particles += f;
             }
             self.profile.self_contact += t5.elapsed().as_secs_f64();
         }
@@ -852,6 +969,45 @@ impl<R: Real> SoftWorld<R> {
             rs.adjust_velocity(b, V3::from_f64(field(r)), V3::from_f64(db), hr);
         }
         self.momentum_projections += 1;
+    }
+
+    /// Pushes every dynamic particle that is inside a collider (obstacle or skinned body) back to
+    /// its surface (no friction). Returns the number of particles moved.
+    fn collider_clamp(&mut self) -> usize {
+        let m = &self.model;
+        let mut cols: Vec<&dyn crate::collide::Collider<R>> = Vec::new();
+        for o in &self.obstacles {
+            cols.push(o);
+        }
+        for sb in &self.skinned {
+            cols.push(sb);
+        }
+        let mut moved = 0;
+        for i in 0..m.n() {
+            if self.w_eff[i] <= R::ZERO {
+                continue;
+            }
+            let r = m.contact[i].radius;
+            let mut x = m.x.get(i);
+            let mut touched = false;
+            for c in &cols {
+                if let Some((centre, b)) = c.bounds() {
+                    if (x - centre).norm() > b + r {
+                        continue;
+                    }
+                }
+                let (hit, _) = c.query(x);
+                if hit.phi < r {
+                    x += hit.n * (r - hit.phi);
+                    touched = true;
+                }
+            }
+            if touched {
+                m.x.set(i, x);
+                moved += 1;
+            }
+        }
+        moved
     }
 
     /// Last-resort guarantee of an intersection-free end state. The start of the substep is
