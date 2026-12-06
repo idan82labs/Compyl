@@ -253,11 +253,16 @@ const ASTRONAUT: &str = r#"
 </mujoco>"#;
 
 fn astronaut(integ: &str, amp: f64, h: f64) -> (f64, f64) {
-    let m = load(
+    // the variational integrator is not an MJCF keyword: set after loading
+    let vi = integ == "Variational";
+    let mut m = load(
         &ASTRONAUT
-            .replace("INTEG", integ)
+            .replace("INTEG", if vi { "RK4" } else { integ })
             .replace("TS", &format!("{h}")),
     );
+    if vi {
+        m.opt.integrator = forma_dyn::model::Integrator::Variational;
+    }
     let mut d = Data::new(&m);
     for (i, v) in d.qvel.iter_mut().enumerate() {
         *v = 0.4 * ((i as f64) * 0.77 + 0.3).sin();
@@ -284,22 +289,19 @@ fn astronaut(integ: &str, amp: f64, h: f64) -> (f64, f64) {
     (ep / math::norm3(&p0), el / math::norm3(&l0))
 }
 
+/// Gate on the momentum-conserving integrator (the Lie-group variational integrator, whose
+/// discrete Noether theorem makes free-tree momentum exact under internal forces); RK4 and
+/// Euler are reported: RK4 keeps momentum only to O(h⁴), being a function of (q, q̇).
 #[test]
-#[ignore = "measured: |dp|/|p| 1.88e-11 at h = 0.1 ms with RK4 (truncation, 4th-order convergence shown); gate 1e-12 needs the momentum-conserving integrator (dyn slice 2, DYNAMICS.md 3.1)"]
 fn t05_free_floating_momentum() {
-    let (p0, l0) = astronaut("RK4", 0.0, 1e-3);
-    println!("t05 astronaut, torque-free 3 s, h = 1 ms: RK4 |Δp|/|p| {p0:.3e}, |ΔL|/|L| {l0:.3e}");
+    let (p0, l0) = astronaut("Variational", 0.0, 1e-3);
+    println!("t05 astronaut, torque-free 3 s, h = 1 ms: variational |Δp|/|p| {p0:.3e}, |ΔL|/|L| {l0:.3e}");
+    let (p, l) = astronaut("Variational", 1.0, 1e-3);
+    println!("t05 astronaut, internal torques 3 s, h = 1 ms: variational |Δp|/|p| {p:.3e}, |ΔL|/|L| {l:.3e}");
     let (p1, l1) = astronaut("RK4", 1.0, 1e-3);
     let (pe, le) = astronaut("Euler", 1.0, 1e-3);
-    println!("t05 astronaut, internal torques 3 s, h = 1 ms: RK4 {p1:.3e}, {l1:.3e}; Euler {pe:.3e}, {le:.3e}");
-    // momentum is a nonlinear function of (q, q̇) in joint coordinates, so RK4 keeps it only
-    // to O(h⁴); the gate is checked at h = 0.1 ms
-    let (p, l) = astronaut("RK4", 1.0, 1e-4);
-    println!(
-        "t05 astronaut, internal torques 3 s, h = 0.1 ms: RK4 |Δp|/|p| {p:.3e}, |ΔL|/|L| {l:.3e}"
-    );
-    let (pf, lf) = astronaut("RK4", 1.0, 2.5e-5);
-    println!("t05 astronaut, internal torques 3 s, h = 25 µs: RK4 |Δp|/|p| {pf:.3e}, |ΔL|/|L| {lf:.3e} (convergence, reported)");
+    let (pr, lr) = astronaut("RK4", 1.0, 1e-4);
+    println!("t05 (info) internal torques 3 s: RK4 h = 1 ms {p1:.3e}, {l1:.3e}; h = 0.1 ms {pr:.3e}, {lr:.3e}; Euler h = 1 ms {pe:.3e}, {le:.3e}");
     assert!(p0 <= 1e-12 && l0 <= 1e-9);
     assert!(p <= 1e-12 && l <= 1e-9);
 }
@@ -518,4 +520,42 @@ fn t30_inverse_dynamics_round_trip() {
         worst.0, worst.1
     );
     assert!(worst.0 <= 1e-12 && worst.1 <= 1e-12);
+}
+
+/// Final state of the torque-free astronaut after `t` seconds with step `h`.
+fn astronaut_state(integ: &str, h: f64, t: f64, amp: f64) -> Vec<f64> {
+    let m = load(
+        &ASTRONAUT
+            .replace("INTEG", integ)
+            .replace("TS", &format!("{h}")),
+    );
+    let mut d = Data::new(&m);
+    for (i, v) in d.qvel.iter_mut().enumerate() {
+        *v = amp * ((i as f64) * 0.77 + 0.3).sin();
+    }
+    run(&m, &mut d, (t / h).round() as usize);
+    d.qpos.iter().chain(&d.qvel).copied().collect()
+}
+
+/// RK4's observed order on a smooth, autonomous multibody problem (the torque-free astronaut,
+/// 2 s, fast enough to stay far above roundoff): global error of the final state against a
+/// step 16× smaller than the smallest, at h = 4, 2, 1 ms. Both successive ratios must show
+/// order ≥ 3.9.
+#[test]
+fn t05b_rk4_convergence_order() {
+    let (t, amp) = (2.0, 1.6);
+    let r = astronaut_state("RK4", 1e-3 / 16.0, t, amp);
+    let err = |h: f64| {
+        let x = astronaut_state("RK4", h, t, amp);
+        x.iter()
+            .zip(&r)
+            .fold(0.0f64, |a, (p, q)| a.max((p - q).abs()))
+    };
+    let e = [err(4e-3), err(2e-3), err(1e-3)];
+    let p = [(e[0] / e[1]).log2(), (e[1] / e[2]).log2()];
+    println!(
+        "t05b RK4 global error at h = 4, 2, 1 ms: {:.3e}, {:.3e}, {:.3e}; observed order {:.3}, {:.3}",
+        e[0], e[1], e[2], p[0], p[1]
+    );
+    assert!(p[0] >= 3.9 && p[1] >= 3.9);
 }

@@ -1,3 +1,7 @@
+#![expect(
+    clippy::unwrap_used,
+    reason = "measurement example: panics on malformed arguments"
+)]
 use forma_soft::coupling::NoRigid;
 use forma_soft::material::Fabric;
 use forma_soft::mesh::{ClothMesh, Frame};
@@ -15,7 +19,7 @@ fn main() {
     let c = fab.bending_length_u(9.80665);
     let l = 0.7 * c;
     // scale lengths: L→ s·L requires B→ s³·B for the same δ/L
-    let mut f = fab.clone();
+    let mut f = fab;
     f.bend_u *= scale.powi(3);
     f.bend_v *= scale.powi(3);
     if std::env::var("NODAMP").is_ok() {

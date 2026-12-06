@@ -209,6 +209,9 @@ pub struct Out {
     pub pushes: Vec<String>,
     /// Image files the reply refers to (absolute paths; MCP attaches them).
     pub images: Vec<String>,
+    // CONTRACT CHANGE (graph): `budget=N` on a text caps the rendered reply at N estimated
+    // tokens (`graph::tokens::estimate`); `None` (the default) renders exactly as before.
+    pub budget: Option<usize>,
 }
 
 impl Out {
@@ -319,6 +322,17 @@ impl Out {
                 .find_map(|a| a.more.clone())
                 .unwrap_or_else(|| self.more_findings.clone());
             lines.push(format!(" … +{extra} more lines ({more} for all)"));
+        }
+        if let Some(b) = self.budget {
+            let more = self
+                .answers
+                .iter()
+                .find_map(|a| a.more.clone())
+                .unwrap_or_else(|| self.more_findings.clone());
+            let b = b.clamp(24, 4000);
+            lines = crate::graph::tokens::fit_lines(lines, b, |k| {
+                format!(" ... +{k} lines cut; {more} budget={}", b * 3)
+            });
         }
         let mut text = lines.join("\n");
         text.push('\n');

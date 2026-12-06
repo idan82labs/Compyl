@@ -1,0 +1,36 @@
+T28 - Audit a city (one brief for every arm; only the TOOLS paragraph differs)
+
+WORLD
+A seeded world of N parts (N = 100, 1000, 10000 or 100000) in one of three themes:
+warehouse (zones of racks, bays, levels, boxes), apartments (buildings, floors,
+apartments, rooms, furniture) or factory (halls, lines, machines). Z is up, metres and
+kilograms. The world contains a small number of defects of these kinds:
+  - something floats above what should hold it, or hangs off an edge
+  - something rests off-centre and would tip over
+  - two things pass through each other
+  - a doorway is blocked
+  - something has left the room it belongs to
+  - something is out of reach (too high above its floor)
+  - an exact duplicate sits in the same place as another thing
+  - one thing of a set has the wrong size or the wrong material
+  - a regular row of things has a gap
+  - two sides that should mirror each other do not
+
+TASK
+Find every defect and fix it with the smallest change that does not move or change
+anything else. When done, list each defect you found as "<kind> <object path>" and stop.
+
+SCORING (the harness, not the agent): recall and precision of the list against the
+planted truth; collateral changes (objects changed that are neither a defect subject nor
+resting on one); new defects introduced; tokens in and out; tool calls; images requested.
+
+TOOLS
+  forma arm:     the tools `ask` and `world` (start with `ask brief`).
+  JSON arm:      the file <theme>_<N>_s<seed>.json (schema forma.graph-export/1) and a
+                 Python sandbox; write your edits as a JSON list of
+                 {"path", "position"?, "rotation_xyzw"?, "scale"?, "material"?, "drop"?}.
+  Blender arm:   the same world as a .blend (export_blend.py) and Blender's Python API.
+  Script arm:    the JSON file and a shell with jq/python, no viewer.
+
+Generated with:  graph_scale --sizes N --themes THEME --seed S --export DIR
+Ground truth:    DIR/<theme>_<N>_s<seed>.truth.json (never shown to the agent)

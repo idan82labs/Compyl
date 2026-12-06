@@ -9,6 +9,7 @@
 pub mod aba;
 pub mod compile;
 pub mod constraint;
+pub mod contact;
 pub mod data;
 pub mod energy;
 pub mod fixtures;
@@ -21,6 +22,7 @@ pub mod model;
 pub mod smooth;
 pub mod spatial;
 pub mod urdf;
+pub mod variational;
 pub mod xml;
 
 pub use data::Data;

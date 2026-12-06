@@ -49,6 +49,22 @@ pub struct Hinge<R> {
     pub beta: R,
 }
 
+/// Rotation-free plate-bending triangle (the "basic plate triangle" of Oñate & Zárate 2000):
+/// a constant curvature tensor per triangle, S = Σ_i θ_i |e_i| / (2 A) t_i t_iᵀ, from the
+/// dihedral angles θ_i at its three edges (t_i: in-plane unit normal of edge i at rest), with
+/// the orthotropic plate energy ½ A (D11 S_uu² + D22 S_vv² + 4 D66 S_uv²). Written as
+/// E = ½ (θ − θ̄)ᵀ G (θ − θ̄) with G constant. Used by the global (Newton) solve; consistent for
+/// plates (the per-edge hinge energy is not: it converges to a cantilever 25–30 % too soft).
+#[derive(Clone, Copy, Debug, Default)]
+pub struct TriBend<R> {
+    /// Own vertices (winding order), then the vertex opposite edge i (edge i = (v[i+1], v[i+2]))
+    /// in the neighbouring triangle, `u32::MAX` on a boundary edge.
+    pub v: [u32; 6],
+    pub g: [[R; 3]; 3],
+    /// Rest dihedral angles.
+    pub rest: [R; 3],
+}
+
 /// Distance constraint (rope segment, tether, spring).
 #[derive(Clone, Copy, Debug, Default)]
 pub struct Dist<R> {
@@ -200,6 +216,7 @@ pub struct SceneBuilder {
     pub edges: Vec<[u32; 2]>,
     pub membranes: Vec<Membrane<f64>>,
     pub hinges: Vec<Hinge<f64>>,
+    pub tribends: Vec<TriBend<f64>>,
     pub dists: Vec<Dist<f64>>,
     pub tets: Vec<Tet<f64>>,
     pub quats: Vec<Quat<f64>>,
@@ -208,6 +225,8 @@ pub struct SceneBuilder {
     pub rod_ss: Vec<RodSS<f64>>,
     pub rod_bt: Vec<RodBT<f64>>,
     pub chains: Vec<Chain<f64>>,
+    /// Tether of each particle: (pin, rest length) — set by [`SceneBuilder::tethers`].
+    pub tether: Vec<Option<(u32, f64)>>,
     pub aero: Aero,
 }
 
@@ -321,6 +340,15 @@ impl SceneBuilder {
             self.edges.push([e[0] + base as u32, e[1] + base as u32]);
         }
         if opt.bending {
+            for tb in tri_bend_elements(&mesh.tris, &mesh.uv, &mesh.pos, fab) {
+                let mut tb = tb;
+                for v in &mut tb.v {
+                    if *v != u32::MAX {
+                        *v += base as u32;
+                    }
+                }
+                self.tribends.push(tb);
+            }
             for h in &hinges {
                 if let Some(hg) = hinge_element(&mesh.uv, h.v, fab, beta_b) {
                     let mut hg = hg;
@@ -540,7 +568,7 @@ impl SceneBuilder {
         for i in 0..n.saturating_sub(2) {
             let qa = self.quats[q0 + i];
             let qb = self.quats[q0 + i + 1];
-            let darb = qa.conj().mul(qb);
+            let darb = qa.conj().qmul(qb);
             let l = 0.5 * (dist(pts[i], pts[i + 1]) + dist(pts[i + 1], pts[i + 2]));
             // Ω ≈ (l/2) κ → energy ½ EI κ² l = ½ (4 EI / l) Ω²
             let kb = 4.0 * rope.ei / l;
@@ -581,8 +609,8 @@ impl SceneBuilder {
             .transpose(); // columns are edges
             let Some(inv) = dm.inverse() else { continue };
             let vol = signed_vol(&mesh.pos, t);
-            for k in 0..4 {
-                self.mass[base + t[k] as usize] += solid.density * vol / 4.0;
+            for &tk in t {
+                self.mass[base + tk as usize] += solid.density * vol / 4.0;
             }
             self.tets.push(Tet {
                 v: [
@@ -666,9 +694,9 @@ impl SceneBuilder {
     /// (Kim, Chentanez, Müller, "Long Range Attachments", SCA 2012). Only for cloth whose
     /// rest geodesics are straight lines in uv (flat panels).
     pub fn tethers(&mut self, obj: usize, slack: f64) {
-        let o = self.objects[obj].clone();
-        let pinned: Vec<usize> = o.particles.clone().filter(|&i| self.kinematic[i]).collect();
-        for i in o.particles.clone() {
+        let range = self.objects[obj].particles.clone();
+        let pinned: Vec<usize> = range.clone().filter(|&i| self.kinematic[i]).collect();
+        for i in range {
             if self.kinematic[i] {
                 continue;
             }
@@ -681,6 +709,10 @@ impl SceneBuilder {
                 }
             }
             if let Some((d, p)) = best {
+                if self.tether.len() < self.pos.len() {
+                    self.tether.resize(self.pos.len(), None);
+                }
+                self.tether[i] = Some((p as u32, d * slack));
                 self.dists.push(Dist {
                     v: [p as u32, i as u32],
                     rest: d * slack,
@@ -728,6 +760,15 @@ impl SceneBuilder {
                 k: h.k.map(R::f),
                 alpha: R::f(h.alpha),
                 beta: R::f(h.beta),
+            })
+            .collect();
+        let tribends: Vec<TriBend<R>> = self
+            .tribends
+            .iter()
+            .map(|t| TriBend {
+                v: t.v,
+                g: t.g.map(|r| r.map(R::f)),
+                rest: t.rest.map(R::f),
             })
             .collect();
         let dists: Vec<Dist<R>> = self
@@ -817,6 +858,7 @@ impl SceneBuilder {
             // (tethers all share their pin)
             membranes: color(memb, n, |m| free(&m.v)),
             hinges: color(hinges, n, |h| free(&h.v)),
+            tribends,
             dists: color(dists, n, |d| free(&d.v)),
             tets: color(tets, n, |t| free(&t.v)),
             q: quats.iter().map(|q| std::sync::Mutex::new(*q)).collect(),
@@ -840,6 +882,15 @@ impl SceneBuilder {
                     beta: R::f(c.beta),
                 })
                 .collect(),
+            tether: (0..n)
+                .map(|i| {
+                    self.tether
+                        .get(i)
+                        .copied()
+                        .flatten()
+                        .map(|(p, l)| (p, R::f(l)))
+                })
+                .collect(),
             rest: x,
             aero: self.aero,
         }
@@ -857,6 +908,104 @@ fn dist(a: [f64; 3], b: [f64; 3]) -> f64 {
 /// The constant is fixed by the plate energy ½ B κ² A of a sheet bent onto a cylinder
 /// (`tests/derivation.rs`): Bergou's 3/(A0+A1) weight approximates 3 ∫ H²dA in this
 /// normalisation.
+/// Signed dihedral angle at edge (a, b) between triangle (a, b, c) and its neighbour with
+/// opposite vertex d (0 when flat), and its gradient with respect to a, b, c, d
+/// (Bridson, Marino & Fedkiw 2003).
+pub fn dihedral(a: V3<f64>, b: V3<f64>, c: V3<f64>, d: V3<f64>) -> (f64, [V3<f64>; 4]) {
+    let e = b - a;
+    let el = e.norm();
+    let n1 = e.cross(c - a);
+    let n2 = (d - a).cross(e);
+    let (l1, l2) = (n1.norm2(), n2.norm2());
+    if el <= 1e-300 || l1 <= 1e-300 || l2 <= 1e-300 {
+        return (0.0, [V3::zero(); 4]);
+    }
+    let eh = e * (1.0 / el);
+    let (m1, m2) = (n1 * (1.0 / l1.sqrt()), n2 * (1.0 / l2.sqrt()));
+    let theta = m1.cross(m2).dot(eh).atan2(m1.dot(m2));
+    let u1 = n1 * (1.0 / l1);
+    let u2 = n2 * (1.0 / l2);
+    // signs for θ = atan2((m1 × m2)·ê, m1·m2) (checked against finite differences)
+    let gc = u1 * (-el);
+    let gd = u2 * (-el);
+    let ga = u1 * (-(c - b).dot(eh)) + u2 * (-(d - b).dot(eh));
+    let gb = u1 * ((c - a).dot(eh)) + u2 * ((d - a).dot(eh));
+    (theta, [ga, gb, gc, gd])
+}
+
+/// Plate-bending triangles of a cloth panel (see [`TriBend`]).
+pub fn tri_bend_elements(
+    tris: &[[u32; 3]],
+    uv: &[[f64; 2]],
+    pos: &[[f64; 3]],
+    fab: &Fabric,
+) -> Vec<TriBend<f64>> {
+    use std::collections::BTreeMap;
+    let mut opp: BTreeMap<(u32, u32), Vec<(usize, u32)>> = BTreeMap::new();
+    for (ti, t) in tris.iter().enumerate() {
+        for k in 0..3 {
+            let (a, b) = (t[(k + 1) % 3], t[(k + 2) % 3]);
+            opp.entry((a.min(b), a.max(b)))
+                .or_default()
+                .push((ti, t[k]));
+        }
+    }
+    let (d11, d22) = (fab.bend_u, fab.bend_v);
+    // Huber's approximation for an orthotropic plate with ν = 0: 2 D66 = √(D11 D22)
+    let d66 = 0.5 * (d11 * d22).sqrt();
+    let p3 = |i: u32| {
+        let q = pos[i as usize];
+        V3::new(q[0], q[1], q[2])
+    };
+    let mut out = Vec::with_capacity(tris.len());
+    for (ti, t) in tris.iter().enumerate() {
+        let q = |k: usize| uv[t[k] as usize];
+        let area = 0.5
+            * ((q(1)[0] - q(0)[0]) * (q(2)[1] - q(0)[1])
+                - (q(1)[1] - q(0)[1]) * (q(2)[0] - q(0)[0]))
+                .abs();
+        if area <= 0.0 {
+            continue;
+        }
+        let mut v = [u32::MAX; 6];
+        v[..3].copy_from_slice(t);
+        let mut m = [[0.0; 3]; 3]; // (uu, vv, uv) of t_i t_iᵀ scaled by s_i
+        let mut rest = [0.0; 3];
+        for i in 0..3 {
+            let (a, b) = (t[(i + 1) % 3], t[(i + 2) % 3]);
+            if let Some(list) = opp.get(&(a.min(b), a.max(b))) {
+                if let Some(&(_, d)) = list.iter().find(|(tj, _)| *tj != ti) {
+                    v[3 + i] = d;
+                    rest[i] = dihedral(p3(a), p3(b), p3(t[i]), p3(d)).0;
+                }
+            }
+            let (pa, pb) = (uv[a as usize], uv[b as usize]);
+            let ev = [pb[0] - pa[0], pb[1] - pa[1]];
+            let len = (ev[0] * ev[0] + ev[1] * ev[1]).sqrt();
+            let tn = [-ev[1] / len, ev[0] / len];
+            let s = len / (2.0 * area);
+            m[i] = [s * tn[0] * tn[0], s * tn[1] * tn[1], s * tn[0] * tn[1]];
+        }
+        let mut g = [[0.0; 3]; 3];
+        for i in 0..3 {
+            if v[3 + i] == u32::MAX {
+                continue;
+            }
+            for j in 0..3 {
+                if v[3 + j] == u32::MAX {
+                    continue;
+                }
+                g[i][j] = area
+                    * (d11 * m[i][0] * m[j][0]
+                        + d22 * m[i][1] * m[j][1]
+                        + 4.0 * d66 * m[i][2] * m[j][2]);
+            }
+        }
+        out.push(TriBend { v, g, rest });
+    }
+    out
+}
+
 fn hinge_element(uv: &[[f64; 2]], v: [u32; 4], fab: &Fabric, beta: f64) -> Option<Hinge<f64>> {
     let p = |i: u32| {
         let q = uv[i as usize];
@@ -918,6 +1067,8 @@ pub struct Model<R: Real> {
     pub edges: Vec<[u32; 2]>,
     pub membranes: Colored<Membrane<R>>,
     pub hinges: Colored<Hinge<R>>,
+    /// Plate-bending triangles (global solve only).
+    pub tribends: Vec<TriBend<R>>,
     pub dists: Colored<Dist<R>>,
     pub tets: Colored<Tet<R>>,
     /// Segment frames of Cosserat rods (behind a mutex each: written by the coloured passes).
@@ -930,6 +1081,8 @@ pub struct Model<R: Real> {
     pub rod_bt: Colored<RodBT<R>>,
     /// Ropes solved directly.
     pub chains: Vec<Chain<R>>,
+    /// Tether of each particle (pin, rest length).
+    pub tether: Vec<Option<(u32, R)>>,
     /// Initial positions (rest placement).
     pub rest: Vec<V3<R>>,
     pub aero: Aero,

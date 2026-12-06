@@ -39,6 +39,33 @@ pub trait RigidSide<R: Real> {
     fn awake(&self, _b: usize) -> bool {
         true
     }
+    /// For the exact momentum projection of a closed soft + rigid system: the body's mass, its
+    /// world inertia, position at the start of the substep, linear and angular velocity at the
+    /// end. `None` (the default) means this side cannot take part; the projection is then
+    /// skipped whenever bodies exist.
+    fn momentum_state(&self, _b: usize) -> Option<MomentumState<R>> {
+        None
+    }
+    /// Adds a rigid velocity correction (dv, dw) after `end_substep` and moves the pose by
+    /// h·dv and the rotation h·dw, keeping pose and velocity consistent.
+    fn adjust_velocity(&mut self, _b: usize, _dv: V3<R>, _dw: V3<R>, _h: R) {}
+    /// Whether any body was acted on by something outside the soft–rigid system (ground,
+    /// scripted contact) during the last substep. Default: true (unknown).
+    fn external_contact(&self) -> bool {
+        true
+    }
+}
+
+/// A body's share of the momentum projection (see [`RigidSide::momentum_state`]).
+#[derive(Clone, Copy, Debug)]
+pub struct MomentumState<R> {
+    pub mass: R,
+    /// World-frame inertia at the current pose.
+    pub inertia: M3<R>,
+    /// Centre of mass at the start of the substep.
+    pub p_start: V3<R>,
+    pub v: V3<R>,
+    pub w: V3<R>,
 }
 
 /// No rigid bodies.
@@ -47,6 +74,9 @@ pub struct NoRigid;
 impl<R: Real> RigidSide<R> for NoRigid {
     fn num_bodies(&self) -> usize {
         0
+    }
+    fn external_contact(&self) -> bool {
+        false
     }
     fn geom(&self, _b: usize) -> &Geom<R> {
         &Geom::Plane
@@ -167,6 +197,8 @@ pub struct RigidSet<R: Real> {
     pub bodies: Vec<Body<R>>,
     /// Ground plane z = height with (static, kinetic) friction.
     pub ground: Option<(R, R, R)>,
+    /// Ground contacts resolved during the last substep.
+    pub ground_hits: usize,
 }
 
 impl<R: Real> RigidSet<R> {
@@ -174,6 +206,7 @@ impl<R: Real> RigidSet<R> {
         RigidSet {
             bodies: Vec::new(),
             ground: None,
+            ground_hits: 0,
         }
     }
     pub fn add(&mut self, b: Body<R>) -> usize {
@@ -230,6 +263,7 @@ impl<R: Real> RigidSide<R> for RigidSet<R> {
         rot.mul_m(&M3::diag(inv)).mul_m(&rot.transpose())
     }
     fn begin_substep(&mut self, h: R, gravity: V3<R>) {
+        self.ground_hits = 0;
         for b in &mut self.bodies {
             b.prev = b.pose;
             if !b.kinematic {
@@ -260,7 +294,7 @@ impl<R: Real> RigidSide<R> for RigidSet<R> {
         bd.pose.p += dp * im;
         let dth = ii.mul_v(r.cross(dp));
         // q ← q + ½ [0, Δθ] q
-        let dq = Quat { w: R::ZERO, v: dth }.mul(bd.pose.q);
+        let dq = Quat { w: R::ZERO, v: dth }.qmul(bd.pose.q);
         bd.pose.q = Quat {
             w: bd.pose.q.w + dq.w * R::f(0.5),
             v: bd.pose.q.v + dq.v * R::f(0.5),
@@ -275,7 +309,7 @@ impl<R: Real> RigidSide<R> for RigidSet<R> {
                 continue;
             }
             b.pose.v = (b.pose.p - b.prev.p) * ih;
-            let dq = b.pose.q.mul(b.prev.q.conj());
+            let dq = b.pose.q.qmul(b.prev.q.conj());
             let s = if dq.w >= R::ZERO {
                 R::f(2.0)
             } else {
@@ -283,6 +317,33 @@ impl<R: Real> RigidSide<R> for RigidSet<R> {
             };
             b.pose.w = dq.v * (s * ih);
         }
+    }
+    fn momentum_state(&self, b: usize) -> Option<MomentumState<R>> {
+        let bd = &self.bodies[b];
+        if bd.kinematic {
+            return None;
+        }
+        let rot = bd.pose.q.to_m3();
+        Some(MomentumState {
+            mass: bd.mass,
+            inertia: rot.mul_m(&M3::diag(bd.inertia)).mul_m(&rot.transpose()),
+            p_start: bd.prev.p,
+            v: bd.pose.v,
+            w: bd.pose.w,
+        })
+    }
+    fn adjust_velocity(&mut self, b: usize, dv: V3<R>, dw: V3<R>, h: R) {
+        let bd = &mut self.bodies[b];
+        if bd.kinematic {
+            return;
+        }
+        bd.pose.v += dv;
+        bd.pose.w += dw;
+        bd.pose.p += dv * h;
+        bd.pose.q = bd.pose.q.integrate(dw, h);
+    }
+    fn external_contact(&self) -> bool {
+        self.ground_hits > 0 || self.bodies.iter().any(|b| b.kinematic)
     }
 }
 
@@ -329,6 +390,7 @@ impl<R: Real> RigidSet<R> {
                     if w <= R::ZERO {
                         continue;
                     }
+                    self.ground_hits += 1;
                     self.apply_correction(b, at, up * (depth / w));
                     // friction on the contact point's tangential motion
                     let pose = self.bodies[b].pose;

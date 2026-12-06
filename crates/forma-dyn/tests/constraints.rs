@@ -284,4 +284,4 @@ fn determinism_hash() {
     );
 }
 
-const EXPECTED_HASH: u64 = 0x8e4c_3e70_12cb_fdbd;
+const EXPECTED_HASH: u64 = 0xce0d_7e58_4b40_17ed;

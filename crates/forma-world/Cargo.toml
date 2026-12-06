@@ -25,3 +25,8 @@ libm = "0.2"
 
 [lints]
 workspace = true
+
+# CONTRACT CHANGE (graph): the T28/T29 scale benchmark runner lives with its data.
+[[example]]
+name = "graph_scale"
+path = "../../bench/world/scale/graph_scale.rs"

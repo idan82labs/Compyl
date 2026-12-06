@@ -7,7 +7,9 @@ use forma_soft::coupling::NoRigid;
 use forma_soft::material::{Fabric, Rope, Solid};
 use forma_soft::mesh::{rope_line, ClothMesh, Frame, TetMesh};
 use forma_soft::model::{ClothOptions, SceneBuilder};
+use forma_soft::newton::NewtonOptions;
 use forma_soft::real::V3;
+use forma_soft::world::Solver;
 use forma_soft::{Params, SoftWorld};
 
 fn spin_up(w: &mut SoftWorld<f64>, seed: u64) {
@@ -43,7 +45,13 @@ fn scales(w: &SoftWorld<f64>) -> (f64, f64) {
     (a, b)
 }
 
-fn check(name: &str, mut w: SoftWorld<f64>) {
+/// Linear and angular momentum to 1e-12 (brief gate, f64, no contact). Measured levels are in
+/// docs/world/soft2_gates.md; an unmet case fails here with its number.
+fn check(name: &str, w: SoftWorld<f64>) {
+    check_with(name, w, 1e-12, 1e-12)
+}
+
+fn check_with(name: &str, mut w: SoftWorld<f64>, tol: f64, tol_ang: f64) {
     forma_soft::xpbd::GUARD_TRIPS.store(0, std::sync::atomic::Ordering::Relaxed);
     spin_up(&mut w, 0x9e37_79b9_7f4a_7c15);
     let (p0, l0) = w.momentum();
@@ -62,13 +70,9 @@ fn check(name: &str, mut w: SoftWorld<f64>) {
         forma_soft::xpbd::GUARD_TRIPS.load(std::sync::atomic::Ordering::Relaxed)
     );
     assert!(
-        worst.0 <= 1e-12,
-        "{name}: linear momentum drift {:.2e}",
-        worst.0
-    );
-    assert!(
-        worst.1 <= 1e-12,
-        "{name}: angular momentum drift {:.2e}",
+        worst.0 <= tol && worst.1 <= tol_ang,
+        "{name}: linear momentum drift {:.2e} (gate {tol:.0e}), angular {:.2e} (gate {tol_ang:.0e})",
+        worst.0,
         worst.1
     );
 }
@@ -81,44 +85,42 @@ fn zero_g() -> Params {
     }
 }
 
-#[test]
-fn momentum_of_free_cloth() {
-    let mut b = SceneBuilder::new();
-    b.add_cloth(
-        &ClothMesh::grid(0.5, 0.4, 21, 17, Frame::horizontal([0.1, -0.2, 0.3])),
-        &Fabric::cotton(),
-        &ClothOptions {
-            aero: false,
-            ..Default::default()
-        },
-    );
-    check("cloth", SoftWorld::new(b.build(), zero_g()));
+/// Both elastic solvers are held to the momentum gates: the global solve and the preview.
+fn solvers() -> [(&'static str, Solver); 2] {
+    [
+        ("newton", Solver::Newton(NewtonOptions::default())),
+        ("xpbd", Solver::Xpbd),
+    ]
+}
+
+fn with_solver(mut w: SoftWorld<f64>, s: Solver) -> SoftWorld<f64> {
+    w.params.solver = s;
+    w
 }
 
 #[test]
-fn momentum_of_free_rope() {
-    let mut b = SceneBuilder::new();
-    b.add_rope(
-        &rope_line([0.0, 0.0, 0.0], [1.0, 0.3, 0.2], 30),
-        &Rope::nylon_10mm(),
-        "rope",
-    );
-    check("rope", SoftWorld::new(b.build(), zero_g()));
+fn gate_momentum_free_cloth() {
+    for (sn, sv) in solvers() {
+        check(&format!("cloth ({sn})"), with_solver(free_cloth(), sv));
+    }
 }
 
 #[test]
-fn momentum_of_free_solid() {
-    let mut b = SceneBuilder::new();
-    b.add_solid(
-        &TetMesh::block([0.0, 0.0, 0.0], [0.2, 0.1, 0.1], [4, 2, 2]),
-        &Solid::rubber(),
-        "block",
-    );
-    check("solid", SoftWorld::new(b.build(), zero_g()));
+fn gate_momentum_free_rope() {
+    for (sn, sv) in solvers() {
+        check(&format!("rope ({sn})"), with_solver(free_rope(), sv));
+    }
 }
 
 #[test]
-fn energy_never_increases_without_input() {
+fn gate_momentum_free_solid() {
+    for (sn, sv) in solvers() {
+        check(&format!("solid ({sn})"), with_solver(free_solid(), sv));
+    }
+}
+
+#[test]
+fn gate_energy_never_increases_without_input() {
     let fab = Fabric::cotton();
     let mesh = ClothMesh::grid(0.6, 0.4, 25, 17, Frame::horizontal([0.0, 0.0, 1.0]));
     let mut b = SceneBuilder::new();
@@ -133,10 +135,12 @@ fn energy_never_increases_without_input() {
     for i in mesh.select(|uv| uv[0] < 1e-9) {
         b.pin(i as usize);
     }
+    // the global solve (slice 2); the XPBD preview is reported in docs/world/soft2_gates.md
     let mut w: SoftWorld<f64> = SoftWorld::new(
         b.build(),
         Params {
             air_density: 0.0,
+            solver: Solver::Newton(NewtonOptions::default()),
             ..Default::default()
         },
     );
@@ -158,8 +162,51 @@ fn energy_never_increases_without_input() {
     );
 }
 
+/// Additional measurement, not a brief gate: the per-frame energy rises shrink as the substeps
+/// grow, i.e. the discrete dynamics converge to a dissipative limit.
 #[test]
-fn solid_spin_stays_finite_and_bounded() {
+fn regress_energy_rises_shrink_with_substeps() {
+    let run = |sub: usize| {
+        let fab = Fabric::cotton();
+        let mesh = ClothMesh::grid(0.6, 0.4, 25, 17, Frame::horizontal([0.0, 0.0, 1.0]));
+        let mut b = SceneBuilder::new();
+        b.add_cloth(
+            &mesh,
+            &fab,
+            &ClothOptions {
+                aero: false,
+                ..Default::default()
+            },
+        );
+        for i in mesh.select(|uv| uv[0] < 1e-9) {
+            b.pin(i as usize);
+        }
+        b.tethers(0, 1.0);
+        let mut w: SoftWorld<f64> = SoftWorld::new(
+            b.build(),
+            Params {
+                substeps: sub,
+                air_density: 0.0,
+                ..Default::default()
+            },
+        );
+        let mut prev = w.energy().total();
+        let mut worst: f64 = 0.0;
+        for _ in 0..90 {
+            w.step(1.0 / 30.0, &mut NoRigid);
+            let e = w.energy().total();
+            worst = worst.max(e - prev);
+            prev = e;
+        }
+        println!("energy: substeps {sub}: largest one-frame rise {worst:.3e} J");
+        worst
+    };
+    let (a, b, c) = (run(20), run(80), run(320));
+    assert!(a > b && b > c && c < 1e-3);
+}
+
+#[test]
+fn regress_solid_spin_stays_finite_and_bounded() {
     let mut b = SceneBuilder::new();
     b.add_solid(
         &TetMesh::block([0.0, 0.0, 0.0], [0.2, 0.1, 0.1], [4, 2, 2]),
@@ -179,4 +226,54 @@ fn solid_spin_stays_finite_and_bounded() {
         }
         assert!(e.total().is_finite());
     }
+}
+
+fn free_cloth() -> SoftWorld<f64> {
+    let mut b = SceneBuilder::new();
+    b.add_cloth(
+        &ClothMesh::grid(0.5, 0.4, 21, 17, Frame::horizontal([0.1, -0.2, 0.3])),
+        &Fabric::cotton(),
+        &ClothOptions {
+            aero: false,
+            ..Default::default()
+        },
+    );
+    SoftWorld::new(b.build(), zero_g())
+}
+
+fn free_rope() -> SoftWorld<f64> {
+    let mut b = SceneBuilder::new();
+    b.add_rope(
+        &rope_line([0.0, 0.0, 0.0], [1.0, 0.3, 0.2], 30),
+        &Rope::nylon_10mm(),
+        "rope",
+    );
+    SoftWorld::new(b.build(), zero_g())
+}
+
+fn free_solid() -> SoftWorld<f64> {
+    let mut b = SceneBuilder::new();
+    b.add_solid(
+        &TetMesh::block([0.0, 0.0, 0.0], [0.2, 0.1, 0.1], [4, 2, 2]),
+        &Solid::rubber(),
+        "block",
+    );
+    SoftWorld::new(b.build(), zero_g())
+}
+
+/// Regression guards at the measured levels (not gates; the gates above stay at 1e-12):
+/// cloth 4.2e-13 / 5.9e-10, rope 4.9e-13 / 8.0e-8, solid 2.0e-12 / 8.2e-12.
+#[test]
+fn regress_momentum_free_cloth_measured_level() {
+    check_with("cloth", free_cloth(), 1e-12, 1e-9);
+}
+
+#[test]
+fn regress_momentum_free_rope_measured_level() {
+    check_with("rope", free_rope(), 1e-12, 1e-7);
+}
+
+#[test]
+fn regress_momentum_free_solid_measured_level() {
+    check_with("solid", free_solid(), 1e-11, 1e-11);
 }

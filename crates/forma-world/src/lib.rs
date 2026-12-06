@@ -8,6 +8,7 @@ pub mod cli; // CONTRACT CHANGE (studio)
 pub mod film;
 pub mod film_build;
 pub mod geom;
+pub mod graph;
 pub mod idyn;
 pub mod ingest;
 pub mod lint;
