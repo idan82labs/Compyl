@@ -1,35 +1,21 @@
-//! The interface through which a contact solver consumes contacts.
-//!
-//! The dynamics core's contact-solver slice had not published its own trait when this crate
-//! was written, so the minimal one is defined here; if the core defines one, an adapter is a
-//! few lines (`Collider` implements whatever it needs through [`ContactSource::contacts`]).
+//! The interface through which the contact solver consumes contacts: the dynamics core's
+//! [`forma_dyn::contact::ContactSource`] (it owns the trait and the contact type), implemented
+//! by [`Collider`].
 
 use crate::collider::Collider;
 use crate::contact::Contact;
-use crate::CollideError;
-use forma_dyn::{Data, Model};
-
-/// Something that produces the contacts of a state, in MuJoCo's conventions.
-pub trait ContactSource {
-    /// Contacts for the body poses in `data` (after forward kinematics), written to `out`
-    /// (cleared first). Order is deterministic; `Contact::key` identifies a contact across
-    /// steps for warm starts.
-    fn contacts(
-        &mut self,
-        model: &Model,
-        data: &Data,
-        out: &mut Vec<Contact>,
-    ) -> Result<(), CollideError>;
-}
+pub use forma_dyn::contact::ContactSource;
+use forma_dyn::{Data, DynError, Model};
 
 impl ContactSource for Collider {
+    /// Geom poses from `data`'s kinematics, then one collision pass (`out` cleared first).
     fn contacts(
         &mut self,
         _model: &Model,
         data: &Data,
         out: &mut Vec<Contact>,
-    ) -> Result<(), CollideError> {
+    ) -> Result<(), DynError> {
         self.update(data);
-        self.collide(out)
+        self.collide(out).map_err(DynError::from)
     }
 }

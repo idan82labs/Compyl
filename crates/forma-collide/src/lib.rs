@@ -49,7 +49,7 @@ pub enum CollideError {
     Io(String),
     /// A mesh file that cannot be read or has no valid hull.
     Mesh(String),
-    /// Input that is specified but not implemented (height fields, SDF shapes, `maxhullvert`).
+    /// Input that is valid but not implemented (plane–SDF, SDF–SDF, `maxhullvert`).
     Unsupported(String),
     /// Inconsistent model or arguments.
     Invalid(String),
@@ -67,3 +67,15 @@ impl std::fmt::Display for CollideError {
 }
 
 impl std::error::Error for CollideError {}
+
+/// For the dynamics core's [`ContactSource`]: file and mesh errors are I/O errors there.
+impl From<CollideError> for forma_dyn::DynError {
+    fn from(e: CollideError) -> Self {
+        match e {
+            CollideError::Io(s) => forma_dyn::DynError::Io(s),
+            CollideError::Mesh(s) => forma_dyn::DynError::Io(format!("mesh: {s}")),
+            CollideError::Unsupported(s) => forma_dyn::DynError::Unsupported(s),
+            CollideError::Invalid(s) => forma_dyn::DynError::Invalid(s),
+        }
+    }
+}
