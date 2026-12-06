@@ -380,12 +380,13 @@ facing and row). New failing tests: `assets_verify_scale.rs` (2), `assets_verify
 
 ## R2-1 Placement
 
-1. **Reproduce.** `place_bench.py --seed 1` on v14 is still running at the time of writing (scene
-   17 of 31 after 22 min). It re-creates the builder's statement
+1. **Reproduce.** `place_bench.py --seed 1` on v14 reproduces the committed `placement/summary.json`
+   field for field: **503 items**, 0 penetrations > 1 mm, 0 unsupported, drift > 5 mm **3/503**
+   (max 47.3 mm), impossible cases 9/10. It includes the builder's statement
    `add ph_metal_jug as bowl on tbl` in scene 12, which in the builder's own evidence took
    **1,265 s** and was accepted with `WARN MOVED 47.3 mm, 43.7 deg` (the jug tipped onto its side);
-   my run spent ~21 min on it too. A single statement taking 21 minutes is a liveness defect
-   for an agent tool.
+   my run spent ~21 min on it too (the whole bench took ~45 min instead of ~13). A single
+   statement taking 21 minutes is a liveness defect for an agent tool.
 2. **Fresh, independent.**
    * `place_bench.py --seed 7` (31 scenes the builder never ran): **509 items**; engine re-check 0
      penetrations > 1 mm, 0 unsupported, back-gap error max 0.0 mm, drift > 5 mm **4/509** (max

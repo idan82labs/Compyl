@@ -1,0 +1,78 @@
+{
+ "scenes": 31,
+ "placed_items": 503,
+ "statements": 555,
+ "statements_refused": 127,
+ "refused_by_code": {
+  "DOES_NOT_FIT": 22,
+  "UNKNOWN_TARGET": 68,
+  "NO_FREE_SPOT": 20,
+  "NO_HEADROOM": 5,
+  "PENETRATES": 5,
+  "NO_SURFACE": 3,
+  "UNSUPPORTED": 4
+ },
+ "penetration_over_1mm": 0,
+ "max_penetration_mm": 0.013,
+ "unsupported": 0,
+ "max_support_gap_mm": 0.0,
+ "drift_over_5mm": 3,
+ "max_drift_mm": 47.271,
+ "median_drift_mm": 0.0,
+ "against_wall_items": 199,
+ "max_wall_gap_err_mm": 0.0,
+ "by_kind": {
+  "against": {
+   "n": 137,
+   "max_pen_mm": 0.013,
+   "unsupported": 0,
+   "max_drift_mm": 4.507
+  },
+  "centred": {
+   "n": 29,
+   "max_pen_mm": 0,
+   "unsupported": 0,
+   "max_drift_mm": 0
+  },
+  "facing_near": {
+   "n": 26,
+   "max_pen_mm": 0,
+   "unsupported": 0,
+   "max_drift_mm": 0
+  },
+  "row": {
+   "n": 62,
+   "max_pen_mm": 0,
+   "unsupported": 0,
+   "max_drift_mm": 0
+  },
+  "on_shelf": {
+   "n": 71,
+   "max_pen_mm": 0.013,
+   "unsupported": 0,
+   "max_drift_mm": 0.638
+  },
+  "scatter": {
+   "n": 91,
+   "max_pen_mm": 0,
+   "unsupported": 0,
+   "max_drift_mm": 0.625
+  },
+  "on_top": {
+   "n": 76,
+   "max_pen_mm": 0.011,
+   "unsupported": 0,
+   "max_drift_mm": 47.271
+  },
+  "inside": {
+   "n": 11,
+   "max_pen_mm": 0.011,
+   "unsupported": 0,
+   "max_drift_mm": 33.717
+  }
+ },
+ "median_statement_s": 0.95,
+ "refusal_cases": 10,
+ "refusals_correct": 9,
+ "seconds": 1648.7
+}
