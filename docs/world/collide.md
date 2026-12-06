@@ -19,7 +19,7 @@ dependency. Measured tables, commands and the load at measurement time are in
 | Ray casts (geoms, shapes) | `ray`, `query::ray_shape` |
 | Time of impact (conservative advancement) | `query::time_of_impact` |
 | Convex distance with a certified error bound | `convex::query`, `convex::query_cutoff` |
-| Solver interface | `ContactSource` (implemented by `Collider`) |
+| Solver interface | `forma_dyn::contact::ContactSource` (the dynamics core owns it and `Contact`; implemented by `Collider`, re-exported here) |
 | Shapes | plane, sphere, capsule, ellipsoid, cylinder, box, convex hull; `HeightField` and `SignedDistance` are specified traits, not implemented (collisions with them fail loudly) |
 
 `#![forbid(unsafe_code)]`, f64 throughout, no fused multiply-add, `libm` for transcendental
@@ -80,8 +80,14 @@ cylinder/box, capsule–capsule (two points when the axes are within 0.006° of 
 capsule–box (up to two points) and box–box (separating axes, then a clipped face manifold of up
 to 8 points, or one edge–edge contact) — transcribe MuJoCo 4.1's `engine_collision_primitive.c`
 and `engine_collision_box.c` (Apache-2.0, credited in the source) operation for operation. On
-13 pair types × 1,000 random poses, counts, positions, frames and distances are
-**bit-identical** to MuJoCo (plane–ellipsoid to 7e-14).
+12 pair types × 1,000 random poses, counts, positions, frames and distances are
+**bit-identical** to MuJoCo, and plane–ellipsoid (MuJoCo's `mjc_PlaneConvex`) agrees to
+7.1e-14. One intentional difference, an option: MuJoCo's box–box prefers a face axis over a
+nearly parallel edge axis within 5 %, which keeps the face manifold but reports a depth up to
+5 % deeper than the minimal translation (1.0e-2 m on 10⁴ random poses of 0.05–0.8 m boxes);
+by default we take the axis of least penetration, so the deepest point is the exact
+separating-axis depth (1.1e-15 m), and `CollideOptions::box_face_override = true` restores
+MuJoCo's choice bit for bit (50 of 1,000 gate poses differ by default, by up to 3.2e-3 m).
 
 **Convex pairs** (every other cell of MuJoCo's table: ellipsoids, cylinders except against a
 plane or sphere, meshes):
@@ -151,7 +157,8 @@ and sliding three-box stacks over 10⁴ noisy steps. Cost: 25–125 µs per pene
 moments matter (feet, grasps, stacking), not a default; per-type closed forms (plane–polytope:
 edge–plane intersections; box–box: polygon clipping of the face intersection) would cut it to
 microseconds and are the next step. At most 8 + 16 points per pair (`MAX_CONTACT_PAIR` = 24;
-MuJoCo's bound is 50); no allocation per pass (tested).
+MuJoCo's bound is 50); no allocation per pass (tested over 24 moving poses, every pass
+counted).
 
 ## 6. Accuracy of the convex solver against the reference
 
@@ -170,7 +177,12 @@ own normal (a lower bound) and our EPA polytope or GJK `|v|` (an upper bound). O
 pair types × 1,000 poses the certificate width is ≤ 2e-9 m (most ≤ 1e-10; polytope pairs
 ≤ 4e-14), so ours is never less accurate than the reference; the reference is outside 1e-6 m
 of our certified interval on many poses (worst: ellipsoid–ellipsoid 0.39 m on shapes 100 m
-across), so "within the reference's own tolerance" fails *on the reference's side*. Against
+across). That is MuJoCo's iteration cap, not its algorithm: at its default
+`ccd_iterations = 35` its EPA stops early; with 100 iterations the worst case is off by 4.4e-6 m
+and with 1,000 by 4.9e-7 m, inside its 1e-6 tolerance (`worst_case.py`). The certificate
+widths above are on random poses; degenerate poses whose minimal translation is not unique
+(a capsule coaxial in a cylinder: a circle of directions) leave EPA's lower bound slow to
+converge and the certificate wide (5.2e-5 m there), though it still contains the truth. Against
 MuJoCo's own `mj_geomDistance`, polytope pairs agree to 1e-14.
 
 ## 7. The parameter-mixing rule of MuJoCo 4.1, measured
@@ -244,8 +256,10 @@ on five of seven robots.
   (inactive); the solver should keep them for warm starts and ignore them for forces.
 * **Ordering** is MuJoCo's processing order (body signature, explicit pairs first), so a
   solver comparing with MuJoCo row by row can rely on it after matching geoms.
-* **Accuracy**: penetration depths of convex pairs are certified to ≤ 2e-9 m; analytic pairs
-  are exact to rounding.
+* **Accuracy**: every convex distance carries a certified interval (`err`) that contains the
+  truth (fuzzed, RESULTS); on random poses it is ≤ 2e-9 m wide, on degenerate symmetric
+  poses it can be wider (5.2e-5 m for a coaxial capsule in a cylinder). Analytic pairs are
+  exact to rounding.
 
 ## 9b. Interface note for the dynamics owner
 
@@ -255,10 +269,11 @@ How the solver consumes contacts (`source.rs`, `contact.rs`):
 let mut col = Collider::new(&model, CollideOptions::default())?; // once; reads mesh files
 let mut contacts = Vec::new();                                   // reused every step
 // each step, after forward kinematics (Data::xpos, xquat, xmat):
-col.contacts(&model, &data, &mut contacts)?;                     // ContactSource; clears first
+col.contacts(&model, &data, &mut contacts)?;  // forma_dyn::contact::ContactSource; clears; DynError
 ```
 
-* No allocation per call after warm-up (tested in both manifold modes); deterministic order
+* No allocation per call after warm-up (tested in both manifold modes over 24 moving poses
+  whose sweep axis changes, every pass counted); deterministic order
   (MuJoCo's: body-pair signature, explicit pairs merged as `mj_collision` does).
 * `Contact`: `geom = [g1, g2]` (MuJoCo order), `pos` (world, midway between the surfaces),
   `frame` (row 0 the normal from g1 to g2, rows 1–2 tangents; `mju_makeFrame`), `dist`

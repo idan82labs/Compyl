@@ -55,8 +55,12 @@ solref) is compared with `Collider::candidate_pairs_all()`.
 | sphere–capsule | 4.4e-16 | 4.3e-15 | PASS |
 | sphere–box | 0 | 0 | PASS |
 | capsule–capsule | 4.4e-16 | 5.7e-13 | PASS |
-| box–box (convex solver vs 15-axis / feature enumeration) | 1.1e-15 | 3.1e-13 | PASS |
-| capsule–box, separated (convex solver vs feature enumeration; 8,868 poses) | 1.3e-15 | **3.3e-12** | **FAIL, 1 pose** |
+| box–box: penetrating through the box–box collider the pass uses (default: exact axis) vs the 15 axes; separated through the distance query vs feature enumeration | 1.1e-15 | 3.1e-13 | PASS |
+| (box–box collider with MuJoCo's face preference, `box_face_override`) | 1.0e-2 | 1.4e-1 | FAIL (292 normal misses): MuJoCo's heuristic |
+| capsule–box, separated, through the capsule–box collider (8,868 poses) | 3.1e-15 | **3.7e-12** | **FAIL, 1 pose** (harness f64 closed form, below) |
+
+(Until slice 2 these two rows were graded through the convex solver, not the colliders the
+pass uses; the independent verification pointed that out.)
 
 The miss: core (segment–box) distance 1.04e-3 m, closest features vertex/edge, so the normal is a
 difference of nearly equal points; both computations carry ≈ 2e-16 / d. With seed 3 box–box shows
@@ -167,7 +171,9 @@ contacts), deeply penetrating and concentric shapes (unit normals, exact depths)
 near-parallel capsules (2 contacts below 0.006°, 1 above, exact distance when parallel), plus
 mesh readers (OBJ/STL binary and ASCII/MSH agree; malformed files fail), hulls (all points inside,
 supports equal brute force, degenerate inputs fail), filtering rules, determinism (identical
-bytes), **zero allocations per pass after warm-up**, ray casts, clearance, and time of impact.
+bytes), **zero allocations per pass after warm-up** (since slice 2 over 24 moving poses whose
+sweep axis changes, every pass counted; until then one static pose, minimum over windows, which
+missed an allocation on axis switches), ray casts, clearance, and time of impact.
 
 ## D3/D5. Broadphase and speed
 
@@ -213,8 +219,8 @@ closed forms for cylinder pairs, a grid or BVH broadphase for 10⁴ bodies.
   none (unit test `bullet_through_plate`).
 * Signed distance and closest points between geoms and bodies (`geom_distance`, `body_distance`),
   certified as in the convex table; ray casts against every shape (unit tests).
-* `ContactSource` trait (defined here: the dynamics core's branch had not published one when this
-  was written), implemented by `Collider`.
+* `ContactSource`: since slice 2 the dynamics core's own trait (`forma_dyn::contact`, which also
+  owns `Contact` and `ContactKey`), implemented by `Collider`; until then defined here.
 
 ## Slice 2
 
@@ -228,7 +234,11 @@ certificate `|p1 - p2 + sd n|` = 4.3e-50, gradient 1.8e-53):
 |---|---|
 | referee (50 digits) | −94.36083721061281663 |
 | ours (`collide worstcase`), certified interval | −94.3608372106119759 in [−94.3608372106128286, −94.3608372106119759] |
-| MuJoCo 4.1.0 `mj_geomDistance` and contact `dist` | −93.9715992713286 (error 0.389 m) |
+| MuJoCo 4.1.0 `mj_geomDistance` and contact `dist`, default `ccd_iterations = 35` | −93.9715992713286 (error 0.389 m) |
+| MuJoCo, `ccd_iterations = 100` | −94.3608328454136 (error 4.4e-6 m) |
+| MuJoCo, `ccd_iterations = 1000` | −94.3608367191366 (error 4.9e-7 m, inside its 1e-6 tolerance) |
+
+The 0.389 m is MuJoCo's iteration cap at its default, not a limit of its algorithm.
 
 Normal misses of the 1e-12 gate (`normal_referee.py`, 40 digits, `cases/normal_misses.jsonl`):
 capsule–box at core distance 1.04e-3 m — |ours − exact| = 5.2e-16, |harness f64 closed form −
@@ -418,3 +428,40 @@ configuration `e mod 202`, geom poses environment-major; one collider per thread
 thread counts is also a unit test (1, 2, 3, 8 threads). Not done: a component-major (SoA)
 layout and SIMD across environments; scoped threads are spawned per call (one worker runs on
 the calling thread without allocating).
+
+## Independent verification (red team) and the fixes
+
+The verification of head 2ff12a2 (`docs/world/evidence/collide/VERIFY.md`, harness
+`bench/world/collide/verify/`, merged unchanged) filed 9 failing tests and a certificate fuzz.
+All 9 tests pass now (`cd bench/world/collide/verify && cargo test --release`). Fixes, each its
+own commit, with before → after:
+
+| # | defect | fix | before → after |
+|---|---|---|---|
+| 1 | certificate wrong on deep/aligned overlaps (GJK lower bound started at 0; EPA skipped or "touching ± tol") | lower bound starts at −∞ with the rounding of a tiny `v`; EPA answers only when its polytope encloses the origin (expanding outside faces first), faces certified, supports padded; queries in a frame centred on shape 1; non-convex bipyramid not flipped; closed-form sphere queries (not ellipsoids) | verifier fuzz (seeds 11, 12; 50,000 pairs each): seed 11 at 2ff12a2 2,638 violations / 451 gross → 0 / 0, seed 12 → 0 / 0; own adversarial fuzz (`collide certfuzz`) 10⁶ pairs: 0 violations |
+| 2 | time of impact tunnels (grazing 1000 m/s bullet → None at the cap) | advance on the normal-projected approach speed; never "no impact" at the cap | test fails → passes; CCD gate 0 misses, 54 → 15.5 µs per bullet |
+| 3 | level mesh-on-mesh gets 1 point; ellipsoid upright on a box gets none | aligned-face fallback for polytopes; (the ellipsoid case was #1) | level mesh–mesh CoP p95 112 mm → 1.40 mm (MuJoCo 5.75 mm), CoP outside support 5/18 → 0/18 |
+| 4 | flags not read from the model; contact/constraint disable ignored | `Model::opt` flags; disabled → no candidates | covered by `filtering_rules`; harness checks model flags = MuJoCo's |
+| 5 | allocation when the sweep axis switches | in-place, non-allocating rebuild | 36 → 0 allocations in 72 moving passes |
+| 6 | OBJ vertices without faces dropped | kept, as MuJoCo does | test fails → passes |
+| 7 | gates made easier | closed forms through the colliders used; box–box exact axis by default (MuJoCo's face preference as an option); symmetric deep-penetration test | box–box deepest point 1.0e-2 → 1.1e-15 m |
+| 8 | claims | restated below and in `docs/world/collide.md` | — |
+| 9 | interface | `forma_dyn::contact::{Contact, ContactKey, ContactSource}` re-exported, `From<CollideError> for DynError` | — |
+
+Certificates are honest but not always narrow: on the verifier's fuzz the widest interval is
+1.2e3 m (capsule–cylinder, deep regime; shapes up to 1e4 m), from deep poses where EPA cannot
+start from GJK's simplex and the query reports GJK's interval `[lower, |v|]`. Adversarial
+fuzz (2 × 10⁵ pairs): certificates wider than 1e-6 × size — sphere families 0, aligned box–box
+44 of 40,000, capsule–box 0.
+
+Still failing, reported: `deep_penetration_in_symmetric_poses`, case "capsule coaxial in a
+cylinder": the interval contains the truth but is 5.1e-5 m wide (the minimal translation is a
+circle of directions and EPA's lower bound converges slowly); the test asserts 1e-9 m and fails.
+
+The verifier's static centre-of-pressure study on the current head (`py/claim5.py`, 150 poses
+per class, ours / MuJoCo, CoP error p95): box–box 52.4 / 49.8 mm (max 102.7 / 79.0), mesh–box
+39.6 / 39.6, mesh–mesh 44.6 / 37.5 (max 100.2 / 49.3), mesh–plane 47.9 / 44.5 (max 88.5 / 53.5),
+cylinder–box 21.4 / 21.4, capsule–box 30.6 / 30.6; level poses equal or better than MuJoCo. On
+tilted poses the reference-mode manifolds (one or two points, as MuJoCo's) do **not** meet "CoP
+error ≤ MuJoCo's" on box–box, mesh–mesh and mesh–plane (p95 and max); patch mode, which passes
+the wrench gate, is the remedy and is not yet cheap enough to be the default.

@@ -92,6 +92,14 @@ try:
     mujoco.mj_forward(m, d)
     print(f"MuJoCo {mujoco.__version__}: mj_geomDistance {mujoco.mj_geomDistance(m, d, 0, 1, 1e3, None):.15g}, "
           f"contact dist {d.contact.dist[0] if d.ncon else float('nan'):.15g}")
-    print(f"  reference error vs referee: {abs(float(sd) - mujoco.mj_geomDistance(m, d, 0, 1, 1e3, None)):.3e} m")
+    print(f"  reference error vs referee: {abs(float(sd) - mujoco.mj_geomDistance(m, d, 0, 1, 1e3, None)):.3e} m"
+          f" (default ccd_iterations={m.opt.ccd_iterations}, ccd_tolerance={m.opt.ccd_tolerance:g})")
+    # the error is MuJoCo's iteration cap, not its algorithm: with more iterations it meets
+    # its own tolerance
+    for it in (100, 1000):
+        m.opt.ccd_iterations = it
+        mujoco.mj_forward(m, d)
+        g = mujoco.mj_geomDistance(m, d, 0, 1, 1e3, None)
+        print(f"  ccd_iterations={it}: mj_geomDistance {g:.15g}, error vs referee {abs(float(sd) - g):.3e} m")
 except ImportError:
     print("mujoco not installed: reference value from RESULTS.md is -93.9715992713286")
