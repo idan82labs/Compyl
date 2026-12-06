@@ -177,6 +177,11 @@ impl GpuContext {
                     resource: r.tlas.as_binding(),
                 });
             }
+            if self.ray_query {
+                // The ray-query kernel never reads BVH nodes, so its automatic layout has no
+                // binding 0 (T-G3 failed on every adapter with ray queries).
+                entries.retain(|e| e.binding != 0);
+            }
             let bind_group = self.device.create_bind_group(&wgpu::BindGroupDescriptor {
                 label: Some("forma-render scene"),
                 layout: &self.pipeline.get_bind_group_layout(0),
