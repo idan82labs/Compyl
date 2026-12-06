@@ -1,87 +1,87 @@
 {
   "build_est_in": 37962,
   "build_est_out": 18918,
-  "build_ms": 228.194923,
+  "build_ms": 222.070972,
   "edits": [
     {
       "edit": "make each/island : island for each rooms where stem=kitchen and area>=14m2",
       "est_in": 21,
-      "est_out": 52,
-      "ms": 6.155609,
+      "est_out": 54,
+      "ms": 7.197667,
       "ok": true,
-      "reply": "r66 +house_1/kitchen/island · +house_4/kitchen/island +20 more · 403 nodes 6ms\nmade 22 × island (one per match)\nholds: no findings\n"
+      "reply": "r66 +house_1/kitchen/island · +house_4/kitchen/island +20 more · 403 nodes 7.09ms\nmade 22 × island (one per match)\nholds: no findings\n"
     },
     {
       "edit": "set chairs material=pine",
       "est_in": 6,
       "est_out": 288,
-      "ms": 8.30953,
+      "ms": 6.575158,
       "ok": true,
-      "reply": "r67 256 things material -> pine (was oak) · 2116 nodes 7.74ms\n-WARN MATERIAL house_1/living/chair_4\n-WARN MATERIAL house_2/living/chair_4\n-WARN MATERIAL house_3/living/chair_4\n-WARN MATERIAL house_4/living/chair_4\n-WARN MATERIAL house_5/living/chair_4\n-WARN MATERIAL house_6/living/chair_4\n-WARN MATERIAL house_7/living/chair_4\n-WARN MATERIAL house_8/living/chair_4\n-WARN MATERIAL house_9/living/chair_4\n-WARN MATERIAL house_10/living/chair_4\n-WARN MATERIAL house_11/living/chair_4\n-WARN MATERIAL house_12/living/chair_4\n-WARN MATERIAL house_13/living/chair_4\n-WARN MATERIAL house_14/living/chair_4\n-WARN MATERIAL house_15/living/chair_4\n...49 more lines -> ask changed budget=1000\nholds: no findings\n"
+      "reply": "r67 256 things material -> pine (was oak) · 2116 nodes 6.12ms\n-WARN MATERIAL house_1/living/chair_4\n-WARN MATERIAL house_2/living/chair_4\n-WARN MATERIAL house_3/living/chair_4\n-WARN MATERIAL house_4/living/chair_4\n-WARN MATERIAL house_5/living/chair_4\n-WARN MATERIAL house_6/living/chair_4\n-WARN MATERIAL house_7/living/chair_4\n-WARN MATERIAL house_8/living/chair_4\n-WARN MATERIAL house_9/living/chair_4\n-WARN MATERIAL house_10/living/chair_4\n-WARN MATERIAL house_11/living/chair_4\n-WARN MATERIAL house_12/living/chair_4\n-WARN MATERIAL house_13/living/chair_4\n-WARN MATERIAL house_14/living/chair_4\n-WARN MATERIAL house_15/living/chair_4\n...49 more lines -> ask changed budget=1000\nholds: no findings\n"
     },
     {
       "edit": "set tables height=76cm",
       "est_in": 6,
       "est_out": 35,
-      "ms": 5.351254,
+      "ms": 4.12748,
       "ok": true,
-      "reply": "r68 64 things height -> 76cm (was 75cm) · 1028 nodes 5.02ms\nholds: no findings\n"
+      "reply": "r68 64 things height -> 76cm (was 75cm) · 1028 nodes 3.91ms\nholds: no findings\n"
     },
     {
       "edit": "set things in district where stem=jar material=ceramic",
       "est_in": 14,
       "est_out": 291,
-      "ms": 10.498273000000001,
+      "ms": 8.260364,
       "ok": true,
-      "reply": "r69 384 things material -> ceramic (was glass) · 3756 nodes 9.78ms\n-WARN MATERIAL house_1/kitchen/counter/jars/jar_6\n-WARN MATERIAL house_2/kitchen/counter/jars/jar_6\n-WARN MATERIAL house_3/kitchen/counter/jars/jar_6\n-WARN MATERIAL house_4/kitchen/counter/jars/jar_6\n-WARN MATERIAL house_5/kitchen/counter/jars/jar_6\n-WARN MATERIAL house_6/kitchen/counter/jars/jar_6\n-WARN MATERIAL house_7/kitchen/counter/jars/jar_6\n-WARN MATERIAL house_8/kitchen/counter/jars/jar_6\n-WARN MATERIAL house_9/kitchen/counter/jars/jar_6\n-WARN MATERIAL house_10/kitchen/counter/jars/jar_6\n-WARN MATERIAL house_11/kitchen/counter/jars/jar_6\n...53 more lines -> ask changed budget=1000\nholds: no findings\n"
+      "reply": "r69 384 things material -> ceramic (was glass) · 3756 nodes 7.7ms\n-WARN MATERIAL house_1/kitchen/counter/jars/jar_6\n-WARN MATERIAL house_2/kitchen/counter/jars/jar_6\n-WARN MATERIAL house_3/kitchen/counter/jars/jar_6\n-WARN MATERIAL house_4/kitchen/counter/jars/jar_6\n-WARN MATERIAL house_5/kitchen/counter/jars/jar_6\n-WARN MATERIAL house_6/kitchen/counter/jars/jar_6\n-WARN MATERIAL house_7/kitchen/counter/jars/jar_6\n-WARN MATERIAL house_8/kitchen/counter/jars/jar_6\n-WARN MATERIAL house_9/kitchen/counter/jars/jar_6\n-WARN MATERIAL house_10/kitchen/counter/jars/jar_6\n-WARN MATERIAL house_11/kitchen/counter/jars/jar_6\n...53 more lines -> ask changed budget=1000\nholds: no findings\n"
     },
     {
       "edit": "make each/rug : rug 160cm x 120cm for each rooms where stem=living",
       "est_in": 20,
       "est_out": 52,
-      "ms": 23.029757,
+      "ms": 26.149906,
       "ok": true,
-      "reply": "r70 +house_1/living/rug · +house_2/living/rug +62 more · 903 nodes 22.49ms\nmade 64 × rug (one per match)\nholds: no findings\n"
+      "reply": "r70 +house_1/living/rug · +house_2/living/rug +62 more · 903 nodes 25.8ms\nmade 64 × rug (one per match)\nholds: no findings\n"
     },
     {
       "edit": "set wardrobes material=walnut",
       "est_in": 7,
       "est_out": 31,
-      "ms": 5.310362,
+      "ms": 4.223213,
       "ok": true,
-      "reply": "r71 64 things material -> walnut (was wood) · 900 nodes 4.94ms\nholds: no findings\n"
+      "reply": "r71 64 things material -> walnut (was wood) · 900 nodes 3.95ms\nholds: no findings\n"
     },
     {
       "edit": "drop things on district/house_1/kitchen/counter",
       "est_in": 15,
       "est_out": 64,
-      "ms": 1.105008,
+      "ms": 0.8760410000000001,
       "ok": true,
-      "reply": "r72 -house_1/kitchen/counter/jars/jar_1 +5 more · 47 nodes 0.96ms\nhouse_1/kitchen/counter/jars mass 37.3->0kg (-100%)\nholds: no findings\n"
+      "reply": "r72 -house_1/kitchen/counter/jars/jar_1 +5 more · 47 nodes 0.78ms\nhouse_1/kitchen/counter/jars mass 37.3->0kg (-100%)\nholds: no findings\n"
     },
     {
       "edit": "set beds width=1.8m",
       "est_in": 8,
       "est_out": 34,
-      "ms": 5.487070999999999,
+      "ms": 4.595668,
       "ok": true,
-      "reply": "r73 64 things width -> 180cm (was 160cm) · 900 nodes 5.14ms\nholds: no findings\n"
+      "reply": "r73 64 things width -> 180cm (was 160cm) · 900 nodes 4.34ms\nholds: no findings\n"
     },
     {
       "edit": "set sofas material=leather",
       "est_in": 7,
       "est_out": 32,
-      "ms": 5.327091,
+      "ms": 4.56939,
       "ok": true,
-      "reply": "r74 64 things material -> leather (was fabric) · 772 nodes 4.98ms\nholds: no findings\n"
+      "reply": "r74 64 things material -> leather (was fabric) · 772 nodes 4.3ms\nholds: no findings\n"
     },
     {
       "edit": "rule reach=2.3m",
       "est_in": 7,
       "est_out": 26,
-      "ms": 20.699339000000002,
+      "ms": 21.880394000000003,
       "ok": true,
-      "reply": "r75 rule reach=2.3m · 0 nodes 20.56ms\nholds: no findings\n"
+      "reply": "r75 rule reach=2.3m · 0 nodes 21.74ms\nholds: no findings\n"
     }
   ],
   "final_things": 5200,

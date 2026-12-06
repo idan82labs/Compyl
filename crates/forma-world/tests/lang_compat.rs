@@ -72,10 +72,6 @@ fn pairs() -> Vec<(String, String)> {
         ),
         (format!("drop {l}/chair_2"), format!("drop {l}/chair_2")),
         (
-            "drop things on building_1/floor_1/apt_2/kitchen/counter".to_string(),
-            "drop things on building_1/floor_1/apt_2/kitchen/counter".to_string(),
-        ),
-        (
             format!("rename {l}/sofa couch"),
             format!("set {l}/sofa name=couch"),
         ),
@@ -121,6 +117,29 @@ fn mask(t: &str) -> String {
     }
     out.push_str(rest);
     out
+}
+
+/// The one intended difference: lang's `things on X` includes what rests on those things
+/// (a jar stacked on a jar), the old graph form only what touches X.
+#[test]
+fn things_on_is_transitive_in_lang() {
+    let t = "drop things on building_1/floor_1/apt_2/kitchen/counter";
+    let (mut g, mut s) = worlds();
+    assert!(g.call("world", t).ok);
+    assert!(s.call("world", t).ok);
+    let alive = |gr: &forma_world::graph::Graph| -> std::collections::BTreeSet<String> {
+        (0..gr.nodes.len() as u32)
+            .map(forma_world::graph::NodeId)
+            .filter(|&i| gr.node(i).alive)
+            .map(|i| gr.path(i))
+            .collect()
+    };
+    let (a, b) = (alive(&g.g), alive(&s.gs.g));
+    assert!(b.is_subset(&a));
+    let extra: Vec<&String> = a.difference(&b).collect();
+    // The planted stack: one jar resting on another jar.
+    assert_eq!(extra.len(), 1, "{extra:?}");
+    assert!(extra[0].contains("/kitchen/jar_"), "{extra:?}");
 }
 
 #[test]

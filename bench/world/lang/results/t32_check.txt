@@ -1,11 +1,11 @@
 built: 5120 placed things in 64 houses; programme counts ok
-build: 65 patches, 5120 placed things, 228 ms
+build: 65 patches, 5120 placed things, 222 ms
   o200k_base: input 33673 tokens (6.58/object), replies 16785 (3.28/object)
   cl100k_base: input 33801 tokens (6.60/object), replies 16853 (3.29/object)
 findings after build: {'codes': {}, 'fail': 0, 'warn': 0}; after edits: {'codes': {}, 'fail': 0, 'warn': 0}
 | # | edit | objects addressed | untouched identical | untouched changed | in o200k | out o200k |
 |---:|---|---:|---:|---:|---:|---:|
-| 1 | `make each/island : island for each rooms where stem=kitchen and area>=14m2` | 22 | 5120 | 0 | 19 | 45 |
+| 1 | `make each/island : island for each rooms where stem=kitchen and area>=14m2` | 22 | 5120 | 0 | 19 | 47 |
 | 2 | `set chairs material=pine` | 256 | 4886 | 0 | 5 | 235 |
 | 3 | `set tables height=76cm` | 64 | 5078 | 0 | 6 | 32 |
 | 4 | `set things in district where stem=jar material=ceramic` | 384 | 4758 | 0 | 12 | 227 |

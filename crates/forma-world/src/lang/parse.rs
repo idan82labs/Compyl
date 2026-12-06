@@ -697,7 +697,12 @@ impl<'a> P<'a> {
         let arch_l = al;
         self.i += 1;
         // `make table : kitchen/table`: path and archetype swapped.
-        if arch.contains('/') && !path.contains('/') && !self.sym("=") {
+        // Only when the new path is itself an archetype word: `make spanner_7 :
+        // library/products/cup` (a library part by path) is valid.
+        let path_is_arch = super::arch::get(&path).is_some()
+            || super::arch::singular(&path).is_some()
+            || super::arch::CONTAINERS.contains(&path.as_str());
+        if arch.contains('/') && !path.contains('/') && path_is_arch && !self.sym("=") {
             let first = &self.t[1];
             let fixed = format!("{arch} : {path}");
             let _ = &mut path_span;

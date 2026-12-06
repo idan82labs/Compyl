@@ -51,16 +51,36 @@ def nstem(name):
     return name if (t == name or not t) else t.rstrip("_.-")
 
 
+def qrot(q, v):
+    x, y, z, w = q
+    # Rotation matrix of a unit quaternion applied to v.
+    return [
+        (1 - 2 * (y * y + z * z)) * v[0] + 2 * (x * y - z * w) * v[1] + 2 * (x * z + y * w) * v[2],
+        2 * (x * y + z * w) * v[0] + (1 - 2 * (x * x + z * z)) * v[1] + 2 * (y * z - x * w) * v[2],
+        2 * (x * z - y * w) * v[0] + 2 * (y * z + x * w) * v[1] + (1 - 2 * (x * x + y * y)) * v[2],
+    ]
+
+
 def box_of(nodes, n):
     b = n if "box_min" in n else nodes[n["part"]]
-    s = n["scale"]
-    lo = [n["position"][i] + b["box_min"][i] * s for i in range(3)]
-    hi = [n["position"][i] + b["box_max"][i] * s for i in range(3)]
+    s = n.get("scale", 1.0)
+    q = n.get("rotation_xyzw", [0, 0, 0, 1])
+    lo, hi = [math.inf] * 3, [-math.inf] * 3
+    for k in range(8):
+        c = [(b["box_max"] if k >> i & 1 else b["box_min"])[i] * s for i in range(3)]
+        w = qrot(q, c)
+        for i in range(3):
+            lo[i] = min(lo[i], w[i] + n["position"][i])
+            hi[i] = max(hi[i], w[i] + n["position"][i])
     return lo, hi
 
 
+def is_lib(nodes, p):
+    return any(nodes.get("/".join(p.split("/")[:k]), {}).get("library") for k in range(1, p.count("/") + 2))
+
+
 def placed(nodes):
-    return [n for n in nodes.values() if "position" in n and not n["path"].startswith("lib/")]
+    return [n for n in nodes.values() if "position" in n and not is_lib(nodes, n["path"])]
 
 
 def on_top(nodes, root):
@@ -109,19 +129,35 @@ def json_edit(task, world):
     elif c == "resize":
         t = nodes[s["target"]]
         b = t if "box_min" in t else nodes[t["part"]]
-        f = s["height"] / ((b["box_max"][2] - b["box_min"][2]) * t["scale"])
-        t["box_min"] = [b["box_min"][0], b["box_min"][1], b["box_min"][2] * f]
-        t["box_max"] = [b["box_max"][0], b["box_max"][1], b["box_min"][2] * f + (b["box_max"][2] - b["box_min"][2]) * f]
+        lo, hi = box_of(nodes, t)
+        f = s["height"] / (hi[2] - lo[2])
+        # Keep the base: the bottom of the local box stays, its height scales.
+        t["box_min"] = list(b["box_min"])
+        t["box_max"] = [b["box_max"][0], b["box_max"][1], b["box_min"][2] + (b["box_max"][2] - b["box_min"][2]) * f]
     elif c == "replace":
         t = nodes[s["target"]]
         t["part"] = s["part"]
         t["material"] = nodes[s["part"]].get("material")
+        if "base" in s:  # same bottom centre with the new part's box
+            t.pop("box_min", None)
+            t.pop("box_max", None)
+            lo, hi = box_of(nodes, t)
+            bc = [(lo[0] + hi[0]) / 2, (lo[1] + hi[1]) / 2, lo[2]]
+            t["position"] = [t["position"][i] + s["base"][i] - bc[i] for i in range(3)]
     elif c in ("bulk", "conditional"):
         for n in placed(nodes):
             if n["path"].startswith(s["scope"] + "/") and nstem(n["path"].rsplit("/", 1)[1]) == s["stem"]:
                 if c == "conditional" and not box_of(nodes, n)[0][2] > s["zmin"]:
                     continue
                 n["material"] = s["material"]
+    elif c == "add" and "copy_of" in s:
+        src = nodes[s["copy_of"]]
+        n = copy.deepcopy(src)
+        n["path"] = s["path"]
+        lo, hi = box_of(nodes, src)
+        cx, cy, z = free_on(nodes, nodes[s["support"]], [hi[i] - lo[i] for i in range(3)], None)
+        n["position"] = [src["position"][0] + cx - (lo[0] + hi[0]) / 2, src["position"][1] + cy - (lo[1] + hi[1]) / 2, src["position"][2] + z - lo[2]]
+        w["nodes"].append(n)
     elif c == "add":
         y = nodes[s["support"]]
         part = nodes[s["part"]]
@@ -230,20 +266,33 @@ def blender_script(task):
         return PRE + f"o=O[{q(s['target'])}];l,h=bb(o)\no.scale.z*={s['height']}/(h[2]-l[2])\nl2,_=bb(o);o.location.z+=l[2]-l2[2]\n"
     if c == "replace":
         t = s["target"]
+        mesh = f"next(m for m in bpy.data.meshes if m.get('part_path')=={q(s['part'])})"
+        if "base" in s:
+            place = f"l,h=bb(n);n.location+=Vector(({s['base'][0]}-(l[0]+h[0])/2,{s['base'][1]}-(l[1]+h[1])/2,{s['base'][2]}-l[2]))\n"
+        else:
+            place = ""
         return PRE + (
-            f"o=O[{q(t)}];loc=o.location.copy();cs=list(o.users_collection)\nbpy.data.objects.remove(o)\n"
-            f"n=O.new({q(t)},bpy.data.meshes[{q(s['part'].split('/')[-1])}]);n.location=loc;n['graph_path']={q(t)}\nfor c in cs:c.objects.link(n)\n"
+            f"o=O[{q(t)}];loc=o.location.copy();rot=o.rotation_quaternion.copy();cs=list(o.users_collection)\nbpy.data.objects.remove(o)\n"
+            f"n=O.new({q(t)},{mesh});n.location=loc;n['graph_path']={q(t)}\nfor c in cs:c.objects.link(n)\n" + place
         )
     if c in ("bulk", "conditional"):
         cond = f" and bb(o)[0][2]>{s['zmin']}" if c == "conditional" else ""
         return PRE + STEM + (
             f"m=bpy.data.materials.get({q(s['material'])}) or bpy.data.materials.new({q(s['material'])})\n"
-            f"for o in O:\n    p=o.get('graph_path',o.name)\n    if o.type=='MESH' and p.startswith({q(s['scope'] + '/')}) and stem(p)=={q(s['stem'])}{cond}:o.material_slots[0].material=m\n"
+            f"for o in O:\n    p=o.get('graph_path',o.name)\n    if o.type=='MESH' and p.startswith({q(s['scope'] + '/')}) and stem(p)=={q(s['stem'])}{cond}:\n        if not o.material_slots:o.data.materials.append(None)\n        o.material_slots[0].link='OBJECT';o.material_slots[0].material=m\n"
+        )
+    if c == "add" and "copy_of" in s:
+        room = s["path"].rsplit("/", 1)[0]
+        return PRE + FREE + (
+            f"src=O[{q(s['copy_of'])}];n=src.copy();n.name={q(s['path'])};n['graph_path']={q(s['path'])}\n"
+            f"bpy.data.collections[{q(room)}].objects.link(n);l,h=bb(src)\n"
+            f"cx,cy,z=free_on(O[{q(s['support'])}],[h[i]-l[i] for i in range(3)],None)\n"
+            f"n.location+=Vector((cx-(l[0]+h[0])/2,cy-(l[1]+h[1])/2,z-l[2]))\n"
         )
     if c == "add":
         room = s["path"].rsplit("/", 1)[0]
         return PRE + FREE + (
-            f"me=bpy.data.meshes[{q(s['part'].split('/')[-1])}];v=[x.co for x in me.vertices]\n"
+            f"me=next(m for m in bpy.data.meshes if m.get('part_path')=={q(s['part'])});v=[x.co for x in me.vertices]\n"
             f"l=[min(p[i] for p in v) for i in range(3)];h=[max(p[i] for p in v) for i in range(3)]\n"
             f"cx,cy,z=free_on(O[{q(s['support'])}],[h[i]-l[i] for i in range(3)],None)\n"
             f"n=O.new({q(s['path'])},me);n['graph_path']={q(s['path'])};bpy.data.collections[{q(room)}].objects.link(n)\n"
@@ -277,8 +326,7 @@ def main():
             blend = os.path.join(d, "blend", w + ".blend")
             os.makedirs(os.path.dirname(blend), exist_ok=True)
             if not os.path.exists(blend):
-                big = len(worlds[w]["nodes"]) > 5000
-                exporter = os.path.join(HERE, "export_blend_fast.py") if big else EXPORT_BLEND
+                exporter = os.path.join(HERE, "export_blend_fast.py")
                 subprocess.run([blender_py, exporter, os.path.join(d, "worlds", w + ".json"), blend], check=True, cwd=os.path.dirname(blend), capture_output=True)
             jobs = [{"id": t["id"], "script": blender_script(t)} for t in tasks if t["world"] == w]
             jp = os.path.join(d, "blend", w + "_jobs.json")
@@ -301,14 +349,18 @@ def main():
         ti, to = tok(t["ours"]["input"]), tok(t["ours"]["reply"])
         r["ours"] = {"ok": ok and t["ours"]["ok"], "why": why, "in": ti, "out": to, "calls": 1}
         # json whole file
-        jw = json_edit(t, base)
-        ok, why = truth.check(t, base, jw, 1e-9)
+        try:
+            jw = json_edit(t, base)
+            ok, why = truth.check(t, base, jw, 1e-9)
+        except (TypeError, KeyError, StopIteration) as e:  # e.g. no free spot found
+            jw, ok, why = copy.deepcopy(base), False, f"reference solution failed: {e!r}"
         wtxt = json.dumps(jw, separators=(",", ":"))
         r["json_whole"] = {"ok": ok, "why": why, "in": tok(wtxt), "out": wtok[t["world"]], "calls": 2}
         # json patch
         ops = json_patch(base, jw)
         jp = apply_patch(base, ops)
-        ok, why = truth.check(t, base, jp, 1e-9)
+        ok2, why2 = truth.check(t, base, jp, 1e-9)
+        ok, why = (ok2, why2) if r["json_whole"]["ok"] or ops else (False, r["json_whole"]["why"])
         r["json_patch"] = {"ok": ok, "why": why, "in": tok(json.dumps(ops, separators=(",", ":"))), "out": wtok[t["world"]], "calls": 2}
         # blender
         sc = blender_script(t) + SAVE

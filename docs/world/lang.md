@@ -395,9 +395,11 @@ defaults island: 180x90x90cm, oak, static, on floor
 defaults books: as book 20x4x25cm, dynamic, count=14 (fills the free 1m), on building_1/floor_1/apt_1/living/wall_shelf
 ```
 
-Placement: `at=(x,y,z)m` (base centre), else on top of the parent when the parent is a thing,
+Placement: `at=(x,y,z)m` (base centre, whatever the part's local origin: corner, middle or
+base), else on top of the parent when the parent is a thing,
 else a free spot on the container's floor (the graph session's search: nearest free spot,
-touching nothing, outside door zones). **Questions instead of guesses**: a `box`, `wall`,
+touching nothing, outside door zones); when a `put` in the same patch places the new thing
+(`make x : like y; put x on z`), no free floor spot is needed. **Questions instead of guesses**: a `box`, `wall`,
 `slab` or `beam` without its size, an unknown archetype without size and material, a make in
 an empty container without `at=` — each is an error that asks one precise question, and
 nothing is applied (`defaults_are_said_once_and_queryable`).
@@ -434,14 +436,15 @@ nothing is applied (`defaults_are_said_once_and_queryable`).
 | lang text on a session | session | **new**: the old grammar rejects it, `lang::compat` maps `put`, `set` of `mass material role friction restitution`, `rule gravity seed fps` onto the forms above — the reply is the old form's reply, byte for byte (test); anything else → `NOT_AVAILABLE` naming what a session can take | |
 | `set <sel> material= mass= scale= role=` | graph | old entry unchanged; lang same statement, same effect (hash-equal test) | same |
 | `set <sel> pos=(x,y,z)` | graph | same effect | `pos=(x,y,z)m` — units mandatory; **lang carries what rests on the thing** (old `set pos` does not; old `move` does) |
-| `put a on b`, `put a in c` | graph | same effect (same algorithms) | same |
-| `drop <sel>`, `drop things on x` | graph | same effect | same |
+| `put a on b`, `put a in c` | graph | same effect when the spot is free (same algorithms); lang's `put … on` additionally moves to the nearest free spot on the top when the old spot is taken, and refuses with `NO_ROOM` when there is none (the old form would overlap) | same |
+| `drop <sel>` | graph | same effect | same |
+| `drop things on x` | graph | **different by design**: lang's `things on x` also takes what rests on those things (a jar stacked on a jar), the old form only what touches x (test `things_on_is_transitive_in_lang`) | same text |
 | `rename a b` | graph | delegated, reply identical | `set a name=b` (same effect) |
 | `make a like b at (x,y,z)` | graph | delegated, reply identical | `make a : like b at=(x,y,z)m` (same effect) |
 | `move <sel> to/by (…)`, `goal <text>`, `dry <stmt>` | graph | delegated through `LangSession`, reply identical, recorded in the lang journal | `set … pos=` / — / `world? <stmt>` |
 | `@rN <stmt>` | graph | same refusal | `@rN` on the patch |
 
-Tests: `tests/lang_compat.rs` (5): every SPEC.md `world` example parses with the old grammar;
+Tests: `tests/lang_compat.rs` (6): every SPEC.md `world` example parses with the old grammar;
 13 old graph forms have the same content hash through lang; 6 delegated forms reply
 identically (modulo wall time); 4 lang texts on a Blender-backed session reply exactly as the
 old forms; `drop` on a session is `NOT_AVAILABLE`; a text that is neither keeps the old error.
@@ -466,10 +469,12 @@ our reference statement, applied on a fresh world and exported. `edit_suite.py` 
   **JSON Patch** solution (read the file to find indices, send RFC 6902 ops) with its own
   geometry code;
 * runs the **Blender Python** solutions (one script per task, objects named by path) on the
-  same world exported to `.blend` by `bench/world/scale/export_blend.py` (148 and 985 things)
-  and by `export_blend_fast.py` (9,850 things: the same mapping without rigid-body settings,
-  because adding them one operator call per object is quadratic — the original exporter ran
-  > 15 min on that world and was stopped), then dumps the saved scene with `dump_blend.py`;
+  same world exported to `.blend` (the mapping of `bench/world/scale/export_blend.py`)
+  and by `export_blend_fast.py` (the same mapping without rigid-body settings, which the
+  truth checks do not read; adding them one operator call per object is quadratic — the
+  shared exporter ran > 15 min on the 9,850-thing world and was stopped; the fast variant also
+  defaults absent rotation/scale and tags library meshes with their part path), used for every
+  world in the final runs, then dumps the saved scene with `dump_blend.py`;
 * grades **every interface with `truth.py`**, which reads only exported records (ours: the
   engine's JSON export after our statement; JSON: the edited file; Blender: the dump) and
   shares no code with any solution: the asked change happened (positions/bounds to 1 mm,
@@ -478,54 +483,68 @@ our reference statement, applied on a fresh world and exported. `edit_suite.py` 
 * counts tokens with tiktoken (o200k_base, cl100k_base): what the agent sends (`in`) and
   what it reads (`out`).
 
-**All four interfaces pass the truth checks on all 200 tasks** (0 failures).
+**Two columns** (lead's request): the same eight task classes on the generated worlds
+above and on **worlds by an independent author** (`bench/world/foreign_dev`, 12 worlds:
+office and workshop themes, 88–1,032 things, seeds c29/s21/s22; deep site/building/room/
+fixture/item hierarchies, corner and centre local origins, rotated parts, implicit
+containers, `props` and `rule` nodes). The foreign worlds are read by `lang::import`
+(interim, until the graph track's `world open` lands) and exported by the same exporter as
+everything else; an untouched world round-trips exactly (`tests/lang_import.rs`; the author's
+rounded quaternions are kept as written, not re-normalised). Their tasks are chosen by
+`lang_bench edits --foreign` from geometry and structure only (supports by top height and
+area, small dynamic things, upright things for resizing, uses and library parts, stems with
+≥ 3 members in a container); no theme, name or property of this author is used. A retarget
+or add task is generated only if the engine's free-spot search finds room on the support
+(feasibility from geometry; the independent JSON reference found a spot for every one of
+them too). 186 foreign tasks (replace: 18, where the world has uses and alternative
+library parts). Median in+out tokens (o200k), truth-check passes:
 
-| interface | tasks | truth ok | median in | median out | median in+out | calls |
-|---|---:|---:|---:|---:|---:|---:|
-| ours | 200 | 200 | 22 | 62 | 103 | 1 |
-| blender | 200 | 200 | 254 | 2 | 256 | 1 |
-| json_whole | 200 | 200 | 92111 | 92111 | 184222 | 2 |
-| json_patch | 200 | 200 | 63 | 92111 | 92150 | 2 |
+| class | column | tasks | ours ok | blender ok | json ok | ours | blender | json_patch | json_whole | blender/ours |
+|---|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| add | generated | 25 | 25 | 25 | 25 | 110 | 534 | 92198 | 184294 | 4.9 |
+| add | foreign | 24 | 24 | 24 | 24 | 122 | 491 | 89348 | 178601 | 4.0 |
+| bulk | generated | 25 | 25 | 25 | 25 | 109 | 219 | 92370 | 184222 | 2.0 |
+| bulk | foreign | 24 | 24 | 24 | 24 | 50 | 225 | 89366 | 178526 | 4.5 |
+| conditional | generated | 25 | 25 | 25 | 25 | 247 | 227 | 93404 | 184142 | 0.9 |
+| conditional | foreign | 24 | 24 | 24 | 24 | 55 | 238 | 89350 | 178526 | 4.3 |
+| move | generated | 25 | 25 | 25 | 25 | 78 | 277 | 92141 | 184222 | 3.6 |
+| move | foreign | 24 | 24 | 24 | 24 | 100 | 279 | 89330 | 178537 | 2.7 |
+| remove | generated | 25 | 25 | 25 | 25 | 105 | 258 | 92180 | 183704 | 2.5 |
+| remove | foreign | 24 | 24 | 24 | 24 | 142 | 257 | 89292 | 177521 | 2.0 |
+| replace | generated | 25 | 25 | 25 | 25 | 94 | 221 | 92133 | 184222 | 2.4 |
+| replace | foreign | 18 | 18 | 18 | 18 | 166 | 277 | 89927 | 179719 | 1.6 |
+| resize | generated | 25 | 25 | 25 | 25 | 54 | 158 | 92172 | 184254 | 2.9 |
+| resize | foreign | 24 | 24 | 24 | 24 | 76 | 155 | 89298 | 178534 | 2.3 |
+| retarget | generated | 25 | 25 | 25 | 25 | 186 | 422 | 92150 | 184230 | 2.3 |
+| retarget | foreign | 24 | 24 | 24 | 24 | 139 | 423 | 89302 | 178537 | 3.0 |
+| **all** | generated | 200 | 200 | 200 | 200 | 103 | 256 | 92150 | 184222 | 2.5 |
+| **all** | foreign | 186 | 186 | 186 | 186 | 99 | 259 | 89303 | 178526 | 3.3 |
 
-Median in+out tokens per task class and world size (o200k), and ratio to ours:
+generated: tasks where ours costs more tokens than the Blender script: 19/200
 
-| class | things | ours | blender (x) | json_patch (x) | json_whole (x) |
-|---|---:|---:|---:|---:|---:|
-| add | 148 | 93 | 525 (5.6) | 16113 (173) | 32118 (345) |
-| add | 985 | 109 | 525 (4.8) | 92204 (846) | 184300 (1691) |
-| add | 9850 | 116 | 520 (4.5) | 897708 (7739) | 1795314 (15477) |
-| bulk | 148 | 81 | 197 (2.4) | 16227 (200) | 32052 (396) |
-| bulk | 985 | 109 | 195 (1.8) | 92370 (847) | 184222 (1690) |
-| bulk | 9850 | 125 | 195 (1.6) | 897896 (7183) | 1795242 (14362) |
-| conditional | 148 | 82 | 202 (2.5) | 16263 (198) | 32040 (391) |
-| conditional | 985 | 249 | 202 (0.8) | 93724 (376) | 184222 (740) |
-| conditional | 9850 | 258 | 202 (0.8) | 901024 (3492) | 1795242 (6958) |
-| move | 148 | 68 | 278 (4.1) | 16054 (236) | 32044 (471) |
-| move | 985 | 78 | 278 (3.6) | 92141 (1181) | 184222 (2362) |
-| move | 9850 | 86 | 273 (3.2) | 897656 (10438) | 1795242 (20875) |
-| remove | 148 | 103 | 257 (2.5) | 16089 (156) | 31522 (306) |
-| remove | 985 | 105 | 258 (2.5) | 92180 (878) | 183704 (1750) |
-| remove | 9850 | 117 | 258 (2.2) | 897696 (7673) | 1794724 (15340) |
-| replace | 148 | 90 | 202 (2.2) | 16042 (178) | 32040 (356) |
-| replace | 985 | 94 | 202 (2.1) | 92133 (980) | 184222 (1960) |
-| replace | 9850 | 106 | 202 (1.9) | 897644 (8468) | 1795242 (16936) |
-| resize | 148 | 46 | 158 (3.4) | 16081 (350) | 32072 (697) |
-| resize | 985 | 54 | 158 (2.9) | 92172 (1707) | 184254 (3412) |
-| resize | 9850 | 62 | 158 (2.5) | 897684 (14479) | 1795274 (28956) |
-| retarget | 148 | 153 | 422 (2.8) | 16055 (105) | 32045 (209) |
-| retarget | 985 | 186 | 420 (2.3) | 92150 (495) | 184231 (990) |
-| retarget | 9850 | 249 | 422 (1.7) | 897661 (3605) | 1795251 (7210) |
+foreign: tasks where ours costs more tokens than the Blender script: 5/186
+
+**All four interfaces pass the truth checks on every task in both columns** (200 + 186).
+The full per-class × world-size tables are in `results/edit_suite.md` (generated) and
+`results/edit_suite_foreign.md` (foreign). Running on the foreign worlds found and fixed
+four engine defects, each now covered by a test or the suite: `put … on` dropped a thing
+onto whatever already stood on the support (now: nearest free spot on the top, else
+`NO_ROOM`); `make P : library/path/part` was mistaken for swapped arguments; `make` placed a
+library part whose origin is not its base centre at the wrong height; in `drop P; make P`
+the make re-resolved P's prefix after the drop (ambiguous in deep hierarchies). The Blender
+arm also needed two harness fixes (stale world matrices until a depsgraph update; objects
+without a material slot) — those were my reference scripts' bugs, not Blender's.
 
 Reading: these are **scripted minimum** costs, not agent runs. Ours: median 103 tokens
-(22 sent, 62 read), 1 call, nearly flat in world size (longer paths and longer consequence
-lists at 10⁴). JSON grows with the file because the agent must read it to edit it (patch:
-×105–×14,479; whole file: ×209–×28,956). Blender Python is flat and **0.8–5.6× ours**
-(median 256): a correct script has to compute contacts, free spots and bounds itself, which
-our statements delegate to the engine; it is cheaper than ours on the conditional class at
-10³–10⁴ (0.8×), where our reply lists the material findings that cleared (≈ 250 tokens) — a
-consequence an agent may want, but tokens nonetheless. The first Blender run failed 125
-tasks because of a harness bug (world matrices are stale until a depsgraph update; fixed
-in `dump_blend.py` and the scripts' `bb()`), not because of the scripts' logic. Real agents add discovery and retries to every interface; those runs
+(generated) and 99 (foreign), 1 call, nearly flat in world size. JSON grows with the file
+because the agent must read it to edit it. Blender Python is flat and a median 2.5×
+(generated) / 3.3× (foreign) ours: a correct script computes contacts, free spots and bounds
+itself, which our statements leave to the engine. Ours costs more than the Blender script on
+19/200 generated and 5/186 foreign tasks — mostly the conditional class on the generated
+worlds, where the reply lists the material findings that cleared (≈ 250 tokens): a
+consequence an agent may want, but tokens nonetheless. On the foreign worlds the engine's
+own checks are known to report many false findings (lead's measurement); they show up in our
+replies as appeared/cleared lines and inflate our read tokens there. Real agents add discovery and retries to every interface; those runs
 are the lead's (briefs provided).
 
 ### 9.2 T32: a 5,000-object district and 10 global edits
@@ -594,7 +613,8 @@ terms a local edit stays under 1 ms at 10⁵ things.
 | `lang_grammar.rs` (6) | parse→print→parse identity on 5,000 random statements; card ≤ 900; 22 common statements ≤ 12 tokens; 6 bulk statements ≤ 24; card examples parse; every reserved head parses and is refused precisely (NOT_AVAILABLE naming its track, ≤ 60 tokens, world unchanged) |
 | `lang_errors.rs` (1) | the 315-statement corpus (§3): six classes ≥ 90 % (measured 100 %), missing values never offered a fix, every error ≤ 60 tokens, no mutant silently did something else |
 | `lang_patch.rs` (10) | atomicity under injected failures at every statement index; order-free; guard; dry run; replay (also via JSON lines); budgets and ≤ 40-token quiet replies; defaults said once and questions; expectation hook and registered heads; bulk/procedural at 10⁴; form statements routed with their part |
-| `lang_compat.rs` (5) | §8 |
+| `lang_compat.rs` (6) | §8 |
+| `lang_import.rs` (2) | foreign worlds round-trip exactly through import → export; `put … on` an occupied top finds a free spot or refuses, never overlaps |
 | unit tests in `src/lang` (6) | lexer, units, parser repairs, compat translation |
 
 ## 10. Interfaces left for other tracks
@@ -653,6 +673,11 @@ impl Registry { pub fn register(&mut self, head: &str, h: Box<dyn Head>);
 6. The latency gate (§9.3) needs the per-node derivation cost to stop growing with world size
    (`compute_local` and its grid queries dominate a callgrind profile of the edit path).
 
+**Import** (`lang::import::from_export(&Value) -> Result<(Graph, Rules), String>`): reads
+`forma.graph-export/1` into a graph (implicit containers made as groups, library flags
+inherited, `props`/`shape` as text, rules and gravity kept). Interim: when the graph track's
+`world open <file>` lands, this should be replaced by it (or become its implementation).
+
 **Contract changes outside `src/lang` (listed as required)**: `src/lib.rs` (`pub mod lang;`),
 `src/surface/world.rs` (10 lines: a text the old grammar rejects goes to
 `lang::compat::session_text`; marked `CONTRACT CHANGE (lang)`), `Cargo.toml` (the
@@ -661,6 +686,9 @@ impl Registry { pub fn register(&mut self, head: &str, h: Box<dyn Head>);
 ## 11. Limits, said plainly
 
 * Real agents have not been run; every token and call number here is a scripted minimum.
+* The foreign column uses one author's development split; the test of record (other themes,
+  another author) has not been run here. Task feasibility for retarget/add was decided with
+  the engine's free-spot search (an independent reference also found room for each).
   The briefs for the lead's runs are in `bench/world/lang/briefs/`.
 * The error corpus misses the 90 % gate (85.7 %) because a missing value cannot be inferred;
   its six other classes are 100 % on mutations written by the same builder as the repairs.

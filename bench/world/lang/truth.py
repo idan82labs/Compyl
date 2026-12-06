@@ -26,14 +26,16 @@ def quat_rot(q, v):
 def records(world):
     """path -> record with the world-axis bounds of every placed thing."""
     nodes = {n["path"]: n for n in world["nodes"]}
+    libs = [p + "/" for p, n in nodes.items() if n.get("library")]
     out = {}
     for p, n in nodes.items():
-        if "position" not in n or n.get("library") or p.startswith("lib/"):
+        if "position" not in n or n.get("library") or any(p.startswith(l) for l in libs):
             continue
         box = n if "box_min" in n else nodes.get(n.get("part", ""), {})
         if "box_min" not in box:
             continue
-        sc = n["scale"] if isinstance(n["scale"], list) else [n["scale"]] * 3
+        sc0 = n.get("scale", 1.0)
+        sc = sc0 if isinstance(sc0, list) else [sc0] * 3
         lo, hi = [math.inf] * 3, [-math.inf] * 3
         for k in range(8):
             c = [
@@ -41,7 +43,7 @@ def records(world):
                 (box["box_max"] if k & 2 else box["box_min"])[1] * sc[1],
                 (box["box_max"] if k & 4 else box["box_min"])[2] * sc[2],
             ]
-            w = quat_rot(n["rotation_xyzw"], c)
+            w = quat_rot(n.get("rotation_xyzw", [0, 0, 0, 1]), c)
             for i in range(3):
                 v = w[i] + n["position"][i]
                 lo[i] = min(lo[i], v)
@@ -166,10 +168,15 @@ def check(task, base, after, tol):
         else:
             if a["part"] != s["part"]:
                 fail(f"part {a['part']} != {s['part']}")
-            for i in range(3):
-                if abs(a["pos"][i] - B[t]["pos"][i]) > 1e-3:
-                    fail("not at the same place")
-                    break
+            if "base" in s:  # same bottom centre
+                bc = [(a["lo"][0] + a["hi"][0]) / 2, (a["lo"][1] + a["hi"][1]) / 2, a["lo"][2]]
+                if any(abs(bc[i] - s["base"][i]) > 2e-3 for i in range(3)):
+                    fail(f"bottom centre {bc} != {s['base']}")
+            else:
+                for i in range(3):
+                    if abs(a["pos"][i] - B[t]["pos"][i]) > 1e-3:
+                        fail("not at the same place")
+                        break
     elif cls in ("bulk", "conditional"):
         sc = s["scope"] + "/"
         for p, r in B.items():
@@ -194,7 +201,13 @@ def check(task, base, after, tol):
             fail("not added")
         else:
             sup = A[y]
-            if a["part"] != s["part"]:
+            if "copy_of" in s:
+                src = B[s["copy_of"]]
+                if any(abs((a["hi"][i] - a["lo"][i]) - (src["hi"][i] - src["lo"][i])) > 1e-3 for i in range(3)):
+                    fail("not the same size as its source")
+                if a["part"] != src["part"] or a["material"] != src["material"]:
+                    fail("not a copy of its source")
+            elif a["part"] != s["part"]:
                 fail(f"part {a['part']}")
             if abs(a["lo"][2] - sup["hi"][2]) > 0.002:
                 fail("not on the support's top")

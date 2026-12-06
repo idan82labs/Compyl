@@ -1,6 +1,6 @@
 """Dumps the open .blend as forma.graph-export/1-like records for the truth checks: every
 mesh object with its graph path, location, quaternion, per-axis scale, material and its own
-local box (from the mesh vertices); `part` names the library mesh (`lib/<mesh>`)."""
+local box (from the mesh vertices); `part` is the library part a mesh was tagged with."""
 import bpy
 
 
@@ -31,8 +31,8 @@ def dump():
             "box_max": hi,
             "material": mat,
         }
-        # The exporter names library meshes by the part's name; the generated worlds hold
-        # only uses of library parts, so every mesh is one.
-        n["part"] = "lib/" + me.name
+        # export_blend_fast.py tags library meshes with their part path.
+        if me.get("part_path"):
+            n["part"] = me["part_path"]
         nodes.append(n)
     return {"schema": "forma.graph-export/1", "nodes": nodes}

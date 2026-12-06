@@ -2,6 +2,9 @@
 objects, collections, shared meshes, materials and custom properties, but no rigid-body
 settings (adding them one operator call per object is quadratic; at 10^4 objects the
 original ran > 15 min). The edit-suite truth checks read geometry and materials only.
+Also: absent rotation/scale default to identity/1 (worlds by other authors omit them),
+nodes below a library container are library, and every library mesh is tagged with its
+part path (`part_path`), which dump_blend.py reports as `part`.
 
 Original docstring:
 Writes a graph export (schema forma.graph-export/1, from `graph_scale --export DIR`) as a
@@ -67,11 +70,13 @@ def main(src, out):
     for n in nodes:
         if n.get("library") and "box_min" in n:
             meshes[n["path"]] = box_mesh(n["path"].rpartition("/")[2], n["box_min"], n["box_max"])
+            meshes[n["path"]]["part_path"] = n["path"]
     for n in nodes:
         if n["kind"] in ("place", "group") and not n.get("library"):
             collection(n["path"])
+    libs = [n["path"] + "/" for n in nodes if n.get("library")]
     for n in nodes:
-        if n.get("library") or "position" not in n:
+        if n.get("library") or "position" not in n or any(n["path"].startswith(l) for l in libs):
             continue
         parent, _, name = n["path"].rpartition("/")
         if "part" in n:
@@ -81,10 +86,10 @@ def main(src, out):
         ob = bpy.data.objects.new(n["path"], me)
         collection(parent).objects.link(ob)
         ob.location = n["position"]
-        x, y, z, qw = n["rotation_xyzw"]
+        x, y, z, qw = n.get("rotation_xyzw", [0, 0, 0, 1])
         ob.rotation_mode = "QUATERNION"
         ob.rotation_quaternion = (qw, x, y, z)
-        ob.scale = (n["scale"],) * 3
+        ob.scale = (n.get("scale", 1.0),) * 3
         if n.get("material"):
             # Object-linked slot: instances share mesh data but keep their own material.
             if not me.materials:

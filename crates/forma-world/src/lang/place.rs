@@ -212,6 +212,17 @@ pub fn free_spot(
 /// A free spot on the top of thing `y` for a box of half extents `half` (up frame), nearest
 /// to the top's centre, touching nothing. Returns the up-frame base centre.
 pub fn spot_on_top(g: &Graph, d: &mut Derived, y: NodeId, half: V3) -> Option<V3> {
+    spot_on_top_ignoring(g, d, y, half, &[])
+}
+
+/// [`spot_on_top`], not counting `ignore` (the thing being moved and what it carries).
+pub fn spot_on_top_ignoring(
+    g: &Graph,
+    d: &mut Derived,
+    y: NodeId,
+    half: V3,
+    ignore: &[NodeId],
+) -> Option<V3> {
     let (ylo, yhi) = bounds(g, d, y)?;
     let (x0, x1) = (ylo.x + half.x, yhi.x - half.x);
     let (y0, y1) = (ylo.y + half.y, yhi.y - half.y);
@@ -235,7 +246,7 @@ pub fn spot_on_top(g: &Graph, d: &mut Derived, y: NodeId, half: V3) -> Option<V3
     for (_, _, _, px, py) in cands.into_iter().take(20_000) {
         let lo = V3::new(px - half.x, py - half.y, yhi.z + 0.001);
         let hi = V3::new(px + half.x, py + half.y, yhi.z + 2.0 * half.z);
-        if d.in_box(lo, hi).is_empty() {
+        if d.in_box(lo, hi).iter().all(|k| ignore.contains(k)) {
             return Some(V3::new(px, py, yhi.z));
         }
     }

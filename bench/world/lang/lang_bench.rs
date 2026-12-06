@@ -309,6 +309,403 @@ fn edits(out: &Path) -> std::io::Result<()> {
     Ok(())
 }
 
+// ----------------------------------------------------------------------------------------
+// Foreign worlds (bench/world/foreign_dev): tasks chosen from geometry and structure only —
+// no theme, name or property of a particular author is used.
+// ----------------------------------------------------------------------------------------
+
+fn import(v: &Value) -> LangSession {
+    let (g, r) = forma_world::lang::import::from_export(v).expect("importable world");
+    LangSession::new(g, r)
+}
+
+struct Pools {
+    things: Vec<NodeId>,
+    supports: Vec<NodeId>,
+    smalls: Vec<NodeId>,
+    movers: Vec<NodeId>,
+    resizable: Vec<NodeId>,
+    carriers: Vec<NodeId>,
+    uses: Vec<NodeId>,
+    lib: Vec<NodeId>,
+}
+
+fn pools(s: &mut LangSession) -> Pools {
+    let g = &s.gs.g;
+    let ids: Vec<NodeId> = (0..g.nodes.len() as u32)
+        .map(NodeId)
+        .filter(|&i| g.node(i).alive && is_thing(g, i) && !g.node(i).library)
+        .collect();
+    let mut p = Pools {
+        things: ids.clone(),
+        supports: Vec::new(),
+        smalls: Vec::new(),
+        movers: Vec::new(),
+        resizable: Vec::new(),
+        carriers: Vec::new(),
+        uses: Vec::new(),
+        lib: Vec::new(),
+    };
+    for i in 0..g.nodes.len() as u32 {
+        let id = NodeId(i);
+        let n = g.node(id);
+        if n.alive
+            && n.library
+            && n.kind == forma_world::graph::Kind::Part
+            && n.params.geom.is_some()
+        {
+            p.lib.push(id);
+        }
+    }
+    for &t in &ids {
+        let Some((lo, hi)) = s.gs.d.agg(&s.gs.g, t).bounds else {
+            continue;
+        };
+        let d = hi - lo;
+        let carried = s.gs.d.local(&s.gs.g, t).carried.len();
+        let dynamic = s.gs.g.node(t).params.role == Some(forma_world::types::BodyKind::Dynamic);
+        if d.x >= 0.5
+            && d.y >= 0.4
+            && hi.z >= 0.4
+            && hi.z <= 1.3
+            && carried <= 3
+            && d.x <= 3.0
+            && d.y <= 3.0
+        {
+            p.supports.push(t);
+        }
+        if dynamic && d.x.max(d.y) <= 0.5 && d.z <= 0.6 && carried == 0 {
+            p.smalls.push(t);
+        }
+        if dynamic && d.x.max(d.y) >= 0.3 && d.x.max(d.y) <= 2.5 {
+            p.movers.push(t);
+        }
+        // Upright things only: "tall" is ambiguous for a thing lying on its side.
+        let q = s.gs.g.node(t).params.pose.rotation;
+        if d.z >= 0.3
+            && d.z <= 2.5
+            && d.x <= 3.0
+            && d.y <= 3.0
+            && q.x.abs() < 1e-6
+            && q.y.abs() < 1e-6
+        {
+            p.resizable.push(t);
+        }
+        if carried > 0 && d.x <= 3.0 && d.y <= 3.0 {
+            p.carriers.push(t);
+        }
+        if s.gs.g.node(t).kind == forma_world::graph::Kind::Use {
+            p.uses.push(t);
+        }
+    }
+    p
+}
+
+/// The candidate sharing the longest path prefix with `x` (ties: the seed decides).
+fn near_in_tree(g: &Graph, r: &mut Rng, x: NodeId, c: &[NodeId]) -> Option<NodeId> {
+    let px = g.path(x);
+    let common = |y: NodeId| -> usize {
+        g.path(y)
+            .split('/')
+            .zip(px.split('/'))
+            .take_while(|(a, b)| a == b)
+            .count()
+    };
+    let best = c.iter().filter(|&&y| y != x).map(|&y| common(y)).max()?;
+    let v: Vec<NodeId> = c
+        .iter()
+        .copied()
+        .filter(|&y| y != x && common(y) == best)
+        .collect();
+    (!v.is_empty()).then(|| pick(r, &v))
+}
+
+/// Whether `x` has a free spot on `y`'s top (feasibility of a task, from geometry).
+fn fits_on(s: &mut LangSession, x: NodeId, y: NodeId) -> bool {
+    let Some((lo, hi)) = s.gs.d.agg(&s.gs.g, x).bounds else {
+        return false;
+    };
+    forma_world::lang::place::spot_on_top_ignoring(&s.gs.g, &mut s.gs.d, y, (hi - lo) * 0.5, &[x])
+        .is_some()
+}
+
+fn base_centre(s: &mut LangSession, t: NodeId) -> Option<[f64; 3]> {
+    let (lo, hi) = s.gs.d.agg(&s.gs.g, t).bounds?;
+    Some([(lo.x + hi.x) * 0.5, (lo.y + hi.y) * 0.5, lo.z])
+}
+
+fn r3(x: f64) -> String {
+    units::num((x * 1000.0).round() / 1000.0)
+}
+
+fn ftask(
+    s: &mut LangSession,
+    r: &mut Rng,
+    class: &str,
+    k: usize,
+) -> Option<(String, String, Value)> {
+    let p = pools(s);
+    let need = match class {
+        "move" => p.movers.len() + p.supports.len(),
+        "retarget" | "add" => p.smalls.len().min(p.supports.len()),
+        "resize" => p.resizable.len(),
+        "replace" => p.uses.len().min(p.lib.len().saturating_sub(1)),
+        "bulk" | "conditional" => p.things.len(),
+        _ => p.carriers.len() + p.movers.len(),
+    };
+    if need == 0 {
+        return None;
+    }
+    let g = &s.gs.g;
+    let full = |i: NodeId| g.path(i);
+    match class {
+        "move" => {
+            let t = pick(
+                r,
+                if p.movers.is_empty() {
+                    &p.supports
+                } else {
+                    &p.movers
+                },
+            );
+            let tr = g.node(t).params.pose.translation;
+            let dx = (r.next_u64() % 41) as f64 / 100.0 - 0.2;
+            let dy = (r.next_u64() % 41) as f64 / 100.0 - 0.2;
+            let (dx, dy) = if dx.abs() < 0.03 { (0.1, dy) } else { (dx, dy) };
+            Some((
+                format!(
+                    "Move {} by ({}, {}, 0) m, together with everything resting on it.",
+                    full(t),
+                    units::num(dx),
+                    units::num(dy)
+                ),
+                format!(
+                    "set {} pos=({},{},{})m",
+                    short(g, t),
+                    r3(tr.x + dx),
+                    r3(tr.y + dy),
+                    r3(tr.z)
+                ),
+                json!({"target": full(t), "delta": [dx, dy, 0.0]}),
+            ))
+        }
+        "retarget" => {
+            let x = pick(r, &p.smalls);
+            let y = near_in_tree(g, r, x, &p.supports)?;
+            if s.gs.d.local(g, x).supports.contains(&y) || !fits_on(s, x, y) {
+                return None;
+            }
+            let g = &s.gs.g;
+            let full = |i: NodeId| g.path(i);
+            Some((
+                format!(
+                    "Put {} on {} (resting on its top, touching nothing else).",
+                    full(x),
+                    full(y)
+                ),
+                format!("put {} on {}", short(g, x), short(g, y)),
+                json!({"target": full(x), "support": full(y)}),
+            ))
+        }
+        "resize" => {
+            let t = pick(r, &p.resizable);
+            let h = s.gs.d.agg(g, t).bounds.map(|(lo, hi)| hi.z - lo.z)?;
+            let nh = ((h * (0.8 + (r.next_u64() % 40) as f64 / 100.0)) * 100.0).round() / 100.0;
+            let cm = units::num((nh * 100.0).round());
+            Some((
+                format!(
+                    "Make {} {cm} cm tall (keep its base and its centre in plan).",
+                    full(t)
+                ),
+                format!("set {} height={cm}cm", short(g, t)),
+                json!({"target": full(t), "height": nh}),
+            ))
+        }
+        "replace" => {
+            let u = pick(r, &p.uses);
+            let cur = s.gs.g.node(u).params.part?;
+            let alts: Vec<NodeId> = p.lib.iter().copied().filter(|&q| q != cur).collect();
+            let q = pick(r, &alts);
+            let b = base_centre(s, u)?;
+            let full = |i: NodeId| s.gs.g.path(i);
+            let g = &s.gs.g;
+            Some((
+                format!(
+                    "Replace {} by a use of library part {} with the same bottom centre ({}, {}, {}) m, under the same name.",
+                    full(u), g.path(q), r3(b[0]), r3(b[1]), r3(b[2])
+                ),
+                format!("drop {p0}; make {p0} : {} at=({},{},{})m", g.path(q), r3(b[0]), r3(b[1]), r3(b[2]), p0 = short(g, u)),
+                json!({"target": full(u), "part": g.path(q), "base": b}),
+            ))
+        }
+        "bulk" | "conditional" => {
+            // A scope (container) holding >= 3 things of one stem.
+            let t = pick(r, &p.things);
+            let st = stem(&g.node(t).name).to_string();
+            let mut scope = g.node(t).parent?;
+            for a in g.ancestors(t) {
+                let n = g
+                    .descendants(a)
+                    .into_iter()
+                    .filter(|&x| {
+                        is_thing(g, x) && !g.node(x).library && stem(&g.node(x).name) == st
+                    })
+                    .count();
+                if n >= 3 && a != g.root {
+                    scope = a;
+                    break;
+                }
+            }
+            let members: Vec<NodeId> = g
+                .descendants(scope)
+                .into_iter()
+                .filter(|&x| is_thing(g, x) && stem(&g.node(x).name) == st)
+                .collect();
+            if members.len() < 3 || st.contains(['"', ' ']) {
+                return None;
+            }
+            let mat = pick(r, &["oak", "steel", "walnut", "glass"]);
+            if class == "bulk" {
+                return Some((
+                    format!(
+                        "Make every thing named {st}_<n> or {st} under {} {mat}.",
+                        full(scope)
+                    ),
+                    format!(
+                        "set things in {} where stem={st} material={mat}",
+                        short(g, scope)
+                    ),
+                    json!({"scope": full(scope), "stem": st, "material": mat}),
+                ));
+            }
+            let mut zs: Vec<f64> = members
+                .iter()
+                .filter_map(|&x| g.thing_bounds(x).map(|b| b.0.z))
+                .collect();
+            zs.sort_by(f64::total_cmp);
+            let z = ((zs[zs.len() / 2] - 0.05) * 100.0).round() / 100.0;
+            if !zs.iter().any(|&v| v > z) {
+                return None;
+            }
+            Some((
+                format!("Under {}, every thing named {st}_<n> or {st} whose bottom is higher than {} m above the ground becomes {mat}; leave the others.", full(scope), units::num(z)),
+                format!("set things in {} where stem={st} and height>{} material={mat}", short(g, scope), m(z)),
+                json!({"scope": full(scope), "stem": st, "zmin": z, "material": mat}),
+            ))
+        }
+        "add" => {
+            let src = pick(r, &p.smalls);
+            let y = near_in_tree(g, r, src, &p.supports)?;
+            if !fits_on(s, src, y) {
+                return None;
+            }
+            let g = &s.gs.g;
+            let full = |i: NodeId| g.path(i);
+            let room = g.node(y).parent?;
+            let name = format!("{}_new_{k}", stem(&g.node(src).name));
+            Some((
+                format!(
+                    "Add a copy of {} named {}/{name}, resting on {} and touching nothing else.",
+                    full(src),
+                    full(room),
+                    full(y)
+                ),
+                format!(
+                    "make {r0}/{name} : like {}; put {r0}/{name} on {}",
+                    short(g, src),
+                    short(g, y),
+                    r0 = short(g, room)
+                ),
+                json!({"path": format!("{}/{name}", full(room)), "copy_of": full(src), "support": full(y)}),
+            ))
+        }
+        _ => {
+            let t = pick(
+                r,
+                if p.carriers.is_empty() {
+                    &p.movers
+                } else {
+                    &p.carriers
+                },
+            );
+            Some((
+                format!(
+                    "Remove {} and everything resting on it (directly or on top of those).",
+                    full(t)
+                ),
+                format!("drop {p0}; drop things on {p0}", p0 = short(g, t)),
+                json!({"target": full(t)}),
+            ))
+        }
+    }
+}
+
+fn edits_foreign(dir: &Path, out: &Path, per_class: usize) -> std::io::Result<()> {
+    std::fs::create_dir_all(out.join("worlds"))?;
+    std::fs::create_dir_all(out.join("ours"))?;
+    let mut files: Vec<PathBuf> = std::fs::read_dir(dir)?
+        .filter_map(|e| e.ok().map(|e| e.path()))
+        .filter(|p| {
+            let n = p.file_name().and_then(|x| x.to_str()).unwrap_or("");
+            n.ends_with(".json") && !n.ends_with(".clean.json") && !n.ends_with(".truth.json")
+        })
+        .collect();
+    files.sort();
+    let mut tasks = Vec::new();
+    let mut r = Rng::new(2027);
+    let mut id = 0;
+    for f in files {
+        let wname = f
+            .file_stem()
+            .and_then(|x| x.to_str())
+            .unwrap_or("w")
+            .to_string();
+        let text = std::fs::read_to_string(&f)?;
+        let v: Value = serde_json::from_str(&text)?;
+        std::fs::write(out.join("worlds").join(format!("{wname}.json")), &text)?;
+        let mut base = import(&v);
+        let things_n = base.gs.d.agg(&base.gs.g, base.gs.g.root).things;
+        let mut made = 0;
+        for class in CLASSES {
+            let mut n = 0;
+            let mut tries = 0;
+            while n < per_class && tries < 50 {
+                tries += 1;
+                let Some((brief, stmt, spec)) = ftask(&mut base, &mut r, class, id) else {
+                    continue;
+                };
+                let mut s = import(&v);
+                let t0 = Instant::now();
+                let rep = s.call("world", &stmt);
+                let ms = t0.elapsed().as_secs_f64() * 1000.0;
+                if !rep.ok {
+                    eprintln!(
+                        "our reference failed ({class}, {wname}): {stmt}\n{}",
+                        rep.text
+                    );
+                }
+                let tid = format!("f{id:03}");
+                std::fs::write(
+                    out.join("ours").join(format!("{tid}.json")),
+                    serde_json::to_vec(&export_json(&mut s.gs))?,
+                )?;
+                tasks.push(json!({
+                    "id": tid, "class": class, "world": wname, "things": things_n,
+                    "brief": brief, "spec": spec,
+                    "ours": {"input": stmt, "reply": rep.text, "calls": 1, "ok": rep.ok,
+                             "est_in": estimate(&stmt), "est_out": rep.tokens, "ms": ms},
+                }));
+                id += 1;
+                n += 1;
+                made += 1;
+            }
+        }
+        eprintln!("{wname}: {things_n} things, {made} tasks");
+    }
+    std::fs::write(out.join("tasks.json"), serde_json::to_vec_pretty(&tasks)?)?;
+    Ok(())
+}
+
 /// One-node edit latency (parse + apply + diff) by world size.
 fn latency(max: usize) {
     println!("| things | load ms | edit ms median | p90 | max | lower+apply | refresh+findings | reply | nodes median | reply tokens median |");
@@ -607,7 +1004,16 @@ fn main() -> std::io::Result<()> {
     let args: Vec<String> = std::env::args().collect();
     let out = arg(&args, "--out").map_or_else(|| PathBuf::from("lang_bench_out"), PathBuf::from);
     match args.get(1).map(String::as_str) {
-        Some("edits") => edits(&out),
+        Some("edits") => match arg(&args, "--foreign") {
+            Some(d) => edits_foreign(
+                Path::new(&d),
+                &out,
+                arg(&args, "--per-class")
+                    .and_then(|x| x.parse().ok())
+                    .unwrap_or(2),
+            ),
+            None => edits(&out),
+        },
         Some("latency") => {
             latency(
                 arg(&args, "--max")

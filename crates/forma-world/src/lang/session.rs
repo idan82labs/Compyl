@@ -70,6 +70,11 @@ pub struct LangSession {
     pub threshold: f64,
     /// Test hook: fail the patch after the statement at this index was applied.
     pub inject_fail: Option<usize>,
+    /// Paths a `put` of the current patch places: their `make` needs no free spot.
+    deferred: BTreeSet<String>,
+    /// `drop P; make P : …` in one patch: the written P resolved before the drop (its prefix
+    /// alone may be ambiguous once P is gone).
+    replaced: BTreeMap<String, String>,
     /// Wall time of the last patch by phase, ms: lower+apply, refresh+findings, reply.
     pub phase_ms: [f64; 3],
 }
@@ -127,6 +132,8 @@ impl LangSession {
             reg: Registry::default(),
             threshold: 0.05,
             inject_fail: None,
+            deferred: BTreeSet::new(),
+            replaced: BTreeMap::new(),
             phase_ms: [0.0; 3],
         }
     }
@@ -359,6 +366,37 @@ impl LangSession {
         let mut all = Lowered::default();
         let mut before = Before::default();
         let order = self.order(stmts);
+        self.deferred = stmts
+            .iter()
+            .filter_map(|s| match &s.stmt {
+                Stmt::Put {
+                    target: Target::Path { path, .. },
+                    ..
+                } => Some(path.clone()),
+                _ => None,
+            })
+            .collect();
+        let made_paths: BTreeSet<&str> = stmts
+            .iter()
+            .filter_map(|s| match &s.stmt {
+                Stmt::Make { path, .. } => Some(path.as_str()),
+                _ => None,
+            })
+            .collect();
+        self.replaced = stmts
+            .iter()
+            .filter_map(|s| match &s.stmt {
+                Stmt::Drop {
+                    target: Target::Path { path, .. },
+                } if made_paths.contains(path.as_str()) => self
+                    .gs
+                    .g
+                    .resolve(path)
+                    .ok()
+                    .map(|id| (path.clone(), self.gs.g.path(id))),
+                _ => None,
+            })
+            .collect();
         let n_nodes0 = self.gs.g.nodes.len();
         // Drops are resolved before any is applied (`drop table; drop things on table`).
         let drop_ix: Vec<usize> = order
@@ -873,6 +911,44 @@ impl LangSession {
                 e
             })?
         };
+        // `things on X` is everything resting on X, also through what rests on it (the cup on
+        // the saucer on the table), as a move of X carries them.
+        if let (Some(o), "things") = (&s.on, s.source.as_str()) {
+            if let Ok(x) = self.gs.g.resolve(o) {
+                let all: BTreeSet<NodeId> = place::carried(&self.gs.g, &mut self.gs.d, x)
+                    .into_iter()
+                    .filter(|&c| c != x)
+                    .collect();
+                let mut extra: Vec<NodeId> = Vec::new();
+                if gconds.is_empty() {
+                    extra = all.iter().copied().filter(|c| !ids.contains(c)).collect();
+                } else {
+                    let t = format!("things where {}", gconds.join(" and "));
+                    if let Ok(sel2) = select::parse(&t) {
+                        let none = |_: u32| None;
+                        let gs = &mut self.gs;
+                        let mut cx = select::Ctx {
+                            g: &gs.g,
+                            d: &mut gs.d,
+                            s: &gs.mem,
+                            handle: &none,
+                        };
+                        let ok: BTreeSet<NodeId> = select::eval(&mut cx, &sel2)
+                            .unwrap_or_default()
+                            .into_iter()
+                            .collect();
+                        extra = all
+                            .iter()
+                            .copied()
+                            .filter(|c| ok.contains(c) && !ids.contains(c))
+                            .collect();
+                    }
+                }
+                ids.extend(extra);
+                let g = &self.gs.g;
+                ids.sort_by_key(|&i| g.order_key(i));
+            }
+        }
         if rooms {
             let g = &self.gs.g;
             ids.retain(|&i| is_room(g, i));
@@ -1740,6 +1816,38 @@ impl LangSession {
                     let (ylo, yhi) = place::bounds(&self.gs.g, &mut self.gs.d, y)
                         .ok_or_else(|| err("VALUE", "put", format!("{ylabel} has no geometry")))?;
                     let mut dlt = place::on_delta(&self.gs.d, xlo, xhi, ylo, yhi);
+                    // Touching nothing else: if that spot is taken, the nearest free spot on
+                    // the top; none → refused.
+                    let mine = place::carried(&self.gs.g, &mut self.gs.d, x);
+                    let du = self.gs.d.rules.to_up(dlt);
+                    let e = V3::splat(1e-3);
+                    let taken = self
+                        .gs
+                        .d
+                        .in_box(xlo + du + e, xhi + du - e)
+                        .into_iter()
+                        .any(|k| k != y && !mine.contains(&k));
+                    if taken && xs.len() == 1 {
+                        let half = (xhi - xlo) * 0.5;
+                        let p =
+                            place::spot_on_top_ignoring(&self.gs.g, &mut self.gs.d, y, half, &mine)
+                                .ok_or_else(|| {
+                                    err(
+                                        "NO_ROOM",
+                                        "put",
+                                        format!(
+                                            "no free spot for {} on {ylabel}",
+                                            short(&self.gs.g, x)
+                                        ),
+                                    )
+                                })?;
+                        let c = (xlo + xhi) * 0.5;
+                        dlt = self
+                            .gs
+                            .d
+                            .rules
+                            .from_up(V3::new(p.x - c.x, p.y - c.y, p.z - xlo.z));
+                    }
                     if xs.len() > 1 {
                         // Several things on one support: each to a free spot on its top.
                         let half = (xhi - xlo) * 0.5;
@@ -2040,6 +2148,8 @@ impl LangSession {
         say_defaults: bool,
     ) -> LR<Lowered> {
         let head = "make";
+        let full_written = self.replaced.get(path).cloned();
+        let path = full_written.as_deref().unwrap_or(path);
         let (dir, name) = split_path(path);
         if name.is_empty() {
             return Err(err(
@@ -2256,7 +2366,13 @@ impl LangSession {
             let (lo, hi) =
                 place::bounds(&self.gs.g, &mut self.gs.d, id).unwrap_or((V3::ZERO, V3::ZERO));
             size_v = hi - lo;
-        } else if let Some(lp) = self.find_lib_part(word) {
+        } else if let Some(lp) = self.find_lib_part(word).or_else(|| {
+            // A library part named by its path (`library/products/cup`).
+            word.contains('/')
+                .then(|| self.gs.g.resolve(word).ok())
+                .flatten()
+                .filter(|&i| self.gs.g.node(i).library && self.gs.g.node(i).params.geom.is_some())
+        }) {
             let ge = self.gs.g.node(lp).params.geom.clone();
             size_v = ge.map_or(V3::ZERO, |g| g.dims());
             if material.is_none() {
@@ -2366,8 +2482,26 @@ impl LangSession {
         }
         // Placement.
         let half = size_v * 0.5;
+        let placed_by_put = self.deferred.contains(path) || self.deferred.contains(&full);
         let base = match at {
             Some(p) => p,
+            // A `put` in the same patch places it: start at the parent's centre, no search.
+            None if placed_by_put => {
+                said.push("placed by put".into());
+                let b = place::bounds(&self.gs.g, &mut self.gs.d, parent);
+                match b {
+                    Some((lo, hi)) => self.gs.d.rules.from_up(V3::new(
+                        (lo.x + hi.x) * 0.5,
+                        (lo.y + hi.y) * 0.5,
+                        if is_thing(&self.gs.g, parent) {
+                            hi.z
+                        } else {
+                            lo.z
+                        },
+                    )),
+                    None => V3::new(0.0, 0.0, self.gs.d.rules.ground),
+                }
+            }
             None => {
                 let pnode = self.gs.g.node(parent);
                 if is_thing(&self.gs.g, parent) {
@@ -2422,6 +2556,18 @@ impl LangSession {
         let mut pose = crate::math::Pose::from_translation(base);
         if let Some(yw) = yaw {
             pose.rotation = Quat::from_rotation_z(yw);
+        }
+        // `at` and free spots are base centres: a library part whose local origin is not
+        // its base centre (a corner, its middle) is offset accordingly.
+        if let Some(pid) = part_path.as_deref().and_then(|p| self.gs.g.resolve(p).ok()) {
+            if let Some(ge) = self.gs.g.node(pid).params.geom.as_ref() {
+                let off = V3::new(
+                    (ge.lo.x + ge.hi.x) * 0.5,
+                    (ge.lo.y + ge.hi.y) * 0.5,
+                    ge.lo.z,
+                );
+                pose.translation = base - pose.rotation * off;
+            }
         }
         let spec_pose = pose_arr(&pose);
         if let Some(src) = copy_from {
@@ -2689,6 +2835,16 @@ impl LangSession {
             let mut pose = crate::math::Pose::from_translation(self.gs.d.rules.from_up(spot));
             if turn {
                 pose.rotation = Quat::from_rotation_z(std::f64::consts::FRAC_PI_2);
+            }
+            if let Ok(pid) = self.gs.g.resolve(&pp) {
+                if let Some(ge) = self.gs.g.node(pid).params.geom.as_ref() {
+                    let off = V3::new(
+                        (ge.lo.x + ge.hi.x) * 0.5,
+                        (ge.lo.y + ge.hi.y) * 0.5,
+                        ge.lo.z,
+                    );
+                    pose.translation -= pose.rotation * off;
+                }
             }
             low.ops.push(LOp::Add {
                 path: format!("{grp}/{word}_{}", k + 1),

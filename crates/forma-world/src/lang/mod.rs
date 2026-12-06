@@ -23,6 +23,7 @@ pub mod compat;
 pub mod corpus;
 pub mod diff;
 pub mod errors;
+pub mod import;
 pub mod keys;
 pub mod lex;
 pub mod ops;
