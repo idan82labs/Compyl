@@ -62,8 +62,8 @@ fn traverse(o: vec3f, d: vec3f, tmax: f32, anyhit: bool) -> Hit {
         }
         var a = n.left_first;
         var b = n.left_first + 1u;
-        var d1 = ray_aabb(o, inv, nodes[a].bmin, nodes[a].bmax, best.t);
-        var d2 = ray_aabb(o, inv, nodes[b].bmin, nodes[b].bmax, best.t);
+        var d1 = ray_aabb(o, inv, nodes[a].bmin, nodes[a].bmax, cull(best.t));
+        var d2 = ray_aabb(o, inv, nodes[b].bmin, nodes[b].bmax, cull(best.t));
         if (d1 > d2) { let tt = d1; d1 = d2; d2 = tt; let ta = a; a = b; b = ta; }
         if (d1 == BIG) {
             if (sp == 0u) { break; }

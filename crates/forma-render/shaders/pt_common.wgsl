@@ -106,6 +106,8 @@ fn oct_decode(p: u32) -> vec3f {
     let sy = select(t, -t, e.y >= 0.0);
     return vec3f(e.x + sx, e.y + sy, z);
 }
+// Box culling with a relative slack (src/accel/tlas.rs `cull`): exactly tied surfaces are visited.
+fn cull(t: f32) -> f32 { return t * (1.0 + 1e-5); }
 fn finite3(v: vec3f) -> bool { return all(abs(v) <= vec3f(FMAX)); }
 // Scale-relative secondary-ray offset (src/accel/trace.rs `offset_origin`).
 fn offset_origin(p: vec3f, ng: vec3f, o: vec3f) -> vec3f {

@@ -324,8 +324,8 @@ impl TwoLevel {
             let (mut a, mut b) = (n.left_first, n.left_first + 1);
             let na = &self.tlas[a as usize];
             let nb = &self.tlas[b as usize];
-            let mut d1 = ray_aabb(o, inv, na.bmin, na.bmax, best.t);
-            let mut d2 = ray_aabb(o, inv, nb.bmin, nb.bmax, best.t);
+            let mut d1 = ray_aabb(o, inv, na.bmin, na.bmax, cull(best.t));
+            let mut d2 = ray_aabb(o, inv, nb.bmin, nb.bmax, cull(best.t));
             if d1 > d2 {
                 std::mem::swap(&mut d1, &mut d2);
                 std::mem::swap(&mut a, &mut b);
@@ -391,6 +391,18 @@ impl TwoLevel {
     }
 }
 
+/// Box-culling distance: boxes are tested against a slightly larger `t` than the best hit, so
+/// a surface lying on a box face (its entry distance rounds a few ulps past the hit) is still
+/// visited and an exactly tied copy can win by the documented `(instance id, primitive id)`
+/// order. Only more nodes are visited; acceptance still needs `t < best` or an exact tie.
+#[inline(always)]
+pub(crate) fn cull(t: f32) -> f32 {
+    t * (1.0 + CULL_SLACK)
+}
+
+/// Relative slack of [`cull`] (the flat traversal and `pt_common.wgsl` use the same).
+pub const CULL_SLACK: f32 = 1e-5;
+
 /// Traverse one BLAS in instance space (instance id `id`, TLAS slot `slot`), updating `best`
 /// / `best_key`. Returns `true` when this
 /// BLAS produced the current best hit.
@@ -412,7 +424,8 @@ fn trace_blas(
     st: &mut TraceStats,
 ) -> bool {
     let nodes = &b.nodes;
-    if b.tris.is_empty() || ray_aabb(o, inv, nodes[0].bmin, nodes[0].bmax, best.t) == f32::MAX {
+    if b.tris.is_empty() || ray_aabb(o, inv, nodes[0].bmin, nodes[0].bmax, cull(best.t)) == f32::MAX
+    {
         return false;
     }
     let mut found = false;
@@ -453,8 +466,8 @@ fn trace_blas(
         let (mut a, mut c) = (n.left_first, n.left_first + 1);
         let na = &nodes[a as usize];
         let nc = &nodes[c as usize];
-        let mut d1 = ray_aabb(o, inv, na.bmin, na.bmax, best.t);
-        let mut d2 = ray_aabb(o, inv, nc.bmin, nc.bmax, best.t);
+        let mut d1 = ray_aabb(o, inv, na.bmin, na.bmax, cull(best.t));
+        let mut d2 = ray_aabb(o, inv, nc.bmin, nc.bmax, cull(best.t));
         if d1 > d2 {
             std::mem::swap(&mut d1, &mut d2);
             std::mem::swap(&mut a, &mut c);

@@ -160,8 +160,9 @@ impl Geo<'_> {
             let (mut a, mut b) = (n.left_first, n.left_first + 1);
             let na = &self.nodes[a as usize];
             let nb = &self.nodes[b as usize];
-            let mut d1 = ray_aabb(o, inv, na.bmin, na.bmax, best.t);
-            let mut d2 = ray_aabb(o, inv, nb.bmin, nb.bmax, best.t);
+            // Same culling slack as the two-level path, so both resolve exact ties alike.
+            let mut d1 = ray_aabb(o, inv, na.bmin, na.bmax, super::tlas::cull(best.t));
+            let mut d2 = ray_aabb(o, inv, nb.bmin, nb.bmax, super::tlas::cull(best.t));
             if d1 > d2 {
                 std::mem::swap(&mut d1, &mut d2);
                 std::mem::swap(&mut a, &mut b);
