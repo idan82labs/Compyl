@@ -1,0 +1,248 @@
+# forma-collide: the collision layer of the dynamics core (stage S4)
+
+`crates/forma-collide` finds contacts for `forma-dyn` in MuJoCo 4.1's conventions, so the
+two engines can be compared contact by contact. MuJoCo is the oracle only: it is never a
+dependency. Measured tables, commands and the load at measurement time are in
+`bench/world/collide/RESULTS.md`; this page explains what the numbers mean.
+
+## 1. What it is
+
+| Item | API |
+|---|---|
+| Build from a model (reads OBJ/STL/MSH meshes, computes hulls) | `Collider::new(&Model, CollideOptions)` |
+| Build with given hulls (e.g. another engine's vertices) | `Collider::with_hulls` |
+| Poses | `update(&Data)`, `set_body_poses`, `set_geom_poses` |
+| One collision pass, MuJoCo order, no allocation after warm-up | `collide(&mut Vec<Contact>)` |
+| Candidate pairs: every pair the filters allow / those surviving the bounds at a pose | `candidate_pairs_all()`, `candidate_pairs()` |
+| One pair through MuJoCo's collision table | `collider::narrow_shapes` |
+| Signed distance and closest points of two geoms / two bodies ("how much clearance?") | `geom_distance`, `body_distance` |
+| Ray casts (geoms, shapes) | `ray`, `query::ray_shape` |
+| Time of impact (conservative advancement) | `query::time_of_impact` |
+| Convex distance with a certified error bound | `convex::query`, `convex::query_cutoff` |
+| Solver interface | `ContactSource` (implemented by `Collider`) |
+| Shapes | plane, sphere, capsule, ellipsoid, cylinder, box, convex hull; `HeightField` and `SignedDistance` are specified traits, not implemented (collisions with them fail loudly) |
+
+`#![forbid(unsafe_code)]`, f64 throughout, no fused multiply-add, `libm` for transcendental
+functions: the same input gives identical bytes (tested).
+
+## 2. Conventions (MuJoCo 4.1)
+
+* **Geom order and normal.** The two geoms of a contact are ordered by type (plane < sphere <
+  capsule < ellipsoid < cylinder < box < mesh), equal types in generation order. The normal is
+  the first row of `frame` and points from `geom[0]` to `geom[1]`.
+* **Frame.** `frame` rows are normal, tangent 1, tangent 2, completed by MuJoCo's
+  `mju_makeFrame` from the normal and the collider's tangent hint (capsule–plane contacts use
+  the capsule axis as hint).
+* **Position and distance.** `pos` is midway between the two surfaces along the normal;
+  `dist` is negative when penetrating.
+* **Margins.** A dynamic pair's margin is `margin₁ + margin₂` and its gap `gap₁ + gap₂`
+  (sums, not maxima); explicit pairs use the pair's own. Colliders generate contacts with
+  `dist ≤ margin + gap`; `includemargin = margin`; `exclude = dist ≥ includemargin`.
+* **Mesh geoms** are collided as the convex hull of the file's vertices × `scale`, in the
+  pose written in the MJCF (forma-dyn's contract). MuJoCo re-centres meshes; world contacts
+  are the same.
+
+## 3. Filtering, exactly as `mj_collision`
+
+Bodies are first welded: a body without joints belongs to its parent's weld group. A dynamic
+geom pair needs, in this order:
+
+1. different weld groups, and not both weld groups without degrees of freedom;
+2. `filterparent` (on by default): neither weld group is the other's weld parent — unless one
+   of them is the world (the world exception);
+3. no `<exclude>` on the body pair;
+4. `(contype₁ & conaffinity₂) | (contype₂ & conaffinity₁) ≠ 0`;
+5. a collision function exists for the types (plane–plane has none);
+6. no explicit `<pair>` on the same two geoms (the explicit pair wins; it is collided instead,
+   whatever the filters say, even on an excluded body pair).
+
+Explicit pairs are processed first for each body signature, as MuJoCo merges them. The
+geometric filters that follow (bounding spheres, oriented boxes, the sweep) are conservative
+and never change the contact set. Gate: the candidate set equals MuJoCo's on 11 robot models
+and 200 random scenes (9,866 pairs; 48 scenes with `filterparent` disabled), measured with an
+oracle that inflates every margin and shape so that MuJoCo's own geometric filters cannot hide a
+pair.
+
+## 4. Broadphase and midphase
+
+Sweep and prune over one proxy per moving body (static geometry gets one proxy per geom;
+unbounded geoms — planes — pair with everything, as MuJoCo's "always colliding" bodies),
+on the axis of largest spread of box centres, with an insertion sort from the previous pass
+(O(n) for coherent motion) and boxes copied in sweep order. Then, per geom pair: MuJoCo's
+bounding-sphere test, the world boxes, and an oriented-box separating-axis test (15 axes) of
+the shapes' local bounds, all inflated by the pair's margin. Output is sorted by body
+signature, so the order of contacts is MuJoCo's processing order and is deterministic.
+
+## 5. Narrowphase
+
+**Analytic and box colliders** — plane–sphere/capsule/cylinder/box, sphere–sphere/capsule/
+cylinder/box, capsule–capsule (two points when the axes are within 0.006° of parallel),
+capsule–box (up to two points) and box–box (separating axes, then a clipped face manifold of up
+to 8 points, or one edge–edge contact) — transcribe MuJoCo 4.1's `engine_collision_primitive.c`
+and `engine_collision_box.c` (Apache-2.0, credited in the source) operation for operation. On
+13 pair types × 1,000 random poses, counts, positions, frames and distances are
+**bit-identical** to MuJoCo (plane–ellipsoid to 7e-14).
+
+**Convex pairs** (every other cell of MuJoCo's table: ellipsoids, cylinders except against a
+plane or sphere, meshes):
+
+* **GJK** with the signed-volume subalgorithm (Montanari, Petrinic and Barbieri, *ACM TOG*
+  36(3), 2017) for separated pairs; spheres and capsules are reduced to their centre point /
+  axis segment and inflated afterwards (exact). It stops when its certified lower bound
+  `v·w/|v|` and upper bound `|v|` agree within `tol` (default 1e-12 m), or — in the collision
+  pass — as soon as the lower bound proves the distance exceeds the margin.
+* **EPA** (van den Bergen 2001) for penetration, started from a tetrahedron, a bipyramid on a
+  triangle or a hexahedron around a segment (as MuJoCo's `polytope2/3/4`), growing the visible
+  region by breadth-first search over a dense edge table, with a face priority queue. The
+  closest-face distance is a lower bound on the depth (the polytope is the hull of true support
+  points) and the support distance along its normal an upper bound; the result reports the
+  certified gap. A monotonicity guard keeps the best certified iterate if rounding degrades the
+  polytope.
+* **Normals** of separated pairs come from the Minkowski-difference face when GJK ends on one
+  (edge–edge, vertex–face): a cross product, well conditioned at small distances, unlike the
+  closest-point difference.
+* **Manifolds** follow MuJoCo's `mjc_multicontact`: if a face of each shape is anti-parallel
+  within 5.1° (`mjFACE_TOL`), the incident polygon is clipped by the reference polygon's side
+  planes (cylinders as MuJoCo's 16-gon), kept within the margin and reduced to the
+  maximal-area quadrilateral (`hull4`); if an edge (capsule axis, cylinder side line, box/mesh
+  edge) is parallel to a face within `mjEDGE_TOL`, the edge is clipped (two points).
+  Difference, stated: MuJoCo recovers the features from the vertex indices of its own EPA
+  simplex; here they are recovered geometrically (polygons whose planes contain the witness
+  points within 1e-9 × size). Where the two choices differ the manifolds differ.
+* **Plane–mesh** is MuJoCo's `mjc_PlaneConvex`: the deepest support vertex plus the other
+  vertices of its most anti-aligned hull polygon, pruned to four.
+* **Mesh hulls**: deterministic quickhull (points within 1e-10 × extent of the hull are
+  treated as inside), coplanar triangles merged into polygons within 0.01 rad (MuJoCo's polygon
+  tolerance); supports by hill climbing seeded from 26 precomputed extreme vertices. Our hulls
+  match the hull of MuJoCo's processed vertices to 2e-8 m in support function (MuJoCo stores
+  vertices in float32).
+
+## 6. Accuracy of the convex solver against the reference
+
+The reference's convex solver (`nativeccd`, `ccd_tolerance` = 1e-6) is graded against two
+referees we built, independent of both engines:
+
+* **an exact point distance** for sphere pairs (Eberly's robust bisection for ellipsoids;
+  triangle planes and closest points for hulls);
+* **a 30-digit referee** (mpmath): the signed distance of two convex sets is the maximum over
+  unit `n` of `min_b n·b − max_a n·a`, evaluated with closed-form support functions,
+  multi-started from 2,000 directions plus the separating-axis candidates of polytopes, refined
+  by pattern search. Any value it returns is a certified lower bound.
+
+And every answer of ours carries a **two-sided certificate**: the support separation along our
+own normal (a lower bound) and our EPA polytope or GJK `|v|` (an upper bound). Over 14 convex
+pair types × 1,000 poses the certificate width is ≤ 2e-9 m (most ≤ 1e-10; polytope pairs
+≤ 4e-14), so ours is never less accurate than the reference; the reference is outside 1e-6 m
+of our certified interval on many poses (worst: ellipsoid–ellipsoid 0.39 m on shapes 100 m
+across), so "within the reference's own tolerance" fails *on the reference's side*. Against
+MuJoCo's own `mj_geomDistance`, polytope pairs agree to 1e-14.
+
+## 7. The parameter-mixing rule of MuJoCo 4.1, measured
+
+On 1,996 random two-sphere contacts (1,022 at equal priority; both `solmix` rules; standard and
+direct `solref`; all three `fricmix` rules) ours equals MuJoCo bit for bit:
+
+* different `priority`: the higher one supplies `condim`, `friction`, `solref`, `solimp`;
+* equal priority: `condim` = max; `solref` and `solimp` by `opt.solmix` — *average* (default):
+  arithmetic mean when both `solref` are standard, element-wise minimum otherwise, `solimp`
+  arithmetic mean; *series*: series-spring combination of stiffness and damping ratio, harmonic
+  mean of `d0`, `dwidth`; friction by `opt.fricmix` — *max* (default), *geometric*, *min*;
+* friction expanded to `[s, s, t, r, r]`, each at least `mjMINMU = 1e-5`;
+* margins and gaps add; `includemargin = margin`; `exclude = dist ≥ includemargin`.
+
+The geom attribute `solmix` is gone in 4.1 (forma-dyn rejects it); the *option* `solmix`
+exists. forma-dyn does not carry `opt.solmix`, `opt.fricmix` or the `filterparent` and
+`multiccd` disable flags (it rejects the first two and ignores the flags), so they live in
+`CollideOptions`. Proposed `forma-dyn` diff: §10.
+
+## 8. Speed
+
+Release build, one thread, best of 7, MuJoCo through its C API (`timing.c`), same
+configurations and geom poses (full table in RESULTS). We are faster on the humanoid (4.8 vs
+5.4 µs) and H1 (6.0 vs 6.5 µs) scenes and 1.2–1.9× slower on G1, Go2, ANYmal, Panda and Spot;
+2.0–2.2× slower on 10³ and 10⁴ mixed primitives. Where the time goes: GJK and EPA on curved
+surfaces (ellipsoids, cylinder sides) and on mesh–mesh self-collision pairs converge linearly
+and we converge to 1e-12 m, not 1e-6; and our sweep and prune costs ~12 ms at 10⁴ bodies
+against MuJoCo's 2.5 ms broadphase. What would close it: Nesterov-accelerated GJK (Montaut et al.,
+RSS 2022) for curved shapes, an analytic closed form for cylinder–box and ellipsoid–plane-like
+pairs, a uniform grid or BVH broadphase for large scenes, and SIMD for the box tests.
+
+## 9. What the contact solver should know
+
+* **Manifolds** are already reduced as MuJoCo reduces them: ≤ 8 points box–box, ≤ 4 for face
+  pairs, ≤ 2 for edges. Every point of a manifold carries its own distance.
+* **Persistent ids**: `Contact::key = (geom1, geom2, slot)`; slot 0 is the deepest or first
+  point. Slots are stable while the manifold's topology is (same features); a feature change
+  renumbers them — match by position within a few millimetres when warm starting across one.
+* **Margins and gaps**: contacts in the gap band are generated with `exclude = true`
+  (inactive); the solver should keep them for warm starts and ignore them for forces.
+* **Ordering** is MuJoCo's processing order (body signature, explicit pairs first), so a
+  solver comparing with MuJoCo row by row can rely on it after matching geoms.
+* **Accuracy**: penetration depths of convex pairs are certified to ≤ 2e-9 m; analytic pairs
+  are exact to rounding.
+
+## 10. Limits and what is not done
+
+* Height fields and signed-distance shapes are specified (`shape::HeightField`,
+  `shape::SignedDistance`) but not implemented; models with them fail at collision time.
+  forma-dyn's loader already rejects `hfield` and `sdf` geoms.
+* `maxhullvert` (reduced hulls) fails loudly.
+* Convex manifolds can choose different features from MuJoCo near the 5.1° alignment
+  thresholds and then differ in point count and placement (deepest point and solver distance
+  agree as stated in §6).
+* Normals of separated pairs whose closest features are vertex/edge (no Minkowski face) carry
+  ~1e-16/d relative error at core distance `d`: 1 pose in 10⁴ misses the 1e-12 gate at
+  d ≈ 1e-3 m (capsule–box, 3.3e-12; box–box 1.1e-12 at another seed).
+* Speed targets are not met on mesh- and cylinder-heavy robots (§8).
+* Time of impact: conservative advancement bounds the approach speed by `|Δv| + |ω₁|r₁ +
+  |ω₂|r₂` (never tunnels; slower than speculative contacts for grazing motion).
+
+Proposed change to `crates/forma-dyn` (read-only for this track), so models carry the options
+the collision layer needs:
+
+```diff
+--- a/crates/forma-dyn/src/model.rs
++++ b/crates/forma-dyn/src/model.rs
+@@ pub struct Disable {
+     /// MuJoCo's `solref[0] ≥ 2·timestep` safety clamp (soft mode only).
+     pub refsafe: bool,
++    /// MuJoCo's `filterparent` flag: parent–child contact filtering (collision layer).
++    pub filterparent: bool,
++    /// MuJoCo's `multiccd` flag: multi-point convex manifolds (collision layer).
++    pub multiccd: bool,
+ }
+@@ pub struct Options {
++    /// MuJoCo's `opt.solmix` (0 average, 1 series) and `opt.fricmix` (0 max, 1 geometric,
++    /// 2 min): contact parameter mixing at equal priority.
++    pub solmix: u8,
++    pub fricmix: u8,
+--- a/crates/forma-dyn/src/mjcf.rs
++++ b/crates/forma-dyn/src/mjcf.rs
+@@ fn read_option
+-            "sleep_tolerance",
++            "sleep_tolerance",
++            "solmix",
++            "fricmix",
+         ])?;
++        opt.solmix = match a.map.get("solmix").map(String::as_str) {
++            None | Some("average") => 0,
++            Some("series") => 1,
++            Some(o) => return Err(err(el, &format!("solmix '{o}'"))),
++        };
++        opt.fricmix = match a.map.get("fricmix").map(String::as_str) {
++            None | Some("max") => 0,
++            Some("geometric") => 1,
++            Some("min") => 2,
++            Some(o) => return Err(err(el, &format!("fricmix '{o}'"))),
++        };
+@@ flags
+-                    "filterparent" | "midphase" | "warmstart" | "sensor" | "nativeccd"
+-                    | "island" | "autoreset" | "energy" | "override" | "multiccd" | "fwdinv"
++                    "filterparent" => d.filterparent = off,
++                    "multiccd" => d.multiccd = off,
++                    "midphase" | "warmstart" | "sensor" | "nativeccd"
++                    | "island" | "autoreset" | "energy" | "override" | "fwdinv"
+                     | "invdiscrete" => {
+```
+
+With it, `CollideOptions` would be built from `Model::opt` instead of by the caller.

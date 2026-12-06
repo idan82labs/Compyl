@@ -36,6 +36,11 @@ for i in $(seq 0 199); do
 done
 echo "random scenes: $pass pass, $fail fail"
 
+echo "== D4 contact parameter mixing (random parameters and options)"
+cd "$S/out"
+$P mixing 2000 5 mixing.dat
+"$B" mixing mixing.dat || true
+
 echo "== D4 closed forms (independent of any engine)"
 "$B" closed 10000 1 || true
 

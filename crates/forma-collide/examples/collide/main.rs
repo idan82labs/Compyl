@@ -610,6 +610,66 @@ fn pairs(path: &str) -> usize {
     g.fails
 }
 
+/// Contact parameter mixing against MuJoCo on random parameters and options.
+fn mixing(path: &str) -> usize {
+    use forma_collide::params::{mix, FricMix, GeomParams, SolMix};
+    let f = read_dyno(path);
+    let nc = f["ncols"][0] as usize;
+    let rows = &f["rows"];
+    let n = rows.len() / nc;
+    let mut g = Gates { fails: 0 };
+    let (mut e_dim, mut e_fr, mut e_sr, mut e_si, mut e_m, mut e_ex) = (0.0f64, 0.0f64, 0.0f64, 0.0f64, 0.0f64, 0usize);
+    let (mut neq, mut nseries, mut ndirect) = (0usize, 0usize, 0usize);
+    for r in 0..n {
+        let x = &rows[r * nc..(r + 1) * nc];
+        let solmix = if x[0] == 1.0 { SolMix::Series } else { SolMix::Average };
+        let fricmix = match x[1] as usize {
+            1 => FricMix::Geometric,
+            2 => FricMix::Min,
+            _ => FricMix::Max,
+        };
+        let gp = |o: usize| GeomParams {
+            priority: x[o] as i32,
+            condim: x[o + 1] as usize,
+            friction: [x[o + 2], x[o + 3], x[o + 4]],
+            solref: [x[o + 5], x[o + 6]],
+            solimp: [x[o + 7], x[o + 8], x[o + 9], x[o + 10], x[o + 11]],
+        };
+        let (a, b) = (gp(2), gp(16));
+        let (m1, gap1, m2, gap2) = (x[14], x[15], x[28], x[29]);
+        if a.priority == b.priority {
+            neq += 1;
+            if solmix == SolMix::Series {
+                nseries += 1;
+            }
+            if a.solref[0] <= 0.0 || b.solref[0] <= 0.0 {
+                ndirect += 1;
+            }
+        }
+        let (dim, fr, sr, si) = mix(&a, &b, solmix, fricmix);
+        let c = &x[30..];
+        e_dim = e_dim.max((dim as f64 - c[0]).abs());
+        e_fr = e_fr.max(maxd(&fr, &c[1..6]));
+        e_sr = e_sr.max(maxd(&sr, &c[6..8]));
+        e_si = e_si.max(maxd(&si, &c[8..13]));
+        let includemargin = m1 + m2;
+        e_m = e_m.max((includemargin - c[13]).abs());
+        let exclude = c[15] >= includemargin;
+        if (exclude as u8 as f64) != c[14] {
+            e_ex += 1;
+        }
+        let _ = (gap1, gap2);
+    }
+    println!("mixing: {n} contacts ({neq} with equal priorities, {nseries} of them series, {ndirect} with a direct solref)");
+    g.check("mixing condim", e_dim, 0.0, "");
+    g.check("mixing friction (5)", e_fr, 0.0, "");
+    g.check("mixing solref", e_sr, 0.0, "");
+    g.check("mixing solimp", e_si, 0.0, "");
+    g.check("includemargin = margin1 + margin2", e_m, 0.0, "m");
+    g.check("exclude = dist >= includemargin", e_ex as f64, 0.0, "contacts");
+    g.fails
+}
+
 /// Our mesh reading and hull against MuJoCo's processed vertices: the support function of both
 /// hulls in the file frame (MuJoCo's re-centring undone with mesh_pos / mesh_quat).
 fn meshcheck(xml: &str, meshes: &str) -> usize {
@@ -743,6 +803,7 @@ fn main() {
             0
         }
         "meshcheck" => meshcheck(&args[2], &args[3]),
+        "mixing" => mixing(&args[2]),
         "closed" => closed::run(args[2].parse().expect("N"), args[3].parse().expect("SEED")),
         "robot" => robot::run(&args[2], &args[3], &args[4]),
         "timing" => robot::timing(&args[2], &args[3], &args[4]),

@@ -42,6 +42,11 @@ Commands
         multi-started from 2,000 directions plus face normals and edge-pair axes, then
         refined by a shrinking pattern search at 30 significant digits (mpmath). The value
         is a certified lower bound on the true signed distance and is exact at convergence.
+    mixing N SEED OUT
+        N two-sphere models with random contact parameters on each geom (priority, condim,
+        friction, solref in standard or direct form, solimp, margin, gap) and a random
+        solmix / fricmix option; the spheres overlap or sit inside the margin/gap band. Per
+        model: both geoms' parameters, the options and the contact MuJoCo generates.
     bigscene N SEED XMLOUT
         N free bodies with one random primitive each (sphere, capsule, box, cylinder,
         ellipsoid; sizes 2-8 cm), placed uniformly in a box whose volume gives a packing
@@ -415,6 +420,56 @@ def scene_cmd(idx, seed, xmlout):
         f.write(xml)
 
 
+def mixing_cmd(n, seed, out):
+    rng = np.random.default_rng(seed)
+    rows = []
+    for it in range(n):
+        geoms = []
+        for k in range(2):
+            pr = int(rng.integers(0, 3)) if rng.uniform() < 0.5 else 0
+            cd = [1, 3, 4, 6][int(rng.integers(0, 4))]
+            fr = [float(x) for x in rng.uniform(0, 2, size=3) * (rng.uniform(size=3) < 0.9)]
+            if rng.uniform() < 0.3:
+                sr = [-float(rng.uniform(100, 1e4)), -float(rng.uniform(1, 100))]
+            else:
+                sr = [float(rng.uniform(0.005, 0.1)), float(rng.uniform(0.2, 2.0))]
+            si = [float(x) for x in (rng.uniform(0.5, 0.95), rng.uniform(0.9, 0.99), rng.uniform(0.0005, 0.01),
+                                     rng.uniform(0.2, 0.8), rng.uniform(1, 4))]
+            mg = float(rng.uniform(0, 0.02)) if rng.uniform() < 0.5 else 0.0
+            gp = float(rng.uniform(0, 0.01)) if rng.uniform() < 0.3 else 0.0
+            geoms.append((pr, cd, fr, sr, si, mg, gp))
+        solmix = int(rng.integers(0, 2))
+        fricmix = int(rng.integers(0, 3))
+        msum = geoms[0][5] + geoms[1][5] + geoms[0][6] + geoms[1][6]
+        dist = float(rng.uniform(-0.02, msum + 1e-4))
+        def g(k, x):
+            pr, cd, fr, sr, si, mg, gp = geoms[k]
+            return (f'<geom type="sphere" size="0.1" priority="{pr}" condim="{cd}" '
+                    f'friction="{fr[0]!r} {fr[1]!r} {fr[2]!r}" solref="{sr[0]!r} {sr[1]!r}" '
+                    f'solimp="{" ".join(repr(v) for v in si)}" margin="{mg!r}" gap="{gp!r}"/>')
+        xml = (f'<mujoco><option solmix="{["average", "series"][solmix]}" '
+               f'fricmix="{["max", "geometric", "min"][fricmix]}"/><worldbody>'
+               f'<body><freejoint/><inertial pos="0 0 0" mass="1" diaginertia="1 1 1"/>{g(0, 0)}</body>'
+               f'<body pos="{0.2 + dist!r} 0 0"><freejoint/><inertial pos="0 0 0" mass="1" diaginertia="1 1 1"/>{g(1, 0)}</body>'
+               f'</worldbody></mujoco>')
+        m = mujoco.MjModel.from_xml_string(xml)
+        d = mujoco.MjData(m)
+        mujoco.mj_forward(m, d)
+        c = contact_fields(d)
+        if d.ncon != 1:
+            continue
+        row = [solmix, fricmix]
+        for k in range(2):
+            pr, cd, fr, sr, si, mg, gp = geoms[k]
+            row += [m.geom_priority[k], m.geom_condim[k], *m.geom_friction[k], *m.geom_solref[k],
+                    *m.geom_solimp[k], m.geom_margin[k], m.geom_gap[k]]
+        row += [c["dim"][0], *c["friction"][0], *c["solref"][0], *c["solimp"][0], c["includemargin"][0],
+                c["exclude"][0], c["dist"][0]]
+        rows.append(row)
+    write(out, [("rows", np.array(rows).reshape(-1)), ("ncols", [len(rows[0])])])
+    print(f"mixing: {len(rows)} contacts")
+
+
 def bigscene_cmd(n, seed, xmlout):
     rng = np.random.default_rng(seed)
     types = ["sphere", "capsule", "box", "cylinder", "ellipsoid"]
@@ -653,6 +708,8 @@ if __name__ == "__main__":
         pairs_cmd(a[0], a[1], int(a[2]), int(a[3]), a[4])
     elif cmd == "scene":
         scene_cmd(int(a[0]), int(a[1]), a[2])
+    elif cmd == "mixing":
+        mixing_cmd(int(a[0]), int(a[1]), a[2])
     elif cmd == "bigscene":
         bigscene_cmd(int(a[0]), int(a[1]), a[2])
     elif cmd == "referee":

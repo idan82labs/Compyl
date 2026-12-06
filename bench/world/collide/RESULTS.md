@@ -1,0 +1,217 @@
+# forma-collide: measured results
+
+Gate numbers for stage S4 of `docs/world/DYNAMICS.md` (design: `docs/world/collide.md`). Every
+number below was produced by `run_gates.sh` (and, for the mixing table, `oracle.py mixing` +
+`collide mixing`) on this machine, a 4-core VM shared with other workers (load average 1.1–2.3
+during the timings). Distances are in metres, normals and frames are ∞-norms of component
+differences.
+
+The oracle is MuJoCo **4.1.0** (`pip install mujoco==4.1.0`, the version the dynamics core was
+verified against), run from a venv and a scratch directory outside the repository; it is never
+a dependency. Models come from `bench/world/dyncore/fetch_models.sh` (menagerie `526cc497`,
+MuJoCo tag 4.1.0, sha256-checked). Independent referees: closed forms written in the harness
+(`examples/collide/closed.rs`), Eberly's point–ellipsoid distance, and a 30-digit mpmath
+support-function referee (`oracle.py referee`).
+
+## Reproduce
+
+```bash
+python3 -m venv $VENV && $VENV/bin/pip install mujoco==4.1.0 numpy scipy mpmath
+bench/world/collide/run_gates.sh $VENV $SCRATCH        # everything below
+```
+
+## D2. Candidate pairs equal MuJoCo's
+
+Oracle: every margin set to 1e3 m (compiled body margins 2e3 m) and every shape scaled ×1e3, so
+that no geometric filter can hide a pair and every pair overlaps deeply; the set of geom pairs
+MuJoCo then reports (and whether each came from an explicit `<pair>`, marked by a sentinel
+solref) is compared with `Collider::candidate_pairs_all()`.
+
+| Model | pairs (reference = ours) | result |
+|---|---|---|
+| humanoid | 159 | PASS |
+| Unitree G1 | 579 | PASS |
+| Unitree Go2 | 210 | PASS |
+| ANYmal C | 592 | PASS |
+| Franka Panda | 183 | PASS |
+| Unitree H1 | 428 | PASS |
+| Shadow hand | 552 | PASS |
+| Cassie | 49 | PASS |
+| Spot | 62 | PASS |
+| KUKA iiwa14 | 396 | PASS |
+| UR5e | 21 | PASS |
+| 200 random scenes (trees with welds and joints, random contype/conaffinity, explicit pairs, excludes, margins, gaps; 48 with `filterparent` disabled) | 9,866 in total | **200/200 PASS** |
+
+## D4. Narrowphase
+
+### Closed forms, independent of any engine (10⁴ random poses per type, gate 1e-12)
+
+| Pair | distance | normal | result |
+|---|---|---|---|
+| plane–sphere | 0 | 0 | PASS |
+| plane–capsule | 0 | 0 | PASS |
+| plane–box | 8.9e-16 | 0 | PASS |
+| sphere–sphere | 0 | 0 | PASS |
+| sphere–capsule | 4.4e-16 | 4.3e-15 | PASS |
+| sphere–box | 0 | 0 | PASS |
+| capsule–capsule | 4.4e-16 | 5.7e-13 | PASS |
+| box–box (convex solver vs 15-axis / feature enumeration) | 1.1e-15 | 3.1e-13 | PASS |
+| capsule–box, separated (convex solver vs feature enumeration; 8,868 poses) | 1.3e-15 | **3.3e-12** | **FAIL, 1 pose** |
+
+The miss: core (segment–box) distance 1.04e-3 m, closest features vertex/edge, so the normal is a
+difference of nearly equal points; both computations carry ≈ 2e-16 / d. With seed 3 box–box shows
+the same kind of miss once (1.1e-12 at 2e-4 m). Closing it needs an extended-precision referee and
+normal (double-double); when GJK ends on a Minkowski face the cross-product normal is already used.
+
+### Against MuJoCo, 1,000 random poses per pair type (sizes with ratios up to 1e3 in 20 % of draws)
+
+Analytic and box colliders (transcribed from MuJoCo 4.1): count, position, full frame and
+distance, gate 1e-9.
+
+| Pair | contacts | count mismatches | position | frame | distance |
+|---|---|---|---|---|---|
+| plane–sphere | 946 | 0 | 0 | 0 | 0 |
+| plane–capsule | 1,371 | 0 | 0 | 0 | 0 |
+| plane–ellipsoid | 810 | 0 | 7.1e-14 | 0 | 2.8e-14 |
+| plane–cylinder | 2,442 | 0 | 0 | 0 | 0 |
+| plane–box | 2,781 | 0 | 0 | 0 | 0 |
+| sphere–sphere | 938 | 0 | 0 | 0 | 0 |
+| sphere–capsule | 659 | 0 | 0 | 0 | 0 |
+| sphere–cylinder | 748 | 0 | 0 | 0 | 0 |
+| sphere–box | 680 | 0 | 0 | 0 | 0 |
+| capsule–capsule | 498 | 0 | 0 | 0 | 0 |
+| capsule–box | 906 | 0 | 0 | 0 | 0 |
+| box–box (manifolds up to 8 points) | 1,554 | 0 | 0 | 0 | 0 |
+
+All PASS; the manifold pairs (box–box, plane–box/capsule/cylinder, capsule–box) reproduce
+MuJoCo's points exactly, so the polygons are identical.
+
+Convex pairs (MuJoCo's `nativeccd`, `ccd_tolerance` 1e-6). "Width" is our two-sided
+certificate: the support separation along our own normal (a lower bound on the true signed
+distance) against our GJK/EPA upper bound. "Less accurate" counts poses whose certified error
+exceeds max(1e-9, the reference's certified error). The solver column compares with MuJoCo's own
+signed distance `mj_geomDistance` (recorded per pose in a second run with the same seed).
+
+| Pair | poses with contact | width (max) | less accurate | |ours − mj_geomDistance| max | of which reference > 1e-6 outside our interval | referee (100 poses): |ours − referee|, |ref − referee| |
+|---|---|---|---|---|---|---|
+| sphere–ellipsoid | 713 | 7.2e-11 | 0 | 5.9e-2 | 151 | 9.5e-13, 5.5e-3 |
+| sphere–mesh | 516 | 1.3e-12 | 0 | 7.1e-7 | 0 | 5.8e-9, 3.1e-7 |
+| capsule–ellipsoid | 524 | 3.5e-10 | 0 | 3.6e-2 | 74 | 6.4e-6 ‡, 3.6e-2 |
+| capsule–cylinder | 554 | 2.0e-9 | 0 | 3.4e-4 | 42 | 1.2e-5 ‡, 1.1e-2 |
+| capsule–mesh | 380 | 9.9e-13 | 0 | 9.4e-7 | 0 | 1.7e-5 ‡, 2.3e-3 |
+| ellipsoid–ellipsoid | 589 | 7.1e-11 | 0 | 3.9e-1 | 191 | 9.7e-13, 3.2e-3 |
+| ellipsoid–cylinder | 575 | 2.9e-10 | 0 | 3.0e-3 | 82 | 3.6e-5 ‡, 2.0e-4 |
+| ellipsoid–box | 580 | 2.5e-11 | 0 | 3.1e-4 | 20 | 3.3e-7 ‡, 9.6e-5 |
+| ellipsoid–mesh | 394 | 1.4e-11 | 0 | 7.6e-4 | 16 | 1.2e-6 ‡, 5.4e-5 |
+| cylinder–cylinder | 617 | 1.6e-9 | 0 | 4.9e-4 | 43 | 1.6e-3 ‡, 1.6e-3 |
+| cylinder–box | 570 | 5.9e-12 | 0 | 7.8e-6 | 1 | 4.3e-5 ‡, 4.0e-1 |
+| cylinder–mesh | 407 | 6.5e-11 | 0 | 9.7e-7 | 0 | 4.4e-4 ‡, 1.2e-3 |
+| box–mesh | 408 | 3.2e-14 | 0 | 3.6e-15 | 0 | 4.5e-3 ‡, 4.5e-3 |
+| mesh–mesh | 305 | 1.4e-14 | 0 | 1.4e-14 | 0 | 5.2e-3 ‡, 4.8e-3 |
+
+‡ In every case ours is *above* the referee and within our certificate (min(ours + certificate −
+referee) ≥ −7e-15 over all types): the referee's pattern search stalled below the maximum
+(support functions of polytopes and cylinder rims have ridges). Where it converges — the smooth
+cases sphere–ellipsoid and ellipsoid–ellipsoid, checked also against Eberly's exact distance (ours
+1.1e-12, the reference 5.9e-2) — it agrees with ours to 1e-12.
+
+**Gate "convex distance within the reference's tolerance (1e-6)"**: fails *on the reference's
+side* — on 0–191 poses per type MuJoCo's own solver answer is more than 1e-6 m outside our
+certified interval. **Gate "never less accurate than the reference"**: PASS on all 14 types
+(0 poses). Manifolds of convex pairs: contact/no-contact agreement on all poses; point counts
+differ on a few poses (plane–mesh 1,878 vs 1,877; capsule–mesh 448 vs 446; box–mesh 567 vs 572;
+mesh–mesh 460 vs 464) where the two engines pick different features near the 5.1° alignment
+thresholds (see `docs/world/collide.md` §5).
+
+### Robots on a plane and against four boxes (qpos0, keyframes, 200 seeded random configurations)
+
+Geom poses and mesh vertices are MuJoCo's (so both engines collide identical geometry); the
+"own path" repeats every configuration through forma-dyn kinematics and our own mesh files.
+
+| Robot | configs | contacts ref / ours | pairs in one set only | analytic mismatches (count, pos, frame, dist) | parameters | convex pairs: ours vs `mj_geomDistance` | own path |
+|---|---|---|---|---|---|---|---|
+| humanoid | 205 | 984 / 984 | 0 | 0, 0, 0, 0 | 0 | — | poses 1.0e-15, sets equal |
+| G1 | 202 | 4,368 / 3,447 | 0 | 0, 0, 0, 0 | 0 | 4.9e-5 (1 miss; reference outside our ±0 certificate) | 1.1e-15, sets equal |
+| Go2 | 202 | 1,588 / 1,588 | 0 | 0, 0, 0, 0 | 0 | 2.1e-6 (1 miss; reference outside ±5e-13) | 7.8e-16, sets equal |
+| ANYmal C | 201 | 2,149 / 2,149 | 0 | 0, 0, 0, 0 | 0 | 9.8e-7 | 1.0e-15, sets equal |
+| Panda | 202 | 1,377 / 1,367 | 0 | 0, 0, 0, 0 | 0 | 5.6e-17 | 1.6e-15, sets equal |
+| H1 (held out) | 201 | 873 / 873 | 0 | 0, 0, 0, 0 | 0 | 2.4e-7 | 1.2e-15, sets equal |
+| Spot (held out) | 202 | 1,120 / 1,012 | 0 | 0, 0, 0, 0 | 0 | 7.3e-7 | 5.6e-16, sets equal |
+| 10³ primitives | 1 | 898 / 898 | 0 | 0, 6.9e-18, 0, 1.4e-17 | 0 | 6.9e-4 (21 misses, all reference outside our interval) | sets equal |
+| 10⁴ primitives | 1 | 8,929 / 8,929 | 0 | 0, 2.2e-16, 0, 2.8e-17 | 0 | 3.2e-3 (135 misses, all reference outside our interval) | sets equal |
+
+The contact-count differences (G1, Panda, Spot) are convex mesh manifolds: the same geom pairs
+are in contact, the deepest-point and solver distances agree as stated, the manifolds differ in
+point choice (contact polygons differ by up to 0.17–0.22 m Hausdorff on the worst G1/Panda/Spot
+pairs; the 4-point sets are not the same, and wrench-space equivalence is **not** claimed for
+these). Parameters (`dim`, `friction`, `solref`, `solreffriction`, `solimp`, `includemargin`,
+`exclude`) are identical on every matched contact.
+
+### Parameter mixing (1,996 random two-sphere contacts; 1,022 at equal priority, 508 of those with `solmix="series"`, 532 with a direct solref; all three `fricmix`)
+
+| Quantity | max difference | result |
+|---|---|---|
+| condim | 0 | PASS |
+| friction (5) | 0 | PASS |
+| solref | 0 | PASS |
+| solimp | 0 | PASS |
+| includemargin = margin₁ + margin₂ | 0 | PASS |
+| exclude = dist ≥ includemargin | 0 mismatches | PASS |
+
+### Degenerate cases (unit tests, `cargo test -p forma-collide`, 19 tests)
+
+Parallel faces (4-point face manifold, exact depth, through both the box and the convex path),
+edge–edge crossed cubes (depth to 1e-9 analytic, 1e-12 convex), exactly touching (distance 0
+contacts), deeply penetrating and concentric shapes (unit normals, exact depths), size ratios
+1e-3 to 1e3 (sphere–box to 1e-15 relative, sphere–ellipsoid to 1e-11 relative against Eberly),
+near-parallel capsules (2 contacts below 0.006°, 1 above, exact distance when parallel), plus
+mesh readers (OBJ/STL binary and ASCII/MSH agree; malformed files fail), hulls (all points inside,
+supports equal brute force, degenerate inputs fail), filtering rules, determinism (identical
+bytes), **zero allocations per pass after warm-up**, ray casts, clearance, and time of impact.
+
+## D3/D5. Broadphase and speed
+
+Release build, one thread, best of 7 (5 for the large scenes), mean per collision pass over the
+same configurations; MuJoCo through its C API (`timing.c`), geom poses computed outside the timed
+region for both. Pair counts are ours (MuJoCo exposes none; its broad/narrow split is from its
+own timers).
+
+| Scene | ours µs | MuJoCo µs (broad / narrow) | ratio | our box tests / body pairs / narrowphase calls per pass |
+|---|---|---|---|---|
+| humanoid + plane + 4 boxes | 4.80 | 5.41 (1.4 / 3.8) | **0.89** | 63 / 38 / 7.6 |
+| G1 | 113.3 | 91.6 (3.7 / 87.7) | 1.24 | 176 / 66 / 21.0 |
+| Go2 | 14.8 | 10.6 (1.3 / 9.2) | 1.39 | 68 / 23 / 6.9 |
+| ANYmal C | 26.6 | 13.8 (1.4 / 12.3) | 1.92 | 62 / 19 / 8.4 |
+| Panda | 8.79 | 6.87 (1.2 / 5.5) | 1.28 | 46 / 18 / 3.8 |
+| H1 | 6.01 | 6.52 (1.6 / 4.7) | **0.92** | 65 / 24 / 4.6 |
+| Spot | 16.3 | 13.6 (1.0 / 12.4) | 1.20 | 44 / 17 / 7.1 |
+| 10³ mixed primitives | 3,125 | 1,540 (121 / 1,419) | 2.03 | 55,401 / 2,517 / 1,001 |
+| 10⁴ mixed primitives | 42,118 | 18,763 (2,481 / 16,280) | 2.24 | 2,642,688 / 26,319 / 10,345 |
+
+Earlier runs at lower load gave MuJoCo 80.3 µs (G1) and 14.5 µs (Go2) and ours 114 / 14.4 µs:
+expect ±15 % between runs on this shared machine.
+
+Target "no slower than the reference on robots": **met on the humanoid and H1, not met on G1,
+Go2, ANYmal, Panda and Spot (1.2–1.9×)**. Large scenes: 2.0–2.2× slower.
+
+Profile (per-pair-type timing in `collide timing`, callgrind on G1): our broadphase and filters
+are 3–8 µs per robot pass (MuJoCo's broadphase 1–4 µs) and 11.7 ms at 10⁴ bodies (MuJoCo 2.5 ms);
+the rest is narrowphase, dominated by the convex solver on curved and mesh shapes — G1: mesh–mesh
+self-collision pairs 63 %; ANYmal: cylinder–box 95 %; 10⁴ scene: ellipsoid and cylinder pairs
+≈ 85 % — because GJK and EPA converge linearly on curved surfaces and we converge to 1e-12 m, not
+MuJoCo's 1e-6 (loosening our tolerance to 1e-6 saved 6 % on G1 and 34 % on ANYmal in a separate run; the iteration counts, not the
+tolerance, dominate). Optimisations already in: GJK stops once it proves the distance exceeds the
+margin; oriented-box midphase; mesh supports by hill climbing seeded from 26 extreme vertices and
+warm-started; dense EPA edge table; EPA face heap. Next: accelerated GJK for curved shapes,
+closed forms for cylinder pairs, a grid or BVH broadphase for 10⁴ bodies.
+
+## D6. Beyond the reference
+
+* Time of impact (conservative advancement): a 5 mm ball at 1,000 m/s against a 1 cm plate,
+  1 ms step — discrete checks at both ends of the step miss; time of impact 5.9e-4 s, within
+  1e-14 s of the closed form; a bar spinning at 3,000 rad/s through a post is caught; misses return
+  none (unit test `bullet_through_plate`).
+* Signed distance and closest points between geoms and bodies (`geom_distance`, `body_distance`),
+  certified as in the convex table; ray casts against every shape (unit tests).
+* `ContactSource` trait (defined here: the dynamics core's branch had not published one when this
+  was written), implemented by `Collider`.
