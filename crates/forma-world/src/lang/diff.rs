@@ -260,6 +260,12 @@ pub fn render(
     appeared.retain(|f| seen.insert(key(f)));
     let mut seen = BTreeSet::new();
     cleared.retain(|f| seen.insert(key(f)));
+    // A finding that continues on the same subject with another reference or measure (a
+    // pendant still unsupported, now above another thing) neither appeared nor cleared.
+    let a_sc: BTreeSet<(&str, NodeId)> = appeared.iter().map(|f| (f.code, f.subject)).collect();
+    let c_sc: BTreeSet<(&str, NodeId)> = cleared.iter().map(|f| (f.code, f.subject)).collect();
+    appeared.retain(|f| !c_sc.contains(&(f.code, f.subject)));
+    cleared.retain(|f| !a_sc.contains(&(f.code, f.subject)));
     appeared.sort_by_key(|f| (f.sev != Severity::Fail, f.subject));
     let name_of = |id: NodeId| -> String {
         if g.node(id).alive {
