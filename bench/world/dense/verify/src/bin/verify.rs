@@ -629,6 +629,81 @@ fn ties(args: &[String]) {
     println!("ties seed {seed}: object mismatches between the two copies of a duplicated instance: flat picked first copy {pair_f_first} / second {pair_f_second}; two-level first {pair_t_first} / second {pair_t_second}; other mismatches {other} by aimed class {kinds_bad:?}");
 }
 
+/// Object-id coverage of every instance of mesh `k` in a T36 scene (pixel-centre rays),
+/// written as PFM (1 = covered), for comparison with `scripts/cycles_mask.py`.
+fn mask_cmd(args: &[String]) {
+    let name = &args[0];
+    let k: u32 = args[1].parse().expect("mesh index");
+    let out = &args[2];
+    let d = t36::by_name(name, 480, 270, 1).expect("scene");
+    let ids: std::collections::HashSet<u32> = d
+        .scene
+        .instances
+        .iter()
+        .filter(|i| i.mesh == k)
+        .map(|i| i.object_id)
+        .collect();
+    let n_ids = d.scene.instances.iter().map(|i| i.object_id).collect::<std::collections::HashSet<_>>().len();
+    let p = instances::prepare(&d.scene).expect("prep");
+    let o = cpu().render(&p, &settings(1, 0, 1)).expect("r");
+    let m: Vec<[f32; 3]> = o.object_id.iter().map(|i| if ids.contains(i) { [1.0; 3] } else { [0.0; 3] }).collect();
+    forma_render::output::pfm::write_pfm(std::path::Path::new(out), o.width, o.height, &m).expect("pfm");
+    println!("mask {name} mesh {k}: {} instances, {n_ids} distinct object ids in the scene, coverage {:.4}", ids.len(), m.iter().map(|x| f64::from(x[0])).sum::<f64>() / m.len() as f64);
+}
+
+/// T36 warehouse without bolts, direct light only: two-level, and the flat path of the same
+/// frame, written as PFM (`<prefix>_two.pfm`, `<prefix>_flat.pfm`).
+fn nobolts(args: &[String]) {
+    let prefix = &args[0];
+    let spp: u32 = args.get(1).and_then(|s| s.parse().ok()).unwrap_or(256);
+    let bounces: u32 = args.get(2).and_then(|s| s.parse().ok()).unwrap_or(0);
+    let mut d = t36::by_name("warehouse", 480, 270, 1).expect("scene");
+    for i in d.scene.instances.iter_mut() {
+        if d.scene.meshes[i.mesh as usize].name.starts_with("bolt") {
+            i.visible = false;
+        }
+    }
+    let two = instances::prepare(&d.scene).expect("two");
+    let flat = instances::prepare_frame(&d.scene.flatten(), AccelMode::Flat).expect("flat");
+    let s = settings(spp, bounces, 1);
+    let a = cpu().render(&two, &s).expect("r");
+    let b = cpu().render(&flat, &s).expect("r");
+    a.save_pfm(format!("{prefix}_two.pfm")).expect("pfm");
+    b.save_pfm(format!("{prefix}_flat.pfm")).expect("pfm");
+    img_cmp("warehouse without bolts: two-level vs flat", &b, &a);
+}
+
+/// Claim 9 on the GPU backend (software adapter): hash of repeated renders of two-level and
+/// flat scenes; run the process under different LP_NUM_THREADS to compare across thread counts.
+fn gpu_determinism(_args: &[String]) {
+    let mut cfg = forma_render::RendererConfig::from_env();
+    cfg.auto_allows_software_adapter = true;
+    let r = match Renderer::with_config(Backend::Gpu, &cfg) {
+        Ok(r) => r,
+        Err(e) => {
+            println!("gpu-determinism: no GPU backend ({e})");
+            return;
+        }
+    };
+    let (w, h) = (128, 80);
+    let cases: Vec<(&str, Prepared)> = vec![
+        ("bolts two-level", instances::prepare(&dense_common::bolts(w, h, 300, 5)).expect("p")),
+        ("skewed two-level", instances::prepare(&dense_common::skewed(w, h, 7)).expect("p")),
+        ("cornell flat", instances::prepare_frame(&scenes::cornell(w, h), AccelMode::Flat).expect("p")),
+    ];
+    for (name, p) in &cases {
+        let hs: Vec<u64> = (0..3).map(|_| hash(&r.render(p, &settings(8, 4, 9)).expect("r"))).collect();
+        let o = r.render(p, &settings(8, 4, 9)).expect("r");
+        println!(
+            "gpu-determinism {name} on {:?} (LP_NUM_THREADS={:?}): {hs:x?} -> identical {}; backend {}",
+            r.info().adapter,
+            std::env::var("LP_NUM_THREADS").ok(),
+            hs.iter().all(|x| *x == hs[0]),
+            o.diagnostics.backend
+        );
+    }
+}
+
 fn outdir() -> String {
     std::env::var("VERIFY_OUT").unwrap_or_else(|_| ".".into())
 }
@@ -793,6 +868,114 @@ fn trace_bench(_args: &[String]) {
     }
 }
 
+/// Merge every mesh of a frame into one mesh (per-triangle materials), as an instanced scene
+/// with one identity instance: its BLAS has the flat BVH's split decisions.
+fn merged(sc: &FrameScene) -> InstancedScene {
+    let mut pos = vec![];
+    let mut tris = vec![];
+    let mut mat = vec![];
+    for m in &sc.meshes {
+        let o = pos.len() as u32;
+        pos.extend(m.positions.iter().copied());
+        for (k, t) in m.tris.iter().enumerate() {
+            tris.push([t[0] + o, t[1] + o, t[2] + o]);
+            mat.push(if m.tri_material.len() == m.tris.len() { m.tri_material[k] } else { m.tri_material[0] });
+        }
+    }
+    InstancedScene {
+        frame: 0,
+        meshes: vec![MeshData {
+            name: "merged".into(),
+            positions: Arc::new(pos),
+            tris: Arc::new(tris),
+            normals: None,
+            tri_material: Arc::new(mat),
+        }],
+        instances: vec![Instance { mesh: 0, transform: Affine::IDENTITY, object_id: 1, binding: NONE, visible: true }],
+        bindings: vec![],
+        materials: sc.materials.clone(),
+        lights: sc.lights.clone(),
+        world: sc.world,
+        camera: sc.camera.clone(),
+        notes: vec![],
+    }
+}
+
+/// Claim 4, cause: traversal code (flat `Geo::trace` vs `TwoLevel::trace`) × node layout
+/// (sequential `Bvh::build` vs parallel `Bvh::build_par`, same splits, different numbering),
+/// on one merged mesh so both trees make identical split decisions. Single thread, same rays.
+fn speed_cause(_args: &[String]) {
+    let (w, h) = (320, 180);
+    let big = {
+        let mut b = scenes::Builder::new(scenes::camera(v3(0.0, -3.0, 1.2), v3(0.0, 0.0, 0.5), 35.0, w, h));
+        let m = b.mat(scenes::mat("m", [0.7, 0.6, 0.5], 0.0, 0.5));
+        b.add("ball", &scenes::sphere(v3(0.0, 0.0, 0.6), 0.6, 1000, 490, false), m, 1);
+        b.scene
+    };
+    for (name, sc) in [("cornell", scenes::cornell(w, h)), ("character", scenes::character(w, h, 0.0)), ("sphere980k", big)] {
+        let mi = merged(&sc);
+        let flat_frame = mi.flatten();
+        let flat = instances::prepare_frame(&flat_frame, AccelMode::Flat).expect("flat");
+        let two = instances::prepare(&mi).expect("two");
+        let st = two.instancing().expect("i");
+        let blas = &st.two.blas[0];
+        let fg = flat.geo();
+        // flat code over the parallel-build layout
+        let g_par = Geo { nodes: &blas.nodes, tris: &blas.tris, two: None };
+        // two-level code over the sequential layout
+        let mut tl_seq = st.two.clone();
+        tl_seq.blas[0].nodes = fg.nodes.to_vec();
+        tl_seq.blas[0].tris = fg.tris.to_vec();
+        let g_two_seq = Geo { nodes: &[], tris: &[], two: Some(&tl_seq) };
+        let g_two_par = two.geo();
+        let same_multiset = {
+            let mut a: Vec<_> = fg.nodes.iter().map(|n| (n.bmin.x.to_bits(), n.bmax.x.to_bits(), n.bmin.y.to_bits(), n.bmax.z.to_bits(), n.count)).collect();
+            let mut b: Vec<_> = blas.nodes.iter().map(|n| (n.bmin.x.to_bits(), n.bmax.x.to_bits(), n.bmin.y.to_bits(), n.bmax.z.to_bits(), n.count)).collect();
+            a.sort_unstable();
+            b.sort_unstable();
+            a == b
+        };
+        // rays: from the camera through random pixels, and random secondary rays from hit points
+        let cam = forma_render::scene::camera::pack_camera(&sc.camera);
+        let mut r = Sm(5);
+        let mut rays = Vec::with_capacity(1_000_000);
+        while rays.len() < 1_000_000 {
+            let cr = forma_render::scene::camera::camera_ray(&cam, w, h, r.range(0.0, w as f32), r.range(0.0, h as f32));
+            rays.push((cr.o, cr.d));
+            let hh = fg.trace(cr.o, cr.d, cr.tmax, false);
+            if hh.tri != NONE {
+                let p = cr.o + cr.d * (hh.t * 0.9999);
+                let d = v3(r.range(-1.0, 1.0), r.range(-1.0, 1.0), r.range(-1.0, 1.0)).norm();
+                rays.push((p, d));
+            }
+        }
+        let bench = |g: Geo| {
+            let mut best = f64::MAX;
+            let mut sum = 0u64;
+            for _ in 0..3 {
+                let t = Instant::now();
+                let mut acc = 0u64;
+                for &(o, d) in &rays {
+                    let hh = std::hint::black_box(g).trace(o, d, f32::MAX, false);
+                    acc = acc.wrapping_add(u64::from(hh.t.to_bits()));
+                }
+                best = best.min(t.elapsed().as_secs_f64());
+                sum = acc;
+            }
+            (rays.len() as f64 / best / 1e6, sum)
+        };
+        let (a, ca) = bench(fg);
+        let (b, cb) = bench(g_par);
+        let (c, cc) = bench(g_two_seq);
+        let (d, cd) = bench(g_two_par);
+        println!(
+            "speed-cause {name} ({} tris, same node multiset {same_multiset}): Mrays/s single thread — flat code: seq layout {a:.2}, par layout {b:.2}; two-level code: seq layout {c:.2}, par layout {d:.2}; t-checksums equal {}",
+            fg.tris.len(),
+            ca == cb && cb == cc && cc == cd
+        );
+    }
+}
+
 fn hash(o: &RenderOutput) -> u64 {
     let mut h: u64 = 0xcbf2_9ce4_8422_2325;
     let mut f = |x: u32| {
@@ -944,9 +1127,13 @@ fn main() {
         "depth" => depth_cmd(rest),
         "debug-unique" => debug_unique(rest),
         "ties" => ties(rest),
+        "mask" => mask_cmd(rest),
+        "gpu-determinism" => gpu_determinism(rest),
+        "nobolts" => nobolts(rest),
         "million" => million(rest),
         "speed" => speed(rest),
         "trace-bench" => trace_bench(rest),
+        "speed-cause" => speed_cause(rest),
         "determinism" => determinism(rest),
         "offset-compare" => offset_compare(rest),
         "converge" => extra::converge(rest),
