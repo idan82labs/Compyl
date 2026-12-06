@@ -7,7 +7,7 @@ of about 2.4 (timings move by about 10 percent between runs).
 | configuration | median ms | p95 ms | max ms |
 |---|---|---|---|
 | Jacobian columns on the machine's cores (shipping) | 153 | 197 | 209 |
-| everything on one thread (previous build, same commit otherwise) | 189 | 277 | 393 |
+| one thread, before the digit-triangle cache and the parallel Jacobian | 189 | 277 | 393 |
 
 Gate: p95 < 200 ms — met with the parallel Jacobian (by 3 ms), missed on one thread.
 
