@@ -734,7 +734,7 @@ pub fn hausdorff_bound(
         let split = |pc: &Piece| -> [Piece; 4] {
             let [a, b, c] = pc.v;
             let mids = [(a + b) * 0.5, (b + c) * 0.5, (c + a) * 0.5];
-            let nm = mids.map(|x| nearest(x));
+            let nm = mids.map(nearest);
             let [(dab, jab), (dbc, jbc), (dca, jca)] = nm;
             let [ab, bc, ca] = mids;
             let [da, db, dc] = pc.d;
