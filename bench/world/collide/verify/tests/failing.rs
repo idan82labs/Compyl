@@ -149,3 +149,36 @@ fn obj_unreferenced_vertices_are_dropped() {
     c.collide(&mut out).expect("collide");
     assert_eq!(out.len(), 1, "MuJoCo reports 1 contact (dist -1.0656)");
 }
+
+/// A box-like mesh foot standing exactly level on a box-like mesh floor (yawed, 0.6–2.8 mm
+/// deep; MuJoCo's own processed vertices and poses, tests/data/flat_mesh_on_mesh.txt). MuJoCo
+/// 4.1 returns the 4-point face manifold on all five poses; the collision pass returns a single
+/// corner point on each, so the patch supports no moment (the true centre of pressure is up to
+/// 0.12 m away from that point).
+#[test]
+fn level_mesh_foot_on_mesh_gets_one_point() {
+    let text = std::fs::read_to_string(concat!(env!("CARGO_MANIFEST_DIR"), "/tests/data/flat_mesh_on_mesh.txt"))
+        .expect("data");
+    let mut counts = Vec::new();
+    for line in text.lines().filter(|l| !l.trim().is_empty()) {
+        let v: Vec<f64> = line.split_whitespace().map(|x| x.parse().expect("num")).collect();
+        let mut k = 0;
+        let mut geo = || {
+            let t = v[k] as usize;
+            let pos = [v[k + 4], v[k + 5], v[k + 6]];
+            let mut mat = [0.0; 9];
+            mat.copy_from_slice(&v[k + 7..k + 16]);
+            let np = v[k + 16] as usize;
+            let pts: Vec<[f64; 3]> = (0..np).map(|i| [v[k + 17 + 3 * i], v[k + 18 + 3 * i], v[k + 19 + 3 * i]]).collect();
+            k += 17 + 3 * np;
+            assert_eq!(t, 7);
+            (pos, mat, Shape::Convex(std::sync::Arc::new(forma_collide::mesh::ConvexHull::new(&pts).expect("hull"))))
+        };
+        let (p1, m1, s1) = geo();
+        let (p2, m2, s2) = geo();
+        let mut c = [PreContact::default(); MAX_CONTACT_PAIR];
+        let n = narrow_shapes(&mut c, 0.0, &s1, &p1, &m1, &s2, &p2, &m2, &CollideOptions::default()).expect("narrow");
+        counts.push(n);
+    }
+    assert!(counts.iter().all(|&n| n >= 3), "contacts per level foot: {counts:?} (MuJoCo: 4 each)");
+}

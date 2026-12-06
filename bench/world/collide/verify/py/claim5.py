@@ -123,44 +123,64 @@ def hull_planes(g):
     return hull.equations  # n·x + d <= 0 inside
 
 
-def patch(U, L):
-    """Winkler patch of U pressing into L's top (z = 0 plane, clipped to L's top face)."""
-    eq = hull_planes(U)
-    W = None
-    R = np.array(U["mat"]).reshape(3, 3)
-    ext = 0.25
-    xs = np.linspace(U["pos"][0] - ext, U["pos"][0] + ext, 400)
-    ys = np.linspace(U["pos"][1] - ext, U["pos"][1] + ext, 400)
-    X, Y = np.meshgrid(xs, ys)
-    X, Y = X.ravel(), Y.ravel()
-    # lowest z of the column: max over faces with n_z < 0 of (-d - n_x x - n_y y)/n_z; the column
-    # is inside the hull's footprint iff the lowest z <= the highest z
-    lowz = np.full(X.shape, -np.inf)
-    highz = np.full(X.shape, np.inf)
-    for nx, ny, nz, d in eq:
-        if abs(nz) < 1e-12:
-            ok = nx * X + ny * Y + d <= 0
-            lowz[~ok] = np.inf
-            continue
-        z = (-d - nx * X - ny * Y) / nz
-        if nz < 0:
-            lowz = np.maximum(lowz, z)
+def surface_points(g, n=600000, rng=np.random.default_rng(1)):
+    """Dense uniform samples of U's surface (world)."""
+    R = np.array(g["mat"]).reshape(3, 3)
+    p = np.array(g["pos"])
+    t = g["t"]
+    if t in (6, 7):
+        if t == 6:
+            h = np.array(g["size"])
+            pts = np.array([[sx * h[0], sy * h[1], sz * h[2]] for sx in (-1, 1) for sy in (-1, 1) for sz in (-1, 1)])
         else:
-            highz = np.minimum(highz, z)
-    inside = lowz <= highz
-    depth = np.where(inside, np.maximum(-lowz, 0.0), 0.0)
+            pts = np.array(g["pts"])
+        hull = ConvexHull(pts)
+        tri = pts[hull.simplices]
+        ar = 0.5 * np.linalg.norm(np.cross(tri[:, 1] - tri[:, 0], tri[:, 2] - tri[:, 0]), axis=1)
+        k = rng.choice(len(tri), n, p=ar / ar.sum())
+        u, v = rng.uniform(size=(2, n))
+        m = u + v > 1
+        u[m], v[m] = 1 - u[m], 1 - v[m]
+        X = tri[k, 0] + u[:, None] * (tri[k, 1] - tri[k, 0]) + v[:, None] * (tri[k, 2] - tri[k, 0])
+    elif t == 5:
+        r, hl = g["size"][:2]
+        a = rng.uniform(0, 2 * np.pi, n)
+        cap = rng.uniform(size=n) < r / (r + 2 * hl)
+        rr = np.where(cap, r * np.sqrt(rng.uniform(size=n)), r)
+        z = np.where(cap, np.sign(rng.uniform(-1, 1, n)) * hl, rng.uniform(-hl, hl, n))
+        X = np.c_[rr * np.cos(a), rr * np.sin(a), z]
+    else:
+        r, hl = g["size"][:2]
+        u = rng.normal(size=(n, 3))
+        u /= np.linalg.norm(u, axis=1)[:, None]
+        side = rng.uniform(size=n) < hl / (hl + r)
+        a = rng.uniform(0, 2 * np.pi, n)
+        X = np.where(side[:, None], np.c_[r * np.cos(a), r * np.sin(a), rng.uniform(-hl, hl, n)],
+                     u * r + np.c_[np.zeros(n), np.zeros(n), np.sign(u[:, 2]) * hl])
+    return X @ R.T + p
+
+
+def patch(U, L, cell=0.5e-3):
+    """Winkler patch of U pressing into L's top (z = 0, clipped to L's top face): per grid cell
+    the deepest surface sample below z = 0."""
+    X = surface_points(U)
+    X = X[X[:, 2] < 0]
     if L["t"] != 0:
         Lh = np.array(L["size"]) if L["t"] == 6 else np.array([0.3, 0.3])
         Lc = np.array(L["pos"])
-        X0, Y0 = X - Lc[0], Y - Lc[1]
-        depth[(np.abs(X0) > Lh[0]) | (np.abs(Y0) > Lh[1])] = 0.0
-    w = depth
-    if w.sum() == 0:
+        X = X[(np.abs(X[:, 0] - Lc[0]) <= Lh[0]) & (np.abs(X[:, 1] - Lc[1]) <= Lh[1])]
+    if len(X) == 0:
         return None
-    cop = np.array([np.sum(w * X), np.sum(w * Y)]) / w.sum()
-    cell = (xs[1] - xs[0]) * (ys[1] - ys[0])
-    area = np.count_nonzero(w) * cell
-    return cop, area, np.c_[X[w > 0], Y[w > 0]]
+    ij = np.floor(X[:, :2] / cell).astype(np.int64)
+    uniq, inv = np.unique(ij, axis=0, return_inverse=True)
+    zmin = np.full(len(uniq), np.inf)
+    np.minimum.at(zmin, inv.ravel(), X[:, 2])
+    depth = -zmin
+    cx = (uniq[:, 0] + 0.5) * cell
+    cy = (uniq[:, 1] + 0.5) * cell
+    w = depth
+    cop = np.array([np.sum(w * cx), np.sum(w * cy)]) / w.sum()
+    return cop, len(uniq) * cell * cell, np.c_[cx, cy]
 
 
 def margin(poly_pts, q):
@@ -197,6 +217,9 @@ def ev(prefix, ours):
         if ref is None:
             continue
         cop, A, cells = ref
+        Rz = np.abs(np.array(U["mat"]).reshape(3, 3)[2])
+        if Rz.max() > 1 - 1e-12 and kind not in ("capbox",):
+            kind = kind + "/flat"
         res = rows.setdefault(kind, {"n": 0, "mj": [], "ours": []})
         res["n"] += 1
         for name, toks, off in (("mj", mj, 2), ("ours", o, 1)):
@@ -214,7 +237,7 @@ def ev(prefix, ours):
             ecop = (w[:, None] * pts).sum(0) / w.sum()
             res[name].append((np.linalg.norm(ecop - cop), area(pts) / A, margin(pts, cop), len(w)))
     print(f"{'config':<10}{'n':>5} | {'engine':<5}{'CoP err med':>12}{'CoP err p95':>12}{'CoP err max':>12}{'area ratio med':>15}{'true CoP outside polygon':>26}{'no contact':>11}")
-    for kind in KINDS:
+    for kind in [k for kk in KINDS for k in (kk, kk + "/flat")]:
         if kind not in rows:
             continue
         r = rows[kind]
@@ -223,7 +246,7 @@ def ev(prefix, ours):
             fin = np.isfinite(v[:, 0])
             e = v[fin, 0]
             print(f"{kind:<10}{r['n']:>5} | {name:<5}{np.median(e) * 1e3:>10.2f}mm{np.percentile(e, 95) * 1e3:>10.2f}mm{e.max() * 1e3:>10.2f}mm"
-                  f"{np.median(v[fin, 1]):>15.2f}{np.sum(v[:, 2] < -1e-4):>26}{np.sum(~fin):>11}")
+                  f"{np.median(v[fin, 1]):>15.2f}{np.sum(v[:, 2] < -1e-4):>26}{np.sum(~fin):>11}  pts/patch med {np.median([x[3] for x in r[name]]):.0f}")
 
 
 if __name__ == "__main__":
