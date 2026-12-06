@@ -1,17 +1,17 @@
 built: 5120 placed things in 64 houses; programme counts ok
-build: 65 patches, 5120 placed things, 222 ms
-  o200k_base: input 33673 tokens (6.58/object), replies 16785 (3.28/object)
-  cl100k_base: input 33801 tokens (6.60/object), replies 16853 (3.29/object)
+build: 65 patches, 5120 placed things, 623 ms
+  o200k_base: input 33673 tokens (6.58/object), replies 4646 (0.91/object)
+  cl100k_base: input 33801 tokens (6.60/object), replies 4665 (0.91/object)
 findings after build: {'codes': {}, 'fail': 0, 'warn': 0}; after edits: {'codes': {}, 'fail': 0, 'warn': 0}
 | # | edit | objects addressed | untouched identical | untouched changed | in o200k | out o200k |
 |---:|---|---:|---:|---:|---:|---:|
 | 1 | `make each/island : island for each rooms where stem=kitchen and area>=14m2` | 22 | 5120 | 0 | 19 | 47 |
-| 2 | `set chairs material=pine` | 256 | 4886 | 0 | 5 | 235 |
+| 2 | `set chairs material=pine` | 256 | 4886 | 0 | 5 | 28 |
 | 3 | `set tables height=76cm` | 64 | 5078 | 0 | 6 | 32 |
-| 4 | `set things in district where stem=jar material=ceramic` | 384 | 4758 | 0 | 12 | 227 |
+| 4 | `set things in district where stem=jar material=ceramic` | 384 | 4758 | 0 | 12 | 73 |
 | 5 | `make each/rug : rug 160cm x 120cm for each rooms where stem=living` | 64 | 5142 | 0 | 20 | 47 |
 | 6 | `set wardrobes material=walnut` | 64 | 5142 | 0 | 6 | 27 |
-| 7 | `drop things on district/house_1/kitchen/counter` | 6 | 5200 | 0 | 12 | 54 |
+| 7 | `drop things on district/house_1/kitchen/counter` | 6 | 5200 | 0 | 12 | 99 |
 | 8 | `set beds width=1.8m` | 64 | 5136 | 0 | 8 | 31 |
 | 9 | `set sofas material=leather` | 64 | 5136 | 0 | 6 | 27 |
 | 10 | `rule reach=2.3m` | 0 | 5200 | 0 | 7 | 24 |

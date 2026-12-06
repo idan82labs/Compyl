@@ -381,12 +381,23 @@ pub fn render(
     // when the world has none.
     let root = dv.agg(g, g.root).clone();
     let by_kind = |v: &[&GFinding], sign: char| -> Vec<String> {
-        let mut m: BTreeMap<(bool, &str), usize> = BTreeMap::new();
+        // Count by kind, with the first subject's name: `+1 WARN ASYMMETRY (lamp_r)`.
+        let mut m: BTreeMap<(bool, &str), (usize, NodeId)> = BTreeMap::new();
         for f in v {
-            *m.entry((f.sev != Severity::Fail, f.code)).or_default() += 1;
+            m.entry((f.sev != Severity::Fail, f.code))
+                .or_insert((0, f.subject))
+                .0 += 1;
         }
         m.into_iter()
-            .map(|((w, c), n)| format!("{sign}{n} {} {c}", if w { "WARN" } else { "FAIL" }))
+            .map(|((w, c), (n, first))| {
+                let nm = &g.node(first).name;
+                let who = if n == 1 {
+                    format!(" ({nm})")
+                } else {
+                    format!(" ({nm} +{})", n - 1)
+                };
+                format!("{sign}{n} {} {c}{who}", if w { "WARN" } else { "FAIL" })
+            })
             .collect()
     };
     let mut kinds = by_kind(&appeared, '+');
@@ -432,11 +443,17 @@ pub fn render(
     }
     let rest = budget.saturating_sub(fixed(&head));
     let mut lines = vec![head];
-    let body_fit = if rest >= 8 {
-        crate::graph::project::fit(body_lines, rest, "ask changed budget=1000")
+    let mut body_fit = if rest >= 8 {
+        crate::graph::project::fit(body_lines.clone(), rest, "ask changed budget=1000")
     } else {
         Vec::new()
     };
+    // The most salient appeared finding is shown at any budget (with its literal fix).
+    if let Some(top) = body_lines.first().filter(|l| l.starts_with('+')) {
+        if !body_fit.contains(top) {
+            body_fit.insert(0, top.clone());
+        }
+    }
     let all_shown = body_fit.len() == n_body;
     lines.extend(body_fit);
     // When every appeared line is shown, the handle is not needed.

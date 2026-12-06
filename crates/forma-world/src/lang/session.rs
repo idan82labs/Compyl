@@ -1214,6 +1214,17 @@ impl LangSession {
         out
     }
 
+    /// A target that names one node by its path (no glob, no plural, no selector): the only
+    /// kind a destructive statement may use without its dry run first.
+    fn exact(&self, target: &Target) -> bool {
+        match target {
+            Target::Path { path, .. } => {
+                !path.contains(['*', '?', '[']) && self.gs.g.resolve(path).is_ok()
+            }
+            Target::Sel(_) => false,
+        }
+    }
+
     /// Whether a written path starts in a library container.
     fn is_lib_path(&self, path: &str) -> bool {
         let first = path.trim_matches('/').split('/').next().unwrap_or("");
@@ -1825,7 +1836,7 @@ impl LangSession {
         self.no_carry = assigns
             .iter()
             .any(|a| a.key == "carry" && a.val.word() == Some("no"));
-        if let Target::Sel(_) = target {
+        if !self.exact(target) {
             let g = &self.gs.g;
             let lib = ids.iter().filter(|&&i| self.is_lib(i)).count();
             let cont = ids
@@ -2487,7 +2498,7 @@ impl LangSession {
 
     fn lower_drop(&mut self, target: &Target) -> LR<Lowered> {
         let t = self.targets(target, "drop")?;
-        if let Target::Sel(_) = target {
+        if !self.exact(target) {
             self.destructive
                 .borrow_mut()
                 .push(format!("drop of {} selected things", t.len()));

@@ -5,12 +5,12 @@
     "id": "f000",
     "ours": {
       "calls": 1,
-      "est_in": 33,
-      "est_out": 181,
-      "input": "set open_plan_5/cluster_2/desk_6/chair/base pos=(10.961,15.011,0)m",
-      "ms": 0.54835,
+      "est_in": 35,
+      "est_out": 95,
+      "input": "set open_plan_5/cluster_2/desk_6/chair/base pos+=(0.13,-0.13,0)m",
+      "ms": 0.502745,
       "ok": true,
-      "reply": "r1 open_plan_5/cluster_2/desk_6/chair/base pos (10.831,15.141,0)m->(10.961,15.011,0)m · 114 nodes 0.46ms\n-FAIL FLOATING open_plan_5/cluster_2/desk_6/chair/back\nopen_plan_5/cluster_2/desk_6 size 1.6x1.53x1.34m->1.6x1.4x1.34m\nopen_plan_5/cluster_2/desk_6/chair/back rests on open_plan_5/cluster_2/desk_6/chair/seat (was nothing)\nholds: 304 FAIL 18 WARN\n"
+      "reply": "r1 base pos (10.831,15.141,0)m->(10.961,15.011,0)m · 90 nodes 0.44ms\nopen_plan_5/cluster_2/desk_6 size 1.6x1.53x1.34m->1.6x1.4x1.34m\nholds: 304 FAIL 18 WARN\n"
     },
     "spec": {
       "delta": [
@@ -29,12 +29,12 @@
     "id": "f001",
     "ours": {
       "calls": 1,
-      "est_in": 34,
-      "est_out": 201,
-      "input": "set open_plan_2/cluster_1/desk_1/monitor pos=(9.25,1.98,1.175)m",
-      "ms": 0.370601,
+      "est_in": 33,
+      "est_out": 88,
+      "input": "set open_plan_2/cluster_1/desk_1/monitor pos+=(0.05,0.16,0)m",
+      "ms": 0.336679,
       "ok": true,
-      "reply": "r1 open_plan_2/cluster_1/desk_1/monitor pos (9.2,1.82,1.175)m->(9.25,1.98,1.175)m · 70 nodes 0.27ms\n+FAIL FLOATING open_plan_2/cluster_1/desk_1/monitor: 0.27 m above open_plan_2/cluster_1/desk_1/top -> world put open_plan_2/cluster_1/desk_1/monitor on open_plan_2/cluster_1/desk_1/top\nopen_plan_2/cluster_1/desk_1/monitor rests on nothing (was open_plan_2/cluster_1/desk_1/monitor_neck)\nholds: 304 FAIL 18 WARN\n"
+      "reply": "r1 monitor pos (9.2,1.82,1.175)m->(9.25,1.98,1.175)m · 70 nodes 0.26ms\n...2 more lines -> ask changed budget=1000\nfindings: +1 FAIL FLOATING; now 305 FAIL 18 WARN · ask changed\n"
     },
     "spec": {
       "delta": [
@@ -54,11 +54,11 @@
     "ours": {
       "calls": 1,
       "est_in": 36,
-      "est_out": 115,
+      "est_out": 100,
       "input": "put open_plan_3/cluster_1/desk_2/mug on open_plan_3/cluster_1/desk_2/chair/seat",
-      "ms": 0.396594,
+      "ms": 0.355777,
       "ok": true,
-      "reply": "r1 open_plan_3/cluster_1/desk_2/mug on open_plan_3/cluster_1/desk_2/chair/seat · 90 nodes 0.34ms\nopen_plan_3/cluster_1/desk_2/mug rests on open_plan_3/cluster_1/desk_2/chair/seat (was open_plan_3/cluster_1/desk_2/top)\nholds: 304 FAIL 18 WARN\n"
+      "reply": "r1 mug on open_plan_3/cluster_1/desk_2/chair/seat · 90 nodes 0.31ms\nopen_plan_3/cluster_1/desk_2/mug rests on open_plan_3/cluster_1/desk_2/chair/seat (was open_plan_3/cluster_1/desk_2/top)\nholds: 304 FAIL 18 WARN\n"
     },
     "spec": {
       "support": "site/building_1/open_plan_3/cluster_1/desk_2/chair/seat",
@@ -74,11 +74,11 @@
     "ours": {
       "calls": 1,
       "est_in": 36,
-      "est_out": 115,
+      "est_out": 100,
       "input": "put open_plan_4/cluster_2/desk_6/mug on open_plan_4/cluster_2/desk_6/chair/seat",
-      "ms": 0.298737,
+      "ms": 0.352101,
       "ok": true,
-      "reply": "r1 open_plan_4/cluster_2/desk_6/mug on open_plan_4/cluster_2/desk_6/chair/seat · 62 nodes 0.25ms\nopen_plan_4/cluster_2/desk_6/mug rests on open_plan_4/cluster_2/desk_6/chair/seat (was open_plan_4/cluster_2/desk_6/top)\nholds: 304 FAIL 18 WARN\n"
+      "reply": "r1 mug on open_plan_4/cluster_2/desk_6/chair/seat · 62 nodes 0.29ms\nopen_plan_4/cluster_2/desk_6/mug rests on open_plan_4/cluster_2/desk_6/chair/seat (was open_plan_4/cluster_2/desk_6/top)\nholds: 304 FAIL 18 WARN\n"
     },
     "spec": {
       "support": "site/building_1/open_plan_4/cluster_2/desk_6/chair/seat",
@@ -94,11 +94,11 @@
     "ours": {
       "calls": 1,
       "est_in": 20,
-      "est_out": 158,
+      "est_out": 76,
       "input": "set open_plan_1/cluster_1/partition_2 height=46cm",
-      "ms": 0.413298,
+      "ms": 0.410181,
       "ok": true,
-      "reply": "r1 open_plan_1/cluster_1/partition_2 height 40->46cm · 136 nodes 0.35ms\n+FAIL UNSUPPORTED open_plan_1/lights_1/pendant_2: static, held by nothing that reaches the ground (1.25 m above open_plan_1/cluster_1/partition_2) -> world put open_plan_1/lights_1/pendant_2 on open_plan_1/cluster_1/partition_2\n-FAIL UNSUPPORTED open_plan_1/lights_1/pendant_2\nholds: 303 FAIL 18 WARN\n"
+      "reply": "r1 partition_2 height 40->46cm · 136 nodes 0.35ms\n...2 more lines -> ask changed budget=1000\nfindings: +1 FAIL UNSUPPORTED, -1 FAIL UNSUPPORTED; now 304 FAIL 18 WARN · ask changed\n"
     },
     "spec": {
       "height": 0.46,
@@ -114,11 +114,11 @@
     "ours": {
       "calls": 1,
       "est_in": 11,
-      "est_out": 83,
+      "est_out": 90,
       "input": "set corridor/door_1 height=227cm",
-      "ms": 0.16784300000000002,
+      "ms": 0.179972,
       "ok": true,
-      "reply": "r1 corridor/door_1 height 210->227cm · 18 nodes 0.12ms\n+FAIL OVERLAP corridor/wall_3: 0.04 m into corridor/door_1 -> world move corridor/wall_3 by (0.09,0,0)\nholds: 304 FAIL 18 WARN\n"
+      "reply": "r1 door_1 height 210->227cm · 18 nodes 0.13ms\n+FAIL OVERLAP corridor/wall_3: 0.04 m into corridor/door_1 -> world move corridor/wall_3 by (0.09,0,0)\nfindings: +1 FAIL OVERLAP; now 305 FAIL 18 WARN\n"
     },
     "spec": {
       "height": 2.27,
@@ -133,12 +133,12 @@
     "id": "f006",
     "ours": {
       "calls": 1,
-      "est_in": 47,
-      "est_out": 120,
-      "input": "drop level_1/archive_box_4; make level_1/archive_box_4 : library/products/binder at=(29.15,0.51,0.3)m",
-      "ms": 0.338777,
+      "est_in": 20,
+      "est_out": 100,
+      "input": "set level_1/archive_box_4 part=library/products/binder",
+      "ms": 0.42950099999999997,
       "ok": true,
-      "reply": "r1 +level_1/archive_box_4 · -level_1/archive_box_4 · 54 nodes 0.28ms\nlevel_1 mass 38->32.9kg (-13%)\nlevel_1 size 1.5x0.5x0.29m->1.5x0.5x0.35m\ndefaults archive_box_4: as binder 8x30x32cm, dynamic\nholds: 304 FAIL 18 WARN\n"
+      "reply": "r1 archive_box_4 part library/products/archive_box->library/products/binder · 30 nodes 0.36ms\nlevel_1 mass 38->32.9kg (-13%)\nlevel_1 size 1.5x0.5x0.29m->1.5x0.5x0.35m\nholds: 304 FAIL 18 WARN\n"
     },
     "spec": {
       "base": [
@@ -158,12 +158,12 @@
     "id": "f007",
     "ours": {
       "calls": 1,
-      "est_in": 47,
-      "est_out": 120,
-      "input": "drop level_3/archive_box_4; make level_3/archive_box_4 : library/products/binder at=(29.507,0.511,1.2)m",
-      "ms": 0.318774,
+      "est_in": 20,
+      "est_out": 100,
+      "input": "set level_3/archive_box_4 part=library/products/binder",
+      "ms": 0.433745,
       "ok": true,
-      "reply": "r1 +level_3/archive_box_4 · -level_3/archive_box_4 · 46 nodes 0.26ms\nlevel_3 mass 38->32.9kg (-13%)\nlevel_3 size 1.5x0.5x0.29m->1.5x0.5x0.35m\ndefaults archive_box_4: as binder 8x30x32cm, dynamic\nholds: 304 FAIL 18 WARN\n"
+      "reply": "r1 archive_box_4 part library/products/archive_box->library/products/binder · 26 nodes 0.36ms\nlevel_3 mass 38->32.9kg (-13%)\nlevel_3 size 1.5x0.5x0.29m->1.5x0.5x0.35m\nholds: 304 FAIL 18 WARN\n"
     },
     "spec": {
       "base": [
@@ -186,9 +186,9 @@
       "est_in": 21,
       "est_out": 37,
       "input": "set things in open_plan_2/cluster_1 where stem=base material=oak",
-      "ms": 0.535102,
+      "ms": 0.8852709999999999,
       "ok": true,
-      "reply": "r1 6 things material -> oak (was black nylon) · 156 nodes 0.48ms\nholds: 304 FAIL 18 WARN\n"
+      "reply": "r1 6 things material -> oak (was black nylon) · 116 nodes 0.79ms\nholds: 304 FAIL 18 WARN\n"
     },
     "spec": {
       "material": "oak",
@@ -207,9 +207,9 @@
       "est_in": 16,
       "est_out": 38,
       "input": "set things in building_1 where stem=ceiling material=walnut",
-      "ms": 1.4468370000000002,
+      "ms": 2.3178259999999997,
       "ok": true,
-      "reply": "r1 7 things material -> walnut (was gypsum ceiling) · 346 nodes 1.36ms\nholds: 304 FAIL 18 WARN\n"
+      "reply": "r1 7 things material -> walnut (was gypsum ceiling) · 278 nodes 2.23ms\nholds: 304 FAIL 18 WARN\n"
     },
     "spec": {
       "material": "walnut",
@@ -225,12 +225,12 @@
     "id": "f010",
     "ours": {
       "calls": 1,
-      "est_in": 27,
+      "est_in": 28,
       "est_out": 37,
-      "input": "set things in open_plan_2/cluster_2 where stem=leg and height>-5cm material=oak",
-      "ms": 0.8228340000000001,
+      "input": "set things in open_plan_2/cluster_2 where stem=leg and elevation>-5cm material=oak",
+      "ms": 0.603855,
       "ok": true,
-      "reply": "r1 12 things material -> oak (was white steel) · 282 nodes 0.76ms\nholds: 304 FAIL 18 WARN\n"
+      "reply": "r1 12 things material -> oak (was white steel) · 134 nodes 0.54ms\nholds: 304 FAIL 18 WARN\n"
     },
     "spec": {
       "material": "oak",
@@ -247,12 +247,12 @@
     "id": "f011",
     "ours": {
       "calls": 1,
-      "est_in": 27,
+      "est_in": 28,
       "est_out": 38,
-      "input": "set things in open_plan_4/cluster_2 where stem=keyboard and height>69cm material=walnut",
-      "ms": 0.7724160000000001,
+      "input": "set things in open_plan_4/cluster_2 where stem=keyboard and elevation>69cm material=walnut",
+      "ms": 0.685024,
       "ok": true,
-      "reply": "r1 6 things material -> walnut (was white ABS) · 273 nodes 0.71ms\nholds: 304 FAIL 18 WARN\n"
+      "reply": "r1 6 things material -> walnut (was white ABS) · 190 nodes 0.62ms\nholds: 304 FAIL 18 WARN\n"
     },
     "spec": {
       "material": "walnut",
@@ -270,11 +270,11 @@
     "ours": {
       "calls": 1,
       "est_in": 86,
-      "est_out": 152,
+      "est_out": 94,
       "input": "make open_plan_3/cluster_1/desk_5/chair/back_new_12 : like open_plan_3/cluster_1/desk_5/chair/back; put open_plan_3/cluster_1/desk_5/chair/back_new_12 on open_plan_3/cluster_1/desk_5/chair/seat",
-      "ms": 0.492031,
+      "ms": 0.5422680000000001,
       "ok": true,
-      "reply": "r1 back_new_12 on open_plan_3/cluster_1/desk_5/chair/seat +1 more · 72 nodes 0.41ms\n-FAIL OVERLAP back_new_12\n-FAIL OVERLAP back_new_12\nopen_plan_3/cluster_1/desk_5 mass 45.7->48.2kg (+5%)\nopen_plan_3/cluster_1/desk_5/chair mass 11.5->14kg (+22%)\ndefaults back_new_12: dynamic, placed by put\nholds: 304 FAIL 18 WARN\n"
+      "reply": "r1 back_new_12 on open_plan_3/cluster_1/desk_5/chair/seat +1 more · 72 nodes 0.47ms\n-FAIL OVERLAP back_new_12\n...4 more lines -> ask changed budget=1000\nfindings: -2 FAIL OVERLAP; now 304 FAIL 18 WARN · ask changed\n"
     },
     "spec": {
       "copy_of": "site/building_1/open_plan_3/cluster_1/desk_5/chair/back",
@@ -291,11 +291,11 @@
     "ours": {
       "calls": 1,
       "est_in": 86,
-      "est_out": 152,
+      "est_out": 94,
       "input": "make open_plan_1/cluster_1/desk_1/chair/back_new_13 : like open_plan_1/cluster_1/desk_2/chair/back; put open_plan_1/cluster_1/desk_1/chair/back_new_13 on open_plan_1/cluster_1/desk_1/chair/seat",
-      "ms": 0.40381,
+      "ms": 0.445026,
       "ok": true,
-      "reply": "r1 back_new_13 on open_plan_1/cluster_1/desk_1/chair/seat +1 more · 64 nodes 0.34ms\n-FAIL OVERLAP back_new_13\n-FAIL OVERLAP back_new_13\nopen_plan_1/cluster_1/desk_1 mass 45.7->48.2kg (+5%)\nopen_plan_1/cluster_1/desk_1/chair mass 11.5->14kg (+22%)\ndefaults back_new_13: dynamic, placed by put\nholds: 304 FAIL 18 WARN\n"
+      "reply": "r1 back_new_13 on open_plan_1/cluster_1/desk_1/chair/seat +1 more · 64 nodes 0.38ms\n-FAIL OVERLAP back_new_13\n...4 more lines -> ask changed budget=1000\nfindings: -2 FAIL OVERLAP; now 304 FAIL 18 WARN · ask changed\n"
     },
     "spec": {
       "copy_of": "site/building_1/open_plan_1/cluster_1/desk_2/chair/back",
@@ -310,13 +310,13 @@
     "class": "remove",
     "id": "f014",
     "ours": {
-      "calls": 1,
-      "est_in": 37,
-      "est_out": 274,
-      "input": "drop open_plan_1/cluster_1/desk_1/top; drop things on open_plan_1/cluster_1/desk_1/top",
-      "ms": 0.719337,
+      "calls": 2,
+      "est_in": 40,
+      "est_out": 185,
+      "input": "drop open_plan_1/cluster_1/desk_1/top; drop things above open_plan_1/cluster_1/desk_1/top\nconfirm",
+      "ms": 1.224121,
       "ok": true,
-      "reply": "r1 -open_plan_1/cluster_1/desk_1/top +6 more · 201 nodes 0.64ms\n+FAIL UNSUPPORTED open_plan_1/lights_1/pendant_2: static, held by nothing that reaches the ground (1.31 m above open_plan_1/cluster_1/partition_2) -> world put open_plan_1/lights_1/pendant_2 on open_plan_1/cluster_1/partition_2\n-FAIL UNSUPPORTED open_plan_1/lights_1/pendant_2\n-FAIL FLOATING monitor_base\n-FAIL FLOATING monitor_neck\n-FAIL FLOATING monitor\n-FAIL FLOATING keyboard\n-FAIL FLOATING mug\nopen_plan_1/cluster_1 mass 292->262kg (-10%)\nopen_plan_1/cluster_1/desk_1 mass 45.7->21.5kg (-53%)\n...1 more lines -> ask changed budget=1000\nholds: 301 FAIL 18 WARN\n"
+      "reply": "ERR CONFIRM L1 patch: drop of 6 selected things, not applied; send confirm\nDRY r0 -open_plan_1/cluster_1/desk_1/top +6 more · 98 nodes 0.39ms\n...9 more lines -> ask changed budget=1000\nfindings: +2 FAIL UNSUPPORTED, -2 FAIL TOPPLE, -2 FAIL UNSUPPORTED; now 302 FAIL 18 WARN · ask changed\n\nr1 applied as in the dry run · 98 nodes 0.35ms\nfindings: +2 FAIL UNSUPPORTED, -2 FAIL TOPPLE, -2 FAIL UNSUPPORTED; now 302 FAIL 18 WARN · ask changed\n"
     },
     "spec": {
       "target": "site/building_1/open_plan_1/cluster_1/desk_1/top"
@@ -329,13 +329,13 @@
     "class": "remove",
     "id": "f015",
     "ours": {
-      "calls": 1,
-      "est_in": 41,
-      "est_out": 296,
-      "input": "drop open_plan_2/cluster_1/desk_5/leg_2; drop things on open_plan_2/cluster_1/desk_5/leg_2",
-      "ms": 0.7647799999999999,
+      "calls": 2,
+      "est_in": 44,
+      "est_out": 187,
+      "input": "drop open_plan_2/cluster_1/desk_5/leg_2; drop things above open_plan_2/cluster_1/desk_5/leg_2\nconfirm",
+      "ms": 1.556521,
       "ok": true,
-      "reply": "r1 -open_plan_2/cluster_1/desk_5/leg_2 +7 more · 226 nodes 0.68ms\n+FAIL UNSUPPORTED open_plan_2/lights_1/pendant_6: static, held by nothing that reaches the ground (1.71 m above open_plan_2/cluster_1/desk_6/top) -> world put open_plan_2/lights_1/pendant_6 on open_plan_2/cluster_1/desk_6/top\n-FAIL UNSUPPORTED open_plan_2/lights_1/pendant_6\n-FAIL TOPPLE leg_2\n-FAIL TOPPLE top\n-FAIL FLOATING monitor_base\n-FAIL FLOATING monitor_neck\n-FAIL FLOATING monitor\n-FAIL FLOATING keyboard\n-FAIL FLOATING mug\nopen_plan_2/cluster_1 mass 292->257kg (-12%)\nopen_plan_2/cluster_1/desk_5 mass 45.7->16.5kg (-64%)\n...1 more lines -> ask changed budget=1000\nholds: 301 FAIL 18 WARN\n"
+      "reply": "ERR CONFIRM L1 patch: drop of 7 selected things, not applied; send confirm\nDRY r0 -open_plan_2/cluster_1/desk_5/leg_2 +7 more · 108 nodes 0.46ms\n...9 more lines -> ask changed budget=1000\nfindings: +2 FAIL UNSUPPORTED, -2 FAIL TOPPLE, -2 FAIL UNSUPPORTED; now 302 FAIL 18 WARN · ask changed\n\nr1 applied as in the dry run · 108 nodes 0.54ms\nfindings: +2 FAIL UNSUPPORTED, -2 FAIL TOPPLE, -2 FAIL UNSUPPORTED; now 302 FAIL 18 WARN · ask changed\n"
     },
     "spec": {
       "target": "site/building_1/open_plan_2/cluster_1/desk_5/leg_2"
@@ -349,12 +349,12 @@
     "id": "f016",
     "ours": {
       "calls": 1,
-      "est_in": 33,
-      "est_out": 231,
-      "input": "set open_plan_2/cluster_1/desk_4/leg_1 pos=(10.115,2.55,0)m",
-      "ms": 1.668627,
+      "est_in": 34,
+      "est_out": 85,
+      "input": "set open_plan_2/cluster_1/desk_4/leg_1 pos+=(0.1,0.13,0)m",
+      "ms": 0.791003,
       "ok": true,
-      "reply": "r1 open_plan_2/cluster_1/desk_4/leg_1 pos (10.015,2.42,0)m->(10.115,2.55,0)m · 365 nodes 1.52ms\n-FAIL OVERLAP open_plan_2/cluster_1/desk_4/monitor_base\n-FAIL FLOATING open_plan_2/cluster_1/desk_4/monitor_neck\n-FAIL FLOATING open_plan_2/cluster_1/desk_4/monitor\nopen_plan_2/cluster_1/partition_2 rests on open_plan_2/cluster_1/desk_4/top+open_plan_2/cluster_1/desk_6/top (was open_plan_2/cluster_1/desk_3/top)\n...3 more lines -> ask changed budget=1000\nholds: 310 FAIL 32 WARN\n"
+      "reply": "r1 leg_1 pos (10.015,2.42,0)m->(10.115,2.55,0)m · 192 nodes 0.7ms\n...3 more lines -> ask changed budget=1000\nfindings: +1 FAIL OVERLAP; now 310 FAIL 32 WARN · ask changed\n"
     },
     "spec": {
       "delta": [
@@ -373,12 +373,12 @@
     "id": "f017",
     "ours": {
       "calls": 1,
-      "est_in": 33,
-      "est_out": 69,
-      "input": "set open_plan_5/cluster_1/desk_5/chair/base pos=(12.549,16.597,0)m",
-      "ms": 0.621923,
+      "est_in": 35,
+      "est_out": 52,
+      "input": "set open_plan_5/cluster_1/desk_5/chair/base pos+=(0.13,-0.04,0)m",
+      "ms": 0.40839099999999995,
       "ok": true,
-      "reply": "r1 open_plan_5/cluster_1/desk_5/chair/base pos (12.419,16.637,0)m->(12.549,16.597,0)m · 94 nodes 0.55ms\nholds: 309 FAIL 32 WARN\n"
+      "reply": "r1 base pos (12.419,16.637,0)m->(12.549,16.597,0)m · 70 nodes 0.35ms\nholds: 309 FAIL 32 WARN\n"
     },
     "spec": {
       "delta": [
@@ -398,11 +398,11 @@
     "ours": {
       "calls": 1,
       "est_in": 12,
-      "est_out": 158,
+      "est_out": 62,
       "input": "put level_4/binder_10 on step_ladder",
-      "ms": 0.430016,
+      "ms": 0.22243600000000002,
       "ok": true,
-      "reply": "r1 level_4/binder_10 on step_ladder · 48 nodes 0.31ms\n+WARN OUTSIDE level_4/binder_10: 2.7 m outside level_4 ~ -> world put level_4/binder_10 in level_4\nshelving_1 size 1.6x0.59x2m->1.86x3.35x2m\nlevel_4 size 1.5x0.59x0.37m->1.81x3.35x0.79m\nlevel_4/binder_10 rests on step_ladder (was level_4/board)\nholds: 309 FAIL 32 WARN\n"
+      "reply": "r1 binder_10 on step_ladder · 48 nodes 0.17ms\n...4 more lines -> ask changed budget=1000\nfindings: +1 WARN OUTSIDE; now 309 FAIL 33 WARN · ask changed\n"
     },
     "spec": {
       "support": "site/building_1/storage_1/step_ladder",
@@ -418,11 +418,11 @@
     "ours": {
       "calls": 1,
       "est_in": 37,
-      "est_out": 160,
+      "est_out": 61,
       "input": "put open_plan_5/cluster_1/desk_2/keyboard on open_plan_5/cluster_1/desk_5/chair/seat",
-      "ms": 0.644418,
+      "ms": 0.394198,
       "ok": true,
-      "reply": "r1 open_plan_5/cluster_1/desk_2/keyboard on open_plan_5/cluster_1/desk_5/chair/seat · 102 nodes 0.56ms\nopen_plan_5/cluster_1/desk_2 size 1.6x1.45x1.34m->4.19x2.48x1.34m\nopen_plan_5/cluster_1/desk_2/keyboard rests on open_plan_5/cluster_1/desk_5/chair/seat (was open_plan_5/cluster_1/desk_2/top)\nholds: 309 FAIL 32 WARN\n"
+      "reply": "r1 keyboard on open_plan_5/cluster_1/desk_5/chair/seat · 102 nodes 0.34ms\n...2 more lines -> ask changed budget=1000\nholds: 309 FAIL 32 WARN\n"
     },
     "spec": {
       "support": "site/building_1/open_plan_5/cluster_1/desk_5/chair/seat",
@@ -438,11 +438,11 @@
     "ours": {
       "calls": 1,
       "est_in": 14,
-      "est_out": 40,
+      "est_out": 34,
       "input": "set open_plan_2/door_1 height=204cm",
-      "ms": 0.395175,
+      "ms": 0.230664,
       "ok": true,
-      "reply": "r1 open_plan_2/door_1 height 210->204cm · 22 nodes 0.33ms\nholds: 309 FAIL 32 WARN\n"
+      "reply": "r1 door_1 height 210->204cm · 22 nodes 0.19ms\nholds: 309 FAIL 32 WARN\n"
     },
     "spec": {
       "height": 2.04,
@@ -458,11 +458,11 @@
     "ours": {
       "calls": 1,
       "est_in": 14,
-      "est_out": 40,
+      "est_out": 34,
       "input": "set open_plan_5/door_1 height=183cm",
-      "ms": 0.353209,
+      "ms": 0.25646399999999997,
       "ok": true,
-      "reply": "r1 open_plan_5/door_1 height 210->183cm · 20 nodes 0.3ms\nholds: 309 FAIL 32 WARN\n"
+      "reply": "r1 door_1 height 210->183cm · 20 nodes 0.22ms\nholds: 309 FAIL 32 WARN\n"
     },
     "spec": {
       "height": 1.83,
@@ -477,12 +477,12 @@
     "id": "f022",
     "ours": {
       "calls": 1,
-      "est_in": 36,
-      "est_out": 275,
-      "input": "drop cup_1; make cup_1 : library/products/archive_box at=(24.406,0.227,0.9)m",
-      "ms": 0.601398,
+      "est_in": 16,
+      "est_out": 96,
+      "input": "set cup_1 part=library/products/archive_box",
+      "ms": 0.31793400000000005,
       "ok": true,
-      "reply": "r1 +cup_1 · -cup_1 · 71 nodes 0.48ms\n+FAIL OVERLAP cup_2: 0.08 m into cup_1 -> world move cup_2 by (0.122,0,0)\n+FAIL OVERLAP cup_3: 0.03 m into cup_1 -> world move cup_3 by (0.035,0,0)\n+FAIL OVERLAP cup_1: 0.09 m into kitchen_1/wall_1 -> world move cup_1 by (0,0.103,0)\n+WARN SCALE cup_1: 4× the size of its 12 peers -> world set cup_1 scale=0.25\n-WARN PATTERN_GAP counter\n-WARN PATTERN_GAP counter\ncounter mass 176->258kg (+47%)\ncounter size 3.6x1.72x2.5m->3.6x1.82x2.5m\ndefaults cup_1: as archive_box 33x40x26cm, dynamic\nholds: 309 FAIL 30 WARN\n"
+      "reply": "r1 cup_1 part library/products/cup->library/products/archive_box · 40 nodes 0.24ms\n...8 more lines -> ask changed budget=1000\nfindings: +3 FAIL OVERLAP, +1 WARN SCALE, -2 WARN PATTERN_GAP; now 312 FAIL 31 WARN · ask changed\n"
     },
     "spec": {
       "base": [
@@ -502,12 +502,12 @@
     "id": "f023",
     "ours": {
       "calls": 1,
-      "est_in": 44,
-      "est_out": 223,
-      "input": "drop level_2/binder_12; make level_2/binder_12 : library/products/archive_box at=(29.413,0.553,0.75)m",
-      "ms": 0.675168,
+      "est_in": 20,
+      "est_out": 89,
+      "input": "set level_2/binder_12 part=library/products/archive_box",
+      "ms": 0.343898,
       "ok": true,
-      "reply": "r1 +level_2/binder_12 · -level_2/binder_12 · 86 nodes 0.56ms\n+FAIL OVERLAP level_2/binder_11: 0.08 m into level_2/binder_12 ~ -> world move level_2/binder_11 by (-0.113,0,0)\n+FAIL OVERLAP level_2/binder_13: 0.08 m into level_2/binder_12 ~ -> world move level_2/binder_13 by (0.097,0,0)\n-WARN PATTERN_GAP level_2\n-WARN PATTERN_GAP level_2\nlevel_2 size 1.5x0.5x0.35m->1.5x0.53x0.35m\ndefaults binder_12: as archive_box 33x40x26cm, dynamic\nholds: 309 FAIL 30 WARN\n"
+      "reply": "r1 binder_12 part library/products/binder->library/products/archive_box · 48 nodes 0.27ms\n...5 more lines -> ask changed budget=1000\nfindings: +2 FAIL OVERLAP, -2 WARN PATTERN_GAP; now 311 FAIL 30 WARN · ask changed\n"
     },
     "spec": {
       "base": [
@@ -530,9 +530,9 @@
       "est_in": 21,
       "est_out": 37,
       "input": "set things in open_plan_1/cluster_1 where stem=leg material=steel",
-      "ms": 1.306261,
+      "ms": 0.668161,
       "ok": true,
-      "reply": "r1 12 things material -> steel (was white steel) · 286 nodes 1.22ms\nholds: 309 FAIL 32 WARN\n"
+      "reply": "r1 12 things material -> steel (was white steel) · 134 nodes 0.61ms\nholds: 309 FAIL 32 WARN\n"
     },
     "spec": {
       "material": "steel",
@@ -551,9 +551,9 @@
       "est_in": 21,
       "est_out": 37,
       "input": "set things in open_plan_2/cluster_1 where stem=column material=oak",
-      "ms": 0.844635,
+      "ms": 0.476905,
       "ok": true,
-      "reply": "r1 6 things material -> oak (was chrome steel) · 142 nodes 0.76ms\nholds: 309 FAIL 32 WARN\n"
+      "reply": "r1 6 things material -> oak (was chrome steel) · 110 nodes 0.43ms\nholds: 309 FAIL 32 WARN\n"
     },
     "spec": {
       "material": "oak",
@@ -569,12 +569,12 @@
     "id": "f026",
     "ours": {
       "calls": 1,
-      "est_in": 29,
-      "est_out": 35,
-      "input": "set things in open_plan_2/cluster_1 where stem=monitor_neck and height>71cm material=steel",
-      "ms": 1.10848,
+      "est_in": 30,
+      "est_out": 37,
+      "input": "set things in open_plan_2/cluster_1 where stem=monitor_neck and elevation>71cm material=steel",
+      "ms": 0.528267,
       "ok": true,
-      "reply": "r1 6 things material -> steel (was aluminium) · 235 nodes 1ms\nholds: 309 FAIL 32 WARN\n"
+      "reply": "r1 6 things material -> steel (was aluminium) · 140 nodes 0.48ms\nholds: 309 FAIL 32 WARN\n"
     },
     "spec": {
       "material": "steel",
@@ -591,12 +591,12 @@
     "id": "f027",
     "ours": {
       "calls": 1,
-      "est_in": 27,
+      "est_in": 28,
       "est_out": 37,
-      "input": "set things in open_plan_1/cluster_2 where stem=leg and height>-5cm material=glass",
-      "ms": 1.360312,
+      "input": "set things in open_plan_1/cluster_2 where stem=leg and elevation>-5cm material=glass",
+      "ms": 0.615237,
       "ok": true,
-      "reply": "r1 12 things material -> glass (was white steel) · 286 nodes 1.27ms\nholds: 309 FAIL 32 WARN\n"
+      "reply": "r1 12 things material -> glass (was white steel) · 134 nodes 0.56ms\nholds: 309 FAIL 32 WARN\n"
     },
     "spec": {
       "material": "glass",
@@ -614,11 +614,11 @@
     "ours": {
       "calls": 1,
       "est_in": 86,
-      "est_out": 152,
+      "est_out": 94,
       "input": "make open_plan_4/cluster_2/desk_2/chair/back_new_28 : like open_plan_4/cluster_2/desk_2/chair/back; put open_plan_4/cluster_2/desk_2/chair/back_new_28 on open_plan_4/cluster_2/desk_2/chair/seat",
-      "ms": 0.787549,
+      "ms": 0.5283049999999999,
       "ok": true,
-      "reply": "r1 back_new_28 on open_plan_4/cluster_2/desk_2/chair/seat +1 more · 70 nodes 0.68ms\n-FAIL OVERLAP back_new_28\n-FAIL OVERLAP back_new_28\nopen_plan_4/cluster_2/desk_2 mass 45.7->48.2kg (+5%)\nopen_plan_4/cluster_2/desk_2/chair mass 11.5->14kg (+22%)\ndefaults back_new_28: dynamic, placed by put\nholds: 309 FAIL 32 WARN\n"
+      "reply": "r1 back_new_28 on open_plan_4/cluster_2/desk_2/chair/seat +1 more · 70 nodes 0.46ms\n-FAIL OVERLAP back_new_28\n...4 more lines -> ask changed budget=1000\nfindings: -2 FAIL OVERLAP; now 309 FAIL 32 WARN · ask changed\n"
     },
     "spec": {
       "copy_of": "site/building_1/open_plan_4/cluster_2/desk_2/chair/back",
@@ -635,11 +635,11 @@
     "ours": {
       "calls": 1,
       "est_in": 36,
-      "est_out": 68,
+      "est_out": 78,
       "input": "make storage_1/binder_new_29 : like level_4/binder_5; put storage_1/binder_new_29 on step_ladder",
-      "ms": 0.576176,
+      "ms": 0.41109799999999996,
       "ok": true,
-      "reply": "r1 binder_new_29 on step_ladder · +binder_new_29 · 23 nodes 0.5ms\n-FAIL OVERLAP binder_new_29\ndefaults binder_new_29: dynamic, placed by put\nholds: 309 FAIL 32 WARN\n"
+      "reply": "r1 binder_new_29 on step_ladder · +binder_new_29 · 23 nodes 0.35ms\n-FAIL OVERLAP binder_new_29\ndefaults binder_new_29: dynamic, placed by put\nfindings: -1 FAIL OVERLAP; now 309 FAIL 32 WARN\n"
     },
     "spec": {
       "copy_of": "site/building_1/storage_1/shelving_1/level_4/binder_5",
@@ -654,13 +654,13 @@
     "class": "remove",
     "id": "f030",
     "ours": {
-      "calls": 1,
-      "est_in": 41,
-      "est_out": 177,
-      "input": "drop open_plan_2/cluster_1/desk_3/chair/column; drop things on open_plan_2/cluster_1/desk_3/chair/column",
-      "ms": 0.735595,
+      "calls": 2,
+      "est_in": 44,
+      "est_out": 167,
+      "input": "drop open_plan_2/cluster_1/desk_3/chair/column; drop things above open_plan_2/cluster_1/desk_3/chair/column\nconfirm",
+      "ms": 0.831273,
       "ok": true,
-      "reply": "r1 -open_plan_2/cluster_1/desk_3/chair/column +2 more · 79 nodes 0.65ms\n-FAIL TOPPLE column\n-FAIL FLOATING seat\n-FAIL FLOATING back\nopen_plan_2/cluster_1/desk_3 mass 45.7->38.2kg (-16%)\nopen_plan_2/cluster_1/desk_3/chair mass 11.5->4kg (-65%)\nopen_plan_2/cluster_1/desk_3/chair size 0.67x0.67x1.02m->0.67x0.67x0.08m\nholds: 307 FAIL 32 WARN\n"
+      "reply": "ERR CONFIRM L1 patch: drop of 2 selected things, not applied; send confirm\nDRY r0 -open_plan_2/cluster_1/desk_3/chair/column +2 more · 56 nodes 0.28ms\n-FAIL TOPPLE column\n-FAIL TOPPLE seat\n...3 more lines -> ask changed budget=1000\nfindings: -2 FAIL TOPPLE; now 307 FAIL 32 WARN · ask changed\n\nr1 applied as in the dry run · 56 nodes 0.24ms\nfindings: -2 FAIL TOPPLE; now 307 FAIL 32 WARN · ask changed\n"
     },
     "spec": {
       "target": "site/building_1/open_plan_2/cluster_1/desk_3/chair/column"
@@ -673,13 +673,13 @@
     "class": "remove",
     "id": "f031",
     "ours": {
-      "calls": 1,
-      "est_in": 25,
-      "est_out": 135,
-      "input": "drop meeting_2/table/leg_1; drop things on meeting_2/table/leg_1",
-      "ms": 0.456604,
+      "calls": 2,
+      "est_in": 28,
+      "est_out": 161,
+      "input": "drop meeting_2/table/leg_1; drop things above meeting_2/table/leg_1\nconfirm",
+      "ms": 0.455262,
       "ok": true,
-      "reply": "r1 -meeting_2/table/leg_1 · -meeting_2/table/top · 32 nodes 0.39ms\n-FAIL TOPPLE leg_1\n-FAIL TOPPLE meeting_2/table/leg_2\n-FAIL TOPPLE top\nmeeting_2/table mass 46->8kg (-83%)\nmeeting_2/table size 2.35x1.1x0.75m->0.05x0.9x0.71m\nholds: 307 FAIL 32 WARN\n"
+      "reply": "ERR CONFIRM L1 patch: drop of 1 selected things, not applied; send confirm\nDRY r0 -meeting_2/table/leg_1 · -meeting_2/table/top · 26 nodes 0.17ms\n-FAIL TOPPLE leg_1\n...3 more lines -> ask changed budget=1000\nfindings: -2 FAIL TOPPLE; now 307 FAIL 32 WARN · ask changed\n\nr1 applied as in the dry run · 26 nodes 0.12ms\nfindings: -2 FAIL TOPPLE; now 307 FAIL 32 WARN · ask changed\n"
     },
     "spec": {
       "target": "site/building_1/meeting_2/table/leg_1"
@@ -693,12 +693,12 @@
     "id": "f032",
     "ours": {
       "calls": 1,
-      "est_in": 35,
-      "est_out": 187,
-      "input": "set open_plan_3/cluster_1/desk_5/chair/seat pos=(19.654,1.037,0.45)m",
-      "ms": 0.540403,
+      "est_in": 34,
+      "est_out": 72,
+      "input": "set open_plan_3/cluster_1/desk_5/chair/seat pos+=(0.09,0.16,0)m",
+      "ms": 0.355427,
       "ok": true,
-      "reply": "r1 open_plan_3/cluster_1/desk_5/chair/seat pos (19.564,0.877,0.45)m->(19.654,1.037,0.45)m · 74 nodes 0.45ms\n-FAIL FLOATING open_plan_3/cluster_1/desk_5/chair/back\nopen_plan_3/cluster_1/desk_5/chair size 0.62x0.62x1.02m->0.64x0.7x1.02m\nopen_plan_3/cluster_1/desk_5/chair/back rests on open_plan_3/cluster_1/desk_5/chair/seat (was nothing)\nholds: 309 FAIL 24 WARN\n"
+      "reply": "r1 seat pos (19.564,0.877,0.45)m->(19.654,1.037,0.45)m · 66 nodes 0.3ms\n...1 more lines -> ask changed budget=1000\nholds: 309 FAIL 24 WARN\n"
     },
     "spec": {
       "delta": [
@@ -718,11 +718,11 @@
     "ours": {
       "calls": 1,
       "est_in": 35,
-      "est_out": 118,
-      "input": "set open_plan_3/cluster_2/desk_4/chair/seat pos=(17.831,7.159,0.45)m",
-      "ms": 0.523007,
+      "est_out": 72,
+      "input": "set open_plan_3/cluster_2/desk_4/chair/seat pos+=(-0.2,0.1,0)m",
+      "ms": 0.324241,
       "ok": true,
-      "reply": "r1 open_plan_3/cluster_2/desk_4/chair/seat pos (18.031,7.059,0.45)m->(17.831,7.159,0.45)m · 74 nodes 0.45ms\nopen_plan_3/cluster_2/desk_4/chair size 0.63x0.63x1.02m->0.77x0.66x1.02m\nholds: 309 FAIL 24 WARN\n"
+      "reply": "r1 seat pos (18.031,7.059,0.45)m->(17.831,7.159,0.45)m · 66 nodes 0.27ms\n...1 more lines -> ask changed budget=1000\nholds: 309 FAIL 24 WARN\n"
     },
     "spec": {
       "delta": [
@@ -742,11 +742,11 @@
     "ours": {
       "calls": 1,
       "est_in": 37,
-      "est_out": 160,
+      "est_out": 61,
       "input": "put open_plan_1/cluster_1/desk_2/keyboard on open_plan_1/cluster_1/desk_1/chair/seat",
-      "ms": 0.560049,
+      "ms": 0.36311299999999996,
       "ok": true,
-      "reply": "r1 open_plan_1/cluster_1/desk_2/keyboard on open_plan_1/cluster_1/desk_1/chair/seat · 88 nodes 0.48ms\nopen_plan_1/cluster_1/desk_2 size 1.6x1.5x1.34m->1.6x2.55x1.34m\nopen_plan_1/cluster_1/desk_2/keyboard rests on open_plan_1/cluster_1/desk_1/chair/seat (was open_plan_1/cluster_1/desk_2/top)\nholds: 309 FAIL 24 WARN\n"
+      "reply": "r1 keyboard on open_plan_1/cluster_1/desk_1/chair/seat · 88 nodes 0.29ms\n...2 more lines -> ask changed budget=1000\nholds: 309 FAIL 24 WARN\n"
     },
     "spec": {
       "support": "site/building_1/open_plan_1/cluster_1/desk_1/chair/seat",
@@ -762,11 +762,11 @@
     "ours": {
       "calls": 1,
       "est_in": 37,
-      "est_out": 117,
+      "est_out": 61,
       "input": "put open_plan_4/cluster_1/desk_6/keyboard on open_plan_4/cluster_1/desk_6/chair/seat",
-      "ms": 0.616019,
+      "ms": 0.34997799999999996,
       "ok": true,
-      "reply": "r1 open_plan_4/cluster_1/desk_6/keyboard on open_plan_4/cluster_1/desk_6/chair/seat · 82 nodes 0.54ms\nopen_plan_4/cluster_1/desk_6/keyboard rests on open_plan_4/cluster_1/desk_6/chair/seat (was open_plan_4/cluster_1/desk_6/top)\nholds: 309 FAIL 24 WARN\n"
+      "reply": "r1 keyboard on open_plan_4/cluster_1/desk_6/chair/seat · 82 nodes 0.3ms\n...1 more lines -> ask changed budget=1000\nholds: 309 FAIL 24 WARN\n"
     },
     "spec": {
       "support": "site/building_1/open_plan_4/cluster_1/desk_6/chair/seat",
@@ -782,11 +782,11 @@
     "ours": {
       "calls": 1,
       "est_in": 23,
-      "est_out": 230,
+      "est_out": 91,
       "input": "set open_plan_5/cluster_1/desk_6/leg_1 height=78cm",
-      "ms": 0.853811,
+      "ms": 0.67074,
       "ok": true,
-      "reply": "r1 open_plan_5/cluster_1/desk_6/leg_1 height 71->78cm · 126 nodes 0.72ms\n+FAIL OVERLAP open_plan_5/cluster_1/desk_6/leg_1: 0.03 m into open_plan_5/cluster_1/desk_6/top -> world move open_plan_5/cluster_1/desk_6/leg_1 by (-0.04,0,0)\n+FAIL TOPPLE open_plan_5/cluster_1/desk_6/top: COM of it and its load is 0.76 m outside its support ~ -> world move open_plan_5/cluster_1/desk_6/top by (0.779,0.079,0)\n-FAIL TOPPLE open_plan_5/cluster_1/desk_6/leg_1\nholds: 308 FAIL 24 WARN\n"
+      "reply": "r1 leg_1 height 71->78cm · 138 nodes 0.57ms\n...10 more lines -> ask changed budget=1000\nfindings: +1 FAIL TOPPLE, +2 FAIL UNSUPPORTED, -1 FAIL TOPPLE, -2 FAIL UNSUPPORTED; now 309 FAIL 24 WARN · ask changed\n"
     },
     "spec": {
       "height": 0.78,
@@ -802,11 +802,11 @@
     "ours": {
       "calls": 1,
       "est_in": 23,
-      "est_out": 273,
+      "est_out": 32,
       "input": "set open_plan_1/cluster_1/desk_5/chair/column height=40cm",
-      "ms": 0.514876,
+      "ms": 0.33764500000000003,
       "ok": true,
-      "reply": "r1 open_plan_1/cluster_1/desk_5/chair/column height 37->40cm · 47 nodes 0.38ms\n+FAIL OVERLAP open_plan_1/cluster_1/desk_5/chair/column: 0.03 m into open_plan_1/cluster_1/desk_5/chair/seat ~ -> world move open_plan_1/cluster_1/desk_5/chair/column by (0,0.301,0)\n+FAIL FLOATING open_plan_1/cluster_1/desk_5/chair/seat: 0.37 m above open_plan_1/cluster_1/desk_5/chair/base -> world put open_plan_1/cluster_1/desk_5/chair/seat on open_plan_1/cluster_1/desk_5/chair/base\n-FAIL TOPPLE open_plan_1/cluster_1/desk_5/chair/column\n-FAIL TOPPLE open_plan_1/cluster_1/desk_5/chair/seat\nholds: 307 FAIL 24 WARN\n"
+      "reply": "r1 column height 37->40cm · 63 nodes 0.29ms\nholds: 309 FAIL 24 WARN\n"
     },
     "spec": {
       "height": 0.4,
@@ -821,12 +821,12 @@
     "id": "f038",
     "ours": {
       "calls": 1,
-      "est_in": 36,
-      "est_out": 182,
-      "input": "drop binder_15; make binder_15 : library/products/archive_box at=(29.63,0.56,0.75)m",
-      "ms": 0.5912839999999999,
+      "est_in": 16,
+      "est_out": 89,
+      "input": "set binder_15 part=library/products/archive_box",
+      "ms": 0.33642900000000003,
       "ok": true,
-      "reply": "r1 +binder_15 · -binder_15 · 70 nodes 0.44ms\n+FAIL OVERLAP post_4: 0.05 m into binder_15 -> world move post_4 by (0.085,0,0)\n+FAIL OVERLAP binder_14: 0.08 m into binder_15 ~ -> world move binder_14 by (-0.105,0,0)\n-WARN PATTERN_GAP level_2\nshelving_1 mass 149->182kg (+22%)\nlevel_2 mass 34.8->67.5kg (+94%)\ndefaults binder_15: as archive_box 33x40x26cm, dynamic\nholds: 309 FAIL 23 WARN\n"
+      "reply": "r1 binder_15 part library/products/binder->library/products/archive_box · 40 nodes 0.27ms\n...5 more lines -> ask changed budget=1000\nfindings: +2 FAIL OVERLAP, -1 WARN PATTERN_GAP; now 311 FAIL 23 WARN · ask changed\n"
     },
     "spec": {
       "base": [
@@ -846,12 +846,12 @@
     "id": "f039",
     "ours": {
       "calls": 1,
-      "est_in": 36,
-      "est_out": 196,
-      "input": "drop binder_3; make binder_3 : library/products/archive_box at=(28.53,0.56,0.75)m",
-      "ms": 0.571186,
+      "est_in": 16,
+      "est_out": 89,
+      "input": "set binder_3 part=library/products/archive_box",
+      "ms": 0.313045,
       "ok": true,
-      "reply": "r1 +binder_3 · -binder_3 · 78 nodes 0.46ms\n+FAIL OVERLAP binder_2: 0.08 m into binder_3 ~ -> world move binder_2 by (-0.105,0,0)\n+FAIL OVERLAP binder_4: 0.08 m into binder_3 ~ -> world move binder_4 by (0.105,0,0)\n-WARN PATTERN_GAP level_2\n-WARN PATTERN_GAP level_2\nshelving_1 mass 149->182kg (+22%)\nlevel_2 mass 34.8->67.5kg (+94%)\ndefaults binder_3: as archive_box 33x40x26cm, dynamic\nholds: 309 FAIL 23 WARN\n"
+      "reply": "r1 binder_3 part library/products/binder->library/products/archive_box · 44 nodes 0.25ms\n...5 more lines -> ask changed budget=1000\nfindings: +2 FAIL OVERLAP, -1 WARN PATTERN_GAP; now 311 FAIL 23 WARN · ask changed\n"
     },
     "spec": {
       "base": [
@@ -874,9 +874,9 @@
       "est_in": 22,
       "est_out": 38,
       "input": "set things in open_plan_5/cluster_1 where stem=keyboard material=oak",
-      "ms": 1.203549,
+      "ms": 0.650749,
       "ok": true,
-      "reply": "r1 6 things material -> oak (was white ABS) · 271 nodes 1.12ms\nholds: 309 FAIL 24 WARN\n"
+      "reply": "r1 6 things material -> oak (was white ABS) · 188 nodes 0.6ms\nholds: 309 FAIL 24 WARN\n"
     },
     "spec": {
       "material": "oak",
@@ -893,11 +893,11 @@
     "ours": {
       "calls": 1,
       "est_in": 24,
-      "est_out": 36,
+      "est_out": 38,
       "input": "set things in open_plan_1/cluster_1 where stem=monitor_base material=walnut",
-      "ms": 1.073407,
+      "ms": 0.5146149999999999,
       "ok": true,
-      "reply": "r1 6 things material -> walnut (was black ABS) · 225 nodes 1ms\nholds: 309 FAIL 24 WARN\n"
+      "reply": "r1 6 things material -> walnut (was black ABS) · 136 nodes 0.47ms\nholds: 309 FAIL 24 WARN\n"
     },
     "spec": {
       "material": "walnut",
@@ -913,12 +913,12 @@
     "id": "f042",
     "ours": {
       "calls": 1,
-      "est_in": 27,
+      "est_in": 28,
       "est_out": 38,
-      "input": "set things in open_plan_2/cluster_2 where stem=monitor and height>96cm material=walnut",
-      "ms": 0.960049,
+      "input": "set things in open_plan_2/cluster_2 where stem=monitor and elevation>96cm material=walnut",
+      "ms": 0.47384800000000005,
       "ok": true,
-      "reply": "r1 6 things material -> walnut (was black ABS) · 201 nodes 0.88ms\nholds: 309 FAIL 24 WARN\n"
+      "reply": "r1 6 things material -> walnut (was black ABS) · 118 nodes 0.43ms\nholds: 309 FAIL 24 WARN\n"
     },
     "spec": {
       "material": "walnut",
@@ -935,12 +935,12 @@
     "id": "f043",
     "ours": {
       "calls": 1,
-      "est_in": 26,
+      "est_in": 27,
       "est_out": 38,
-      "input": "set things in open_plan_1/cluster_2 where stem=mug and height>69cm material=walnut",
-      "ms": 1.246353,
+      "input": "set things in open_plan_1/cluster_2 where stem=mug and elevation>69cm material=walnut",
+      "ms": 0.587024,
       "ok": true,
-      "reply": "r1 6 things material -> walnut (was white porcelain) · 313 nodes 1.16ms\nholds: 309 FAIL 24 WARN\n"
+      "reply": "r1 6 things material -> walnut (was white porcelain) · 188 nodes 0.53ms\nholds: 309 FAIL 24 WARN\n"
     },
     "spec": {
       "material": "walnut",
@@ -958,11 +958,11 @@
     "ours": {
       "calls": 1,
       "est_in": 84,
-      "est_out": 90,
+      "est_out": 94,
       "input": "make open_plan_3/cluster_1/desk_2/chair/mug_new_44 : like open_plan_3/cluster_1/desk_1/mug; put open_plan_3/cluster_1/desk_2/chair/mug_new_44 on open_plan_3/cluster_1/desk_2/chair/seat",
-      "ms": 0.810956,
+      "ms": 0.570721,
       "ok": true,
-      "reply": "r1 mug_new_44 on open_plan_3/cluster_1/desk_2/chair/seat +1 more · 50 nodes 0.72ms\n-FAIL OVERLAP mug_new_44\n-FAIL OVERLAP mug_new_44\ndefaults mug_new_44: dynamic, placed by put\nholds: 309 FAIL 24 WARN\n"
+      "reply": "r1 mug_new_44 on open_plan_3/cluster_1/desk_2/chair/seat +1 more · 50 nodes 0.51ms\n-FAIL OVERLAP mug_new_44\n...2 more lines -> ask changed budget=1000\nfindings: -2 FAIL OVERLAP; now 309 FAIL 24 WARN · ask changed\n"
     },
     "spec": {
       "copy_of": "site/building_1/open_plan_3/cluster_1/desk_1/mug",
@@ -979,11 +979,11 @@
     "ours": {
       "calls": 1,
       "est_in": 84,
-      "est_out": 102,
+      "est_out": 94,
       "input": "make open_plan_4/cluster_2/desk_1/chair/mug_new_45 : like open_plan_4/cluster_2/desk_1/mug; put open_plan_4/cluster_2/desk_1/chair/mug_new_45 on open_plan_4/cluster_2/desk_1/chair/seat",
-      "ms": 0.8407300000000001,
+      "ms": 0.679267,
       "ok": true,
-      "reply": "r1 mug_new_45 on open_plan_4/cluster_2/desk_1/chair/seat +1 more · 46 nodes 0.76ms\n-FAIL OVERLAP mug_new_45\n-FAIL OVERLAP mug_new_45\n-FAIL OVERLAP mug_new_45\ndefaults mug_new_45: dynamic, placed by put\nholds: 309 FAIL 24 WARN\n"
+      "reply": "r1 mug_new_45 on open_plan_4/cluster_2/desk_1/chair/seat +1 more · 46 nodes 0.62ms\n-FAIL OVERLAP mug_new_45\n...3 more lines -> ask changed budget=1000\nfindings: -3 FAIL OVERLAP; now 309 FAIL 24 WARN · ask changed\n"
     },
     "spec": {
       "copy_of": "site/building_1/open_plan_4/cluster_2/desk_1/mug",
@@ -998,13 +998,13 @@
     "class": "remove",
     "id": "f046",
     "ours": {
-      "calls": 1,
-      "est_in": 11,
-      "est_out": 66,
-      "input": "drop box_1; drop things on box_1",
-      "ms": 0.200301,
+      "calls": 2,
+      "est_in": 14,
+      "est_out": 115,
+      "input": "drop box_1; drop things above box_1\nconfirm",
+      "ms": 0.370093,
       "ok": true,
-      "reply": "r1 -box_1 · -box_2 · -box_3 · 18 nodes 0.16ms\n-FAIL FLOATING box_3\npaper_stack mass 28->0kg (-100%)\nholds: 309 FAIL 24 WARN\n"
+      "reply": "ERR CONFIRM L1 patch: drop of 2 selected things, not applied; send confirm\nDRY r0 -box_1 · -box_2 · -box_3 · 12 nodes 0.15ms\npaper_stack mass 28->0kg (-100%)\nholds: 309 FAIL 24 WARN\n\nr1 applied as in the dry run · 12 nodes 0.09ms\nholds: 309 FAIL 24 WARN\n"
     },
     "spec": {
       "target": "site/building_1/print_room_1/paper_stack/box_1"
@@ -1017,13 +1017,13 @@
     "class": "remove",
     "id": "f047",
     "ours": {
-      "calls": 1,
-      "est_in": 37,
-      "est_out": 276,
-      "input": "drop open_plan_3/cluster_1/desk_5/top; drop things on open_plan_3/cluster_1/desk_5/top",
-      "ms": 0.755826,
+      "calls": 2,
+      "est_in": 40,
+      "est_out": 185,
+      "input": "drop open_plan_3/cluster_1/desk_5/top; drop things above open_plan_3/cluster_1/desk_5/top\nconfirm",
+      "ms": 1.325833,
       "ok": true,
-      "reply": "r1 -open_plan_3/cluster_1/desk_5/top +6 more · 221 nodes 0.65ms\n+FAIL UNSUPPORTED open_plan_3/lights_1/pendant_7: static, held by nothing that reaches the ground (1.71 m above open_plan_3/cluster_1/desk_6/top) -> world put open_plan_3/lights_1/pendant_7 on open_plan_3/cluster_1/desk_6/top\n-FAIL UNSUPPORTED open_plan_3/lights_1/pendant_7\n-FAIL FLOATING monitor_base\n-FAIL FLOATING monitor_neck\n-FAIL FLOATING monitor\n-FAIL FLOATING keyboard\n-FAIL FLOATING mug\nopen_plan_3/cluster_1 mass 292->262kg (-10%)\nopen_plan_3/cluster_1/desk_5 mass 45.7->21.5kg (-53%)\n...1 more lines -> ask changed budget=1000\nholds: 306 FAIL 24 WARN\n"
+      "reply": "ERR CONFIRM L1 patch: drop of 6 selected things, not applied; send confirm\nDRY r0 -open_plan_3/cluster_1/desk_5/top +6 more · 108 nodes 0.43ms\n...9 more lines -> ask changed budget=1000\nfindings: +2 FAIL UNSUPPORTED, -2 FAIL TOPPLE, -2 FAIL UNSUPPORTED; now 307 FAIL 24 WARN · ask changed\n\nr1 applied as in the dry run · 108 nodes 0.36ms\nfindings: +2 FAIL UNSUPPORTED, -2 FAIL TOPPLE, -2 FAIL UNSUPPORTED; now 307 FAIL 24 WARN · ask changed\n"
     },
     "spec": {
       "target": "site/building_1/open_plan_3/cluster_1/desk_5/top"
@@ -1037,12 +1037,12 @@
     "id": "f048",
     "ours": {
       "calls": 1,
-      "est_in": 24,
-      "est_out": 76,
-      "input": "set desk_3/chair/seat pos=(3.654,2.11,0.45)m",
-      "ms": 0.241287,
+      "est_in": 23,
+      "est_out": 56,
+      "input": "set desk_3/chair/seat pos+=(0.05,0.07,0)m",
+      "ms": 0.23708400000000002,
       "ok": true,
-      "reply": "r1 desk_3/chair/seat pos (3.604,2.04,0.45)m->(3.654,2.11,0.45)m · 70 nodes 0.19ms\n-FAIL TOPPLE desk_3/chair/back\nholds: 21 FAIL 3 WARN\n"
+      "reply": "r1 seat pos (3.604,2.04,0.45)m->(3.654,2.11,0.45)m · 62 nodes 0.19ms\nholds: 21 FAIL 3 WARN\n"
     },
     "spec": {
       "delta": [
@@ -1061,12 +1061,12 @@
     "id": "f049",
     "ours": {
       "calls": 1,
-      "est_in": 23,
-      "est_out": 122,
-      "input": "set desk_3/monitor pos=(3.42,2.81,1.175)m",
-      "ms": 0.24546099999999998,
+      "est_in": 24,
+      "est_out": 86,
+      "input": "set desk_3/monitor pos+=(-0.18,-0.19,0)m",
+      "ms": 0.2603,
       "ok": true,
-      "reply": "r1 desk_3/monitor pos (3.6,3,1.175)m->(3.42,2.81,1.175)m · 78 nodes 0.19ms\n+FAIL FLOATING desk_3/monitor: 0.27 m above desk_3/top -> world put desk_3/monitor on desk_3/top\ndesk_3/monitor rests on nothing (was desk_3/monitor_neck)\nholds: 21 FAIL 3 WARN\n"
+      "reply": "r1 monitor pos (3.6,3,1.175)m->(3.42,2.81,1.175)m · 78 nodes 0.2ms\n...2 more lines -> ask changed budget=1000\nfindings: +1 FAIL FLOATING; now 22 FAIL 3 WARN · ask changed\n"
     },
     "spec": {
       "delta": [
@@ -1086,11 +1086,11 @@
     "ours": {
       "calls": 1,
       "est_in": 10,
-      "est_out": 139,
+      "est_out": 97,
       "input": "put box_2 on chair_2_l",
-      "ms": 0.163609,
+      "ms": 0.186138,
       "ok": true,
-      "reply": "r1 box_2 on chair_2_l · 26 nodes 0.12ms\n+WARN OUTSIDE box_2: 3.96 m outside store_room ~ -> world put box_2 in store_room\nstore_room size 4x3x3m->8.17x6.4x3m\npaper_stack size 0.45x0.3x0.48m->6.2x4.8x1.07m\nbox_2 rests on chair_2_l (was box_1)\nholds: 21 FAIL 3 WARN\n"
+      "reply": "r1 box_2 on chair_2_l · 26 nodes 0.13ms\n+WARN OUTSIDE box_2: 3.96 m outside store_room ~ -> world put box_2 in store_room\n...3 more lines -> ask changed budget=1000\nfindings: +1 WARN OUTSIDE; now 21 FAIL 4 WARN · ask changed\n"
     },
     "spec": {
       "support": "site/office_1/meeting_room/chair_2_l",
@@ -1106,11 +1106,11 @@
     "ours": {
       "calls": 1,
       "est_in": 15,
-      "est_out": 94,
+      "est_out": 90,
       "input": "put desk_3/keyboard on desk_2/chair/seat",
-      "ms": 0.25274199999999997,
+      "ms": 0.267002,
       "ok": true,
-      "reply": "r1 desk_3/keyboard on desk_2/chair/seat · 90 nodes 0.21ms\ndesk_3 size 1.6x1.47x1.34m->2.57x2.51x1.34m\ndesk_3/keyboard rests on desk_2/chair/seat (was desk_3/top)\nholds: 21 FAIL 3 WARN\n"
+      "reply": "r1 keyboard on desk_2/chair/seat · 90 nodes 0.23ms\ndesk_3 size 1.6x1.47x1.34m->2.57x2.51x1.34m\ndesk_3/keyboard rests on desk_2/chair/seat (was desk_3/top)\nholds: 21 FAIL 3 WARN\n"
     },
     "spec": {
       "support": "site/office_1/office/cluster_1/desk_2/chair/seat",
@@ -1128,9 +1128,9 @@
       "est_in": 10,
       "est_out": 36,
       "input": "set chair_3_r height=84cm",
-      "ms": 0.10726999999999999,
+      "ms": 0.119447,
       "ok": true,
-      "reply": "r1 chair_3_r height 85->84cm · 24 nodes 0.08ms\nholds: 21 FAIL 3 WARN\n"
+      "reply": "r1 chair_3_r height 85->84cm · 24 nodes 0.09ms\nholds: 21 FAIL 3 WARN\n"
     },
     "spec": {
       "height": 0.84,
@@ -1146,11 +1146,11 @@
     "ours": {
       "calls": 1,
       "est_in": 13,
-      "est_out": 39,
+      "est_out": 34,
       "input": "set meeting_room/door_1 height=176cm",
-      "ms": 0.08885799999999999,
+      "ms": 0.10107000000000001,
       "ok": true,
-      "reply": "r1 meeting_room/door_1 height 210->176cm · 14 nodes 0.06ms\nholds: 21 FAIL 3 WARN\n"
+      "reply": "r1 door_1 height 210->176cm · 14 nodes 0.07ms\nholds: 21 FAIL 3 WARN\n"
     },
     "spec": {
       "height": 1.76,
@@ -1166,11 +1166,11 @@
     "ours": {
       "calls": 1,
       "est_in": 14,
-      "est_out": 51,
+      "est_out": 37,
       "input": "set things in store_room where stem=wall material=glass",
-      "ms": 0.298621,
+      "ms": 0.32566700000000004,
       "ok": true,
-      "reply": "r1 6 things material -> glass (was plasterboard) · 111 nodes 0.26ms\n-WARN MATERIAL store_room/wall_6\nholds: 21 FAIL 3 WARN\n"
+      "reply": "r1 6 things material -> glass (was plasterboard) · 95 nodes 0.28ms\nholds: 21 FAIL 3 WARN\n"
     },
     "spec": {
       "material": "glass",
@@ -1189,9 +1189,9 @@
       "est_in": 18,
       "est_out": 37,
       "input": "set things in cluster_1 where stem=monitor_neck material=steel",
-      "ms": 0.383383,
+      "ms": 0.378855,
       "ok": true,
-      "reply": "r1 4 things material -> steel (was aluminium) · 147 nodes 0.35ms\nholds: 21 FAIL 3 WARN\n"
+      "reply": "r1 4 things material -> steel (was aluminium) · 88 nodes 0.31ms\nholds: 21 FAIL 3 WARN\n"
     },
     "spec": {
       "material": "steel",
@@ -1207,12 +1207,12 @@
     "id": "f056",
     "ours": {
       "calls": 1,
-      "est_in": 20,
+      "est_in": 21,
       "est_out": 37,
-      "input": "set things in cluster_1 where stem=back and height>47cm material=glass",
-      "ms": 0.36077400000000004,
+      "input": "set things in cluster_1 where stem=back and elevation>47cm material=glass",
+      "ms": 0.417809,
       "ok": true,
-      "reply": "r1 4 things material -> glass (was grey mesh) · 134 nodes 0.32ms\nholds: 21 FAIL 3 WARN\n"
+      "reply": "r1 4 things material -> glass (was grey mesh) · 110 nodes 0.35ms\nholds: 21 FAIL 3 WARN\n"
     },
     "spec": {
       "material": "glass",
@@ -1229,12 +1229,12 @@
     "id": "f057",
     "ours": {
       "calls": 1,
-      "est_in": 23,
+      "est_in": 24,
       "est_out": 38,
-      "input": "set things in cluster_1 where stem=monitor_base and height>69cm material=oak",
-      "ms": 0.37554,
+      "input": "set things in cluster_1 where stem=monitor_base and elevation>69cm material=oak",
+      "ms": 0.308264,
       "ok": true,
-      "reply": "r1 4 things material -> oak (was black ABS) · 143 nodes 0.33ms\nholds: 21 FAIL 3 WARN\n"
+      "reply": "r1 4 things material -> oak (was black ABS) · 88 nodes 0.27ms\nholds: 21 FAIL 3 WARN\n"
     },
     "spec": {
       "material": "oak",
@@ -1252,11 +1252,11 @@
     "ours": {
       "calls": 1,
       "est_in": 43,
-      "est_out": 98,
+      "est_out": 91,
       "input": "make desk_4/chair/keyboard_new_58 : like desk_4/keyboard; put desk_4/chair/keyboard_new_58 on desk_4/chair/seat",
-      "ms": 0.336309,
+      "ms": 0.268439,
       "ok": true,
-      "reply": "r1 keyboard_new_58 on desk_4/chair/seat · +keyboard_new_58 · 42 nodes 0.29ms\n-FAIL OVERLAP keyboard_new_58\ndesk_4/chair mass 11.5->12.1kg (+5%)\ndefaults keyboard_new_58: dynamic, placed by put\nholds: 21 FAIL 3 WARN\n"
+      "reply": "r1 keyboard_new_58 on desk_4/chair/seat · +keyboard_new_58 · 42 nodes 0.22ms\n-FAIL OVERLAP keyboard_new_58\n...2 more lines -> ask changed budget=1000\nfindings: -1 FAIL OVERLAP; now 21 FAIL 3 WARN · ask changed\n"
     },
     "spec": {
       "copy_of": "site/office_1/office/cluster_1/desk_4/keyboard",
@@ -1273,11 +1273,11 @@
     "ours": {
       "calls": 1,
       "est_in": 40,
-      "est_out": 84,
+      "est_out": 94,
       "input": "make desk_2/chair/mug_new_59 : like desk_2/mug; put desk_2/chair/mug_new_59 on desk_2/chair/seat",
-      "ms": 0.242945,
+      "ms": 0.25571,
       "ok": true,
-      "reply": "r1 mug_new_59 on desk_2/chair/seat · +mug_new_59 · 42 nodes 0.2ms\n-FAIL OVERLAP mug_new_59\n-FAIL OVERLAP mug_new_59\ndefaults mug_new_59: dynamic, placed by put\nholds: 21 FAIL 3 WARN\n"
+      "reply": "r1 mug_new_59 on desk_2/chair/seat · +mug_new_59 · 42 nodes 0.21ms\n-FAIL OVERLAP mug_new_59\n-FAIL OVERLAP mug_new_59\ndefaults mug_new_59: dynamic, placed by put\nfindings: -2 FAIL OVERLAP; now 21 FAIL 3 WARN\n"
     },
     "spec": {
       "copy_of": "site/office_1/office/cluster_1/desk_2/mug",
@@ -1292,13 +1292,13 @@
     "class": "remove",
     "id": "f060",
     "ours": {
-      "calls": 1,
-      "est_in": 15,
-      "est_out": 161,
-      "input": "drop desk_4/top; drop things on desk_4/top",
-      "ms": 0.478899,
+      "calls": 2,
+      "est_in": 18,
+      "est_out": 163,
+      "input": "drop desk_4/top; drop things above desk_4/top\nconfirm",
+      "ms": 1.154865,
       "ok": true,
-      "reply": "r1 -desk_4/top · -desk_4/monitor_base +5 more · 197 nodes 0.43ms\n-FAIL FLOATING monitor_base\n-FAIL FLOATING monitor_neck\n-FAIL FLOATING monitor\n-FAIL FLOATING keyboard\n-FAIL FLOATING mug\ncluster_1 mass 195->165kg (-16%)\ndesk_4 mass 45.7->21.5kg (-53%)\ndesk_4 size 1.6x1.47x1.34m->1.6x1.42x1.02m\nholds: 19 FAIL 3 WARN\n"
+      "reply": "ERR CONFIRM L1 patch: drop of 6 selected things, not applied; send confirm\nDRY r0 -desk_4/top · -desk_4/monitor_base +5 more · 96 nodes 0.37ms\n-FAIL TOPPLE desk_4/leg_1\n...4 more lines -> ask changed budget=1000\nfindings: -2 FAIL TOPPLE; now 19 FAIL 3 WARN · ask changed\n\nr1 applied as in the dry run · 96 nodes 0.27ms\nfindings: -2 FAIL TOPPLE; now 19 FAIL 3 WARN · ask changed\n"
     },
     "spec": {
       "target": "site/office_1/office/cluster_1/desk_4/top"
@@ -1311,13 +1311,13 @@
     "class": "remove",
     "id": "f061",
     "ours": {
-      "calls": 1,
-      "est_in": 15,
-      "est_out": 161,
-      "input": "drop desk_4/top; drop things on desk_4/top",
-      "ms": 0.468974,
+      "calls": 2,
+      "est_in": 18,
+      "est_out": 163,
+      "input": "drop desk_4/top; drop things above desk_4/top\nconfirm",
+      "ms": 0.861069,
       "ok": true,
-      "reply": "r1 -desk_4/top · -desk_4/monitor_base +5 more · 197 nodes 0.42ms\n-FAIL FLOATING monitor_base\n-FAIL FLOATING monitor_neck\n-FAIL FLOATING monitor\n-FAIL FLOATING keyboard\n-FAIL FLOATING mug\ncluster_1 mass 195->165kg (-16%)\ndesk_4 mass 45.7->21.5kg (-53%)\ndesk_4 size 1.6x1.47x1.34m->1.6x1.42x1.02m\nholds: 19 FAIL 3 WARN\n"
+      "reply": "ERR CONFIRM L1 patch: drop of 6 selected things, not applied; send confirm\nDRY r0 -desk_4/top · -desk_4/monitor_base +5 more · 96 nodes 0.28ms\n-FAIL TOPPLE desk_4/leg_1\n...4 more lines -> ask changed budget=1000\nfindings: -2 FAIL TOPPLE; now 19 FAIL 3 WARN · ask changed\n\nr1 applied as in the dry run · 96 nodes 0.26ms\nfindings: -2 FAIL TOPPLE; now 19 FAIL 3 WARN · ask changed\n"
     },
     "spec": {
       "target": "site/office_1/office/cluster_1/desk_4/top"
@@ -1331,12 +1331,12 @@
     "id": "f062",
     "ours": {
       "calls": 1,
-      "est_in": 20,
-      "est_out": 95,
-      "input": "set chair_1_l pos=(7.461,1.778,0)m",
-      "ms": 0.129862,
+      "est_in": 21,
+      "est_out": 82,
+      "input": "set chair_1_l pos+=(0.12,0.14,0)m",
+      "ms": 0.163958,
       "ok": true,
-      "reply": "r1 chair_1_l pos (7.341,1.638,0)m->(7.461,1.778,0)m · 24 nodes 0.08ms\n+FAIL OVERLAP table/top: 0.04 m into chair_1_l -> world move table/top by (0,0.088,0)\nholds: 27 FAIL 6 WARN\n"
+      "reply": "r1 chair_1_l pos (7.341,1.638,0)m->(7.461,1.778,0)m · 24 nodes 0.09ms\n...1 more lines -> ask changed budget=1000\nfindings: +1 FAIL OVERLAP; now 28 FAIL 6 WARN\n"
     },
     "spec": {
       "delta": [
@@ -1356,11 +1356,11 @@
     "ours": {
       "calls": 1,
       "est_in": 22,
-      "est_out": 193,
-      "input": "set desk_2/top pos=(1.87,3.66,0.71)m",
-      "ms": 0.5931379999999999,
+      "est_out": 93,
+      "input": "set desk_2/top pos+=(-0.13,0.06,0)m",
+      "ms": 0.5288740000000001,
       "ok": true,
-      "reply": "r1 desk_2/top pos (2,3.6,0.71)m->(1.87,3.66,0.71)m · 239 nodes 0.53ms\n-FAIL TOPPLE desk_2/monitor_neck\n-FAIL FLOATING desk_2/monitor\ndesk_2 size 1.6x1.51x1.34m->1.73x1.46x1.34m\npartition_1 rests on desk_2/top (was desk_1/top)\ndesk_2/top rests on desk_2/leg_1 (was desk_2/leg_1+desk_2/leg_2)\ndesk_2/monitor rests on desk_2/monitor_neck (was nothing)\nholds: 27 FAIL 6 WARN\n"
+      "reply": "r1 top pos (2,3.6,0.71)m->(1.87,3.66,0.71)m · 122 nodes 0.46ms\n...5 more lines -> ask changed budget=1000\nfindings: +1 FAIL TOPPLE, -1 FAIL TOPPLE; now 27 FAIL 6 WARN · ask changed\n"
     },
     "spec": {
       "delta": [
@@ -1380,11 +1380,11 @@
     "ours": {
       "calls": 1,
       "est_in": 15,
-      "est_out": 62,
+      "est_out": 58,
       "input": "put desk_4/keyboard on desk_4/chair/seat",
-      "ms": 0.23232999999999998,
+      "ms": 0.22523500000000002,
       "ok": true,
-      "reply": "r1 desk_4/keyboard on desk_4/chair/seat · 74 nodes 0.18ms\ndesk_4/keyboard rests on desk_4/chair/seat (was desk_4/top)\nholds: 27 FAIL 6 WARN\n"
+      "reply": "r1 keyboard on desk_4/chair/seat · 74 nodes 0.19ms\ndesk_4/keyboard rests on desk_4/chair/seat (was desk_4/top)\nholds: 27 FAIL 6 WARN\n"
     },
     "spec": {
       "support": "site/office_1/office/cluster_1/desk_4/chair/seat",
@@ -1402,7 +1402,7 @@
       "est_in": 12,
       "est_out": 57,
       "input": "put chair_2_l on chair_1_r",
-      "ms": 0.100714,
+      "ms": 0.106399,
       "ok": true,
       "reply": "r1 chair_2_l on chair_1_r · 20 nodes 0.07ms\nchair_2_l rests on chair_1_r (was meeting_room/floor)\nholds: 27 FAIL 6 WARN\n"
     },
@@ -1420,11 +1420,11 @@
     "ours": {
       "calls": 1,
       "est_in": 12,
-      "est_out": 163,
+      "est_out": 66,
       "input": "set desk_4/chair/column height=44cm",
-      "ms": 0.230797,
+      "ms": 0.200827,
       "ok": true,
-      "reply": "r1 desk_4/chair/column height 37->44cm · 41 nodes 0.17ms\n+FAIL OVERLAP desk_4/chair/column: 0.07 m into desk_4/chair/seat ~ -> world move desk_4/chair/column by (0,0.301,0)\n+FAIL FLOATING desk_4/chair/seat: 0.37 m above desk_4/chair/base -> world put desk_4/chair/seat on desk_4/chair/base\n-FAIL TOPPLE desk_4/chair/column\n-FAIL TOPPLE desk_4/chair/seat\nholds: 25 FAIL 6 WARN\n"
+      "reply": "r1 column height 37->44cm · 44 nodes 0.16ms\ndesk_4/chair size 0.67x0.67x1.02m->0.67x0.67x1.09m\nholds: 27 FAIL 6 WARN\n"
     },
     "spec": {
       "height": 0.44,
@@ -1440,11 +1440,11 @@
     "ours": {
       "calls": 1,
       "est_in": 10,
-      "est_out": 79,
+      "est_out": 87,
       "input": "set office/door_1 height=221cm",
-      "ms": 0.15543800000000002,
+      "ms": 0.164523,
       "ok": true,
-      "reply": "r1 office/door_1 height 210->221cm · 28 nodes 0.11ms\n+FAIL OVERLAP office/wall_2: 0.04 m into office/door_1 -> world move office/wall_2 by (0,0.09,0)\nholds: 27 FAIL 6 WARN\n"
+      "reply": "r1 door_1 height 210->221cm · 28 nodes 0.12ms\n+FAIL OVERLAP office/wall_2: 0.04 m into office/door_1 -> world move office/wall_2 by (0,0.09,0)\nfindings: +1 FAIL OVERLAP; now 28 FAIL 6 WARN\n"
     },
     "spec": {
       "height": 2.21,
@@ -1462,9 +1462,9 @@
       "est_in": 14,
       "est_out": 38,
       "input": "set things in office_1 where stem=door material=steel",
-      "ms": 0.190183,
+      "ms": 0.253436,
       "ok": true,
-      "reply": "r1 3 things material -> steel (was painted wood) · 44 nodes 0.15ms\nholds: 27 FAIL 6 WARN\n"
+      "reply": "r1 3 things material -> steel (was painted wood) · 44 nodes 0.2ms\nholds: 27 FAIL 6 WARN\n"
     },
     "spec": {
       "material": "steel",
@@ -1483,9 +1483,9 @@
       "est_in": 16,
       "est_out": 38,
       "input": "set things in cluster_1 where stem=keyboard material=steel",
-      "ms": 0.501093,
+      "ms": 0.397182,
       "ok": true,
-      "reply": "r1 4 things material -> steel (was white ABS) · 177 nodes 0.46ms\nholds: 27 FAIL 6 WARN\n"
+      "reply": "r1 4 things material -> steel (was white ABS) · 126 nodes 0.33ms\nholds: 27 FAIL 6 WARN\n"
     },
     "spec": {
       "material": "steel",
@@ -1501,12 +1501,12 @@
     "id": "f070",
     "ours": {
       "calls": 1,
-      "est_in": 23,
+      "est_in": 24,
       "est_out": 38,
-      "input": "set things in cluster_1 where stem=monitor_base and height>69cm material=oak",
-      "ms": 0.399305,
+      "input": "set things in cluster_1 where stem=monitor_base and elevation>69cm material=oak",
+      "ms": 0.34175900000000003,
       "ok": true,
-      "reply": "r1 4 things material -> oak (was black ABS) · 141 nodes 0.36ms\nholds: 27 FAIL 6 WARN\n"
+      "reply": "r1 4 things material -> oak (was black ABS) · 86 nodes 0.3ms\nholds: 27 FAIL 6 WARN\n"
     },
     "spec": {
       "material": "oak",
@@ -1523,12 +1523,12 @@
     "id": "f071",
     "ours": {
       "calls": 1,
-      "est_in": 20,
+      "est_in": 21,
       "est_out": 37,
-      "input": "set things in cluster_1 where stem=seat and height>40cm material=walnut",
-      "ms": 0.312049,
+      "input": "set things in cluster_1 where stem=seat and elevation>40cm material=walnut",
+      "ms": 0.34719599999999995,
       "ok": true,
-      "reply": "r1 4 things material -> walnut (was grey fabric) · 102 nodes 0.26ms\nholds: 27 FAIL 6 WARN\n"
+      "reply": "r1 4 things material -> walnut (was grey fabric) · 86 nodes 0.3ms\nholds: 27 FAIL 6 WARN\n"
     },
     "spec": {
       "material": "walnut",
@@ -1548,9 +1548,9 @@
       "est_in": 34,
       "est_out": 58,
       "input": "make desk_3/mug_new_72 : like desk_3/mug; put desk_3/mug_new_72 on desk_3/top",
-      "ms": 0.226614,
+      "ms": 0.242506,
       "ok": true,
-      "reply": "r1 mug_new_72 on desk_3/top · +mug_new_72 · 57 nodes 0.19ms\ndefaults mug_new_72: dynamic, placed by put\nholds: 27 FAIL 6 WARN\n"
+      "reply": "r1 mug_new_72 on desk_3/top · +mug_new_72 · 57 nodes 0.2ms\ndefaults mug_new_72: dynamic, placed by put\nholds: 27 FAIL 6 WARN\n"
     },
     "spec": {
       "copy_of": "site/office_1/office/cluster_1/desk_3/mug",
@@ -1567,11 +1567,11 @@
     "ours": {
       "calls": 1,
       "est_in": 45,
-      "est_out": 142,
+      "est_out": 100,
       "input": "make level_2/archive_box_new_73 : like level_1/archive_box_3; put level_2/archive_box_new_73 on level_2/board",
-      "ms": 0.23941,
+      "ms": 0.274327,
       "ok": true,
-      "reply": "r1 archive_box_new_73 on level_2/board · +archive_box_new_73 · 40 nodes 0.19ms\n-FAIL OVERLAP level_2/board\n-FAIL FLOATING archive_box_new_73\nlevel_2 mass 14->20kg (+43%)\nlevel_2 size 1.8x0.5x0.09m->1.8x0.5x0.29m\ndefaults archive_box_new_73: dynamic, placed by put\nholds: 27 FAIL 6 WARN\n"
+      "reply": "r1 archive_box_new_73 on level_2/board · +archive_box_new_73 · 40 nodes 0.22ms\n-FAIL OVERLAP level_2/board\n...4 more lines -> ask changed budget=1000\nfindings: -1 FAIL FLOATING, -1 FAIL OVERLAP; now 27 FAIL 6 WARN · ask changed\n"
     },
     "spec": {
       "copy_of": "site/office_1/store_room/shelving_1/level_1/archive_box_3",
@@ -1586,13 +1586,13 @@
     "class": "remove",
     "id": "f074",
     "ours": {
-      "calls": 1,
-      "est_in": 11,
-      "est_out": 88,
-      "input": "drop box_1; drop things on box_1",
-      "ms": 0.12710600000000002,
+      "calls": 2,
+      "est_in": 14,
+      "est_out": 163,
+      "input": "drop box_1; drop things above box_1\nconfirm",
+      "ms": 0.303936,
       "ok": true,
-      "reply": "r1 -box_1 · -box_2 · 28 nodes 0.09ms\n-FAIL BLOCKED_DOOR box_1\n-FAIL BLOCKED_DOOR box_2\n-FAIL FLOATING box_2\npaper_stack mass 15.5->0kg (-100%)\nholds: 25 FAIL 6 WARN\n"
+      "reply": "ERR CONFIRM L1 patch: drop of 1 selected things, not applied; send confirm\nDRY r0 -box_1 · -box_2 · 22 nodes 0.11ms\n-FAIL BLOCKED_DOOR box_1\n-FAIL BLOCKED_DOOR box_2\npaper_stack mass 15.5->0kg (-100%)\nfindings: -2 FAIL BLOCKED_DOOR; now 25 FAIL 6 WARN\n\nr1 applied as in the dry run · 22 nodes 0.07ms\nfindings: -2 FAIL BLOCKED_DOOR; now 25 FAIL 6 WARN\n"
     },
     "spec": {
       "target": "site/office_1/store_room/paper_stack/box_1"
@@ -1605,13 +1605,13 @@
     "class": "remove",
     "id": "f075",
     "ours": {
-      "calls": 1,
-      "est_in": 21,
-      "est_out": 119,
-      "input": "drop desk_1/monitor_base; drop things on desk_1/monitor_base",
-      "ms": 0.290413,
+      "calls": 2,
+      "est_in": 24,
+      "est_out": 142,
+      "input": "drop desk_1/monitor_base; drop things above desk_1/monitor_base\nconfirm",
+      "ms": 0.684648,
       "ok": true,
-      "reply": "r1 -desk_1/monitor_base · -desk_1/monitor_neck +1 more · 90 nodes 0.25ms\n-FAIL FLOATING monitor_neck\n-FAIL FLOATING monitor\ndesk_1 mass 45.7->40.4kg (-12%)\ndesk_1 size 1.6x1.52x1.34m->1.6x1.52x1.02m\nholds: 27 FAIL 6 WARN\n"
+      "reply": "ERR CONFIRM L1 patch: drop of 2 selected things, not applied; send confirm\nDRY r0 -desk_1/monitor_base · -desk_1/monitor_neck +1 more · 70 nodes 0.26ms\ndesk_1 mass 45.7->40.4kg (-12%)\n...1 more lines -> ask changed budget=1000\nholds: 27 FAIL 6 WARN\n\nr1 applied as in the dry run · 70 nodes 0.19ms\nholds: 27 FAIL 6 WARN\n"
     },
     "spec": {
       "target": "site/office_1/office/cluster_1/desk_1/monitor_base"
@@ -1625,12 +1625,12 @@
     "id": "f076",
     "ours": {
       "calls": 1,
-      "est_in": 23,
-      "est_out": 61,
-      "input": "set desk_3/keyboard pos=(3.43,2.67,0.74)m",
-      "ms": 0.23926199999999997,
+      "est_in": 24,
+      "est_out": 57,
+      "input": "set desk_3/keyboard pos+=(-0.17,-0.01,0)m",
+      "ms": 0.24514699999999998,
       "ok": true,
-      "reply": "r1 desk_3/keyboard pos (3.6,2.68,0.74)m->(3.43,2.67,0.74)m · 78 nodes 0.2ms\nholds: 23 FAIL 7 WARN\n"
+      "reply": "r1 keyboard pos (3.6,2.68,0.74)m->(3.43,2.67,0.74)m · 78 nodes 0.21ms\nholds: 23 FAIL 7 WARN\n"
     },
     "spec": {
       "delta": [
@@ -1649,12 +1649,12 @@
     "id": "f077",
     "ours": {
       "calls": 1,
-      "est_in": 24,
-      "est_out": 155,
-      "input": "set desk_4/chair/back pos=(3.792,4.695,0.52)m",
-      "ms": 0.177299,
+      "est_in": 23,
+      "est_out": 87,
+      "input": "set desk_4/chair/back pos+=(0.19,0.08,0)m",
+      "ms": 0.192189,
       "ok": true,
-      "reply": "r1 desk_4/chair/back pos (3.602,4.615,0.52)m->(3.792,4.695,0.52)m · 42 nodes 0.13ms\n+FAIL TOPPLE desk_4/chair/back: COM of it and its load is 0.02 m outside its support ~ -> world move desk_4/chair/back by (-0.085,-0.036,0)\ndesk_4/chair size 0.68x0.68x1.02m->0.78x0.68x1.02m\nholds: 23 FAIL 7 WARN\n"
+      "reply": "r1 back pos (3.602,4.615,0.52)m->(3.792,4.695,0.52)m · 42 nodes 0.14ms\n...2 more lines -> ask changed budget=1000\nfindings: +1 FAIL TOPPLE; now 24 FAIL 7 WARN · ask changed\n"
     },
     "spec": {
       "delta": [
@@ -1674,11 +1674,11 @@
     "ours": {
       "calls": 1,
       "est_in": 15,
-      "est_out": 62,
+      "est_out": 58,
       "input": "put desk_1/keyboard on desk_1/chair/seat",
-      "ms": 0.28324900000000003,
+      "ms": 0.252855,
       "ok": true,
-      "reply": "r1 desk_1/keyboard on desk_1/chair/seat · 82 nodes 0.25ms\ndesk_1/keyboard rests on desk_1/chair/seat (was desk_1/top)\nholds: 23 FAIL 7 WARN\n"
+      "reply": "r1 keyboard on desk_1/chair/seat · 82 nodes 0.22ms\ndesk_1/keyboard rests on desk_1/chair/seat (was desk_1/top)\nholds: 23 FAIL 7 WARN\n"
     },
     "spec": {
       "support": "site/office_1/office/cluster_1/desk_1/chair/seat",
@@ -1694,11 +1694,11 @@
     "ours": {
       "calls": 1,
       "est_in": 17,
-      "est_out": 178,
+      "est_out": 67,
       "input": "put level_1/archive_box_6 on chair_3_l",
-      "ms": 0.14396799999999998,
+      "ms": 0.180715,
       "ok": true,
-      "reply": "r1 level_1/archive_box_6 on chair_3_l · 36 nodes 0.1ms\n+WARN OUTSIDE level_1/archive_box_6: 6.23 m outside level_1 ~ -> world put level_1/archive_box_6 in level_1\nshelving_1 size 1.9x0.7x1.85m->8.25x6.36x1.85m\nlevel_1 size 1.8x0.7x0.29m->8.2x6.36x0.84m\nlevel_1/archive_box_6 rests on chair_3_l (was level_1/board)\nholds: 23 FAIL 7 WARN\n"
+      "reply": "r1 archive_box_6 on chair_3_l · 36 nodes 0.11ms\n...4 more lines -> ask changed budget=1000\nfindings: +1 WARN OUTSIDE; now 23 FAIL 8 WARN · ask changed\n"
     },
     "spec": {
       "support": "site/office_1/meeting_room/chair_3_l",
@@ -1714,11 +1714,11 @@
     "ours": {
       "calls": 1,
       "est_in": 10,
-      "est_out": 77,
+      "est_out": 85,
       "input": "set office/wall_2 height=79cm",
-      "ms": 0.127043,
+      "ms": 0.135962,
       "ok": true,
-      "reply": "r1 office/wall_2 height 70->79cm · 24 nodes 0.09ms\n+FAIL OVERLAP office/wall_2: 0.09 m into ceiling -> world move office/wall_2 by (0,-0.13,0)\nholds: 23 FAIL 7 WARN\n"
+      "reply": "r1 wall_2 height 70->79cm · 24 nodes 0.09ms\n+FAIL OVERLAP office/wall_2: 0.09 m into ceiling -> world move office/wall_2 by (0,-0.13,0)\nfindings: +1 FAIL OVERLAP; now 24 FAIL 7 WARN\n"
     },
     "spec": {
       "height": 0.79,
@@ -1734,11 +1734,11 @@
     "ours": {
       "calls": 1,
       "est_in": 12,
-      "est_out": 153,
+      "est_out": 73,
       "input": "set desk_2/leg_1 height=79cm",
-      "ms": 0.23713599999999999,
+      "ms": 0.44472799999999996,
       "ok": true,
-      "reply": "r1 desk_2/leg_1 height 71->79cm · 70 nodes 0.18ms\n+FAIL OVERLAP desk_2/leg_1: 0.03 m into desk_2/top -> world move desk_2/leg_1 by (-0.04,0,0)\n+FAIL TOPPLE desk_2/top: COM of it and its load is 0.76 m outside its support ~ -> world move desk_2/top by (0.779,0.079,0)\n-FAIL TOPPLE desk_2/leg_1\nholds: 22 FAIL 7 WARN\n"
+      "reply": "r1 leg_1 height 71->79cm · 120 nodes 0.38ms\n...5 more lines -> ask changed budget=1000\nfindings: +1 FAIL TOPPLE, -1 FAIL TOPPLE; now 23 FAIL 7 WARN · ask changed\n"
     },
     "spec": {
       "height": 0.79,
@@ -1756,9 +1756,9 @@
       "est_in": 15,
       "est_out": 37,
       "input": "set things in cluster_1 where stem=seat material=walnut",
-      "ms": 0.300153,
+      "ms": 0.300606,
       "ok": true,
-      "reply": "r1 4 things material -> walnut (was grey fabric) · 102 nodes 0.26ms\nholds: 23 FAIL 7 WARN\n"
+      "reply": "r1 4 things material -> walnut (was grey fabric) · 86 nodes 0.26ms\nholds: 23 FAIL 7 WARN\n"
     },
     "spec": {
       "material": "walnut",
@@ -1775,11 +1775,11 @@
     "ours": {
       "calls": 1,
       "est_in": 17,
-      "est_out": 48,
+      "est_out": 31,
       "input": "set things in level_1 where stem=archive_box material=oak",
-      "ms": 0.19628199999999998,
+      "ms": 0.14647400000000002,
       "ok": true,
-      "reply": "r1 4 things material=oak · 51 nodes 0.16ms\n-WARN MATERIAL level_1/archive_box_6\nholds: 23 FAIL 7 WARN\n"
+      "reply": "r1 4 things material=oak · 30 nodes 0.11ms\nholds: 23 FAIL 7 WARN\n"
     },
     "spec": {
       "material": "oak",
@@ -1795,12 +1795,12 @@
     "id": "f084",
     "ours": {
       "calls": 1,
-      "est_in": 22,
-      "est_out": 48,
-      "input": "set things in level_2 where stem=archive_box and height>85cm material=oak",
-      "ms": 0.154611,
+      "est_in": 23,
+      "est_out": 31,
+      "input": "set things in level_2 where stem=archive_box and elevation>85cm material=oak",
+      "ms": 0.150353,
       "ok": true,
-      "reply": "r1 4 things material=oak · 51 nodes 0.12ms\n-WARN MATERIAL level_2/archive_box_6\nholds: 23 FAIL 7 WARN\n"
+      "reply": "r1 4 things material=oak · 30 nodes 0.12ms\nholds: 23 FAIL 7 WARN\n"
     },
     "spec": {
       "material": "oak",
@@ -1817,12 +1817,12 @@
     "id": "f085",
     "ours": {
       "calls": 1,
-      "est_in": 18,
+      "est_in": 19,
       "est_out": 38,
-      "input": "set things in lights where stem=pendant and height>240cm material=walnut",
-      "ms": 0.141934,
+      "input": "set things in lights where stem=pendant and elevation>240cm material=walnut",
+      "ms": 0.147756,
       "ok": true,
-      "reply": "r1 3 things material -> walnut (was spun aluminium) · 24 nodes 0.11ms\nholds: 23 FAIL 7 WARN\n"
+      "reply": "r1 3 things material -> walnut (was spun aluminium) · 18 nodes 0.11ms\nholds: 23 FAIL 7 WARN\n"
     },
     "spec": {
       "material": "walnut",
@@ -1840,11 +1840,11 @@
     "ours": {
       "calls": 1,
       "est_in": 42,
-      "est_out": 124,
+      "est_out": 100,
       "input": "make desk_4/chair/back_new_86 : like desk_4/chair/back; put desk_4/chair/back_new_86 on desk_4/chair/seat",
-      "ms": 0.230744,
+      "ms": 0.25015299999999996,
       "ok": true,
-      "reply": "r1 back_new_86 on desk_4/chair/seat · +back_new_86 · 56 nodes 0.18ms\n-FAIL OVERLAP back_new_86\n-FAIL OVERLAP back_new_86\ndesk_4 mass 45.7->48.2kg (+5%)\ndesk_4/chair mass 11.5->14kg (+22%)\ndefaults back_new_86: dynamic, placed by put\nholds: 23 FAIL 7 WARN\n"
+      "reply": "r1 back_new_86 on desk_4/chair/seat · +back_new_86 · 56 nodes 0.2ms\n-FAIL OVERLAP back_new_86\n-FAIL OVERLAP back_new_86\n...3 more lines -> ask changed budget=1000\nfindings: -2 FAIL OVERLAP; now 23 FAIL 7 WARN · ask changed\n"
     },
     "spec": {
       "copy_of": "site/office_1/office/cluster_1/desk_4/chair/back",
@@ -1861,11 +1861,11 @@
     "ours": {
       "calls": 1,
       "est_in": 42,
-      "est_out": 124,
+      "est_out": 100,
       "input": "make desk_1/chair/back_new_87 : like desk_1/chair/back; put desk_1/chair/back_new_87 on desk_1/chair/seat",
-      "ms": 0.258429,
+      "ms": 0.293435,
       "ok": true,
-      "reply": "r1 back_new_87 on desk_1/chair/seat · +back_new_87 · 66 nodes 0.21ms\n-FAIL OVERLAP back_new_87\n-FAIL OVERLAP back_new_87\ndesk_1 mass 45.7->48.2kg (+5%)\ndesk_1/chair mass 11.5->14kg (+22%)\ndefaults back_new_87: dynamic, placed by put\nholds: 23 FAIL 7 WARN\n"
+      "reply": "r1 back_new_87 on desk_1/chair/seat · +back_new_87 · 66 nodes 0.23ms\n-FAIL OVERLAP back_new_87\n-FAIL OVERLAP back_new_87\n...3 more lines -> ask changed budget=1000\nfindings: -2 FAIL OVERLAP; now 23 FAIL 7 WARN · ask changed\n"
     },
     "spec": {
       "copy_of": "site/office_1/office/cluster_1/desk_1/chair/back",
@@ -1880,13 +1880,13 @@
     "class": "remove",
     "id": "f088",
     "ours": {
-      "calls": 1,
-      "est_in": 11,
-      "est_out": 106,
-      "input": "drop box_1; drop things on box_1",
-      "ms": 0.163988,
+      "calls": 2,
+      "est_in": 14,
+      "est_out": 159,
+      "input": "drop box_1; drop things above box_1\nconfirm",
+      "ms": 0.29631599999999997,
       "ok": true,
-      "reply": "r1 -box_1 · -box_2 · 28 nodes 0.13ms\n-WARN OUTSIDE box_1\n-FAIL FLOATING box_2\n-WARN OUTSIDE box_2\nstore_room size 5.75x6.19x3m->4x3x3m\npaper_stack mass 15.5->0kg (-100%)\nholds: 23 FAIL 5 WARN\n"
+      "reply": "ERR CONFIRM L1 patch: drop of 1 selected things, not applied; send confirm\nDRY r0 -box_1 · -box_2 · 22 nodes 0.1ms\n-WARN OUTSIDE box_1\n-WARN OUTSIDE box_2\n...2 more lines -> ask changed budget=1000\nfindings: -2 WARN OUTSIDE; now 23 FAIL 5 WARN · ask changed\n\nr1 applied as in the dry run · 22 nodes 0.07ms\nfindings: -2 WARN OUTSIDE; now 23 FAIL 5 WARN · ask changed\n"
     },
     "spec": {
       "target": "site/office_1/store_room/paper_stack/box_1"
@@ -1899,13 +1899,13 @@
     "class": "remove",
     "id": "f089",
     "ours": {
-      "calls": 1,
-      "est_in": 21,
-      "est_out": 103,
-      "input": "drop desk_3/monitor_neck; drop things on desk_3/monitor_neck",
-      "ms": 0.219165,
+      "calls": 2,
+      "est_in": 24,
+      "est_out": 153,
+      "input": "drop desk_3/monitor_neck; drop things above desk_3/monitor_neck\nconfirm",
+      "ms": 0.561462,
       "ok": true,
-      "reply": "r1 -desk_3/monitor_neck · -desk_3/monitor · 69 nodes 0.18ms\n-FAIL FLOATING monitor\ndesk_3 mass 45.7->41.6kg (-9%)\ndesk_3 size 1.6x1.52x1.34m->1.6x1.52x1.02m\nholds: 23 FAIL 7 WARN\n"
+      "reply": "ERR CONFIRM L1 patch: drop of 1 selected things, not applied; send confirm\nDRY r0 -desk_3/monitor_neck · -desk_3/monitor · 62 nodes 0.19ms\ndesk_3 mass 45.7->41.6kg (-9%)\ndesk_3 size 1.6x1.52x1.34m->1.6x1.52x1.02m\nholds: 23 FAIL 7 WARN\n\nr1 applied as in the dry run · 62 nodes 0.18ms\nholds: 23 FAIL 7 WARN\n"
     },
     "spec": {
       "target": "site/office_1/office/cluster_1/desk_3/monitor_neck"
@@ -1919,12 +1919,12 @@
     "id": "f090",
     "ours": {
       "calls": 1,
-      "est_in": 25,
-      "est_out": 104,
-      "input": "set bay_6/vehicle/wheel_1 pos=(24.76,2.58,1)m",
-      "ms": 0.24988000000000002,
+      "est_in": 27,
+      "est_out": 80,
+      "input": "set bay_6/vehicle/wheel_1 pos+=(0.09,-0.04,0)m",
+      "ms": 0.243584,
       "ok": true,
-      "reply": "r1 bay_6/vehicle/wheel_1 pos (24.67,2.62,1)m->(24.76,2.58,1)m · 50 nodes 0.19ms\n+WARN OUTSIDE bay_6/vehicle/cabin: 0.06 m outside bay_6 ~ -> world put bay_6/vehicle/cabin in bay_6\nholds: 102 FAIL 123 WARN\n"
+      "reply": "r1 wheel_1 pos (24.67,2.62,1)m->(24.76,2.58,1)m · 36 nodes 0.19ms\n...1 more lines -> ask changed budget=1000\nfindings: +1 WARN OUTSIDE; now 102 FAIL 124 WARN\n"
     },
     "spec": {
       "delta": [
@@ -1944,11 +1944,11 @@
     "ours": {
       "calls": 1,
       "est_in": 27,
-      "est_out": 102,
-      "input": "set building_1/office/chair/seat pos=(37.993,8.763,0.45)m",
-      "ms": 0.160616,
+      "est_out": 93,
+      "input": "set building_1/office/chair/seat pos+=(-0.1,0.03,0)m",
+      "ms": 0.15805,
       "ok": true,
-      "reply": "r1 building_1/office/chair/seat pos (38.093,8.733,0.45)m->(37.993,8.763,0.45)m · 30 nodes 0.12ms\nbuilding_1/office/chair size 0.61x0.61x1.02m->0.65x0.61x1.02m\nholds: 102 FAIL 123 WARN\n"
+      "reply": "r1 seat pos (38.093,8.733,0.45)m->(37.993,8.763,0.45)m · 24 nodes 0.12ms\nbuilding_1/office/chair size 0.61x0.61x1.02m->0.65x0.61x1.02m\nholds: 102 FAIL 123 WARN\n"
     },
     "spec": {
       "delta": [
@@ -1968,11 +1968,11 @@
     "ours": {
       "calls": 1,
       "est_in": 30,
-      "est_out": 264,
+      "est_out": 78,
       "input": "put building_2/parts_store/rack_2/level_1/filter_5 on building_2/office/desk",
-      "ms": 0.26895,
+      "ms": 0.261568,
       "ok": true,
-      "reply": "r1 building_2/parts_store/rack_2/level_1/filter_5 on building_2/office/desk · 58 nodes 0.2ms\n+WARN PATTERN_GAP building_2/parts_store/rack_2/level_1: filter row spaced 0.15 m has a 0.3 m gap between filter_4 and filter_6 -> world make building_2/parts_store/rack_2/level_1/filter_new like rack_2/level_1/filter_4 at (70.15,0.7,0.375)\n+WARN OUTSIDE building_2/parts_store/rack_2/level_1/filter_5: 8.42 m outside building_2/parts_store/rack_2/level_1 ~ -> world put building_2/parts_store/rack_2/level_1/filter_5 in building_2/parts_store/rack_2/level_1\n...3 more lines -> ask changed budget=1000\nholds: 102 FAIL 123 WARN\n"
+      "reply": "r1 filter_5 on building_2/office/desk · 58 nodes 0.2ms\n...5 more lines -> ask changed budget=1000\nfindings: +1 WARN OUTSIDE, +1 WARN PATTERN_GAP; now 102 FAIL 125 WARN · ask changed\n"
     },
     "spec": {
       "support": "site/building_2/office/desk",
@@ -1988,11 +1988,11 @@
     "ours": {
       "calls": 1,
       "est_in": 38,
-      "est_out": 295,
+      "est_out": 86,
       "input": "put building_2/parts_store/rack_2/level_3/bulb_box_14 on building_2/hall/pallet_2/carton_3",
-      "ms": 0.298419,
+      "ms": 0.341969,
       "ok": true,
-      "reply": "r1 building_2/parts_store/rack_2/level_3/bulb_box_14 on building_2/hall/pallet_2/carton_3 · 52 nodes 0.23ms\n+WARN PATTERN_GAP building_2/parts_store/rack_2/level_3: bulb_box row spaced 0.14 m has a 0.26 m gap between bulb_box_13 and bulb_box_16 -> world make building_2/parts_store/rack_2/level_3/bulb_box_new like building_2/parts_store/rack_2/level_3/bulb_box_13 at (70.825,0.709,1.33)\n+WARN OUTSIDE building_2/parts_store/rack_2/level_3/bulb_box_14: 12.81 m outside building_2/parts_store/rack_2/level_3 ~ -> world put building_2/parts_store/rack_2/level_3/bulb_box_14 in building_2/parts_store/rack_2/level_3\n...3 more lines -> ask changed budget=1000\nholds: 102 FAIL 123 WARN\n"
+      "reply": "r1 bulb_box_14 on building_2/hall/pallet_2/carton_3 · 52 nodes 0.27ms\n...5 more lines -> ask changed budget=1000\nfindings: +1 WARN OUTSIDE, +1 WARN PATTERN_GAP; now 102 FAIL 125 WARN · ask changed\n"
     },
     "spec": {
       "support": "site/building_2/hall/pallet_2/carton_3",
@@ -2008,11 +2008,11 @@
     "ours": {
       "calls": 1,
       "est_in": 27,
-      "est_out": 124,
+      "est_out": 91,
       "input": "set building_2/parts_store/rack_1/level_4/oil_can_4 height=32cm",
-      "ms": 0.173896,
+      "ms": 0.186384,
       "ok": true,
-      "reply": "r1 building_2/parts_store/rack_1/level_4/oil_can_4 height 30->32cm · 32 nodes 0.13ms\n-WARN PATTERN_GAP building_2/parts_store/rack_1/level_4\nbuilding_2/parts_store/rack_1/level_4 size 1.8x0.6x0.33m->1.8x0.6x0.35m\nholds: 102 FAIL 122 WARN\n"
+      "reply": "r1 oil_can_4 height 30->32cm · 32 nodes 0.14ms\n-WARN PATTERN_GAP building_2/parts_store/rack_1/level_4\n...1 more lines -> ask changed budget=1000\nfindings: -1 WARN PATTERN_GAP; now 102 FAIL 122 WARN\n"
     },
     "spec": {
       "height": 0.32,
@@ -2028,11 +2028,11 @@
     "ours": {
       "calls": 1,
       "est_in": 19,
-      "est_out": 66,
+      "est_out": 81,
       "input": "set building_1/hall/bench_2/leg_1 height=72cm",
-      "ms": 0.349356,
+      "ms": 0.7649630000000001,
       "ok": true,
-      "reply": "r1 building_1/hall/bench_2/leg_1 height 85->72cm · 67 nodes 0.3ms\n-FAIL TOPPLE building_1/hall/bench_2/leg_1\nholds: 101 FAIL 123 WARN\n"
+      "reply": "r1 leg_1 height 85->72cm · 123 nodes 0.67ms\n...8 more lines -> ask changed budget=1000\nfindings: +3 FAIL OVERLAP, +1 FAIL TOPPLE, -3 FAIL TOPPLE; now 103 FAIL 123 WARN · ask changed\n"
     },
     "spec": {
       "height": 0.72,
@@ -2047,12 +2047,12 @@
     "id": "f096",
     "ours": {
       "calls": 1,
-      "est_in": 69,
-      "est_out": 95,
-      "input": "drop building_1/parts_store/rack_1/level_1/filter_4; make building_1/parts_store/rack_1/level_1/filter_4 : library/products/bulb_box at=(38.16,0.7,0.3)m",
-      "ms": 0.5082840000000001,
+      "est_in": 32,
+      "est_out": 46,
+      "input": "set building_1/parts_store/rack_1/level_1/filter_4 part=library/products/bulb_box",
+      "ms": 0.347806,
       "ok": true,
-      "reply": "r1 +building_1/parts_store/rack_1/level_1/filter_4 +1 more · 62 nodes 0.44ms\n-WARN PATTERN_GAP building_1/parts_store/rack_1/level_1\ndefaults filter_4: as bulb_box 10x10x6cm, dynamic\nholds: 102 FAIL 123 WARN\n"
+      "reply": "r1 filter_4 part library/products/filter->library/products/bulb_box · 34 nodes 0.31ms\nholds: 102 FAIL 123 WARN\n"
     },
     "spec": {
       "base": [
@@ -2072,12 +2072,12 @@
     "id": "f097",
     "ours": {
       "calls": 1,
-      "est_in": 69,
-      "est_out": 175,
-      "input": "drop building_1/parts_store/rack_1/level_5/filter_1; make building_1/parts_store/rack_1/level_5/filter_1 : library/products/bulb_box at=(37.71,0.7,2.3)m",
-      "ms": 0.46446,
+      "est_in": 32,
+      "est_out": 87,
+      "input": "set building_1/parts_store/rack_1/level_5/filter_1 part=library/products/bulb_box",
+      "ms": 0.29848199999999997,
       "ok": true,
-      "reply": "r1 +building_1/parts_store/rack_1/level_5/filter_1 +1 more · 50 nodes 0.38ms\n+WARN UNREACHABLE building_1/parts_store/rack_1/level_5/filter_1: base 2.5 m above the floor of building_1/parts_store (reach 2 m) ~ -> world put building_1/parts_store/rack_1/level_5/filter_1 in building_1/parts_store/rack_1/level_5\n-WARN UNREACHABLE filter_1\ndefaults filter_1: as bulb_box 10x10x6cm, dynamic\nholds: 102 FAIL 122 WARN\n"
+      "reply": "r1 filter_1 part library/products/filter->library/products/bulb_box · 28 nodes 0.23ms\n...2 more lines -> ask changed budget=1000\nfindings: +1 WARN UNREACHABLE, -1 WARN UNREACHABLE; now 102 FAIL 123 WARN · ask changed\n"
     },
     "spec": {
       "base": [
@@ -2098,11 +2098,11 @@
     "ours": {
       "calls": 1,
       "est_in": 18,
-      "est_out": 54,
+      "est_out": 36,
       "input": "set things in bench_8/tool_board where stem=peg material=oak",
-      "ms": 0.291676,
+      "ms": 0.256843,
       "ok": true,
-      "reply": "r1 6 things material -> oak (was steel) · 58 nodes 0.24ms\n-WARN MATERIAL bench_8/tool_board/peg_6\nholds: 102 FAIL 123 WARN\n"
+      "reply": "r1 6 things material -> oak (was steel) · 38 nodes 0.22ms\nholds: 102 FAIL 123 WARN\n"
     },
     "spec": {
       "material": "oak",
@@ -2121,9 +2121,9 @@
       "est_in": 21,
       "est_out": 37,
       "input": "set things in building_1/hall where stem=arm_rear_r material=steel",
-      "ms": 0.515203,
+      "ms": 0.533227,
       "ok": true,
-      "reply": "r1 8 things material -> steel (was yellow steel) · 126 nodes 0.45ms\nholds: 102 FAIL 123 WARN\n"
+      "reply": "r1 8 things material -> steel (was yellow steel) · 120 nodes 0.47ms\nholds: 102 FAIL 123 WARN\n"
     },
     "spec": {
       "material": "steel",
@@ -2139,12 +2139,12 @@
     "id": "f100",
     "ours": {
       "calls": 1,
-      "est_in": 22,
+      "est_in": 23,
       "est_out": 37,
-      "input": "set things in building_2/hall where stem=board and height>1m material=steel",
-      "ms": 0.973346,
+      "input": "set things in building_2/hall where stem=board and elevation>1m material=steel",
+      "ms": 0.6931539999999999,
       "ok": true,
-      "reply": "r1 5 things material -> steel (was pegboard) · 340 nodes 0.92ms\nholds: 102 FAIL 123 WARN\n"
+      "reply": "r1 5 things material -> steel (was pegboard) · 232 nodes 0.64ms\nholds: 102 FAIL 123 WARN\n"
     },
     "spec": {
       "material": "steel",
@@ -2161,12 +2161,12 @@
     "id": "f101",
     "ours": {
       "calls": 1,
-      "est_in": 27,
+      "est_in": 28,
       "est_out": 37,
-      "input": "set things in building_1/hall where stem=arm_rear_r and height>-5cm material=steel",
-      "ms": 0.514138,
+      "input": "set things in building_1/hall where stem=arm_rear_r and elevation>-5cm material=steel",
+      "ms": 0.469484,
       "ok": true,
-      "reply": "r1 8 things material -> steel (was yellow steel) · 126 nodes 0.46ms\nholds: 102 FAIL 123 WARN\n"
+      "reply": "r1 8 things material -> steel (was yellow steel) · 120 nodes 0.41ms\nholds: 102 FAIL 123 WARN\n"
     },
     "spec": {
       "material": "steel",
@@ -2184,11 +2184,11 @@
     "ours": {
       "calls": 1,
       "est_in": 66,
-      "est_out": 76,
+      "est_out": 86,
       "input": "make building_1/hall/bulb_box_new_102 : like building_1/parts_store/rack_1/level_3/bulb_box_10; put building_1/hall/bulb_box_new_102 on building_1/hall/parts_washer",
-      "ms": 0.628881,
+      "ms": 0.620896,
       "ok": true,
-      "reply": "r1 bulb_box_new_102 on building_1/hall/parts_washer +1 more · 29 nodes 0.57ms\n-FAIL OVERLAP bulb_box_new_102\ndefaults bulb_box_new_102: dynamic, placed by put\nholds: 102 FAIL 123 WARN\n"
+      "reply": "r1 bulb_box_new_102 on building_1/hall/parts_washer +1 more · 29 nodes 0.56ms\n-FAIL OVERLAP bulb_box_new_102\ndefaults bulb_box_new_102: dynamic, placed by put\nfindings: -1 FAIL OVERLAP; now 102 FAIL 123 WARN\n"
     },
     "spec": {
       "copy_of": "site/building_1/parts_store/rack_1/level_3/bulb_box_10",
@@ -2205,11 +2205,11 @@
     "ours": {
       "calls": 1,
       "est_in": 62,
-      "est_out": 77,
+      "est_out": 87,
       "input": "make building_1/hall/pallet_2/spanner_new_103 : like bench_12/spanner_8; put building_1/hall/pallet_2/spanner_new_103 on building_1/hall/pallet_2/carton_3",
-      "ms": 0.574846,
+      "ms": 0.530503,
       "ok": true,
-      "reply": "r1 spanner_new_103 on building_1/hall/pallet_2/carton_3 +1 more · 28 nodes 0.51ms\n-FAIL OVERLAP spanner_new_103\ndefaults spanner_new_103: dynamic, placed by put\nholds: 102 FAIL 123 WARN\n"
+      "reply": "r1 spanner_new_103 on building_1/hall/pallet_2/carton_3 +1 more · 28 nodes 0.47ms\n-FAIL OVERLAP spanner_new_103\ndefaults spanner_new_103: dynamic, placed by put\nfindings: -1 FAIL OVERLAP; now 102 FAIL 123 WARN\n"
     },
     "spec": {
       "copy_of": "site/building_1/hall/bench_12/spanner_8",
@@ -2224,13 +2224,13 @@
     "class": "remove",
     "id": "f104",
     "ours": {
-      "calls": 1,
-      "est_in": 27,
-      "est_out": 144,
-      "input": "drop bench_10/tool_board/peg_4; drop things on bench_10/tool_board/peg_4",
-      "ms": 0.33579200000000003,
+      "calls": 2,
+      "est_in": 30,
+      "est_out": 150,
+      "input": "drop bench_10/tool_board/peg_4; drop things above bench_10/tool_board/peg_4\nconfirm",
+      "ms": 0.5819869999999999,
       "ok": true,
-      "reply": "r1 -bench_10/tool_board/peg_4 · -bench_10/tool_board/tool_4 · 41 nodes 0.28ms\n+WARN PATTERN_GAP bench_10/tool_board: tool row spaced 0.3 m has a 0.6 m gap between tool_3 and tool_5 -> world make bench_10/tool_board/tool_4 like bench_10/tool_board/tool_3 at (25.17,15.81,1.52)\n-FAIL FLOATING tool_4\nholds: 102 FAIL 124 WARN\n"
+      "reply": "ERR CONFIRM L1 patch: drop of 1 selected things, not applied; send confirm\nDRY r0 -bench_10/tool_board/peg_4 +1 more · 34 nodes 0.22ms\n...2 more lines -> ask changed budget=1000\nfindings: +2 WARN PATTERN_GAP; now 102 FAIL 125 WARN · ask changed\n\nr1 applied as in the dry run · 34 nodes 0.15ms\nfindings: +2 WARN PATTERN_GAP; now 102 FAIL 125 WARN · ask changed\n"
     },
     "spec": {
       "target": "site/building_1/hall/bench_10/tool_board/peg_4"
@@ -2243,13 +2243,13 @@
     "class": "remove",
     "id": "f105",
     "ours": {
-      "calls": 1,
-      "est_in": 33,
-      "est_out": 289,
-      "input": "drop building_1/hall/bench_2/leg_4; drop things on building_1/hall/bench_2/leg_4",
-      "ms": 0.6996990000000001,
+      "calls": 2,
+      "est_in": 36,
+      "est_out": 169,
+      "input": "drop building_1/hall/bench_2/leg_4; drop things above building_1/hall/bench_2/leg_4\nconfirm",
+      "ms": 1.242096,
       "ok": true,
-      "reply": "r1 -building_1/hall/bench_2/leg_4 +15 more · 153 nodes 0.63ms\n-FAIL TOPPLE building_1/hall/bench_2/leg_1\n-FAIL TOPPLE building_1/hall/bench_2/leg_2\n-FAIL TOPPLE building_1/hall/bench_2/leg_3\n-FAIL TOPPLE leg_4\n-FAIL FLOATING vise\n-FAIL FLOATING grinder\n-FAIL FLOATING spanner_1\n-FAIL FLOATING spanner_2\n-FAIL FLOATING spanner_3\n-FAIL FLOATING spanner_4\n-FAIL FLOATING spanner_5\n-FAIL FLOATING spanner_6\n-FAIL FLOATING spanner_7\n-FAIL FLOATING spanner_8\n-FAIL FLOATING spanner_9\n-FAIL FLOATING spanner_10\n-FAIL FLOATING spanner_11\n-FAIL FLOATING spanner_12\nbuilding_1/hall/bench_2 mass 105->27.9kg (-73%)\nholds: 98 FAIL 121 WARN\n"
+      "reply": "ERR CONFIRM L1 patch: drop of 15 selected things, not applied; send confirm\nDRY r0 -building_1/hall/bench_2/leg_4 +15 more · 58 nodes 0.42ms\n...7 more lines -> ask changed budget=1000\nfindings: -4 FAIL TOPPLE, -2 WARN PATTERN_GAP; now 98 FAIL 121 WARN · ask changed\n\nr1 applied as in the dry run · 58 nodes 0.36ms\nfindings: -4 FAIL TOPPLE, -2 WARN PATTERN_GAP; now 98 FAIL 121 WARN · ask changed\n"
     },
     "spec": {
       "target": "site/building_1/hall/bench_2/leg_4"
@@ -2264,11 +2264,11 @@
     "ours": {
       "calls": 1,
       "est_in": 23,
-      "est_out": 61,
-      "input": "set bench_3/grinder pos=(55.61,15.51,0.9)m",
-      "ms": 0.286905,
+      "est_out": 57,
+      "input": "set bench_3/grinder pos+=(0.15,-0.12,0)m",
+      "ms": 0.296445,
       "ok": true,
-      "reply": "r1 bench_3/grinder pos (55.46,15.63,0.9)m->(55.61,15.51,0.9)m · 52 nodes 0.24ms\nholds: 105 FAIL 132 WARN\n"
+      "reply": "r1 grinder pos (55.46,15.63,0.9)m->(55.61,15.51,0.9)m · 52 nodes 0.25ms\nholds: 105 FAIL 132 WARN\n"
     },
     "spec": {
       "delta": [
@@ -2287,12 +2287,12 @@
     "id": "f107",
     "ours": {
       "calls": 1,
-      "est_in": 21,
-      "est_out": 57,
-      "input": "set bay_6/toolbox pos=(26.63,8.56,0)m",
-      "ms": 0.231877,
+      "est_in": 23,
+      "est_out": 53,
+      "input": "set bay_6/toolbox pos+=(0.1,-0.1,0)m",
+      "ms": 0.201254,
       "ok": true,
-      "reply": "r1 bay_6/toolbox pos (26.53,8.66,0)m->(26.63,8.56,0)m · 14 nodes 0.19ms\nholds: 105 FAIL 132 WARN\n"
+      "reply": "r1 toolbox pos (26.53,8.66,0)m->(26.63,8.56,0)m · 14 nodes 0.16ms\nholds: 105 FAIL 132 WARN\n"
     },
     "spec": {
       "delta": [
@@ -2312,11 +2312,11 @@
     "ours": {
       "calls": 1,
       "est_in": 22,
-      "est_out": 120,
+      "est_out": 94,
       "input": "put bench_5/spanner_10 on building_1/hall/drums/drum_1",
-      "ms": 0.26604,
+      "ms": 0.379056,
       "ok": true,
-      "reply": "r1 bench_5/spanner_10 on building_1/hall/drums/drum_1 · 56 nodes 0.22ms\nbuilding_1/hall/bench_5 size 2x0.77x2.05m->16.75x3.06x2.05m\nbench_5/spanner_10 rests on building_1/hall/drums/drum_1 (was building_1/hall/bench_5/top)\nholds: 105 FAIL 132 WARN\n"
+      "reply": "r1 spanner_10 on building_1/hall/drums/drum_1 · 56 nodes 0.33ms\nbuilding_1/hall/bench_5 size 2x0.77x2.05m->16.75x3.06x2.05m\n...1 more lines -> ask changed budget=1000\nholds: 105 FAIL 132 WARN\n"
     },
     "spec": {
       "support": "site/building_1/hall/drums/drum_1",
@@ -2332,11 +2332,11 @@
     "ours": {
       "calls": 1,
       "est_in": 27,
-      "est_out": 293,
+      "est_out": 77,
       "input": "put building_2/hall/bench_6/tool_board/tool_2 on tyres_2/tyre_4",
-      "ms": 0.303234,
+      "ms": 0.317542,
       "ok": true,
-      "reply": "r1 building_2/hall/bench_6/tool_board/tool_2 on tyres_2/tyre_4 · 50 nodes 0.23ms\n+WARN PATTERN_GAP building_2/hall/bench_6/tool_board: tool row spaced 0.3 m has a 0.6 m gap between tool_1 and tool_3 -> world make building_2/hall/bench_6/tool_board/tool_new like building_2/hall/bench_6/tool_board/tool_1 at (62.21,15.81,1.52)\n+WARN OUTSIDE building_2/hall/bench_6/tool_board/tool_2: 3.42 m outside building_2/hall/bench_6/tool_board ~ -> world put building_2/hall/bench_6/tool_board/tool_2 in building_2/hall/bench_6/tool_board\nbuilding_2/hall/bench_6 size 2x0.77x2.05m->4.86x3.56x2.05m\n...2 more lines -> ask changed budget=1000\nholds: 105 FAIL 132 WARN\n"
+      "reply": "r1 tool_2 on tyres_2/tyre_4 · 50 nodes 0.24ms\n...5 more lines -> ask changed budget=1000\nfindings: +1 WARN OUTSIDE, +1 WARN PATTERN_GAP; now 105 FAIL 134 WARN · ask changed\n"
     },
     "spec": {
       "support": "site/building_2/hall/tyres_2/tyre_4",
@@ -2352,11 +2352,11 @@
     "ours": {
       "calls": 1,
       "est_in": 16,
-      "est_out": 42,
+      "est_out": 34,
       "input": "set bench_12/tool_board/tool_2 height=24cm",
-      "ms": 0.19070299999999998,
+      "ms": 0.261475,
       "ok": true,
-      "reply": "r1 bench_12/tool_board/tool_2 height 30->24cm · 32 nodes 0.15ms\nholds: 105 FAIL 132 WARN\n"
+      "reply": "r1 tool_2 height 30->24cm · 32 nodes 0.19ms\nholds: 105 FAIL 132 WARN\n"
     },
     "spec": {
       "height": 0.24,
@@ -2372,11 +2372,11 @@
     "ours": {
       "calls": 1,
       "est_in": 16,
-      "est_out": 42,
+      "est_out": 34,
       "input": "set bench_10/tool_board/tool_4 height=25cm",
-      "ms": 0.18589799999999998,
+      "ms": 0.315308,
       "ok": true,
-      "reply": "r1 bench_10/tool_board/tool_4 height 30->25cm · 36 nodes 0.15ms\nholds: 105 FAIL 132 WARN\n"
+      "reply": "r1 tool_4 height 30->25cm · 36 nodes 0.27ms\nholds: 105 FAIL 132 WARN\n"
     },
     "spec": {
       "height": 0.25,
@@ -2391,12 +2391,12 @@
     "id": "f112",
     "ours": {
       "calls": 1,
-      "est_in": 71,
-      "est_out": 116,
-      "input": "drop building_1/parts_store/rack_2/level_3/bulb_box_3; make building_1/parts_store/rack_2/level_3/bulb_box_3 : library/products/filter at=(40.14,0.71,1.3)m",
-      "ms": 0.421999,
+      "est_in": 32,
+      "est_out": 82,
+      "input": "set building_1/parts_store/rack_2/level_3/bulb_box_3 part=library/products/filter",
+      "ms": 0.355954,
       "ok": true,
-      "reply": "r1 +building_1/parts_store/rack_2/level_3/bulb_box_3 +1 more · 76 nodes 0.36ms\nbuilding_1/parts_store/rack_2/level_3 size 1.8x0.63x0.09m->1.8x0.63x0.18m\ndefaults bulb_box_3: as filter 12x12x15cm, dynamic\nholds: 105 FAIL 131 WARN\n"
+      "reply": "r1 bulb_box_3 part library/products/bulb_box->library/products/filter · 41 nodes 0.3ms\n...2 more lines -> ask changed budget=1000\nfindings: -1 WARN PATTERN_GAP; now 105 FAIL 131 WARN · ask changed\n"
     },
     "spec": {
       "base": [
@@ -2416,12 +2416,12 @@
     "id": "f113",
     "ours": {
       "calls": 1,
-      "est_in": 55,
-      "est_out": 174,
-      "input": "drop rack_2/level_4/oil_can_3; make rack_2/level_4/oil_can_3 : library/products/bulb_box at=(40.2,0.7,1.8)m",
-      "ms": 0.430442,
+      "est_in": 25,
+      "est_out": 80,
+      "input": "set rack_2/level_4/oil_can_3 part=library/products/bulb_box",
+      "ms": 0.39399999999999996,
       "ok": true,
-      "reply": "r1 +rack_2/level_4/oil_can_3 +1 more · 69 nodes 0.35ms\n+WARN SCALE rack_2/level_4/oil_can_3: 0.33× the size of its 6 peers -> world set rack_2/level_4/oil_can_3 scale=3\n-WARN PATTERN_GAP building_1/parts_store/rack_2/level_4\nbuilding_1/parts_store/rack_2/level_4 mass 49->44.1kg (-10%)\ndefaults oil_can_3: as bulb_box 10x10x6cm, dynamic\nholds: 105 FAIL 132 WARN\n"
+      "reply": "r1 oil_can_3 part library/products/oil_can->library/products/bulb_box · 42 nodes 0.32ms\n...2 more lines -> ask changed budget=1000\nfindings: +1 WARN SCALE; now 105 FAIL 133 WARN · ask changed\n"
     },
     "spec": {
       "base": [
@@ -2442,11 +2442,11 @@
     "ours": {
       "calls": 1,
       "est_in": 29,
-      "est_out": 60,
+      "est_out": 31,
       "input": "set things in building_1/parts_store/rack_2/level_4 where stem=oil_can material=glass",
-      "ms": 0.32203499999999996,
+      "ms": 0.315963,
       "ok": true,
-      "reply": "r1 7 things material=glass · 92 nodes 0.28ms\n-WARN MATERIAL building_1/parts_store/rack_2/level_4/oil_can_8\nholds: 105 FAIL 132 WARN\n"
+      "reply": "r1 7 things material=glass · 50 nodes 0.27ms\nholds: 105 FAIL 132 WARN\n"
     },
     "spec": {
       "material": "glass",
@@ -2463,11 +2463,11 @@
     "ours": {
       "calls": 1,
       "est_in": 29,
-      "est_out": 60,
+      "est_out": 31,
       "input": "set things in building_1/parts_store/rack_2/level_3 where stem=bulb_box material=oak",
-      "ms": 0.503915,
+      "ms": 0.36654800000000004,
       "ok": true,
-      "reply": "r1 13 things material=oak · 135 nodes 0.45ms\n-WARN MATERIAL building_1/parts_store/rack_2/level_3/bulb_box_13\nholds: 105 FAIL 132 WARN\n"
+      "reply": "r1 13 things material=oak · 51 nodes 0.32ms\nholds: 105 FAIL 132 WARN\n"
     },
     "spec": {
       "material": "oak",
@@ -2483,12 +2483,12 @@
     "id": "f116",
     "ours": {
       "calls": 1,
-      "est_in": 32,
-      "est_out": 58,
-      "input": "set things in building_1/parts_store/rack_1/level_5 where stem=filter and height>225cm material=steel",
-      "ms": 0.439867,
+      "est_in": 33,
+      "est_out": 31,
+      "input": "set things in building_1/parts_store/rack_1/level_5 where stem=filter and elevation>225cm material=steel",
+      "ms": 0.357066,
       "ok": true,
-      "reply": "r1 11 things material=steel · 117 nodes 0.39ms\n-WARN MATERIAL building_1/parts_store/rack_1/level_5/filter_11\nholds: 105 FAIL 132 WARN\n"
+      "reply": "r1 11 things material=steel · 47 nodes 0.31ms\nholds: 105 FAIL 132 WARN\n"
     },
     "spec": {
       "material": "steel",
@@ -2505,12 +2505,12 @@
     "id": "f117",
     "ours": {
       "calls": 1,
-      "est_in": 30,
+      "est_in": 31,
       "est_out": 34,
-      "input": "set things in building_2/hall/bench_7/tool_board where stem=peg and height>145cm material=steel",
-      "ms": 0.28904199999999997,
+      "input": "set things in building_2/hall/bench_7/tool_board where stem=peg and elevation>145cm material=steel",
+      "ms": 0.308294,
       "ok": true,
-      "reply": "r1 6 things material steel (unchanged) · 58 nodes 0.25ms\nholds: 105 FAIL 132 WARN\n"
+      "reply": "r1 6 things material steel (unchanged) · 38 nodes 0.26ms\nholds: 105 FAIL 132 WARN\n"
     },
     "spec": {
       "material": "steel",
@@ -2528,11 +2528,11 @@
     "ours": {
       "calls": 1,
       "est_in": 72,
-      "est_out": 115,
+      "est_out": 92,
       "input": "make building_1/hall/drums/brake_pads_new_118 : like building_1/parts_store/rack_1/level_2/brake_pads_3; put building_1/hall/drums/brake_pads_new_118 on building_1/hall/drums/drum_4",
-      "ms": 0.622978,
+      "ms": 0.625718,
       "ok": true,
-      "reply": "r1 brake_pads_new_118 on building_1/hall/drums/drum_4 +1 more · 28 nodes 0.56ms\n-FAIL OVERLAP brake_pads_new_118\nbuilding_1/hall/drums size 4.54x0.58x0.88m->4.54x0.58x0.96m\ndefaults brake_pads_new_118: dynamic, placed by put\nholds: 105 FAIL 132 WARN\n"
+      "reply": "r1 brake_pads_new_118 on building_1/hall/drums/drum_4 +1 more · 28 nodes 0.56ms\n-FAIL OVERLAP brake_pads_new_118\n...2 more lines -> ask changed budget=1000\nfindings: -1 FAIL OVERLAP; now 105 FAIL 132 WARN · ask changed\n"
     },
     "spec": {
       "copy_of": "site/building_1/parts_store/rack_1/level_2/brake_pads_3",
@@ -2551,9 +2551,9 @@
       "est_in": 56,
       "est_out": 62,
       "input": "make building_2/hall/drums/spanner_new_119 : like bench_2/spanner_5; put building_2/hall/drums/spanner_new_119 on building_2/hall/drums/drum_1",
-      "ms": 0.59177,
+      "ms": 0.65702,
       "ok": true,
-      "reply": "r1 spanner_new_119 on building_2/hall/drums/drum_1 +1 more · 22 nodes 0.54ms\ndefaults spanner_new_119: dynamic, placed by put\nholds: 105 FAIL 132 WARN\n"
+      "reply": "r1 spanner_new_119 on building_2/hall/drums/drum_1 +1 more · 22 nodes 0.6ms\ndefaults spanner_new_119: dynamic, placed by put\nholds: 105 FAIL 132 WARN\n"
     },
     "spec": {
       "copy_of": "site/building_2/hall/bench_2/spanner_5",
@@ -2568,13 +2568,13 @@
     "class": "remove",
     "id": "f120",
     "ours": {
-      "calls": 1,
-      "est_in": 33,
-      "est_out": 289,
-      "input": "drop building_1/hall/bench_1/leg_3; drop things on building_1/hall/bench_1/leg_3",
-      "ms": 0.642173,
+      "calls": 2,
+      "est_in": 36,
+      "est_out": 169,
+      "input": "drop building_1/hall/bench_1/leg_3; drop things above building_1/hall/bench_1/leg_3\nconfirm",
+      "ms": 1.082441,
       "ok": true,
-      "reply": "r1 -building_1/hall/bench_1/leg_3 +15 more · 135 nodes 0.57ms\n-FAIL TOPPLE building_1/hall/bench_1/leg_1\n-FAIL TOPPLE building_1/hall/bench_1/leg_2\n-FAIL TOPPLE leg_3\n-FAIL TOPPLE building_1/hall/bench_1/leg_4\n-FAIL FLOATING vise\n-FAIL FLOATING grinder\n-FAIL FLOATING spanner_2\n-FAIL FLOATING spanner_5\n-FAIL FLOATING spanner_6\n-FAIL FLOATING spanner_7\n-FAIL FLOATING spanner_8\n-FAIL FLOATING spanner_10\n-FAIL FLOATING spanner_11\n-FAIL FLOATING spanner_14\n-FAIL FLOATING spanner_17\n-FAIL FLOATING spanner_18\n-FAIL FLOATING spanner_19\n-FAIL FLOATING spanner_20\nbuilding_1/hall/bench_1 mass 105->27.9kg (-73%)\nholds: 101 FAIL 131 WARN\n"
+      "reply": "ERR CONFIRM L1 patch: drop of 15 selected things, not applied; send confirm\nDRY r0 -building_1/hall/bench_1/leg_3 +15 more · 40 nodes 0.38ms\n...6 more lines -> ask changed budget=1000\nfindings: -4 FAIL TOPPLE, -1 WARN PATTERN_GAP; now 101 FAIL 131 WARN · ask changed\n\nr1 applied as in the dry run · 40 nodes 0.33ms\nfindings: -4 FAIL TOPPLE, -1 WARN PATTERN_GAP; now 101 FAIL 131 WARN · ask changed\n"
     },
     "spec": {
       "target": "site/building_1/hall/bench_1/leg_3"
@@ -2587,13 +2587,13 @@
     "class": "remove",
     "id": "f121",
     "ours": {
-      "calls": 1,
-      "est_in": 27,
-      "est_out": 60,
-      "input": "drop bench_12/tool_board/peg_6; drop things on bench_12/tool_board/peg_6",
-      "ms": 0.263306,
+      "calls": 2,
+      "est_in": 30,
+      "est_out": 98,
+      "input": "drop bench_12/tool_board/peg_6; drop things above bench_12/tool_board/peg_6\nconfirm",
+      "ms": 0.524734,
       "ok": true,
-      "reply": "r1 -bench_12/tool_board/peg_6 · -bench_12/tool_board/tool_6 · 33 nodes 0.23ms\n-FAIL FLOATING tool_6\nholds: 105 FAIL 132 WARN\n"
+      "reply": "ERR CONFIRM L1 patch: drop of 1 selected things, not applied; send confirm\nDRY r0 -bench_12/tool_board/peg_6 +1 more · 26 nodes 0.2ms\nholds: 105 FAIL 132 WARN\n\nr1 applied as in the dry run · 26 nodes 0.14ms\nholds: 105 FAIL 132 WARN\n"
     },
     "spec": {
       "target": "site/building_1/hall/bench_12/tool_board/peg_6"
@@ -2607,12 +2607,12 @@
     "id": "f122",
     "ours": {
       "calls": 1,
-      "est_in": 25,
-      "est_out": 96,
-      "input": "set bay_6/vehicle/wheel_4 pos=(26.02,5.43,1)m",
-      "ms": 0.25687000000000004,
+      "est_in": 27,
+      "est_out": 89,
+      "input": "set bay_6/vehicle/wheel_4 pos+=(-0.15,0.01,0)m",
+      "ms": 0.243839,
       "ok": true,
-      "reply": "r1 bay_6/vehicle/wheel_4 pos (26.17,5.42,1)m->(26.02,5.43,1)m · 50 nodes 0.2ms\nbay_6/vehicle size 1.75x4.3x1.47m->1.88x4.3x1.47m\nholds: 108 FAIL 126 WARN\n"
+      "reply": "r1 wheel_4 pos (26.17,5.42,1)m->(26.02,5.43,1)m · 36 nodes 0.19ms\nbay_6/vehicle size 1.75x4.3x1.47m->1.88x4.3x1.47m\nholds: 108 FAIL 126 WARN\n"
     },
     "spec": {
       "delta": [
@@ -2632,11 +2632,11 @@
     "ours": {
       "calls": 1,
       "est_in": 27,
-      "est_out": 65,
-      "input": "set bay_8/vehicle/wheel_4 pos=(35.32,5.61,0.3)m",
-      "ms": 0.355836,
+      "est_out": 58,
+      "input": "set bay_8/vehicle/wheel_4 pos+=(-0.05,0.19,0)m",
+      "ms": 0.268185,
       "ok": true,
-      "reply": "r1 bay_8/vehicle/wheel_4 pos (35.37,5.42,0.3)m->(35.32,5.61,0.3)m · 44 nodes 0.31ms\nholds: 108 FAIL 126 WARN\n"
+      "reply": "r1 wheel_4 pos (35.37,5.42,0.3)m->(35.32,5.61,0.3)m · 30 nodes 0.22ms\nholds: 108 FAIL 126 WARN\n"
     },
     "spec": {
       "delta": [
@@ -2656,11 +2656,11 @@
     "ours": {
       "calls": 1,
       "est_in": 32,
-      "est_out": 276,
+      "est_out": 80,
       "input": "put building_1/parts_store/rack_2/level_1/filter_3 on building_1/parts_store/ladder",
-      "ms": 0.241487,
+      "ms": 0.235167,
       "ok": true,
-      "reply": "r1 building_1/parts_store/rack_2/level_1/filter_3 on building_1/parts_store/ladder · 43 nodes 0.17ms\n+WARN OUTSIDE building_1/parts_store/rack_2/level_1/filter_3: 0.47 m outside building_1/parts_store/rack_2/level_1 ~ -> world put building_1/parts_store/rack_2/level_1/filter_3 in building_1/parts_store/rack_2/level_1\n-WARN PATTERN_GAP building_1/parts_store/rack_2/level_1\nbuilding_1/parts_store/rack_2 size 1.9x0.6x2.65m->1.9x1.13x2.65m\nbuilding_1/parts_store/rack_2/level_1 size 1.8x0.6x0.18m->1.8x1.13x0.48m\n...1 more lines -> ask changed budget=1000\nholds: 108 FAIL 125 WARN\n"
+      "reply": "r1 filter_3 on building_1/parts_store/ladder · 43 nodes 0.18ms\n...5 more lines -> ask changed budget=1000\nfindings: +1 WARN OUTSIDE, -1 WARN PATTERN_GAP; now 108 FAIL 126 WARN · ask changed\n"
     },
     "spec": {
       "support": "site/building_1/parts_store/ladder",
@@ -2676,11 +2676,11 @@
     "ours": {
       "calls": 1,
       "est_in": 24,
-      "est_out": 187,
+      "est_out": 77,
       "input": "put bench_10/spanner_8 on building_1/hall/tyres_1/tyre_4",
-      "ms": 0.30939,
+      "ms": 0.381827,
       "ok": true,
-      "reply": "r1 bench_10/spanner_8 on building_1/hall/tyres_1/tyre_4 · 60 nodes 0.25ms\n+WARN PATTERN_GAP bench_10: spanner row spaced 0.07 m has a 0.13 m gap between spanner_7 and spanner_9 -> world make bench_10/spanner_new like bench_10/spanner_7 at (25.068,15.3,0.906)\nbench_10 size 2x0.77x2.05m->20.64x2.24x2.05m\nbench_10/spanner_8 rests on building_1/hall/tyres_1/tyre_4 (was bench_10/top)\nholds: 108 FAIL 126 WARN\n"
+      "reply": "r1 spanner_8 on building_1/hall/tyres_1/tyre_4 · 60 nodes 0.3ms\n...3 more lines -> ask changed budget=1000\nfindings: +1 WARN PATTERN_GAP; now 108 FAIL 127 WARN · ask changed\n"
     },
     "spec": {
       "support": "site/building_1/hall/tyres_1/tyre_4",
@@ -2696,11 +2696,11 @@
     "ours": {
       "calls": 1,
       "est_in": 19,
-      "est_out": 134,
+      "est_out": 73,
       "input": "set building_2/hall/bench_5/leg_3 height=89cm",
-      "ms": 0.335283,
+      "ms": 0.511783,
       "ok": true,
-      "reply": "r1 building_2/hall/bench_5/leg_3 height 85->89cm · 55 nodes 0.27ms\n+FAIL OVERLAP building_2/hall/bench_5/leg_3: 0.04 m into building_2/hall/bench_5/top -> world move building_2/hall/bench_5/leg_3 by (0,0.085,0)\n-FAIL TOPPLE building_2/hall/bench_5/leg_3\nholds: 107 FAIL 126 WARN\n"
+      "reply": "r1 leg_3 height 85->89cm · 87 nodes 0.44ms\n...5 more lines -> ask changed budget=1000\nfindings: +1 FAIL TOPPLE, -3 FAIL TOPPLE; now 106 FAIL 126 WARN · ask changed\n"
     },
     "spec": {
       "height": 0.89,
@@ -2716,11 +2716,11 @@
     "ours": {
       "calls": 1,
       "est_in": 16,
-      "est_out": 42,
+      "est_out": 34,
       "input": "set bench_6/tool_board/tool_3 height=26cm",
-      "ms": 0.192897,
+      "ms": 0.270008,
       "ok": true,
-      "reply": "r1 bench_6/tool_board/tool_3 height 30->26cm · 36 nodes 0.16ms\nholds: 108 FAIL 126 WARN\n"
+      "reply": "r1 tool_3 height 30->26cm · 36 nodes 0.23ms\nholds: 108 FAIL 126 WARN\n"
     },
     "spec": {
       "height": 0.26,
@@ -2735,12 +2735,12 @@
     "id": "f128",
     "ours": {
       "calls": 1,
-      "est_in": 69,
-      "est_out": 237,
-      "input": "drop building_2/parts_store/rack_2/level_1/filter_6; make building_2/parts_store/rack_2/level_1/filter_6 : library/products/brake_pads at=(70.298,0.694,0.3)m",
-      "ms": 0.47111000000000003,
+      "est_in": 32,
+      "est_out": 77,
+      "input": "set building_2/parts_store/rack_2/level_1/filter_6 part=library/products/brake_pads",
+      "ms": 0.37222500000000003,
       "ok": true,
-      "reply": "r1 +building_2/parts_store/rack_2/level_1/filter_6 +1 more · 66 nodes 0.38ms\n+FAIL OVERLAP building_2/parts_store/rack_2/level_1/filter_6: 0.01 m into rack_2/level_1/filter_5 -> world move building_2/parts_store/rack_2/level_1/filter_6 by (0.018,0,0)\n+FAIL OVERLAP building_2/parts_store/rack_2/level_1/filter_6: 0.02 m into building_2/parts_store/rack_2/level_1/filter_7 -> world move building_2/parts_store/rack_2/level_1/filter_6 by (-0.025,0,0)\ndefaults filter_6: as brake_pads 20x12x8cm, dynamic\nholds: 108 FAIL 126 WARN\n"
+      "reply": "r1 filter_6 part library/products/filter->library/products/brake_pads · 36 nodes 0.28ms\n...2 more lines -> ask changed budget=1000\nfindings: +2 FAIL OVERLAP; now 110 FAIL 126 WARN · ask changed\n"
     },
     "spec": {
       "base": [
@@ -2760,12 +2760,12 @@
     "id": "f129",
     "ours": {
       "calls": 1,
-      "est_in": 43,
-      "est_out": 182,
-      "input": "drop bench_8/spanner_6; make bench_8/spanner_6 : library/products/filter at=(19.738,15.3,0.9)m",
-      "ms": 0.651733,
+      "est_in": 18,
+      "est_out": 77,
+      "input": "set bench_8/spanner_6 part=library/products/filter",
+      "ms": 0.489324,
       "ok": true,
-      "reply": "r1 +bench_8/spanner_6 · -bench_8/spanner_6 · 99 nodes 0.56ms\n+FAIL OVERLAP bench_8/spanner_5: 0.01 m into bench_8/spanner_6 -> world move bench_8/spanner_5 by (-0.024,0,0)\n+FAIL OVERLAP bench_8/spanner_7: 0.01 m into bench_8/spanner_6 -> world move bench_8/spanner_7 by (0.025,0,0)\n-WARN PATTERN_GAP bench_8\ndefaults spanner_6: as filter 12x12x15cm, dynamic\nholds: 108 FAIL 126 WARN\n"
+      "reply": "r1 spanner_6 part library/products/spanner->library/products/filter · 54 nodes 0.41ms\n...2 more lines -> ask changed budget=1000\nfindings: +2 FAIL OVERLAP; now 110 FAIL 126 WARN · ask changed\n"
     },
     "spec": {
       "base": [
@@ -2788,9 +2788,9 @@
       "est_in": 17,
       "est_out": 37,
       "input": "set things in building_1/hall where stem=vise material=glass",
-      "ms": 1.119617,
+      "ms": 1.103706,
       "ok": true,
-      "reply": "r1 11 things material -> glass (was cast iron) · 470 nodes 1.06ms\nholds: 108 FAIL 126 WARN\n"
+      "reply": "r1 11 things material -> glass (was cast iron) · 470 nodes 1.04ms\nholds: 108 FAIL 126 WARN\n"
     },
     "spec": {
       "material": "glass",
@@ -2807,11 +2807,11 @@
     "ours": {
       "calls": 1,
       "est_in": 27,
-      "est_out": 58,
+      "est_out": 31,
       "input": "set things in building_1/parts_store/rack_2/level_5 where stem=filter material=steel",
-      "ms": 0.514835,
+      "ms": 0.358074,
       "ok": true,
-      "reply": "r1 11 things material=steel · 117 nodes 0.46ms\n-WARN MATERIAL building_1/parts_store/rack_2/level_5/filter_11\nholds: 108 FAIL 126 WARN\n"
+      "reply": "r1 11 things material=steel · 47 nodes 0.31ms\nholds: 108 FAIL 126 WARN\n"
     },
     "spec": {
       "material": "steel",
@@ -2827,12 +2827,12 @@
     "id": "f132",
     "ours": {
       "calls": 1,
-      "est_in": 23,
-      "est_out": 54,
-      "input": "set things in bench_8/tool_board where stem=tool and height>147cm material=walnut",
-      "ms": 0.310634,
+      "est_in": 24,
+      "est_out": 36,
+      "input": "set things in bench_8/tool_board where stem=tool and elevation>147cm material=walnut",
+      "ms": 0.262645,
       "ok": true,
-      "reply": "r1 6 things material -> walnut (was steel) · 71 nodes 0.26ms\n-WARN MATERIAL bench_8/tool_board/tool_6\nholds: 108 FAIL 126 WARN\n"
+      "reply": "r1 6 things material -> walnut (was steel) · 36 nodes 0.22ms\nholds: 108 FAIL 126 WARN\n"
     },
     "spec": {
       "material": "walnut",
@@ -2849,12 +2849,12 @@
     "id": "f133",
     "ours": {
       "calls": 1,
-      "est_in": 27,
-      "est_out": 46,
-      "input": "set things in building_1/hall/bench_5 where stem=spanner and height>85cm material=walnut",
-      "ms": 0.5000840000000001,
+      "est_in": 28,
+      "est_out": 31,
+      "input": "set things in building_1/hall/bench_5 where stem=spanner and elevation>85cm material=walnut",
+      "ms": 0.452311,
       "ok": true,
-      "reply": "r1 12 things material=walnut · 116 nodes 0.45ms\n-WARN MATERIAL bench_5/spanner_15\nholds: 108 FAIL 126 WARN\n"
+      "reply": "r1 12 things material=walnut · 50 nodes 0.4ms\nholds: 108 FAIL 126 WARN\n"
     },
     "spec": {
       "material": "walnut",
@@ -2872,11 +2872,11 @@
     "ours": {
       "calls": 1,
       "est_in": 56,
-      "est_out": 75,
+      "est_out": 85,
       "input": "make building_1/hall/drums/spanner_new_134 : like bench_4/spanner_1; put building_1/hall/drums/spanner_new_134 on building_1/hall/drums/drum_6",
-      "ms": 0.595798,
+      "ms": 0.6850400000000001,
       "ok": true,
-      "reply": "r1 spanner_new_134 on building_1/hall/drums/drum_6 +1 more · 28 nodes 0.53ms\n-FAIL OVERLAP spanner_new_134\ndefaults spanner_new_134: dynamic, placed by put\nholds: 108 FAIL 127 WARN\n"
+      "reply": "r1 spanner_new_134 on building_1/hall/drums/drum_6 +1 more · 28 nodes 0.62ms\n-FAIL OVERLAP spanner_new_134\ndefaults spanner_new_134: dynamic, placed by put\nfindings: -1 FAIL OVERLAP; now 108 FAIL 127 WARN\n"
     },
     "spec": {
       "copy_of": "site/building_1/hall/bench_4/spanner_1",
@@ -2893,11 +2893,11 @@
     "ours": {
       "calls": 1,
       "est_in": 57,
-      "est_out": 77,
+      "est_out": 87,
       "input": "make building_1/hall/drums/tool_new_135 : like bench_10/tool_board/tool_5; put building_1/hall/drums/tool_new_135 on building_1/hall/drums/drum_1",
-      "ms": 0.5713940000000001,
+      "ms": 0.598444,
       "ok": true,
-      "reply": "r1 tool_new_135 on building_1/hall/drums/drum_1 · +tool_new_135 · 28 nodes 0.51ms\n-FAIL OVERLAP tool_new_135\ndefaults tool_new_135: dynamic, placed by put\nholds: 108 FAIL 127 WARN\n"
+      "reply": "r1 tool_new_135 on building_1/hall/drums/drum_1 · +tool_new_135 · 28 nodes 0.54ms\n-FAIL OVERLAP tool_new_135\ndefaults tool_new_135: dynamic, placed by put\nfindings: -1 FAIL OVERLAP; now 108 FAIL 127 WARN\n"
     },
     "spec": {
       "copy_of": "site/building_1/hall/bench_10/tool_board/tool_5",
@@ -2912,13 +2912,13 @@
     "class": "remove",
     "id": "f136",
     "ours": {
-      "calls": 1,
-      "est_in": 49,
-      "est_out": 183,
-      "input": "drop building_2/parts_store/rack_2/level_3/bulb_box_8; drop things on building_2/parts_store/rack_2/level_3/bulb_box_8",
-      "ms": 0.321093,
+      "calls": 2,
+      "est_in": 52,
+      "est_out": 161,
+      "input": "drop building_2/parts_store/rack_2/level_3/bulb_box_8; drop things above building_2/parts_store/rack_2/level_3/bulb_box_8\nconfirm",
+      "ms": 0.802768,
       "ok": true,
-      "reply": "r1 -building_2/parts_store/rack_2/level_3/bulb_box_8 +1 more · 69 nodes 0.26ms\n+WARN PATTERN_GAP building_2/parts_store/rack_2/level_3: box row spaced 0.13 m has a 0.26 m gap between box_6 and box_8 -> world make building_2/parts_store/rack_2/level_3/box_7 like box_6 at (70.3,0.71,1.36)\n-FAIL FLOATING box_7\nbuilding_2/parts_store/rack_2/level_3 mass 235->218kg (-7%)\nholds: 108 FAIL 127 WARN\n"
+      "reply": "ERR CONFIRM L1 patch: drop of 1 selected things, not applied; send confirm\nDRY r0 -building_2/parts_store/rack_2/level_3/bulb_box_8 +1 more · 62 nodes 0.24ms\n...3 more lines -> ask changed budget=1000\nfindings: +2 WARN PATTERN_GAP; now 108 FAIL 128 WARN · ask changed\n\nr1 applied as in the dry run · 62 nodes 0.23ms\nfindings: +2 WARN PATTERN_GAP; now 108 FAIL 128 WARN · ask changed\n"
     },
     "spec": {
       "target": "site/building_2/parts_store/rack_2/level_3/bulb_box_8"
@@ -2931,13 +2931,13 @@
     "class": "remove",
     "id": "f137",
     "ours": {
-      "calls": 1,
-      "est_in": 27,
-      "est_out": 144,
-      "input": "drop bench_8/tool_board/peg_5; drop things on bench_8/tool_board/peg_5",
-      "ms": 0.303535,
+      "calls": 2,
+      "est_in": 30,
+      "est_out": 150,
+      "input": "drop bench_8/tool_board/peg_5; drop things above bench_8/tool_board/peg_5\nconfirm",
+      "ms": 0.567473,
       "ok": true,
-      "reply": "r1 -bench_8/tool_board/peg_5 · -bench_8/tool_board/tool_5 · 37 nodes 0.23ms\n+WARN PATTERN_GAP bench_8/tool_board: tool row spaced 0.3 m has a 0.6 m gap between tool_4 and tool_6 -> world make bench_8/tool_board/tool_5 like bench_8/tool_board/tool_4 at (20.27,15.81,1.52)\n-FAIL FLOATING tool_5\nholds: 108 FAIL 127 WARN\n"
+      "reply": "ERR CONFIRM L1 patch: drop of 1 selected things, not applied; send confirm\nDRY r0 -bench_8/tool_board/peg_5 +1 more · 30 nodes 0.2ms\n...2 more lines -> ask changed budget=1000\nfindings: +2 WARN PATTERN_GAP; now 108 FAIL 128 WARN · ask changed\n\nr1 applied as in the dry run · 30 nodes 0.15ms\nfindings: +2 WARN PATTERN_GAP; now 108 FAIL 128 WARN · ask changed\n"
     },
     "spec": {
       "target": "site/building_1/hall/bench_8/tool_board/peg_5"
@@ -2953,10 +2953,10 @@
       "calls": 1,
       "est_in": 20,
       "est_out": 88,
-      "input": "set tyre_2 pos=(1.506,4.772,0.22)m",
-      "ms": 0.2222,
+      "input": "set tyre_2 pos+=(0.2,-0.2,0)m",
+      "ms": 0.283042,
       "ok": true,
-      "reply": "r1 tyre_2 pos (1.306,4.972,0.22)m->(1.506,4.772,0.22)m · 62 nodes 0.17ms\ntyres size 0.65x0.65x0.88m->0.85x0.85x0.88m\nholds: 8 FAIL 2 WARN\n"
+      "reply": "r1 tyre_2 pos (1.306,4.972,0.22)m->(1.506,4.772,0.22)m · 50 nodes 0.23ms\ntyres size 0.65x0.65x0.88m->0.85x0.85x0.88m\nholds: 8 FAIL 2 WARN\n"
     },
     "spec": {
       "delta": [
@@ -2977,10 +2977,10 @@
       "calls": 1,
       "est_in": 20,
       "est_out": 58,
-      "input": "set wheel_3 pos=(3.7,2.09,0.3)m",
-      "ms": 0.290587,
+      "input": "set wheel_3 pos+=(-0.05,0.19,0)m",
+      "ms": 0.255255,
       "ok": true,
-      "reply": "r1 wheel_3 pos (3.75,1.9,0.3)m->(3.7,2.09,0.3)m · 101 nodes 0.25ms\nholds: 8 FAIL 2 WARN\n"
+      "reply": "r1 wheel_3 pos (3.75,1.9,0.3)m->(3.7,2.09,0.3)m · 89 nodes 0.21ms\nholds: 8 FAIL 2 WARN\n"
     },
     "spec": {
       "delta": [
@@ -3000,11 +3000,11 @@
     "ours": {
       "calls": 1,
       "est_in": 8,
-      "est_out": 212,
+      "est_out": 73,
       "input": "put filter_8 on tyre_4",
-      "ms": 0.177121,
+      "ms": 0.211508,
       "ok": true,
-      "reply": "r1 filter_8 on tyre_4 · 48 nodes 0.12ms\n+WARN PATTERN_GAP level_3: filter row spaced 0.15 m has a 0.3 m gap between filter_5 and filter_9 -> world make level_3/filter_new like filter_5 at (1.1,2.62,1.575)\n+WARN OUTSIDE filter_8: 1.19 m outside level_3 ~ -> world put filter_8 in level_3\nshelving size 0.54x1.9x1.85m->0.54x3.1x1.85m\nlevel_3 size 0.5x1.8x0.18m->0.5x3.05x0.77m\nfilter_8 rests on tyre_4 (was level_3/board)\nholds: 8 FAIL 2 WARN\n"
+      "reply": "r1 filter_8 on tyre_4 · 48 nodes 0.15ms\n...5 more lines -> ask changed budget=1000\nfindings: +1 WARN OUTSIDE, +1 WARN PATTERN_GAP; now 8 FAIL 4 WARN · ask changed\n"
     },
     "spec": {
       "support": "site/garage_1/garage/tyres/tyre_4",
@@ -3020,11 +3020,11 @@
     "ours": {
       "calls": 1,
       "est_in": 9,
-      "est_out": 146,
+      "est_out": 64,
       "input": "put cone_2_r on toolbox",
-      "ms": 0.13641999999999999,
+      "ms": 0.145845,
       "ok": true,
-      "reply": "r1 cone_2_r on toolbox · 28 nodes 0.09ms\n+WARN ASYMMETRY cone_1_r: 0.05 m off the mirror image of cone_1_l -> world move cone_1_r to (4.655,1.3,0)\n+WARN ASYMMETRY cone_2_r: 1.64 m off the mirror image of cone_2_l -> world move cone_2_r to (4.655,2.3,0)\ncone_2_r rests on toolbox (was floor)\nholds: 8 FAIL 2 WARN\n"
+      "reply": "r1 cone_2_r on toolbox · 28 nodes 0.1ms\n...3 more lines -> ask changed budget=1000\nfindings: +2 WARN ASYMMETRY; now 8 FAIL 4 WARN · ask changed\n"
     },
     "spec": {
       "support": "site/garage_1/garage/toolbox",
@@ -3040,11 +3040,11 @@
     "ours": {
       "calls": 1,
       "est_in": 8,
-      "est_out": 80,
+      "est_out": 73,
       "input": "set leg_1 height=101cm",
-      "ms": 0.235626,
+      "ms": 0.464317,
       "ok": true,
-      "reply": "r1 leg_1 height 85->101cm · 93 nodes 0.2ms\n+FAIL OVERLAP leg_1: 0.05 m into top -> world move leg_1 by (0,-0.085,0)\n-FAIL TOPPLE leg_1\nholds: 7 FAIL 2 WARN\n"
+      "reply": "r1 leg_1 height 85->101cm · 109 nodes 0.41ms\n...5 more lines -> ask changed budget=1000\nfindings: +1 FAIL TOPPLE, -3 FAIL TOPPLE; now 6 FAIL 2 WARN · ask changed\n"
     },
     "spec": {
       "height": 1.01,
@@ -3062,9 +3062,9 @@
       "est_in": 8,
       "est_out": 34,
       "input": "set tool_2 height=26cm",
-      "ms": 0.111444,
+      "ms": 0.178345,
       "ok": true,
-      "reply": "r1 tool_2 height 30->26cm · 32 nodes 0.08ms\nholds: 8 FAIL 2 WARN\n"
+      "reply": "r1 tool_2 height 30->26cm · 32 nodes 0.15ms\nholds: 8 FAIL 2 WARN\n"
     },
     "spec": {
       "height": 0.26,
@@ -3079,12 +3079,12 @@
     "id": "f144",
     "ours": {
       "calls": 1,
-      "est_in": 34,
-      "est_out": 97,
-      "input": "drop filter_14; make filter_14 : library/products/spanner at=(1.1,3.37,1.5)m",
-      "ms": 0.207681,
+      "est_in": 14,
+      "est_out": 77,
+      "input": "set filter_14 part=library/products/spanner",
+      "ms": 0.159221,
       "ok": true,
-      "reply": "r1 +filter_14 · -filter_14 · 52 nodes 0.16ms\n+FAIL OVERLAP filter_14: 0.01 m into filter_13 -> world move filter_14 by (0,0.03,0)\ndefaults filter_14: as spanner 0.04x0.22x0.012m, dynamic\nholds: 8 FAIL 2 WARN\n"
+      "reply": "r1 filter_14 part library/products/filter->library/products/spanner · 28 nodes 0.12ms\nlevel_3 size 0.5x1.8x0.18m->0.54x1.8x0.18m\nholds: 8 FAIL 2 WARN\n"
     },
     "spec": {
       "base": [
@@ -3104,12 +3104,12 @@
     "id": "f145",
     "ours": {
       "calls": 1,
-      "est_in": 35,
-      "est_out": 148,
-      "input": "drop spanner_8; make spanner_8 : library/products/filter at=(3.065,6.3,0.9)m",
-      "ms": 0.355665,
+      "est_in": 14,
+      "est_out": 77,
+      "input": "set spanner_8 part=library/products/filter",
+      "ms": 0.27804799999999996,
       "ok": true,
-      "reply": "r1 +spanner_8 · -spanner_8 · 123 nodes 0.3ms\n+FAIL OVERLAP spanner_7: 0.01 m into spanner_8 -> world move spanner_7 by (-0.025,0,0)\n+FAIL OVERLAP spanner_9: 0.01 m into spanner_8 -> world move spanner_9 by (0.025,0,0)\n-WARN PATTERN_GAP bench\ndefaults spanner_8: as filter 12x12x15cm, dynamic\nholds: 8 FAIL 2 WARN\n"
+      "reply": "r1 spanner_8 part library/products/spanner->library/products/filter · 66 nodes 0.22ms\n...2 more lines -> ask changed budget=1000\nfindings: +2 FAIL OVERLAP; now 10 FAIL 2 WARN · ask changed\n"
     },
     "spec": {
       "base": [
@@ -3130,11 +3130,11 @@
     "ours": {
       "calls": 1,
       "est_in": 16,
-      "est_out": 43,
+      "est_out": 31,
       "input": "set things in level_2 where stem=oil_can material=walnut",
-      "ms": 0.240549,
+      "ms": 0.22327999999999998,
       "ok": true,
-      "reply": "r1 7 things material=walnut · 78 nodes 0.2ms\n-WARN MATERIAL oil_can_7\nholds: 8 FAIL 2 WARN\n"
+      "reply": "r1 7 things material=walnut · 36 nodes 0.19ms\nholds: 8 FAIL 2 WARN\n"
     },
     "spec": {
       "material": "walnut",
@@ -3151,11 +3151,11 @@
     "ours": {
       "calls": 1,
       "est_in": 12,
-      "est_out": 47,
+      "est_out": 37,
       "input": "set things in garage where stem=wall material=steel",
-      "ms": 0.411298,
+      "ms": 0.449129,
       "ok": true,
-      "reply": "r1 8 things material -> steel (was blockwork) · 154 nodes 0.37ms\n-WARN MATERIAL wall_8\nholds: 8 FAIL 2 WARN\n"
+      "reply": "r1 8 things material -> steel (was blockwork) · 138 nodes 0.39ms\nholds: 8 FAIL 2 WARN\n"
     },
     "spec": {
       "material": "steel",
@@ -3171,12 +3171,12 @@
     "id": "f148",
     "ours": {
       "calls": 1,
-      "est_in": 19,
-      "est_out": 41,
-      "input": "set things in level_3 where stem=filter and height>145cm material=walnut",
-      "ms": 0.291797,
+      "est_in": 20,
+      "est_out": 31,
+      "input": "set things in level_3 where stem=filter and elevation>145cm material=walnut",
+      "ms": 0.25981099999999996,
       "ok": true,
-      "reply": "r1 11 things material=walnut · 106 nodes 0.25ms\n-WARN MATERIAL filter_14\nholds: 8 FAIL 2 WARN\n"
+      "reply": "r1 11 things material=walnut · 36 nodes 0.22ms\nholds: 8 FAIL 2 WARN\n"
     },
     "spec": {
       "material": "walnut",
@@ -3193,12 +3193,12 @@
     "id": "f149",
     "ours": {
       "calls": 1,
-      "est_in": 17,
-      "est_out": 46,
-      "input": "set things in tyres where stem=tyre and height>39cm material=steel",
-      "ms": 0.18745099999999998,
+      "est_in": 18,
+      "est_out": 36,
+      "input": "set things in tyres where stem=tyre and elevation>39cm material=steel",
+      "ms": 0.20003600000000002,
       "ok": true,
-      "reply": "r1 2 things material -> steel (was rubber) · 50 nodes 0.15ms\n-WARN MATERIAL tyre_3\nholds: 8 FAIL 2 WARN\n"
+      "reply": "r1 2 things material -> steel (was rubber) · 44 nodes 0.16ms\nholds: 8 FAIL 2 WARN\n"
     },
     "spec": {
       "material": "steel",
@@ -3216,11 +3216,11 @@
     "ours": {
       "calls": 1,
       "est_in": 29,
-      "est_out": 72,
+      "est_out": 82,
       "input": "make tyres/spanner_new_150 : like spanner_3; put tyres/spanner_new_150 on tyre_4",
-      "ms": 0.254411,
+      "ms": 0.35484,
       "ok": true,
-      "reply": "r1 spanner_new_150 on tyre_4 · +spanner_new_150 · 40 nodes 0.21ms\n-FAIL OVERLAP spanner_new_150\ndefaults spanner_new_150: dynamic, placed by put\nholds: 8 FAIL 2 WARN\n"
+      "reply": "r1 spanner_new_150 on tyre_4 · +spanner_new_150 · 40 nodes 0.31ms\n-FAIL OVERLAP spanner_new_150\ndefaults spanner_new_150: dynamic, placed by put\nfindings: -1 FAIL OVERLAP; now 8 FAIL 2 WARN\n"
     },
     "spec": {
       "copy_of": "site/garage_1/garage/bench/spanner_3",
@@ -3237,11 +3237,11 @@
     "ours": {
       "calls": 1,
       "est_in": 32,
-      "est_out": 134,
+      "est_out": 90,
       "input": "make tyres/oil_can_new_151 : like oil_can_7; put tyres/oil_can_new_151 on tyre_4",
-      "ms": 0.254623,
+      "ms": 0.277841,
       "ok": true,
-      "reply": "r1 oil_can_new_151 on tyre_4 · +oil_can_new_151 · 42 nodes 0.21ms\n-FAIL OVERLAP oil_can_new_151\n-FAIL OVERLAP oil_can_new_151\ntyres mass 36->41kg (+14%)\ntyres size 0.65x0.65x0.88m->0.65x0.65x1.18m\ndefaults oil_can_new_151: dynamic, placed by put\nholds: 8 FAIL 2 WARN\n"
+      "reply": "r1 oil_can_new_151 on tyre_4 · +oil_can_new_151 · 42 nodes 0.23ms\n-FAIL OVERLAP oil_can_new_151\n...4 more lines -> ask changed budget=1000\nfindings: -2 FAIL OVERLAP; now 8 FAIL 2 WARN · ask changed\n"
     },
     "spec": {
       "copy_of": "site/garage_1/garage/shelving/level_2/oil_can_7",
@@ -3256,13 +3256,13 @@
     "class": "remove",
     "id": "f152",
     "ours": {
-      "calls": 1,
-      "est_in": 11,
-      "est_out": 44,
-      "input": "drop peg_1; drop things on peg_1",
-      "ms": 0.13265,
+      "calls": 2,
+      "est_in": 14,
+      "est_out": 93,
+      "input": "drop peg_1; drop things above peg_1\nconfirm",
+      "ms": 0.323774,
       "ok": true,
-      "reply": "r1 -peg_1 · -tool_1 · 33 nodes 0.11ms\n-FAIL FLOATING tool_1\nholds: 8 FAIL 2 WARN\n"
+      "reply": "ERR CONFIRM L1 patch: drop of 1 selected things, not applied; send confirm\nDRY r0 -peg_1 · -tool_1 · 26 nodes 0.1ms\nholds: 8 FAIL 2 WARN\n\nr1 applied as in the dry run · 26 nodes 0.11ms\nholds: 8 FAIL 2 WARN\n"
     },
     "spec": {
       "target": "site/garage_1/garage/bench/tool_board/peg_1"
@@ -3275,13 +3275,13 @@
     "class": "remove",
     "id": "f153",
     "ours": {
-      "calls": 1,
-      "est_in": 11,
-      "est_out": 262,
-      "input": "drop leg_1; drop things on leg_1",
-      "ms": 0.431963,
+      "calls": 2,
+      "est_in": 14,
+      "est_out": 171,
+      "input": "drop leg_1; drop things above leg_1\nconfirm",
+      "ms": 0.8527260000000001,
       "ok": true,
-      "reply": "r1 -leg_1 · -top · -vise · -spanner_1 · -spanner_2 +11 more · 139 nodes 0.37ms\n-FAIL TOPPLE leg_1\n-FAIL TOPPLE leg_2\n-FAIL TOPPLE leg_3\n-FAIL TOPPLE leg_4\n-FAIL FLOATING vise\n-FAIL FLOATING spanner_1\n-FAIL FLOATING spanner_2\n-FAIL FLOATING spanner_3\n-FAIL FLOATING spanner_4\n-FAIL FLOATING spanner_5\n-FAIL FLOATING spanner_6\n-FAIL FLOATING spanner_7\n-FAIL FLOATING spanner_8\n-FAIL FLOATING spanner_9\n-FAIL FLOATING spanner_10\n-FAIL FLOATING spanner_11\n-FAIL FLOATING spanner_12\n-FAIL FLOATING spanner_13\nbench mass 93.2->27.9kg (-70%)\nholds: 4 FAIL 2 WARN\n"
+      "reply": "ERR CONFIRM L1 patch: drop of 15 selected things, not applied; send confirm\nDRY r0 -leg_1 · -top · -vise · -spanner_1 +12 more · 44 nodes 0.28ms\n-FAIL TOPPLE leg_1\n-FAIL TOPPLE leg_2\n...3 more lines -> ask changed budget=1000\nfindings: -4 FAIL TOPPLE; now 4 FAIL 2 WARN · ask changed\n\nr1 applied as in the dry run · 44 nodes 0.22ms\nfindings: -4 FAIL TOPPLE; now 4 FAIL 2 WARN · ask changed\n"
     },
     "spec": {
       "target": "site/garage_1/garage/bench/leg_1"
@@ -3295,12 +3295,12 @@
     "id": "f154",
     "ours": {
       "calls": 1,
-      "est_in": 18,
+      "est_in": 21,
       "est_out": 54,
-      "input": "set jack_stand pos=(4.403,4.994,0)m",
-      "ms": 0.12748800000000002,
+      "input": "set jack_stand pos+=(-0.17,-0.08,0)m",
+      "ms": 0.199103,
       "ok": true,
-      "reply": "r1 jack_stand pos (4.573,5.074,0)m->(4.403,4.994,0)m · 22 nodes 0.09ms\nholds: 10 FAIL 4 WARN\n"
+      "reply": "r1 jack_stand pos (4.573,5.074,0)m->(4.403,4.994,0)m · 22 nodes 0.16ms\nholds: 10 FAIL 4 WARN\n"
     },
     "spec": {
       "delta": [
@@ -3319,12 +3319,12 @@
     "id": "f155",
     "ours": {
       "calls": 1,
-      "est_in": 18,
+      "est_in": 19,
       "est_out": 54,
-      "input": "set tyre_1 pos=(0.66,4.806,0)m",
-      "ms": 0.188909,
+      "input": "set tyre_1 pos+=(0.1,0.1,0)m",
+      "ms": 0.188264,
       "ok": true,
-      "reply": "r1 tyre_1 pos (0.56,4.706,0)m->(0.66,4.806,0)m · 60 nodes 0.15ms\nholds: 10 FAIL 4 WARN\n"
+      "reply": "r1 tyre_1 pos (0.56,4.706,0)m->(0.66,4.806,0)m · 42 nodes 0.15ms\nholds: 10 FAIL 4 WARN\n"
     },
     "spec": {
       "delta": [
@@ -3344,11 +3344,11 @@
     "ours": {
       "calls": 1,
       "est_in": 9,
-      "est_out": 143,
+      "est_out": 66,
       "input": "put spanner_4 on carton_1",
-      "ms": 0.21706899999999998,
+      "ms": 0.226408,
       "ok": true,
-      "reply": "r1 spanner_4 on carton_1 · 70 nodes 0.17ms\n+WARN PATTERN_GAP bench: spanner row spaced 0.06 m has a 0.13 m gap between spanner_3 and spanner_5 -> world make bench/spanner_new like spanner_3 at (2.74,6.3,0.906)\nbench size 2x0.77x2.05m->2.46x0.93x2.05m\nspanner_4 rests on carton_1 (was top)\nholds: 10 FAIL 4 WARN\n"
+      "reply": "r1 spanner_4 on carton_1 · 70 nodes 0.18ms\n...3 more lines -> ask changed budget=1000\nfindings: +1 WARN PATTERN_GAP; now 10 FAIL 5 WARN · ask changed\n"
     },
     "spec": {
       "support": "site/garage_1/garage/pallet/carton_1",
@@ -3364,11 +3364,11 @@
     "ours": {
       "calls": 1,
       "est_in": 7,
-      "est_out": 201,
+      "est_out": 72,
       "input": "put tool_4 on toolbox",
-      "ms": 0.20510299999999998,
+      "ms": 0.195231,
       "ok": true,
-      "reply": "r1 tool_4 on toolbox · 42 nodes 0.15ms\n+WARN PATTERN_GAP tool_board: tool row spaced 0.3 m has a 0.6 m gap between tool_3 and tool_5 -> world make tool_board/tool_new like tool_3 at (3.15,6.81,1.52)\n+WARN OUTSIDE tool_4: 3.61 m outside tool_board ~ -> world put tool_4 in tool_board\nbench size 2x0.77x2.05m->2.83x3.74x2.05m\ntool_board size 2x0.12x1m->2.83x3.74x1.15m\ntool_4 rests on toolbox (was peg_4)\nholds: 10 FAIL 4 WARN\n"
+      "reply": "r1 tool_4 on toolbox · 42 nodes 0.14ms\n...5 more lines -> ask changed budget=1000\nfindings: +1 WARN OUTSIDE, +1 WARN PATTERN_GAP; now 10 FAIL 6 WARN · ask changed\n"
     },
     "spec": {
       "support": "site/garage_1/garage/toolbox",
@@ -3386,9 +3386,9 @@
       "est_in": 8,
       "est_out": 34,
       "input": "set wall_2 height=67cm",
-      "ms": 0.10516299999999999,
+      "ms": 0.11813699999999999,
       "ok": true,
-      "reply": "r1 wall_2 height 80->67cm · 18 nodes 0.07ms\nholds: 10 FAIL 4 WARN\n"
+      "reply": "r1 wall_2 height 80->67cm · 18 nodes 0.08ms\nholds: 10 FAIL 4 WARN\n"
     },
     "spec": {
       "height": 0.67,
@@ -3406,9 +3406,9 @@
       "est_in": 8,
       "est_out": 34,
       "input": "set jack_stand height=50cm",
-      "ms": 0.117288,
+      "ms": 0.142702,
       "ok": true,
-      "reply": "r1 jack_stand height 45->50cm · 22 nodes 0.08ms\nholds: 10 FAIL 4 WARN\n"
+      "reply": "r1 jack_stand height 45->50cm · 22 nodes 0.11ms\nholds: 10 FAIL 4 WARN\n"
     },
     "spec": {
       "height": 0.5,
@@ -3423,12 +3423,12 @@
     "id": "f160",
     "ours": {
       "calls": 1,
-      "est_in": 34,
-      "est_out": 60,
-      "input": "drop filter_1; make filter_1 : library/products/spanner at=(1.094,1.866,0.3)m",
-      "ms": 0.236388,
+      "est_in": 14,
+      "est_out": 45,
+      "input": "set filter_1 part=library/products/spanner",
+      "ms": 0.178281,
       "ok": true,
-      "reply": "r1 +filter_1 · -filter_1 · 68 nodes 0.2ms\ndefaults filter_1: as spanner 0.04x0.22x0.012m, dynamic\nholds: 10 FAIL 4 WARN\n"
+      "reply": "r1 filter_1 part library/products/filter->library/products/spanner · 36 nodes 0.14ms\nholds: 10 FAIL 4 WARN\n"
     },
     "spec": {
       "base": [
@@ -3448,12 +3448,12 @@
     "id": "f161",
     "ours": {
       "calls": 1,
-      "est_in": 37,
-      "est_out": 90,
-      "input": "drop oil_can_3; make oil_can_3 : library/products/filter at=(1.1,2.39,0.9)m",
-      "ms": 0.199327,
+      "est_in": 15,
+      "est_out": 66,
+      "input": "set oil_can_3 part=library/products/filter",
+      "ms": 0.15637,
       "ok": true,
-      "reply": "r1 +oil_can_3 · -oil_can_3 · 54 nodes 0.16ms\n-WARN PATTERN_GAP level_2\nlevel_2 mass 49->44.3kg (-10%)\ndefaults oil_can_3: as filter 12x12x15cm, dynamic\nholds: 10 FAIL 4 WARN\n"
+      "reply": "r1 oil_can_3 part library/products/oil_can->library/products/filter · 32 nodes 0.12ms\nlevel_2 mass 49->44.3kg (-10%)\nholds: 10 FAIL 4 WARN\n"
     },
     "spec": {
       "base": [
@@ -3474,11 +3474,11 @@
     "ours": {
       "calls": 1,
       "est_in": 12,
-      "est_out": 46,
+      "est_out": 36,
       "input": "set things in bench where stem=leg material=oak",
-      "ms": 0.241692,
+      "ms": 0.20949,
       "ok": true,
-      "reply": "r1 4 things material -> oak (was steel) · 65 nodes 0.2ms\n-WARN MATERIAL leg_4\nholds: 10 FAIL 4 WARN\n"
+      "reply": "r1 4 things material -> oak (was steel) · 44 nodes 0.17ms\nholds: 10 FAIL 4 WARN\n"
     },
     "spec": {
       "material": "oak",
@@ -3495,11 +3495,11 @@
     "ours": {
       "calls": 1,
       "est_in": 13,
-      "est_out": 42,
+      "est_out": 31,
       "input": "set things in bench where stem=spanner material=glass",
-      "ms": 0.477927,
+      "ms": 0.341094,
       "ok": true,
-      "reply": "r1 13 things material=glass · 134 nodes 0.44ms\n-WARN MATERIAL spanner_14\nholds: 10 FAIL 4 WARN\n"
+      "reply": "r1 13 things material=glass · 62 nodes 0.3ms\nholds: 10 FAIL 4 WARN\n"
     },
     "spec": {
       "material": "glass",
@@ -3515,12 +3515,12 @@
     "id": "f164",
     "ours": {
       "calls": 1,
-      "est_in": 18,
-      "est_out": 46,
-      "input": "set things in bench where stem=leg and height>-5cm material=oak",
-      "ms": 0.247744,
+      "est_in": 19,
+      "est_out": 36,
+      "input": "set things in bench where stem=leg and elevation>-5cm material=oak",
+      "ms": 0.24594,
       "ok": true,
-      "reply": "r1 4 things material -> oak (was steel) · 65 nodes 0.21ms\n-WARN MATERIAL leg_4\nholds: 10 FAIL 4 WARN\n"
+      "reply": "r1 4 things material -> oak (was steel) · 44 nodes 0.2ms\nholds: 10 FAIL 4 WARN\n"
     },
     "spec": {
       "material": "oak",
@@ -3537,12 +3537,12 @@
     "id": "f165",
     "ours": {
       "calls": 1,
-      "est_in": 21,
-      "est_out": 43,
-      "input": "set things in level_2 where stem=oil_can and height>85cm material=walnut",
-      "ms": 0.243107,
+      "est_in": 22,
+      "est_out": 31,
+      "input": "set things in level_2 where stem=oil_can and elevation>85cm material=walnut",
+      "ms": 0.209485,
       "ok": true,
-      "reply": "r1 7 things material=walnut · 82 nodes 0.21ms\n-WARN MATERIAL oil_can_7\nholds: 10 FAIL 4 WARN\n"
+      "reply": "r1 7 things material=walnut · 40 nodes 0.17ms\nholds: 10 FAIL 4 WARN\n"
     },
     "spec": {
       "material": "walnut",
@@ -3560,11 +3560,11 @@
     "ours": {
       "calls": 1,
       "est_in": 28,
-      "est_out": 71,
+      "est_out": 81,
       "input": "make garage/spanner_new_166 : like spanner_2; put garage/spanner_new_166 on toolbox",
-      "ms": 0.226027,
+      "ms": 0.24626299999999998,
       "ok": true,
-      "reply": "r1 spanner_new_166 on toolbox · +spanner_new_166 · 19 nodes 0.19ms\n-FAIL OVERLAP spanner_new_166\ndefaults spanner_new_166: dynamic, placed by put\nholds: 10 FAIL 4 WARN\n"
+      "reply": "r1 spanner_new_166 on toolbox · +spanner_new_166 · 19 nodes 0.2ms\n-FAIL OVERLAP spanner_new_166\ndefaults spanner_new_166: dynamic, placed by put\nfindings: -1 FAIL OVERLAP; now 10 FAIL 4 WARN\n"
     },
     "spec": {
       "copy_of": "site/garage_1/garage/bench/spanner_2",
@@ -3581,11 +3581,11 @@
     "ours": {
       "calls": 1,
       "est_in": 30,
-      "est_out": 112,
+      "est_out": 96,
       "input": "make garage/pallet/tool_new_167 : like tool_2; put garage/pallet/tool_new_167 on carton_1",
-      "ms": 0.240808,
+      "ms": 0.28714300000000004,
       "ok": true,
-      "reply": "r1 tool_new_167 on carton_1 · +tool_new_167 · 36 nodes 0.19ms\n-FAIL OVERLAP tool_new_167\n-FAIL OVERLAP tool_new_167\ngarage/pallet size 1.2x0.8x0.84m->1.2x0.8x1.14m\ndefaults tool_new_167: dynamic, placed by put\nholds: 10 FAIL 4 WARN\n"
+      "reply": "r1 tool_new_167 on carton_1 · +tool_new_167 · 36 nodes 0.21ms\n-FAIL OVERLAP tool_new_167\n-FAIL OVERLAP tool_new_167\n...2 more lines -> ask changed budget=1000\nfindings: -2 FAIL OVERLAP; now 10 FAIL 4 WARN · ask changed\n"
     },
     "spec": {
       "copy_of": "site/garage_1/garage/bench/tool_board/tool_2",
@@ -3600,13 +3600,13 @@
     "class": "remove",
     "id": "f168",
     "ours": {
-      "calls": 1,
-      "est_in": 11,
-      "est_out": 104,
-      "input": "drop tyre_2; drop things on tyre_2",
-      "ms": 0.203363,
+      "calls": 2,
+      "est_in": 14,
+      "est_out": 143,
+      "input": "drop tyre_2; drop things above tyre_2\nconfirm",
+      "ms": 0.431127,
       "ok": true,
-      "reply": "r1 -tyre_2 · -tyre_3 · -tyre_4 · 53 nodes 0.17ms\n-FAIL FLOATING tyre_3\n-FAIL FLOATING tyre_4\ntyres mass 36->9kg (-75%)\ntyres size 0.65x0.65x0.88m->0.65x0.65x0.22m\nholds: 10 FAIL 4 WARN\n"
+      "reply": "ERR CONFIRM L1 patch: drop of 2 selected things, not applied; send confirm\nDRY r0 -tyre_2 · -tyre_3 · -tyre_4 · 36 nodes 0.13ms\ntyres mass 36->9kg (-75%)\ntyres size 0.65x0.65x0.88m->0.65x0.65x0.22m\nholds: 10 FAIL 4 WARN\n\nr1 applied as in the dry run · 36 nodes 0.14ms\nholds: 10 FAIL 4 WARN\n"
     },
     "spec": {
       "target": "site/garage_1/garage/tyres/tyre_2"
@@ -3619,13 +3619,13 @@
     "class": "remove",
     "id": "f169",
     "ours": {
-      "calls": 1,
-      "est_in": 11,
-      "est_out": 88,
-      "input": "drop tyre_3; drop things on tyre_3",
-      "ms": 0.14707699999999999,
+      "calls": 2,
+      "est_in": 14,
+      "est_out": 137,
+      "input": "drop tyre_3; drop things above tyre_3\nconfirm",
+      "ms": 0.33383399999999996,
       "ok": true,
-      "reply": "r1 -tyre_3 · -tyre_4 · 40 nodes 0.11ms\n-FAIL FLOATING tyre_4\ntyres mass 36->18kg (-50%)\ntyres size 0.65x0.65x0.88m->0.65x0.65x0.44m\nholds: 10 FAIL 4 WARN\n"
+      "reply": "ERR CONFIRM L1 patch: drop of 1 selected things, not applied; send confirm\nDRY r0 -tyre_3 · -tyre_4 · 34 nodes 0.11ms\ntyres mass 36->18kg (-50%)\ntyres size 0.65x0.65x0.88m->0.65x0.65x0.44m\nholds: 10 FAIL 4 WARN\n\nr1 applied as in the dry run · 34 nodes 0.09ms\nholds: 10 FAIL 4 WARN\n"
     },
     "spec": {
       "target": "site/garage_1/garage/tyres/tyre_3"
@@ -3639,12 +3639,12 @@
     "id": "f170",
     "ours": {
       "calls": 1,
-      "est_in": 18,
+      "est_in": 19,
       "est_out": 54,
-      "input": "set cabin pos=(2.81,2.91,1.05)m",
-      "ms": 0.1741,
+      "input": "set cabin pos+=(-0.19,-0.19,0)m",
+      "ms": 0.19497,
       "ok": true,
-      "reply": "r1 cabin pos (3,3.1,1.05)m->(2.81,2.91,1.05)m · 48 nodes 0.14ms\nholds: 12 FAIL 1 WARN\n"
+      "reply": "r1 cabin pos (3,3.1,1.05)m->(2.81,2.91,1.05)m · 48 nodes 0.16ms\nholds: 12 FAIL 1 WARN\n"
     },
     "spec": {
       "delta": [
@@ -3663,12 +3663,12 @@
     "id": "f171",
     "ours": {
       "calls": 1,
-      "est_in": 20,
+      "est_in": 19,
       "est_out": 58,
-      "input": "set wheel_3 pos=(3.86,2.04,0.3)m",
-      "ms": 0.24809,
+      "input": "set wheel_3 pos+=(0.11,0.14,0)m",
+      "ms": 0.244772,
       "ok": true,
-      "reply": "r1 wheel_3 pos (3.75,1.9,0.3)m->(3.86,2.04,0.3)m · 92 nodes 0.21ms\nholds: 12 FAIL 1 WARN\n"
+      "reply": "r1 wheel_3 pos (3.75,1.9,0.3)m->(3.86,2.04,0.3)m · 80 nodes 0.2ms\nholds: 12 FAIL 1 WARN\n"
     },
     "spec": {
       "delta": [
@@ -3688,11 +3688,11 @@
     "ours": {
       "calls": 1,
       "est_in": 8,
-      "est_out": 54,
+      "est_out": 64,
       "input": "put jack_stand on carton_2",
-      "ms": 0.171452,
+      "ms": 0.193573,
       "ok": true,
-      "reply": "r1 jack_stand on carton_2 · 50 nodes 0.14ms\n-FAIL OVERLAP jack_stand\njack_stand rests on carton_2 (was floor)\nholds: 11 FAIL 1 WARN\n"
+      "reply": "r1 jack_stand on carton_2 · 50 nodes 0.15ms\n-FAIL OVERLAP jack_stand\njack_stand rests on carton_2 (was floor)\nfindings: -1 FAIL OVERLAP; now 11 FAIL 1 WARN\n"
     },
     "spec": {
       "support": "site/garage_1/garage/pallet/carton_2",
@@ -3708,11 +3708,11 @@
     "ours": {
       "calls": 1,
       "est_in": 7,
-      "est_out": 142,
+      "est_out": 94,
       "input": "put filter_2 on toolbox",
-      "ms": 0.17702199999999998,
+      "ms": 0.214413,
       "ok": true,
-      "reply": "r1 filter_2 on toolbox · 42 nodes 0.13ms\n+WARN OUTSIDE filter_2: 4.32 m outside level_1 ~ -> world put filter_2 in level_1\nshelving size 0.56x1.9x1.85m->4.88x1.9x1.85m\nlevel_1 size 0.56x1.8x0.18m->4.88x1.8x0.78m\nfilter_2 rests on toolbox (was level_1/board)\nholds: 12 FAIL 1 WARN\n"
+      "reply": "r1 filter_2 on toolbox · 42 nodes 0.16ms\n+WARN OUTSIDE filter_2: 4.32 m outside level_1 ~ -> world put filter_2 in level_1\n...3 more lines -> ask changed budget=1000\nfindings: +1 WARN OUTSIDE; now 12 FAIL 2 WARN · ask changed\n"
     },
     "spec": {
       "support": "site/garage_1/garage/toolbox",
@@ -3728,11 +3728,11 @@
     "ours": {
       "calls": 1,
       "est_in": 8,
-      "est_out": 44,
+      "est_out": 81,
       "input": "set leg_2 height=73cm",
-      "ms": 0.202564,
+      "ms": 0.485338,
       "ok": true,
-      "reply": "r1 leg_2 height 85->73cm · 69 nodes 0.16ms\n-FAIL TOPPLE leg_2\nholds: 11 FAIL 1 WARN\n"
+      "reply": "r1 leg_2 height 85->73cm · 109 nodes 0.41ms\n...8 more lines -> ask changed budget=1000\nfindings: +3 FAIL OVERLAP, +1 FAIL TOPPLE, -3 FAIL TOPPLE; now 13 FAIL 1 WARN · ask changed\n"
     },
     "spec": {
       "height": 0.73,
@@ -3750,9 +3750,9 @@
       "est_in": 8,
       "est_out": 64,
       "input": "set post_2 height=200cm",
-      "ms": 0.250498,
+      "ms": 0.249253,
       "ok": true,
-      "reply": "r1 post_2 height 185cm->2m · 113 nodes 0.19ms\nshelving size 0.56x1.9x1.85m->0.56x1.9x2m\nholds: 12 FAIL 1 WARN\n"
+      "reply": "r1 post_2 height 185cm->2m · 113 nodes 0.21ms\nshelving size 0.56x1.9x1.85m->0.56x1.9x2m\nholds: 12 FAIL 1 WARN\n"
     },
     "spec": {
       "height": 2.0,
@@ -3767,12 +3767,12 @@
     "id": "f176",
     "ours": {
       "calls": 1,
-      "est_in": 35,
-      "est_out": 107,
-      "input": "drop filter_5; make filter_5 : library/products/oil_can at=(1.093,2.477,0.3)m",
-      "ms": 0.291461,
+      "est_in": 15,
+      "est_out": 77,
+      "input": "set filter_5 part=library/products/oil_can",
+      "ms": 0.23050400000000001,
       "ok": true,
-      "reply": "r1 +filter_5 · -filter_5 · 82 nodes 0.24ms\nlevel_1 mass 20.6->27.2kg (+32%)\nlevel_1 size 0.56x1.8x0.18m->0.56x1.8x0.33m\ndefaults filter_5: as oil_can 20x12x30cm, dynamic\nholds: 12 FAIL 1 WARN\n"
+      "reply": "r1 filter_5 part library/products/filter->library/products/oil_can · 46 nodes 0.17ms\n...4 more lines -> ask changed budget=1000\nfindings: +2 FAIL OVERLAP; now 14 FAIL 1 WARN · ask changed\n"
     },
     "spec": {
       "base": [
@@ -3792,12 +3792,12 @@
     "id": "f177",
     "ours": {
       "calls": 1,
-      "est_in": 35,
-      "est_out": 148,
-      "input": "drop spanner_5; make spanner_5 : library/products/filter at=(2.87,6.3,0.9)m",
-      "ms": 0.398121,
+      "est_in": 14,
+      "est_out": 77,
+      "input": "set spanner_5 part=library/products/filter",
+      "ms": 0.258701,
       "ok": true,
-      "reply": "r1 +spanner_5 · -spanner_5 · 123 nodes 0.34ms\n+FAIL OVERLAP spanner_4: 0.01 m into spanner_5 -> world move spanner_4 by (-0.025,0,0)\n+FAIL OVERLAP spanner_6: 0.01 m into spanner_5 -> world move spanner_6 by (0.025,0,0)\n-WARN PATTERN_GAP bench\ndefaults spanner_5: as filter 12x12x15cm, dynamic\nholds: 12 FAIL 1 WARN\n"
+      "reply": "r1 spanner_5 part library/products/spanner->library/products/filter · 66 nodes 0.2ms\n...2 more lines -> ask changed budget=1000\nfindings: +2 FAIL OVERLAP; now 14 FAIL 1 WARN · ask changed\n"
     },
     "spec": {
       "base": [
@@ -3818,11 +3818,11 @@
     "ours": {
       "calls": 1,
       "est_in": 12,
-      "est_out": 46,
+      "est_out": 36,
       "input": "set things in bench where stem=leg material=walnut",
-      "ms": 0.247173,
+      "ms": 0.249638,
       "ok": true,
-      "reply": "r1 4 things material -> walnut (was steel) · 65 nodes 0.21ms\n-WARN MATERIAL leg_4\nholds: 12 FAIL 1 WARN\n"
+      "reply": "r1 4 things material -> walnut (was steel) · 44 nodes 0.21ms\nholds: 12 FAIL 1 WARN\n"
     },
     "spec": {
       "material": "walnut",
@@ -3839,11 +3839,11 @@
     "ours": {
       "calls": 1,
       "est_in": 13,
-      "est_out": 42,
+      "est_out": 31,
       "input": "set things in bench where stem=spanner material=steel",
-      "ms": 0.45107600000000003,
+      "ms": 0.38448699999999997,
       "ok": true,
-      "reply": "r1 13 things material=steel · 134 nodes 0.41ms\n-WARN MATERIAL spanner_13\nholds: 12 FAIL 1 WARN\n"
+      "reply": "r1 13 things material=steel · 62 nodes 0.34ms\nholds: 12 FAIL 1 WARN\n"
     },
     "spec": {
       "material": "steel",
@@ -3859,12 +3859,12 @@
     "id": "f180",
     "ours": {
       "calls": 1,
-      "est_in": 21,
-      "est_out": 43,
-      "input": "set things in level_2 where stem=oil_can and height>85cm material=oak",
-      "ms": 0.271811,
+      "est_in": 22,
+      "est_out": 31,
+      "input": "set things in level_2 where stem=oil_can and elevation>85cm material=oak",
+      "ms": 0.25448400000000004,
       "ok": true,
-      "reply": "r1 7 things material=oak · 98 nodes 0.24ms\n-WARN MATERIAL oil_can_7\nholds: 12 FAIL 1 WARN\n"
+      "reply": "r1 7 things material=oak · 50 nodes 0.21ms\nholds: 12 FAIL 1 WARN\n"
     },
     "spec": {
       "material": "oak",
@@ -3881,12 +3881,12 @@
     "id": "f181",
     "ours": {
       "calls": 1,
-      "est_in": 17,
-      "est_out": 46,
-      "input": "set things in tyres where stem=tyre and height>39cm material=steel",
-      "ms": 0.205627,
+      "est_in": 18,
+      "est_out": 36,
+      "input": "set things in tyres where stem=tyre and elevation>39cm material=steel",
+      "ms": 0.18500999999999998,
       "ok": true,
-      "reply": "r1 2 things material -> steel (was rubber) · 50 nodes 0.17ms\n-WARN MATERIAL tyre_3\nholds: 12 FAIL 1 WARN\n"
+      "reply": "r1 2 things material -> steel (was rubber) · 44 nodes 0.15ms\nholds: 12 FAIL 1 WARN\n"
     },
     "spec": {
       "material": "steel",
@@ -3904,11 +3904,11 @@
     "ours": {
       "calls": 1,
       "est_in": 30,
-      "est_out": 80,
+      "est_out": 90,
       "input": "make garage/pallet/tool_new_182 : like tool_5; put garage/pallet/tool_new_182 on carton_1",
-      "ms": 1.111333,
+      "ms": 1.121534,
       "ok": true,
-      "reply": "r1 tool_new_182 on carton_1 · +tool_new_182 · 38 nodes 1.06ms\n-FAIL OVERLAP tool_new_182\n-FAIL OVERLAP tool_new_182\ndefaults tool_new_182: dynamic, placed by put\nholds: 12 FAIL 1 WARN\n"
+      "reply": "r1 tool_new_182 on carton_1 · +tool_new_182 · 38 nodes 1.07ms\n-FAIL OVERLAP tool_new_182\n-FAIL OVERLAP tool_new_182\ndefaults tool_new_182: dynamic, placed by put\nfindings: -2 FAIL OVERLAP; now 12 FAIL 1 WARN\n"
     },
     "spec": {
       "copy_of": "site/garage_1/garage/bench/tool_board/tool_5",
@@ -3925,11 +3925,11 @@
     "ours": {
       "calls": 1,
       "est_in": 33,
-      "est_out": 72,
+      "est_out": 82,
       "input": "make garage/pallet/spanner_new_183 : like spanner_10; put garage/pallet/spanner_new_183 on carton_2",
-      "ms": 0.265271,
+      "ms": 0.24889699999999998,
       "ok": true,
-      "reply": "r1 spanner_new_183 on carton_2 · +spanner_new_183 · 26 nodes 0.22ms\n-FAIL OVERLAP spanner_new_183\ndefaults spanner_new_183: dynamic, placed by put\nholds: 12 FAIL 1 WARN\n"
+      "reply": "r1 spanner_new_183 on carton_2 · +spanner_new_183 · 26 nodes 0.2ms\n-FAIL OVERLAP spanner_new_183\ndefaults spanner_new_183: dynamic, placed by put\nfindings: -1 FAIL OVERLAP; now 12 FAIL 1 WARN\n"
     },
     "spec": {
       "copy_of": "site/garage_1/garage/bench/spanner_10",
@@ -3944,13 +3944,13 @@
     "class": "remove",
     "id": "f184",
     "ours": {
-      "calls": 1,
-      "est_in": 11,
-      "est_out": 112,
-      "input": "drop peg_3; drop things on peg_3",
-      "ms": 0.167466,
+      "calls": 2,
+      "est_in": 14,
+      "est_out": 145,
+      "input": "drop peg_3; drop things above peg_3\nconfirm",
+      "ms": 0.378742,
       "ok": true,
-      "reply": "r1 -peg_3 · -tool_3 · 41 nodes 0.13ms\n+WARN PATTERN_GAP tool_board: tool row spaced 0.3 m has a 0.6 m gap between tool_2 and tool_4 -> world make tool_board/tool_3 like tool_2 at (2.85,6.81,1.52)\n-FAIL FLOATING tool_3\nholds: 12 FAIL 2 WARN\n"
+      "reply": "ERR CONFIRM L1 patch: drop of 1 selected things, not applied; send confirm\nDRY r0 -peg_3 · -tool_3 · 34 nodes 0.13ms\n...2 more lines -> ask changed budget=1000\nfindings: +2 WARN PATTERN_GAP; now 12 FAIL 3 WARN · ask changed\n\nr1 applied as in the dry run · 34 nodes 0.09ms\nfindings: +2 WARN PATTERN_GAP; now 12 FAIL 3 WARN · ask changed\n"
     },
     "spec": {
       "target": "site/garage_1/garage/bench/tool_board/peg_3"
@@ -3963,13 +3963,13 @@
     "class": "remove",
     "id": "f185",
     "ours": {
-      "calls": 1,
-      "est_in": 11,
-      "est_out": 76,
-      "input": "drop pallet/pallet; drop things on pallet/pallet",
-      "ms": 0.207586,
+      "calls": 2,
+      "est_in": 14,
+      "est_out": 115,
+      "input": "drop pallet/pallet; drop things above pallet/pallet\nconfirm",
+      "ms": 0.458462,
       "ok": true,
-      "reply": "r1 -pallet/pallet · -carton_1 · -carton_2 · 57 nodes 0.17ms\n-FAIL FLOATING carton_1\n-FAIL FLOATING carton_2\npallet mass 57.2->0kg (-100%)\nholds: 12 FAIL 1 WARN\n"
+      "reply": "ERR CONFIRM L1 patch: drop of 2 selected things, not applied; send confirm\nDRY r0 -pallet/pallet · -carton_1 · -carton_2 · 40 nodes 0.15ms\npallet mass 57.2->0kg (-100%)\nholds: 12 FAIL 1 WARN\n\nr1 applied as in the dry run · 40 nodes 0.14ms\nholds: 12 FAIL 1 WARN\n"
     },
     "spec": {
       "target": "site/garage_1/garage/pallet/pallet"

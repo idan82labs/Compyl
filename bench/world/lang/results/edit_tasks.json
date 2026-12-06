@@ -5,12 +5,12 @@
     "id": "t000",
     "ours": {
       "calls": 1,
-      "est_in": 22,
-      "est_out": 53,
-      "input": "set apt_1/living/table pos=(2.35,2.69,0)m",
-      "ms": 0.129678,
+      "est_in": 24,
+      "est_out": 47,
+      "input": "set apt_1/living/table pos+=(-0.15,0.19,0)m",
+      "ms": 0.175203,
       "ok": true,
-      "reply": "r1 apt_1/living/table pos (2.5,2.5,0)m->(2.35,2.69,0)m · 26 nodes 0.09ms\nholds: no findings\n"
+      "reply": "r1 table pos (2.5,2.5,0)m->(2.35,2.69,0)m · 26 nodes 0.12ms\nholds: no findings\n"
     },
     "spec": {
       "delta": [
@@ -30,11 +30,11 @@
     "ours": {
       "calls": 1,
       "est_in": 19,
-      "est_out": 147,
+      "est_out": 67,
       "input": "put apt_3/living/book_1 on apt_3/bedroom/bed",
-      "ms": 0.244367,
+      "ms": 0.19508599999999998,
       "ok": true,
-      "reply": "r1 apt_3/living/book_1 on apt_3/bedroom/bed · 28 nodes 0.18ms\n+WARN OUTSIDE apt_3/living/book_1: 1.3 m outside apt_3/living ~ -> world put apt_3/living/book_1 in apt_3/living\napt_3/living size 5x5x2.75m->6.4x5x2.75m\napt_3/living/book_1 rests on apt_3/bedroom/bed (was apt_3/living/wall_shelf)\nholds: no other findings\n"
+      "reply": "r1 book_1 on apt_3/bedroom/bed · 28 nodes 0.11ms\n...3 more lines -> ask changed budget=1000\nfindings: +1 WARN OUTSIDE; now 0 FAIL 1 WARN · ask changed\n"
     },
     "spec": {
       "support": "building_1/floor_1/apt_3/bedroom/bed",
@@ -50,11 +50,11 @@
     "ours": {
       "calls": 1,
       "est_in": 14,
-      "est_out": 35,
+      "est_out": 29,
       "input": "set apt_2/living/chair_1 height=73cm",
-      "ms": 0.106166,
+      "ms": 0.120878,
       "ok": true,
-      "reply": "r1 apt_2/living/chair_1 height 90->73cm · 20 nodes 0.08ms\nholds: no findings\n"
+      "reply": "r1 chair_1 height 90->73cm · 20 nodes 0.09ms\nholds: no findings\n"
     },
     "spec": {
       "height": 0.73,
@@ -69,12 +69,12 @@
     "id": "t003",
     "ours": {
       "calls": 1,
-      "est_in": 39,
-      "est_out": 62,
-      "input": "drop apt_1/kitchen/stool_1; make apt_1/kitchen/stool_1 : chair at=(9.9,3.8,0)m",
-      "ms": 0.19487000000000002,
+      "est_in": 14,
+      "est_out": 31,
+      "input": "set apt_1/kitchen/stool_1 part=chair",
+      "ms": 0.178789,
       "ok": true,
-      "reply": "r1 +apt_1/kitchen/stool_1 · -apt_1/kitchen/stool_1 · 41 nodes 0.16ms\ndefaults stool_1: as chair 45x45x90cm, dynamic\nholds: no findings\n"
+      "reply": "r1 stool_1 part lib/stool->lib/chair · 28 nodes 0.14ms\nholds: no findings\n"
     },
     "spec": {
       "part": "lib/chair",
@@ -90,11 +90,11 @@
     "ours": {
       "calls": 1,
       "est_in": 18,
-      "est_out": 79,
+      "est_out": 31,
       "input": "set building_1/floor_1//chair_* material=walnut",
-      "ms": 0.290801,
+      "ms": 0.245986,
       "ok": true,
-      "reply": "r1 12 things material -> walnut (was wood) · 104 nodes 0.25ms\n-WARN MATERIAL apt_1/living/chair_4\n-WARN MATERIAL apt_2/living/chair_4\n-WARN MATERIAL apt_3/living/chair_4\nholds: no findings\n"
+      "reply": "r1 12 things material -> walnut (was wood) · 50 nodes 0.21ms\nholds: no findings\n"
     },
     "spec": {
       "material": "walnut",
@@ -110,12 +110,12 @@
     "id": "t005",
     "ours": {
       "calls": 1,
-      "est_in": 20,
-      "est_out": 79,
-      "input": "set things in building_1 where stem=book and height>1m material=glass",
-      "ms": 0.33519000000000004,
+      "est_in": 21,
+      "est_out": 31,
+      "input": "set things in building_1 where stem=book and elevation>1m material=glass",
+      "ms": 0.243964,
       "ok": true,
-      "reply": "r1 15 things material -> glass (was paper) · 126 nodes 0.29ms\n-WARN MATERIAL apt_1/living/book_5\n-WARN MATERIAL apt_2/living/book_5\n-WARN MATERIAL apt_3/living/book_5\nholds: no findings\n"
+      "reply": "r1 15 things material -> glass (was paper) · 54 nodes 0.2ms\nholds: no findings\n"
     },
     "spec": {
       "material": "glass",
@@ -133,11 +133,11 @@
     "ours": {
       "calls": 1,
       "est_in": 38,
-      "est_out": 66,
+      "est_out": 70,
       "input": "make apt_1/bedroom/lamp_new_6 : lamp; put apt_1/bedroom/lamp_new_6 on apt_1/bedroom/bed",
-      "ms": 0.17394,
+      "ms": 0.237341,
       "ok": true,
-      "reply": "r1 lamp_new_6 on apt_1/bedroom/bed · +lamp_new_6 · 24 nodes 0.14ms\ndefaults lamp_new_6: as lamp 15x15x40cm, dynamic, placed by put\nholds: no findings\n"
+      "reply": "r1 lamp_new_6 on apt_1/bedroom/bed · +lamp_new_6 · 24 nodes 0.2ms\ndefaults lamp_new_6: as lamp 15x15x40cm, 2kg, dynamic, placed by put\nholds: no findings\n"
     },
     "spec": {
       "part": "lib/lamp",
@@ -152,13 +152,13 @@
     "class": "remove",
     "id": "t007",
     "ours": {
-      "calls": 1,
-      "est_in": 23,
-      "est_out": 116,
-      "input": "drop apt_2/kitchen/counter; drop things on apt_2/kitchen/counter",
-      "ms": 0.286816,
+      "calls": 2,
+      "est_in": 26,
+      "est_out": 120,
+      "input": "drop apt_2/kitchen/counter; drop things above apt_2/kitchen/counter\nconfirm",
+      "ms": 0.470715,
       "ok": true,
-      "reply": "r1 -apt_2/kitchen/counter · -apt_2/kitchen/jar_1 +4 more · 73 nodes 0.24ms\n-FAIL FLOATING jar_1\n-FAIL FLOATING jar_2\n-FAIL FLOATING jar_3\n-FAIL FLOATING jar_4\n-FAIL FLOATING jar_5\napt_2/kitchen mass 15632->14759kg (-6%)\nholds: no findings\n"
+      "reply": "ERR CONFIRM L1 patch: drop of 5 selected things, not applied; send confirm\nDRY r0 -apt_2/kitchen/counter · -apt_2/kitchen/jar_1 +4 more · 43 nodes 0.18ms\napt_2/kitchen mass 15632->14759kg (-6%)\nholds: no findings\n\nr1 applied as in the dry run · 43 nodes 0.12ms\nholds: no findings\n"
     },
     "spec": {
       "target": "building_1/floor_1/apt_2/kitchen/counter"
@@ -172,12 +172,12 @@
     "id": "t008",
     "ours": {
       "calls": 1,
-      "est_in": 22,
-      "est_out": 53,
-      "input": "set apt_3/living/sofa pos=(26.58,4.43,0)m",
-      "ms": 0.132954,
+      "est_in": 34,
+      "est_out": 47,
+      "input": "set apt_3/living/sofa pos+=(0.08000000000000002,-0.010000000000000009,0)m",
+      "ms": 0.12682000000000002,
       "ok": true,
-      "reply": "r1 apt_3/living/sofa pos (26.5,4.44,0)m->(26.58,4.43,0)m · 22 nodes 0.1ms\nholds: no findings\n"
+      "reply": "r1 sofa pos (26.5,4.44,0)m->(26.58,4.43,0)m · 22 nodes 0.09ms\nholds: no findings\n"
     },
     "spec": {
       "delta": [
@@ -197,11 +197,11 @@
     "ours": {
       "calls": 1,
       "est_in": 20,
-      "est_out": 134,
+      "est_out": 68,
       "input": "put apt_3/bedroom/lamp_r on apt_3/bedroom/bed",
-      "ms": 0.12321700000000001,
+      "ms": 0.136159,
       "ok": true,
-      "reply": "r1 apt_3/bedroom/lamp_r on apt_3/bedroom/bed · 18 nodes 0.08ms\n+WARN ASYMMETRY apt_3/bedroom/lamp_r: 0.19 m off the mirror image of lamp_l -> world move apt_3/bedroom/lamp_r to (32.1,4.69,0.55)\napt_3/bedroom/lamp_r rests on apt_3/bedroom/bed (was apt_3/bedroom/nightstand_r)\nholds: no other findings\n"
+      "reply": "r1 lamp_r on apt_3/bedroom/bed · 18 nodes 0.09ms\n...2 more lines -> ask changed budget=1000\nfindings: +1 WARN ASYMMETRY; now 0 FAIL 1 WARN · ask changed\n"
     },
     "spec": {
       "support": "building_1/floor_1/apt_3/bedroom/bed",
@@ -217,11 +217,11 @@
     "ours": {
       "calls": 1,
       "est_in": 12,
-      "est_out": 33,
+      "est_out": 27,
       "input": "set apt_2/living/table height=77cm",
-      "ms": 0.135239,
+      "ms": 0.119082,
       "ok": true,
-      "reply": "r1 apt_2/living/table height 75->77cm · 22 nodes 0.11ms\nholds: no findings\n"
+      "reply": "r1 table height 75->77cm · 22 nodes 0.09ms\nholds: no findings\n"
     },
     "spec": {
       "height": 0.77,
@@ -236,12 +236,12 @@
     "id": "t011",
     "ours": {
       "calls": 1,
-      "est_in": 37,
-      "est_out": 60,
-      "input": "drop apt_3/living/chair_4; make apt_3/living/chair_4 : stool at=(27.4,1.75,0)m",
-      "ms": 0.28226199999999996,
+      "est_in": 13,
+      "est_out": 31,
+      "input": "set apt_3/living/chair_4 part=stool",
+      "ms": 0.155252,
       "ok": true,
-      "reply": "r1 +apt_3/living/chair_4 · -apt_3/living/chair_4 · 35 nodes 0.25ms\ndefaults chair_4: as stool 35x35x65cm, dynamic\nholds: no findings\n"
+      "reply": "r1 chair_4 part lib/chair->lib/stool · 20 nodes 0.12ms\nholds: no findings\n"
     },
     "spec": {
       "part": "lib/stool",
@@ -257,11 +257,11 @@
     "ours": {
       "calls": 1,
       "est_in": 18,
-      "est_out": 193,
+      "est_out": 85,
       "input": "set building_1/floor_1//chair_* material=steel",
-      "ms": 0.28947100000000003,
+      "ms": 0.24854199999999999,
       "ok": true,
-      "reply": "r1 12 things material -> steel (was wood) · 104 nodes 0.24ms\n-WARN MATERIAL apt_1/living/chair_4\n-WARN MATERIAL apt_2/living/chair_4\n-WARN MATERIAL apt_3/living/chair_4\napt_1 mass 38547->43832kg (+14%)\napt_1/living mass 11996->17282kg (+44%)\napt_2 mass 38547->43832kg (+14%)\napt_2/living mass 11996->17282kg (+44%)\napt_3 mass 38547->43832kg (+14%)\napt_3/living mass 11996->17282kg (+44%)\nholds: no findings\n"
+      "reply": "r1 12 things material -> steel (was wood) · 50 nodes 0.2ms\napt_1 mass 38547->43832kg (+14%)\napt_1/living mass 11996->17282kg (+44%)\n...4 more lines -> ask changed budget=1000\nholds: no findings\n"
     },
     "spec": {
       "material": "steel",
@@ -277,12 +277,12 @@
     "id": "t013",
     "ours": {
       "calls": 1,
-      "est_in": 21,
-      "est_out": 84,
-      "input": "set things in building_1 where stem=jar and height>50cm material=plastic",
-      "ms": 0.31194099999999997,
+      "est_in": 22,
+      "est_out": 33,
+      "input": "set things in building_1 where stem=jar and elevation>50cm material=plastic",
+      "ms": 0.243859,
       "ok": true,
-      "reply": "r1 15 things material -> plastic (was ceramic) · 126 nodes 0.27ms\n-WARN MATERIAL apt_1/kitchen/jar_5\n-WARN MATERIAL apt_2/kitchen/jar_5\n-WARN MATERIAL apt_3/kitchen/jar_5\nholds: no findings\n"
+      "reply": "r1 15 things material -> plastic (was ceramic) · 54 nodes 0.2ms\nholds: no findings\n"
     },
     "spec": {
       "material": "plastic",
@@ -300,11 +300,11 @@
     "ours": {
       "calls": 1,
       "est_in": 35,
-      "est_out": 77,
+      "est_out": 91,
       "input": "make apt_1/living/lamp_new_14 : lamp; put apt_1/living/lamp_new_14 on apt_1/living/table",
-      "ms": 0.309192,
+      "ms": 0.356568,
       "ok": true,
-      "reply": "r1 lamp_new_14 on apt_1/living/table · +lamp_new_14 · 32 nodes 0.26ms\n-FAIL OVERLAP lamp_new_14\ndefaults lamp_new_14: as lamp 15x15x40cm, dynamic, placed by put\nholds: no findings\n"
+      "reply": "r1 lamp_new_14 on apt_1/living/table · +lamp_new_14 · 32 nodes 0.31ms\n-FAIL OVERLAP lamp_new_14\ndefaults lamp_new_14: as lamp 15x15x40cm, 2kg, dynamic, placed by put\nfindings: -1 FAIL OVERLAP; now no findings\n"
     },
     "spec": {
       "part": "lib/lamp",
@@ -319,13 +319,13 @@
     "class": "remove",
     "id": "t015",
     "ours": {
-      "calls": 1,
-      "est_in": 23,
-      "est_out": 94,
-      "input": "drop apt_2/living/wall_shelf; drop things on apt_2/living/wall_shelf",
-      "ms": 0.152867,
+      "calls": 2,
+      "est_in": 26,
+      "est_out": 98,
+      "input": "drop apt_2/living/wall_shelf; drop things above apt_2/living/wall_shelf\nconfirm",
+      "ms": 0.26564600000000005,
       "ok": true,
-      "reply": "r1 -apt_2/living/wall_shelf · -apt_2/living/book_1 +4 more · 42 nodes 0.12ms\n-FAIL FLOATING book_1\n-FAIL FLOATING book_2\n-FAIL FLOATING book_3\n-FAIL FLOATING book_4\n-FAIL FLOATING book_5\nholds: no findings\n"
+      "reply": "ERR CONFIRM L1 patch: drop of 5 selected things, not applied; send confirm\nDRY r0 -apt_2/living/wall_shelf · -apt_2/living/book_1 +4 more · 12 nodes 0.1ms\nholds: no findings\n\nr1 applied as in the dry run · 12 nodes 0.07ms\nholds: no findings\n"
     },
     "spec": {
       "target": "building_1/floor_1/apt_2/living/wall_shelf"
@@ -339,12 +339,12 @@
     "id": "t016",
     "ours": {
       "calls": 1,
-      "est_in": 23,
-      "est_out": 54,
-      "input": "set apt_3/living/bookcase pos=(28.02,4.65,0)m",
-      "ms": 0.106756,
+      "est_in": 31,
+      "est_out": 48,
+      "input": "set apt_3/living/bookcase pos+=(-0.22999999999999998,-0.07,0)m",
+      "ms": 0.118481,
       "ok": true,
-      "reply": "r1 apt_3/living/bookcase pos (28.25,4.72,0)m->(28.02,4.65,0)m · 16 nodes 0.07ms\nholds: no findings\n"
+      "reply": "r1 bookcase pos (28.25,4.72,0)m->(28.02,4.65,0)m · 16 nodes 0.08ms\nholds: no findings\n"
     },
     "spec": {
       "delta": [
@@ -364,11 +364,11 @@
     "ours": {
       "calls": 1,
       "est_in": 19,
-      "est_out": 225,
+      "est_out": 78,
       "input": "put apt_3/living/book_3 on apt_3/bedroom/bed",
-      "ms": 0.15251800000000001,
+      "ms": 0.16643,
       "ok": true,
-      "reply": "r1 apt_3/living/book_3 on apt_3/bedroom/bed · 28 nodes 0.1ms\n+WARN PATTERN_GAP apt_3/living: book row spaced 0.2 m has a 0.4 m gap between book_2 and book_4 -> world make apt_3/living/book_new like apt_3/living/book_2 at (24.225,2.5,1.53)\n+WARN OUTSIDE apt_3/living/book_3: 1.3 m outside apt_3/living ~ -> world put apt_3/living/book_3 in apt_3/living\napt_3/living size 5x5x2.75m->6.4x5x2.75m\napt_3/living/book_3 rests on apt_3/bedroom/bed (was apt_3/living/wall_shelf)\nholds: no other findings\n"
+      "reply": "r1 book_3 on apt_3/bedroom/bed · 28 nodes 0.11ms\n...4 more lines -> ask changed budget=1000\nfindings: +1 WARN OUTSIDE, +1 WARN PATTERN_GAP; now 0 FAIL 2 WARN · ask changed\n"
     },
     "spec": {
       "support": "building_1/floor_1/apt_3/bedroom/bed",
@@ -384,11 +384,11 @@
     "ours": {
       "calls": 1,
       "est_in": 15,
-      "est_out": 36,
+      "est_out": 29,
       "input": "set apt_2/kitchen/stool_2 height=76cm",
-      "ms": 0.107662,
+      "ms": 0.11729300000000001,
       "ok": true,
-      "reply": "r1 apt_2/kitchen/stool_2 height 65->76cm · 18 nodes 0.08ms\nholds: no findings\n"
+      "reply": "r1 stool_2 height 65->76cm · 18 nodes 0.09ms\nholds: no findings\n"
     },
     "spec": {
       "height": 0.76,
@@ -403,12 +403,12 @@
     "id": "t019",
     "ours": {
       "calls": 1,
-      "est_in": 39,
-      "est_out": 62,
-      "input": "drop apt_1/kitchen/stool_2; make apt_1/kitchen/stool_2 : chair at=(10.5,3.8,0)m",
-      "ms": 0.212827,
+      "est_in": 14,
+      "est_out": 31,
+      "input": "set apt_1/kitchen/stool_2 part=chair",
+      "ms": 0.197651,
       "ok": true,
-      "reply": "r1 +apt_1/kitchen/stool_2 · -apt_1/kitchen/stool_2 · 43 nodes 0.18ms\ndefaults stool_2: as chair 45x45x90cm, dynamic\nholds: no findings\n"
+      "reply": "r1 stool_2 part lib/stool->lib/chair · 30 nodes 0.12ms\nholds: no findings\n"
     },
     "spec": {
       "part": "lib/chair",
@@ -424,11 +424,11 @@
     "ours": {
       "calls": 1,
       "est_in": 18,
-      "est_out": 79,
+      "est_out": 31,
       "input": "set building_1/floor_1//chair_* material=walnut",
-      "ms": 0.30563999999999997,
+      "ms": 0.25672599999999995,
       "ok": true,
-      "reply": "r1 12 things material -> walnut (was wood) · 104 nodes 0.26ms\n-WARN MATERIAL apt_1/living/chair_4\n-WARN MATERIAL apt_2/living/chair_4\n-WARN MATERIAL apt_3/living/chair_4\nholds: no findings\n"
+      "reply": "r1 12 things material -> walnut (was wood) · 50 nodes 0.22ms\nholds: no findings\n"
     },
     "spec": {
       "material": "walnut",
@@ -444,12 +444,12 @@
     "id": "t021",
     "ours": {
       "calls": 1,
-      "est_in": 21,
-      "est_out": 80,
-      "input": "set things in building_1 where stem=book and height>140cm material=ceramic",
-      "ms": 0.296859,
+      "est_in": 22,
+      "est_out": 32,
+      "input": "set things in building_1 where stem=book and elevation>140cm material=ceramic",
+      "ms": 0.248074,
       "ok": true,
-      "reply": "r1 15 things material -> ceramic (was paper) · 126 nodes 0.25ms\n-WARN MATERIAL apt_1/living/book_5\n-WARN MATERIAL apt_2/living/book_5\n-WARN MATERIAL apt_3/living/book_5\nholds: no findings\n"
+      "reply": "r1 15 things material -> ceramic (was paper) · 54 nodes 0.21ms\nholds: no findings\n"
     },
     "spec": {
       "material": "ceramic",
@@ -467,11 +467,11 @@
     "ours": {
       "calls": 1,
       "est_in": 35,
-      "est_out": 77,
+      "est_out": 91,
       "input": "make apt_1/living/lamp_new_22 : lamp; put apt_1/living/lamp_new_22 on apt_1/living/table",
-      "ms": 0.314384,
+      "ms": 0.236359,
       "ok": true,
-      "reply": "r1 lamp_new_22 on apt_1/living/table · +lamp_new_22 · 32 nodes 0.23ms\n-FAIL OVERLAP lamp_new_22\ndefaults lamp_new_22: as lamp 15x15x40cm, dynamic, placed by put\nholds: no findings\n"
+      "reply": "r1 lamp_new_22 on apt_1/living/table · +lamp_new_22 · 32 nodes 0.2ms\n-FAIL OVERLAP lamp_new_22\ndefaults lamp_new_22: as lamp 15x15x40cm, 2kg, dynamic, placed by put\nfindings: -1 FAIL OVERLAP; now no findings\n"
     },
     "spec": {
       "part": "lib/lamp",
@@ -486,13 +486,13 @@
     "class": "remove",
     "id": "t023",
     "ours": {
-      "calls": 1,
-      "est_in": 23,
-      "est_out": 94,
-      "input": "drop apt_2/living/wall_shelf; drop things on apt_2/living/wall_shelf",
-      "ms": 0.14947,
+      "calls": 2,
+      "est_in": 26,
+      "est_out": 98,
+      "input": "drop apt_2/living/wall_shelf; drop things above apt_2/living/wall_shelf\nconfirm",
+      "ms": 0.25846199999999997,
       "ok": true,
-      "reply": "r1 -apt_2/living/wall_shelf · -apt_2/living/book_1 +4 more · 42 nodes 0.11ms\n-FAIL FLOATING book_1\n-FAIL FLOATING book_2\n-FAIL FLOATING book_3\n-FAIL FLOATING book_4\n-FAIL FLOATING book_5\nholds: no findings\n"
+      "reply": "ERR CONFIRM L1 patch: drop of 5 selected things, not applied; send confirm\nDRY r0 -apt_2/living/wall_shelf · -apt_2/living/book_1 +4 more · 12 nodes 0.09ms\nholds: no findings\n\nr1 applied as in the dry run · 12 nodes 0.07ms\nholds: no findings\n"
     },
     "spec": {
       "target": "building_1/floor_1/apt_2/living/wall_shelf"
@@ -506,12 +506,12 @@
     "id": "t024",
     "ours": {
       "calls": 1,
-      "est_in": 23,
-      "est_out": 54,
-      "input": "set apt_3/living/bookcase pos=(28.31,4.57,0)m",
-      "ms": 0.10183,
+      "est_in": 30,
+      "est_out": 48,
+      "input": "set apt_3/living/bookcase pos+=(0.06,-0.15000000000000002,0)m",
+      "ms": 0.15805999999999998,
       "ok": true,
-      "reply": "r1 apt_3/living/bookcase pos (28.25,4.72,0)m->(28.31,4.57,0)m · 16 nodes 0.07ms\nholds: no findings\n"
+      "reply": "r1 bookcase pos (28.25,4.72,0)m->(28.31,4.57,0)m · 16 nodes 0.09ms\nholds: no findings\n"
     },
     "spec": {
       "delta": [
@@ -531,11 +531,11 @@
     "ours": {
       "calls": 1,
       "est_in": 19,
-      "est_out": 233,
+      "est_out": 77,
       "input": "put apt_1/kitchen/jar_3 on apt_1/living/table",
-      "ms": 0.18821500000000002,
+      "ms": 0.168608,
       "ok": true,
-      "reply": "r1 apt_1/kitchen/jar_3 on apt_1/living/table · 34 nodes 0.13ms\n+WARN PATTERN_GAP apt_1/kitchen: jar row spaced 0.4 m has a 0.8 m gap between jar_2 and jar_4 -> world make apt_1/kitchen/jar_new like apt_1/kitchen/jar_2 at (10.5,4.595,0.9)\n+WARN OUTSIDE apt_1/kitchen/jar_3: 5.86 m outside apt_1/kitchen ~ -> world put apt_1/kitchen/jar_3 in apt_1/kitchen\napt_1/kitchen size 3x5x2.75m->8.92x5x2.75m\napt_1/kitchen/jar_3 rests on apt_1/living/table (was apt_1/kitchen/counter)\nholds: no other findings\n"
+      "reply": "r1 jar_3 on apt_1/living/table · 34 nodes 0.12ms\n...4 more lines -> ask changed budget=1000\nfindings: +1 WARN OUTSIDE, +1 WARN PATTERN_GAP; now 0 FAIL 2 WARN · ask changed\n"
     },
     "spec": {
       "support": "building_1/floor_1/apt_1/living/table",
@@ -551,11 +551,11 @@
     "ours": {
       "calls": 1,
       "est_in": 15,
-      "est_out": 36,
+      "est_out": 29,
       "input": "set apt_3/kitchen/stool_2 height=50cm",
-      "ms": 0.105407,
+      "ms": 0.14166499999999999,
       "ok": true,
-      "reply": "r1 apt_3/kitchen/stool_2 height 65->50cm · 18 nodes 0.08ms\nholds: no findings\n"
+      "reply": "r1 stool_2 height 65->50cm · 18 nodes 0.11ms\nholds: no findings\n"
     },
     "spec": {
       "height": 0.5,
@@ -570,12 +570,12 @@
     "id": "t027",
     "ours": {
       "calls": 1,
-      "est_in": 37,
-      "est_out": 60,
-      "input": "drop apt_3/living/chair_2; make apt_3/living/chair_2 : stool at=(26.2,1.75,0)m",
-      "ms": 0.21762800000000002,
+      "est_in": 13,
+      "est_out": 31,
+      "input": "set apt_3/living/chair_2 part=stool",
+      "ms": 0.161307,
       "ok": true,
-      "reply": "r1 +apt_3/living/chair_2 · -apt_3/living/chair_2 · 39 nodes 0.18ms\ndefaults chair_2: as stool 35x35x65cm, dynamic\nholds: no findings\n"
+      "reply": "r1 chair_2 part lib/chair->lib/stool · 22 nodes 0.13ms\nholds: no findings\n"
     },
     "spec": {
       "part": "lib/stool",
@@ -591,11 +591,11 @@
     "ours": {
       "calls": 1,
       "est_in": 18,
-      "est_out": 193,
+      "est_out": 85,
       "input": "set building_1/floor_1//chair_* material=steel",
-      "ms": 0.36867999999999995,
+      "ms": 0.254492,
       "ok": true,
-      "reply": "r1 12 things material -> steel (was wood) · 104 nodes 0.27ms\n-WARN MATERIAL apt_1/living/chair_4\n-WARN MATERIAL apt_2/living/chair_4\n-WARN MATERIAL apt_3/living/chair_4\napt_1 mass 38547->43832kg (+14%)\napt_1/living mass 11996->17282kg (+44%)\napt_2 mass 38547->43832kg (+14%)\napt_2/living mass 11996->17282kg (+44%)\napt_3 mass 38547->43832kg (+14%)\napt_3/living mass 11996->17282kg (+44%)\nholds: no findings\n"
+      "reply": "r1 12 things material -> steel (was wood) · 50 nodes 0.21ms\napt_1 mass 38547->43832kg (+14%)\napt_1/living mass 11996->17282kg (+44%)\n...4 more lines -> ask changed budget=1000\nholds: no findings\n"
     },
     "spec": {
       "material": "steel",
@@ -611,12 +611,12 @@
     "id": "t029",
     "ours": {
       "calls": 1,
-      "est_in": 20,
+      "est_in": 21,
       "est_out": 29,
-      "input": "set things in building_1 where stem=book and height>140cm material=paper",
-      "ms": 0.285824,
+      "input": "set things in building_1 where stem=book and elevation>140cm material=paper",
+      "ms": 0.322176,
       "ok": true,
-      "reply": "r1 15 things material paper (unchanged) · 126 nodes 0.24ms\nholds: no findings\n"
+      "reply": "r1 15 things material paper (unchanged) · 54 nodes 0.28ms\nholds: no findings\n"
     },
     "spec": {
       "material": "paper",
@@ -634,11 +634,11 @@
     "ours": {
       "calls": 1,
       "est_in": 38,
-      "est_out": 66,
+      "est_out": 70,
       "input": "make apt_3/bedroom/lamp_new_30 : lamp; put apt_3/bedroom/lamp_new_30 on apt_3/bedroom/bed",
-      "ms": 0.20215899999999998,
+      "ms": 0.29204600000000003,
       "ok": true,
-      "reply": "r1 lamp_new_30 on apt_3/bedroom/bed · +lamp_new_30 · 24 nodes 0.17ms\ndefaults lamp_new_30: as lamp 15x15x40cm, dynamic, placed by put\nholds: no findings\n"
+      "reply": "r1 lamp_new_30 on apt_3/bedroom/bed · +lamp_new_30 · 24 nodes 0.24ms\ndefaults lamp_new_30: as lamp 15x15x40cm, 2kg, dynamic, placed by put\nholds: no findings\n"
     },
     "spec": {
       "part": "lib/lamp",
@@ -653,13 +653,13 @@
     "class": "remove",
     "id": "t031",
     "ours": {
-      "calls": 1,
-      "est_in": 23,
-      "est_out": 116,
-      "input": "drop apt_2/kitchen/counter; drop things on apt_2/kitchen/counter",
-      "ms": 0.24316600000000002,
+      "calls": 2,
+      "est_in": 26,
+      "est_out": 120,
+      "input": "drop apt_2/kitchen/counter; drop things above apt_2/kitchen/counter\nconfirm",
+      "ms": 0.623518,
       "ok": true,
-      "reply": "r1 -apt_2/kitchen/counter · -apt_2/kitchen/jar_1 +4 more · 73 nodes 0.2ms\n-FAIL FLOATING jar_1\n-FAIL FLOATING jar_2\n-FAIL FLOATING jar_3\n-FAIL FLOATING jar_4\n-FAIL FLOATING jar_5\napt_2/kitchen mass 15632->14759kg (-6%)\nholds: no findings\n"
+      "reply": "ERR CONFIRM L1 patch: drop of 5 selected things, not applied; send confirm\nDRY r0 -apt_2/kitchen/counter · -apt_2/kitchen/jar_1 +4 more · 43 nodes 0.25ms\napt_2/kitchen mass 15632->14759kg (-6%)\nholds: no findings\n\nr1 applied as in the dry run · 43 nodes 0.14ms\nholds: no findings\n"
     },
     "spec": {
       "target": "building_1/floor_1/apt_2/kitchen/counter"
@@ -673,12 +673,12 @@
     "id": "t032",
     "ours": {
       "calls": 1,
-      "est_in": 23,
-      "est_out": 52,
-      "input": "set apt_2/bedroom/bed pos=(18.94,3.9,0)m",
-      "ms": 0.10603800000000001,
+      "est_in": 30,
+      "est_out": 45,
+      "input": "set apt_2/bedroom/bed pos+=(-0.06,0.009999999999999981,0)m",
+      "ms": 0.12307900000000001,
       "ok": true,
-      "reply": "r1 apt_2/bedroom/bed pos (19,3.89,0)m->(18.94,3.9,0)m · 20 nodes 0.07ms\nholds: no findings\n"
+      "reply": "r1 bed pos (19,3.89,0)m->(18.94,3.9,0)m · 20 nodes 0.09ms\nholds: no findings\n"
     },
     "spec": {
       "delta": [
@@ -698,11 +698,11 @@
     "ours": {
       "calls": 1,
       "est_in": 20,
-      "est_out": 73,
+      "est_out": 63,
       "input": "put apt_2/bedroom/lamp_l on apt_2/bedroom/bed",
-      "ms": 0.202089,
+      "ms": 0.136114,
       "ok": true,
-      "reply": "r1 apt_2/bedroom/lamp_l on apt_2/bedroom/bed · 18 nodes 0.17ms\napt_2/bedroom/lamp_l rests on apt_2/bedroom/bed (was apt_2/bedroom/nightstand_l)\nholds: no findings\n"
+      "reply": "r1 lamp_l on apt_2/bedroom/bed · 18 nodes 0.09ms\n...3 more lines -> ask changed budget=1000\nfindings: +2 WARN ASYMMETRY; now no findings · ask changed\n"
     },
     "spec": {
       "support": "building_1/floor_1/apt_2/bedroom/bed",
@@ -718,11 +718,11 @@
     "ours": {
       "calls": 1,
       "est_in": 15,
-      "est_out": 36,
+      "est_out": 29,
       "input": "set apt_3/kitchen/stool_2 height=80cm",
-      "ms": 0.13757999999999998,
+      "ms": 0.115975,
       "ok": true,
-      "reply": "r1 apt_3/kitchen/stool_2 height 65->80cm · 18 nodes 0.11ms\nholds: no findings\n"
+      "reply": "r1 stool_2 height 65->80cm · 18 nodes 0.09ms\nholds: no findings\n"
     },
     "spec": {
       "height": 0.8,
@@ -737,12 +737,12 @@
     "id": "t035",
     "ours": {
       "calls": 1,
-      "est_in": 37,
-      "est_out": 60,
-      "input": "drop apt_1/living/chair_4; make apt_1/living/chair_4 : stool at=(3.4,1.75,0)m",
-      "ms": 0.46478200000000003,
+      "est_in": 13,
+      "est_out": 31,
+      "input": "set apt_1/living/chair_4 part=stool",
+      "ms": 0.15809099999999998,
       "ok": true,
-      "reply": "r1 +apt_1/living/chair_4 · -apt_1/living/chair_4 · 35 nodes 0.18ms\ndefaults chair_4: as stool 35x35x65cm, dynamic\nholds: no findings\n"
+      "reply": "r1 chair_4 part lib/chair->lib/stool · 20 nodes 0.13ms\nholds: no findings\n"
     },
     "spec": {
       "part": "lib/stool",
@@ -758,11 +758,11 @@
     "ours": {
       "calls": 1,
       "est_in": 18,
-      "est_out": 79,
+      "est_out": 31,
       "input": "set building_1/floor_1//chair_* material=walnut",
-      "ms": 0.293047,
+      "ms": 0.262019,
       "ok": true,
-      "reply": "r1 12 things material -> walnut (was wood) · 104 nodes 0.25ms\n-WARN MATERIAL apt_1/living/chair_4\n-WARN MATERIAL apt_2/living/chair_4\n-WARN MATERIAL apt_3/living/chair_4\nholds: no findings\n"
+      "reply": "r1 12 things material -> walnut (was wood) · 50 nodes 0.22ms\nholds: no findings\n"
     },
     "spec": {
       "material": "walnut",
@@ -778,12 +778,12 @@
     "id": "t037",
     "ours": {
       "calls": 1,
-      "est_in": 20,
-      "est_out": 83,
-      "input": "set things in building_1 where stem=jar and height>50cm material=paper",
-      "ms": 0.286079,
+      "est_in": 21,
+      "est_out": 32,
+      "input": "set things in building_1 where stem=jar and elevation>50cm material=paper",
+      "ms": 0.264711,
       "ok": true,
-      "reply": "r1 15 things material -> paper (was ceramic) · 126 nodes 0.24ms\n-WARN MATERIAL apt_1/kitchen/jar_5\n-WARN MATERIAL apt_2/kitchen/jar_5\n-WARN MATERIAL apt_3/kitchen/jar_5\nholds: no findings\n"
+      "reply": "r1 15 things material -> paper (was ceramic) · 54 nodes 0.2ms\nholds: no findings\n"
     },
     "spec": {
       "material": "paper",
@@ -801,11 +801,11 @@
     "ours": {
       "calls": 1,
       "est_in": 35,
-      "est_out": 77,
+      "est_out": 91,
       "input": "make apt_1/living/lamp_new_38 : lamp; put apt_1/living/lamp_new_38 on apt_1/living/table",
-      "ms": 0.23478400000000002,
+      "ms": 0.24939599999999998,
       "ok": true,
-      "reply": "r1 lamp_new_38 on apt_1/living/table · +lamp_new_38 · 32 nodes 0.2ms\n-FAIL OVERLAP lamp_new_38\ndefaults lamp_new_38: as lamp 15x15x40cm, dynamic, placed by put\nholds: no findings\n"
+      "reply": "r1 lamp_new_38 on apt_1/living/table · +lamp_new_38 · 32 nodes 0.21ms\n-FAIL OVERLAP lamp_new_38\ndefaults lamp_new_38: as lamp 15x15x40cm, 2kg, dynamic, placed by put\nfindings: -1 FAIL OVERLAP; now no findings\n"
     },
     "spec": {
       "part": "lib/lamp",
@@ -820,13 +820,13 @@
     "class": "remove",
     "id": "t039",
     "ours": {
-      "calls": 1,
-      "est_in": 23,
-      "est_out": 47,
-      "input": "drop apt_2/living/side_table; drop things on apt_2/living/side_table",
-      "ms": 0.121675,
+      "calls": 2,
+      "est_in": 26,
+      "est_out": 93,
+      "input": "drop apt_2/living/side_table; drop things above apt_2/living/side_table\nconfirm",
+      "ms": 0.26276700000000003,
       "ok": true,
-      "reply": "r1 -apt_2/living/side_table · -apt_2/living/vase · 20 nodes 0.09ms\n-FAIL FLOATING vase\nholds: no findings\n"
+      "reply": "ERR CONFIRM L1 patch: drop of 1 selected things, not applied; send confirm\nDRY r0 -apt_2/living/side_table · -apt_2/living/vase · 14 nodes 0.1ms\nholds: no findings\n\nr1 applied as in the dry run · 14 nodes 0.07ms\nholds: no findings\n"
     },
     "spec": {
       "target": "building_1/floor_1/apt_2/living/side_table"
@@ -840,12 +840,12 @@
     "id": "t040",
     "ours": {
       "calls": 1,
-      "est_in": 23,
-      "est_out": 111,
-      "input": "set apt_1/bedroom/bed pos=(7.25,3.74,0)m",
-      "ms": 0.131562,
+      "est_in": 30,
+      "est_out": 76,
+      "input": "set apt_1/bedroom/bed pos+=(0.25,-0.15000000000000002,0)m",
+      "ms": 0.15038,
       "ok": true,
-      "reply": "r1 apt_1/bedroom/bed pos (7,3.89,0)m->(7.25,3.74,0)m · 22 nodes 0.09ms\n+FAIL OVERLAP apt_1/bedroom/nightstand_r: 0.18 m into apt_1/bedroom/bed -> world move apt_1/bedroom/nightstand_r by (0.185,0,0)\nholds: no other findings\n"
+      "reply": "r1 bed pos (7,3.89,0)m->(7.25,3.74,0)m · 22 nodes 0.1ms\n...1 more lines -> ask changed budget=1000\nfindings: +1 FAIL OVERLAP; now 1 FAIL 0 WARN\n"
     },
     "spec": {
       "delta": [
@@ -865,11 +865,11 @@
     "ours": {
       "calls": 1,
       "est_in": 20,
-      "est_out": 73,
+      "est_out": 63,
       "input": "put apt_2/bedroom/lamp_l on apt_2/bedroom/bed",
-      "ms": 0.138127,
+      "ms": 0.139602,
       "ok": true,
-      "reply": "r1 apt_2/bedroom/lamp_l on apt_2/bedroom/bed · 18 nodes 0.11ms\napt_2/bedroom/lamp_l rests on apt_2/bedroom/bed (was apt_2/bedroom/nightstand_l)\nholds: no findings\n"
+      "reply": "r1 lamp_l on apt_2/bedroom/bed · 18 nodes 0.09ms\n...3 more lines -> ask changed budget=1000\nfindings: +2 WARN ASYMMETRY; now no findings · ask changed\n"
     },
     "spec": {
       "support": "building_1/floor_1/apt_2/bedroom/bed",
@@ -885,11 +885,11 @@
     "ours": {
       "calls": 1,
       "est_in": 15,
-      "est_out": 36,
+      "est_out": 29,
       "input": "set apt_2/kitchen/stool_3 height=71cm",
-      "ms": 0.102461,
+      "ms": 0.114366,
       "ok": true,
-      "reply": "r1 apt_2/kitchen/stool_3 height 65->71cm · 18 nodes 0.08ms\nholds: no findings\n"
+      "reply": "r1 stool_3 height 65->71cm · 18 nodes 0.08ms\nholds: no findings\n"
     },
     "spec": {
       "height": 0.71,
@@ -904,12 +904,12 @@
     "id": "t043",
     "ours": {
       "calls": 1,
-      "est_in": 37,
-      "est_out": 60,
-      "input": "drop apt_2/living/chair_1; make apt_2/living/chair_1 : stool at=(13.6,1.75,0)m",
-      "ms": 0.21291100000000002,
+      "est_in": 13,
+      "est_out": 31,
+      "input": "set apt_2/living/chair_1 part=stool",
+      "ms": 0.15648600000000001,
       "ok": true,
-      "reply": "r1 +apt_2/living/chair_1 · -apt_2/living/chair_1 · 35 nodes 0.18ms\ndefaults chair_1: as stool 35x35x65cm, dynamic\nholds: no findings\n"
+      "reply": "r1 chair_1 part lib/chair->lib/stool · 20 nodes 0.13ms\nholds: no findings\n"
     },
     "spec": {
       "part": "lib/stool",
@@ -925,11 +925,11 @@
     "ours": {
       "calls": 1,
       "est_in": 18,
-      "est_out": 79,
+      "est_out": 31,
       "input": "set building_1/floor_1//chair_* material=walnut",
-      "ms": 0.330763,
+      "ms": 0.262366,
       "ok": true,
-      "reply": "r1 12 things material -> walnut (was wood) · 104 nodes 0.29ms\n-WARN MATERIAL apt_1/living/chair_4\n-WARN MATERIAL apt_2/living/chair_4\n-WARN MATERIAL apt_3/living/chair_4\nholds: no findings\n"
+      "reply": "r1 12 things material -> walnut (was wood) · 50 nodes 0.23ms\nholds: no findings\n"
     },
     "spec": {
       "material": "walnut",
@@ -945,12 +945,12 @@
     "id": "t045",
     "ours": {
       "calls": 1,
-      "est_in": 21,
-      "est_out": 80,
-      "input": "set things in building_1 where stem=book and height>1m material=ceramic",
-      "ms": 0.299311,
+      "est_in": 22,
+      "est_out": 32,
+      "input": "set things in building_1 where stem=book and elevation>1m material=ceramic",
+      "ms": 0.24168,
       "ok": true,
-      "reply": "r1 15 things material -> ceramic (was paper) · 126 nodes 0.25ms\n-WARN MATERIAL apt_1/living/book_5\n-WARN MATERIAL apt_2/living/book_5\n-WARN MATERIAL apt_3/living/book_5\nholds: no findings\n"
+      "reply": "r1 15 things material -> ceramic (was paper) · 54 nodes 0.2ms\nholds: no findings\n"
     },
     "spec": {
       "material": "ceramic",
@@ -968,11 +968,11 @@
     "ours": {
       "calls": 1,
       "est_in": 35,
-      "est_out": 77,
+      "est_out": 91,
       "input": "make apt_2/living/lamp_new_46 : lamp; put apt_2/living/lamp_new_46 on apt_2/living/table",
-      "ms": 0.263503,
+      "ms": 0.273499,
       "ok": true,
-      "reply": "r1 lamp_new_46 on apt_2/living/table · +lamp_new_46 · 32 nodes 0.2ms\n-FAIL OVERLAP lamp_new_46\ndefaults lamp_new_46: as lamp 15x15x40cm, dynamic, placed by put\nholds: no findings\n"
+      "reply": "r1 lamp_new_46 on apt_2/living/table · +lamp_new_46 · 32 nodes 0.23ms\n-FAIL OVERLAP lamp_new_46\ndefaults lamp_new_46: as lamp 15x15x40cm, 2kg, dynamic, placed by put\nfindings: -1 FAIL OVERLAP; now no findings\n"
     },
     "spec": {
       "part": "lib/lamp",
@@ -987,13 +987,13 @@
     "class": "remove",
     "id": "t047",
     "ours": {
-      "calls": 1,
-      "est_in": 23,
-      "est_out": 94,
-      "input": "drop apt_3/living/wall_shelf; drop things on apt_3/living/wall_shelf",
-      "ms": 0.16072,
+      "calls": 2,
+      "est_in": 26,
+      "est_out": 98,
+      "input": "drop apt_3/living/wall_shelf; drop things above apt_3/living/wall_shelf\nconfirm",
+      "ms": 0.29967900000000003,
       "ok": true,
-      "reply": "r1 -apt_3/living/wall_shelf · -apt_3/living/book_1 +4 more · 42 nodes 0.12ms\n-FAIL FLOATING book_1\n-FAIL FLOATING book_2\n-FAIL FLOATING book_3\n-FAIL FLOATING book_4\n-FAIL FLOATING book_5\nholds: no findings\n"
+      "reply": "ERR CONFIRM L1 patch: drop of 5 selected things, not applied; send confirm\nDRY r0 -apt_3/living/wall_shelf · -apt_3/living/book_1 +4 more · 12 nodes 0.1ms\nholds: no findings\n\nr1 applied as in the dry run · 12 nodes 0.1ms\nholds: no findings\n"
     },
     "spec": {
       "target": "building_1/floor_1/apt_3/living/wall_shelf"
@@ -1007,12 +1007,12 @@
     "id": "t048",
     "ours": {
       "calls": 1,
-      "est_in": 24,
-      "est_out": 55,
-      "input": "set apt_3/living/side_table pos=(24.49,4.38,0)m",
-      "ms": 0.11882100000000001,
+      "est_in": 31,
+      "est_out": 49,
+      "input": "set apt_3/living/side_table pos+=(-0.10999999999999999,0.18,0)m",
+      "ms": 0.131215,
       "ok": true,
-      "reply": "r1 apt_3/living/side_table pos (24.6,4.2,0)m->(24.49,4.38,0)m · 24 nodes 0.09ms\nholds: no findings\n"
+      "reply": "r1 side_table pos (24.6,4.2,0)m->(24.49,4.38,0)m · 18 nodes 0.1ms\nholds: no findings\n"
     },
     "spec": {
       "delta": [
@@ -1032,11 +1032,11 @@
     "ours": {
       "calls": 1,
       "est_in": 19,
-      "est_out": 233,
+      "est_out": 77,
       "input": "put apt_2/kitchen/jar_2 on apt_2/living/table",
-      "ms": 0.155079,
+      "ms": 0.168186,
       "ok": true,
-      "reply": "r1 apt_2/kitchen/jar_2 on apt_2/living/table · 32 nodes 0.1ms\n+WARN PATTERN_GAP apt_2/kitchen: jar row spaced 0.4 m has a 0.8 m gap between jar_1 and jar_3 -> world make apt_2/kitchen/jar_new like apt_2/kitchen/jar_1 at (22.1,4.595,0.9)\n+WARN OUTSIDE apt_2/kitchen/jar_2: 5.86 m outside apt_2/kitchen ~ -> world put apt_2/kitchen/jar_2 in apt_2/kitchen\napt_2/kitchen size 3x5x2.75m->8.92x5x2.75m\napt_2/kitchen/jar_2 rests on apt_2/living/table (was apt_2/kitchen/counter)\nholds: no other findings\n"
+      "reply": "r1 jar_2 on apt_2/living/table · 32 nodes 0.12ms\n...4 more lines -> ask changed budget=1000\nfindings: +1 WARN OUTSIDE, +1 WARN PATTERN_GAP; now 0 FAIL 2 WARN · ask changed\n"
     },
     "spec": {
       "support": "building_1/floor_1/apt_2/living/table",
@@ -1052,11 +1052,11 @@
     "ours": {
       "calls": 1,
       "est_in": 15,
-      "est_out": 36,
+      "est_out": 29,
       "input": "set apt_3/kitchen/stool_1 height=55cm",
-      "ms": 0.10290500000000001,
+      "ms": 0.11383900000000001,
       "ok": true,
-      "reply": "r1 apt_3/kitchen/stool_1 height 65->55cm · 18 nodes 0.08ms\nholds: no findings\n"
+      "reply": "r1 stool_1 height 65->55cm · 18 nodes 0.08ms\nholds: no findings\n"
     },
     "spec": {
       "height": 0.55,
@@ -1071,12 +1071,12 @@
     "id": "t051",
     "ours": {
       "calls": 1,
-      "est_in": 39,
-      "est_out": 62,
-      "input": "drop apt_1/kitchen/stool_2; make apt_1/kitchen/stool_2 : chair at=(10.5,3.8,0)m",
-      "ms": 0.21818,
+      "est_in": 14,
+      "est_out": 31,
+      "input": "set apt_1/kitchen/stool_2 part=chair",
+      "ms": 0.16342700000000002,
       "ok": true,
-      "reply": "r1 +apt_1/kitchen/stool_2 · -apt_1/kitchen/stool_2 · 43 nodes 0.18ms\ndefaults stool_2: as chair 45x45x90cm, dynamic\nholds: no findings\n"
+      "reply": "r1 stool_2 part lib/stool->lib/chair · 30 nodes 0.13ms\nholds: no findings\n"
     },
     "spec": {
       "part": "lib/chair",
@@ -1092,11 +1092,11 @@
     "ours": {
       "calls": 1,
       "est_in": 18,
-      "est_out": 79,
+      "est_out": 31,
       "input": "set building_1/floor_1//chair_* material=pine",
-      "ms": 0.32510900000000004,
+      "ms": 0.268688,
       "ok": true,
-      "reply": "r1 12 things material -> pine (was wood) · 104 nodes 0.26ms\n-WARN MATERIAL apt_1/living/chair_4\n-WARN MATERIAL apt_2/living/chair_4\n-WARN MATERIAL apt_3/living/chair_4\nholds: no findings\n"
+      "reply": "r1 12 things material -> pine (was wood) · 50 nodes 0.23ms\nholds: no findings\n"
     },
     "spec": {
       "material": "pine",
@@ -1112,12 +1112,12 @@
     "id": "t053",
     "ours": {
       "calls": 1,
-      "est_in": 20,
-      "est_out": 83,
-      "input": "set things in building_1 where stem=jar and height>50cm material=glass",
-      "ms": 0.288837,
+      "est_in": 21,
+      "est_out": 32,
+      "input": "set things in building_1 where stem=jar and elevation>50cm material=glass",
+      "ms": 0.241612,
       "ok": true,
-      "reply": "r1 15 things material -> glass (was ceramic) · 126 nodes 0.24ms\n-WARN MATERIAL apt_1/kitchen/jar_5\n-WARN MATERIAL apt_2/kitchen/jar_5\n-WARN MATERIAL apt_3/kitchen/jar_5\nholds: no findings\n"
+      "reply": "r1 15 things material -> glass (was ceramic) · 54 nodes 0.2ms\nholds: no findings\n"
     },
     "spec": {
       "material": "glass",
@@ -1135,11 +1135,11 @@
     "ours": {
       "calls": 1,
       "est_in": 38,
-      "est_out": 66,
+      "est_out": 70,
       "input": "make apt_1/bedroom/lamp_new_54 : lamp; put apt_1/bedroom/lamp_new_54 on apt_1/bedroom/bed",
-      "ms": 0.21054900000000001,
+      "ms": 0.216063,
       "ok": true,
-      "reply": "r1 lamp_new_54 on apt_1/bedroom/bed · +lamp_new_54 · 24 nodes 0.17ms\ndefaults lamp_new_54: as lamp 15x15x40cm, dynamic, placed by put\nholds: no findings\n"
+      "reply": "r1 lamp_new_54 on apt_1/bedroom/bed · +lamp_new_54 · 24 nodes 0.18ms\ndefaults lamp_new_54: as lamp 15x15x40cm, 2kg, dynamic, placed by put\nholds: no findings\n"
     },
     "spec": {
       "part": "lib/lamp",
@@ -1154,13 +1154,13 @@
     "class": "remove",
     "id": "t055",
     "ours": {
-      "calls": 1,
-      "est_in": 23,
-      "est_out": 47,
-      "input": "drop apt_1/living/side_table; drop things on apt_1/living/side_table",
-      "ms": 0.130042,
+      "calls": 2,
+      "est_in": 26,
+      "est_out": 93,
+      "input": "drop apt_1/living/side_table; drop things above apt_1/living/side_table\nconfirm",
+      "ms": 0.32949599999999996,
       "ok": true,
-      "reply": "r1 -apt_1/living/side_table · -apt_1/living/vase · 20 nodes 0.1ms\n-FAIL FLOATING vase\nholds: no findings\n"
+      "reply": "ERR CONFIRM L1 patch: drop of 1 selected things, not applied; send confirm\nDRY r0 -apt_1/living/side_table · -apt_1/living/vase · 14 nodes 0.1ms\nholds: no findings\n\nr1 applied as in the dry run · 14 nodes 0.13ms\nholds: no findings\n"
     },
     "spec": {
       "target": "building_1/floor_1/apt_1/living/side_table"
@@ -1174,12 +1174,12 @@
     "id": "t056",
     "ours": {
       "calls": 1,
-      "est_in": 23,
-      "est_out": 163,
-      "input": "set apt_3/living/bookcase pos=(28.5,4.74,0)m",
-      "ms": 0.145175,
+      "est_in": 29,
+      "est_out": 84,
+      "input": "set apt_3/living/bookcase pos+=(0.25,0.01999999999999999,0)m",
+      "ms": 0.157155,
       "ok": true,
-      "reply": "r1 apt_3/living/bookcase pos (28.25,4.72,0)m->(28.5,4.74,0)m · 22 nodes 0.09ms\n+FAIL OVERLAP apt_3/living/bookcase: 0.01 m into apt_3/living/wall_n -> world move apt_3/living/bookcase by (0,-0.025,0)\n+FAIL OVERLAP apt_3/living/bookcase: 0.05 m into apt_3/living/wall_e -> world move apt_3/living/bookcase by (-0.06,0,0)\nholds: no other findings\n"
+      "reply": "r1 bookcase pos (28.25,4.72,0)m->(28.5,4.74,0)m · 22 nodes 0.1ms\n...2 more lines -> ask changed budget=1000\nfindings: +2 FAIL OVERLAP; now 2 FAIL 0 WARN · ask changed\n"
     },
     "spec": {
       "delta": [
@@ -1199,11 +1199,11 @@
     "ours": {
       "calls": 1,
       "est_in": 20,
-      "est_out": 154,
+      "est_out": 67,
       "input": "put apt_1/kitchen/jar_1 on apt_1/bedroom/bed",
-      "ms": 0.135864,
+      "ms": 0.149325,
       "ok": true,
-      "reply": "r1 apt_1/kitchen/jar_1 on apt_1/bedroom/bed · 28 nodes 0.09ms\n+WARN OUTSIDE apt_1/kitchen/jar_1: 1.26 m outside apt_1/kitchen ~ -> world put apt_1/kitchen/jar_1 in apt_1/kitchen\napt_1/kitchen size 3x5x2.75m->4.32x5x2.75m\napt_1/kitchen/jar_1 rests on apt_1/bedroom/bed (was apt_1/kitchen/counter)\nholds: no other findings\n"
+      "reply": "r1 jar_1 on apt_1/bedroom/bed · 28 nodes 0.1ms\n...3 more lines -> ask changed budget=1000\nfindings: +1 WARN OUTSIDE; now 0 FAIL 1 WARN · ask changed\n"
     },
     "spec": {
       "support": "building_1/floor_1/apt_1/bedroom/bed",
@@ -1219,11 +1219,11 @@
     "ours": {
       "calls": 1,
       "est_in": 14,
-      "est_out": 35,
+      "est_out": 28,
       "input": "set apt_3/bedroom/wardrobe height=209cm",
-      "ms": 0.110564,
+      "ms": 0.159281,
       "ok": true,
-      "reply": "r1 apt_3/bedroom/wardrobe height 220->209cm · 26 nodes 0.08ms\nholds: no findings\n"
+      "reply": "r1 wardrobe height 220->209cm · 26 nodes 0.1ms\nholds: no findings\n"
     },
     "spec": {
       "height": 2.09,
@@ -1238,12 +1238,12 @@
     "id": "t059",
     "ours": {
       "calls": 1,
-      "est_in": 37,
-      "est_out": 60,
-      "input": "drop apt_2/living/chair_3; make apt_2/living/chair_3 : stool at=(14.8,1.75,0)m",
-      "ms": 0.219707,
+      "est_in": 13,
+      "est_out": 31,
+      "input": "set apt_2/living/chair_3 part=stool",
+      "ms": 0.15477000000000002,
       "ok": true,
-      "reply": "r1 +apt_2/living/chair_3 · -apt_2/living/chair_3 · 39 nodes 0.18ms\ndefaults chair_3: as stool 35x35x65cm, dynamic\nholds: no findings\n"
+      "reply": "r1 chair_3 part lib/chair->lib/stool · 22 nodes 0.12ms\nholds: no findings\n"
     },
     "spec": {
       "part": "lib/stool",
@@ -1259,11 +1259,11 @@
     "ours": {
       "calls": 1,
       "est_in": 18,
-      "est_out": 79,
+      "est_out": 31,
       "input": "set building_1/floor_1//chair_* material=walnut",
-      "ms": 0.28086700000000003,
+      "ms": 0.245695,
       "ok": true,
-      "reply": "r1 12 things material -> walnut (was wood) · 104 nodes 0.24ms\n-WARN MATERIAL apt_1/living/chair_4\n-WARN MATERIAL apt_2/living/chair_4\n-WARN MATERIAL apt_3/living/chair_4\nholds: no findings\n"
+      "reply": "r1 12 things material -> walnut (was wood) · 50 nodes 0.21ms\nholds: no findings\n"
     },
     "spec": {
       "material": "walnut",
@@ -1279,12 +1279,12 @@
     "id": "t061",
     "ours": {
       "calls": 1,
-      "est_in": 20,
-      "est_out": 79,
-      "input": "set things in building_1 where stem=book and height>50cm material=glass",
-      "ms": 0.310303,
+      "est_in": 21,
+      "est_out": 31,
+      "input": "set things in building_1 where stem=book and elevation>50cm material=glass",
+      "ms": 0.251786,
       "ok": true,
-      "reply": "r1 15 things material -> glass (was paper) · 126 nodes 0.26ms\n-WARN MATERIAL apt_1/living/book_5\n-WARN MATERIAL apt_2/living/book_5\n-WARN MATERIAL apt_3/living/book_5\nholds: no findings\n"
+      "reply": "r1 15 things material -> glass (was paper) · 54 nodes 0.21ms\nholds: no findings\n"
     },
     "spec": {
       "material": "glass",
@@ -1302,11 +1302,11 @@
     "ours": {
       "calls": 1,
       "est_in": 38,
-      "est_out": 66,
+      "est_out": 70,
       "input": "make apt_2/bedroom/lamp_new_62 : lamp; put apt_2/bedroom/lamp_new_62 on apt_2/bedroom/bed",
-      "ms": 0.217247,
+      "ms": 0.227133,
       "ok": true,
-      "reply": "r1 lamp_new_62 on apt_2/bedroom/bed · +lamp_new_62 · 24 nodes 0.18ms\ndefaults lamp_new_62: as lamp 15x15x40cm, dynamic, placed by put\nholds: no findings\n"
+      "reply": "r1 lamp_new_62 on apt_2/bedroom/bed · +lamp_new_62 · 24 nodes 0.19ms\ndefaults lamp_new_62: as lamp 15x15x40cm, 2kg, dynamic, placed by put\nholds: no findings\n"
     },
     "spec": {
       "part": "lib/lamp",
@@ -1321,13 +1321,13 @@
     "class": "remove",
     "id": "t063",
     "ours": {
-      "calls": 1,
-      "est_in": 23,
-      "est_out": 47,
-      "input": "drop apt_2/living/side_table; drop things on apt_2/living/side_table",
-      "ms": 0.15499000000000002,
+      "calls": 2,
+      "est_in": 26,
+      "est_out": 93,
+      "input": "drop apt_2/living/side_table; drop things above apt_2/living/side_table\nconfirm",
+      "ms": 0.301304,
       "ok": true,
-      "reply": "r1 -apt_2/living/side_table · -apt_2/living/vase · 20 nodes 0.09ms\n-FAIL FLOATING vase\nholds: no findings\n"
+      "reply": "ERR CONFIRM L1 patch: drop of 1 selected things, not applied; send confirm\nDRY r0 -apt_2/living/side_table · -apt_2/living/vase · 14 nodes 0.12ms\nholds: no findings\n\nr1 applied as in the dry run · 14 nodes 0.07ms\nholds: no findings\n"
     },
     "spec": {
       "target": "building_1/floor_1/apt_2/living/side_table"
@@ -1341,12 +1341,12 @@
     "id": "t064",
     "ours": {
       "calls": 1,
-      "est_in": 22,
-      "est_out": 53,
-      "input": "set apt_1/living/table pos=(2.59,2.58,0)m",
-      "ms": 0.11375299999999999,
+      "est_in": 33,
+      "est_out": 47,
+      "input": "set apt_1/living/table pos+=(0.09000000000000002,0.08000000000000002,0)m",
+      "ms": 0.155332,
       "ok": true,
-      "reply": "r1 apt_1/living/table pos (2.5,2.5,0)m->(2.59,2.58,0)m · 22 nodes 0.08ms\nholds: no findings\n"
+      "reply": "r1 table pos (2.5,2.5,0)m->(2.59,2.58,0)m · 22 nodes 0.12ms\nholds: no findings\n"
     },
     "spec": {
       "delta": [
@@ -1366,11 +1366,11 @@
     "ours": {
       "calls": 1,
       "est_in": 18,
-      "est_out": 146,
+      "est_out": 69,
       "input": "put apt_2/living/book_2 on apt_2/living/table",
-      "ms": 0.142685,
+      "ms": 0.170349,
       "ok": true,
-      "reply": "r1 apt_2/living/book_2 on apt_2/living/table · 32 nodes 0.1ms\n+WARN PATTERN_GAP apt_2/living: book row spaced 0.2 m has a 0.4 m gap between book_1 and book_3 -> world make apt_2/living/book_new like apt_2/living/book_1 at (12.225,2.3,1.53)\napt_2/living/book_2 rests on apt_2/living/table (was apt_2/living/wall_shelf)\nholds: no other findings\n"
+      "reply": "r1 book_2 on apt_2/living/table · 32 nodes 0.12ms\n...2 more lines -> ask changed budget=1000\nfindings: +1 WARN PATTERN_GAP; now 0 FAIL 1 WARN · ask changed\n"
     },
     "spec": {
       "support": "building_1/floor_1/apt_2/living/table",
@@ -1386,11 +1386,11 @@
     "ours": {
       "calls": 1,
       "est_in": 12,
-      "est_out": 33,
+      "est_out": 27,
       "input": "set apt_1/living/table height=89cm",
-      "ms": 0.10641099999999999,
+      "ms": 0.124876,
       "ok": true,
-      "reply": "r1 apt_1/living/table height 75->89cm · 22 nodes 0.08ms\nholds: no findings\n"
+      "reply": "r1 table height 75->89cm · 22 nodes 0.09ms\nholds: no findings\n"
     },
     "spec": {
       "height": 0.89,
@@ -1405,12 +1405,12 @@
     "id": "t067",
     "ours": {
       "calls": 1,
-      "est_in": 37,
-      "est_out": 60,
-      "input": "drop apt_3/living/chair_4; make apt_3/living/chair_4 : stool at=(27.4,1.75,0)m",
-      "ms": 0.225185,
+      "est_in": 13,
+      "est_out": 31,
+      "input": "set apt_3/living/chair_4 part=stool",
+      "ms": 0.19142599999999999,
       "ok": true,
-      "reply": "r1 +apt_3/living/chair_4 · -apt_3/living/chair_4 · 35 nodes 0.19ms\ndefaults chair_4: as stool 35x35x65cm, dynamic\nholds: no findings\n"
+      "reply": "r1 chair_4 part lib/chair->lib/stool · 20 nodes 0.16ms\nholds: no findings\n"
     },
     "spec": {
       "part": "lib/stool",
@@ -1426,11 +1426,11 @@
     "ours": {
       "calls": 1,
       "est_in": 18,
-      "est_out": 79,
+      "est_out": 31,
       "input": "set building_1/floor_1//chair_* material=walnut",
-      "ms": 0.30614800000000003,
+      "ms": 0.242885,
       "ok": true,
-      "reply": "r1 12 things material -> walnut (was wood) · 104 nodes 0.26ms\n-WARN MATERIAL apt_1/living/chair_4\n-WARN MATERIAL apt_2/living/chair_4\n-WARN MATERIAL apt_3/living/chair_4\nholds: no findings\n"
+      "reply": "r1 12 things material -> walnut (was wood) · 50 nodes 0.21ms\nholds: no findings\n"
     },
     "spec": {
       "material": "walnut",
@@ -1446,12 +1446,12 @@
     "id": "t069",
     "ours": {
       "calls": 1,
-      "est_in": 20,
-      "est_out": 79,
-      "input": "set things in building_1 where stem=book and height>1m material=glass",
-      "ms": 0.375358,
+      "est_in": 21,
+      "est_out": 31,
+      "input": "set things in building_1 where stem=book and elevation>1m material=glass",
+      "ms": 0.24840700000000002,
       "ok": true,
-      "reply": "r1 15 things material -> glass (was paper) · 126 nodes 0.3ms\n-WARN MATERIAL apt_1/living/book_5\n-WARN MATERIAL apt_2/living/book_5\n-WARN MATERIAL apt_3/living/book_5\nholds: no findings\n"
+      "reply": "r1 15 things material -> glass (was paper) · 54 nodes 0.21ms\nholds: no findings\n"
     },
     "spec": {
       "material": "glass",
@@ -1469,11 +1469,11 @@
     "ours": {
       "calls": 1,
       "est_in": 38,
-      "est_out": 66,
+      "est_out": 70,
       "input": "make apt_2/bedroom/lamp_new_70 : lamp; put apt_2/bedroom/lamp_new_70 on apt_2/bedroom/bed",
-      "ms": 0.21782400000000002,
+      "ms": 0.21956499999999998,
       "ok": true,
-      "reply": "r1 lamp_new_70 on apt_2/bedroom/bed · +lamp_new_70 · 24 nodes 0.18ms\ndefaults lamp_new_70: as lamp 15x15x40cm, dynamic, placed by put\nholds: no findings\n"
+      "reply": "r1 lamp_new_70 on apt_2/bedroom/bed · +lamp_new_70 · 24 nodes 0.18ms\ndefaults lamp_new_70: as lamp 15x15x40cm, 2kg, dynamic, placed by put\nholds: no findings\n"
     },
     "spec": {
       "part": "lib/lamp",
@@ -1488,13 +1488,13 @@
     "class": "remove",
     "id": "t071",
     "ours": {
-      "calls": 1,
-      "est_in": 23,
-      "est_out": 94,
-      "input": "drop apt_1/living/wall_shelf; drop things on apt_1/living/wall_shelf",
-      "ms": 0.156294,
+      "calls": 2,
+      "est_in": 26,
+      "est_out": 98,
+      "input": "drop apt_1/living/wall_shelf; drop things above apt_1/living/wall_shelf\nconfirm",
+      "ms": 0.27838500000000005,
       "ok": true,
-      "reply": "r1 -apt_1/living/wall_shelf · -apt_1/living/book_1 +4 more · 42 nodes 0.12ms\n-FAIL FLOATING book_1\n-FAIL FLOATING book_2\n-FAIL FLOATING book_3\n-FAIL FLOATING book_4\n-FAIL FLOATING book_5\nholds: no findings\n"
+      "reply": "ERR CONFIRM L1 patch: drop of 5 selected things, not applied; send confirm\nDRY r0 -apt_1/living/wall_shelf · -apt_1/living/book_1 +4 more · 12 nodes 0.1ms\nholds: no findings\n\nr1 applied as in the dry run · 12 nodes 0.07ms\nholds: no findings\n"
     },
     "spec": {
       "target": "building_1/floor_1/apt_1/living/wall_shelf"
@@ -1508,12 +1508,12 @@
     "id": "t072",
     "ours": {
       "calls": 1,
-      "est_in": 22,
-      "est_out": 53,
-      "input": "set apt_2/living/table pos=(14.71,2.64,0)m",
-      "ms": 0.117414,
+      "est_in": 28,
+      "est_out": 47,
+      "input": "set apt_2/living/table pos+=(0.21000000000000002,0.14,0)m",
+      "ms": 0.126896,
       "ok": true,
-      "reply": "r1 apt_2/living/table pos (14.5,2.5,0)m->(14.71,2.64,0)m · 22 nodes 0.08ms\nholds: no findings\n"
+      "reply": "r1 table pos (14.5,2.5,0)m->(14.71,2.64,0)m · 22 nodes 0.09ms\nholds: no findings\n"
     },
     "spec": {
       "delta": [
@@ -1533,11 +1533,11 @@
     "ours": {
       "calls": 1,
       "est_in": 18,
-      "est_out": 146,
+      "est_out": 69,
       "input": "put apt_2/living/book_4 on apt_2/living/table",
-      "ms": 0.14210199999999998,
+      "ms": 0.213456,
       "ok": true,
-      "reply": "r1 apt_2/living/book_4 on apt_2/living/table · 32 nodes 0.1ms\n+WARN PATTERN_GAP apt_2/living: book row spaced 0.2 m has a 0.4 m gap between book_3 and book_5 -> world make apt_2/living/book_new like apt_2/living/book_3 at (12.225,2.7,1.53)\napt_2/living/book_4 rests on apt_2/living/table (was apt_2/living/wall_shelf)\nholds: no other findings\n"
+      "reply": "r1 book_4 on apt_2/living/table · 32 nodes 0.17ms\n...2 more lines -> ask changed budget=1000\nfindings: +1 WARN PATTERN_GAP; now 0 FAIL 1 WARN · ask changed\n"
     },
     "spec": {
       "support": "building_1/floor_1/apt_2/living/table",
@@ -1553,11 +1553,11 @@
     "ours": {
       "calls": 1,
       "est_in": 14,
-      "est_out": 35,
+      "est_out": 29,
       "input": "set apt_3/living/chair_3 height=75cm",
-      "ms": 0.12290399999999999,
+      "ms": 0.11899499999999999,
       "ok": true,
-      "reply": "r1 apt_3/living/chair_3 height 90->75cm · 22 nodes 0.09ms\nholds: no findings\n"
+      "reply": "r1 chair_3 height 90->75cm · 22 nodes 0.09ms\nholds: no findings\n"
     },
     "spec": {
       "height": 0.75,
@@ -1572,12 +1572,12 @@
     "id": "t075",
     "ours": {
       "calls": 1,
-      "est_in": 37,
-      "est_out": 60,
-      "input": "drop apt_1/living/chair_1; make apt_1/living/chair_1 : stool at=(1.6,1.75,0)m",
-      "ms": 0.229606,
+      "est_in": 13,
+      "est_out": 31,
+      "input": "set apt_1/living/chair_1 part=stool",
+      "ms": 0.181809,
       "ok": true,
-      "reply": "r1 +apt_1/living/chair_1 · -apt_1/living/chair_1 · 35 nodes 0.19ms\ndefaults chair_1: as stool 35x35x65cm, dynamic\nholds: no findings\n"
+      "reply": "r1 chair_1 part lib/chair->lib/stool · 20 nodes 0.15ms\nholds: no findings\n"
     },
     "spec": {
       "part": "lib/stool",
@@ -1593,11 +1593,11 @@
     "ours": {
       "calls": 1,
       "est_in": 18,
-      "est_out": 79,
+      "est_out": 31,
       "input": "set building_1/floor_1//chair_* material=oak",
-      "ms": 0.31768399999999997,
+      "ms": 0.242396,
       "ok": true,
-      "reply": "r1 12 things material -> oak (was wood) · 104 nodes 0.27ms\n-WARN MATERIAL apt_1/living/chair_4\n-WARN MATERIAL apt_2/living/chair_4\n-WARN MATERIAL apt_3/living/chair_4\nholds: no findings\n"
+      "reply": "r1 12 things material -> oak (was wood) · 50 nodes 0.21ms\nholds: no findings\n"
     },
     "spec": {
       "material": "oak",
@@ -1613,12 +1613,12 @@
     "id": "t077",
     "ours": {
       "calls": 1,
-      "est_in": 20,
-      "est_out": 79,
-      "input": "set things in building_1 where stem=book and height>50cm material=glass",
-      "ms": 0.5460499999999999,
+      "est_in": 21,
+      "est_out": 31,
+      "input": "set things in building_1 where stem=book and elevation>50cm material=glass",
+      "ms": 0.242301,
       "ok": true,
-      "reply": "r1 15 things material -> glass (was paper) · 126 nodes 0.49ms\n-WARN MATERIAL apt_1/living/book_5\n-WARN MATERIAL apt_2/living/book_5\n-WARN MATERIAL apt_3/living/book_5\nholds: no findings\n"
+      "reply": "r1 15 things material -> glass (was paper) · 54 nodes 0.2ms\nholds: no findings\n"
     },
     "spec": {
       "material": "glass",
@@ -1636,11 +1636,11 @@
     "ours": {
       "calls": 1,
       "est_in": 35,
-      "est_out": 77,
+      "est_out": 91,
       "input": "make apt_2/living/lamp_new_78 : lamp; put apt_2/living/lamp_new_78 on apt_2/living/table",
-      "ms": 0.235117,
+      "ms": 0.342308,
       "ok": true,
-      "reply": "r1 lamp_new_78 on apt_2/living/table · +lamp_new_78 · 32 nodes 0.19ms\n-FAIL OVERLAP lamp_new_78\ndefaults lamp_new_78: as lamp 15x15x40cm, dynamic, placed by put\nholds: no findings\n"
+      "reply": "r1 lamp_new_78 on apt_2/living/table · +lamp_new_78 · 32 nodes 0.3ms\n-FAIL OVERLAP lamp_new_78\ndefaults lamp_new_78: as lamp 15x15x40cm, 2kg, dynamic, placed by put\nfindings: -1 FAIL OVERLAP; now no findings\n"
     },
     "spec": {
       "part": "lib/lamp",
@@ -1655,13 +1655,13 @@
     "class": "remove",
     "id": "t079",
     "ours": {
-      "calls": 1,
-      "est_in": 23,
-      "est_out": 47,
-      "input": "drop apt_2/living/side_table; drop things on apt_2/living/side_table",
-      "ms": 0.128925,
+      "calls": 2,
+      "est_in": 26,
+      "est_out": 93,
+      "input": "drop apt_2/living/side_table; drop things above apt_2/living/side_table\nconfirm",
+      "ms": 0.26063200000000003,
       "ok": true,
-      "reply": "r1 -apt_2/living/side_table · -apt_2/living/vase · 20 nodes 0.1ms\n-FAIL FLOATING vase\nholds: no findings\n"
+      "reply": "ERR CONFIRM L1 patch: drop of 1 selected things, not applied; send confirm\nDRY r0 -apt_2/living/side_table · -apt_2/living/vase · 14 nodes 0.09ms\nholds: no findings\n\nr1 applied as in the dry run · 14 nodes 0.06ms\nholds: no findings\n"
     },
     "spec": {
       "target": "building_1/floor_1/apt_2/living/side_table"
@@ -1675,12 +1675,12 @@
     "id": "t080",
     "ours": {
       "calls": 1,
-      "est_in": 26,
-      "est_out": 57,
-      "input": "set floor_4/apt_3/living/table pos=(26.79,2.51,9)m",
-      "ms": 0.206299,
+      "est_in": 32,
+      "est_out": 47,
+      "input": "set floor_4/apt_3/living/table pos+=(0.29,0.009999999999999981,0)m",
+      "ms": 0.216386,
       "ok": true,
-      "reply": "r1 floor_4/apt_3/living/table pos (26.5,2.5,9)m->(26.79,2.51,9)m · 22 nodes 0.17ms\nholds: no findings\n"
+      "reply": "r1 table pos (26.5,2.5,9)m->(26.79,2.51,9)m · 22 nodes 0.18ms\nholds: no findings\n"
     },
     "spec": {
       "delta": [
@@ -1700,11 +1700,11 @@
     "ours": {
       "calls": 1,
       "est_in": 28,
-      "est_out": 287,
+      "est_out": 82,
       "input": "put floor_2/apt_2/kitchen/jar_4 on floor_2/apt_2/bedroom/bed",
-      "ms": 0.285334,
+      "ms": 0.27074899999999996,
       "ok": true,
-      "reply": "r1 floor_2/apt_2/kitchen/jar_4 on floor_2/apt_2/bedroom/bed · 30 nodes 0.22ms\n+WARN PATTERN_GAP floor_2/apt_2/kitchen: jar row spaced 0.4 m has a 0.8 m gap between jar_3 and jar_5 -> world make floor_2/apt_2/kitchen/jar_new like floor_2/apt_2/kitchen/jar_3 at (22.9,4.595,3.9)\n+WARN OUTSIDE floor_2/apt_2/kitchen/jar_4: 1.26 m outside floor_2/apt_2/kitchen ~ -> world put floor_2/apt_2/kitchen/jar_4 in floor_2/apt_2/kitchen\nfloor_2/apt_2/kitchen size 3x5x2.75m->4.32x5x2.75m\nfloor_2/apt_2/kitchen/jar_4 rests on floor_2/apt_2/bedroom/bed (was floor_2/apt_2/kitchen/counter)\nholds: no other findings\n"
+      "reply": "r1 jar_4 on floor_2/apt_2/bedroom/bed · 30 nodes 0.21ms\n...4 more lines -> ask changed budget=1000\nfindings: +1 WARN OUTSIDE, +1 WARN PATTERN_GAP; now 0 FAIL 2 WARN · ask changed\n"
     },
     "spec": {
       "support": "building_1/floor_2/apt_2/bedroom/bed",
@@ -1720,11 +1720,11 @@
     "ours": {
       "calls": 1,
       "est_in": 17,
-      "est_out": 38,
+      "est_out": 27,
       "input": "set floor_4/apt_3/bedroom/bed height=61cm",
-      "ms": 0.20657999999999999,
+      "ms": 0.24205400000000002,
       "ok": true,
-      "reply": "r1 floor_4/apt_3/bedroom/bed height 50->61cm · 24 nodes 0.17ms\nholds: no findings\n"
+      "reply": "r1 bed height 50->61cm · 24 nodes 0.18ms\nholds: no findings\n"
     },
     "spec": {
       "height": 0.61,
@@ -1739,12 +1739,12 @@
     "id": "t083",
     "ours": {
       "calls": 1,
-      "est_in": 47,
-      "est_out": 56,
-      "input": "drop floor_5/apt_3/kitchen/stool_3; make floor_5/apt_3/kitchen/stool_3 : chair at=(35.1,3.8,12)m",
-      "ms": 0.421062,
+      "est_in": 18,
+      "est_out": 31,
+      "input": "set floor_5/apt_3/kitchen/stool_3 part=chair",
+      "ms": 0.37720899999999996,
       "ok": true,
-      "reply": "r1 +floor_5/apt_3/kitchen/stool_3 +1 more · 41 nodes 0.37ms\ndefaults stool_3: as chair 45x45x90cm, dynamic\nholds: no findings\n"
+      "reply": "r1 stool_3 part lib/stool->lib/chair · 28 nodes 0.25ms\nholds: no findings\n"
     },
     "spec": {
       "part": "lib/chair",
@@ -1760,11 +1760,11 @@
     "ours": {
       "calls": 1,
       "est_in": 18,
-      "est_out": 111,
+      "est_out": 31,
       "input": "set building_1/floor_3//chair_* material=pine",
-      "ms": 0.5272709999999999,
+      "ms": 0.471337,
       "ok": true,
-      "reply": "r1 16 things material -> pine (was wood) · 136 nodes 0.47ms\n-WARN MATERIAL floor_3/apt_1/living/chair_4\n-WARN MATERIAL floor_3/apt_2/living/chair_4\n-WARN MATERIAL floor_3/apt_3/living/chair_4\n-WARN MATERIAL floor_3/apt_4/living/chair_4\nholds: no findings\n"
+      "reply": "r1 16 things material -> pine (was wood) · 64 nodes 0.43ms\nholds: no findings\n"
     },
     "spec": {
       "material": "pine",
@@ -1779,13 +1779,13 @@
     "class": "conditional",
     "id": "t085",
     "ours": {
-      "calls": 1,
-      "est_in": 21,
-      "est_out": 285,
-      "input": "set things in building_1 where stem=jar and height>1m material=plastic",
-      "ms": 1.8495510000000002,
+      "calls": 2,
+      "est_in": 25,
+      "est_out": 85,
+      "input": "set things in building_1 where stem=jar and elevation>1m material=plastic\nconfirm",
+      "ms": 3.9351050000000005,
       "ok": true,
-      "reply": "r1 80 things material -> plastic (was ceramic) · 652 nodes 1.73ms\n-WARN MATERIAL floor_2/apt_1/kitchen/jar_5\n-WARN MATERIAL floor_2/apt_2/kitchen/jar_5\n-WARN MATERIAL floor_2/apt_3/kitchen/jar_5\n-WARN MATERIAL floor_2/apt_4/kitchen/jar_5\n-WARN MATERIAL floor_3/apt_1/kitchen/jar_5\n-WARN MATERIAL floor_3/apt_2/kitchen/jar_5\n-WARN MATERIAL floor_3/apt_3/kitchen/jar_5\n-WARN MATERIAL floor_3/apt_4/kitchen/jar_5\n-WARN MATERIAL floor_4/apt_1/kitchen/jar_5\n-WARN MATERIAL floor_4/apt_2/kitchen/jar_5\n-WARN MATERIAL floor_4/apt_3/kitchen/jar_5\n-WARN MATERIAL floor_4/apt_4/kitchen/jar_5\nholds: no findings\n"
+      "reply": "ERR CONFIRM L1 patch: set of 80 things, not applied; send confirm\nDRY r0 80 things material -> plastic (was ceramic) · 268 nodes 1.41ms\nholds: no findings\n\nr1 applied as in the dry run · 268 nodes 1.3ms\nholds: no findings\n"
     },
     "spec": {
       "material": "plastic",
@@ -1803,11 +1803,11 @@
     "ours": {
       "calls": 1,
       "est_in": 50,
-      "est_out": 70,
+      "est_out": 74,
       "input": "make floor_4/apt_3/bedroom/lamp_new_86 : lamp; put floor_4/apt_3/bedroom/lamp_new_86 on floor_4/apt_3/bedroom/bed",
-      "ms": 0.34506000000000003,
+      "ms": 0.366227,
       "ok": true,
-      "reply": "r1 lamp_new_86 on floor_4/apt_3/bedroom/bed · +lamp_new_86 · 24 nodes 0.3ms\ndefaults lamp_new_86: as lamp 15x15x40cm, dynamic, placed by put\nholds: no findings\n"
+      "reply": "r1 lamp_new_86 on floor_4/apt_3/bedroom/bed · +lamp_new_86 · 24 nodes 0.32ms\ndefaults lamp_new_86: as lamp 15x15x40cm, 2kg, dynamic, placed by put\nholds: no findings\n"
     },
     "spec": {
       "part": "lib/lamp",
@@ -1822,13 +1822,13 @@
     "class": "remove",
     "id": "t087",
     "ours": {
-      "calls": 1,
-      "est_in": 31,
-      "est_out": 111,
-      "input": "drop floor_2/apt_4/kitchen/counter; drop things on floor_2/apt_4/kitchen/counter",
-      "ms": 0.361218,
+      "calls": 2,
+      "est_in": 34,
+      "est_out": 115,
+      "input": "drop floor_2/apt_4/kitchen/counter; drop things above floor_2/apt_4/kitchen/counter\nconfirm",
+      "ms": 0.77295,
       "ok": true,
-      "reply": "r1 -floor_2/apt_4/kitchen/counter +5 more · 62 nodes 0.32ms\n-FAIL FLOATING jar_1\n-FAIL FLOATING jar_2\n-FAIL FLOATING jar_3\n-FAIL FLOATING jar_4\n-FAIL FLOATING jar_5\nfloor_2/apt_4/kitchen mass 15632->14759kg (-6%)\nholds: no findings\n"
+      "reply": "ERR CONFIRM L1 patch: drop of 5 selected things, not applied; send confirm\nDRY r0 -floor_2/apt_4/kitchen/counter +5 more · 32 nodes 0.25ms\nfloor_2/apt_4/kitchen mass 15632->14759kg (-6%)\nholds: no findings\n\nr1 applied as in the dry run · 32 nodes 0.21ms\nholds: no findings\n"
     },
     "spec": {
       "target": "building_1/floor_2/apt_4/kitchen/counter"
@@ -1842,12 +1842,12 @@
     "id": "t088",
     "ours": {
       "calls": 1,
-      "est_in": 28,
-      "est_out": 59,
-      "input": "set floor_1/apt_3/living/side_table pos=(24.5,4.02,0)m",
-      "ms": 0.212763,
+      "est_in": 41,
+      "est_out": 49,
+      "input": "set floor_1/apt_3/living/side_table pos+=(-0.09999999999999998,-0.18000000000000002,0)m",
+      "ms": 0.23274799999999998,
       "ok": true,
-      "reply": "r1 floor_1/apt_3/living/side_table pos (24.6,4.2,0)m->(24.5,4.02,0)m · 24 nodes 0.17ms\nholds: no findings\n"
+      "reply": "r1 side_table pos (24.6,4.2,0)m->(24.5,4.02,0)m · 18 nodes 0.19ms\nholds: no findings\n"
     },
     "spec": {
       "delta": [
@@ -1867,11 +1867,11 @@
     "ours": {
       "calls": 1,
       "est_in": 26,
-      "est_out": 87,
+      "est_out": 77,
       "input": "put floor_1/apt_1/living/book_1 on floor_1/apt_1/living/table",
-      "ms": 0.205253,
+      "ms": 0.224551,
       "ok": true,
-      "reply": "r1 floor_1/apt_1/living/book_1 on floor_1/apt_1/living/table · 32 nodes 0.17ms\nfloor_1/apt_1/living/book_1 rests on floor_1/apt_1/living/table (was floor_1/apt_1/living/wall_shelf)\nholds: no findings\n"
+      "reply": "r1 book_1 on floor_1/apt_1/living/table · 32 nodes 0.18ms\nfloor_1/apt_1/living/book_1 rests on floor_1/apt_1/living/table (was floor_1/apt_1/living/wall_shelf)\nholds: no findings\n"
     },
     "spec": {
       "support": "building_1/floor_1/apt_1/living/table",
@@ -1887,11 +1887,11 @@
     "ours": {
       "calls": 1,
       "est_in": 19,
-      "est_out": 40,
+      "est_out": 29,
       "input": "set floor_5/apt_2/kitchen/stool_1 height=81cm",
-      "ms": 0.201659,
+      "ms": 0.206849,
       "ok": true,
-      "reply": "r1 floor_5/apt_2/kitchen/stool_1 height 65->81cm · 18 nodes 0.17ms\nholds: no findings\n"
+      "reply": "r1 stool_1 height 65->81cm · 18 nodes 0.17ms\nholds: no findings\n"
     },
     "spec": {
       "height": 0.81,
@@ -1906,12 +1906,12 @@
     "id": "t091",
     "ours": {
       "calls": 1,
-      "est_in": 45,
-      "est_out": 55,
-      "input": "drop floor_2/apt_4/living/chair_2; make floor_2/apt_4/living/chair_2 : stool at=(38.2,1.75,3)m",
-      "ms": 0.450055,
+      "est_in": 17,
+      "est_out": 31,
+      "input": "set floor_2/apt_4/living/chair_2 part=stool",
+      "ms": 0.294137,
       "ok": true,
-      "reply": "r1 +floor_2/apt_4/living/chair_2 +1 more · 39 nodes 0.4ms\ndefaults chair_2: as stool 35x35x65cm, dynamic\nholds: no findings\n"
+      "reply": "r1 chair_2 part lib/chair->lib/stool · 22 nodes 0.25ms\nholds: no findings\n"
     },
     "spec": {
       "part": "lib/stool",
@@ -1927,11 +1927,11 @@
     "ours": {
       "calls": 1,
       "est_in": 18,
-      "est_out": 111,
+      "est_out": 31,
       "input": "set building_1/floor_2//chair_* material=walnut",
-      "ms": 0.602687,
+      "ms": 0.567551,
       "ok": true,
-      "reply": "r1 16 things material -> walnut (was wood) · 136 nodes 0.54ms\n-WARN MATERIAL floor_2/apt_1/living/chair_4\n-WARN MATERIAL floor_2/apt_2/living/chair_4\n-WARN MATERIAL floor_2/apt_3/living/chair_4\n-WARN MATERIAL floor_2/apt_4/living/chair_4\nholds: no findings\n"
+      "reply": "r1 16 things material -> walnut (was wood) · 64 nodes 0.52ms\nholds: no findings\n"
     },
     "spec": {
       "material": "walnut",
@@ -1946,13 +1946,13 @@
     "class": "conditional",
     "id": "t093",
     "ours": {
-      "calls": 1,
-      "est_in": 21,
-      "est_out": 30,
-      "input": "set things in building_1 where stem=jar and height>140cm material=ceramic",
-      "ms": 1.779648,
+      "calls": 2,
+      "est_in": 25,
+      "est_out": 82,
+      "input": "set things in building_1 where stem=jar and elevation>140cm material=ceramic\nconfirm",
+      "ms": 3.865125,
       "ok": true,
-      "reply": "r1 80 things material ceramic (unchanged) · 652 nodes 1.7ms\nholds: no findings\n"
+      "reply": "ERR CONFIRM L1 patch: set of 80 things, not applied; send confirm\nDRY r0 80 things material ceramic (unchanged) · 268 nodes 1.41ms\nholds: no findings\n\nr1 applied as in the dry run · 268 nodes 1.29ms\nholds: no findings\n"
     },
     "spec": {
       "material": "ceramic",
@@ -1970,11 +1970,11 @@
     "ours": {
       "calls": 1,
       "est_in": 50,
-      "est_out": 70,
+      "est_out": 74,
       "input": "make floor_4/apt_3/bedroom/lamp_new_94 : lamp; put floor_4/apt_3/bedroom/lamp_new_94 on floor_4/apt_3/bedroom/bed",
-      "ms": 0.557547,
+      "ms": 0.378776,
       "ok": true,
-      "reply": "r1 lamp_new_94 on floor_4/apt_3/bedroom/bed · +lamp_new_94 · 24 nodes 0.5ms\ndefaults lamp_new_94: as lamp 15x15x40cm, dynamic, placed by put\nholds: no findings\n"
+      "reply": "r1 lamp_new_94 on floor_4/apt_3/bedroom/bed · +lamp_new_94 · 24 nodes 0.33ms\ndefaults lamp_new_94: as lamp 15x15x40cm, 2kg, dynamic, placed by put\nholds: no findings\n"
     },
     "spec": {
       "part": "lib/lamp",
@@ -1989,13 +1989,13 @@
     "class": "remove",
     "id": "t095",
     "ours": {
-      "calls": 1,
-      "est_in": 31,
-      "est_out": 86,
-      "input": "drop floor_4/apt_3/living/wall_shelf; drop things on floor_4/apt_3/living/wall_shelf",
-      "ms": 0.272579,
+      "calls": 2,
+      "est_in": 34,
+      "est_out": 90,
+      "input": "drop floor_4/apt_3/living/wall_shelf; drop things above floor_4/apt_3/living/wall_shelf\nconfirm",
+      "ms": 0.521436,
       "ok": true,
-      "reply": "r1 -floor_4/apt_3/living/wall_shelf +5 more · 42 nodes 0.23ms\n-FAIL FLOATING book_1\n-FAIL FLOATING book_2\n-FAIL FLOATING book_3\n-FAIL FLOATING book_4\n-FAIL FLOATING book_5\nholds: no findings\n"
+      "reply": "ERR CONFIRM L1 patch: drop of 5 selected things, not applied; send confirm\nDRY r0 -floor_4/apt_3/living/wall_shelf +5 more · 12 nodes 0.18ms\nholds: no findings\n\nr1 applied as in the dry run · 12 nodes 0.15ms\nholds: no findings\n"
     },
     "spec": {
       "target": "building_1/floor_4/apt_3/living/wall_shelf"
@@ -2009,12 +2009,12 @@
     "id": "t096",
     "ours": {
       "calls": 1,
-      "est_in": 26,
-      "est_out": 57,
-      "input": "set floor_4/apt_2/living/table pos=(14.69,2.52,9)m",
-      "ms": 0.233331,
+      "est_in": 32,
+      "est_out": 47,
+      "input": "set floor_4/apt_2/living/table pos+=(0.19,0.01999999999999999,0)m",
+      "ms": 0.218345,
       "ok": true,
-      "reply": "r1 floor_4/apt_2/living/table pos (14.5,2.5,9)m->(14.69,2.52,9)m · 22 nodes 0.19ms\nholds: no findings\n"
+      "reply": "r1 table pos (14.5,2.5,9)m->(14.69,2.52,9)m · 22 nodes 0.18ms\nholds: no findings\n"
     },
     "spec": {
       "delta": [
@@ -2034,11 +2034,11 @@
     "ours": {
       "calls": 1,
       "est_in": 26,
-      "est_out": 178,
+      "est_out": 73,
       "input": "put floor_5/apt_3/living/book_3 on floor_5/apt_3/living/table",
-      "ms": 0.251898,
+      "ms": 0.30593200000000004,
       "ok": true,
-      "reply": "r1 floor_5/apt_3/living/book_3 on floor_5/apt_3/living/table · 32 nodes 0.2ms\n+WARN PATTERN_GAP floor_5/apt_3/living: book row spaced 0.2 m has a 0.4 m gap between book_2 and book_4 -> world make floor_5/apt_3/living/book_new like floor_5/apt_3/living/book_2 at (24.225,2.5,13.53)\nfloor_5/apt_3/living/book_3 rests on floor_5/apt_3/living/table (was floor_5/apt_3/living/wall_shelf)\nholds: no other findings\n"
+      "reply": "r1 book_3 on floor_5/apt_3/living/table · 32 nodes 0.22ms\n...2 more lines -> ask changed budget=1000\nfindings: +1 WARN PATTERN_GAP; now 0 FAIL 1 WARN · ask changed\n"
     },
     "spec": {
       "support": "building_1/floor_5/apt_3/living/table",
@@ -2054,11 +2054,11 @@
     "ours": {
       "calls": 1,
       "est_in": 19,
-      "est_out": 40,
+      "est_out": 29,
       "input": "set floor_3/apt_1/kitchen/stool_2 height=75cm",
-      "ms": 0.197763,
+      "ms": 0.244062,
       "ok": true,
-      "reply": "r1 floor_3/apt_1/kitchen/stool_2 height 65->75cm · 18 nodes 0.16ms\nholds: no findings\n"
+      "reply": "r1 stool_2 height 65->75cm · 18 nodes 0.21ms\nholds: no findings\n"
     },
     "spec": {
       "height": 0.75,
@@ -2073,12 +2073,12 @@
     "id": "t099",
     "ours": {
       "calls": 1,
-      "est_in": 47,
-      "est_out": 56,
-      "input": "drop floor_3/apt_3/kitchen/stool_1; make floor_3/apt_3/kitchen/stool_1 : chair at=(33.9,3.8,6)m",
-      "ms": 0.465607,
+      "est_in": 18,
+      "est_out": 31,
+      "input": "set floor_3/apt_3/kitchen/stool_1 part=chair",
+      "ms": 0.306795,
       "ok": true,
-      "reply": "r1 +floor_3/apt_3/kitchen/stool_1 +1 more · 41 nodes 0.41ms\ndefaults stool_1: as chair 45x45x90cm, dynamic\nholds: no findings\n"
+      "reply": "r1 stool_1 part lib/stool->lib/chair · 28 nodes 0.27ms\nholds: no findings\n"
     },
     "spec": {
       "part": "lib/chair",
@@ -2094,11 +2094,11 @@
     "ours": {
       "calls": 1,
       "est_in": 18,
-      "est_out": 111,
+      "est_out": 31,
       "input": "set building_1/floor_2//chair_* material=pine",
-      "ms": 0.612603,
+      "ms": 0.474354,
       "ok": true,
-      "reply": "r1 16 things material -> pine (was wood) · 136 nodes 0.55ms\n-WARN MATERIAL floor_2/apt_1/living/chair_4\n-WARN MATERIAL floor_2/apt_2/living/chair_4\n-WARN MATERIAL floor_2/apt_3/living/chair_4\n-WARN MATERIAL floor_2/apt_4/living/chair_4\nholds: no findings\n"
+      "reply": "r1 16 things material -> pine (was wood) · 64 nodes 0.43ms\nholds: no findings\n"
     },
     "spec": {
       "material": "pine",
@@ -2113,13 +2113,13 @@
     "class": "conditional",
     "id": "t101",
     "ours": {
-      "calls": 1,
-      "est_in": 20,
-      "est_out": 287,
-      "input": "set things in building_1 where stem=book and height>140cm material=glass",
-      "ms": 2.275776,
+      "calls": 2,
+      "est_in": 24,
+      "est_out": 83,
+      "input": "set things in building_1 where stem=book and elevation>140cm material=glass\nconfirm",
+      "ms": 4.5738769999999995,
       "ok": true,
-      "reply": "r1 100 things material -> glass (was paper) · 814 nodes 2.1ms\n-WARN MATERIAL floor_1/apt_1/living/book_5\n-WARN MATERIAL floor_1/apt_2/living/book_5\n-WARN MATERIAL floor_1/apt_3/living/book_5\n-WARN MATERIAL floor_1/apt_4/living/book_5\n-WARN MATERIAL floor_2/apt_1/living/book_5\n-WARN MATERIAL floor_2/apt_2/living/book_5\n-WARN MATERIAL floor_2/apt_3/living/book_5\n-WARN MATERIAL floor_2/apt_4/living/book_5\n-WARN MATERIAL floor_3/apt_1/living/book_5\n-WARN MATERIAL floor_3/apt_2/living/book_5\n-WARN MATERIAL floor_3/apt_3/living/book_5\n-WARN MATERIAL floor_3/apt_4/living/book_5\n...8 more lines -> ask changed budget=1000\nholds: no findings\n"
+      "reply": "ERR CONFIRM L1 patch: set of 100 things, not applied; send confirm\nDRY r0 100 things material -> glass (was paper) · 334 nodes 1.73ms\nholds: no findings\n\nr1 applied as in the dry run · 334 nodes 1.57ms\nholds: no findings\n"
     },
     "spec": {
       "material": "glass",
@@ -2137,11 +2137,11 @@
     "ours": {
       "calls": 1,
       "est_in": 50,
-      "est_out": 70,
+      "est_out": 74,
       "input": "make floor_5/apt_3/bedroom/lamp_new_102 : lamp; put floor_5/apt_3/bedroom/lamp_new_102 on floor_5/apt_3/bedroom/bed",
-      "ms": 0.366208,
+      "ms": 0.36997199999999997,
       "ok": true,
-      "reply": "r1 lamp_new_102 on floor_5/apt_3/bedroom/bed · +lamp_new_102 · 24 nodes 0.31ms\ndefaults lamp_new_102: as lamp 15x15x40cm, dynamic, placed by put\nholds: no findings\n"
+      "reply": "r1 lamp_new_102 on floor_5/apt_3/bedroom/bed · +lamp_new_102 · 24 nodes 0.32ms\ndefaults lamp_new_102: as lamp 15x15x40cm, 2kg, dynamic, placed by put\nholds: no findings\n"
     },
     "spec": {
       "part": "lib/lamp",
@@ -2156,13 +2156,13 @@
     "class": "remove",
     "id": "t103",
     "ours": {
-      "calls": 1,
-      "est_in": 31,
-      "est_out": 86,
-      "input": "drop floor_1/apt_3/living/wall_shelf; drop things on floor_1/apt_3/living/wall_shelf",
-      "ms": 0.25682,
+      "calls": 2,
+      "est_in": 34,
+      "est_out": 90,
+      "input": "drop floor_1/apt_3/living/wall_shelf; drop things above floor_1/apt_3/living/wall_shelf\nconfirm",
+      "ms": 0.38081,
       "ok": true,
-      "reply": "r1 -floor_1/apt_3/living/wall_shelf +5 more · 42 nodes 0.22ms\n-FAIL FLOATING book_1\n-FAIL FLOATING book_2\n-FAIL FLOATING book_3\n-FAIL FLOATING book_4\n-FAIL FLOATING book_5\nholds: no findings\n"
+      "reply": "ERR CONFIRM L1 patch: drop of 5 selected things, not applied; send confirm\nDRY r0 -floor_1/apt_3/living/wall_shelf +5 more · 12 nodes 0.14ms\nholds: no findings\n\nr1 applied as in the dry run · 12 nodes 0.1ms\nholds: no findings\n"
     },
     "spec": {
       "target": "building_1/floor_1/apt_3/living/wall_shelf"
@@ -2176,12 +2176,12 @@
     "id": "t104",
     "ours": {
       "calls": 1,
-      "est_in": 28,
-      "est_out": 77,
-      "input": "set floor_3/apt_1/living/side_table pos=(0.88,4.09,6)m",
-      "ms": 0.230091,
+      "est_in": 40,
+      "est_out": 49,
+      "input": "set floor_3/apt_1/living/side_table pos+=(0.27999999999999997,-0.11000000000000001,0)m",
+      "ms": 0.221574,
       "ok": true,
-      "reply": "r1 floor_3/apt_1/living/side_table pos (0.6,4.2,6)m->(0.88,4.09,6)m · 24 nodes 0.18ms\n-FAIL TOPPLE floor_3/apt_1/living/vase\nholds: no findings\n"
+      "reply": "r1 side_table pos (0.6,4.2,6)m->(0.88,4.09,6)m · 18 nodes 0.18ms\nholds: no findings\n"
     },
     "spec": {
       "delta": [
@@ -2201,11 +2201,11 @@
     "ours": {
       "calls": 1,
       "est_in": 27,
-      "est_out": 285,
+      "est_out": 81,
       "input": "put floor_4/apt_4/kitchen/jar_4 on floor_4/apt_4/living/table",
-      "ms": 0.283397,
+      "ms": 0.284148,
       "ok": true,
-      "reply": "r1 floor_4/apt_4/kitchen/jar_4 on floor_4/apt_4/living/table · 32 nodes 0.21ms\n+WARN PATTERN_GAP floor_4/apt_4/kitchen: jar row spaced 0.4 m has a 0.8 m gap between jar_3 and jar_5 -> world make floor_4/apt_4/kitchen/jar_new like floor_4/apt_4/kitchen/jar_3 at (46.9,4.595,9.9)\n+WARN OUTSIDE floor_4/apt_4/kitchen/jar_4: 5.86 m outside floor_4/apt_4/kitchen ~ -> world put floor_4/apt_4/kitchen/jar_4 in floor_4/apt_4/kitchen\nfloor_4/apt_4/kitchen size 3x5x2.75m->8.92x5x2.75m\nfloor_4/apt_4/kitchen/jar_4 rests on floor_4/apt_4/living/table (was floor_4/apt_4/kitchen/counter)\nholds: no other findings\n"
+      "reply": "r1 jar_4 on floor_4/apt_4/living/table · 32 nodes 0.21ms\n...4 more lines -> ask changed budget=1000\nfindings: +1 WARN OUTSIDE, +1 WARN PATTERN_GAP; now 0 FAIL 2 WARN · ask changed\n"
     },
     "spec": {
       "support": "building_1/floor_4/apt_4/living/table",
@@ -2221,11 +2221,11 @@
     "ours": {
       "calls": 1,
       "est_in": 19,
-      "est_out": 40,
+      "est_out": 29,
       "input": "set floor_2/apt_4/kitchen/stool_1 height=62cm",
-      "ms": 0.196913,
+      "ms": 0.21380300000000002,
       "ok": true,
-      "reply": "r1 floor_2/apt_4/kitchen/stool_1 height 65->62cm · 18 nodes 0.16ms\nholds: no findings\n"
+      "reply": "r1 stool_1 height 65->62cm · 18 nodes 0.18ms\nholds: no findings\n"
     },
     "spec": {
       "height": 0.62,
@@ -2240,12 +2240,12 @@
     "id": "t107",
     "ours": {
       "calls": 1,
-      "est_in": 45,
-      "est_out": 55,
-      "input": "drop floor_5/apt_2/living/chair_4; make floor_5/apt_2/living/chair_4 : stool at=(15.4,1.75,12)m",
-      "ms": 0.669351,
+      "est_in": 17,
+      "est_out": 31,
+      "input": "set floor_5/apt_2/living/chair_4 part=stool",
+      "ms": 0.324268,
       "ok": true,
-      "reply": "r1 +floor_5/apt_2/living/chair_4 +1 more · 35 nodes 0.61ms\ndefaults chair_4: as stool 35x35x65cm, dynamic\nholds: no findings\n"
+      "reply": "r1 chair_4 part lib/chair->lib/stool · 20 nodes 0.28ms\nholds: no findings\n"
     },
     "spec": {
       "part": "lib/stool",
@@ -2261,11 +2261,11 @@
     "ours": {
       "calls": 1,
       "est_in": 18,
-      "est_out": 295,
+      "est_out": 93,
       "input": "set building_1/floor_2//chair_* material=steel",
-      "ms": 0.632408,
+      "ms": 0.478367,
       "ok": true,
-      "reply": "r1 16 things material -> steel (was wood) · 136 nodes 0.56ms\n-WARN MATERIAL floor_2/apt_1/living/chair_4\n-WARN MATERIAL floor_2/apt_2/living/chair_4\n-WARN MATERIAL floor_2/apt_3/living/chair_4\n-WARN MATERIAL floor_2/apt_4/living/chair_4\nfloor_2/apt_1 mass 38547->43832kg (+14%)\nfloor_2/apt_1/living mass 11996->17282kg (+44%)\nfloor_2/apt_2 mass 38547->43832kg (+14%)\nfloor_2/apt_2/living mass 11996->17282kg (+44%)\nfloor_2/apt_3 mass 38547->43832kg (+14%)\nfloor_2/apt_3/living mass 11996->17282kg (+44%)\nfloor_2/apt_4 mass 38547->43832kg (+14%)\nfloor_2/apt_4/living mass 11996->17282kg (+44%)\nholds: no findings\n"
+      "reply": "r1 16 things material -> steel (was wood) · 64 nodes 0.42ms\nfloor_2/apt_1 mass 38547->43832kg (+14%)\nfloor_2/apt_1/living mass 11996->17282kg (+44%)\n...6 more lines -> ask changed budget=1000\nholds: no findings\n"
     },
     "spec": {
       "material": "steel",
@@ -2280,13 +2280,13 @@
     "class": "conditional",
     "id": "t109",
     "ours": {
-      "calls": 1,
-      "est_in": 20,
-      "est_out": 300,
-      "input": "set things in building_1 where stem=jar and height>140cm material=paper",
-      "ms": 2.60657,
+      "calls": 2,
+      "est_in": 24,
+      "est_out": 84,
+      "input": "set things in building_1 where stem=jar and elevation>140cm material=paper\nconfirm",
+      "ms": 3.7415439999999998,
       "ok": true,
-      "reply": "r1 80 things material -> paper (was ceramic) · 652 nodes 2.31ms\n-WARN MATERIAL floor_2/apt_1/kitchen/jar_5\n-WARN MATERIAL floor_2/apt_2/kitchen/jar_5\n-WARN MATERIAL floor_2/apt_3/kitchen/jar_5\n-WARN MATERIAL floor_2/apt_4/kitchen/jar_5\n-WARN MATERIAL floor_3/apt_1/kitchen/jar_5\n-WARN MATERIAL floor_3/apt_2/kitchen/jar_5\n-WARN MATERIAL floor_3/apt_3/kitchen/jar_5\n-WARN MATERIAL floor_3/apt_4/kitchen/jar_5\n-WARN MATERIAL floor_4/apt_1/kitchen/jar_5\n-WARN MATERIAL floor_4/apt_2/kitchen/jar_5\n-WARN MATERIAL floor_4/apt_3/kitchen/jar_5\n-WARN MATERIAL floor_4/apt_4/kitchen/jar_5\n...4 more lines -> ask changed budget=1000\nholds: no findings\n"
+      "reply": "ERR CONFIRM L1 patch: set of 80 things, not applied; send confirm\nDRY r0 80 things material -> paper (was ceramic) · 268 nodes 1.4ms\nholds: no findings\n\nr1 applied as in the dry run · 268 nodes 1.26ms\nholds: no findings\n"
     },
     "spec": {
       "material": "paper",
@@ -2304,11 +2304,11 @@
     "ours": {
       "calls": 1,
       "est_in": 47,
-      "est_out": 81,
+      "est_out": 95,
       "input": "make floor_5/apt_4/living/lamp_new_110 : lamp; put floor_5/apt_4/living/lamp_new_110 on floor_5/apt_4/living/table",
-      "ms": 0.562709,
+      "ms": 0.47333400000000003,
       "ok": true,
-      "reply": "r1 lamp_new_110 on floor_5/apt_4/living/table · +lamp_new_110 · 32 nodes 0.5ms\n-FAIL OVERLAP lamp_new_110\ndefaults lamp_new_110: as lamp 15x15x40cm, dynamic, placed by put\nholds: no findings\n"
+      "reply": "r1 lamp_new_110 on floor_5/apt_4/living/table · +lamp_new_110 · 32 nodes 0.42ms\n-FAIL OVERLAP lamp_new_110\ndefaults lamp_new_110: as lamp 15x15x40cm, 2kg, dynamic, placed by put\nfindings: -1 FAIL OVERLAP; now no findings\n"
     },
     "spec": {
       "part": "lib/lamp",
@@ -2323,13 +2323,13 @@
     "class": "remove",
     "id": "t111",
     "ours": {
-      "calls": 1,
-      "est_in": 31,
-      "est_out": 86,
-      "input": "drop floor_1/apt_4/living/wall_shelf; drop things on floor_1/apt_4/living/wall_shelf",
-      "ms": 0.259343,
+      "calls": 2,
+      "est_in": 34,
+      "est_out": 90,
+      "input": "drop floor_1/apt_4/living/wall_shelf; drop things above floor_1/apt_4/living/wall_shelf\nconfirm",
+      "ms": 0.409243,
       "ok": true,
-      "reply": "r1 -floor_1/apt_4/living/wall_shelf +5 more · 42 nodes 0.22ms\n-FAIL FLOATING book_1\n-FAIL FLOATING book_2\n-FAIL FLOATING book_3\n-FAIL FLOATING book_4\n-FAIL FLOATING book_5\nholds: no findings\n"
+      "reply": "ERR CONFIRM L1 patch: drop of 5 selected things, not applied; send confirm\nDRY r0 -floor_1/apt_4/living/wall_shelf +5 more · 12 nodes 0.14ms\nholds: no findings\n\nr1 applied as in the dry run · 12 nodes 0.11ms\nholds: no findings\n"
     },
     "spec": {
       "target": "building_1/floor_1/apt_4/living/wall_shelf"
@@ -2343,12 +2343,12 @@
     "id": "t112",
     "ours": {
       "calls": 1,
-      "est_in": 26,
-      "est_out": 123,
-      "input": "set floor_4/apt_3/living/sofa pos=(26.6,4.49,9)m",
-      "ms": 0.23752399999999999,
+      "est_in": 37,
+      "est_out": 78,
+      "input": "set floor_4/apt_3/living/sofa pos+=(0.10000000000000003,0.04999999999999999,0)m",
+      "ms": 0.27297299999999997,
       "ok": true,
-      "reply": "r1 floor_4/apt_3/living/sofa pos (26.5,4.44,9)m->(26.6,4.49,9)m · 22 nodes 0.18ms\n+FAIL OVERLAP floor_4/apt_3/living/wall_n: 0.04 m into floor_4/apt_3/living/sofa -> world move floor_4/apt_3/living/wall_n by (0,0.05,0)\nholds: no other findings\n"
+      "reply": "r1 sofa pos (26.5,4.44,9)m->(26.6,4.49,9)m · 22 nodes 0.21ms\n...1 more lines -> ask changed budget=1000\nfindings: +1 FAIL OVERLAP; now 1 FAIL 0 WARN\n"
     },
     "spec": {
       "delta": [
@@ -2368,11 +2368,11 @@
     "ours": {
       "calls": 1,
       "est_in": 26,
-      "est_out": 87,
+      "est_out": 77,
       "input": "put floor_3/apt_3/living/book_1 on floor_3/apt_3/living/table",
-      "ms": 0.231384,
+      "ms": 0.247728,
       "ok": true,
-      "reply": "r1 floor_3/apt_3/living/book_1 on floor_3/apt_3/living/table · 32 nodes 0.19ms\nfloor_3/apt_3/living/book_1 rests on floor_3/apt_3/living/table (was floor_3/apt_3/living/wall_shelf)\nholds: no findings\n"
+      "reply": "r1 book_1 on floor_3/apt_3/living/table · 32 nodes 0.19ms\nfloor_3/apt_3/living/book_1 rests on floor_3/apt_3/living/table (was floor_3/apt_3/living/wall_shelf)\nholds: no findings\n"
     },
     "spec": {
       "support": "building_1/floor_3/apt_3/living/table",
@@ -2388,11 +2388,11 @@
     "ours": {
       "calls": 1,
       "est_in": 18,
-      "est_out": 39,
+      "est_out": 29,
       "input": "set floor_3/apt_4/living/chair_1 height=95cm",
-      "ms": 0.20190599999999997,
+      "ms": 0.253729,
       "ok": true,
-      "reply": "r1 floor_3/apt_4/living/chair_1 height 90->95cm · 20 nodes 0.16ms\nholds: no findings\n"
+      "reply": "r1 chair_1 height 90->95cm · 20 nodes 0.22ms\nholds: no findings\n"
     },
     "spec": {
       "height": 0.95,
@@ -2407,12 +2407,12 @@
     "id": "t115",
     "ours": {
       "calls": 1,
-      "est_in": 45,
-      "est_out": 55,
-      "input": "drop floor_2/apt_4/living/chair_3; make floor_2/apt_4/living/chair_3 : stool at=(38.8,1.75,3)m",
-      "ms": 0.45333599999999996,
+      "est_in": 17,
+      "est_out": 31,
+      "input": "set floor_2/apt_4/living/chair_3 part=stool",
+      "ms": 0.325897,
       "ok": true,
-      "reply": "r1 +floor_2/apt_4/living/chair_3 +1 more · 39 nodes 0.4ms\ndefaults chair_3: as stool 35x35x65cm, dynamic\nholds: no findings\n"
+      "reply": "r1 chair_3 part lib/chair->lib/stool · 22 nodes 0.28ms\nholds: no findings\n"
     },
     "spec": {
       "part": "lib/stool",
@@ -2428,11 +2428,11 @@
     "ours": {
       "calls": 1,
       "est_in": 18,
-      "est_out": 111,
+      "est_out": 31,
       "input": "set building_1/floor_4//chair_* material=oak",
-      "ms": 0.5802,
+      "ms": 0.484831,
       "ok": true,
-      "reply": "r1 16 things material -> oak (was wood) · 136 nodes 0.52ms\n-WARN MATERIAL floor_4/apt_1/living/chair_4\n-WARN MATERIAL floor_4/apt_2/living/chair_4\n-WARN MATERIAL floor_4/apt_3/living/chair_4\n-WARN MATERIAL floor_4/apt_4/living/chair_4\nholds: no findings\n"
+      "reply": "r1 16 things material -> oak (was wood) · 64 nodes 0.44ms\nholds: no findings\n"
     },
     "spec": {
       "material": "oak",
@@ -2447,13 +2447,13 @@
     "class": "conditional",
     "id": "t117",
     "ours": {
-      "calls": 1,
-      "est_in": 20,
-      "est_out": 300,
-      "input": "set things in building_1 where stem=jar and height>50cm material=glass",
-      "ms": 2.2980140000000002,
+      "calls": 2,
+      "est_in": 24,
+      "est_out": 84,
+      "input": "set things in building_1 where stem=jar and elevation>50cm material=glass\nconfirm",
+      "ms": 4.91452,
       "ok": true,
-      "reply": "r1 100 things material -> glass (was ceramic) · 814 nodes 2.15ms\n-WARN MATERIAL floor_1/apt_1/kitchen/jar_5\n-WARN MATERIAL floor_1/apt_2/kitchen/jar_5\n-WARN MATERIAL floor_1/apt_3/kitchen/jar_5\n-WARN MATERIAL floor_1/apt_4/kitchen/jar_5\n-WARN MATERIAL floor_2/apt_1/kitchen/jar_5\n-WARN MATERIAL floor_2/apt_2/kitchen/jar_5\n-WARN MATERIAL floor_2/apt_3/kitchen/jar_5\n-WARN MATERIAL floor_2/apt_4/kitchen/jar_5\n-WARN MATERIAL floor_3/apt_1/kitchen/jar_5\n-WARN MATERIAL floor_3/apt_2/kitchen/jar_5\n-WARN MATERIAL floor_3/apt_3/kitchen/jar_5\n-WARN MATERIAL floor_3/apt_4/kitchen/jar_5\n...8 more lines -> ask changed budget=1000\nholds: no findings\n"
+      "reply": "ERR CONFIRM L1 patch: set of 100 things, not applied; send confirm\nDRY r0 100 things material -> glass (was ceramic) · 334 nodes 1.71ms\nholds: no findings\n\nr1 applied as in the dry run · 334 nodes 1.65ms\nholds: no findings\n"
     },
     "spec": {
       "material": "glass",
@@ -2471,11 +2471,11 @@
     "ours": {
       "calls": 1,
       "est_in": 47,
-      "est_out": 81,
+      "est_out": 95,
       "input": "make floor_5/apt_4/living/lamp_new_118 : lamp; put floor_5/apt_4/living/lamp_new_118 on floor_5/apt_4/living/table",
-      "ms": 0.544787,
+      "ms": 0.5960909999999999,
       "ok": true,
-      "reply": "r1 lamp_new_118 on floor_5/apt_4/living/table · +lamp_new_118 · 32 nodes 0.49ms\n-FAIL OVERLAP lamp_new_118\ndefaults lamp_new_118: as lamp 15x15x40cm, dynamic, placed by put\nholds: no findings\n"
+      "reply": "r1 lamp_new_118 on floor_5/apt_4/living/table · +lamp_new_118 · 32 nodes 0.54ms\n-FAIL OVERLAP lamp_new_118\ndefaults lamp_new_118: as lamp 15x15x40cm, 2kg, dynamic, placed by put\nfindings: -1 FAIL OVERLAP; now no findings\n"
     },
     "spec": {
       "part": "lib/lamp",
@@ -2490,13 +2490,13 @@
     "class": "remove",
     "id": "t119",
     "ours": {
-      "calls": 1,
-      "est_in": 31,
-      "est_out": 111,
-      "input": "drop floor_1/apt_2/kitchen/counter; drop things on floor_1/apt_2/kitchen/counter",
-      "ms": 0.365935,
+      "calls": 2,
+      "est_in": 34,
+      "est_out": 115,
+      "input": "drop floor_1/apt_2/kitchen/counter; drop things above floor_1/apt_2/kitchen/counter\nconfirm",
+      "ms": 0.817584,
       "ok": true,
-      "reply": "r1 -floor_1/apt_2/kitchen/counter +5 more · 73 nodes 0.32ms\n-FAIL FLOATING jar_1\n-FAIL FLOATING jar_2\n-FAIL FLOATING jar_3\n-FAIL FLOATING jar_4\n-FAIL FLOATING jar_5\nfloor_1/apt_2/kitchen mass 15632->14759kg (-6%)\nholds: no findings\n"
+      "reply": "ERR CONFIRM L1 patch: drop of 5 selected things, not applied; send confirm\nDRY r0 -floor_1/apt_2/kitchen/counter +5 more · 43 nodes 0.28ms\nfloor_1/apt_2/kitchen mass 15632->14759kg (-6%)\nholds: no findings\n\nr1 applied as in the dry run · 43 nodes 0.26ms\nholds: no findings\n"
     },
     "spec": {
       "target": "building_1/floor_1/apt_2/kitchen/counter"
@@ -2510,12 +2510,12 @@
     "id": "t120",
     "ours": {
       "calls": 1,
-      "est_in": 28,
-      "est_out": 59,
-      "input": "set floor_3/apt_3/living/side_table pos=(24.7,4.13,6)m",
-      "ms": 0.228877,
+      "est_in": 35,
+      "est_out": 49,
+      "input": "set floor_3/apt_3/living/side_table pos+=(0.10000000000000003,-0.07,0)m",
+      "ms": 0.29120300000000005,
       "ok": true,
-      "reply": "r1 floor_3/apt_3/living/side_table pos (24.6,4.2,6)m->(24.7,4.13,6)m · 24 nodes 0.19ms\nholds: no findings\n"
+      "reply": "r1 side_table pos (24.6,4.2,6)m->(24.7,4.13,6)m · 18 nodes 0.23ms\nholds: no findings\n"
     },
     "spec": {
       "delta": [
@@ -2535,11 +2535,11 @@
     "ours": {
       "calls": 1,
       "est_in": 26,
-      "est_out": 178,
+      "est_out": 73,
       "input": "put floor_3/apt_3/living/book_2 on floor_3/apt_3/living/table",
-      "ms": 0.27465,
+      "ms": 0.281536,
       "ok": true,
-      "reply": "r1 floor_3/apt_3/living/book_2 on floor_3/apt_3/living/table · 32 nodes 0.2ms\n+WARN PATTERN_GAP floor_3/apt_3/living: book row spaced 0.2 m has a 0.4 m gap between book_1 and book_3 -> world make floor_3/apt_3/living/book_new like floor_3/apt_3/living/book_1 at (24.225,2.3,7.53)\nfloor_3/apt_3/living/book_2 rests on floor_3/apt_3/living/table (was floor_3/apt_3/living/wall_shelf)\nholds: no other findings\n"
+      "reply": "r1 book_2 on floor_3/apt_3/living/table · 32 nodes 0.22ms\n...2 more lines -> ask changed budget=1000\nfindings: +1 WARN PATTERN_GAP; now 0 FAIL 1 WARN · ask changed\n"
     },
     "spec": {
       "support": "building_1/floor_3/apt_3/living/table",
@@ -2555,11 +2555,11 @@
     "ours": {
       "calls": 1,
       "est_in": 18,
-      "est_out": 39,
+      "est_out": 29,
       "input": "set floor_2/apt_4/living/chair_4 height=74cm",
-      "ms": 0.218462,
+      "ms": 0.201829,
       "ok": true,
-      "reply": "r1 floor_2/apt_4/living/chair_4 height 90->74cm · 20 nodes 0.18ms\nholds: no findings\n"
+      "reply": "r1 chair_4 height 90->74cm · 20 nodes 0.17ms\nholds: no findings\n"
     },
     "spec": {
       "height": 0.74,
@@ -2574,12 +2574,12 @@
     "id": "t123",
     "ours": {
       "calls": 1,
-      "est_in": 45,
-      "est_out": 55,
-      "input": "drop floor_4/apt_1/living/chair_3; make floor_4/apt_1/living/chair_3 : stool at=(2.8,1.75,9)m",
-      "ms": 0.443245,
+      "est_in": 17,
+      "est_out": 31,
+      "input": "set floor_4/apt_1/living/chair_3 part=stool",
+      "ms": 0.355373,
       "ok": true,
-      "reply": "r1 +floor_4/apt_1/living/chair_3 +1 more · 39 nodes 0.39ms\ndefaults chair_3: as stool 35x35x65cm, dynamic\nholds: no findings\n"
+      "reply": "r1 chair_3 part lib/chair->lib/stool · 22 nodes 0.32ms\nholds: no findings\n"
     },
     "spec": {
       "part": "lib/stool",
@@ -2595,11 +2595,11 @@
     "ours": {
       "calls": 1,
       "est_in": 18,
-      "est_out": 295,
+      "est_out": 93,
       "input": "set building_1/floor_4//chair_* material=steel",
-      "ms": 0.5713820000000001,
+      "ms": 0.540529,
       "ok": true,
-      "reply": "r1 16 things material -> steel (was wood) · 136 nodes 0.5ms\n-WARN MATERIAL floor_4/apt_1/living/chair_4\n-WARN MATERIAL floor_4/apt_2/living/chair_4\n-WARN MATERIAL floor_4/apt_3/living/chair_4\n-WARN MATERIAL floor_4/apt_4/living/chair_4\nfloor_4/apt_1 mass 38547->43832kg (+14%)\nfloor_4/apt_1/living mass 11996->17282kg (+44%)\nfloor_4/apt_2 mass 38547->43832kg (+14%)\nfloor_4/apt_2/living mass 11996->17282kg (+44%)\nfloor_4/apt_3 mass 38547->43832kg (+14%)\nfloor_4/apt_3/living mass 11996->17282kg (+44%)\nfloor_4/apt_4 mass 38547->43832kg (+14%)\nfloor_4/apt_4/living mass 11996->17282kg (+44%)\nholds: no findings\n"
+      "reply": "r1 16 things material -> steel (was wood) · 64 nodes 0.48ms\nfloor_4/apt_1 mass 38547->43832kg (+14%)\nfloor_4/apt_1/living mass 11996->17282kg (+44%)\n...6 more lines -> ask changed budget=1000\nholds: no findings\n"
     },
     "spec": {
       "material": "steel",
@@ -2614,13 +2614,13 @@
     "class": "conditional",
     "id": "t125",
     "ours": {
-      "calls": 1,
-      "est_in": 21,
-      "est_out": 285,
-      "input": "set things in building_1 where stem=jar and height>1m material=plastic",
-      "ms": 1.934999,
+      "calls": 2,
+      "est_in": 25,
+      "est_out": 85,
+      "input": "set things in building_1 where stem=jar and elevation>1m material=plastic\nconfirm",
+      "ms": 3.8437710000000003,
       "ok": true,
-      "reply": "r1 80 things material -> plastic (was ceramic) · 652 nodes 1.81ms\n-WARN MATERIAL floor_2/apt_1/kitchen/jar_5\n-WARN MATERIAL floor_2/apt_2/kitchen/jar_5\n-WARN MATERIAL floor_2/apt_3/kitchen/jar_5\n-WARN MATERIAL floor_2/apt_4/kitchen/jar_5\n-WARN MATERIAL floor_3/apt_1/kitchen/jar_5\n-WARN MATERIAL floor_3/apt_2/kitchen/jar_5\n-WARN MATERIAL floor_3/apt_3/kitchen/jar_5\n-WARN MATERIAL floor_3/apt_4/kitchen/jar_5\n-WARN MATERIAL floor_4/apt_1/kitchen/jar_5\n-WARN MATERIAL floor_4/apt_2/kitchen/jar_5\n-WARN MATERIAL floor_4/apt_3/kitchen/jar_5\n-WARN MATERIAL floor_4/apt_4/kitchen/jar_5\nholds: no findings\n"
+      "reply": "ERR CONFIRM L1 patch: set of 80 things, not applied; send confirm\nDRY r0 80 things material -> plastic (was ceramic) · 268 nodes 1.4ms\nholds: no findings\n\nr1 applied as in the dry run · 268 nodes 1.33ms\nholds: no findings\n"
     },
     "spec": {
       "material": "plastic",
@@ -2638,11 +2638,11 @@
     "ours": {
       "calls": 1,
       "est_in": 47,
-      "est_out": 81,
+      "est_out": 95,
       "input": "make floor_4/apt_4/living/lamp_new_126 : lamp; put floor_4/apt_4/living/lamp_new_126 on floor_4/apt_4/living/table",
-      "ms": 0.46427,
+      "ms": 0.430296,
       "ok": true,
-      "reply": "r1 lamp_new_126 on floor_4/apt_4/living/table · +lamp_new_126 · 32 nodes 0.41ms\n-FAIL OVERLAP lamp_new_126\ndefaults lamp_new_126: as lamp 15x15x40cm, dynamic, placed by put\nholds: no findings\n"
+      "reply": "r1 lamp_new_126 on floor_4/apt_4/living/table · +lamp_new_126 · 32 nodes 0.38ms\n-FAIL OVERLAP lamp_new_126\ndefaults lamp_new_126: as lamp 15x15x40cm, 2kg, dynamic, placed by put\nfindings: -1 FAIL OVERLAP; now no findings\n"
     },
     "spec": {
       "part": "lib/lamp",
@@ -2657,13 +2657,13 @@
     "class": "remove",
     "id": "t127",
     "ours": {
-      "calls": 1,
-      "est_in": 31,
-      "est_out": 86,
-      "input": "drop floor_1/apt_3/living/wall_shelf; drop things on floor_1/apt_3/living/wall_shelf",
-      "ms": 0.25794300000000003,
+      "calls": 2,
+      "est_in": 34,
+      "est_out": 90,
+      "input": "drop floor_1/apt_3/living/wall_shelf; drop things above floor_1/apt_3/living/wall_shelf\nconfirm",
+      "ms": 0.42718500000000004,
       "ok": true,
-      "reply": "r1 -floor_1/apt_3/living/wall_shelf +5 more · 42 nodes 0.22ms\n-FAIL FLOATING book_1\n-FAIL FLOATING book_2\n-FAIL FLOATING book_3\n-FAIL FLOATING book_4\n-FAIL FLOATING book_5\nholds: no findings\n"
+      "reply": "ERR CONFIRM L1 patch: drop of 5 selected things, not applied; send confirm\nDRY r0 -floor_1/apt_3/living/wall_shelf +5 more · 12 nodes 0.15ms\nholds: no findings\n\nr1 applied as in the dry run · 12 nodes 0.11ms\nholds: no findings\n"
     },
     "spec": {
       "target": "building_1/floor_1/apt_3/living/wall_shelf"
@@ -2677,12 +2677,12 @@
     "id": "t128",
     "ours": {
       "calls": 1,
-      "est_in": 26,
-      "est_out": 57,
-      "input": "set floor_2/apt_1/living/sofa pos=(2.67,4.33,3)m",
-      "ms": 0.206721,
+      "est_in": 38,
+      "est_out": 47,
+      "input": "set floor_2/apt_1/living/sofa pos+=(0.16999999999999998,-0.11000000000000001,0)m",
+      "ms": 0.231126,
       "ok": true,
-      "reply": "r1 floor_2/apt_1/living/sofa pos (2.5,4.44,3)m->(2.67,4.33,3)m · 22 nodes 0.17ms\nholds: no findings\n"
+      "reply": "r1 sofa pos (2.5,4.44,3)m->(2.67,4.33,3)m · 22 nodes 0.19ms\nholds: no findings\n"
     },
     "spec": {
       "delta": [
@@ -2702,11 +2702,11 @@
     "ours": {
       "calls": 1,
       "est_in": 28,
-      "est_out": 287,
+      "est_out": 82,
       "input": "put floor_4/apt_4/kitchen/jar_4 on floor_4/apt_4/bedroom/bed",
-      "ms": 0.26904300000000003,
+      "ms": 0.279317,
       "ok": true,
-      "reply": "r1 floor_4/apt_4/kitchen/jar_4 on floor_4/apt_4/bedroom/bed · 30 nodes 0.2ms\n+WARN PATTERN_GAP floor_4/apt_4/kitchen: jar row spaced 0.4 m has a 0.8 m gap between jar_3 and jar_5 -> world make floor_4/apt_4/kitchen/jar_new like floor_4/apt_4/kitchen/jar_3 at (46.9,4.595,9.9)\n+WARN OUTSIDE floor_4/apt_4/kitchen/jar_4: 1.26 m outside floor_4/apt_4/kitchen ~ -> world put floor_4/apt_4/kitchen/jar_4 in floor_4/apt_4/kitchen\nfloor_4/apt_4/kitchen size 3x5x2.75m->4.32x5x2.75m\nfloor_4/apt_4/kitchen/jar_4 rests on floor_4/apt_4/bedroom/bed (was floor_4/apt_4/kitchen/counter)\nholds: no other findings\n"
+      "reply": "r1 jar_4 on floor_4/apt_4/bedroom/bed · 30 nodes 0.21ms\n...4 more lines -> ask changed budget=1000\nfindings: +1 WARN OUTSIDE, +1 WARN PATTERN_GAP; now 0 FAIL 2 WARN · ask changed\n"
     },
     "spec": {
       "support": "building_1/floor_4/apt_4/bedroom/bed",
@@ -2722,11 +2722,11 @@
     "ours": {
       "calls": 1,
       "est_in": 18,
-      "est_out": 39,
+      "est_out": 29,
       "input": "set floor_1/apt_1/living/chair_1 height=101cm",
-      "ms": 0.189236,
+      "ms": 0.200676,
       "ok": true,
-      "reply": "r1 floor_1/apt_1/living/chair_1 height 90->101cm · 20 nodes 0.15ms\nholds: no findings\n"
+      "reply": "r1 chair_1 height 90->101cm · 20 nodes 0.17ms\nholds: no findings\n"
     },
     "spec": {
       "height": 1.01,
@@ -2741,12 +2741,12 @@
     "id": "t131",
     "ours": {
       "calls": 1,
-      "est_in": 45,
-      "est_out": 55,
-      "input": "drop floor_5/apt_3/living/chair_2; make floor_5/apt_3/living/chair_2 : stool at=(26.2,1.75,12)m",
-      "ms": 0.483511,
+      "est_in": 17,
+      "est_out": 31,
+      "input": "set floor_5/apt_3/living/chair_2 part=stool",
+      "ms": 0.348347,
       "ok": true,
-      "reply": "r1 +floor_5/apt_3/living/chair_2 +1 more · 39 nodes 0.43ms\ndefaults chair_2: as stool 35x35x65cm, dynamic\nholds: no findings\n"
+      "reply": "r1 chair_2 part lib/chair->lib/stool · 22 nodes 0.31ms\nholds: no findings\n"
     },
     "spec": {
       "part": "lib/stool",
@@ -2762,11 +2762,11 @@
     "ours": {
       "calls": 1,
       "est_in": 18,
-      "est_out": 111,
+      "est_out": 31,
       "input": "set building_1/floor_2//chair_* material=oak",
-      "ms": 0.606457,
+      "ms": 0.485004,
       "ok": true,
-      "reply": "r1 16 things material -> oak (was wood) · 136 nodes 0.55ms\n-WARN MATERIAL floor_2/apt_1/living/chair_4\n-WARN MATERIAL floor_2/apt_2/living/chair_4\n-WARN MATERIAL floor_2/apt_3/living/chair_4\n-WARN MATERIAL floor_2/apt_4/living/chair_4\nholds: no findings\n"
+      "reply": "r1 16 things material -> oak (was wood) · 64 nodes 0.44ms\nholds: no findings\n"
     },
     "spec": {
       "material": "oak",
@@ -2781,13 +2781,13 @@
     "class": "conditional",
     "id": "t133",
     "ours": {
-      "calls": 1,
-      "est_in": 21,
-      "est_out": 288,
-      "input": "set things in building_1 where stem=book and height>140cm material=plastic",
-      "ms": 2.287622,
+      "calls": 2,
+      "est_in": 25,
+      "est_out": 84,
+      "input": "set things in building_1 where stem=book and elevation>140cm material=plastic\nconfirm",
+      "ms": 4.499324,
       "ok": true,
-      "reply": "r1 100 things material -> plastic (was paper) · 814 nodes 2.14ms\n-WARN MATERIAL floor_1/apt_1/living/book_5\n-WARN MATERIAL floor_1/apt_2/living/book_5\n-WARN MATERIAL floor_1/apt_3/living/book_5\n-WARN MATERIAL floor_1/apt_4/living/book_5\n-WARN MATERIAL floor_2/apt_1/living/book_5\n-WARN MATERIAL floor_2/apt_2/living/book_5\n-WARN MATERIAL floor_2/apt_3/living/book_5\n-WARN MATERIAL floor_2/apt_4/living/book_5\n-WARN MATERIAL floor_3/apt_1/living/book_5\n-WARN MATERIAL floor_3/apt_2/living/book_5\n-WARN MATERIAL floor_3/apt_3/living/book_5\n-WARN MATERIAL floor_3/apt_4/living/book_5\n...8 more lines -> ask changed budget=1000\nholds: no findings\n"
+      "reply": "ERR CONFIRM L1 patch: set of 100 things, not applied; send confirm\nDRY r0 100 things material -> plastic (was paper) · 334 nodes 1.57ms\nholds: no findings\n\nr1 applied as in the dry run · 334 nodes 1.58ms\nholds: no findings\n"
     },
     "spec": {
       "material": "plastic",
@@ -2805,11 +2805,11 @@
     "ours": {
       "calls": 1,
       "est_in": 47,
-      "est_out": 81,
+      "est_out": 95,
       "input": "make floor_5/apt_3/living/lamp_new_134 : lamp; put floor_5/apt_3/living/lamp_new_134 on floor_5/apt_3/living/table",
-      "ms": 0.473097,
+      "ms": 0.51554,
       "ok": true,
-      "reply": "r1 lamp_new_134 on floor_5/apt_3/living/table · +lamp_new_134 · 32 nodes 0.42ms\n-FAIL OVERLAP lamp_new_134\ndefaults lamp_new_134: as lamp 15x15x40cm, dynamic, placed by put\nholds: no findings\n"
+      "reply": "r1 lamp_new_134 on floor_5/apt_3/living/table · +lamp_new_134 · 32 nodes 0.44ms\n-FAIL OVERLAP lamp_new_134\ndefaults lamp_new_134: as lamp 15x15x40cm, 2kg, dynamic, placed by put\nfindings: -1 FAIL OVERLAP; now no findings\n"
     },
     "spec": {
       "part": "lib/lamp",
@@ -2824,13 +2824,13 @@
     "class": "remove",
     "id": "t135",
     "ours": {
-      "calls": 1,
-      "est_in": 31,
-      "est_out": 44,
-      "input": "drop floor_5/apt_3/living/side_table; drop things on floor_5/apt_3/living/side_table",
-      "ms": 0.242115,
+      "calls": 2,
+      "est_in": 34,
+      "est_out": 90,
+      "input": "drop floor_5/apt_3/living/side_table; drop things above floor_5/apt_3/living/side_table\nconfirm",
+      "ms": 0.520756,
       "ok": true,
-      "reply": "r1 -floor_5/apt_3/living/side_table +1 more · 20 nodes 0.21ms\n-FAIL FLOATING vase\nholds: no findings\n"
+      "reply": "ERR CONFIRM L1 patch: drop of 1 selected things, not applied; send confirm\nDRY r0 -floor_5/apt_3/living/side_table +1 more · 14 nodes 0.22ms\nholds: no findings\n\nr1 applied as in the dry run · 14 nodes 0.13ms\nholds: no findings\n"
     },
     "spec": {
       "target": "building_1/floor_5/apt_3/living/side_table"
@@ -2844,12 +2844,12 @@
     "id": "t136",
     "ours": {
       "calls": 1,
-      "est_in": 27,
-      "est_out": 125,
-      "input": "set floor_5/apt_4/living/bookcase pos=(40.31,4.83,12)m",
-      "ms": 0.29598800000000003,
+      "est_in": 33,
+      "est_out": 79,
+      "input": "set floor_5/apt_4/living/bookcase pos+=(0.06,0.10999999999999999,0)m",
+      "ms": 0.297337,
       "ok": true,
-      "reply": "r1 floor_5/apt_4/living/bookcase pos (40.25,4.72,12)m->(40.31,4.83,12)m · 43 nodes 0.24ms\n+FAIL OVERLAP floor_5/apt_4/living/bookcase: 0.1 m into floor_5/apt_4/living/wall_n -> world move floor_5/apt_4/living/bookcase by (0,-0.115,0)\nholds: no other findings\n"
+      "reply": "r1 bookcase pos (40.25,4.72,12)m->(40.31,4.83,12)m · 43 nodes 0.24ms\n...1 more lines -> ask changed budget=1000\nfindings: +1 FAIL OVERLAP; now 1 FAIL 0 WARN\n"
     },
     "spec": {
       "delta": [
@@ -2869,11 +2869,11 @@
     "ours": {
       "calls": 1,
       "est_in": 26,
-      "est_out": 178,
+      "est_out": 73,
       "input": "put floor_1/apt_4/living/book_2 on floor_1/apt_4/living/table",
-      "ms": 0.238132,
+      "ms": 0.242959,
       "ok": true,
-      "reply": "r1 floor_1/apt_4/living/book_2 on floor_1/apt_4/living/table · 32 nodes 0.18ms\n+WARN PATTERN_GAP floor_1/apt_4/living: book row spaced 0.2 m has a 0.4 m gap between book_1 and book_3 -> world make floor_1/apt_4/living/book_new like floor_1/apt_4/living/book_1 at (36.225,2.3,1.53)\nfloor_1/apt_4/living/book_2 rests on floor_1/apt_4/living/table (was floor_1/apt_4/living/wall_shelf)\nholds: no other findings\n"
+      "reply": "r1 book_2 on floor_1/apt_4/living/table · 32 nodes 0.19ms\n...2 more lines -> ask changed budget=1000\nfindings: +1 WARN PATTERN_GAP; now 0 FAIL 1 WARN · ask changed\n"
     },
     "spec": {
       "support": "building_1/floor_1/apt_4/living/table",
@@ -2889,11 +2889,11 @@
     "ours": {
       "calls": 1,
       "est_in": 17,
-      "est_out": 38,
+      "est_out": 27,
       "input": "set floor_2/apt_2/bedroom/bed height=46cm",
-      "ms": 0.198991,
+      "ms": 0.204099,
       "ok": true,
-      "reply": "r1 floor_2/apt_2/bedroom/bed height 50->46cm · 20 nodes 0.16ms\nholds: no findings\n"
+      "reply": "r1 bed height 50->46cm · 20 nodes 0.17ms\nholds: no findings\n"
     },
     "spec": {
       "height": 0.46,
@@ -2908,12 +2908,12 @@
     "id": "t139",
     "ours": {
       "calls": 1,
-      "est_in": 45,
-      "est_out": 55,
-      "input": "drop floor_2/apt_4/living/chair_2; make floor_2/apt_4/living/chair_2 : stool at=(38.2,1.75,3)m",
-      "ms": 0.431343,
+      "est_in": 17,
+      "est_out": 31,
+      "input": "set floor_2/apt_4/living/chair_2 part=stool",
+      "ms": 0.302729,
       "ok": true,
-      "reply": "r1 +floor_2/apt_4/living/chair_2 +1 more · 39 nodes 0.38ms\ndefaults chair_2: as stool 35x35x65cm, dynamic\nholds: no findings\n"
+      "reply": "r1 chair_2 part lib/chair->lib/stool · 22 nodes 0.26ms\nholds: no findings\n"
     },
     "spec": {
       "part": "lib/stool",
@@ -2929,11 +2929,11 @@
     "ours": {
       "calls": 1,
       "est_in": 18,
-      "est_out": 295,
+      "est_out": 93,
       "input": "set building_1/floor_5//chair_* material=steel",
-      "ms": 0.631175,
+      "ms": 0.500446,
       "ok": true,
-      "reply": "r1 16 things material -> steel (was wood) · 136 nodes 0.56ms\n-WARN MATERIAL floor_5/apt_1/living/chair_4\n-WARN MATERIAL floor_5/apt_2/living/chair_4\n-WARN MATERIAL floor_5/apt_3/living/chair_4\n-WARN MATERIAL floor_5/apt_4/living/chair_4\nfloor_5/apt_1 mass 38547->43832kg (+14%)\nfloor_5/apt_1/living mass 11996->17282kg (+44%)\nfloor_5/apt_2 mass 38547->43832kg (+14%)\nfloor_5/apt_2/living mass 11996->17282kg (+44%)\nfloor_5/apt_3 mass 38547->43832kg (+14%)\nfloor_5/apt_3/living mass 11996->17282kg (+44%)\nfloor_5/apt_4 mass 38547->43832kg (+14%)\nfloor_5/apt_4/living mass 11996->17282kg (+44%)\nholds: no findings\n"
+      "reply": "r1 16 things material -> steel (was wood) · 64 nodes 0.42ms\nfloor_5/apt_1 mass 38547->43832kg (+14%)\nfloor_5/apt_1/living mass 11996->17282kg (+44%)\n...6 more lines -> ask changed budget=1000\nholds: no findings\n"
     },
     "spec": {
       "material": "steel",
@@ -2948,13 +2948,13 @@
     "class": "conditional",
     "id": "t141",
     "ours": {
-      "calls": 1,
-      "est_in": 21,
-      "est_out": 288,
-      "input": "set things in building_1 where stem=book and height>1m material=plastic",
-      "ms": 2.3423089999999998,
+      "calls": 2,
+      "est_in": 25,
+      "est_out": 84,
+      "input": "set things in building_1 where stem=book and elevation>1m material=plastic\nconfirm",
+      "ms": 4.4591270000000005,
       "ok": true,
-      "reply": "r1 100 things material -> plastic (was paper) · 814 nodes 2.19ms\n-WARN MATERIAL floor_1/apt_1/living/book_5\n-WARN MATERIAL floor_1/apt_2/living/book_5\n-WARN MATERIAL floor_1/apt_3/living/book_5\n-WARN MATERIAL floor_1/apt_4/living/book_5\n-WARN MATERIAL floor_2/apt_1/living/book_5\n-WARN MATERIAL floor_2/apt_2/living/book_5\n-WARN MATERIAL floor_2/apt_3/living/book_5\n-WARN MATERIAL floor_2/apt_4/living/book_5\n-WARN MATERIAL floor_3/apt_1/living/book_5\n-WARN MATERIAL floor_3/apt_2/living/book_5\n-WARN MATERIAL floor_3/apt_3/living/book_5\n-WARN MATERIAL floor_3/apt_4/living/book_5\n...8 more lines -> ask changed budget=1000\nholds: no findings\n"
+      "reply": "ERR CONFIRM L1 patch: set of 100 things, not applied; send confirm\nDRY r0 100 things material -> plastic (was paper) · 334 nodes 1.59ms\nholds: no findings\n\nr1 applied as in the dry run · 334 nodes 1.58ms\nholds: no findings\n"
     },
     "spec": {
       "material": "plastic",
@@ -2972,11 +2972,11 @@
     "ours": {
       "calls": 1,
       "est_in": 50,
-      "est_out": 70,
+      "est_out": 74,
       "input": "make floor_1/apt_4/bedroom/lamp_new_142 : lamp; put floor_1/apt_4/bedroom/lamp_new_142 on floor_1/apt_4/bedroom/bed",
-      "ms": 0.379234,
+      "ms": 0.359371,
       "ok": true,
-      "reply": "r1 lamp_new_142 on floor_1/apt_4/bedroom/bed · +lamp_new_142 · 24 nodes 0.33ms\ndefaults lamp_new_142: as lamp 15x15x40cm, dynamic, placed by put\nholds: no findings\n"
+      "reply": "r1 lamp_new_142 on floor_1/apt_4/bedroom/bed · +lamp_new_142 · 24 nodes 0.31ms\ndefaults lamp_new_142: as lamp 15x15x40cm, 2kg, dynamic, placed by put\nholds: no findings\n"
     },
     "spec": {
       "part": "lib/lamp",
@@ -2991,13 +2991,13 @@
     "class": "remove",
     "id": "t143",
     "ours": {
-      "calls": 1,
-      "est_in": 31,
-      "est_out": 86,
-      "input": "drop floor_3/apt_1/living/wall_shelf; drop things on floor_3/apt_1/living/wall_shelf",
-      "ms": 0.263028,
+      "calls": 2,
+      "est_in": 34,
+      "est_out": 90,
+      "input": "drop floor_3/apt_1/living/wall_shelf; drop things above floor_3/apt_1/living/wall_shelf\nconfirm",
+      "ms": 0.39925099999999997,
       "ok": true,
-      "reply": "r1 -floor_3/apt_1/living/wall_shelf +5 more · 42 nodes 0.22ms\n-FAIL FLOATING book_1\n-FAIL FLOATING book_2\n-FAIL FLOATING book_3\n-FAIL FLOATING book_4\n-FAIL FLOATING book_5\nholds: no findings\n"
+      "reply": "ERR CONFIRM L1 patch: drop of 5 selected things, not applied; send confirm\nDRY r0 -floor_3/apt_1/living/wall_shelf +5 more · 12 nodes 0.14ms\nholds: no findings\n\nr1 applied as in the dry run · 12 nodes 0.1ms\nholds: no findings\n"
     },
     "spec": {
       "target": "building_1/floor_3/apt_1/living/wall_shelf"
@@ -3011,12 +3011,12 @@
     "id": "t144",
     "ours": {
       "calls": 1,
-      "est_in": 27,
-      "est_out": 125,
-      "input": "set floor_2/apt_3/living/bookcase pos=(28.51,4.72,3)m",
-      "ms": 0.2615,
+      "est_in": 31,
+      "est_out": 79,
+      "input": "set floor_2/apt_3/living/bookcase pos+=(0.26000000000000006,0,0)m",
+      "ms": 0.276708,
       "ok": true,
-      "reply": "r1 floor_2/apt_3/living/bookcase pos (28.25,4.72,3)m->(28.51,4.72,3)m · 22 nodes 0.2ms\n+FAIL OVERLAP floor_2/apt_3/living/bookcase: 0.06 m into floor_2/apt_3/living/wall_e -> world move floor_2/apt_3/living/bookcase by (-0.07,0,0)\nholds: no other findings\n"
+      "reply": "r1 bookcase pos (28.25,4.72,3)m->(28.51,4.72,3)m · 22 nodes 0.22ms\n...1 more lines -> ask changed budget=1000\nfindings: +1 FAIL OVERLAP; now 1 FAIL 0 WARN\n"
     },
     "spec": {
       "delta": [
@@ -3036,11 +3036,11 @@
     "ours": {
       "calls": 1,
       "est_in": 28,
-      "est_out": 287,
+      "est_out": 82,
       "input": "put floor_4/apt_2/kitchen/jar_2 on floor_4/apt_2/bedroom/bed",
-      "ms": 0.301338,
+      "ms": 0.296138,
       "ok": true,
-      "reply": "r1 floor_4/apt_2/kitchen/jar_2 on floor_4/apt_2/bedroom/bed · 30 nodes 0.23ms\n+WARN PATTERN_GAP floor_4/apt_2/kitchen: jar row spaced 0.4 m has a 0.8 m gap between jar_1 and jar_3 -> world make floor_4/apt_2/kitchen/jar_new like floor_4/apt_2/kitchen/jar_1 at (22.1,4.595,9.9)\n+WARN OUTSIDE floor_4/apt_2/kitchen/jar_2: 1.26 m outside floor_4/apt_2/kitchen ~ -> world put floor_4/apt_2/kitchen/jar_2 in floor_4/apt_2/kitchen\nfloor_4/apt_2/kitchen size 3x5x2.75m->4.32x5x2.75m\nfloor_4/apt_2/kitchen/jar_2 rests on floor_4/apt_2/bedroom/bed (was floor_4/apt_2/kitchen/counter)\nholds: no other findings\n"
+      "reply": "r1 jar_2 on floor_4/apt_2/bedroom/bed · 30 nodes 0.23ms\n...4 more lines -> ask changed budget=1000\nfindings: +1 WARN OUTSIDE, +1 WARN PATTERN_GAP; now 0 FAIL 2 WARN · ask changed\n"
     },
     "spec": {
       "support": "building_1/floor_4/apt_2/bedroom/bed",
@@ -3056,11 +3056,11 @@
     "ours": {
       "calls": 1,
       "est_in": 18,
-      "est_out": 39,
+      "est_out": 29,
       "input": "set floor_3/apt_4/living/chair_1 height=91cm",
-      "ms": 0.223825,
+      "ms": 0.230259,
       "ok": true,
-      "reply": "r1 floor_3/apt_4/living/chair_1 height 90->91cm · 20 nodes 0.17ms\nholds: no findings\n"
+      "reply": "r1 chair_1 height 90->91cm · 20 nodes 0.2ms\nholds: no findings\n"
     },
     "spec": {
       "height": 0.91,
@@ -3075,12 +3075,12 @@
     "id": "t147",
     "ours": {
       "calls": 1,
-      "est_in": 47,
-      "est_out": 56,
-      "input": "drop floor_5/apt_3/kitchen/stool_1; make floor_5/apt_3/kitchen/stool_1 : chair at=(33.9,3.8,12)m",
-      "ms": 0.570011,
+      "est_in": 18,
+      "est_out": 31,
+      "input": "set floor_5/apt_3/kitchen/stool_1 part=chair",
+      "ms": 0.343187,
       "ok": true,
-      "reply": "r1 +floor_5/apt_3/kitchen/stool_1 +1 more · 41 nodes 0.51ms\ndefaults stool_1: as chair 45x45x90cm, dynamic\nholds: no findings\n"
+      "reply": "r1 stool_1 part lib/stool->lib/chair · 28 nodes 0.3ms\nholds: no findings\n"
     },
     "spec": {
       "part": "lib/chair",
@@ -3096,11 +3096,11 @@
     "ours": {
       "calls": 1,
       "est_in": 18,
-      "est_out": 111,
+      "est_out": 31,
       "input": "set building_1/floor_5//chair_* material=pine",
-      "ms": 0.585413,
+      "ms": 0.46384699999999995,
       "ok": true,
-      "reply": "r1 16 things material -> pine (was wood) · 136 nodes 0.53ms\n-WARN MATERIAL floor_5/apt_1/living/chair_4\n-WARN MATERIAL floor_5/apt_2/living/chair_4\n-WARN MATERIAL floor_5/apt_3/living/chair_4\n-WARN MATERIAL floor_5/apt_4/living/chair_4\nholds: no findings\n"
+      "reply": "r1 16 things material -> pine (was wood) · 64 nodes 0.42ms\nholds: no findings\n"
     },
     "spec": {
       "material": "pine",
@@ -3115,13 +3115,13 @@
     "class": "conditional",
     "id": "t149",
     "ours": {
-      "calls": 1,
-      "est_in": 20,
-      "est_out": 287,
-      "input": "set things in building_1 where stem=book and height>1m material=glass",
-      "ms": 2.38284,
+      "calls": 2,
+      "est_in": 24,
+      "est_out": 83,
+      "input": "set things in building_1 where stem=book and elevation>1m material=glass\nconfirm",
+      "ms": 4.537552,
       "ok": true,
-      "reply": "r1 100 things material -> glass (was paper) · 814 nodes 2.16ms\n-WARN MATERIAL floor_1/apt_1/living/book_5\n-WARN MATERIAL floor_1/apt_2/living/book_5\n-WARN MATERIAL floor_1/apt_3/living/book_5\n-WARN MATERIAL floor_1/apt_4/living/book_5\n-WARN MATERIAL floor_2/apt_1/living/book_5\n-WARN MATERIAL floor_2/apt_2/living/book_5\n-WARN MATERIAL floor_2/apt_3/living/book_5\n-WARN MATERIAL floor_2/apt_4/living/book_5\n-WARN MATERIAL floor_3/apt_1/living/book_5\n-WARN MATERIAL floor_3/apt_2/living/book_5\n-WARN MATERIAL floor_3/apt_3/living/book_5\n-WARN MATERIAL floor_3/apt_4/living/book_5\n...8 more lines -> ask changed budget=1000\nholds: no findings\n"
+      "reply": "ERR CONFIRM L1 patch: set of 100 things, not applied; send confirm\nDRY r0 100 things material -> glass (was paper) · 334 nodes 1.63ms\nholds: no findings\n\nr1 applied as in the dry run · 334 nodes 1.57ms\nholds: no findings\n"
     },
     "spec": {
       "material": "glass",
@@ -3139,11 +3139,11 @@
     "ours": {
       "calls": 1,
       "est_in": 62,
-      "est_out": 81,
+      "est_out": 95,
       "input": "make building_1/floor_4/apt_1/living/lamp_new_150 : lamp; put building_1/floor_4/apt_1/living/lamp_new_150 on building_1/floor_4/apt_1/living/table",
-      "ms": 0.757996,
+      "ms": 0.738723,
       "ok": true,
-      "reply": "r1 lamp_new_150 on building_1/floor_4/apt_1/living/table +1 more · 32 nodes 0.55ms\n-FAIL OVERLAP lamp_new_150\ndefaults lamp_new_150: as lamp 15x15x40cm, dynamic, placed by put\nholds: no findings\n"
+      "reply": "r1 lamp_new_150 on building_1/floor_4/apt_1/living/table +1 more · 32 nodes 0.53ms\n-FAIL OVERLAP lamp_new_150\ndefaults lamp_new_150: as lamp 15x15x40cm, 2kg, dynamic, placed by put\nfindings: -1 FAIL OVERLAP; now no findings\n"
     },
     "spec": {
       "part": "lib/lamp",
@@ -3158,13 +3158,13 @@
     "class": "remove",
     "id": "t151",
     "ours": {
-      "calls": 1,
-      "est_in": 41,
-      "est_out": 121,
-      "input": "drop building_3/floor_3/apt_1/kitchen/counter; drop things on building_3/floor_3/apt_1/kitchen/counter",
-      "ms": 1.619994,
+      "calls": 2,
+      "est_in": 44,
+      "est_out": 125,
+      "input": "drop building_3/floor_3/apt_1/kitchen/counter; drop things above building_3/floor_3/apt_1/kitchen/counter\nconfirm",
+      "ms": 2.862341,
       "ok": true,
-      "reply": "r1 -building_3/floor_3/apt_1/kitchen/counter +5 more · 73 nodes 1.55ms\n-FAIL FLOATING jar_1\n-FAIL FLOATING jar_2\n-FAIL FLOATING jar_3\n-FAIL FLOATING jar_4\n-FAIL FLOATING jar_5\nbuilding_3/floor_3/apt_1/kitchen mass 15632->14759kg (-6%)\nholds: no findings\n"
+      "reply": "ERR CONFIRM L1 patch: drop of 5 selected things, not applied; send confirm\nDRY r0 -building_3/floor_3/apt_1/kitchen/counter +5 more · 43 nodes 1.25ms\nbuilding_3/floor_3/apt_1/kitchen mass 15632->14759kg (-6%)\nholds: no findings\n\nr1 applied as in the dry run · 43 nodes 1.08ms\nholds: no findings\n"
     },
     "spec": {
       "target": "building_3/floor_3/apt_1/kitchen/counter"
@@ -3178,12 +3178,12 @@
     "id": "t152",
     "ours": {
       "calls": 1,
-      "est_in": 31,
-      "est_out": 62,
-      "input": "set building_2/floor_6/apt_2/living/sofa pos=(66.32,4.34,15)m",
-      "ms": 0.469696,
+      "est_in": 34,
+      "est_out": 47,
+      "input": "set building_2/floor_6/apt_2/living/sofa pos+=(-0.18,-0.1,0)m",
+      "ms": 0.676534,
       "ok": true,
-      "reply": "r1 building_2/floor_6/apt_2/living/sofa pos (66.5,4.44,15)m->(66.32,4.34,15)m · 22 nodes 0.41ms\nholds: no findings\n"
+      "reply": "r1 sofa pos (66.5,4.44,15)m->(66.32,4.34,15)m · 22 nodes 0.59ms\nholds: no findings\n"
     },
     "spec": {
       "delta": [
@@ -3203,11 +3203,11 @@
     "ours": {
       "calls": 1,
       "est_in": 37,
-      "est_out": 237,
+      "est_out": 76,
       "input": "put building_5/floor_10/apt_1/living/book_5 on building_5/floor_10/apt_1/bedroom/bed",
-      "ms": 0.552709,
+      "ms": 0.6258050000000001,
       "ok": true,
-      "reply": "r1 building_5/floor_10/apt_1/living/book_5 on building_5/floor_10/apt_1/bedroom/bed · 28 nodes 0.44ms\n+WARN OUTSIDE building_5/floor_10/apt_1/living/book_5: 1.3 m outside building_5/floor_10/apt_1/living ~ -> world put building_5/floor_10/apt_1/living/book_5 in building_5/floor_10/apt_1/living\nbuilding_5/floor_10/apt_1/living size 5x5x2.75m->6.4x5x2.75m\nbuilding_5/floor_10/apt_1/living/book_5 rests on building_5/floor_10/apt_1/bedroom/bed (was building_5/floor_10/apt_1/living/wall_shelf)\nholds: no other findings\n"
+      "reply": "r1 book_5 on building_5/floor_10/apt_1/bedroom/bed · 28 nodes 0.51ms\n...3 more lines -> ask changed budget=1000\nfindings: +1 WARN OUTSIDE; now 0 FAIL 1 WARN · ask changed\n"
     },
     "spec": {
       "support": "building_5/floor_10/apt_1/bedroom/bed",
@@ -3223,11 +3223,11 @@
     "ours": {
       "calls": 1,
       "est_in": 23,
-      "est_out": 44,
+      "est_out": 29,
       "input": "set building_4/floor_2/apt_4/living/chair_3 height=108cm",
-      "ms": 0.542817,
+      "ms": 0.5682079999999999,
       "ok": true,
-      "reply": "r1 building_4/floor_2/apt_4/living/chair_3 height 90->108cm · 22 nodes 0.48ms\nholds: no findings\n"
+      "reply": "r1 chair_3 height 90->108cm · 22 nodes 0.51ms\nholds: no findings\n"
     },
     "spec": {
       "height": 1.08,
@@ -3242,12 +3242,12 @@
     "id": "t155",
     "ours": {
       "calls": 1,
-      "est_in": 55,
-      "est_out": 58,
-      "input": "drop building_1/floor_8/apt_1/living/chair_4; make building_1/floor_8/apt_1/living/chair_4 : stool at=(3.4,1.75,21)m",
-      "ms": 2.147768,
+      "est_in": 22,
+      "est_out": 31,
+      "input": "set building_1/floor_8/apt_1/living/chair_4 part=stool",
+      "ms": 1.637641,
       "ok": true,
-      "reply": "r1 +building_1/floor_8/apt_1/living/chair_4 +1 more · 35 nodes 2ms\ndefaults chair_4: as stool 35x35x65cm, dynamic\nholds: no findings\n"
+      "reply": "r1 chair_4 part lib/chair->lib/stool · 20 nodes 1.54ms\nholds: no findings\n"
     },
     "spec": {
       "part": "lib/stool",
@@ -3263,11 +3263,11 @@
     "ours": {
       "calls": 1,
       "est_in": 18,
-      "est_out": 131,
+      "est_out": 31,
       "input": "set building_5/floor_1//chair_* material=oak",
-      "ms": 1.1193710000000001,
+      "ms": 0.964303,
       "ok": true,
-      "reply": "r1 16 things material -> oak (was wood) · 136 nodes 1.01ms\n-WARN MATERIAL building_5/floor_1/apt_1/living/chair_4\n-WARN MATERIAL building_5/floor_1/apt_2/living/chair_4\n-WARN MATERIAL building_5/floor_1/apt_3/living/chair_4\n-WARN MATERIAL building_5/floor_1/apt_4/living/chair_4\nholds: no findings\n"
+      "reply": "r1 16 things material -> oak (was wood) · 64 nodes 0.9ms\nholds: no findings\n"
     },
     "spec": {
       "material": "oak",
@@ -3282,13 +3282,13 @@
     "class": "conditional",
     "id": "t157",
     "ours": {
-      "calls": 1,
-      "est_in": 21,
-      "est_out": 299,
-      "input": "set things in building_5 where stem=book and height>1m material=plastic",
-      "ms": 7.319085,
+      "calls": 2,
+      "est_in": 25,
+      "est_out": 84,
+      "input": "set things in building_5 where stem=book and elevation>1m material=plastic\nconfirm",
+      "ms": 13.237309,
       "ok": true,
-      "reply": "r1 200 things material -> plastic (was paper) · 1624 nodes 6.79ms\n-WARN MATERIAL building_5/floor_1/apt_1/living/book_5\n-WARN MATERIAL building_5/floor_1/apt_2/living/book_5\n-WARN MATERIAL building_5/floor_1/apt_3/living/book_5\n-WARN MATERIAL building_5/floor_1/apt_4/living/book_5\n-WARN MATERIAL building_5/floor_2/apt_1/living/book_5\n-WARN MATERIAL building_5/floor_2/apt_2/living/book_5\n-WARN MATERIAL building_5/floor_2/apt_3/living/book_5\n-WARN MATERIAL building_5/floor_2/apt_4/living/book_5\n-WARN MATERIAL building_5/floor_3/apt_1/living/book_5\n-WARN MATERIAL building_5/floor_3/apt_2/living/book_5\n...30 more lines -> ask changed budget=1000\nholds: no findings\n"
+      "reply": "ERR CONFIRM L1 patch: set of 200 things, not applied; send confirm\nDRY r0 200 things material -> plastic (was paper) · 664 nodes 5.17ms\nholds: no findings\n\nr1 applied as in the dry run · 664 nodes 4.4ms\nholds: no findings\n"
     },
     "spec": {
       "material": "plastic",
@@ -3306,11 +3306,11 @@
     "ours": {
       "calls": 1,
       "est_in": 62,
-      "est_out": 81,
+      "est_out": 95,
       "input": "make building_3/floor_4/apt_4/living/lamp_new_158 : lamp; put building_3/floor_4/apt_4/living/lamp_new_158 on building_3/floor_4/apt_4/living/table",
-      "ms": 1.8129540000000002,
+      "ms": 1.869598,
       "ok": true,
-      "reply": "r1 lamp_new_158 on building_3/floor_4/apt_4/living/table +1 more · 32 nodes 1.66ms\n-FAIL OVERLAP lamp_new_158\ndefaults lamp_new_158: as lamp 15x15x40cm, dynamic, placed by put\nholds: no findings\n"
+      "reply": "r1 lamp_new_158 on building_3/floor_4/apt_4/living/table +1 more · 32 nodes 1.75ms\n-FAIL OVERLAP lamp_new_158\ndefaults lamp_new_158: as lamp 15x15x40cm, 2kg, dynamic, placed by put\nfindings: -1 FAIL OVERLAP; now no findings\n"
     },
     "spec": {
       "part": "lib/lamp",
@@ -3325,13 +3325,13 @@
     "class": "remove",
     "id": "t159",
     "ours": {
-      "calls": 1,
-      "est_in": 41,
-      "est_out": 49,
-      "input": "drop building_4/floor_1/apt_4/living/side_table; drop things on building_4/floor_1/apt_4/living/side_table",
-      "ms": 1.3662159999999999,
+      "calls": 2,
+      "est_in": 44,
+      "est_out": 95,
+      "input": "drop building_4/floor_1/apt_4/living/side_table; drop things above building_4/floor_1/apt_4/living/side_table\nconfirm",
+      "ms": 2.029846,
       "ok": true,
-      "reply": "r1 -building_4/floor_1/apt_4/living/side_table +1 more · 20 nodes 1.31ms\n-FAIL FLOATING vase\nholds: no findings\n"
+      "reply": "ERR CONFIRM L1 patch: drop of 1 selected things, not applied; send confirm\nDRY r0 -building_4/floor_1/apt_4/living/side_table +1 more · 14 nodes 0.96ms\nholds: no findings\n\nr1 applied as in the dry run · 14 nodes 0.72ms\nholds: no findings\n"
     },
     "spec": {
       "target": "building_4/floor_1/apt_4/living/side_table"
@@ -3345,12 +3345,12 @@
     "id": "t160",
     "ours": {
       "calls": 1,
-      "est_in": 31,
-      "est_out": 62,
-      "input": "set building_3/floor_4/apt_3/living/sofa pos=(130.71,4.29,9)m",
-      "ms": 0.490883,
+      "est_in": 43,
+      "est_out": 47,
+      "input": "set building_3/floor_4/apt_3/living/sofa pos+=(0.21000000000000002,-0.15000000000000002,0)m",
+      "ms": 0.461808,
       "ok": true,
-      "reply": "r1 building_3/floor_4/apt_3/living/sofa pos (130.5,4.44,9)m->(130.71,4.29,9)m · 22 nodes 0.43ms\nholds: no findings\n"
+      "reply": "r1 sofa pos (130.5,4.44,9)m->(130.71,4.29,9)m · 22 nodes 0.41ms\nholds: no findings\n"
     },
     "spec": {
       "delta": [
@@ -3370,11 +3370,11 @@
     "ours": {
       "calls": 1,
       "est_in": 37,
-      "est_out": 299,
+      "est_out": 87,
       "input": "put building_2/floor_8/apt_4/living/book_3 on building_2/floor_8/apt_4/bedroom/bed",
-      "ms": 0.633729,
+      "ms": 0.668951,
       "ok": true,
-      "reply": "r1 building_2/floor_8/apt_4/living/book_3 on building_2/floor_8/apt_4/bedroom/bed · 28 nodes 0.45ms\n+WARN PATTERN_GAP building_2/floor_8/apt_4/living: book row spaced 0.2 m has a 0.4 m gap between book_2 and book_4 -> world make building_2/floor_8/apt_4/living/book_new like building_2/floor_8/apt_4/living/book_2 at (88.225,2.5,22.53)\n+WARN OUTSIDE building_2/floor_8/apt_4/living/book_3: 1.3 m outside building_2/floor_8/apt_4/living ~ -> world put building_2/floor_8/apt_4/living/book_3 in building_2/floor_8/apt_4/living\nbuilding_2/floor_8/apt_4/living size 5x5x2.75m->6.4x5x2.75m\n...1 more lines -> ask changed budget=1000\nholds: no other findings\n"
+      "reply": "r1 book_3 on building_2/floor_8/apt_4/bedroom/bed · 28 nodes 0.48ms\n...4 more lines -> ask changed budget=1000\nfindings: +1 WARN OUTSIDE, +1 WARN PATTERN_GAP; now 0 FAIL 2 WARN · ask changed\n"
     },
     "spec": {
       "support": "building_2/floor_8/apt_4/bedroom/bed",
@@ -3390,11 +3390,11 @@
     "ours": {
       "calls": 1,
       "est_in": 23,
-      "est_out": 45,
+      "est_out": 30,
       "input": "set building_3/floor_4/apt_3/living/chair_1 height=100cm",
-      "ms": 0.44484599999999996,
+      "ms": 0.493463,
       "ok": true,
-      "reply": "r1 building_3/floor_4/apt_3/living/chair_1 height 90cm->1m · 20 nodes 0.39ms\nholds: no findings\n"
+      "reply": "r1 chair_1 height 90cm->1m · 20 nodes 0.44ms\nholds: no findings\n"
     },
     "spec": {
       "height": 1.0,
@@ -3409,12 +3409,12 @@
     "id": "t163",
     "ours": {
       "calls": 1,
-      "est_in": 57,
-      "est_out": 61,
-      "input": "drop building_4/floor_8/apt_1/kitchen/stool_1; make building_4/floor_8/apt_1/kitchen/stool_1 : chair at=(165.9,3.8,21)m",
-      "ms": 1.999401,
+      "est_in": 23,
+      "est_out": 31,
+      "input": "set building_4/floor_8/apt_1/kitchen/stool_1 part=chair",
+      "ms": 1.669065,
       "ok": true,
-      "reply": "r1 +building_4/floor_8/apt_1/kitchen/stool_1 +1 more · 41 nodes 1.87ms\ndefaults stool_1: as chair 45x45x90cm, dynamic\nholds: no findings\n"
+      "reply": "r1 stool_1 part lib/stool->lib/chair · 28 nodes 1.56ms\nholds: no findings\n"
     },
     "spec": {
       "part": "lib/chair",
@@ -3430,11 +3430,11 @@
     "ours": {
       "calls": 1,
       "est_in": 18,
-      "est_out": 286,
+      "est_out": 74,
       "input": "set building_1/floor_5//chair_* material=steel",
-      "ms": 1.0096289999999999,
+      "ms": 0.94749,
       "ok": true,
-      "reply": "r1 16 things material -> steel (was wood) · 136 nodes 0.88ms\n-WARN MATERIAL building_1/floor_5/apt_1/living/chair_4\n-WARN MATERIAL building_1/floor_5/apt_2/living/chair_4\n-WARN MATERIAL building_1/floor_5/apt_3/living/chair_4\n-WARN MATERIAL building_1/floor_5/apt_4/living/chair_4\nbuilding_1/floor_5/apt_1 mass 38547->43832kg (+14%)\nbuilding_1/floor_5/apt_1/living mass 11996->17282kg (+44%)\nbuilding_1/floor_5/apt_2 mass 38547->43832kg (+14%)\nbuilding_1/floor_5/apt_2/living mass 11996->17282kg (+44%)\nbuilding_1/floor_5/apt_3 mass 38547->43832kg (+14%)\n...3 more lines -> ask changed budget=1000\nholds: no findings\n"
+      "reply": "r1 16 things material -> steel (was wood) · 64 nodes 0.81ms\nbuilding_1/floor_5/apt_1 mass 38547->43832kg (+14%)\n...7 more lines -> ask changed budget=1000\nholds: no findings\n"
     },
     "spec": {
       "material": "steel",
@@ -3449,13 +3449,13 @@
     "class": "conditional",
     "id": "t165",
     "ours": {
-      "calls": 1,
-      "est_in": 20,
-      "est_out": 283,
-      "input": "set things in building_2 where stem=jar and height>50cm material=paper",
-      "ms": 7.643179,
+      "calls": 2,
+      "est_in": 24,
+      "est_out": 84,
+      "input": "set things in building_2 where stem=jar and elevation>50cm material=paper\nconfirm",
+      "ms": 15.682604999999999,
       "ok": true,
-      "reply": "r1 200 things material -> paper (was ceramic) · 1624 nodes 7.15ms\n-WARN MATERIAL building_2/floor_1/apt_1/kitchen/jar_5\n-WARN MATERIAL building_2/floor_1/apt_2/kitchen/jar_5\n-WARN MATERIAL building_2/floor_1/apt_3/kitchen/jar_5\n-WARN MATERIAL building_2/floor_1/apt_4/kitchen/jar_5\n-WARN MATERIAL building_2/floor_2/apt_1/kitchen/jar_5\n-WARN MATERIAL building_2/floor_2/apt_2/kitchen/jar_5\n-WARN MATERIAL building_2/floor_2/apt_3/kitchen/jar_5\n-WARN MATERIAL building_2/floor_2/apt_4/kitchen/jar_5\n-WARN MATERIAL building_2/floor_3/apt_1/kitchen/jar_5\n...31 more lines -> ask changed budget=1000\nholds: no findings\n"
+      "reply": "ERR CONFIRM L1 patch: set of 200 things, not applied; send confirm\nDRY r0 200 things material -> paper (was ceramic) · 664 nodes 6.01ms\nholds: no findings\n\nr1 applied as in the dry run · 664 nodes 5.22ms\nholds: no findings\n"
     },
     "spec": {
       "material": "paper",
@@ -3473,11 +3473,11 @@
     "ours": {
       "calls": 1,
       "est_in": 62,
-      "est_out": 81,
+      "est_out": 95,
       "input": "make building_2/floor_10/apt_4/living/lamp_new_166 : lamp; put building_2/floor_10/apt_4/living/lamp_new_166 on building_2/floor_10/apt_4/living/table",
-      "ms": 1.769755,
+      "ms": 1.760772,
       "ok": true,
-      "reply": "r1 lamp_new_166 on building_2/floor_10/apt_4/living/table +1 more · 32 nodes 1.62ms\n-FAIL OVERLAP lamp_new_166\ndefaults lamp_new_166: as lamp 15x15x40cm, dynamic, placed by put\nholds: no findings\n"
+      "reply": "r1 lamp_new_166 on building_2/floor_10/apt_4/living/table +1 more · 32 nodes 1.64ms\n-FAIL OVERLAP lamp_new_166\ndefaults lamp_new_166: as lamp 15x15x40cm, 2kg, dynamic, placed by put\nfindings: -1 FAIL OVERLAP; now no findings\n"
     },
     "spec": {
       "part": "lib/lamp",
@@ -3492,13 +3492,13 @@
     "class": "remove",
     "id": "t167",
     "ours": {
-      "calls": 1,
-      "est_in": 41,
-      "est_out": 91,
-      "input": "drop building_1/floor_5/apt_1/living/wall_shelf; drop things on building_1/floor_5/apt_1/living/wall_shelf",
-      "ms": 1.3399510000000001,
+      "calls": 2,
+      "est_in": 44,
+      "est_out": 95,
+      "input": "drop building_1/floor_5/apt_1/living/wall_shelf; drop things above building_1/floor_5/apt_1/living/wall_shelf\nconfirm",
+      "ms": 1.827141,
       "ok": true,
-      "reply": "r1 -building_1/floor_5/apt_1/living/wall_shelf +5 more · 42 nodes 1.28ms\n-FAIL FLOATING book_1\n-FAIL FLOATING book_2\n-FAIL FLOATING book_3\n-FAIL FLOATING book_4\n-FAIL FLOATING book_5\nholds: no findings\n"
+      "reply": "ERR CONFIRM L1 patch: drop of 5 selected things, not applied; send confirm\nDRY r0 -building_1/floor_5/apt_1/living/wall_shelf +5 more · 12 nodes 0.94ms\nholds: no findings\n\nr1 applied as in the dry run · 12 nodes 0.67ms\nholds: no findings\n"
     },
     "spec": {
       "target": "building_1/floor_5/apt_1/living/wall_shelf"
@@ -3512,12 +3512,12 @@
     "id": "t168",
     "ours": {
       "calls": 1,
-      "est_in": 33,
-      "est_out": 64,
-      "input": "set building_3/floor_7/apt_1/living/side_table pos=(104.85,4.03,18)m",
-      "ms": 0.541694,
+      "est_in": 35,
+      "est_out": 49,
+      "input": "set building_3/floor_7/apt_1/living/side_table pos+=(0.25,-0.17,0)m",
+      "ms": 0.541467,
       "ok": true,
-      "reply": "r1 building_3/floor_7/apt_1/living/side_table pos (104.6,4.2,18)m->(104.85,4.03,18)m · 26 nodes 0.48ms\nholds: no findings\n"
+      "reply": "r1 side_table pos (104.6,4.2,18)m->(104.85,4.03,18)m · 20 nodes 0.48ms\nholds: no findings\n"
     },
     "spec": {
       "delta": [
@@ -3537,11 +3537,11 @@
     "ours": {
       "calls": 1,
       "est_in": 34,
-      "est_out": 108,
+      "est_out": 93,
       "input": "put building_1/floor_4/apt_3/living/vase on building_1/floor_4/apt_3/living/table",
-      "ms": 0.453077,
+      "ms": 0.487852,
       "ok": true,
-      "reply": "r1 building_1/floor_4/apt_3/living/vase on building_1/floor_4/apt_3/living/table · 26 nodes 0.37ms\nbuilding_1/floor_4/apt_3/living/vase rests on building_1/floor_4/apt_3/living/table (was building_1/floor_4/apt_3/living/side_table)\nholds: no findings\n"
+      "reply": "r1 vase on building_1/floor_4/apt_3/living/table · 26 nodes 0.38ms\nbuilding_1/floor_4/apt_3/living/vase rests on building_1/floor_4/apt_3/living/table (was building_1/floor_4/apt_3/living/side_table)\nholds: no findings\n"
     },
     "spec": {
       "support": "building_1/floor_4/apt_3/living/table",
@@ -3557,11 +3557,11 @@
     "ours": {
       "calls": 1,
       "est_in": 22,
-      "est_out": 43,
+      "est_out": 27,
       "input": "set building_5/floor_10/apt_3/kitchen/fridge height=164cm",
-      "ms": 0.703667,
+      "ms": 0.506952,
       "ok": true,
-      "reply": "r1 building_5/floor_10/apt_3/kitchen/fridge height 180->164cm · 14 nodes 0.62ms\nholds: no findings\n"
+      "reply": "r1 fridge height 180->164cm · 14 nodes 0.42ms\nholds: no findings\n"
     },
     "spec": {
       "height": 1.64,
@@ -3576,12 +3576,12 @@
     "id": "t171",
     "ours": {
       "calls": 1,
-      "est_in": 55,
-      "est_out": 60,
-      "input": "drop building_2/floor_6/apt_3/living/chair_1; make building_2/floor_6/apt_3/living/chair_1 : stool at=(77.6,1.75,15)m",
-      "ms": 2.0288,
+      "est_in": 22,
+      "est_out": 31,
+      "input": "set building_2/floor_6/apt_3/living/chair_1 part=stool",
+      "ms": 1.643983,
       "ok": true,
-      "reply": "r1 +building_2/floor_6/apt_3/living/chair_1 +1 more · 35 nodes 1.87ms\ndefaults chair_1: as stool 35x35x65cm, dynamic\nholds: no findings\n"
+      "reply": "r1 chair_1 part lib/chair->lib/stool · 20 nodes 1.53ms\nholds: no findings\n"
     },
     "spec": {
       "part": "lib/stool",
@@ -3597,11 +3597,11 @@
     "ours": {
       "calls": 1,
       "est_in": 18,
-      "est_out": 131,
+      "est_out": 31,
       "input": "set building_3/floor_4//chair_* material=oak",
-      "ms": 1.082435,
+      "ms": 1.01848,
       "ok": true,
-      "reply": "r1 16 things material -> oak (was wood) · 136 nodes 0.97ms\n-WARN MATERIAL building_3/floor_4/apt_1/living/chair_4\n-WARN MATERIAL building_3/floor_4/apt_2/living/chair_4\n-WARN MATERIAL building_3/floor_4/apt_3/living/chair_4\n-WARN MATERIAL building_3/floor_4/apt_4/living/chair_4\nholds: no findings\n"
+      "reply": "r1 16 things material -> oak (was wood) · 64 nodes 0.95ms\nholds: no findings\n"
     },
     "spec": {
       "material": "oak",
@@ -3616,13 +3616,13 @@
     "class": "conditional",
     "id": "t173",
     "ours": {
-      "calls": 1,
-      "est_in": 20,
-      "est_out": 283,
-      "input": "set things in building_3 where stem=jar and height>50cm material=paper",
-      "ms": 7.583711,
+      "calls": 2,
+      "est_in": 24,
+      "est_out": 84,
+      "input": "set things in building_3 where stem=jar and elevation>50cm material=paper\nconfirm",
+      "ms": 14.83985,
       "ok": true,
-      "reply": "r1 200 things material -> paper (was ceramic) · 1624 nodes 7.11ms\n-WARN MATERIAL building_3/floor_1/apt_1/kitchen/jar_5\n-WARN MATERIAL building_3/floor_1/apt_2/kitchen/jar_5\n-WARN MATERIAL building_3/floor_1/apt_3/kitchen/jar_5\n-WARN MATERIAL building_3/floor_1/apt_4/kitchen/jar_5\n-WARN MATERIAL building_3/floor_2/apt_1/kitchen/jar_5\n-WARN MATERIAL building_3/floor_2/apt_2/kitchen/jar_5\n-WARN MATERIAL building_3/floor_2/apt_3/kitchen/jar_5\n-WARN MATERIAL building_3/floor_2/apt_4/kitchen/jar_5\n-WARN MATERIAL building_3/floor_3/apt_1/kitchen/jar_5\n...31 more lines -> ask changed budget=1000\nholds: no findings\n"
+      "reply": "ERR CONFIRM L1 patch: set of 200 things, not applied; send confirm\nDRY r0 200 things material -> paper (was ceramic) · 664 nodes 5.52ms\nholds: no findings\n\nr1 applied as in the dry run · 664 nodes 5.13ms\nholds: no findings\n"
     },
     "spec": {
       "material": "paper",
@@ -3640,11 +3640,11 @@
     "ours": {
       "calls": 1,
       "est_in": 65,
-      "est_out": 70,
+      "est_out": 74,
       "input": "make building_5/floor_10/apt_1/bedroom/lamp_new_174 : lamp; put building_5/floor_10/apt_1/bedroom/lamp_new_174 on building_5/floor_10/apt_1/bedroom/bed",
-      "ms": 1.851435,
+      "ms": 1.7251,
       "ok": true,
-      "reply": "r1 lamp_new_174 on building_5/floor_10/apt_1/bedroom/bed +1 more · 24 nodes 1.73ms\ndefaults lamp_new_174: as lamp 15x15x40cm, dynamic, placed by put\nholds: no findings\n"
+      "reply": "r1 lamp_new_174 on building_5/floor_10/apt_1/bedroom/bed +1 more · 24 nodes 1.61ms\ndefaults lamp_new_174: as lamp 15x15x40cm, 2kg, dynamic, placed by put\nholds: no findings\n"
     },
     "spec": {
       "part": "lib/lamp",
@@ -3659,13 +3659,13 @@
     "class": "remove",
     "id": "t175",
     "ours": {
-      "calls": 1,
-      "est_in": 41,
-      "est_out": 91,
-      "input": "drop building_5/floor_3/apt_3/living/wall_shelf; drop things on building_5/floor_3/apt_3/living/wall_shelf",
-      "ms": 1.351073,
+      "calls": 2,
+      "est_in": 44,
+      "est_out": 95,
+      "input": "drop building_5/floor_3/apt_3/living/wall_shelf; drop things above building_5/floor_3/apt_3/living/wall_shelf\nconfirm",
+      "ms": 1.852828,
       "ok": true,
-      "reply": "r1 -building_5/floor_3/apt_3/living/wall_shelf +5 more · 42 nodes 1.29ms\n-FAIL FLOATING book_1\n-FAIL FLOATING book_2\n-FAIL FLOATING book_3\n-FAIL FLOATING book_4\n-FAIL FLOATING book_5\nholds: no findings\n"
+      "reply": "ERR CONFIRM L1 patch: drop of 5 selected things, not applied; send confirm\nDRY r0 -building_5/floor_3/apt_3/living/wall_shelf +5 more · 12 nodes 0.93ms\nholds: no findings\n\nr1 applied as in the dry run · 12 nodes 0.7ms\nholds: no findings\n"
     },
     "spec": {
       "target": "building_5/floor_3/apt_3/living/wall_shelf"
@@ -3679,12 +3679,12 @@
     "id": "t176",
     "ours": {
       "calls": 1,
-      "est_in": 31,
-      "est_out": 143,
-      "input": "set building_5/floor_7/apt_2/living/sofa pos=(222.75,4.5,18)m",
-      "ms": 1.028282,
+      "est_in": 32,
+      "est_out": 78,
+      "input": "set building_5/floor_7/apt_2/living/sofa pos+=(0.25,0.06,0)m",
+      "ms": 0.839959,
       "ok": true,
-      "reply": "r1 building_5/floor_7/apt_2/living/sofa pos (222.5,4.44,18)m->(222.75,4.5,18)m · 22 nodes 0.82ms\n+FAIL OVERLAP building_5/floor_7/apt_2/living/wall_n: 0.05 m into building_5/floor_7/apt_2/living/sofa -> world move building_5/floor_7/apt_2/living/wall_n by (0,0.06,0)\nholds: no other findings\n"
+      "reply": "r1 sofa pos (222.5,4.44,18)m->(222.75,4.5,18)m · 22 nodes 0.67ms\n...1 more lines -> ask changed budget=1000\nfindings: +1 FAIL OVERLAP; now 1 FAIL 0 WARN\n"
     },
     "spec": {
       "delta": [
@@ -3704,11 +3704,11 @@
     "ours": {
       "calls": 1,
       "est_in": 37,
-      "est_out": 299,
+      "est_out": 87,
       "input": "put building_4/floor_2/apt_3/living/book_3 on building_4/floor_2/apt_3/bedroom/bed",
-      "ms": 0.653274,
+      "ms": 0.74091,
       "ok": true,
-      "reply": "r1 building_4/floor_2/apt_3/living/book_3 on building_4/floor_2/apt_3/bedroom/bed · 28 nodes 0.48ms\n+WARN PATTERN_GAP building_4/floor_2/apt_3/living: book row spaced 0.2 m has a 0.4 m gap between book_2 and book_4 -> world make building_4/floor_2/apt_3/living/book_new like building_4/floor_2/apt_3/living/book_2 at (180.225,2.5,4.53)\n+WARN OUTSIDE building_4/floor_2/apt_3/living/book_3: 1.3 m outside building_4/floor_2/apt_3/living ~ -> world put building_4/floor_2/apt_3/living/book_3 in building_4/floor_2/apt_3/living\nbuilding_4/floor_2/apt_3/living size 5x5x2.75m->6.4x5x2.75m\n...1 more lines -> ask changed budget=1000\nholds: no other findings\n"
+      "reply": "r1 book_3 on building_4/floor_2/apt_3/bedroom/bed · 28 nodes 0.59ms\n...4 more lines -> ask changed budget=1000\nfindings: +1 WARN OUTSIDE, +1 WARN PATTERN_GAP; now 0 FAIL 2 WARN · ask changed\n"
     },
     "spec": {
       "support": "building_4/floor_2/apt_3/bedroom/bed",
@@ -3724,11 +3724,11 @@
     "ours": {
       "calls": 1,
       "est_in": 23,
-      "est_out": 44,
+      "est_out": 28,
       "input": "set building_1/floor_1/apt_4/bedroom/wardrobe height=187cm",
-      "ms": 0.467697,
+      "ms": 0.547926,
       "ok": true,
-      "reply": "r1 building_1/floor_1/apt_4/bedroom/wardrobe height 220->187cm · 26 nodes 0.41ms\nholds: no findings\n"
+      "reply": "r1 wardrobe height 220->187cm · 26 nodes 0.49ms\nholds: no findings\n"
     },
     "spec": {
       "height": 1.87,
@@ -3743,12 +3743,12 @@
     "id": "t179",
     "ours": {
       "calls": 1,
-      "est_in": 57,
-      "est_out": 59,
-      "input": "drop building_3/floor_9/apt_3/kitchen/stool_1; make building_3/floor_9/apt_3/kitchen/stool_1 : chair at=(137.9,3.8,24)m",
-      "ms": 2.165626,
+      "est_in": 23,
+      "est_out": 31,
+      "input": "set building_3/floor_9/apt_3/kitchen/stool_1 part=chair",
+      "ms": 2.573743,
       "ok": true,
-      "reply": "r1 +building_3/floor_9/apt_3/kitchen/stool_1 +1 more · 41 nodes 2ms\ndefaults stool_1: as chair 45x45x90cm, dynamic\nholds: no findings\n"
+      "reply": "r1 stool_1 part lib/stool->lib/chair · 28 nodes 2.46ms\nholds: no findings\n"
     },
     "spec": {
       "part": "lib/chair",
@@ -3764,11 +3764,11 @@
     "ours": {
       "calls": 1,
       "est_in": 18,
-      "est_out": 131,
+      "est_out": 31,
       "input": "set building_5/floor_1//chair_* material=oak",
-      "ms": 1.099822,
+      "ms": 0.992267,
       "ok": true,
-      "reply": "r1 16 things material -> oak (was wood) · 136 nodes 0.98ms\n-WARN MATERIAL building_5/floor_1/apt_1/living/chair_4\n-WARN MATERIAL building_5/floor_1/apt_2/living/chair_4\n-WARN MATERIAL building_5/floor_1/apt_3/living/chair_4\n-WARN MATERIAL building_5/floor_1/apt_4/living/chair_4\nholds: no findings\n"
+      "reply": "r1 16 things material -> oak (was wood) · 64 nodes 0.92ms\nholds: no findings\n"
     },
     "spec": {
       "material": "oak",
@@ -3783,13 +3783,13 @@
     "class": "conditional",
     "id": "t181",
     "ours": {
-      "calls": 1,
-      "est_in": 21,
-      "est_out": 299,
-      "input": "set things in building_2 where stem=book and height>1m material=ceramic",
-      "ms": 8.435577,
+      "calls": 2,
+      "est_in": 25,
+      "est_out": 84,
+      "input": "set things in building_2 where stem=book and elevation>1m material=ceramic\nconfirm",
+      "ms": 14.133056999999999,
       "ok": true,
-      "reply": "r1 200 things material -> ceramic (was paper) · 1624 nodes 7.89ms\n-WARN MATERIAL building_2/floor_1/apt_1/living/book_5\n-WARN MATERIAL building_2/floor_1/apt_2/living/book_5\n-WARN MATERIAL building_2/floor_1/apt_3/living/book_5\n-WARN MATERIAL building_2/floor_1/apt_4/living/book_5\n-WARN MATERIAL building_2/floor_2/apt_1/living/book_5\n-WARN MATERIAL building_2/floor_2/apt_2/living/book_5\n-WARN MATERIAL building_2/floor_2/apt_3/living/book_5\n-WARN MATERIAL building_2/floor_2/apt_4/living/book_5\n-WARN MATERIAL building_2/floor_3/apt_1/living/book_5\n-WARN MATERIAL building_2/floor_3/apt_2/living/book_5\n...30 more lines -> ask changed budget=1000\nholds: no findings\n"
+      "reply": "ERR CONFIRM L1 patch: set of 200 things, not applied; send confirm\nDRY r0 200 things material -> ceramic (was paper) · 664 nodes 5.21ms\nholds: no findings\n\nr1 applied as in the dry run · 664 nodes 4.9ms\nholds: no findings\n"
     },
     "spec": {
       "material": "ceramic",
@@ -3807,11 +3807,11 @@
     "ours": {
       "calls": 1,
       "est_in": 65,
-      "est_out": 70,
+      "est_out": 74,
       "input": "make building_5/floor_3/apt_2/bedroom/lamp_new_182 : lamp; put building_5/floor_3/apt_2/bedroom/lamp_new_182 on building_5/floor_3/apt_2/bedroom/bed",
-      "ms": 1.808406,
+      "ms": 2.57954,
       "ok": true,
-      "reply": "r1 lamp_new_182 on building_5/floor_3/apt_2/bedroom/bed +1 more · 24 nodes 1.68ms\ndefaults lamp_new_182: as lamp 15x15x40cm, dynamic, placed by put\nholds: no findings\n"
+      "reply": "r1 lamp_new_182 on building_5/floor_3/apt_2/bedroom/bed +1 more · 24 nodes 2.46ms\ndefaults lamp_new_182: as lamp 15x15x40cm, 2kg, dynamic, placed by put\nholds: no findings\n"
     },
     "spec": {
       "part": "lib/lamp",
@@ -3826,13 +3826,13 @@
     "class": "remove",
     "id": "t183",
     "ours": {
-      "calls": 1,
-      "est_in": 41,
-      "est_out": 49,
-      "input": "drop building_2/floor_1/apt_3/living/side_table; drop things on building_2/floor_1/apt_3/living/side_table",
-      "ms": 1.257703,
+      "calls": 2,
+      "est_in": 44,
+      "est_out": 95,
+      "input": "drop building_2/floor_1/apt_3/living/side_table; drop things above building_2/floor_1/apt_3/living/side_table\nconfirm",
+      "ms": 1.984839,
       "ok": true,
-      "reply": "r1 -building_2/floor_1/apt_3/living/side_table +1 more · 20 nodes 1.2ms\n-FAIL FLOATING vase\nholds: no findings\n"
+      "reply": "ERR CONFIRM L1 patch: drop of 1 selected things, not applied; send confirm\nDRY r0 -building_2/floor_1/apt_3/living/side_table +1 more · 14 nodes 0.86ms\nholds: no findings\n\nr1 applied as in the dry run · 14 nodes 0.83ms\nholds: no findings\n"
     },
     "spec": {
       "target": "building_2/floor_1/apt_3/living/side_table"
@@ -3846,12 +3846,12 @@
     "id": "t184",
     "ours": {
       "calls": 1,
-      "est_in": 33,
-      "est_out": 64,
-      "input": "set building_4/floor_6/apt_1/living/side_table pos=(156.85,4.33,15)m",
-      "ms": 0.581455,
+      "est_in": 34,
+      "est_out": 49,
+      "input": "set building_4/floor_6/apt_1/living/side_table pos+=(0.25,0.13,0)m",
+      "ms": 0.47014300000000003,
       "ok": true,
-      "reply": "r1 building_4/floor_6/apt_1/living/side_table pos (156.6,4.2,15)m->(156.85,4.33,15)m · 24 nodes 0.51ms\nholds: no findings\n"
+      "reply": "r1 side_table pos (156.6,4.2,15)m->(156.85,4.33,15)m · 18 nodes 0.41ms\nholds: no findings\n"
     },
     "spec": {
       "delta": [
@@ -3871,11 +3871,11 @@
     "ours": {
       "calls": 1,
       "est_in": 35,
-      "est_out": 229,
+      "est_out": 74,
       "input": "put building_3/floor_5/apt_4/living/vase on building_3/floor_5/apt_4/bedroom/bed",
-      "ms": 0.679171,
+      "ms": 0.625117,
       "ok": true,
-      "reply": "r1 building_3/floor_5/apt_4/living/vase on building_3/floor_5/apt_4/bedroom/bed · 26 nodes 0.56ms\n+WARN OUTSIDE building_3/floor_5/apt_4/living/vase: 1.27 m outside building_3/floor_5/apt_4/living ~ -> world put building_3/floor_5/apt_4/living/vase in building_3/floor_5/apt_4/living\nbuilding_3/floor_5/apt_4/living size 5x5x2.75m->6.35x5x2.75m\nbuilding_3/floor_5/apt_4/living/vase rests on building_3/floor_5/apt_4/bedroom/bed (was building_3/floor_5/apt_4/living/side_table)\nholds: no other findings\n"
+      "reply": "r1 vase on building_3/floor_5/apt_4/bedroom/bed · 26 nodes 0.47ms\n...3 more lines -> ask changed budget=1000\nfindings: +1 WARN OUTSIDE; now 0 FAIL 1 WARN · ask changed\n"
     },
     "spec": {
       "support": "building_3/floor_5/apt_4/bedroom/bed",
@@ -3891,11 +3891,11 @@
     "ours": {
       "calls": 1,
       "est_in": 24,
-      "est_out": 45,
+      "est_out": 29,
       "input": "set building_3/floor_6/apt_4/kitchen/stool_2 height=55cm",
-      "ms": 0.438394,
+      "ms": 0.428043,
       "ok": true,
-      "reply": "r1 building_3/floor_6/apt_4/kitchen/stool_2 height 65->55cm · 18 nodes 0.35ms\nholds: no findings\n"
+      "reply": "r1 stool_2 height 65->55cm · 18 nodes 0.37ms\nholds: no findings\n"
     },
     "spec": {
       "height": 0.55,
@@ -3910,12 +3910,12 @@
     "id": "t187",
     "ours": {
       "calls": 1,
-      "est_in": 55,
-      "est_out": 60,
-      "input": "drop building_2/floor_3/apt_3/living/chair_2; make building_2/floor_3/apt_3/living/chair_2 : stool at=(78.2,1.75,6)m",
-      "ms": 1.805318,
+      "est_in": 22,
+      "est_out": 31,
+      "input": "set building_2/floor_3/apt_3/living/chair_2 part=stool",
+      "ms": 2.6153790000000003,
       "ok": true,
-      "reply": "r1 +building_2/floor_3/apt_3/living/chair_2 +1 more · 39 nodes 1.67ms\ndefaults chair_2: as stool 35x35x65cm, dynamic\nholds: no findings\n"
+      "reply": "r1 chair_2 part lib/chair->lib/stool · 22 nodes 2.49ms\nholds: no findings\n"
     },
     "spec": {
       "part": "lib/stool",
@@ -3931,11 +3931,11 @@
     "ours": {
       "calls": 1,
       "est_in": 18,
-      "est_out": 286,
+      "est_out": 74,
       "input": "set building_1/floor_9//chair_* material=steel",
-      "ms": 0.981486,
+      "ms": 0.927874,
       "ok": true,
-      "reply": "r1 16 things material -> steel (was wood) · 136 nodes 0.85ms\n-WARN MATERIAL building_1/floor_9/apt_1/living/chair_4\n-WARN MATERIAL building_1/floor_9/apt_2/living/chair_4\n-WARN MATERIAL building_1/floor_9/apt_3/living/chair_4\n-WARN MATERIAL building_1/floor_9/apt_4/living/chair_4\nbuilding_1/floor_9/apt_1 mass 38547->43832kg (+14%)\nbuilding_1/floor_9/apt_1/living mass 11996->17282kg (+44%)\nbuilding_1/floor_9/apt_2 mass 38547->43832kg (+14%)\nbuilding_1/floor_9/apt_2/living mass 11996->17282kg (+44%)\nbuilding_1/floor_9/apt_3 mass 38547->43832kg (+14%)\n...3 more lines -> ask changed budget=1000\nholds: no findings\n"
+      "reply": "r1 16 things material -> steel (was wood) · 64 nodes 0.83ms\nbuilding_1/floor_9/apt_1 mass 38547->43832kg (+14%)\n...7 more lines -> ask changed budget=1000\nholds: no findings\n"
     },
     "spec": {
       "material": "steel",
@@ -3950,13 +3950,13 @@
     "class": "conditional",
     "id": "t189",
     "ours": {
-      "calls": 1,
-      "est_in": 21,
-      "est_out": 299,
-      "input": "set things in building_4 where stem=book and height>140cm material=ceramic",
-      "ms": 7.147672,
+      "calls": 2,
+      "est_in": 25,
+      "est_out": 84,
+      "input": "set things in building_4 where stem=book and elevation>140cm material=ceramic\nconfirm",
+      "ms": 14.250794,
       "ok": true,
-      "reply": "r1 200 things material -> ceramic (was paper) · 1624 nodes 6.55ms\n-WARN MATERIAL building_4/floor_1/apt_1/living/book_5\n-WARN MATERIAL building_4/floor_1/apt_2/living/book_5\n-WARN MATERIAL building_4/floor_1/apt_3/living/book_5\n-WARN MATERIAL building_4/floor_1/apt_4/living/book_5\n-WARN MATERIAL building_4/floor_2/apt_1/living/book_5\n-WARN MATERIAL building_4/floor_2/apt_2/living/book_5\n-WARN MATERIAL building_4/floor_2/apt_3/living/book_5\n-WARN MATERIAL building_4/floor_2/apt_4/living/book_5\n-WARN MATERIAL building_4/floor_3/apt_1/living/book_5\n-WARN MATERIAL building_4/floor_3/apt_2/living/book_5\n...30 more lines -> ask changed budget=1000\nholds: no findings\n"
+      "reply": "ERR CONFIRM L1 patch: set of 200 things, not applied; send confirm\nDRY r0 200 things material -> ceramic (was paper) · 664 nodes 5.53ms\nholds: no findings\n\nr1 applied as in the dry run · 664 nodes 4.71ms\nholds: no findings\n"
     },
     "spec": {
       "material": "ceramic",
@@ -3974,11 +3974,11 @@
     "ours": {
       "calls": 1,
       "est_in": 65,
-      "est_out": 70,
+      "est_out": 74,
       "input": "make building_2/floor_5/apt_2/bedroom/lamp_new_190 : lamp; put building_2/floor_5/apt_2/bedroom/lamp_new_190 on building_2/floor_5/apt_2/bedroom/bed",
-      "ms": 1.544506,
+      "ms": 2.582719,
       "ok": true,
-      "reply": "r1 lamp_new_190 on building_2/floor_5/apt_2/bedroom/bed +1 more · 24 nodes 1.43ms\ndefaults lamp_new_190: as lamp 15x15x40cm, dynamic, placed by put\nholds: no findings\n"
+      "reply": "r1 lamp_new_190 on building_2/floor_5/apt_2/bedroom/bed +1 more · 24 nodes 2.45ms\ndefaults lamp_new_190: as lamp 15x15x40cm, 2kg, dynamic, placed by put\nholds: no findings\n"
     },
     "spec": {
       "part": "lib/lamp",
@@ -3993,13 +3993,13 @@
     "class": "remove",
     "id": "t191",
     "ours": {
-      "calls": 1,
-      "est_in": 41,
-      "est_out": 91,
-      "input": "drop building_5/floor_8/apt_1/living/wall_shelf; drop things on building_5/floor_8/apt_1/living/wall_shelf",
-      "ms": 1.221616,
+      "calls": 2,
+      "est_in": 44,
+      "est_out": 95,
+      "input": "drop building_5/floor_8/apt_1/living/wall_shelf; drop things above building_5/floor_8/apt_1/living/wall_shelf\nconfirm",
+      "ms": 1.9792210000000001,
       "ok": true,
-      "reply": "r1 -building_5/floor_8/apt_1/living/wall_shelf +5 more · 42 nodes 1.17ms\n-FAIL FLOATING book_1\n-FAIL FLOATING book_2\n-FAIL FLOATING book_3\n-FAIL FLOATING book_4\n-FAIL FLOATING book_5\nholds: no findings\n"
+      "reply": "ERR CONFIRM L1 patch: drop of 5 selected things, not applied; send confirm\nDRY r0 -building_5/floor_8/apt_1/living/wall_shelf +5 more · 12 nodes 0.89ms\nholds: no findings\n\nr1 applied as in the dry run · 12 nodes 0.87ms\nholds: no findings\n"
     },
     "spec": {
       "target": "building_5/floor_8/apt_1/living/wall_shelf"
@@ -4013,12 +4013,12 @@
     "id": "t192",
     "ours": {
       "calls": 1,
-      "est_in": 31,
-      "est_out": 143,
-      "input": "set building_5/floor_5/apt_1/living/sofa pos=(210.72,4.58,12)m",
-      "ms": 0.585127,
+      "est_in": 37,
+      "est_out": 78,
+      "input": "set building_5/floor_5/apt_1/living/sofa pos+=(0.22000000000000003,0.14,0)m",
+      "ms": 0.6547229999999999,
       "ok": true,
-      "reply": "r1 building_5/floor_5/apt_1/living/sofa pos (210.5,4.44,12)m->(210.72,4.58,12)m · 22 nodes 0.47ms\n+FAIL OVERLAP building_5/floor_5/apt_1/living/wall_n: 0.1 m into building_5/floor_5/apt_1/living/sofa -> world move building_5/floor_5/apt_1/living/wall_n by (0,0.14,0)\nholds: no other findings\n"
+      "reply": "r1 sofa pos (210.5,4.44,12)m->(210.72,4.58,12)m · 22 nodes 0.51ms\n...1 more lines -> ask changed budget=1000\nfindings: +1 FAIL OVERLAP; now 1 FAIL 0 WARN\n"
     },
     "spec": {
       "delta": [
@@ -4038,11 +4038,11 @@
     "ours": {
       "calls": 1,
       "est_in": 38,
-      "est_out": 197,
+      "est_out": 77,
       "input": "put building_1/floor_6/apt_4/bedroom/lamp_r on building_1/floor_6/apt_4/bedroom/bed",
-      "ms": 0.49697900000000006,
+      "ms": 0.525264,
       "ok": true,
-      "reply": "r1 building_1/floor_6/apt_4/bedroom/lamp_r on building_1/floor_6/apt_4/bedroom/bed · 18 nodes 0.39ms\n+WARN ASYMMETRY building_1/floor_6/apt_4/bedroom/lamp_r: 0.19 m off the mirror image of lamp_l -> world move building_1/floor_6/apt_4/bedroom/lamp_r to (44.1,4.69,15.55)\nbuilding_1/floor_6/apt_4/bedroom/lamp_r rests on building_1/floor_6/apt_4/bedroom/bed (was building_1/floor_6/apt_4/bedroom/nightstand_r)\nholds: no other findings\n"
+      "reply": "r1 lamp_r on building_1/floor_6/apt_4/bedroom/bed · 18 nodes 0.41ms\n...2 more lines -> ask changed budget=1000\nfindings: +1 WARN ASYMMETRY; now 0 FAIL 1 WARN · ask changed\n"
     },
     "spec": {
       "support": "building_1/floor_6/apt_4/bedroom/bed",
@@ -4058,11 +4058,11 @@
     "ours": {
       "calls": 1,
       "est_in": 23,
-      "est_out": 44,
+      "est_out": 29,
       "input": "set building_2/floor_8/apt_3/living/chair_1 height=96cm",
-      "ms": 0.48576,
+      "ms": 0.68653,
       "ok": true,
-      "reply": "r1 building_2/floor_8/apt_3/living/chair_1 height 90->96cm · 20 nodes 0.43ms\nholds: no findings\n"
+      "reply": "r1 chair_1 height 90->96cm · 20 nodes 0.61ms\nholds: no findings\n"
     },
     "spec": {
       "height": 0.96,
@@ -4077,12 +4077,12 @@
     "id": "t195",
     "ours": {
       "calls": 1,
-      "est_in": 55,
-      "est_out": 60,
-      "input": "drop building_2/floor_1/apt_3/living/chair_3; make building_2/floor_1/apt_3/living/chair_3 : stool at=(78.8,1.75,0)m",
-      "ms": 2.015097,
+      "est_in": 22,
+      "est_out": 31,
+      "input": "set building_2/floor_1/apt_3/living/chair_3 part=stool",
+      "ms": 2.613242,
       "ok": true,
-      "reply": "r1 +building_2/floor_1/apt_3/living/chair_3 +1 more · 39 nodes 1.86ms\ndefaults chair_3: as stool 35x35x65cm, dynamic\nholds: no findings\n"
+      "reply": "r1 chair_3 part lib/chair->lib/stool · 22 nodes 2.49ms\nholds: no findings\n"
     },
     "spec": {
       "part": "lib/stool",
@@ -4098,11 +4098,11 @@
     "ours": {
       "calls": 1,
       "est_in": 18,
-      "est_out": 131,
+      "est_out": 31,
       "input": "set building_4/floor_9//chair_* material=oak",
-      "ms": 1.0743230000000001,
+      "ms": 1.001812,
       "ok": true,
-      "reply": "r1 16 things material -> oak (was wood) · 136 nodes 0.98ms\n-WARN MATERIAL building_4/floor_9/apt_1/living/chair_4\n-WARN MATERIAL building_4/floor_9/apt_2/living/chair_4\n-WARN MATERIAL building_4/floor_9/apt_3/living/chair_4\n-WARN MATERIAL building_4/floor_9/apt_4/living/chair_4\nholds: no findings\n"
+      "reply": "r1 16 things material -> oak (was wood) · 64 nodes 0.91ms\nholds: no findings\n"
     },
     "spec": {
       "material": "oak",
@@ -4117,13 +4117,13 @@
     "class": "conditional",
     "id": "t197",
     "ours": {
-      "calls": 1,
-      "est_in": 20,
-      "est_out": 283,
-      "input": "set things in building_2 where stem=jar and height>1m material=paper",
-      "ms": 6.344518000000001,
+      "calls": 2,
+      "est_in": 24,
+      "est_out": 84,
+      "input": "set things in building_2 where stem=jar and elevation>1m material=paper\nconfirm",
+      "ms": 13.909331,
       "ok": true,
-      "reply": "r1 180 things material -> paper (was ceramic) · 1462 nodes 5.94ms\n-WARN MATERIAL building_2/floor_2/apt_1/kitchen/jar_5\n-WARN MATERIAL building_2/floor_2/apt_2/kitchen/jar_5\n-WARN MATERIAL building_2/floor_2/apt_3/kitchen/jar_5\n-WARN MATERIAL building_2/floor_2/apt_4/kitchen/jar_5\n-WARN MATERIAL building_2/floor_3/apt_1/kitchen/jar_5\n-WARN MATERIAL building_2/floor_3/apt_2/kitchen/jar_5\n-WARN MATERIAL building_2/floor_3/apt_3/kitchen/jar_5\n-WARN MATERIAL building_2/floor_3/apt_4/kitchen/jar_5\n-WARN MATERIAL building_2/floor_4/apt_1/kitchen/jar_5\n...27 more lines -> ask changed budget=1000\nholds: no findings\n"
+      "reply": "ERR CONFIRM L1 patch: set of 180 things, not applied; send confirm\nDRY r0 180 things material -> paper (was ceramic) · 598 nodes 5.25ms\nholds: no findings\n\nr1 applied as in the dry run · 598 nodes 4.74ms\nholds: no findings\n"
     },
     "spec": {
       "material": "paper",
@@ -4141,11 +4141,11 @@
     "ours": {
       "calls": 1,
       "est_in": 62,
-      "est_out": 81,
+      "est_out": 95,
       "input": "make building_1/floor_7/apt_4/living/lamp_new_198 : lamp; put building_1/floor_7/apt_4/living/lamp_new_198 on building_1/floor_7/apt_4/living/table",
-      "ms": 1.6629699999999998,
+      "ms": 2.482074,
       "ok": true,
-      "reply": "r1 lamp_new_198 on building_1/floor_7/apt_4/living/table +1 more · 32 nodes 1.54ms\n-FAIL OVERLAP lamp_new_198\ndefaults lamp_new_198: as lamp 15x15x40cm, dynamic, placed by put\nholds: no findings\n"
+      "reply": "r1 lamp_new_198 on building_1/floor_7/apt_4/living/table +1 more · 32 nodes 2.37ms\n-FAIL OVERLAP lamp_new_198\ndefaults lamp_new_198: as lamp 15x15x40cm, 2kg, dynamic, placed by put\nfindings: -1 FAIL OVERLAP; now no findings\n"
     },
     "spec": {
       "part": "lib/lamp",
@@ -4160,13 +4160,13 @@
     "class": "remove",
     "id": "t199",
     "ours": {
-      "calls": 1,
-      "est_in": 41,
-      "est_out": 91,
-      "input": "drop building_4/floor_9/apt_3/living/wall_shelf; drop things on building_4/floor_9/apt_3/living/wall_shelf",
-      "ms": 1.2877450000000001,
+      "calls": 2,
+      "est_in": 44,
+      "est_out": 95,
+      "input": "drop building_4/floor_9/apt_3/living/wall_shelf; drop things above building_4/floor_9/apt_3/living/wall_shelf\nconfirm",
+      "ms": 1.506508,
       "ok": true,
-      "reply": "r1 -building_4/floor_9/apt_3/living/wall_shelf +5 more · 42 nodes 1.23ms\n-FAIL FLOATING book_1\n-FAIL FLOATING book_2\n-FAIL FLOATING book_3\n-FAIL FLOATING book_4\n-FAIL FLOATING book_5\nholds: no findings\n"
+      "reply": "ERR CONFIRM L1 patch: drop of 5 selected things, not applied; send confirm\nDRY r0 -building_4/floor_9/apt_3/living/wall_shelf +5 more · 12 nodes 0.74ms\nholds: no findings\n\nr1 applied as in the dry run · 12 nodes 0.52ms\nholds: no findings\n"
     },
     "spec": {
       "target": "building_4/floor_9/apt_3/living/wall_shelf"

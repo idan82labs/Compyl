@@ -1,87 +1,97 @@
 {
   "build_est_in": 37962,
-  "build_est_out": 18918,
-  "build_ms": 222.070972,
+  "build_est_out": 5389,
+  "build_ms": 623.07202,
   "edits": [
     {
+      "calls": 1,
       "edit": "make each/island : island for each rooms where stem=kitchen and area>=14m2",
       "est_in": 21,
       "est_out": 54,
-      "ms": 7.197667,
+      "ms": 7.849046,
       "ok": true,
-      "reply": "r66 +house_1/kitchen/island · +house_4/kitchen/island +20 more · 403 nodes 7.09ms\nmade 22 × island (one per match)\nholds: no findings\n"
+      "reply": "r66 +house_1/kitchen/island · +house_4/kitchen/island +20 more · 403 nodes 7.7ms\nmade 22 × island (one per match)\nholds: no findings\n"
     },
     {
+      "calls": 1,
       "edit": "set chairs material=pine",
       "est_in": 6,
-      "est_out": 288,
-      "ms": 6.575158,
+      "est_out": 32,
+      "ms": 7.151181,
       "ok": true,
-      "reply": "r67 256 things material -> pine (was oak) · 2116 nodes 6.12ms\n-WARN MATERIAL house_1/living/chair_4\n-WARN MATERIAL house_2/living/chair_4\n-WARN MATERIAL house_3/living/chair_4\n-WARN MATERIAL house_4/living/chair_4\n-WARN MATERIAL house_5/living/chair_4\n-WARN MATERIAL house_6/living/chair_4\n-WARN MATERIAL house_7/living/chair_4\n-WARN MATERIAL house_8/living/chair_4\n-WARN MATERIAL house_9/living/chair_4\n-WARN MATERIAL house_10/living/chair_4\n-WARN MATERIAL house_11/living/chair_4\n-WARN MATERIAL house_12/living/chair_4\n-WARN MATERIAL house_13/living/chair_4\n-WARN MATERIAL house_14/living/chair_4\n-WARN MATERIAL house_15/living/chair_4\n...49 more lines -> ask changed budget=1000\nholds: no findings\n"
+      "reply": "r67 256 things material -> pine (was oak) · 1156 nodes 6.72ms\nholds: no findings\n"
     },
     {
+      "calls": 1,
       "edit": "set tables height=76cm",
       "est_in": 6,
       "est_out": 35,
-      "ms": 4.12748,
+      "ms": 5.653116,
       "ok": true,
-      "reply": "r68 64 things height -> 76cm (was 75cm) · 1028 nodes 3.91ms\nholds: no findings\n"
+      "reply": "r68 64 things height -> 76cm (was 75cm) · 1028 nodes 5.33ms\nholds: no findings\n"
     },
     {
+      "calls": 2,
       "edit": "set things in district where stem=jar material=ceramic",
-      "est_in": 14,
-      "est_out": 291,
-      "ms": 8.260364,
+      "est_in": 17,
+      "est_out": 86,
+      "ms": 18.817177,
       "ok": true,
-      "reply": "r69 384 things material -> ceramic (was glass) · 3756 nodes 7.7ms\n-WARN MATERIAL house_1/kitchen/counter/jars/jar_6\n-WARN MATERIAL house_2/kitchen/counter/jars/jar_6\n-WARN MATERIAL house_3/kitchen/counter/jars/jar_6\n-WARN MATERIAL house_4/kitchen/counter/jars/jar_6\n-WARN MATERIAL house_5/kitchen/counter/jars/jar_6\n-WARN MATERIAL house_6/kitchen/counter/jars/jar_6\n-WARN MATERIAL house_7/kitchen/counter/jars/jar_6\n-WARN MATERIAL house_8/kitchen/counter/jars/jar_6\n-WARN MATERIAL house_9/kitchen/counter/jars/jar_6\n-WARN MATERIAL house_10/kitchen/counter/jars/jar_6\n-WARN MATERIAL house_11/kitchen/counter/jars/jar_6\n...53 more lines -> ask changed budget=1000\nholds: no findings\n"
+      "reply": "ERR CONFIRM L1 patch: set of 384 things, not applied; send confirm\nDRY r68 384 things material -> ceramic (was glass) · 1516 nodes 8.13ms\nholds: no findings\n\nr69 applied as in the dry run · 1516 nodes 5.61ms\nholds: no findings\n"
     },
     {
+      "calls": 1,
       "edit": "make each/rug : rug 160cm x 120cm for each rooms where stem=living",
       "est_in": 20,
       "est_out": 52,
-      "ms": 26.149906,
+      "ms": 32.501812,
       "ok": true,
-      "reply": "r70 +house_1/living/rug · +house_2/living/rug +62 more · 903 nodes 25.8ms\nmade 64 × rug (one per match)\nholds: no findings\n"
+      "reply": "r70 +house_1/living/rug · +house_2/living/rug +62 more · 903 nodes 32.17ms\nmade 64 × rug (one per match)\nholds: no findings\n"
     },
     {
+      "calls": 1,
       "edit": "set wardrobes material=walnut",
       "est_in": 7,
       "est_out": 31,
-      "ms": 4.223213,
+      "ms": 4.407241,
       "ok": true,
-      "reply": "r71 64 things material -> walnut (was wood) · 900 nodes 3.95ms\nholds: no findings\n"
+      "reply": "r71 64 things material -> walnut (was wood) · 900 nodes 4.16ms\nholds: no findings\n"
     },
     {
+      "calls": 2,
       "edit": "drop things on district/house_1/kitchen/counter",
-      "est_in": 15,
-      "est_out": 64,
-      "ms": 0.8760410000000001,
+      "est_in": 18,
+      "est_out": 118,
+      "ms": 1.523738,
       "ok": true,
-      "reply": "r72 -house_1/kitchen/counter/jars/jar_1 +5 more · 47 nodes 0.78ms\nhouse_1/kitchen/counter/jars mass 37.3->0kg (-100%)\nholds: no findings\n"
+      "reply": "ERR CONFIRM L1 patch: drop of 6 selected things, not applied; send confirm\nDRY r71 -house_1/kitchen/counter/jars/jar_1 +5 more · 12 nodes 0.77ms\nhouse_1/kitchen/counter/jars mass 2.4->0kg (-100%)\nholds: no findings\n\nr72 applied as in the dry run · 12 nodes 0.51ms\nholds: no findings\n"
     },
     {
+      "calls": 1,
       "edit": "set beds width=1.8m",
       "est_in": 8,
       "est_out": 34,
-      "ms": 4.595668,
+      "ms": 4.9648069999999995,
       "ok": true,
-      "reply": "r73 64 things width -> 180cm (was 160cm) · 900 nodes 4.34ms\nholds: no findings\n"
+      "reply": "r73 64 things width -> 180cm (was 160cm) · 900 nodes 4.56ms\nholds: no findings\n"
     },
     {
+      "calls": 1,
       "edit": "set sofas material=leather",
       "est_in": 7,
       "est_out": 32,
-      "ms": 4.56939,
+      "ms": 6.423316,
       "ok": true,
-      "reply": "r74 64 things material -> leather (was fabric) · 772 nodes 4.3ms\nholds: no findings\n"
+      "reply": "r74 64 things material -> leather (was fabric) · 772 nodes 6.19ms\nholds: no findings\n"
     },
     {
+      "calls": 1,
       "edit": "rule reach=2.3m",
       "est_in": 7,
       "est_out": 26,
-      "ms": 21.880394000000003,
+      "ms": 31.040611,
       "ok": true,
-      "reply": "r75 rule reach=2.3m · 0 nodes 21.74ms\nholds: no findings\n"
+      "reply": "r75 rule reach=2.3m · 0 nodes 30.95ms\nholds: no findings\n"
     }
   ],
   "final_things": 5200,
