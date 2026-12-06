@@ -270,7 +270,7 @@ fn cube_bin(d: &V3) -> usize {
     } else {
         (2, az)
     };
-    if !(a > 0.0) {
+    if a.is_nan() || a <= 0.0 {
         return 0;
     }
     let face = 2 * k + usize::from(d[k] < 0.0);
