@@ -49,6 +49,12 @@
 //! * `<contact>`: `<pair>` and `<exclude>` are parsed into [`ContactPair`] and
 //!   [`ContactExclude`]. Anything else fails.
 //! * The `override` flag of `<option>` (global contact parameter override) fails when enabled.
+//! * Options for the collision layer, carried as plain data: `opt.solmix` and `opt.fricmix`
+//!   ([`crate::model::Options::solmix`], [`crate::model::Options::fricmix`]; other values
+//!   fail), and the `filterparent` and `multiccd` flags
+//!   ([`crate::model::Disable::filterparent`], [`crate::model::Disable::multiccd`]).
+//! * Contacts reach the constraint layer through [`crate::contact::ContactSource`], as
+//!   [`crate::contact::Contact`] (MuJoCo's `mjContact`).
 
 use crate::math::{Quat, V3};
 use std::path::PathBuf;

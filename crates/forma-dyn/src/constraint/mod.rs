@@ -431,8 +431,25 @@ pub struct ConWork {
     pub residual_after: f64,
     /// Largest equality velocity residual `|J q̇|` before the last velocity projection.
     pub vel_residual_before: f64,
+    /// Size of the last SHAKE-type position correction relative to the step's own motion,
+    /// `‖Δq‖_M / ‖h q̇‖_M` (0 when no correction ran).
+    pub shake_rel: f64,
+    /// Whether the last SHAKE-type correction converged (true when none ran).
+    pub shake_converged: bool,
     j: Vec<f64>,
-    y: Vec<f64>,
+    /// `Z = L⁻ᵀ Jᵀ` per row (with `M = LᵀDL`) and `W = D⁻¹ Z`, so that `J M⁻¹ Jᵀ = Zᵀ W`; the
+    /// dofs on which each row of `Z` is non-zero (descending, `zpat[r].len` entries from
+    /// `zidx[r·nv]`).
+    z: Vec<f64>,
+    zw: Vec<f64>,
+    zidx: Vec<usize>,
+    zpat: Vec<Pat>,
+    mark: Vec<bool>,
+    /// Up to four rows of `Z` interleaved per dof, for the grouped sweep of [`form_z`].
+    ztmp: Vec<[f64; 4]>,
+    /// Active block of `A + R` and of `b` in [`solve_rows`].
+    aa: Vec<f64>,
+    bb: Vec<f64>,
     a: Vec<f64>,
     l: Vec<f64>,
     b: Vec<f64>,
@@ -447,9 +464,15 @@ pub struct ConWork {
     cacc: Vec<Motion>,
     prow: Vec<Row>,
     /// Equality rows of the step's acceleration solve, kept for the SHAKE-type position
-    /// correction of first-order integrators: their count and `M⁻¹Jᵀ`.
+    /// correction of first-order integrators: their count, `J` and `Z` (with sparsity).
     neq0: usize,
-    y0: Vec<f64>,
+    j0: Vec<f64>,
+    z0: Vec<f64>,
+    z0idx: Vec<usize>,
+    z0pat: Vec<Pat>,
+    /// Generalised-force scratch.
+    f: Vec<f64>,
+    f2: Vec<f64>,
     /// Equality residuals at the start of the step; the correction that the velocity follows
     /// keeps them, and any violation the step started with is removed afterwards by the
     /// plain projection, which does not change the velocity.
@@ -457,6 +480,8 @@ pub struct ConWork {
     /// Joints whose limit row the acceleration solve includes because the step would carry
     /// them across the limit (first-order integrators, hard mode).
     spec: Vec<bool>,
+    /// Joints with a limit row in the current solve.
+    limrow: Vec<bool>,
     dq_total: Vec<f64>,
 }
 
@@ -472,8 +497,17 @@ impl ConWork {
             residual_before: 0.0,
             residual_after: 0.0,
             vel_residual_before: 0.0,
+            shake_rel: 0.0,
+            shake_converged: true,
             j: vec![0.0; r * nv],
-            y: vec![0.0; r * nv],
+            z: vec![0.0; r * nv],
+            zw: vec![0.0; r * nv],
+            zidx: vec![0; r * nv],
+            zpat: vec![Pat::default(); r],
+            mark: vec![false; nv],
+            ztmp: vec![[0.0; 4]; nv],
+            aa: vec![0.0; r * r],
+            bb: vec![0.0; r],
             a: vec![0.0; r * r],
             l: vec![0.0; r * r],
             b: vec![0.0; r],
@@ -488,9 +522,15 @@ impl ConWork {
             cacc: vec![[0.0; 6]; m.nbody()],
             prow: Vec::with_capacity(r),
             neq0: 0,
-            y0: vec![0.0; r * nv],
+            j0: vec![0.0; r * nv],
+            z0: vec![0.0; r * nv],
+            z0idx: vec![0; r * nv],
+            z0pat: vec![Pat::default(); r],
+            f: vec![0.0; nv],
+            f2: vec![0.0; nv],
             g0: vec![0.0; r],
             spec: vec![false; m.joints.len()],
+            limrow: vec![false; m.joints.len()],
             dq_total: vec![0.0; nv],
         }
     }
@@ -829,54 +869,172 @@ fn build_rows(m: &Model, d: &Data, w: &mut ConWork, rows: &mut Vec<Row>, build: 
     }
 }
 
-/// `Y = M⁻¹Jᵀ` (row-wise) and `A = J Y` for the first `nr` rows.
-fn form_a(m: &Model, d: &Data, w: &mut ConWork, nr: usize) {
-    let nv = m.nv;
-    for r in 0..nr {
-        let (src, dst) = (&w.j[r * nv..(r + 1) * nv], &mut w.y[r * nv..(r + 1) * nv]);
-        dst.copy_from_slice(src);
-        smooth::solve_m(m, d, dst);
+/// `Σ a_i b_i` with four partial sums (a fixed order, so results are reproducible).
+#[inline]
+fn dot(a: &[f64], b: &[f64]) -> f64 {
+    let n = a.len().min(b.len());
+    let (a, b) = (&a[..n], &b[..n]);
+    let mut s = [0.0f64; 4];
+    let (ca, cb) = (a.chunks_exact(4), b.chunks_exact(4));
+    let (ra, rb) = (ca.remainder(), cb.remainder());
+    for (x, y) in ca.zip(cb) {
+        s[0] += x[0] * y[0];
+        s[1] += x[1] * y[1];
+        s[2] += x[2] * y[2];
+        s[3] += x[3] * y[3];
     }
+    let mut t = (s[0] + s[2]) + (s[1] + s[3]);
+    for (x, y) in ra.iter().zip(rb) {
+        t += x * y;
+    }
+    t
+}
+
+/// `Σ x_i y_i` over the indices `idx`.
+#[inline]
+fn sparse_dot(idx: &[usize], x: &[f64], y: &[f64]) -> f64 {
+    let mut s = 0.0;
+    for &i in idx {
+        s += x[i] * y[i];
+    }
+    s
+}
+
+/// Sparsity of one row of `Z = L⁻ᵀ Jᵀ`: its non-zero pattern (the dofs of the `J` row and all
+/// their ancestors, in descending order), the pattern's length and its end (largest index + 1).
+#[derive(Clone, Copy, Debug, Default)]
+struct Pat {
+    len: usize,
+    hi: usize,
+}
+
+/// `Z = L⁻ᵀ Jᵀ` for the first `nr` rows, the scaled rows `W = D⁻¹ Z` (so that
+/// `J M⁻¹ Jᵀ = Zᵀ W`), and the pattern of each row. `L⁻ᵀ` only fills ancestors, so a row's
+/// pattern is the ancestor closure of its `J` row's non-zeros, and the sweep visits only those
+/// dofs. Consecutive rows of one equality constraint (up to four) share a pattern and are
+/// swept together.
+fn form_z(m: &Model, d: &Data, w: &mut ConWork, rows: &[Row], nr: usize) {
+    let nv = m.nv;
+    let (colind, rowadr, rownnz) = (&m.m_colind, &m.m_rowadr, &m.m_rownnz);
+    let (l, dinv) = (&d.qld, &d.qld_diaginv);
+    let mut r0 = 0;
+    while r0 < nr {
+        // the group: rows r0..r1 of one constraint
+        let mut r1 = r0 + 1;
+        if let RowSrc::Equality { id, .. } = rows[r0].src {
+            while r1 < nr
+                && r1 - r0 < 4
+                && matches!(rows[r1].src, RowSrc::Equality { id: i, .. } if i == id)
+            {
+                r1 += 1;
+            }
+        }
+        let g = r1 - r0;
+        let jg = &w.j[r0 * nv..r1 * nv];
+        let t = &mut w.ztmp;
+        let idx = &mut w.zidx[r0 * nv..(r0 + 1) * nv];
+        let mut n = 0;
+        for i in (0..nv).rev() {
+            let mut v = [0.0; 4];
+            for k in 0..g {
+                v[k] = jg[k * nv + i];
+            }
+            t[i] = v;
+            if v != [0.0; 4] || w.mark[i] {
+                w.mark[i] = false;
+                idx[n] = i;
+                n += 1;
+                if let Some(p) = m.dofs[i].parent {
+                    w.mark[p] = true;
+                }
+            }
+        }
+        let pat = Pat {
+            len: n,
+            hi: if n > 0 { idx[0] + 1 } else { 0 },
+        };
+        for &i in &idx[..n] {
+            let xi = t[i];
+            let dg = rownnz[i] - 1;
+            if dg > 0 && xi != [0.0; 4] {
+                let adr = rowadr[i];
+                for (&c, &lv) in colind[adr..adr + dg].iter().zip(&l[adr..adr + dg]) {
+                    let tc = &mut t[c];
+                    for k in 0..4 {
+                        tc[k] -= lv * xi[k];
+                    }
+                }
+            }
+        }
+        for k in 0..g {
+            let r = r0 + k;
+            let (z, zw) = (
+                &mut w.z[r * nv..(r + 1) * nv],
+                &mut w.zw[r * nv..(r + 1) * nv],
+            );
+            for i in 0..nv {
+                z[i] = t[i][k];
+                zw[i] = t[i][k] * dinv[i];
+            }
+            w.zpat[r] = pat;
+            if k > 0 {
+                w.zidx.copy_within(r0 * nv..r0 * nv + n, r * nv);
+            }
+        }
+        r0 = r1;
+    }
+}
+
+/// `x · y` for a row `x` of `Z` (pattern `px`, indices `ix`) and a row `y` of `W` or `Z` with
+/// pattern `py`: dense over the common range, or over `x`'s pattern when it is much sparser
+/// than that range.
+#[inline]
+fn zw_dot(x: &[f64], ix: &[usize], px: Pat, y: &[f64], py: Pat) -> f64 {
+    let h = px.hi.min(py.hi);
+    if 4 * px.len < h {
+        sparse_dot(&ix[..px.len], x, y)
+    } else {
+        dot(&x[..h], &y[..h])
+    }
+}
+
+/// `Z`, `W` (see [`form_z`]) and `A = J M⁻¹ Jᵀ = Zᵀ D⁻¹ Z` for the first `nr` rows.
+fn form_a(m: &Model, d: &Data, w: &mut ConWork, rows: &[Row], nr: usize) {
+    let nv = m.nv;
+    form_z(m, d, w, rows, nr);
     for r in 0..nr {
+        let (zr, pr) = (&w.z[r * nv..(r + 1) * nv], w.zpat[r]);
+        let ir = &w.zidx[r * nv..(r + 1) * nv];
         for c in 0..=r {
-            let s: f64 = w.j[r * nv..(r + 1) * nv]
-                .iter()
-                .zip(&w.y[c * nv..(c + 1) * nv])
-                .map(|(a, b)| a * b)
-                .sum();
+            let s = zw_dot(zr, ir, pr, &w.zw[c * nv..(c + 1) * nv], w.zpat[c]);
             w.a[r * nr + c] = s;
             w.a[c * nr + r] = s;
         }
     }
 }
 
-/// In-place Cholesky of the `n × n` row-major matrix `l`.
+/// In-place Cholesky of the `n × n` row-major matrix `l` (lower triangle).
 fn cholesky(l: &mut [f64], n: usize) -> bool {
     for i in 0..n {
-        for j in 0..=i {
-            let mut s = l[i * n + j];
-            for k in 0..j {
-                s -= l[i * n + k] * l[j * n + k];
-            }
-            if i == j {
-                if s.is_nan() || s <= 0.0 {
-                    return false;
-                }
-                l[i * n + i] = s.sqrt();
-            } else {
-                l[i * n + j] = s / l[j * n + j];
-            }
+        let (top, rest) = l.split_at_mut(i * n);
+        let ri = &mut rest[..n];
+        for j in 0..i {
+            let rj = &top[j * n..j * n + j + 1];
+            let s = ri[j] - dot(&ri[..j], &rj[..j]);
+            ri[j] = s / rj[j];
         }
+        let s = ri[i] - dot(&ri[..i], &ri[..i]);
+        if s.is_nan() || s <= 0.0 {
+            return false;
+        }
+        ri[i] = s.sqrt();
     }
     true
 }
 
 fn chol_solve(l: &[f64], n: usize, x: &mut [f64]) {
     for i in 0..n {
-        let mut s = x[i];
-        for k in 0..i {
-            s -= l[i * n + k] * x[k];
-        }
+        let s = x[i] - dot(&l[i * n..i * n + i], &x[..i]);
         x[i] = s / l[i * n + i];
     }
     for i in (0..n).rev() {
@@ -997,33 +1155,41 @@ fn solve_rows(w: &mut ConWork, rows: &[Row], nr: usize) {
             }
         }
         let k = w.idx.len();
-        for p in 0..k {
-            let i = w.idx[p];
-            for q in 0..k {
-                let j = w.idx[q];
-                w.l[p * k + q] = w.a[i * n + j] + if p == q { w.rdiag[i] + mu } else { 0.0 };
+        // the active block of A + R (kept for the residual) and of A + R + μI (factored)
+        let (aa, bb) = (&mut w.aa[..k * k], &mut w.bb[..k]);
+        for (p, &i) in w.idx.iter().enumerate() {
+            let (src, dst) = (&w.a[i * n..(i + 1) * n], &mut aa[p * k..(p + 1) * k]);
+            for (o, &j) in dst.iter_mut().zip(&w.idx) {
+                *o = src[j];
             }
+            dst[p] += w.rdiag[i];
+            bb[p] = w.b[i];
         }
-        let ok = cholesky(&mut w.l[..k * k], k);
+        let l = &mut w.l[..k * k];
+        l.copy_from_slice(aa);
+        for p in 0..k {
+            l[p * k + p] += mu;
+        }
+        let ok = cholesky(l, k);
         w.x[..n].fill(0.0);
         if ok {
             // proximal iterations x ← (A + R + μI)⁻¹ (b + μ x), from x = 0, until the residual
             // of (A + R) x = b reaches roundoff or stops shrinking
-            w.xprev[..k].fill(0.0);
+            let (xp, g) = (&mut w.xprev[..k], &mut w.g[..k]);
+            xp.fill(0.0);
             let mut last = f64::INFINITY;
             for _it in 0..80 {
                 for p in 0..k {
-                    w.g[p] = w.b[w.idx[p]] + mu * w.xprev[p];
+                    g[p] = bb[p] + mu * xp[p];
                 }
-                chol_solve(&w.l[..k * k], k, &mut w.g[..k]);
-                w.xprev[..k].copy_from_slice(&w.g[..k]);
+                chol_solve(&w.l[..k * k], k, g);
+                xp.copy_from_slice(g);
                 let (mut res, mut scale) = (0.0f64, 0.0f64);
                 for p in 0..k {
-                    let i = w.idx[p];
-                    let mut r = w.b[i] - w.rdiag[i] * w.xprev[p];
-                    let mut s = w.b[i].abs();
-                    for q in 0..k {
-                        let t = w.a[i * n + w.idx[q]] * w.xprev[q];
+                    let row = &aa[p * k..(p + 1) * k];
+                    let (mut r, mut s) = (bb[p], bb[p].abs());
+                    for (a, x) in row.iter().zip(&*xp) {
+                        let t = a * x;
                         r -= t;
                         s += t.abs();
                     }
@@ -1035,8 +1201,8 @@ fn solve_rows(w: &mut ConWork, rows: &[Row], nr: usize) {
                 }
                 last = res;
             }
-            for p in 0..k {
-                w.x[w.idx[p]] = w.xprev[p];
+            for (p, &i) in w.idx.iter().enumerate() {
+                w.x[i] = xp[p];
             }
         }
         // active set: drop the most negative unilateral multiplier, else re-add the most
@@ -1054,10 +1220,7 @@ fn solve_rows(w: &mut ConWork, rows: &[Row], nr: usize) {
         let mut viol = (usize::MAX, 0.0f64);
         for i in 0..n {
             if rows[i].unilateral && !w.active[i] {
-                let mut s = -w.b[i];
-                for j in 0..n {
-                    s += w.a[i * n + j] * w.x[j];
-                }
+                let s = dot(&w.a[i * n..(i + 1) * n], &w.x[..n]) - w.b[i];
                 let tol = 1e-12 * w.b[i].abs().max(1e-12);
                 if s < -tol && s < viol.1 {
                     viol = (i, s);
@@ -1072,15 +1235,30 @@ fn solve_rows(w: &mut ConWork, rows: &[Row], nr: usize) {
     }
 }
 
-/// `out += Σ_r x_r Y_r`.
-fn apply_y(w: &ConWork, nr: usize, nv: usize, out: &mut [f64]) {
+/// `f = Jᵀ x` over the first `nr` rows of `j` (each row non-zero only below `pat[r].hi`).
+fn jt_x(j: &[f64], pat: &[Pat], x: &[f64], nr: usize, nv: usize, f: &mut [f64]) {
+    f.fill(0.0);
     for r in 0..nr {
-        let x = w.x[r];
-        if x != 0.0 {
-            for (o, y) in out.iter_mut().zip(&w.y[r * nv..(r + 1) * nv]) {
-                *o += x * y;
+        let xr = x[r];
+        if xr != 0.0 {
+            let h = pat[r].hi;
+            for (o, jv) in f[..h].iter_mut().zip(&j[r * nv..r * nv + h]) {
+                *o += xr * jv;
             }
         }
+    }
+}
+
+/// `out += M⁻¹ Jᵀ x` for the first `nr` rows of `j`, after [`form_z`] on those rows:
+/// `M⁻¹ Jᵀ x = L⁻¹ (W x)` with `W = D⁻¹ L⁻ᵀ Jᵀ`, so only the second half of the solve is
+/// needed. Leaves `Jᵀ x` in `w.f`.
+fn apply_y(m: &Model, d: &Data, w: &mut ConWork, nr: usize, out: &mut [f64]) {
+    let nv = m.nv;
+    jt_x(&w.j, &w.zpat, &w.x, nr, nv, &mut w.f);
+    jt_x(&w.zw, &w.zpat, &w.x, nr, nv, &mut w.f2);
+    smooth::solve_l(m, &d.qld, &mut w.f2);
+    for (o, t) in out.iter_mut().zip(&w.f2) {
+        *o += t;
     }
 }
 
@@ -1212,7 +1390,7 @@ pub fn fwd_constraint(m: &Model, d: &mut Data) {
     rows.clear();
     w.neq0 = 0;
     w.spec.fill(false);
-    let h = m.opt.timestep;
+    let h = crate::forward::timestep(m, d);
     // First-order integrators in hard mode treat limit rows at the velocity level: the step
     // may not carry a joint past its limit (`dist + h·J q̇_{n+1} ≥ 0`, an inelastic stop within
     // the step), and a joint that the solved step would carry across its limit is added to
@@ -1235,15 +1413,15 @@ pub fn fwd_constraint(m: &Model, d: &mut Data) {
             if nr == 0 {
                 break;
             }
-            form_a(m, d, &mut w, nr);
+            form_a(m, d, &mut w, &rows, nr);
             if m.opt.constraint_mode == ConstraintMode::MujocoSoft {
                 soft_terms(m, d, &mut w, &rows);
             } else {
                 for i in 0..nr {
-                    let jr = &w.j[i * nv..(i + 1) * nv];
-                    let ja0: f64 = jr.iter().zip(&d.qacc_smooth).map(|(a, b)| a * b).sum();
+                    let jr = &w.j[i * nv..i * nv + w.zpat[i].hi];
+                    let ja0 = dot(jr, &d.qacc_smooth);
                     w.b[i] = if speculative && rows[i].unilateral {
-                        let jv: f64 = jr.iter().zip(&d.qvel).map(|(a, b)| a * b).sum();
+                        let jv = dot(jr, &d.qvel);
                         -(rows[i].pos / h + jv) / h - ja0
                     } else {
                         -rows[i].jdotv - ja0
@@ -1251,43 +1429,42 @@ pub fn fwd_constraint(m: &Model, d: &mut Data) {
                     w.rdiag[i] = 0.0;
                 }
             }
-            // keep M⁻¹Jᵀ of the equality rows and their residuals for the post-step correction
+            // keep J, Z of the equality rows and their residuals for the post-step correction
             let neq = rows
                 .iter()
                 .take_while(|r| matches!(r.src, RowSrc::Equality { .. }))
                 .count();
             w.neq0 = neq;
-            w.y0[..neq * nv].copy_from_slice(&w.y[..neq * nv]);
+            w.j0[..neq * nv].copy_from_slice(&w.j[..neq * nv]);
+            w.z0[..neq * nv].copy_from_slice(&w.z[..neq * nv]);
+            w.z0idx[..neq * nv].copy_from_slice(&w.zidx[..neq * nv]);
+            w.z0pat[..neq].copy_from_slice(&w.zpat[..neq]);
             for (g, r) in w.g0.iter_mut().zip(&rows[..neq]) {
                 *g = r.pos;
             }
             solve_rows(&mut w, &rows, nr);
-            apply_y(&w, nr, nv, &mut d.qacc);
-            for r in 0..nr {
-                let x = w.x[r];
-                w.force[r] = x;
-                if x != 0.0 {
-                    for (f, jv) in d.qfrc_constraint.iter_mut().zip(&w.j[r * nv..(r + 1) * nv]) {
-                        *f += x * jv;
-                    }
-                }
-            }
+            let mut qacc = std::mem::take(&mut d.qacc);
+            apply_y(m, d, &mut w, nr, &mut qacc);
+            d.qacc = qacc;
+            d.qfrc_constraint.copy_from_slice(&w.f);
+            w.force[..nr].copy_from_slice(&w.x[..nr]);
             if !speculative || !limits_on(m) {
                 break;
             }
             // joints that this step would carry across a limit and that have no row yet
+            w.limrow.fill(false);
+            for r in &rows {
+                if let RowSrc::JointLower(j) | RowSrc::JointUpper(j) = r.src {
+                    w.limrow[j] = true;
+                }
+            }
             let mut added = false;
             for (jid, jt) in m.joints.iter().enumerate() {
                 if !jt.limited
                     || w.spec[jid]
+                    || w.limrow[jid]
                     || !matches!(jt.jtype, JointType::Hinge | JointType::Slide)
                 {
-                    continue;
-                }
-                let has_row = rows
-                    .iter()
-                    .any(|r| r.src == RowSrc::JointLower(jid) || r.src == RowSrc::JointUpper(jid));
-                if has_row {
                     continue;
                 }
                 let (q, k) = (d.qpos[jt.qposadr], jt.dofadr);
@@ -1323,6 +1500,47 @@ pub fn max_residual(m: &Model, d: &mut Data) -> f64 {
     r
 }
 
+/// Whether [`crate::forward::step`] controls the step size: hard constraints with full
+/// projection, a first-order integrator, equality rows, and a finite
+/// [`crate::model::Options::substep_tol`].
+pub fn adaptive(m: &Model) -> bool {
+    enabled(m)
+        && m.opt.constraint_mode == ConstraintMode::Hard
+        && m.opt.projection == Projection::Full
+        && m.opt.substep_tol.is_finite()
+        && m.opt.substep_max_depth > 0
+        && matches!(
+            m.opt.integrator,
+            Integrator::Euler | Integrator::ImplicitFast
+        )
+        && m.constraints.iter().any(|c| c.active)
+        && !m.opt.disable.equality
+}
+
+/// Equality-constraint rows at the current position stage (kinematics and com_pos):
+/// residuals into `g`, the dense `n × nv` Jacobian into `j`; returns `n`. Empty when
+/// constraints or equalities are disabled.
+pub(crate) fn equality_rows(m: &Model, d: &mut Data, g: &mut Vec<f64>, j: &mut Vec<f64>) -> usize {
+    g.clear();
+    j.clear();
+    if !enabled(m) || !equality_on(m) || !m.constraints.iter().any(|c| c.active) {
+        return 0;
+    }
+    let nv = m.nv;
+    let mut w = std::mem::take(&mut d.con);
+    let mut rows = std::mem::take(&mut w.prow);
+    build_rows(m, d, &mut w, &mut rows, Build::Position);
+    for (r, row) in rows.iter().enumerate() {
+        if matches!(row.src, RowSrc::Equality { .. }) {
+            g.push(row.pos);
+            j.extend_from_slice(&w.j[r * nv..(r + 1) * nv]);
+        }
+    }
+    w.prow = rows;
+    d.con = w;
+    g.len()
+}
+
 /// Position and velocity projection after a step ([`ConstraintMode::Hard`] only). The metric
 /// is the `M` factor of the step's position stage.
 pub fn post_step(m: &Model, d: &mut Data) {
@@ -1351,6 +1569,8 @@ pub fn post_step(m: &Model, d: &mut Data) {
     };
     w.proj_iters = 0;
     w.residual_before = -1.0;
+    w.shake_rel = 0.0;
+    w.shake_converged = true;
     // First-order integrators: SHAKE-type correction. The step's constraint force acts along
     // M⁻¹J(q_n)ᵀ; the correction keeps that direction and solves g(q_{n+1}) = g(q_n) for its
     // size (Newton with the matrix J(q_k) M⁻¹ J(q_n)ᵀ, as in SHAKE; Hairer, Lubich & Wanner,
@@ -1366,6 +1586,7 @@ pub fn post_step(m: &Model, d: &mut Data) {
     if first_order && iters > 0 && w.neq0 > 0 {
         let neq = w.neq0;
         w.dq_total.fill(0.0);
+        w.shake_converged = false;
         let mut prev_g = f64::INFINITY;
         for it in 0..=iters {
             smooth::kinematics(m, d);
@@ -1391,22 +1612,25 @@ pub fn post_step(m: &Model, d: &mut Data) {
                 .iter()
                 .zip(&w.g0)
                 .all(|(r, g0)| (r.pos - g0).abs() <= tol + 8.0 * f64::EPSILON * r.scale);
-            if done || it == iters {
+            if done {
+                w.shake_converged = true;
+                break;
+            }
+            if it == iters {
                 break;
             }
             if it > 0 && (res_g > prev_g || !res_g.is_finite()) {
                 break; // diverging: leave the rest to the plain projection below
             }
             prev_g = res_g;
-            // Newton matrix of x ↦ g(q_k + Y0 x): J(q_k) M⁻¹ J(q_n)ᵀ (not symmetric)
+            // Newton matrix of x ↦ g(q_k + M⁻¹J(q_n)ᵀ x): J(q_k) M⁻¹ J(q_n)ᵀ = Z_kᵀ D⁻¹ Z_n
+            // (not symmetric)
+            form_z(m, d, &mut w, &rows, n);
             for r in 0..n {
-                let jr = &w.j[r * nv..(r + 1) * nv];
+                let (wr, pr) = (&w.zw[r * nv..(r + 1) * nv], w.zpat[r]);
                 for c in 0..n {
-                    w.a[r * n + c] = jr
-                        .iter()
-                        .zip(&w.y0[c * nv..(c + 1) * nv])
-                        .map(|(a, b)| a * b)
-                        .sum();
+                    let (zc, ic) = (&w.z0[c * nv..(c + 1) * nv], &w.z0idx[c * nv..(c + 1) * nv]);
+                    w.a[r * n + c] = zw_dot(zc, ic, w.z0pat[c], wr, pr);
                 }
                 w.b[r] = w.g0[r] - rows[r].pos;
             }
@@ -1414,13 +1638,8 @@ pub fn post_step(m: &Model, d: &mut Data) {
                 break;
             }
             let mut dq = std::mem::take(&mut w.dq);
-            dq.fill(0.0);
-            for r in 0..n {
-                let x = w.x[r];
-                for (o, y) in dq.iter_mut().zip(&w.y0[r * nv..(r + 1) * nv]) {
-                    *o += x * y;
-                }
-            }
+            jt_x(&w.j0, &w.z0pat, &w.x, n, nv, &mut dq);
+            smooth::solve_m(m, d, &mut dq);
             integrate_pos(m, &mut d.qpos, &dq, 1.0);
             normalize_quat(m, &mut d.qpos);
             for (t, x) in w.dq_total.iter_mut().zip(&dq) {
@@ -1429,7 +1648,14 @@ pub fn post_step(m: &Model, d: &mut Data) {
             w.dq = dq;
             w.proj_iters = it + 1;
         }
-        let h = m.opt.timestep;
+        let h = crate::forward::timestep(m, d);
+        let mut mx = std::mem::take(&mut w.f);
+        smooth::mul_m(m, &d.qm, &w.dq_total, &mut mx);
+        let num = dot(&mx, &w.dq_total);
+        smooth::mul_m(m, &d.qm, &d.qvel, &mut mx);
+        let den = h * h * dot(&mx, &d.qvel);
+        w.f = mx;
+        w.shake_rel = if num > 0.0 { (num / den).sqrt() } else { 0.0 };
         for (v, x) in d.qvel.iter_mut().zip(&w.dq_total) {
             *v += x / h;
         }
@@ -1451,7 +1677,7 @@ pub fn post_step(m: &Model, d: &mut Data) {
             break;
         }
         let nr = rows.len();
-        form_a(m, d, &mut w, nr);
+        form_a(m, d, &mut w, &rows, nr);
         for i in 0..nr {
             w.b[i] = -rows[i].pos;
             w.rdiag[i] = 0.0;
@@ -1459,7 +1685,7 @@ pub fn post_step(m: &Model, d: &mut Data) {
         solve_rows(&mut w, &rows, nr);
         let mut dq = std::mem::take(&mut w.dq);
         dq.fill(0.0);
-        apply_y(&w, nr, nv, &mut dq);
+        apply_y(m, d, &mut w, nr, &mut dq);
         integrate_pos(m, &mut d.qpos, &dq, 1.0);
         normalize_quat(m, &mut d.qpos);
         w.dq = dq;
@@ -1470,7 +1696,7 @@ pub fn post_step(m: &Model, d: &mut Data) {
     let nr = rows.len();
     w.vel_residual_before = 0.0;
     if nr > 0 {
-        form_a(m, d, &mut w, nr);
+        form_a(m, d, &mut w, &rows, nr);
         for i in 0..nr {
             let jv: f64 = w.j[i * nv..(i + 1) * nv]
                 .iter()
@@ -1485,7 +1711,7 @@ pub fn post_step(m: &Model, d: &mut Data) {
         }
         solve_rows(&mut w, &rows, nr);
         let mut qv = std::mem::take(&mut d.qvel);
-        apply_y(&w, nr, nv, &mut qv);
+        apply_y(m, d, &mut w, nr, &mut qv);
         d.qvel = qv;
     }
     w.prow = rows;

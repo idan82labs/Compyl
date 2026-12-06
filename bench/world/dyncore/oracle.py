@@ -13,10 +13,20 @@ fields as little-endian float64 in header order):
                                        unconstrained acceleration, inverse dynamics, an
                                        exact-arithmetic-refined M^-1 qfrc_smooth and MuJoCo's
                                        own forward(inverse(qacc)) round trip (gate S1)
-    traj   XML SECONDS SEED OUT [INTEGRATOR]
+    traj   XML SECONDS SEED OUT [INTEGRATOR [AMP]]
                                        contact-free trajectory with seeded piecewise-constant
-                                       controls; all constraints disabled (gate S2)
+                                       controls scaled by AMP (default 1); all constraints
+                                       disabled; also MuJoCo against itself from a one-ulp
+                                       qvel perturbation (gate S2)
+    calib  XML TRAJ DQ DV OUT          MuJoCo against itself on the run in TRAJ with its
+                                       initial state perturbed once by (DQ, DV) along 16 seeded
+                                       directions: median divergence at 1 s (S2 calibrated gate)
     timing XML                         MuJoCo per-call times for the harness's timing table
+    cprof  XML WHAT N                  one stage N times for an instruction-count profiler
+    ctiming XML                        constrained mj_forward / mj_step (contact disabled, the
+                                       model's equality constraints and limits active), with
+                                       the pybind call overhead measured on mj_kinematics of a
+                                       one-body model
     trajeq XML SECONDS SEED OUT [INTEGRATOR]
                                        as traj, but with equality constraints on (contact,
                                        limits, friction loss off); logs the equality residual
@@ -28,6 +38,7 @@ fields as little-endian float64 in header order):
                                        the model is written to OUT.xml
 """
 import sys
+import time
 from fractions import Fraction
 
 import numpy as np
@@ -45,6 +56,21 @@ def write(path, fields):
         f.write(("DYNO1 " + " ".join(names) + "\n").encode())
         for b in blobs:
             f.write(b)
+
+
+def read(path):
+    with open(path, "rb") as f:
+        data = f.read()
+    nl = data.index(b"\n")
+    head = data[:nl].decode().split()
+    assert head[0] == "DYNO1"
+    out, off = {}, nl + 1
+    for item in head[1:]:
+        name, n = item.rsplit(":", 1)
+        n = int(n)
+        out[name] = np.frombuffer(data[off:off + 8 * n], dtype="<f8").copy()
+        off += 8 * n
+    return out
 
 
 def model_cmd(xml, out):
@@ -276,7 +302,7 @@ def states_cmd(xml, n, seed, out):
 INTEGRATORS = {"Euler": 0, "RK4": 1, "implicit": 2, "implicitfast": 3}
 
 
-def traj_cmd(xml, seconds, seed, out, integrator=None, equality=False):
+def traj_cmd(xml, seconds, seed, out, integrator=None, equality=False, amp=1.0):
     """Seeded contact-free trajectory. Without `equality` every constraint is disabled; with
     it only equality constraints stay on (contact, joint/tendon limits and friction loss are
     disabled) and the largest |efc_pos| of the equality rows is logged per step."""
@@ -299,10 +325,10 @@ def traj_cmd(xml, seconds, seed, out, integrator=None, equality=False):
     hold = max(1, int(round(0.05 / m.opt.timestep)))
     q0, v0, a0 = d.qpos.copy(), d.qvel.copy(), d.act.copy()
     ctrls, qs, vs, acts, eqres = [], [], [], [], []
-    c = random_ctrl(m, rng)
+    c = amp * random_ctrl(m, rng)
     for k in range(nstep):
         if k % hold == 0:
-            c = random_ctrl(m, rng)
+            c = amp * random_ctrl(m, rng)
         d.ctrl[:] = c
         ctrls.append(c.copy())
         mujoco.mj_step(m, d)
@@ -329,7 +355,43 @@ def traj_cmd(xml, seconds, seed, out, integrator=None, equality=False):
     write(out, [("nstep", [nstep]), ("integrator", [m.opt.integrator]), ("qpos0", q0), ("qvel0", v0),
                 ("act0", a0), ("ctrl", np.array(ctrls)), ("qpos", np.array(qs)),
                 ("qvel", np.array(vs)), ("act", np.array(acts)), ("pert_dq", pdq), ("pert_dv", pdv),
-                ("warnings", warnings), ("eq_residual", eqres)])
+                ("warnings", warnings), ("eq_residual", eqres), ("ctrl_amp", [amp])])
+
+
+def calib_cmd(xml, traj, dq, dv, out, ndir=16, seed=11):
+    """MuJoCo's divergence from itself on the run recorded in `traj` when its initial state
+    is perturbed once by a one-step-sized difference: qvel by `dv` times a random direction
+    of unit max-norm, qpos by `dq` along another (integrated on the joint manifold). Median
+    over `ndir` seeded directions of max|Δqpos| and max|Δqvel| at 1 s (or the end)."""
+    m = mujoco.MjModel.from_xml_path(xml)
+    m.opt.disableflags |= mujoco.mjtDisableBit.mjDSBL_CONSTRAINT
+    t = read(traj)
+    m.opt.integrator = int(t["integrator"][0])
+    nstep = int(t["nstep"][0])
+    k1 = min(int(round(1.0 / m.opt.timestep)), nstep) - 1
+    ctrl = t["ctrl"].reshape(nstep, m.nu) if m.nu else np.zeros((nstep, 0))
+    qref = t["qpos"].reshape(nstep, m.nq)[k1]
+    vref = t["qvel"].reshape(nstep, m.nv)[k1]
+    d = mujoco.MjData(m)
+    rng = np.random.default_rng(seed)
+    eq, ev, warned = [], [], 0
+    for _ in range(ndir):
+        mujoco.mj_resetData(m, d)
+        d.qpos[:] = t["qpos0"]
+        u = rng.uniform(-1, 1, m.nv)
+        mujoco.mj_integratePos(m, d.qpos, u / np.abs(u).max(), dq)
+        w = rng.uniform(-1, 1, m.nv)
+        d.qvel[:] = t["qvel0"] + dv * w / np.abs(w).max()
+        d.act[:] = t["act0"]
+        for k in range(k1 + 1):
+            d.ctrl[:] = ctrl[k]
+            mujoco.mj_step(m, d)
+        warned += sum(int(d.warning[i].number) for i in range(len(d.warning)))
+        eq.append(np.abs(d.qpos - qref).max())
+        ev.append(np.abs(d.qvel - vref).max())
+    write(out, [("dq", [dq]), ("dv", [dv]), ("ndir", [ndir]), ("step", [k1]),
+                ("div_q", [np.median(eq)]), ("div_v", [np.median(ev)]),
+                ("div_q_all", eq), ("div_v_all", ev), ("warnings", [warned])])
 
 
 GEAR_XML = """
@@ -421,6 +483,131 @@ def timing_cmd(xml, reps=7, iters=20000):
         print(f"  {k:<34} {v:8.3f}")
 
 
+def ctiming_cmd(xml, reps=7, iters=4000):
+    m = mujoco.MjModel.from_xml_path(xml)
+    m.opt.disableflags |= mujoco.mjtDisableBit.mjDSBL_CONTACT
+    m.opt.integrator = mujoco.mjtIntegrator.mjINT_EULER
+    d = mujoco.MjData(m)
+    if m.nkey > 0:
+        mujoco.mj_resetDataKeyframe(m, d, 0)
+    d.qvel[:] = [((i * 7919) % 13) * 0.05 - 0.3 for i in range(m.nv)]
+    d.ctrl[:] = [((i * 104729) % 11) * 0.1 - 0.5 for i in range(m.nu)]
+    for _ in range(50):
+        mujoco.mj_step(m, d)
+    q0, v0 = d.qpos.copy(), d.qvel.copy()
+    mujoco.mj_forward(m, d)
+    nefc, neq = d.nefc, int(np.sum(d.efc_type == mujoco.mjtConstraint.mjCNSTR_EQUALITY))
+
+    def best(f, n):
+        b = 1e9
+        for _ in range(reps):
+            t0 = time.perf_counter()
+            for _ in range(n):
+                f()
+            b = min(b, (time.perf_counter() - t0) / n)
+        return b * 1e6
+
+    tiny = mujoco.MjModel.from_xml_string("<mujoco><worldbody/></mujoco>")
+    td = mujoco.MjData(tiny)
+    over = best(lambda: mujoco.mj_kinematics(tiny, td), iters)
+    fwd = best(lambda: mujoco.mj_forward(m, d), iters)
+
+    def step():
+        d.qpos[:] = q0
+        d.qvel[:] = v0
+        mujoco.mj_step(m, d)
+
+    copy = best(lambda: (d.qpos.__setitem__(slice(None), q0), d.qvel.__setitem__(slice(None), v0)), iters)
+    stp = best(step, iters // 4)
+    m.opt.disableflags |= mujoco.mjtDisableBit.mjDSBL_CONSTRAINT
+    fwd_off = best(lambda: mujoco.mj_forward(m, d), iters)
+    with open("/proc/loadavg") as f:
+        load = " ".join(f.read().split()[:3])
+    print(f"MuJoCo {mujoco.__version__} constrained timing {xml} (nv {m.nv}, rows {nefc}: {neq} equality), µs, best of {reps}; load {load}")
+    for k, v in [("call overhead (mj_kinematics, empty model)", over),
+                 ("mj_forward, constraints off", fwd_off),
+                 ("mj_forward, constraints on", fwd),
+                 ("mj_step Euler, constraints on (minus state copy)", stp - copy),
+                 ("iterations of the last solve", float(d.solver_niter[0]))]:
+        print(f"  {k:<48} {v:8.3f}")
+
+
+def cprof_cmd(xml, what, n):
+    """Run one stage n times at the ctiming state (for an instruction-count profiler)."""
+    m = mujoco.MjModel.from_xml_path(xml)
+    m.opt.disableflags |= mujoco.mjtDisableBit.mjDSBL_CONTACT
+    m.opt.integrator = mujoco.mjtIntegrator.mjINT_EULER
+    d = mujoco.MjData(m)
+    if m.nkey > 0:
+        mujoco.mj_resetDataKeyframe(m, d, 0)
+    d.qvel[:] = [((i * 7919) % 13) * 0.05 - 0.3 for i in range(m.nv)]
+    d.ctrl[:] = [((i * 104729) % 11) * 0.1 - 0.5 for i in range(m.nu)]
+    for _ in range(50):
+        mujoco.mj_step(m, d)
+    if what in ("fwdoff", "inverse", "rne", "factor"):
+        m.opt.disableflags |= mujoco.mjtDisableBit.mjDSBL_CONSTRAINT
+    mujoco.mj_forward(m, d)
+    if what in ("fwd", "fwdoff"):
+        for _ in range(n):
+            mujoco.mj_forward(m, d)
+    elif what == "rne":
+        for _ in range(n):
+            mujoco.mj_rne(m, d, 1, d.qfrc_inverse)
+    elif what == "factor":
+        for _ in range(n):
+            mujoco.mj_factorM(m, d)
+    elif what == "inverse":
+        for _ in range(n):
+            mujoco.mj_inverse(m, d)
+
+
+def loopref_cmd(xml, ctrlfile, nstep, out, integrator="Euler"):
+    """Cassie hanging from a pelvis weld at the keyframe pose, contact off, the given control
+    sequence (one row per hold period): MuJoCo's soft constraints. Logs per 100 steps the
+    largest |efc_pos| of the connect rows, max|qvel| and warnings; stops at the first
+    warning."""
+    spec = mujoco.MjSpec.from_file(xml)
+    m0 = spec.compile()
+    d0 = mujoco.MjData(m0)
+    mujoco.mj_resetDataKeyframe(m0, d0, 0)
+    mujoco.mj_forward(m0, d0)
+    pelvis = mujoco.mj_name2id(m0, mujoco.mjtObj.mjOBJ_BODY, "cassie-pelvis")
+    w = spec.add_equality()
+    w.type = mujoco.mjtEq.mjEQ_WELD
+    w.objtype = mujoco.mjtObj.mjOBJ_BODY
+    w.name1 = "cassie-pelvis"
+    w.name2 = "world"
+    # relpose: the pelvis frame expressed in the world (body2) frame at the keyframe
+    w.data[0:3] = 0.0
+    w.data[3:6] = d0.xpos[pelvis]
+    w.data[6:10] = d0.xquat[pelvis]
+    w.data[10] = 1.0
+    m = spec.compile()
+    m.opt.disableflags |= mujoco.mjtDisableBit.mjDSBL_CONTACT
+    m.opt.integrator = INTEGRATORS[integrator]
+    d = mujoco.MjData(m)
+    mujoco.mj_resetDataKeyframe(m, d, 0)
+    c = read(ctrlfile)
+    hold = int(c["hold"][0])
+    ctrl = c["ctrl"].reshape(-1, m.nu)
+    log = []
+    worst = 0.0
+    for k in range(nstep):
+        d.ctrl[:] = ctrl[k // hold]
+        mujoco.mj_step(m, d)
+        eq = d.efc_type[:d.nefc] == mujoco.mjtConstraint.mjCNSTR_EQUALITY
+        conn = np.abs(d.efc_pos[:d.nefc][eq][:12]).max() if eq.any() else 0.0
+        worst = max(worst, conn)
+        warn = sum(int(d.warning[i].number) for i in range(len(d.warning)))
+        if (k + 1) % 100 == 0 or warn:
+            log.append([k + 1, conn, np.abs(d.qvel).max(), warn])
+        if warn or not np.all(np.isfinite(d.qvel)):
+            break
+    write(out, [("log", np.array(log)), ("steps", [k + 1]), ("worst_loop", [worst])])
+    print(f"MuJoCo {integrator}: {k + 1} steps, warnings {warn}, max |loop efc_pos| {worst:.3e}, "
+          f"final max|qvel| {np.abs(d.qvel).max():.3e}")
+
+
 if __name__ == "__main__":
     cmd = sys.argv[1]
     if cmd == "model":
@@ -429,9 +616,18 @@ if __name__ == "__main__":
         states_cmd(sys.argv[2], int(sys.argv[3]), int(sys.argv[4]), sys.argv[5])
     elif cmd == "traj":
         traj_cmd(sys.argv[2], float(sys.argv[3]), int(sys.argv[4]), sys.argv[5],
-                 sys.argv[6] if len(sys.argv) > 6 else None)
+                 sys.argv[6] if len(sys.argv) > 6 else None,
+                 amp=float(sys.argv[7]) if len(sys.argv) > 7 else 1.0)
+    elif cmd == "loopref":
+        loopref_cmd(sys.argv[2], sys.argv[3], int(sys.argv[4]), sys.argv[5], *sys.argv[6:7])
+    elif cmd == "calib":
+        calib_cmd(sys.argv[2], sys.argv[3], float(sys.argv[4]), float(sys.argv[5]), sys.argv[6])
     elif cmd == "timing":
         timing_cmd(sys.argv[2])
+    elif cmd == "cprof":
+        cprof_cmd(sys.argv[2], sys.argv[3], int(sys.argv[4]))
+    elif cmd == "ctiming":
+        ctiming_cmd(sys.argv[2])
     elif cmd == "trajeq":
         traj_cmd(sys.argv[2], float(sys.argv[3]), int(sys.argv[4]), sys.argv[5],
                  sys.argv[6] if len(sys.argv) > 6 else None, equality=True)
