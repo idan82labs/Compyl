@@ -2,3 +2,5 @@
 
 pub mod bsdf;
 pub mod lights;
+pub mod principled;
+pub mod texture;

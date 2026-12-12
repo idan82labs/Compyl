@@ -1,0 +1,12 @@
+[package]
+name = "cachecheck"
+version = "0.1.0"
+edition = "2021"
+publish = false
+
+# standalone: not a member of the repository workspace; to compare against the pre-cache
+# commit f797620, build a copy with the path pointing at a worktree of that commit
+[workspace]
+
+[dependencies]
+forma-dyn = { path = "../../../../../crates/forma-dyn" }

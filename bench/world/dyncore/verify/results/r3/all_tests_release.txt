@@ -1,0 +1,485 @@
+     Running unittests src/lib.rs (target/release/deps/forma_dyn-8c462386f494675a)
+
+running 2 tests
+test xml::tests::parses_nested_elements_and_comments ... ok
+test xml::tests::rejects_mismatched_tags ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/constraint_physics.rs (target/release/deps/constraint_physics-01fdbc0815cad049)
+
+running 4 tests
+test free_floating_loop_momentum_over_100_s ... ignored, measured: RK4 momentum drift on a free-floating loop is ~6,100x the unpinned tree (gate 3x); open defect, dyn slice 2
+Err(Invalid("hard constraints not satisfied: residual 1.000e-3 after 12 projection iterations (tolerance 1.0e-12) on 1 of 1 substeps; inconsistent (least-squares point); Jacobian rank 2 of 6 rows; constraints [\"pin-again\"]")); rank Some((2, 6))
+test inconsistent_constraints_are_reported ... ok
+parallelogram statics over θ ∈ [−1.2, 1.2]: pin force vs closed form 7.994e-15 N (scale 20.19 N), |q̈| 5.684e-14
+test pin_force_matches_closed_form_statics ... ok
+parallelogram 100 s RK4: max |E − E0| 4.560e-12, mean drift first→last 10 s 3.781e-12 (of scale 9.319 J), loop residual 2.331e-15 m
+parallelogram 100 s Euler: max |E − E0| 9.936e-4, mean drift first→last 10 s 2.592e-6 (of scale 9.319 J), loop residual 1.776e-15 m
+parallelogram 100 s implicitfast: max |E − E0| 9.936e-4, mean drift first→last 10 s 2.592e-6 (of scale 9.319 J), loop residual 6.106e-15 m
+test loop_energy_over_100_s ... ok
+
+test result: ok. 3 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 1.35s
+
+     Running tests/constraints.rs (target/release/deps/constraints-6436a5913f374be2)
+
+running 7 tests
+limits: max overshoot 0.000e0 rad, rest offset 0.000e0, holding torque Some(2.582725479643366) (statics 2.582725479643)
+test joint_limits_stop_and_hold ... ok
+determinism: state hash 0xce0d7e584b4017ed
+test determinism_hash ... ok
+t26 four-bar: static |q̈| with dV/dφ1 torque 6.395e-14 rad/s²; 10⁵ steps driven: loop residual 1.001e-12 m, closed-form joint error 6.894e-12 rad, crank turned 921.7 rev
+test t26_four_bar_under_load ... ok
+t27 coupled accelerations vs closed form: gear 1.243e-16, rack 1.217e-16, belt 4.695e-16, screw 1.421e-16
+t26 slider-crank: static |q̈| 1.990e-13; 10⁵ steps driven against a viscous load: loop residual 1.001e-12 m, slider vs closed form 1.201e-12 m
+test t26_slider_crank_under_load ... ok
+t28 cam: reduced-dynamics q̈ rel err 5.588e-16; 20 s run lift error 1.834e-13 m; min follower force 4.760 N (stays in contact for a gravity-closed follower)
+test t28_cam_with_follower ... ok
+t29 Hooke β = 0.5: output angle vs tan θ2 = cos β tan θ1: 4.832e-13 rad; ω2/ω1 vs cos β/(1 − sin²β sin²θ1): 4.776e-14; residual 1.002e-12; input turned 15.8 rev
+test t29_hooke_joint ... ok
+t27 gear pair, 100 rev under load: max phase |θa − kθb| 6.366e-12 rad
+test t27_gear_rack_belt_screw ... ok
+
+test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.69s
+
+     Running tests/contact.rs (target/release/deps/contact-b445f520bb99dcc9)
+
+running 14 tests
+  [pass] forma elliptic: bowling ball: rolls at t = 0.4369 s (rel 8.91e-6) with v = 2.14284 (rel -7.14e-6)
+  [pass] forma pyramidal: bowling ball: rolls at t = 0.4369 s (rel 8.91e-6) with v = 2.14284 (rel -7.14e-6)
+  [reported, meets gate] mujoco elliptic: bowling ball: rolls at t = 0.4379 s (rel 2.24e-3) with v = 2.14151 (rel -6.30e-4)
+  [reported, meets gate] mujoco pyramidal: bowling ball: rolls at t = 0.4374 s (rel 1.22e-3) with v = 2.14271 (rel -6.69e-5)
+test bowling_ball ... ok
+  forma elliptic body 0 friction: max (E − E_touchdown)/|E0| = -2.91e-5, final (E − E0)/|E0| -9.256e-1
+  forma elliptic body 1 friction: max (E − E_touchdown)/|E0| = -4.16e-5, final (E − E0)/|E0| -7.364e-1
+  forma elliptic body 2 friction: max (E − E_touchdown)/|E0| = -3.20e-5, final (E − E0)/|E0| -8.655e-1
+  forma elliptic body 0 frictionless: max (E − E_touchdown)/|E0| = -2.91e-5, final (E − E0)/|E0| -8.292e-1
+  forma elliptic body 1 frictionless: max (E − E_touchdown)/|E0| = -4.16e-5, final (E − E0)/|E0| -6.493e-1
+  forma elliptic body 2 frictionless: max (E − E_touchdown)/|E0| = -3.20e-5, final (E − E0)/|E0| -8.027e-1
+  [pass] forma elliptic: worst (E − E_touchdown)/|E0| = -2.91e-5
+  [pass] forma elliptic: 40 scenes, 2431 steps with friction: worst friction work per step / its rounding scale = 7.32e-17 (5051 sliding contact-steps)
+  forma pyramidal body 0 friction: max (E − E_touchdown)/|E0| = -2.91e-5, final (E − E0)/|E0| -9.256e-1
+  forma pyramidal body 1 friction: max (E − E_touchdown)/|E0| = -4.16e-5, final (E − E0)/|E0| -7.278e-1
+  forma pyramidal body 2 friction: max (E − E_touchdown)/|E0| = -3.20e-5, final (E − E0)/|E0| -8.657e-1
+  forma pyramidal body 0 frictionless: max (E − E_touchdown)/|E0| = -2.91e-5, final (E − E0)/|E0| -8.292e-1
+  [pass] forma pyramidal: 40 scenes, 2584 steps with friction: worst friction work per step / its rounding scale = 5.52e-17 (5828 sliding contact-steps)
+  forma pyramidal body 1 frictionless: max (E − E_touchdown)/|E0| = -4.16e-5, final (E − E0)/|E0| -6.489e-1
+  forma pyramidal body 2 frictionless: max (E − E_touchdown)/|E0| = -3.20e-5, final (E − E0)/|E0| -8.027e-1
+  [pass] forma pyramidal: worst (E − E_touchdown)/|E0| = -2.91e-5
+  mujoco elliptic body 0 friction: max (E − E_touchdown)/|E0| = 9.54e-7, final (E − E0)/|E0| -8.960e-1
+  mujoco elliptic body 1 friction: max (E − E_touchdown)/|E0| = -2.66e-1, final (E − E0)/|E0| -7.368e-1
+  mujoco elliptic body 2 friction: max (E − E_touchdown)/|E0| = -1.61e-1, final (E − E0)/|E0| -8.778e-1
+  mujoco elliptic body 0 frictionless: max (E − E_touchdown)/|E0| = -1.44e-1, final (E − E0)/|E0| -7.531e-1
+  [reported, exceeds gate] mujoco elliptic: 40 scenes, 3925 steps with friction: worst friction work per step / its rounding scale = 3.95e-1 (9004 sliding contact-steps)
+  mujoco elliptic body 1 frictionless: max (E − E_touchdown)/|E0| = -2.50e-1, final (E − E0)/|E0| -6.497e-1
+  mujoco elliptic body 2 frictionless: max (E − E_touchdown)/|E0| = -1.31e-1, final (E − E0)/|E0| -8.030e-1
+  [reported, exceeds gate] mujoco elliptic: worst (E − E_touchdown)/|E0| = 9.54e-7
+  mujoco pyramidal body 0 friction: max (E − E_touchdown)/|E0| = 2.24e-6, final (E − E0)/|E0| -8.959e-1
+  mujoco pyramidal body 1 friction: max (E − E_touchdown)/|E0| = -2.74e-1, final (E − E0)/|E0| -7.145e-1
+  mujoco pyramidal body 2 friction: max (E − E_touchdown)/|E0| = -1.61e-1, final (E − E0)/|E0| -8.835e-1
+  [reported, exceeds gate] mujoco pyramidal: 40 scenes, 3969 steps with friction: worst friction work per step / its rounding scale = 1.11e-1 (9017 sliding contact-steps)
+test friction_never_does_positive_work ... ok
+  mujoco pyramidal body 0 frictionless: max (E − E_touchdown)/|E0| = -1.48e-1, final (E − E0)/|E0| -7.637e-1
+  mujoco pyramidal body 1 frictionless: max (E − E_touchdown)/|E0| = -1.62e-5, final (E − E0)/|E0| -6.487e-1
+  [pass] forma elliptic: grasp μ = 1.01·mg/(2P): creep -1.445e-7 m/s after 2 s, 8 contacts
+  mujoco pyramidal body 2 frictionless: max (E − E_touchdown)/|E0| = -1.34e-1, final (E − E0)/|E0| -8.024e-1
+  [reported, exceeds gate] mujoco pyramidal: worst (E − E_touchdown)/|E0| = 2.24e-6
+test contact_never_creates_energy ... ok
+  [pass] forma elliptic: grasp μ = 0.99·mg/(2P): slides at 0.098100 m/s² vs g − 2μP/m = 0.098100, slid 0.196 m in 2 s
+  [pass] forma elliptic: head-on, profile solref: |Δp| ≤ 9.99e-16 over 3 s; final v rel to common -1.92e-3, 9.61e-4
+  [reported, exceeds gate] mujoco elliptic: head-on, profile solref: |Δp| ≤ 1.44e-15 over 3 s; final v rel to common -6.89e-1, 3.44e-1
+  [sweep] mujoco elliptic: head-on ζ = 1: |Δp| ≤ 1.44e-15; final v rel to common -6.89e-1, 3.44e-1
+  [sweep] mujoco elliptic: head-on ζ = 2: |Δp| ≤ 4.44e-16; final v rel to common -2.41e-1, 1.21e-1
+  [pass] forma pyramidal: grasp μ = 1.01·mg/(2P): creep -1.445e-7 m/s after 2 s, 8 contacts
+  [sweep] mujoco elliptic: head-on ζ = 4: |Δp| ≤ 3.33e-16; final v rel to common -7.07e-2, 3.54e-2
+  [sweep] mujoco elliptic: head-on ζ = 10: |Δp| ≤ 2.00e-15; final v rel to common -1.22e-2, 6.10e-3
+  [pass] forma pyramidal: grasp μ = 0.99·mg/(2P): slides at 0.098100 m/s² vs g − 2μP/m = 0.098100, slid 0.196 m in 2 s
+  [sweep] mujoco elliptic: head-on ζ = 20: |Δp| ≤ 5.55e-16; final v rel to common -3.10e-3, 1.55e-3
+test head_on_inelastic_impact ... ok
+  [pass] forma elliptic: Painlevé rod μ = 0.5: max (E − E0)/|E0| -1.20e-3, E/E0 at 1 s 0.0422, max normal force 1024.54 N (impulse per step 1.025 N·s, weight 9.81 N), ≤ 6 iterations
+  [reported, exceeds gate] mujoco elliptic: grasp μ = 1.01·mg/(2P): creep -1.413e-3 m/s after 2 s, 8 contacts
+  [pass] forma elliptic: Painlevé rod μ = 2: max (E − E0)/|E0| -2.41e-2, E/E0 at 1 s 0.0422, max normal force 790.01 N (impulse per step 0.790 N·s, weight 9.81 N), ≤ 5 iterations
+  [reported, meets gate] mujoco elliptic: grasp μ = 0.99·mg/(2P): slides at 0.098086 m/s² vs g − 2μP/m = 0.098100, slid 0.196 m in 2 s
+  [pass] forma elliptic: Painlevé rod μ = 5: max (E − E0)/|E0| -3.40e-1, E/E0 at 1 s 0.0422, max normal force 897.69 N (impulse per step 0.898 N·s, weight 9.81 N), ≤ 7 iterations
+  [pass] forma pyramidal: Painlevé rod μ = 0.5: max (E − E0)/|E0| -1.20e-3, E/E0 at 1 s 0.0422, max normal force 1024.54 N (impulse per step 1.025 N·s, weight 9.81 N), ≤ 6 iterations
+  [pass] forma pyramidal: Painlevé rod μ = 2: max (E − E0)/|E0| -2.41e-2, E/E0 at 1 s 0.0422, max normal force 790.01 N (impulse per step 0.790 N·s, weight 9.81 N), ≤ 5 iterations
+  [reported, exceeds gate] mujoco pyramidal: grasp μ = 1.01·mg/(2P): creep -3.189e-3 m/s after 2 s, 8 contacts
+  [pass] forma pyramidal: Painlevé rod μ = 5: max (E − E0)/|E0| -3.40e-1, E/E0 at 1 s 0.0422, max normal force 897.69 N (impulse per step 0.898 N·s, weight 9.81 N), ≤ 7 iterations
+  [reported, meets gate] mujoco pyramidal: grasp μ = 0.99·mg/(2P): slides at 0.098121 m/s² vs g − 2μP/m = 0.098100, slid 0.199 m in 2 s
+test grasp_two_sided_friction ... ok
+  [reported, meets gate] mujoco elliptic: Painlevé rod μ = 0.5: max (E − E0)/|E0| -9.80e-3, E/E0 at 1 s 0.0418, max normal force 136.31 N (impulse per step 0.136 N·s, weight 9.81 N), ≤ 4 iterations
+  [pass] forma elliptic: drop from 0.12 m (impact 0.626 m/s): deepest 6.2579e-6 m, bound 3.1336e-3 m (ratio 0.002)
+  [reported, meets gate] mujoco elliptic: Painlevé rod μ = 2: max (E − E0)/|E0| -6.22e-2, E/E0 at 1 s 0.0418, max normal force 136.37 N (impulse per step 0.136 N·s, weight 9.81 N), ≤ 2 iterations
+  [pass] forma elliptic: drop from 0.3 m (impact 1.976 m/s): deepest 1.9580e-5 m, bound 9.8819e-3 m (ratio 0.002)
+  [reported, meets gate] mujoco elliptic: Painlevé rod μ = 5: max (E − E0)/|E0| -6.31e-2, E/E0 at 1 s 0.0418, max normal force 149.10 N (impulse per step 0.149 N·s, weight 9.81 N), ≤ 2 iterations
+  [pass] forma elliptic: drop from 1 m (impact 4.197 m/s): deepest 4.1902e-5 m, bound 2.0987e-2 m (ratio 0.002)
+  [reported, meets gate] mujoco pyramidal: Painlevé rod μ = 0.5: max (E − E0)/|E0| -1.01e-2, E/E0 at 1 s 0.0421, max normal force 118.44 N (impulse per step 0.118 N·s, weight 9.81 N), ≤ 4 iterations
+  [reported, meets gate] mujoco elliptic: drop from 0.12 m (impact 0.628 m/s): deepest 4.5644e-3 m, bound 1.2764e-2 m (ratio 0.358)
+  [reported, meets gate] mujoco pyramidal: Painlevé rod μ = 2: max (E − E0)/|E0| -3.78e-2, E/E0 at 1 s 0.0401, max normal force 120.05 N (impulse per step 0.120 N·s, weight 9.81 N), ≤ 2 iterations
+  [reported, meets gate] mujoco elliptic: drop from 0.3 m (impact 1.982 m/s): deepest 1.4128e-2 m, bound 3.9832e-2 m (ratio 0.355)
+  [reported, meets gate] mujoco pyramidal: Painlevé rod μ = 5: max (E − E0)/|E0| -1.27e-2, E/E0 at 1 s -0.0349, max normal force 22.79 N (impulse per step 0.023 N·s, weight 9.81 N), ≤ 2 iterations
+test painleve_rod ... ok
+  [reported, meets gate] mujoco elliptic: drop from 1 m (impact 4.199 m/s): deepest 2.8608e-2 m, bound 8.4171e-2 m (ratio 0.340)
+test penetration_within_compliance_bound ... ok
+  [pass] forma elliptic: rolling sphere: a = 2.396568 vs 5/7 g sin θ = 2.396584 (rel -6.70e-6); slip 9.68e-8 m/s
+  [pass] forma elliptic: 4 contacts, Σf_n/mg − 1 = -9.85e-10, worst leg |f/(mg/4) − 1| = 9.85e-10, penetration -6.2432e-7 m vs predicted -6.2432e-7 (worst rel 6.55e-10), |qvel| 4.7e-15, 0 iterations
+  [pass] forma pyramidal: rolling sphere: a = 2.396568 vs 5/7 g sin θ = 2.396584 (rel -6.70e-6); slip 9.68e-8 m/s
+  [reported, exceeds gate] mujoco elliptic: rolling sphere: a = 2.394179 vs 5/7 g sin θ = 2.396584 (rel -1.00e-3); slip 8.78e-4 m/s
+  [reported, exceeds gate] mujoco pyramidal: rolling sphere: a = 2.394179 vs 5/7 g sin θ = 2.396584 (rel -1.00e-3); slip 1.76e-3 m/s
+test rolling_down_incline ... ok
+  [pass] forma pyramidal: 4 contacts, Σf_n/mg − 1 = -9.85e-10, worst leg |f/(mg/4) − 1| = 9.85e-10, penetration -6.2432e-7 m vs predicted -6.2432e-7 (worst rel 6.55e-10), |qvel| 4.7e-15, 0 iterations
+  [pass] forma elliptic: incline 20°, μ 0.3: a = 0.589702 m/s² (fit over 0.5–2 s) vs g(sin θ − μ cos θ) = 0.589702, error -7.53e-11
+  [reported, meets gate] mujoco elliptic: 4 contacts, Σf_n/mg − 1 = 2.03e-9, worst leg |f/(mg/4) − 1| = 2.03e-9, penetration -1.0776e-4 m vs predicted -1.0776e-4 (worst rel 1.13e-10), |qvel| 1.5e-12, 0 iterations
+  [reported, meets gate] mujoco pyramidal: 4 contacts, Σf_n/mg − 1 = 2.03e-9, worst leg |f/(mg/4) − 1| = 2.03e-9, penetration -1.0776e-4 m vs predicted -1.0776e-4 (worst rel 1.13e-10), |qvel| 1.5e-12, 0 iterations
+test resting_box_forces_and_compliance ... ok
+  [pass] forma elliptic: incline 20°, μ 0.1: a = 2.433379 m/s² (fit over 0.5–2 s) vs g(sin θ − μ cos θ) = 2.433379, error 2.81e-10
+  [pass] forma elliptic: slid 0.406747 m in 0.408 s; v0²/(2μg) = 0.407747 (rel -2.45e-3), discrete 0.406747 (rel 3.72e-7); |v| after 1 s at rest 1.1e-13
+  [pass] forma pyramidal: incline 20°, μ 0.3: a = 0.589702 m/s² (fit over 0.5–2 s) vs g(sin θ − μ cos θ) = 0.589702, error -4.86e-10
+  [pass] forma pyramidal: slid 0.406747 m in 0.408 s; v0²/(2μg) = 0.407747 (rel -2.45e-3), discrete 0.406747 (rel 3.72e-7); |v| after 1 s at rest 1.2e-13
+  [reported, meets gate] mujoco elliptic: slid 0.406856 m in 0.418 s; v0²/(2μg) = 0.407747 (rel -2.19e-3), discrete 0.406747 (rel 2.66e-4); |v| after 1 s at rest 5.8e-16
+  [pass] forma pyramidal: incline 20°, μ 0.1: a = 2.433379 m/s² (fit over 0.5–2 s) vs g(sin θ − μ cos θ) = 2.433379, error 1.02e-10
+  [reported, exceeds gate] mujoco pyramidal: slid 0.407226 m in 0.851 s; v0²/(2μg) = 0.407747 (rel -1.28e-3), discrete 0.406747 (rel 1.18e-3); |v| after 1 s at rest 1.5e-14
+test sliding_to_rest_distance ... ok
+  [reported, meets gate] mujoco elliptic: incline 20°, μ 0.3: a = 0.589657 m/s² (fit over 0.5–2 s) vs g(sin θ − μ cos θ) = 0.589702, error -4.49e-5
+  [reported, meets gate] mujoco elliptic: incline 20°, μ 0.1: a = 2.433385 m/s² (fit over 0.5–2 s) vs g(sin θ − μ cos θ) = 2.433379, error 5.45e-6
+  [reported, meets gate] mujoco pyramidal: incline 20°, μ 0.3: a = 0.589645 m/s² (fit over 0.5–2 s) vs g(sin θ − μ cos θ) = 0.589702, error -5.76e-5
+  [reported, meets gate] mujoco pyramidal: incline 20°, μ 0.1: a = 2.433363 m/s² (fit over 0.5–2 s) vs g(sin θ − μ cos θ) = 2.433379, error -1.60e-5
+test sliding_on_incline ... ok
+  [pass] forma elliptic: μ = 1.01 tan θ: creep 1.150e-7 m/s after 2 s
+  [pass] forma elliptic: μ = 0.99 tan θ: v = 0.06710 m/s after 2 s vs 0.06710 (a0 t)
+  [pass] forma pyramidal: μ = 1.01 tan θ: creep 1.150e-7 m/s after 2 s
+  [pass] forma pyramidal: μ = 0.99 tan θ: v = 0.06710 m/s after 2 s vs 0.06710 (a0 t)
+  [reported, exceeds gate] mujoco elliptic: μ = 1.01 tan θ: creep 1.177e-3 m/s after 2 s
+  [reported, meets gate] mujoco elliptic: μ = 0.99 tan θ: v = 0.07854 m/s after 2 s vs 0.06710 (a0 t)
+  [reported, exceeds gate] mujoco pyramidal: μ = 1.01 tan θ: creep 3.418e-2 m/s after 2 s
+  [reported, meets gate] mujoco pyramidal: μ = 0.99 tan θ: v = 0.09221 m/s after 2 s vs 0.06710 (a0 t)
+test stick_slip_threshold ... ok
+  [pass] forma elliptic: condim 4: spin deceleration -49.05000 rad/s² vs μ_spin m g / I = -49.05000 (rel 6.61e-9)
+  [pass] forma elliptic: condim 6: rolling deceleration -0.70072 vs μ_r g/(r(1 + I/mr²)) = -0.70071 (rel 5.35e-6)
+  [pass] forma pyramidal: condim 4: spin deceleration -49.05000 rad/s² vs μ_spin m g / I = -49.05000 (rel 6.61e-9)
+  [pass] forma pyramidal: condim 6: rolling deceleration -0.70072 vs μ_r g/(r(1 + I/mr²)) = -0.70071 (rel 5.35e-6)
+  [reported, meets gate] mujoco elliptic: condim 4: spin deceleration -48.88360 rad/s² vs μ_spin m g / I = -49.05000 (rel -3.39e-3)
+  [reported, meets gate] mujoco elliptic: condim 6: rolling deceleration -0.69640 vs μ_r g/(r(1 + I/mr²)) = -0.70071 (rel -6.15e-3)
+  [reported, meets gate] mujoco pyramidal: condim 4: spin deceleration -48.85974 rad/s² vs μ_spin m g / I = -49.05000 (rel -3.88e-3)
+  [reported, exceeds gate] mujoco pyramidal: condim 6: rolling deceleration -0.66721 vs μ_r g/(r(1 + I/mr²)) = -0.70071 (rel -4.78e-2)
+test torsional_and_rolling_friction ... ok
+  [pass] forma elliptic: stack of 10, 60 s at 2 ms: 40 contacts, drift 1.630e-13 m, sag 6.24247e-5 m vs predicted 6.24247e-5 (rel 3.32e-12), |qvel| 8.7e-11, ≤ 5 iterations, ≤ 2 solves
+  [pass] forma pyramidal: stack of 10, 60 s at 2 ms: 40 contacts, drift 1.624e-13 m, sag 6.24247e-5 m vs predicted 6.24247e-5 (rel 3.32e-12), |qvel| 6.2e-11, ≤ 5 iterations, ≤ 2 solves
+  [reported, meets gate] mujoco elliptic: stack of 10, 60 s at 2 ms: 40 contacts, drift 0.000e0 m, sag 6.10084e-3 m vs predicted 6.10084e-3 (rel -8.33e-14), |qvel| 6.0e-13, ≤ 2 iterations, ≤ 1 solves
+  [reported, meets gate] mujoco pyramidal: stack of 10, 60 s at 2 ms: 40 contacts, drift 5.219e-13 m, sag 6.10084e-3 m vs predicted 6.10084e-3 (rel -1.05e-14), |qvel| 2.0e-10, ≤ 2 iterations, ≤ 1 solves
+test stack_of_ten_boxes ... ok
+
+test result: ok. 14 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 9.17s
+
+     Running tests/contact_sets.rs (target/release/deps/contact_sets-b1093804b38b2533)
+
+running 2 tests
+120 cylinder states: 133 contacts, worst |Δ| 2.78e-17; 0 mismatches
+test contact_sets_match_mujoco_plane_cylinder_point_for_point ... ok
+200 box states: 1061 contacts (151 excluded, in the gap band or at dist = margin), worst |Δ| of dist/pos/normal 2.01e-15; 0 mismatches
+test contact_sets_match_mujoco_box_box_point_for_point ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+     Running tests/geoms.rs (target/release/deps/geoms-de25066d94c08277)
+
+running 4 tests
+test contact_options_carried ... ok
+test fails_loudly ... ok
+test urdf_collisions ... ok
+test mjcf_contract ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/suite.rs (target/release/deps/suite-25678a80efb5ce9b)
+
+running 11 tests
+t01 free fall: z rel err 7.757e-15, v rel err 1.391e-14 (z = -490.991 m)
+test t01_free_fall_symplectic_euler_bias ... ok
+t02 projectile: range rel err 2.507e-14, apex rel err 1.195e-14, landing height 7.899e-15
+test t02_projectile_range_and_apex ... ok
+t03 pendulum θ0 = 2 rad, T = 2.396814178470 s: RK4 rel err 4.853e-13, Euler rel err 2.104e-7
+test t03_large_angle_pendulum_period ... ok
+t05 astronaut, torque-free 3 s, h = 1 ms: variational |Δp|/|p| 2.997e-14, |ΔL|/|L| 5.932e-14
+t05 astronaut, internal torques 3 s, h = 1 ms: variational |Δp|/|p| 1.010e-13, |ΔL|/|L| 3.371e-13
+t04 7-link chain hanging, swinging, 10⁴ steps of 0.5 ms: RK4 max |ΔE|/E 2.051e-11; semi-implicit Euler max |ΔE|/E 1.246e-3 (bounded, reported)
+t04 chain released horizontal (whip), 5 s: RK4 |ΔE|/E 1.012e-5 at h = 0.5 ms, 6.989e-7 at 0.25 ms (ratio 14.5, 4th order = 16)
+test t04_chain_energy ... ok
+t05 (info) internal torques 3 s: RK4 h = 1 ms 2.057e-8, 5.412e-8; h = 0.1 ms 1.878e-11, 6.519e-11; Euler h = 1 ms 2.185e-2, 5.342e-2
+test t05_free_floating_momentum ... ok
+t06 symmetric top, body-frame precession Ω = 2: max rel err over 5 s 1.171e-12
+test t06_torque_free_symmetric_top ... ok
+t05b RK4 global error at h = 4, 2, 1 ms: 2.235e-7, 1.450e-8, 9.244e-10; observed order 3.946, 3.972
+test t05b_rk4_convergence_order ... ok
+t08 heavy top θ = 0.4, ω3 = 60: exact steady Ω = 1.752924352, measured 1.752924330, rel err 1.231e-8, nutation 3.45e-10 rad (fast-top approx mgl/I3ω3 = 1.635000)
+test t08_heavy_top_steady_precession ... ok
+t09 damped oscillator, 10 s RK4: trajectory max rel err 4.804e-11, period rel err 5.860e-10 (linear peak interpolation)
+test t09_damped_oscillator ... ok
+t30 ABA∘RNEA: ‖Δq̈‖∞/‖q̈‖∞ 2.912e-13; RNEA∘ABA: ‖Δτ‖∞/‖τ‖∞ 9.029e-16 (200 states)
+test t30_inverse_dynamics_round_trip ... ok
+t07 Dzhanibekov, 100 s RK4: |ΔL|/L 2.508e-14, |ΔE|/E 3.484e-14, flip half-period 16.597498504 s rel err 1.136e-12 (6 flips)
+test t07_intermediate_axis_flip ... ok
+
+test result: ok. 11 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.74s
+
+     Running tests/urdf.rs (target/release/deps/urdf-74a3cfe8b2fe100f)
+
+running 2 tests
+test rejects_unsupported_input ... ok
+test test_arm_structure ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/variational.rs (target/release/deps/variational-47629e62db3f20d1)
+
+running 4 tests
+∂T/∂q vs central differences (ε = 1e-5), nv 15: max rel 1.847e-10 (scale 1.021e0)
+test kinetic_derivative_matches_finite_differences ... ok
+variational, internal torques + spring + dampers, 3 s at 1 ms: |Δp|/|p| 1.875e-14, |ΔL|/|L| 9.065e-14, ≤ 6 iterations per step
+test momentum_exact_under_internal_forces ... ok
+variational global error at h = 4, 2, 1 ms: 1.036e-3, 2.570e-4, 6.396e-5; observed order 2.011, 2.007
+test second_order_convergence ... ok
+four-bar variational None, 20 s at 1 ms: max |ΔE|/|E0| 1.864e-6 (E0 -2.4232), loop residual 5.00e-16, ≤ 7 iterations
+four-bar variational Full, 20 s at 1 ms: max |ΔE|/|E0| 1.864e-6 (E0 -2.4232), loop residual 4.44e-16, ≤ 7 iterations
+test constrained_four_bar_energy_bounded ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.63s
+
+     Running tests/verify_alloc.rs (target/release/deps/verify_alloc-f52a4d9cd2d5553b)
+
+running 2 tests
+contact scene, forma elliptic: 0 allocations in 1,000 steps (up to 11 contacts); narrowphase alone 0 per 1,000 calls; forward with replayed contacts 0 per 1,000 calls (11 contacts)
+contact scene, forma pyramidal: 0 allocations in 1,000 steps (up to 11 contacts); narrowphase alone 0 per 1,000 calls; forward with replayed contacts 0 per 1,000 calls (11 contacts)
+contact scene, mujoco pyramidal: 0 allocations in 1,000 steps (up to 11 contacts); narrowphase alone 0 per 1,000 calls; forward with replayed contacts 0 per 1,000 calls (11 contacts)
+contact scene, mujoco elliptic: 0 allocations in 1,000 steps (up to 11 contacts); narrowphase alone 0 per 1,000 calls; forward with replayed contacts 0 per 1,000 calls (11 contacts)
+test verify_contact_step_allocations ... ok
+tree with limit, Euler: 0 allocations in 1,000 steps
+tree with limit, implicitfast: 0 allocations in 1,000 steps
+tree with limit, RK4: 0 allocations in 1,000 steps
+tree with limit, variational: 0 allocations in 1,000 steps
+four-bar + gear, hard, Euler: 0 allocations in 1,000 steps
+four-bar + gear, hard, RK4: 0 allocations in 1,000 steps
+four-bar + gear, hard, variational: 0 allocations in 1,000 steps
+test verify_step_allocations ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.23s
+
+     Running tests/verify_conservation.rs (target/release/deps/verify_conservation-1c5619b49b8b50d6)
+
+running 4 tests
+free chain + internal torques RK4, 3 s at 1 ms: |Δp|/|p| 3.981e-5, |ΔL|/|L| 1.169e-4
+free chain + internal torques Euler, 3 s at 1 ms: |Δp|/|p| 9.374e-2, |ΔL|/|L| 4.544e-1
+free tumbling body Euler, 100 s at 1 ms: max |ΔL_world|/|L| 1.227e-2, max |ΔE|/E 2.467e-2, flips 10
+free chain + internal torques variational, 3 s at 1 ms: |Δp|/|p| 6.392e-13, |ΔL|/|L| 2.764e-12
+test verify_free_chain_internal_torques_momentum ... ok
+heavy top RK4 h=0.0001: closed-form Ω 3.063417130, measured 3.063417128, rel err 7.878e-10, nutation 9.049e-11 rad
+free tumbling body implicitfast, 100 s at 1 ms: max |ΔL_world|/|L| 1.201e-2, max |ΔE|/E 2.380e-2, flips 10
+heavy top variational h=0.0001: closed-form Ω 3.063417130, measured 3.063419619, rel err 8.125e-7, nutation 1.496e-6 rad
+test verify_heavy_top_steady_precession ... ok
+free tumbling body RK4, 100 s at 1 ms: max |ΔL_world|/|L| 1.700e-13, max |ΔE|/E 2.131e-14, flips 10
+free tumbling body variational, 100 s at 1 ms: max |ΔL_world|/|L| 3.257e-12, max |ΔE|/E 1.111e-7, flips 10
+test verify_free_tumbling_body_invariants ... ok
+4-link pendulum RK4, 200 s at 1 ms: |ΔE|/|E| envelope first 20 s 6.125e-8, last 20 s 1.901e-5
+4-link pendulum Euler, 200 s at 1 ms: |ΔE|/|E| envelope first 20 s 2.340e-1, last 20 s 1.098e0
+4-link pendulum variational, 200 s at 1 ms: |ΔE|/|E| envelope first 20 s 1.304e-4, last 20 s 3.753e-3
+test verify_long_run_energy_envelope ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 3.15s
+
+     Running tests/verify_contact.rs (target/release/deps/verify_contact-feeda74809ba9a40)
+
+running 12 tests
+box stack initial (touching): contacts (all, active) ours (12, 4), MuJoCo (12, 4)
+box stack step 150: contacts (all, active) ours (13, 13), MuJoCo (13, 13)
+test verify_box_box_contact_sets_match_mujoco ... ok
+hard impact '20 m/s drop' forma elliptic: max (E_mod − E0)/E0 = 0.000e0, max penetration 2.158e-3 m, finite true
+hard impact '20 m/s drop' forma pyramidal: max (E_mod − E0)/E0 = 0.000e0, max penetration 2.158e-3 m, finite true
+hard impact '20 m/s drop' mujoco elliptic: max (E_mod − E0)/E0 = 0.000e0, max penetration 1.228e-1 m, finite true
+hard impact '20 m/s drop' mujoco pyramidal: max (E_mod − E0)/E0 = 0.000e0, max penetration 1.228e-1 m, finite true
+hard impact '200 rad/s spin, oblique' forma elliptic: max (E_mod − E0)/E0 = 1.257e-15, max penetration 5.177e-5 m, finite true
+hard impact '200 rad/s spin, oblique' forma pyramidal: max (E_mod − E0)/E0 = 1.257e-15, max penetration 5.177e-5 m, finite true
+hard impact '200 rad/s spin, oblique' mujoco elliptic: max (E_mod − E0)/E0 = 1.257e-15, max penetration 8.184e-3 m, finite true
+hard impact '200 rad/s spin, oblique' mujoco pyramidal: max (E_mod − E0)/E0 = 1.257e-15, max penetration 7.390e-3 m, finite true
+determinism forma elliptic: 2b318c0af9d49c2f; 4 threads [2b318c0af9d49c2f, 2b318c0af9d49c2f, 2b318c0af9d49c2f, 2b318c0af9d49c2f]
+hard impact '100 kg on 10 g' forma elliptic: max (E_mod − E0)/E0 = -6.507e-11, max penetration 2.074e-2 m, finite true
+hard impact '100 kg on 10 g' forma pyramidal: max (E_mod − E0)/E0 = -6.507e-11, max penetration 2.074e-2 m, finite true
+hard impact '100 kg on 10 g' mujoco elliptic: max (E_mod − E0)/E0 = -3.270e-9, max penetration 6.280e-2 m, finite true
+hard impact '100 kg on 10 g' mujoco pyramidal: max (E_mod − E0)/E0 = -3.270e-9, max penetration 6.272e-2 m, finite true
+test verify_contact_energy_hard_impacts ... ok
+determinism forma pyramidal: c46bbbced1454cea; 4 threads [c46bbbced1454cea, c46bbbced1454cea, c46bbbced1454cea, c46bbbced1454cea]
+determinism mujoco elliptic: 2d5eb25f54751586; 4 threads [2d5eb25f54751586, 2d5eb25f54751586, 2d5eb25f54751586, 2d5eb25f54751586]
+determinism mujoco pyramidal: 1791d95c99fe434d; 4 threads [1791d95c99fe434d, 1791d95c99fe434d, 1791d95c99fe434d, 1791d95c99fe434d]
+test verify_contact_determinism_threads ... ok
+random sphere scenes forma elliptic: max (E_mod − E0)/E0 = 5.198e-15 (scene 27)
+tumbling bodies forma elliptic: max contact work since touchdown Σ[E(step) − E(contact-free step)]/|E0| = -4.192e-6 (scene 13: h 0.001 <body pos="-0.25 0 0.4" quat="-0.7378996668091882 -0.6625743); round-2 metric E_mod − E_mod(touchdown): -4.875e-6; largest one-step gain of the contact-free integrator step while in contact 2.044e-2 J
+random sphere scenes forma pyramidal: max (E_mod − E0)/E0 = 5.198e-15 (scene 27)
+tumbling bodies forma pyramidal: max contact work since touchdown Σ[E(step) − E(contact-free step)]/|E0| = -6.018e-6 (scene 2: h 0.001 <body pos="0 0 0.5" quat="0.31858353662963934 -0.65018923158); round-2 metric E_mod − E_mod(touchdown): 3.021e-4; largest one-step gain of the contact-free integrator step while in contact 2.044e-2 J
+random sphere scenes mujoco elliptic: max (E_mod − E0)/E0 = 5.458e-15 (scene 27) (reported)
+tumbling bodies mujoco elliptic: max contact work since touchdown Σ[E(step) − E(contact-free step)]/|E0| = 4.508e-5 (scene 18: h 0.0005 <body pos="0 0 0.5" quat="-0.6119829568542006 0.727002215481) (reported); round-2 metric E_mod − E_mod(touchdown): 1.577e-5; largest one-step gain of the contact-free integrator step while in contact 2.047e-2 J
+random sphere scenes mujoco pyramidal: max (E_mod − E0)/E0 = 5.458e-15 (scene 27) (reported)
+test verify_contact_energy_random_spheres ... ok
+default: 4 yaws × 12 directions: 0.98 μmg max slip 5.754e-7 m; 1.02 μmg max |a − a0| 1.962e-4 m/s², direction error 1.7e-9 (box turned 7.84e-9 rad about z there), smallest slide 1.229e-2 m; worst at yaw 1.100, φ 90°: lateral speed 8.34e-11 m/s vs along-F 4.905e-2
+forma pyramidal: 4 yaws × 12 directions: 0.98 μmg max slip 1.677e-1 m; 1.02 μmg max |a − a0| 1.440e0 m/s², direction error 5.0e-1 (box turned 2.15e-7 rad about z there), smallest slide 1.229e-2 m; worst at yaw 0.000, φ 165°: lateral speed 2.16e-1 m/s vs along-F 3.743e-1
+  (pyramidal sticks at 0.98 μmg in some direction: true)
+test verify_default_cone_coulomb_isotropic ... ok
+pendulum, Forma profile, limit, no contact in the scene: 11 bottom crossings, speeds 3.520832 → 3.520832, largest crossing-to-crossing gain 0.000e0
+pendulum, Forma profile, limit, an unrelated contact in the scene: 11 bottom crossings, speeds 3.520832 → 3.520832, largest crossing-to-crossing gain 0.000e0
+pendulum, Forma profile, control: no limit: 11 bottom crossings, speeds 4.000066 → 4.000006, largest crossing-to-crossing gain 1.145e-5
+pendulum with limit (no contact) vs control: largest crossing-speed excess -1.198e-1
+pendulum with limit (unrelated contact) vs control: largest crossing-speed excess -1.198e-1
+pendulum with vs without the unrelated contact: max |Δθ| 0.000e0 rad
+test verify_forma_joint_limit_passive_and_consistent ... ok
+forma pyramidal, 45° push |F| = 1.05 μmg: displacement 2.107e-1 m in 0.5 s (Coulomb: 3.066e-2 m)
+forma pyramidal, 45° push |F| = 1.1 μmg: displacement 2.414e-1 m in 0.5 s (Coulomb: 6.131e-2 m)
+forma pyramidal, 45° push |F| = 1.2 μmg: displacement 3.028e-1 m in 0.5 s (Coulomb: 1.226e-1 m)
+forma pyramidal, 45° push |F| = 1.3 μmg: displacement 3.642e-1 m in 0.5 s (Coulomb: 1.839e-1 m)
+forma pyramidal, 45° push |F| = 1.4 μmg: displacement 4.257e-1 m in 0.5 s (Coulomb: 2.452e-1 m)
+forma pyramidal, 45° push |F| = 1.41 μmg: displacement 4.318e-1 m in 0.5 s (Coulomb: 2.514e-1 m)
+forma pyramidal, 45° push |F| = 1.42 μmg: displacement 4.380e-1 m in 0.5 s (Coulomb: 2.575e-1 m)
+forma pyramidal, 45° push |F| = 1.45 μmg: displacement 4.564e-1 m in 0.5 s (Coulomb: 2.759e-1 m)
+forma pyramidal, 45° push |F| = 1.5 μmg: displacement 4.871e-1 m in 0.5 s (Coulomb: 3.066e-1 m)
+forma pyramidal: first slides at |F| = Some(1.05) μmg (Coulomb: 1.0; square bound √2 = 1.414)
+test verify_forma_pyramidal_coulomb_off_axis ... ok
+incline forma elliptic μ=0.2 tanθ=1.03μ: a 0.057650 vs 0.057650 (Δ -6.33e-11), final |v_x| 5.76e-2 ok
+incline forma elliptic μ=0.2 tanθ=0.97μ: a -0.000000 vs 0.000000 (Δ -8.38e-13), final |v_x| 5.16e-8 ok
+incline forma elliptic μ=0.6 tanθ=1.03μ: a 0.150210 vs 0.150210 (Δ 3.38e-10), final |v_x| 1.50e-1 ok
+incline forma elliptic μ=0.6 tanθ=0.97μ: a -0.000000 vs 0.000000 (Δ -2.21e-12), final |v_x| 1.67e-7 ok
+incline forma elliptic μ=1.2 tanθ=1.03μ: a 0.222131 vs 0.222131 (Δ -6.69e-10), final |v_x| 2.22e-1 ok
+incline forma elliptic μ=1.2 tanθ=0.97μ: a -0.000000 vs 0.000000 (Δ -3.33e-12), final |v_x| 3.23e-7 ok
+incline forma pyramidal μ=0.2 tanθ=1.03μ: a 0.057650 vs 0.057650 (Δ -6.33e-11), final |v_x| 5.76e-2 ok
+incline forma pyramidal μ=0.2 tanθ=0.97μ: a -0.000000 vs 0.000000 (Δ -8.39e-13), final |v_x| 5.16e-8 ok
+incline forma pyramidal μ=0.6 tanθ=1.03μ: a 0.150210 vs 0.150210 (Δ 3.38e-10), final |v_x| 1.50e-1 ok
+incline forma pyramidal μ=0.6 tanθ=0.97μ: a -0.000000 vs 0.000000 (Δ -2.23e-12), final |v_x| 1.67e-7 ok
+incline forma pyramidal μ=1.2 tanθ=1.03μ: a 0.222131 vs 0.222131 (Δ -6.58e-10), final |v_x| 2.22e-1 ok
+incline forma pyramidal μ=1.2 tanθ=0.97μ: a -0.000000 vs 0.000000 (Δ -3.33e-12), final |v_x| 3.23e-7 ok
+incline mujoco elliptic μ=0.2 tanθ=1.03μ: a 0.057917 vs 0.057650 (Δ 2.67e-4), final |v_x| 5.99e-2 ok
+incline mujoco elliptic μ=0.2 tanθ=0.97μ: a -0.000000 vs 0.000000 (Δ -1.19e-9), final |v_x| 5.31e-4 (reported, exceeds)
+incline mujoco elliptic μ=0.6 tanθ=1.03μ: a 0.150234 vs 0.150210 (Δ 2.35e-5), final |v_x| 1.44e-1 ok
+incline mujoco elliptic μ=0.6 tanθ=0.97μ: a -0.000000 vs 0.000000 (Δ -3.80e-9), final |v_x| 1.72e-3 (reported, exceeds)
+incline mujoco elliptic μ=1.2 tanθ=1.03μ: a 0.221481 vs 0.222131 (Δ -6.50e-4), final |v_x| 2.22e-1 ok
+incline mujoco elliptic μ=1.2 tanθ=0.97μ: a 0.000000 vs 0.000000 (Δ 1.42e-7), final |v_x| 5.08e-3 (reported, exceeds)
+incline mujoco pyramidal μ=0.2 tanθ=1.03μ: a 0.057687 vs 0.057650 (Δ 3.73e-5), final |v_x| 6.45e-2 ok
+incline mujoco pyramidal μ=0.2 tanθ=0.97μ: a 0.000048 vs 0.000000 (Δ 4.79e-5), final |v_x| 1.12e-3 (reported, exceeds)
+incline mujoco pyramidal μ=0.6 tanθ=1.03μ: a 0.150214 vs 0.150210 (Δ 4.01e-6), final |v_x| 1.62e-1 ok
+incline mujoco pyramidal μ=0.6 tanθ=0.97μ: a 0.000009 vs 0.000000 (Δ 8.75e-6), final |v_x| 5.86e-3 (reported, exceeds)
+incline mujoco pyramidal μ=1.2 tanθ=1.03μ: a 0.221445 vs 0.222131 (Δ -6.86e-4), final |v_x| 1.84e-1 ok
+incline mujoco pyramidal μ=1.2 tanθ=0.97μ: a 0.000807 vs 0.000000 (Δ 8.07e-4), final |v_x| 3.19e-2 (reported, exceeds)
+test verify_friction_incline_by_gravity_tilt ... ok
+45° push forma elliptic |F| = 0.9 μmg: displacement 3.575e-7 m in 0.50 s, a 0.00000 vs Coulomb 0.00000, direction error 3.1e-15 ok
+45° push forma elliptic |F| = 1.05 μmg: displacement 3.072e-2 m in 0.50 s, a 0.24574 vs Coulomb 0.24525, direction error 1.1e-16 ok
+45° push forma pyramidal |F| = 0.9 μmg: displacement 1.185e-1 m in 0.50 s, a 0.94803 vs Coulomb 0.00000, direction error 1.2e-16 (reported)
+45° push forma pyramidal |F| = 1.05 μmg: displacement 2.107e-1 m in 0.50 s, a 1.68526 vs Coulomb 0.24525, direction error 0.0e0 (reported)
+45° push mujoco elliptic |F| = 0.9 μmg: displacement 8.322e-4 m in 0.50 s, a 0.00666 vs Coulomb 0.00000, direction error 3.9e-16 (reported)
+45° push mujoco elliptic |F| = 1.05 μmg: displacement 3.983e-2 m in 0.50 s, a 0.31864 vs Coulomb 0.24525, direction error 5.2e-16 (reported)
+45° push mujoco pyramidal |F| = 0.9 μmg: displacement 1.193e-1 m in 0.50 s, a 0.95403 vs Coulomb 0.00000, direction error 1.2e-16 (reported)
+45° push mujoco pyramidal |F| = 1.05 μmg: displacement 2.114e-1 m in 0.50 s, a 1.69128 vs Coulomb 0.24525, direction error 0.0e0 (reported)
+test verify_friction_off_axis_push ... ok
+resting sphere forma elliptic: penetration -2.497265e-6 m (MuJoCo -3.671818e-4, rel 9.93e-1), max |q̇| 2.81e-15
+resting sphere forma pyramidal: penetration -2.497265e-6 m (MuJoCo -3.671818e-4, rel 9.93e-1), max |q̇| 2.81e-15
+resting sphere mujoco elliptic: penetration -3.671818e-4 m (MuJoCo -3.671818e-4, rel 0.00e0), max |q̇| 4.92e-16
+resting sphere mujoco pyramidal: penetration -3.671818e-4 m (MuJoCo -3.671818e-4, rel 0.00e0), max |q̇| 4.90e-16
+test verify_resting_sphere ... ok
+tumbling bodies mujoco pyramidal: max contact work since touchdown Σ[E(step) − E(contact-free step)]/|E0| = 5.178e-3 (scene 14: h 0.002 <body pos="0 0 0.5" quat="-0.12326006727198623 0.42399116732) (reported); round-2 metric E_mod − E_mod(touchdown): -1.223e-6; largest one-step gain of the contact-free integrator step while in contact 2.047e-2 J
+test verify_contact_energy_tumbling_bodies ... ok
+staggered 1/10 kg stack forma elliptic: top drift 6.80e-8 m over 20 s, top z 0.449943 (rest 0.45), max |q̇| 3.40e-9 ok
+staggered 1/10 kg stack forma pyramidal: top drift 6.80e-8 m over 20 s, top z 0.449943 (rest 0.45), max |q̇| 3.40e-9 ok
+staggered 1/10 kg stack mujoco elliptic: top drift 1.72e-2 m over 20 s, top z 0.444789 (rest 0.45), max |q̇| 9.88e-4 (reported)
+staggered 1/10 kg stack mujoco pyramidal: top drift 4.11e-2 m over 20 s, top z 0.443938 (rest 0.45), max |q̇| 2.85e-3 (reported)
+test verify_staggered_mass_ratio_stack ... ok
+
+test result: ok. 12 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 8.20s
+
+     Running tests/verify_loader.rs (target/release/deps/verify_loader-18b836d91b06d2e0)
+
+running 6 tests
+qfrc_actuator ours [0.5], MuJoCo 4.1.0 [0.5]
+test verify_element_orientation_overrides_default ... ok
+test verify_joint_actuatorfrcrange_is_applied_or_rejected ... ok
+keyframe quaternion norm ours 1.00000000000000000, MuJoCo 1.0
+ipos ours [0.5, 0.0, 0.0] (MuJoCo [0.5, 0, 0]); qacc ours [3.8214619319143015, 3.999053227347743], MuJoCo [3.8214619319143015, 3.999053227347743], rel 0.000e0
+test verify_keyframe_quaternion_normalised ... ok
+test verify_massless_body_com_matches_mujoco ... ok
+test verify_massless_moving_body_is_rejected ... ok
+soft weld qacc ours [-890.5398534906814, -749.3659347784209, -1188.5150542010497], MuJoCo [-890.5398534906816, -749.3659347784211, -1188.51505420105], rel 1.913e-16
+test verify_soft_weld_matches_mujoco ... ok
+
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/verify_mechanisms.rs (target/release/deps/verify_mechanisms-42e5a347570c9918)
+
+running 9 tests
+dead centre − 1e-3 rad: q̈ [-0.00000, -0.00000, 0.00000], max |qfrc_constraint| 1.4964e-1
+dead centre − 1e-4 rad: q̈ [-0.00000, -0.00000, 0.00000], max |qfrc_constraint| 1.4996e-1
+dead centre − 3e-5 rad: q̈ [-0.61481, -1.84993, 0.86404], max |qfrc_constraint| 6.8899e-2
+dead centre − 1e-5 rad: q̈ [-0.88366, -2.65893, 1.24189], max |qfrc_constraint| 4.3466e-2
+dead centre − 1e-6 rad: q̈ [-0.92882, -2.79484, 1.30537], max |qfrc_constraint| 4.5688e-2
+dead centre − 0e0 rad: q̈ [-0.92930, -2.79627, 1.30604], max |qfrc_constraint| 4.5711e-2
+dead centre: worst departure from the parallelogram branch 9.314e-1 of ω²
+
+thread 'verify_dead_centre_acceleration_continuous' (3354) panicked at crates/forma-dyn/tests/verify_mechanisms.rs:840:5:
+constraint acceleration jumps near the dead centre: 9.314e-1
+test verify_dead_centre_acceleration_continuous ... FAILED
+geneva n=4 RK4 h=0.0001: driver 9.711 rev, wheel 16.493361 rad (closed form 16.493361), max |φ − law(θ)| 1.847e-13 rad, max |ΔE|/E 5.057e-8
+geneva n=4 Euler h=0.0001: driver 9.711 rev, wheel 16.493361 rad (closed form 16.493361), max |φ − law(θ)| 1.055e-12 rad, max |ΔE|/E 5.966e-8
+test verify_geneva_free_running ... ok
+shaky parallelogram (3rd crank +0.2 %) Euler: finite true, max residual 3.739e-11 m, SHAKE not converged on 161 steps, q [0.0003164725997352166, -0.00031647251643941406, 0.00031647259973533587, 0.00031584091804481433], q̇ [0.1843705061966248, -0.18437042855432634, 0.1843705061818829, 0.18400250131980692]
+shaky parallelogram (3rd crank +0.2 %) RK4: finite true, max residual 3.741e-11 m, SHAKE not converged on 0 steps, q [0.00032307823177389454, -0.00032307814496456143, 0.00032307823177369526, 0.000322433365194337], q̇ [0.6415714939499598, -0.6415712181313608, 0.6415714938964973, 0.6402909125696086]
+4-crank shaky linkage θ0=0 Euler: finite true, max residual 4.941e-11 m, step_checked errors 3000/3000, E after first step -6.5523 J, max E -6.5523 J; t=0.75s E=-6.9593 q0=0.000; t=1.50s E=-7.0299 q0=0.000; t=2.25s E=-7.0476 q0=0.000; t=3.00s E=-7.0542 q0=0.001;
+shaky parallelogram (3rd crank +0.2 %) implicitfast: finite true, max residual 3.745e-11 m, SHAKE not converged on 157 steps, q [0.00023054369405735325, -0.00023054364985380848, 0.0002305436940574598, 0.00023008352708367593], q̇ [0.1842908139220354, -0.18429075738568335, 0.18429081391421548, 0.1839229680833128]
+parallelogram inconsistent (duplicate pin 1 mm apart): finite true, max residual 1.000e-3 m, q [-5.3689091591842995e-8, 5.368909162964551e-8, -5.368909160875655e-8, -5.368909164876361e-8], q̇ [-0.01028442785697557, 0.01028442785697557, -0.01028442785697557, -0.01028442785697557]
+test verify_parallelogram_locked_and_inconsistent ... ok
+parallelogram (redundant 3rd crank, duplicate row false): max |q̈ − closed form|/K 2.185e-14
+parallelogram (redundant 3rd crank, duplicate row true): max |q̈ − closed form|/K 1.507e-14
+parallelogram RK4 h=1e-3, 10 s from θ0=2 rad: max |θ − ODE| 9.367e-9 rad, loop residual 6.919e-13 m
+test verify_parallelogram_redundant ... ok
+planetary free RK4 h=0.001: 100 s, max |ΔE|/E 1.054e-15 (final 0.000e0), max |ΔL_z|/L_z 0.000e0
+planetary free Euler h=0.001: 100 s, max |ΔE|/E 1.054e-15 (final 0.000e0), max |ΔL_z|/L_z 0.000e0
+planetary free implicitfast h=0.001: 100 s, max |ΔE|/E 1.054e-15 (final 0.000e0), max |ΔL_z|/L_z 0.000e0
+test verify_planetary_free_energy_momentum ... ok
+planetary statics: max |q̈| 1.933e-12, max |Jᵀλ + Q| 3.109e-15
+planetary Euler: 1e5 steps, max coupling residual 1.237e-10 rad (max |q| 5.203e4 rad, ulp 1.2e-11), max relative Willis error 5.912e-16, sun turned 7859.2 rev
+planetary RK4: 1e5 steps, max coupling residual 1.164e-10 rad (max |q| 5.203e4 rad, ulp 1.2e-11), max relative Willis error 5.907e-16, sun turned 7859.1 rev
+planetary implicitfast: 1e5 steps, max coupling residual 1.091e-10 rad (max |q| 5.203e4 rad, ulp 1.2e-11), max relative Willis error 5.855e-16, sun turned 7859.2 rev
+test verify_planetary_statics_willis ... ok
+six-bar: assembled residual 3.331e-16 m; statics by virtual work: max |q̈| 5.197e-9 rad/s² (difference-quotient limited)
+six-bar Euler: 1e5 steps, max loop residual 1.002e-12 m, max |q − closed form| 2.899e-12 rad, crank turned 85.5 rev
+six-bar RK4: 1e5 steps, max loop residual 1.002e-12 m, max |q − closed form| 3.145e-12 rad, crank turned 85.6 rev
+six-bar implicitfast: 1e5 steps, max loop residual 1.002e-12 m, max |q − closed form| 2.879e-12 rad, crank turned 85.5 rev
+test verify_six_bar ... ok
+slider-crank l = r Euler: 20 s driven, finite true, residual 1.000e-12 m, crank 13.56 rev, max |x − outer-branch x| 4.000e-1 m (9789 steps off the outer branch)
+slider-crank l = r RK4: 20 s driven, finite true, residual 1.000e-12 m, crank 13.65 rev, max |x − outer-branch x| 4.000e-1 m (9858 steps off the outer branch)
+slider-crank l = r(1+1e-4) Euler: 20 s driven, finite true, residual 1.000e-12 m, crank 13.77 rev, max |x − outer-branch x| 6.875e-11 m (0 steps off the outer branch)
+slider-crank l = r(1+1e-4) RK4: 20 s driven, finite true, residual 9.998e-13 m, crank 13.80 rev, max |x − outer-branch x| 3.532e-11 m (0 steps off the outer branch)
+slider-crank l = 2r Euler: 20 s driven, finite true, residual 1.000e-12 m, crank 16.27 rev, max |x − outer-branch x| 1.246e-12 m (0 steps off the outer branch)
+slider-crank l = 2r RK4: 20 s driven, finite true, residual 1.001e-12 m, crank 16.31 rev, max |x − outer-branch x| 1.426e-12 m (0 steps off the outer branch)
+test verify_slider_crank_change_point ... ok
+4-crank shaky linkage θ0=0 implicitfast: finite true, max residual 4.942e-11 m, step_checked errors 3000/3000, E after first step -6.5523 J, max E -6.5523 J; t=0.75s E=-6.9593 q0=0.000; t=1.50s E=-7.0299 q0=0.000; t=2.25s E=-7.0476 q0=0.000; t=3.00s E=-7.0542 q0=0.000;
+4-crank shaky linkage θ0=0 RK4: finite true, max residual 4.936e-11 m, step_checked errors 3000/3000, E after first step -6.5515 J, max E -6.5515 J; t=0.75s E=-6.7103 q0=0.000; t=1.50s E=-6.8094 q0=0.001; t=2.25s E=-6.8758 q0=0.001; t=3.00s E=-6.9211 q0=0.001;
+4-crank shaky linkage θ0=0.7 Euler: finite true, max residual 2.418e-11 m, step_checked errors 2999/3000, E after first step -4.8985 J, max E 33.1969 J; t=0.75s E=5.2392 q0=-0.000; t=1.50s E=26.3450 q0=-0.000; t=2.25s E=32.4701 q0=-0.000; t=3.00s E=33.1969 q0=-0.000;
+4-crank shaky linkage θ0=0.7 implicitfast: finite true, max residual 2.408e-11 m, step_checked errors 2998/3000, E after first step -4.8985 J, max E 33.1943 J; t=0.75s E=5.2373 q0=-0.000; t=1.50s E=26.3382 q0=-0.000; t=2.25s E=32.4727 q0=-0.000; t=3.00s E=33.1943 q0=-0.000;
+test verify_fresh_overconstrained_linkages has been running for over 60 seconds
+4-crank shaky linkage θ0=0.7 RK4: finite true, max residual 2.384e-11 m, step_checked errors 2998/3000, E after first step -4.8982 J, max E 42.8757 J; t=0.75s E=7.3188 q0=-0.000; t=1.50s E=33.3849 q0=-0.000; t=2.25s E=41.6023 q0=-0.000; t=3.00s E=42.8757 q0=-0.000;
+4-crank parallelogram, consistent redundancy: step_checked errors 0/3000, residual 2.220e-16
+4-crank, inconsistent pin: Some(Invalid("hard constraints not satisfied: residual 5.000e-4 after 12 projection iterations (tolerance 1.0e-12) on 1 of 1 substeps; inconsistent (least-squares point); Jacobian rank 4 of 12 rows; constraints [\"pin1-again\"]"))
+
+thread 'verify_fresh_overconstrained_linkages' (3355) panicked at crates/forma-dyn/tests/verify_mechanisms.rs:784:13:
+shaky 4-crank θ0=0.7 RK4: energy grew by 9.753e0 of E
+test verify_fresh_overconstrained_linkages ... FAILED
+
+failures:
+
+failures:
+    verify_dead_centre_acceleration_continuous
+    verify_fresh_overconstrained_linkages
+
+test result: FAILED. 7 passed; 2 failed; 0 ignored; 0 measured; 0 filtered out; finished in 72.56s
+
+error: test failed, to rerun pass `-p forma-dyn --test verify_mechanisms`
+   Doc-tests forma_dyn
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+error: 1 target failed:
+    `-p forma-dyn --test verify_mechanisms`

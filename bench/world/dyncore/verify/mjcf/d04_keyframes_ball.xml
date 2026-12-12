@@ -1,0 +1,11 @@
+<mujoco model="d04">
+  <worldbody>
+    <body name="r" pos="0 0 1"><freejoint/><geom type="box" size="0.1 0.1 0.1"/>
+      <body pos="0.2 0 0"><joint type="ball"/><geom type="capsule" fromto="0 0 0 0.2 0 0" size="0.02"/>
+        <body pos="0.2 0 0"><joint type="hinge" axis="0 1 0"/><geom type="sphere" size="0.03" pos="0.05 0 0"/></body></body></body>
+  </worldbody>
+  <keyframe>
+    <key name="k0" qpos="0.1 0.2 1.1 2 0 0 1 0.5 0.5 0.5 0.4 0.3"/>
+    <key name="k1" qpos="0 0 1 0.3 0.4 0.5 0.6 1 2 3 4 -0.7" qvel="1 0 0 0 0 1 0 1 0 2"/>
+  </keyframe>
+</mujoco>

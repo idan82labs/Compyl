@@ -5,6 +5,16 @@
 //! material set, lights, and a camera that uses Blender's model. `forma-render` consumes it;
 //! producers live in this crate (`film_build`). Neither side may change this file.
 //!
+//! **film/2** (CONTRACT CHANGE (materials)): additive. A v1 producer leaves every film/2
+//! field at its default (`surface: None`, `inputs: None`, empty `images`, `environment:
+//! None`, `render_hints: None`) and gets exactly the v1 picture; a v1 consumer ignores them.
+//! film/2 adds per-corner UVs, MikkTSpace tangents and vertex colours ([`MeshSurface`]), an
+//! image list ([`Image`]), per-material inputs that are a constant or a texture reference
+//! named after OpenPBR 1.1 ([`MaterialInputs`]), an equirectangular HDRI world
+//! ([`Environment`]) and the source renderer's integrator settings ([`RenderHints`]), so a
+//! renderer can reproduce Cycles' conventions instead of its own. See
+//! `docs/world/materials.md` for the Principled v2 → OpenPBR mapping table.
+//!
 //! Conventions: right-handed, Z up, metres. Colours are linear Rec.709 (Blender's scene
 //! linear). Positions are `f32` world coordinates. Pixel `(0, 0)` is the top-left corner of
 //! the image; pixel centres are at half-integers; `x` grows right and `y` grows down.
@@ -31,6 +41,246 @@ pub struct FrameMesh {
     pub topology_key: u64,
     /// `true` when positions change between frames (skinned or simulated).
     pub deforming: bool,
+    /// CONTRACT CHANGE (materials): film/2 per-corner surface attributes; `None` for v1.
+    pub surface: Option<Arc<MeshSurface>>,
+}
+
+/// film/2 per-corner attributes of a [`FrameMesh`]. Every array has `3 · tris.len()`
+/// entries: corner `c` of triangle `t` is element `3 t + c` (Blender loop-triangle corners),
+/// so vertices are never split for UV seams.
+#[derive(Clone, Debug, Default)]
+pub struct MeshSurface {
+    /// UV maps; index 0 is the map Blender renders with (the active render UV map). UVs are
+    /// Blender's: `(0, 0)` is the bottom-left corner of an image.
+    pub uv_sets: Vec<UvSet>,
+    /// MikkTSpace tangent per corner for `uv_sets[0]`, world space: `xyz` unit tangent,
+    /// `w` = bitangent sign (`B = w · cross(N, T)`), as Blender's `calc_tangents`.
+    pub tangents: Option<Arc<Vec<[f32; 4]>>>,
+    /// Vertex colour per corner (Blender's active colour attribute), linear RGBA.
+    pub colors: Option<Arc<Vec<[f32; 4]>>>,
+}
+
+/// One UV map, per corner.
+#[derive(Clone, Debug)]
+pub struct UvSet {
+    pub name: String,
+    pub uv: Arc<Vec<[f32; 2]>>,
+}
+
+/// How texel values are to be interpreted.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum ColorSpace {
+    /// 8-bit sRGB-encoded colour: decoded to linear after interpolation (as Cycles does).
+    Srgb,
+    /// Scene-linear colour.
+    Linear,
+    /// Data (normal maps, roughness, metalness): never colour-converted.
+    NonColor,
+}
+
+/// Texel storage, row 0 = the **bottom** row (Blender's `Image.pixels` order, `v = 0`).
+#[derive(Clone, Debug, PartialEq)]
+pub enum ImageData {
+    U8(Vec<u8>),
+    F32(Vec<f32>),
+}
+
+/// One image. Shared by every material that references it (by index into
+/// [`FrameScene::images`]).
+#[derive(Clone, Debug)]
+pub struct Image {
+    /// Stable name (Blender image name).
+    pub id: String,
+    pub width: u32,
+    pub height: u32,
+    /// 1 (grey), 3 (RGB) or 4 (RGBA) interleaved channels.
+    pub channels: u8,
+    pub color_space: ColorSpace,
+    /// Alpha is premultiplied (Blender `alpha_mode = PREMUL`); straight otherwise.
+    pub alpha_premultiplied: bool,
+    pub data: Arc<ImageData>,
+    /// SHA-256 of the texel bytes and the header fields above (cache key).
+    pub content_hash: [u8; 32],
+}
+
+/// Blender Image Texture `extension`.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Default)]
+pub enum Extension {
+    #[default]
+    Repeat,
+    Extend,
+    Clip,
+    Mirror,
+}
+
+/// Blender Image Texture `interpolation`. `Cubic` and `Smart` are rendered as `Linear`
+/// (noted by the producer).
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Default)]
+pub enum Interpolation {
+    #[default]
+    Linear,
+    Closest,
+}
+
+/// Which channel(s) of a texture feed an input (Separate Color / Color→float conversions).
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Default)]
+pub enum Channel {
+    /// RGB (colour inputs); for a float input Blender's colour→float conversion
+    /// (`0.2126 R + 0.7152 G + 0.0722 B`).
+    #[default]
+    Rgb,
+    R,
+    G,
+    B,
+    /// The image's alpha (Image Texture "Alpha" output).
+    A,
+}
+
+/// A texture lookup: image, UV map, Blender Mapping node (Point type, Z rotation only).
+#[derive(Clone, Debug, PartialEq)]
+pub struct TexRef {
+    /// Index into [`FrameScene::images`].
+    pub image: u32,
+    /// Index into [`MeshSurface::uv_sets`].
+    pub uv_set: u32,
+    /// `uv' = R(rotation) · (scale ⊙ uv) + offset` (Blender Mapping, type Point).
+    pub offset: [f32; 2],
+    pub scale: [f32; 2],
+    pub rotation: f32,
+    pub channel: Channel,
+    pub extension: Extension,
+    pub interpolation: Interpolation,
+    /// Per-component affine remap applied after the lookup: `value · mul + add` (Math /
+    /// Mix nodes that pass-through import recognises; identity `1, 0` otherwise).
+    pub mul: f32,
+    pub add: f32,
+}
+
+impl TexRef {
+    /// A plain lookup of `image` on UV map 0.
+    pub fn plain(image: u32) -> Self {
+        Self {
+            image,
+            uv_set: 0,
+            offset: [0.0; 2],
+            scale: [1.0; 2],
+            rotation: 0.0,
+            channel: Channel::Rgb,
+            extension: Extension::Repeat,
+            interpolation: Interpolation::Linear,
+            mul: 1.0,
+            add: 0.0,
+        }
+    }
+}
+
+/// A material input: a constant or a texture (the constant is then the texture's mean, kept
+/// for v1 consumers and as a fallback).
+#[derive(Clone, Debug, PartialEq)]
+pub enum Input<T> {
+    Const(T),
+    Tex { tex: TexRef, fallback: T },
+}
+
+impl<T: Copy> Input<T> {
+    /// The constant, or the texture's fallback value.
+    pub fn value(&self) -> T {
+        match self {
+            Input::Const(v) => *v,
+            Input::Tex { fallback, .. } => *fallback,
+        }
+    }
+    pub fn tex(&self) -> Option<&TexRef> {
+        match self {
+            Input::Const(_) => None,
+            Input::Tex { tex, .. } => Some(tex),
+        }
+    }
+}
+
+/// Tangent-space normal map (Blender Normal Map node, space Tangent, on `uv_set` of the tex).
+#[derive(Clone, Debug, PartialEq)]
+pub struct NormalMap {
+    pub tex: TexRef,
+    pub strength: f32,
+}
+
+/// Where a material's film/2 inputs came from.
+#[derive(Clone, Debug, PartialEq)]
+pub enum MaterialSource {
+    /// Constants and image textures read from the node graph as they are.
+    PassThrough,
+    /// Inputs baked to textures in Blender by `materials.bake`.
+    Baked { bake_id: String, resolution: u32 },
+}
+
+/// film/2 material inputs, named after OpenPBR Surface 1.1 (`docs/world/materials.md` maps
+/// Principled v2 sockets onto them). Lobes with zero weight are absent from the picture.
+#[derive(Clone, Debug, PartialEq)]
+pub struct MaterialInputs {
+    pub base_color: Input<[f32; 3]>,
+    /// `base_metalness`.
+    pub base_metalness: Input<f32>,
+    /// Perceptual roughness (`alpha = r²`), `specular_roughness`.
+    pub specular_roughness: Input<f32>,
+    /// OpenPBR `specular_weight` = 2 × Principled `Specular IOR Level`.
+    pub specular_weight: f32,
+    /// `specular_color` = Principled `Specular Tint` (also the F82 tint of metals).
+    pub specular_color: Input<[f32; 3]>,
+    pub specular_ior: f32,
+    pub coat_weight: f32,
+    pub coat_roughness: f32,
+    pub coat_ior: f32,
+    pub coat_color: [f32; 3],
+    /// `fuzz_*` = Principled sheen.
+    pub fuzz_weight: f32,
+    pub fuzz_color: [f32; 3],
+    pub fuzz_roughness: f32,
+    /// Emitted radiance (colour × strength).
+    pub emission: Input<[f32; 3]>,
+    /// `geometry_opacity` (Principled Alpha): cut-out / stochastic transparency.
+    pub opacity: Input<f32>,
+    /// `geometry_normal`.
+    pub normal: Option<NormalMap>,
+    /// `geometry_thin_walled` (Principled Thin Wall).
+    pub thin_walled: bool,
+    pub source: MaterialSource,
+}
+
+impl MaterialInputs {
+    /// Inputs equal to a v1 material (no textures, Principled defaults elsewhere).
+    pub fn from_constants(m: &SurfaceMaterial) -> Self {
+        Self {
+            base_color: Input::Const(m.base_color),
+            base_metalness: Input::Const(m.metallic),
+            specular_roughness: Input::Const(m.roughness),
+            specular_weight: 1.0,
+            specular_color: Input::Const([1.0; 3]),
+            specular_ior: 1.5,
+            coat_weight: 0.0,
+            coat_roughness: 0.03,
+            coat_ior: 1.5,
+            coat_color: [1.0; 3],
+            fuzz_weight: 0.0,
+            fuzz_color: [1.0; 3],
+            fuzz_roughness: 0.5,
+            emission: Input::Const(m.emission),
+            opacity: Input::Const(1.0),
+            normal: None,
+            thin_walled: false,
+            source: MaterialSource::PassThrough,
+        }
+    }
+    /// `true` when some input reads a texture.
+    pub fn is_textured(&self) -> bool {
+        self.base_color.tex().is_some()
+            || self.base_metalness.tex().is_some()
+            || self.specular_roughness.tex().is_some()
+            || self.specular_color.tex().is_some()
+            || self.emission.tex().is_some()
+            || self.opacity.tex().is_some()
+            || self.normal.is_some()
+    }
 }
 
 /// The material subset every backend supports (the part of Principled BSDF that glTF keeps).
@@ -46,6 +296,10 @@ pub struct SurfaceMaterial {
     /// `Exact` when the source material is fully described by these fields; `Estimated` with
     /// the reason (for example "node graph approximated by viewport colour") otherwise.
     pub how: Provenance,
+    /// CONTRACT CHANGE (materials): film/2 inputs; `None` = the v1 constants above are the
+    /// whole material (the renderer's v1 model). When present, the v1 fields hold the
+    /// constants / texture means for v1 consumers.
+    pub inputs: Option<Arc<MaterialInputs>>,
 }
 
 impl SurfaceMaterial {
@@ -60,6 +314,7 @@ impl SurfaceMaterial {
             how: Provenance::Estimated {
                 reason: "no material assigned".to_string(),
             },
+            inputs: None,
         }
     }
 }
@@ -105,6 +360,75 @@ pub enum Light {
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct WorldLight {
     pub radiance: [f32; 3],
+}
+
+/// film/2 world: an equirectangular image (Blender Environment Texture → Background).
+/// Radiance in direction `d` (world space) = `strength ⊙ image(uv(R d))` with Cycles'
+/// `direction_to_equirectangular`: `u = 0.5 − atan2(y, x) / 2π`, `v = 1 − acos(z) / π`, and
+/// `R = Rz · Ry · Rx` the Mapping node's rotation (Euler XYZ, radians; type Point on the
+/// Generated coordinate) applied to the lookup vector.
+/// [`WorldLight::radiance`] then holds the mean radiance for v1 consumers.
+#[derive(Clone, Debug, PartialEq)]
+pub struct Environment {
+    /// Index into [`FrameScene::images`].
+    pub image: u32,
+    /// Background Color multiplier × Strength (white × strength when the colour is the image).
+    pub strength: [f32; 3],
+    /// Mapping rotation (Euler XYZ) applied to the direction before the lookup.
+    pub rotation: [f32; 3],
+    pub interpolation: Interpolation,
+}
+
+/// Pixel filter of the source renderer.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub enum PixelFilter {
+    /// Box of `width` pixels.
+    Box,
+    /// Cycles' Gaussian (`width` × 3 support).
+    Gaussian,
+    /// Cycles' Blackman-Harris (`width` × 2 support).
+    BlackmanHarris,
+}
+
+/// The source renderer's integrator settings (Cycles "Light Paths", "Film" and clamping),
+/// so the engine converges to the same image. `None` = the engine's own conventions.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct RenderHints {
+    pub max_bounces: u32,
+    pub diffuse_bounces: u32,
+    pub glossy_bounces: u32,
+    pub transmission_bounces: u32,
+    pub transparent_bounces: u32,
+    /// Per-contribution clamp on the sum of RGB, 0 = off (Cycles `sample_clamp_*`).
+    pub clamp_direct: f32,
+    pub clamp_indirect: f32,
+    /// Cycles "Filter Glossy" (`blur_glossy`), 0 = off.
+    pub filter_glossy: f32,
+    pub pixel_filter: PixelFilter,
+    /// Cycles `filter_width`, pixels.
+    pub filter_width: f32,
+    pub caustics_reflective: bool,
+    pub caustics_refractive: bool,
+}
+
+impl RenderHints {
+    /// Blender 5.x factory defaults for Cycles.
+    pub fn cycles_defaults() -> Self {
+        Self {
+            max_bounces: 12,
+            diffuse_bounces: 4,
+            glossy_bounces: 4,
+            transmission_bounces: 12,
+            transparent_bounces: 8,
+            clamp_direct: 0.0,
+            clamp_indirect: 10.0,
+            filter_glossy: 1.0,
+            pixel_filter: PixelFilter::BlackmanHarris,
+            filter_width: 1.5,
+            caustics_reflective: true,
+            caustics_refractive: true,
+        }
+    }
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -251,6 +575,12 @@ pub struct FrameScene {
     pub camera: FilmCamera,
     /// What the producer had to approximate (unsupported shader nodes, missing lights, …).
     pub notes: Vec<String>,
+    /// CONTRACT CHANGE (materials): film/2 images referenced by materials and the world.
+    pub images: Vec<Image>,
+    /// CONTRACT CHANGE (materials): film/2 HDRI world; `None` = uniform [`Self::world`].
+    pub environment: Option<Environment>,
+    /// CONTRACT CHANGE (materials): the source renderer's integrator settings.
+    pub render_hints: Option<RenderHints>,
 }
 
 impl FrameScene {

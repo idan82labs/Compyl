@@ -201,7 +201,11 @@ fn cmd_dyn(model: &str, refp: &str) -> i32 {
         let md = smooth::dense_m(&m, &d.qm);
         w.add("M (rel)", rel(&md, sl("M", nv * nv)), s);
         w.add("bias (rel)", rel(&d.qfrc_bias, sl("bias", nv)), s);
-        w.add("bias abs diff / max|M| (info)", maxdiff(&d.qfrc_bias, sl("bias", nv)) / maxabs(sl("M", nv * nv)).max(1e-300), s);
+        w.add(
+            "bias abs diff / max|M| (info)",
+            maxdiff(&d.qfrc_bias, sl("bias", nv)) / maxabs(sl("M", nv * nv)).max(1e-300),
+            s,
+        );
         w.add("passive (rel)", rel(&d.qfrc_passive, sl("passive", nv)), s);
         w.add(
             "actuator (rel)",
@@ -238,7 +242,9 @@ fn cmd_dyn(model: &str, refp: &str) -> i32 {
         worst_cond.0, worst_cond.1
     );
     for (k, (v, s)) in &w.0 {
-        let gate = if k.contains("(info)") { f64::INFINITY } else if k.contains("cond") || k.starts_with("qacc") {
+        let gate = if k.contains("(info)") {
+            f64::INFINITY
+        } else if k.contains("cond") || k.starts_with("qacc") {
             if k.contains("cond") {
                 1.0
             } else {
@@ -393,12 +399,202 @@ fn cmd_hash(model: &str, n: usize, integ: &str) -> i32 {
     0
 }
 
+fn contact_model(model: &str, profile: &str) -> Model {
+    use forma_dyn::model::ContactProfile;
+    let p = if profile == "mujoco" {
+        ContactProfile::mujoco_defaults()
+    } else {
+        ContactProfile::forma()
+    };
+    mjcf::load_file_with(model, &p).expect("load")
+}
+
+/// Contact trajectory against MuJoCo (`vor.py ctraj`) under the MuJoCo profile in its
+/// accuracy setting: teacher-forced q̈ (MuJoCo's state, our narrowphase and solve), contact
+/// counts, and the free run against MuJoCo's own one-ulp divergence.
+fn cmd_ctraj(model: &str, refp: &str) -> i32 {
+    use forma_dyn::contact::reference::ReferenceContacts;
+    let mut m = contact_model(model, "mujoco");
+    let r = read_ref(refp);
+    m.opt.cone = if r["cone"][0] == 1.0 {
+        forma_dyn::model::Cone::Elliptic
+    } else {
+        forma_dyn::model::Cone::Pyramidal
+    };
+    m.opt.constraint_mode = forma_dyn::model::ConstraintMode::MujocoSoft;
+    m.opt.tolerance = 0.0;
+    m.opt.iterations = 1000;
+    m.opt.ls_iterations = 100;
+    let n = r["nstep"][0] as usize;
+    let (nq, nv) = (m.nq, m.nv);
+    let mut d = Data::new(&m);
+    let mut src = ReferenceContacts::new();
+    let (mut tf, mut tf_k, mut ncm) = (0.0f64, 0usize, 0usize);
+    for k in 0..n {
+        d.qpos.copy_from_slice(&r["qpos"][k * nq..(k + 1) * nq]);
+        d.qvel.copy_from_slice(&r["qvel"][k * nv..(k + 1) * nv]);
+        d.warm_valid = false;
+        forward::forward_with(&m, &mut d, &mut src).expect("forward");
+        let qa = &r["qacc"][k * nv..(k + 1) * nv];
+        let e = maxdiff(&d.qacc, qa) / maxabs(qa).max(1.0);
+        if e > tf {
+            tf = e;
+            tf_k = k;
+        }
+        if d.contacts.iter().filter(|c| !c.exclude).count() != r["ncon"][k] as usize
+            && d.contacts.len() != r["ncon"][k] as usize
+        {
+            ncm += 1;
+        }
+    }
+    let mut d = Data::new(&m);
+    d.qpos.copy_from_slice(&r["qpos"][..nq]);
+    d.qvel.copy_from_slice(&r["qvel"][..nv]);
+    let mut line = String::new();
+    let (mut worst_ratio, mut worst_abs) = (0.0f64, 0.0f64);
+    for k in 0..n {
+        forward::step_with(&m, &mut d, &mut src).expect("step");
+        let e = maxdiff(&d.qpos, &r["qpos"][(k + 1) * nq..(k + 2) * nq]);
+        let fl = r["floor"][k];
+        worst_abs = worst_abs.max(e);
+        worst_ratio = worst_ratio.max(e / (10.0 * fl + 1e-10));
+        if (k + 1) % (n / 4).max(1) == 0 {
+            line += &format!(
+                " t={:.2}s ours {:.2e} / MuJoCo-1ulp {:.2e};",
+                (k + 1) as f64 * m.opt.timestep,
+                e,
+                fl
+            );
+        }
+    }
+    println!(
+        "ctraj {model} ({:?}): {n} steps; teacher-forced q̈ rel {tf:.2e} (step {tf_k}); contact-count mismatches {ncm}; free run max |Δq| {worst_abs:.2e}, worst ratio to (10·floor + 1e-10) {worst_ratio:.2e};{line} warnings {}",
+        m.opt.cone, r["warnings"][0]
+    );
+    i32::from(tf > 1e-9 || worst_ratio > 1.0)
+}
+
+fn chash_run(m: &Model, n: usize) -> u64 {
+    use forma_dyn::contact::reference::ReferenceContacts;
+    let mut d = Data::new(m);
+    if let Some(k) = m.keyframes.first() {
+        d.qpos.copy_from_slice(&k.qpos);
+    }
+    let mut src = ReferenceContacts::new();
+    for _ in 0..n {
+        forward::step_with(m, &mut d, &mut src).expect("step");
+    }
+    let mut h: u64 = 0xcbf2_9ce4_8422_2325;
+    for b in d.state_bytes() {
+        h ^= u64::from(b);
+        h = h.wrapping_mul(0x0100_0000_01b3);
+    }
+    h
+}
+
+/// Contact determinism: FNV-1a of the state after `n` steps with the reference narrowphase,
+/// once on the calling thread and once on each of `threads` threads (own Data each).
+fn cmd_chash(model: &str, n: usize, profile: &str, threads: usize) -> i32 {
+    let m = std::sync::Arc::new(contact_model(model, profile));
+    let h0 = chash_run(&m, n);
+    let hs: Vec<u64> = (0..threads)
+        .map(|_| {
+            let m = m.clone();
+            std::thread::spawn(move || chash_run(&m, n))
+        })
+        .collect::<Vec<_>>()
+        .into_iter()
+        .map(|j| j.join().expect("thread"))
+        .collect();
+    let same = hs.iter().all(|h| *h == h0);
+    println!("chash {model} {profile} n={n}: {h0:016x}; {threads} threads equal: {same}");
+    i32::from(!same)
+}
+
+/// Contact sets against MuJoCo (`vor.py cset`): count, exclusion flags and, point by point
+/// in MuJoCo's order (falling back to nearest-point matching), geoms, dist, pos and frame.
+fn cmd_cset(model: &str, refp: &str) -> i32 {
+    use forma_dyn::contact::{reference::ReferenceContacts, ContactSource};
+    let m = contact_model(model, "mujoco");
+    let r = read_ref(refp);
+    let n = r["n"][0] as usize;
+    let nq = m.nq;
+    let mut d = Data::new(&m);
+    let mut out = Vec::new();
+    let mut src = ReferenceContacts::new();
+    let (mut count_bad, mut order_bad, mut excl_bad, mut total, mut unsupported) =
+        (0usize, 0usize, 0usize, 0usize, 0usize);
+    let (mut wd, mut wp, mut wf) = (0.0f64, 0.0f64, 0.0f64);
+    let mut first_bad = String::new();
+    let mut off = 0usize;
+    for s in 0..n {
+        let nc = r["ncon"][s] as usize;
+        let mj: Vec<&[f64]> = (0..nc)
+            .map(|i| &r["con"][(off + i) * 16..(off + i + 1) * 16])
+            .collect();
+        off += nc;
+        d.qpos.copy_from_slice(&r["qpos"][s * nq..(s + 1) * nq]);
+        smooth::fwd_position(&m, &mut d);
+        if let Err(e) = src.contacts(&m, &d, &mut out) {
+            unsupported += 1;
+            if first_bad.is_empty() {
+                first_bad = format!("pose {s}: {e}");
+            }
+            continue;
+        }
+        total += nc;
+        if out.len() != nc {
+            count_bad += 1;
+            if first_bad.is_empty() {
+                first_bad = format!("pose {s}: ours {} contacts, MuJoCo {nc}", out.len());
+            }
+            continue;
+        }
+        let in_order = out.iter().zip(&mj).all(|(c, x)| {
+            c.geom[0] as f64 == x[0] && c.geom[1] as f64 == x[1] && maxdiff(&c.pos, &x[3..6]) < 1e-9
+        });
+        if !in_order {
+            order_bad += 1;
+        }
+        for x in &mj {
+            // the matching contact: same index when in order, else the nearest point of the pair
+            let c = out
+                .iter()
+                .filter(|c| c.geom[0] as f64 == x[0] && c.geom[1] as f64 == x[1])
+                .min_by(|a, b| maxdiff(&a.pos, &x[3..6]).total_cmp(&maxdiff(&b.pos, &x[3..6])));
+            let Some(c) = c else {
+                count_bad += 1;
+                continue;
+            };
+            wd = wd.max((c.dist - x[2]).abs());
+            wp = wp.max(maxdiff(&c.pos, &x[3..6]));
+            wf = wf.max(maxdiff(&c.frame[..3], &x[6..9]));
+            if f64::from(u8::from(c.exclude)) != x[15] {
+                excl_bad += 1;
+            }
+        }
+    }
+    println!(
+        "cset {model}: {n} poses, {total} MuJoCo contacts; count mismatches {count_bad}, out-of-order poses {order_bad}, exclude-flag mismatches {excl_bad}, unsupported {unsupported}; worst |Δdist| {wd:.2e}, |Δpos| {wp:.2e}, |Δnormal| {wf:.2e}{}",
+        if first_bad.is_empty() { String::new() } else { format!("; first: {first_bad}") }
+    );
+    i32::from(count_bad + excl_bad + unsupported > 0 || wd > 1e-12 || wp > 1e-12 || wf > 1e-12)
+}
+
 fn main() {
     let a: Vec<String> = std::env::args().collect();
     let code = match a[1].as_str() {
         "dyn" => cmd_dyn(&a[2], &a[3]),
         "eqres" => cmd_eqres(&a[2], &a[3]),
         "chain" => cmd_chain(&a[2], &a[3]),
+        "ctraj" => cmd_ctraj(&a[2], &a[3]),
+        "cset" => cmd_cset(&a[2], &a[3]),
+        "chash" => cmd_chash(
+            &a[2],
+            a[3].parse().expect("n"),
+            &a[4],
+            a[5].parse().expect("threads"),
+        ),
         "hash" => cmd_hash(&a[2], a[3].parse().expect("n"), &a[4]),
         "traj" => cmd_traj(&a[2], &a[3], a[4].parse().expect("every")),
         "load" => match load(&a[2]) {

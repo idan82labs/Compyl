@@ -1,0 +1,21 @@
+### round 1 load 0.80 0.22 0.07
+  mj_step minus mj_collision                         18.216
+ELL   mj_step minus mj_collision                         17.703
+ours pyr mujoco-profile:   step, replayed contacts (minus state copy)         25.092
+ours pyr forma:   step, replayed contacts (minus state copy)         57.592
+ours ell mujoco-profile:   step, replayed contacts (minus state copy)         26.494
+ours ell forma:   step, replayed contacts (minus state copy)         83.422
+### round 2 load 0.87 0.28 0.10
+  mj_step minus mj_collision                         18.035
+ELL   mj_step minus mj_collision                         18.514
+ours pyr mujoco-profile:   step, replayed contacts (minus state copy)         26.130
+ours pyr forma:   step, replayed contacts (minus state copy)         57.426
+ours ell mujoco-profile:   step, replayed contacts (minus state copy)         26.128
+ours ell forma:   step, replayed contacts (minus state copy)         83.446
+### round 3 load 0.92 0.35 0.13
+  mj_step minus mj_collision                         18.226
+ELL   mj_step minus mj_collision                         18.210
+ours pyr mujoco-profile:   step, replayed contacts (minus state copy)         25.810
+ours pyr forma:   step, replayed contacts (minus state copy)         58.238
+ours ell mujoco-profile:   step, replayed contacts (minus state copy)         26.893
+ours ell forma:   step, replayed contacts (minus state copy)         91.179

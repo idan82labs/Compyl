@@ -15,10 +15,12 @@ const ACCUM_BYTES_PER_PIXEL: u64 = 64;
 /// Scene buffers resident on the device, keyed by `(Prepared::id, Prepared::generation)`.
 pub(crate) struct GpuScene {
     pub(crate) key: (u64, u64),
-    pub(crate) sizes: [u64; 4],
+    pub(crate) sizes: [u64; 6],
     pub(crate) nodes: wgpu::Buffer,
     pub(crate) tris: wgpu::Buffer,
     pub(crate) table: wgpu::Buffer,
+    pub(crate) tex: wgpu::Buffer,
+    pub(crate) textri: wgpu::Buffer,
     pub(crate) accum: wgpu::Buffer,
     pub(crate) readback: wgpu::Buffer,
     pub(crate) params: wgpu::Buffer,
@@ -34,6 +36,11 @@ fn table_bytes(prep: &Prepared) -> Vec<u8> {
     b.extend_from_slice(bytemuck::cast_slice(&prep.mats));
     b.extend_from_slice(bytemuck::cast_slice(&prep.lights));
     b.extend_from_slice(bytemuck::cast_slice(&prep.ltris));
+    // Pixel-filter table (render hints, materials): only present when the scene asks for it,
+    // so a scene without hints uploads exactly the v1 table.
+    if let Some(f) = &prep.filter {
+        b.extend_from_slice(bytemuck::cast_slice(f));
+    }
     if b.is_empty() {
         b.resize(16, 0);
     }
@@ -48,14 +55,36 @@ fn tri_bytes(prep: &Prepared) -> Vec<u8> {
     }
 }
 
+/// Placeholder for an empty storage binding (bindings must not be zero-sized).
+const EMPTY_WORDS: [u32; 4] = [0; 4];
+
+/// The packed texture data (binding 6): mats/images/levels/environment, or a placeholder.
+fn tex_bytes(prep: &Prepared) -> &[u8] {
+    match prep.tex.as_deref() {
+        Some(t) if !t.data.is_empty() => bytemuck::cast_slice(&t.data),
+        _ => bytemuck::cast_slice(&EMPTY_WORDS),
+    }
+}
+
+/// Per-triangle UV/tangent records in BVH order (binding 7), or a placeholder.
+fn textri_bytes(prep: &Prepared) -> &[u8] {
+    if prep.tex_tri.is_empty() {
+        bytemuck::cast_slice(&EMPTY_WORDS)
+    } else {
+        bytemuck::cast_slice(&prep.tex_tri)
+    }
+}
+
 impl GpuContext {
     /// Check every buffer the scene needs against the storage-binding limit.
-    fn check_sizes(&self, sizes: &[u64; 4]) -> Result<(), String> {
+    fn check_sizes(&self, sizes: &[u64; 6]) -> Result<(), String> {
         let names = [
             "BVH nodes",
             "triangles",
             "material/light table",
             "accumulation buffer",
+            "textures",
+            "texture triangle records",
         ];
         for (n, &s) in names.iter().zip(sizes) {
             if s > self.max_binding {
@@ -94,6 +123,8 @@ impl GpuContext {
             (std::mem::size_of::<TriRec>() * prep.tris.len().max(1)) as u64,
             table_len.max(16) as u64,
             pixels * ACCUM_BYTES_PER_PIXEL,
+            tex_bytes(prep).len() as u64,
+            textri_bytes(prep).len() as u64,
         ];
         self.check_sizes(&sizes)?;
         if slot.as_ref().is_some_and(|s| s.key == key) {
@@ -102,6 +133,8 @@ impl GpuContext {
         let nodes = bytemuck::cast_slice::<_, u8>(&prep.nodes);
         let tris = tri_bytes(prep);
         let table = table_bytes(prep);
+        let tex = tex_bytes(prep);
+        let textri = textri_bytes(prep);
         let scope = Scope::push(&self.device);
         let reuse = slot
             .as_ref()
@@ -111,6 +144,8 @@ impl GpuContext {
                 self.queue.write_buffer(&s.nodes, 0, nodes);
                 self.queue.write_buffer(&s.tris, 0, &tris);
                 self.queue.write_buffer(&s.table, 0, &table);
+                self.queue.write_buffer(&s.tex, 0, tex);
+                self.queue.write_buffer(&s.textri, 0, textri);
                 s.key = key;
             }
         } else {
@@ -118,6 +153,8 @@ impl GpuContext {
             let nodes_b = self.storage("bvh nodes", nodes);
             let tris_b = self.storage("triangles", &tris);
             let table_b = self.storage("table", &table);
+            let tex_b = self.storage("textures", tex);
+            let textri_b = self.storage("texture triangles", textri);
             let accum = self.device.create_buffer(&wgpu::BufferDescriptor {
                 label: Some("accum"),
                 size: sizes[3],
@@ -169,6 +206,14 @@ impl GpuContext {
                     binding: 4,
                     resource: params.as_entire_binding(),
                 },
+                wgpu::BindGroupEntry {
+                    binding: 6,
+                    resource: tex_b.as_entire_binding(),
+                },
+                wgpu::BindGroupEntry {
+                    binding: 7,
+                    resource: textri_b.as_entire_binding(),
+                },
             ];
             #[cfg(feature = "hw-rt")]
             if let Some(r) = &rt {
@@ -188,6 +233,8 @@ impl GpuContext {
                 nodes: nodes_b,
                 tris: tris_b,
                 table: table_b,
+                tex: tex_b,
+                textri: textri_b,
                 accum,
                 readback,
                 params,

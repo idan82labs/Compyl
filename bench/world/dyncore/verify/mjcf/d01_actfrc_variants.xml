@@ -1,0 +1,22 @@
+<mujoco model="d01">
+  <default>
+    <default class="lim"><joint actuatorfrcrange="-0.8 1.2"/></default>
+  </default>
+  <worldbody>
+    <body name="a"><joint name="ja" class="lim" type="hinge" axis="0 1 0"/>
+      <geom type="capsule" fromto="0 0 0 0.3 0 0" size="0.02"/>
+      <body name="b" pos="0.3 0 0"><joint name="jb" type="hinge" axis="0 1 0" actuatorfrcrange="-0.5 0.5" actuatorfrclimited="false"/>
+        <geom type="capsule" fromto="0 0 0 0.3 0 0" size="0.02"/>
+        <body name="c" pos="0.3 0 0"><joint name="jc" type="slide" axis="1 0 0" actuatorfrcrange="-2 3" actuatorfrclimited="true"/>
+          <geom type="box" size="0.03 0.03 0.03"/></body></body></body>
+  </worldbody>
+  <tendon><fixed name="t"><joint joint="ja" coef="1"/><joint joint="jc" coef="0.5"/></fixed></tendon>
+  <actuator>
+    <motor joint="ja" gear="2"/>
+    <position joint="ja" kp="30"/>
+    <motor joint="jb" gear="3"/>
+    <motor joint="jc"/>
+    <general joint="jc" gainprm="4" biastype="affine" biasprm="0 -5 -1"/>
+    <motor tendon="t" gear="1.5"/>
+  </actuator>
+</mujoco>

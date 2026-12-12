@@ -31,6 +31,7 @@
 use std::collections::BTreeSet;
 
 use crate::bridge::load::{LightDump, MaterialDump, WorldDump};
+use crate::bridge::materials::SurfaceDump;
 use crate::film::{Light, SurfaceMaterial, WorldLight};
 use crate::math::{Pose, V3};
 use crate::types::Provenance;
@@ -72,6 +73,7 @@ pub fn map_material(m: &MaterialDump) -> SurfaceMaterial {
         roughness: m.roughness as f32,
         emission: f3(m.emission),
         how: Provenance::Exact,
+        inputs: None,
     };
     if !m.has_shading {
         reasons.push("PULL_WITHOUT_SHADING_INFO".into());
@@ -152,6 +154,119 @@ pub fn map_material(m: &MaterialDump) -> SurfaceMaterial {
         };
     }
     out
+}
+
+/// film/2 (materials track): replace the v1 constants of `sm` by the pulled node graph when
+/// the material is a Principled BSDF the pull read. The v1 fields keep the constants /
+/// texture means; provenance is Exact only when the graph was imported without any code.
+pub fn apply_surface(sm: &mut SurfaceMaterial, surface: Option<&SurfaceDump>) {
+    let Some(s) = surface else {
+        return;
+    };
+    let Some(g) = s.materials.get(&sm.name) else {
+        return;
+    };
+    let Some(inp) = &g.inputs else {
+        // Not one Principled BSDF: the v1 mapping stands, with the graph's codes added.
+        if !g.codes.is_empty() {
+            let mut r = match &sm.how {
+                Provenance::Estimated { reason } => vec![reason.clone()],
+                _ => Vec::new(),
+            };
+            r.extend(g.codes.iter().cloned());
+            sm.how = Provenance::Estimated {
+                reason: r.join(";"),
+            };
+        }
+        return;
+    };
+    sm.base_color = inp.base_color.value();
+    sm.metallic = inp.base_metalness.value();
+    sm.roughness = inp.specular_roughness.value();
+    sm.emission = inp.emission.value();
+    let mut codes: Vec<String> = g.codes.clone();
+    let mut seen = BTreeSet::new();
+    for t in [
+        inp.base_color.tex(),
+        inp.base_metalness.tex(),
+        inp.specular_roughness.tex(),
+        inp.specular_color.tex(),
+        inp.emission.tex(),
+        inp.opacity.tex(),
+        inp.normal.as_ref().map(|n| &n.tex),
+    ]
+    .into_iter()
+    .flatten()
+    {
+        if seen.insert(t.image) {
+            if let Some(c) = s.image_codes.get(t.image as usize) {
+                codes.extend(c.iter().cloned());
+            }
+        }
+    }
+    codes.sort();
+    codes.dedup();
+    sm.how = if codes.is_empty() {
+        Provenance::Exact
+    } else {
+        Provenance::Estimated {
+            reason: codes.join(";"),
+        }
+    };
+    sm.inputs = Some(std::sync::Arc::new(inp.clone()));
+}
+
+/// film/2 images of the frame (shared texel buffers).
+pub fn frame_images(surface: Option<&SurfaceDump>) -> Vec<crate::film::Image> {
+    surface.map(|s| s.images.clone()).unwrap_or_default()
+}
+
+/// film/2 environment of the frame.
+pub fn frame_env(surface: Option<&SurfaceDump>) -> Option<crate::film::Environment> {
+    surface?.environment.as_ref()?.env.clone()
+}
+
+/// With an HDRI environment the v1 world radiance becomes its mean (solid-angle weighted)
+/// times the strength; the environment's codes become notes.
+pub fn apply_environment(
+    world: &mut WorldLight,
+    surface: Option<&SurfaceDump>,
+    notes: &mut Vec<String>,
+) {
+    let Some(e) = surface.and_then(|s| s.environment.as_ref()) else {
+        return;
+    };
+    for c in &e.codes {
+        notes.push(format!("ENVIRONMENT_ESTIMATED:{c}"));
+    }
+    let (Some(env), Some(s)) = (e.env.as_ref(), surface) else {
+        return;
+    };
+    let Some(img) = s.images.get(env.image as usize) else {
+        return;
+    };
+    notes.retain(|n| !n.starts_with("WORLD_INPUTS_DRIVEN_BY_NODES"));
+    let (w, h) = (img.width as usize, img.height as usize);
+    let mut acc = [0f64; 3];
+    let mut wsum = 0f64;
+    for y in 0..h {
+        // Row 0 is the bottom (v = 0, direction -Z): weight by sin(theta) of the row centre.
+        let th = std::f64::consts::PI * (1.0 - (y as f64 + 0.5) / h as f64);
+        let wt = th.sin();
+        for x in 0..w {
+            let i = y * w + x;
+            for (c, a) in acc.iter_mut().enumerate() {
+                *a += wt * f64::from(crate::bridge::materials::texel_linear(img, i, c));
+            }
+            wsum += wt;
+        }
+    }
+    let k = if wsum > 0.0 { 1.0 / wsum } else { 0.0 };
+    world.radiance = [
+        (acc[0] * k) as f32 * env.strength[0],
+        (acc[1] * k) as f32 * env.strength[1],
+        (acc[2] * k) as f32 * env.strength[2],
+    ];
 }
 
 /// World light from the pulled world (zero when the scene has none).

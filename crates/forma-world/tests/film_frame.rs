@@ -431,22 +431,24 @@ fn frame_builder_matches_blender() {
     assert!(
         matches!(&panel.how, Provenance::Estimated { reason } if reason.contains("EMISSION_SHADER"))
     );
+    // film/2 (materials track): an image texture into Base Color is imported exactly (film/1
+    // approximated it by a viewport colour, `Estimated`).
     let tex = &b.materials[mat("textured")];
-    assert!(
-        matches!(&tex.how, Provenance::Estimated { reason } if reason.contains("Base Color")),
-        "{:?}",
-        tex.how
-    );
+    assert!(matches!(tex.how, Provenance::Exact), "{:?}", tex.how);
+    assert!(tex
+        .inputs
+        .as_ref()
+        .is_some_and(|i| i.base_color.tex().is_some()));
+    assert!(!b
+        .notes
+        .iter()
+        .any(|n| n.starts_with("MATERIAL_ESTIMATED:textured")));
     let mirrored = &b.meshes[ib["mirrored"]];
     assert_eq!(
         b.materials[mirrored.tri_material[0] as usize].name,
         "forma_default_grey"
     );
-    for note in [
-        "HIDDEN_FROM_RENDER_EXCLUDED",
-        "MATERIAL_ESTIMATED:textured",
-        "LIGHT_UNNORMALIZED:disk",
-    ] {
+    for note in ["HIDDEN_FROM_RENDER_EXCLUDED", "LIGHT_UNNORMALIZED:disk"] {
         assert!(
             b.notes.iter().any(|n| n.starts_with(note)),
             "note {note}: {:?}",

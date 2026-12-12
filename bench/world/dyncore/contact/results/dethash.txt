@@ -1,0 +1,8 @@
+release forma elliptic: 2b318c0af9d49c2f; 4 threads identical
+release forma pyramidal: c46bbbced1454cea; 4 threads identical
+release mujoco elliptic: 2d5eb25f54751586; 4 threads identical
+release mujoco pyramidal: 1791d95c99fe434d; 4 threads identical
+debug forma elliptic: 2b318c0af9d49c2f; 4 threads identical
+debug forma pyramidal: c46bbbced1454cea; 4 threads identical
+debug mujoco elliptic: 2d5eb25f54751586; 4 threads identical
+debug mujoco pyramidal: 1791d95c99fe434d; 4 threads identical

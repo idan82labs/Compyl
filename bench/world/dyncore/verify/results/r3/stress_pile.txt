@@ -1,0 +1,14 @@
+load before 0.80 0.39 0.15 2/115 614
+boxes | Forma elliptic (default) | nv 600 | 500 steps of 0.002 s | step mean 1172919.7 µs, worst 4032732.4 µs | contacts mean 356.3, max 499 | Newton it/step 120.24, solves/step 12.84 | E_end/E0 0.4156, final KE 3.11e-1 J | max step rise 0.00e0·|E0|, max rise above running min 0.00e0·|E0| | finite true
+boxes | Forma pyramidal | nv 600 | 500 steps of 0.002 s | step mean 49576.1 µs, worst 234567.2 µs | contacts mean 364.0, max 496 | Newton it/step 91.63, solves/step 11.65 | E_end/E0 0.4213, final KE 2.25e0 J | max step rise 0.00e0·|E0|, max rise above running min 0.00e0·|E0| | finite true
+boxes | MuJoCo pyramidal | nv 600 | 500 steps of 0.002 s | step mean 13782.8 µs, worst 34822.4 µs | contacts mean 373.8, max 493 | Newton it/step 2.90, solves/step 1.00 | E_end/E0 0.4291, final KE 1.79e-4 J | max step rise 7.88e-4·|E0|, max rise above running min 9.17e-3·|E0| | finite true
+boxes | MuJoCo elliptic | nv 600 | 500 steps of 0.002 s | step mean 29839.0 µs, worst 123175.5 µs | contacts mean 373.5, max 493 | Newton it/step 2.82, solves/step 1.00 | E_end/E0 0.4291, final KE 3.17e-4 J | max step rise 7.88e-4·|E0|, max rise above running min 9.18e-3·|E0| | finite true
+load after charness 2.00 1.62 0.95 2/121 2365
+Traceback (most recent call last):
+  File "/home/user/Compyl/bench/world/dyncore/contact/stress_mujoco.py", line 14, in <module>
+    m = mujoco.MjModel.from_xml_path(xml)
+ValueError: ParseXML: Error opening file 'boxes'
+load after mujoco 2.00 1.62 0.95 2/120 2371
+--- MuJoCo 4.1.0 on the same pile (stress_mujoco.py, run alone afterwards, load 1.10)
+MuJoCo 4.1.0 boxes100.xml pyramidal: mj_step mean 359.2 µs (best of 3, Python loop) | contacts mean 373.8, max 493 | iterations/step 1.42 | E_end/E0 0.4291
+MuJoCo 4.1.0 boxes100.xml elliptic: mj_step mean 340.3 µs (best of 3, Python loop) | contacts mean 373.5, max 493 | iterations/step 1.43 | E_end/E0 0.4291

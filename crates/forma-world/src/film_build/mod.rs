@@ -101,6 +101,8 @@ struct RigidEntry {
     rest_normals: Option<Arc<Vec<[f32; 3]>>>,
     /// Column in the pulled object samples, when the object is sampled and moves.
     sample_col: Option<usize>,
+    /// film/2 per-corner attributes (materials track).
+    surface: Option<mesh::CornerSurface>,
 }
 
 #[expect(
@@ -185,7 +187,8 @@ impl<'s> FrameBuilder<'s> {
         let mut materials: Vec<SurfaceMaterial> = Vec::new();
         let mut mat_index: BTreeMap<String, u32> = BTreeMap::new();
         for m in &scene.materials {
-            let sm = shade::map_material(m);
+            let mut sm = shade::map_material(m);
+            shade::apply_surface(&mut sm, scene.surface.as_deref()); // film/2 (materials)
             if let crate::types::Provenance::Estimated { reason } = &sm.how {
                 static_notes.push(format!("MATERIAL_ESTIMATED:{}:{reason}", m.name));
             }
@@ -282,7 +285,15 @@ impl<'s> FrameBuilder<'s> {
                     })
                 })
             });
+            let surface = scene.surface.as_deref().and_then(|sd| {
+                let c = sd.corners.get(&o.mesh_id)?;
+                let (cs, codes) =
+                    mesh::CornerSurface::new(c, sd.objects.get(&o.name), &sd.uv_names, &rest);
+                static_notes.extend(codes.iter().map(|c| format!("MESH_SURFACE:{}:{c}", o.name)));
+                Some(cs)
+            });
             rigid.push(RigidEntry {
+                surface,
                 name: o.name.clone(),
                 object_id: id_of[o.name.as_str()],
                 layout,
@@ -350,7 +361,8 @@ impl<'s> FrameBuilder<'s> {
         }
 
         let mut lights_notes = Vec::new();
-        let world = shade::map_world(scene.world.as_ref(), &mut lights_notes);
+        let mut world = shade::map_world(scene.world.as_ref(), &mut lights_notes);
+        shade::apply_environment(&mut world, scene.surface.as_deref(), &mut lights_notes); // film/2
         static_notes.sort();
         static_notes.dedup();
         Ok(Self {
@@ -526,6 +538,10 @@ impl<'s> FrameBuilder<'s> {
                 tri_material: Arc::clone(&r.tri_material),
                 topology_key: r.layout.topology_key,
                 deforming: driven,
+                surface: r
+                    .surface
+                    .as_ref()
+                    .map(|c| if driven { c.world(&pose) } else { c.rest() }),
             });
         }
         let mut poses: BTreeMap<usize, RigPose> = BTreeMap::new();
@@ -551,6 +567,7 @@ impl<'s> FrameBuilder<'s> {
                 tri_material: Arc::clone(&s.tri_material),
                 topology_key: s.layout.topology_key,
                 deforming: true,
+                surface: None,
             });
         }
         for (ch, _) in input.characters {
@@ -588,6 +605,9 @@ impl<'s> FrameBuilder<'s> {
             world: self.world,
             camera,
             notes: all,
+            images: shade::frame_images(self.scene.surface.as_deref()),
+            environment: shade::frame_env(self.scene.surface.as_deref()),
+            render_hints: self.scene.surface.as_ref().and_then(|s| s.hints),
         })
     }
 }

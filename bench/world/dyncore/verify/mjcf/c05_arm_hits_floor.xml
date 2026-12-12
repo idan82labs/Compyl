@@ -1,0 +1,15 @@
+<mujoco model="c05">
+  <option timestep="0.001"/>
+  <worldbody>
+    <geom name="floor" type="plane" size="0 0 1" friction="0.6 0.005 0.0001"/>
+    <body name="l1" pos="0 0 0.5">
+      <joint name="j1" type="hinge" axis="0 1 0" damping="0.01"/>
+      <geom type="capsule" fromto="0 0 0 0.3 0 0" size="0.03" mass="1"/>
+      <body name="l2" pos="0.3 0 0">
+        <joint name="j2" type="hinge" axis="0 1 0"/>
+        <geom type="capsule" fromto="0 0 0 0.3 0 0" size="0.03" mass="0.6"/>
+      </body>
+    </body>
+  </worldbody>
+  <keyframe><key qpos="-0.3 0.2" qvel="-1 2"/></keyframe>
+</mujoco>

@@ -62,6 +62,7 @@ The slice-1 table is in git history (commit 97a5b3c).
 | A3–A9 solver | XPBD | Newton (global solve) | lead's decision: XPBD is preview only; tolerances unchanged |
 | all suite gates | test names without prefix; rest, coupling scenes, collision at 20k, stack and speed measured by command only | renamed `gate_*`; those gates added as `gate_scenes` tests; measured-level guards added as `regress_*` | lead's instruction: every brief gate is a `gate_*` test |
 | G1 GPU | stated RMS ≤ 1e-4 m before the first run. bce5824 asserted bit-identity for frames 0–2 plus "device ≤ precision divergence" (set after seeing data); 616d951 dropped the second check | **asserts RMS ≤ 1e-4 m** plus pre-contact bit-identity | the stated tolerance was never asserted. The post-hoc criterion is not kept, since it was not a pre-stated gate. |
+| B2 / A9 energy accounting | `SoftWorld::energy` skipped hard distance limits (α = 0) | under the Newton solve, hard unilateral limits are counted as the one-sided springs the solve uses, ½ k c² with k = `limit_stiffness` (c1ddb2b) | that potential is part of the solved incremental potential, and leaving it out showed released spring energy as a rise (10,000:1: 1,064 J at impact → 0 J; 100:1: 4.04 J → 2.2e-5 J, 3 s runs). Tolerance unchanged (≤ 1e-9 J). For the lead to confirm. |
 
 ## 3. Causes and what would close them
 

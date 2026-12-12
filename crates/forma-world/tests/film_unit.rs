@@ -376,6 +376,7 @@ fn scene() -> LoadedScene {
         warnings: Vec::new(),
         materials: Vec::new(),
         world: None,
+        surface: None, // film/2 (materials)
     }
 }
 
@@ -566,6 +567,7 @@ fn mesh_of(id: u32, p: Vec<[f32; 3]>, t: Vec<[u32; 3]>) -> FrameMesh {
         tri_material: Arc::new(vec![0]),
         topology_key: 0,
         deforming: false,
+        surface: None, // film/2 (materials)
     }
 }
 

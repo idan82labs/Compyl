@@ -1,0 +1,9 @@
+<mujoco model="c03">
+  <option timestep="0.001"/>
+  <worldbody>
+    <geom name="floor" type="plane" size="0 0 1"/>
+    <body name="a" pos="-0.3 0 0.6"><freejoint/><geom type="sphere" size="0.08" mass="1"/></body>
+    <body name="b" pos="0.3 0.02 0.65"><freejoint/><geom type="sphere" size="0.1" mass="2.5"/></body>
+  </worldbody>
+  <keyframe><key qpos="-0.3 0 0.6 1 0 0 0 0.3 0.02 0.65 1 0 0 0" qvel="2 0 0 0 0 5 -1.5 0 0 0 0 0"/></keyframe>
+</mujoco>

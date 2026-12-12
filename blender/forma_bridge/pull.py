@@ -20,7 +20,7 @@ import numpy as np
 
 import bpy
 
-from . import compat, ids
+from . import compat, ids, surface
 from .core import CTX, BridgeError, check_args, custom_props, sha256_file
 from .xform import decompose, m16, mat3_to_quat, np44
 
@@ -522,6 +522,8 @@ class MeshTable:
         self.data = {}
         self.entries = []
         self.ids = {}
+        self.attrs = {}  # film/2 per-corner attributes (surface.py), by content key
+        self.corners = True
 
     def add(self, ob_eval, source):
         """Extract now (instance objects are temporary); returns a content key or None."""
@@ -544,6 +546,7 @@ class MeshTable:
             me.loop_triangles.foreach_get("use_smooth", sm)
             n_sharp = _n_sharp_edges(me)
             custom = bool(getattr(me, "has_custom_normals", False))
+            attrs = surface.corner_attrs(me) if self.corners else None
         finally:
             ob_eval.to_mesh_clear()
         co = (co.astype(np.float64) * self.k).astype(np.float32).reshape(-1, 3)
@@ -552,8 +555,10 @@ class MeshTable:
         sm = sm.astype(np.uint16)
         h = hashlib.sha256(co.tobytes() + tri.tobytes() + mi.tobytes()
                            + source.encode()).hexdigest()
-        self.data.setdefault(h, (source, co, tri, mi, sm, n_sharp, custom))
-        return h
+        key = h if attrs is None else h + ":" + surface.attrs_digest(attrs).hex()[:16]
+        self.data.setdefault(key, (source, co, tri, mi, sm, n_sharp, custom))
+        self.attrs.setdefault(key, attrs)
+        return key
 
     def finalize(self, users):
         """users: list of (object_name, content_key) in sorted object order."""
@@ -573,7 +578,10 @@ class MeshTable:
                 "tri_smooth": self.bufs.put("geom", sm, "<u2"),
                 "n_sharp_edges": n_sharp, "custom_normals": custom,
                 "space": "object", "units": "m",
-                "aabb_m": [[float(x) for x in lo], [float(x) for x in hi]], "sha256": h})
+                "aabb_m": [[float(x) for x in lo], [float(x) for x in hi]],
+                "sha256": h.split(":")[0]})
+            if self.attrs.get(h) is not None:
+                self.entries[-1]["corners"] = surface.put_corners(self.bufs, self.attrs[h])
             self.ids[h] = mid
 
     def ref(self, h):
@@ -953,6 +961,7 @@ def cmd_pull(args):
                 skinned_objs.add(ob.name)
 
     meshes = MeshTable(bufs, k)
+    meshes.corners = detail == "full"
     dg = bpy.context.evaluated_depsgraph_get()
     mesh_ref = {}
     for ob in objs_sorted:
@@ -1132,6 +1141,8 @@ def cmd_pull(args):
         "cameras": cam_entries,
         "lights": light_entries,
         "world": world_entry(sc),
+        "surface": (surface.section(sc, out_dir, [bpy.data.materials[n] for n in sorted(mats)])
+                    if detail == "full" else None),
         "armatures": arm_entries,
         "skins": skins,
         "samples": samples,
