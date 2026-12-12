@@ -1,5 +1,8 @@
-You get six pictures of a 3D world (views/: ortho_top, ortho_front, ortho_right, ortho_iso,
-cam_living, cam_workshop) and no other access to it. Answer the 30 questions in
-questions.json from the pictures alone; reply with {"answers":[{"id":1,"answer":...}]}
+You get pictures of a 3D world (views/) and no other access to it: four views of the whole
+world (ortho_top, ortho_front, ortho_right, ortho_iso), a top view of each apartment and of the
+workshop the questions name (top_<path>), and the two cameras the questions name (cam_living,
+cam_workshop) at their own 16:9 aspect. Every thing a question names carries a yellow label (the
+last two parts of its path); views/key.json maps each label to its full path. Answer the 30
+questions in questions.json from the pictures alone; reply with {"answers":[{"id":1,"answer":...}]}
 (numbers in metres or cubic metres, sets as lists of names, true/false, or a name). Say which
 answers you could not determine.

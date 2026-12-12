@@ -284,17 +284,24 @@ pub fn questions(v: &Value, cams: &[Cam]) -> Vec<Question> {
     };
     for k in 0..3 {
         let a = apt(k + 4);
-        // 1 distance
-        let (x, y) = (
-            get(&format!("{a}/living/chair_1")),
-            get(&format!("{a}/living/table")),
+        // 1 distance: a different pair in each apartment (one constant guess cannot fit)
+        let (pa, pb) = [
+            ("living/chair_1", "living/bookcase"),
+            ("kitchen/stool_1", "kitchen/fridge"),
+            ("bedroom/bed", "bedroom/wardrobe"),
+        ][k];
+        let (x, y) = (get(&format!("{a}/{pa}")), get(&format!("{a}/{pb}")));
+        push(
+            "distance",
+            format!("In {a}, how far apart are {pa} and {pb} (closest surfaces, metres)?"),
+            vec![format!("distance {} to {}", x.path, y.path)],
+            Ans::Num(gap(&x, &y), 0.005),
         );
-        push("distance", format!("In the living room of {a}, how far is chair_1 from the table (closest surfaces, metres)?"), vec![format!("distance {} to {}", x.path, y.path)], Ans::Num(gap(&x, &y), 0.005));
         // 2 on top of
         let base = [
-            format!("{a}/living/wall_shelf"),
+            "building_1/floor_1/apt_2/living/wall_shelf".to_string(),
             format!("{a}/kitchen/counter"),
-            format!("{a}/bedroom/nightstand_l"),
+            "building_1/floor_2/apt_1/bedroom/nightstand_l".to_string(),
         ][k]
             .clone();
         let bx = get(&base);
@@ -314,27 +321,24 @@ pub fn questions(v: &Value, cams: &[Cam]) -> Vec<Question> {
             vec![format!("on {base} budget=400")],
             Ans::Set(on),
         );
-        // 3 count
-        let (room, st) = [
-            ("living", "chair"),
-            ("kitchen", "stool"),
-            ("living", "book"),
-        ][k];
-        let n = bs
-            .iter()
-            .filter(|b| b.parent == format!("{a}/{room}") && stem_of(&b.name) == st)
-            .count();
+        // 3 count by geometry (a name cannot tell it): things whose top is more than 1 m
+        // above the room's floor (the lowest base in the room)
+        let room = ["living", "kitchen", "bedroom"][k];
+        let rp = format!("{a}/{room}");
+        let inr: Vec<&Bx> = bs.iter().filter(|b| b.parent == rp).collect();
+        let fl = inr.iter().map(|b| b.lo.z).fold(f64::INFINITY, f64::min);
+        let n = inr.iter().filter(|b| b.hi.z - fl > 1.0).count();
         push(
             "count",
-            format!("How many {st}s are in the {room} of {a}?"),
-            vec![format!("find things in {a}/{room} where stem={st}")],
+            format!("How many things in the {room} of {a} reach more than 1 m above its floor?"),
+            vec![format!("top 200 {rp}/* by top budget=2000")],
             Ans::Num(n as f64, 0.0),
         );
         // 4 supported
         let sub = [
-            format!("{a}/living/vase"),
+            "building_1/floor_1/apt_2/living/book_4".to_string(),
             format!("{a}/kitchen/jar_2"),
-            format!("{a}/bedroom/lamp_r"),
+            "building_1/floor_2/apt_1/bedroom/lamp_l".to_string(),
         ][k]
             .clone();
         let s = get(&sub);
@@ -382,8 +386,11 @@ pub fn questions(v: &Value, cams: &[Cam]) -> Vec<Question> {
             vec![format!("between {pa} and {pb} budget=600")],
             Ans::Band(required, allowed),
         );
-        // 7 near
-        let c = get(&format!("{a}/living/table"));
+        // 7 near (a different subject per apartment)
+        let c = get(&format!(
+            "{a}/{}",
+            ["living/table", "kitchen/fridge", "bedroom/bed"][k]
+        ));
         let near: BTreeSet<String> = bs
             .iter()
             .filter(|b| b.path != c.path && gap(b, &c) <= 0.5)
@@ -402,15 +409,15 @@ pub fn questions(v: &Value, cams: &[Cam]) -> Vec<Question> {
             (format!("{a}/kitchen/fridge"), format!("{a}/kitchen/door")),
         ][k]
             .clone();
+        // Upright: turned only about the vertical, so its height must pass under the lintel
+        // and its narrower side through the width (tilting would let almost anything pass).
         let (x, dd) = (get(&fa), get(&door));
-        let mut sx = [x.hi.x - x.lo.x, x.hi.y - x.lo.y, x.hi.z - x.lo.z];
-        let mut sd = [dd.hi.x - dd.lo.x, dd.hi.y - dd.lo.y, dd.hi.z - dd.lo.z];
-        sx.sort_by(f64::total_cmp);
-        sd.sort_by(|a, b| b.total_cmp(a));
-        let fits = sx[0] <= sd[1] && sx[1] <= sd[0];
+        let fits = (x.hi.x - x.lo.x).min(x.hi.y - x.lo.y)
+            <= (dd.hi.x - dd.lo.x).max(dd.hi.y - dd.lo.y)
+            && x.hi.z - x.lo.z <= dd.hi.z - dd.lo.z;
         push(
             "fits",
-            format!("Can {fa} pass through {door} (any orientation, straight through)?"),
+            format!("Can {fa} be carried upright (not tilted) through {door}?"),
             vec![format!("size {fa}"), format!("size {door}")],
             Ans::Bool(fits),
         );
@@ -430,31 +437,39 @@ pub fn questions(v: &Value, cams: &[Cam]) -> Vec<Question> {
             .max_by(|a, b| a.1.cmp(b.1).then(b.0.cmp(a.0)))
             .map(|(i, _)| last(&bs[*i].path))
             .unwrap_or_default();
-        push("sees", format!("Which object (not a floor, wall, door or machine frame) takes the largest share of camera {}'s view?", c.name), vec![format!("sees {} budget=400", c.name)], Ans::Name(top));
-        // Visibility of a chosen subject.
-        let subj = if k % 2 == 0 {
-            "building_1/floor_2/apt_3/living/table".to_string()
-        } else {
-            "workshop/machine_2/can".to_string()
-        };
-        let si = bs.iter().position(|b| b.path == subj).expect("subject");
-        let alone: Vec<Option<usize>> = id_buffer(std::slice::from_ref(&bs[si]), c, w, h);
-        let a_px = alone.iter().filter(|x| x.is_some()).count();
-        let v_px = ids
-            .iter()
-            .zip(&alone)
-            .filter(|(f, a)| a.is_some() && **f == Some(si))
-            .count();
-        let vis = a_px > 0 && v_px * 2 >= a_px;
-        push(
-            "visible",
-            format!(
-                "Is at least half of {subj} visible from camera {} (true/false)?",
-                c.name
-            ),
-            vec![format!("visible {subj} in {}", c.name)],
-            Ans::Bool(vis),
-        );
+        // The largest-share question once per camera.
+        if k < cams.len() {
+            push("sees", format!("Which object (not a floor, wall, door or machine frame) takes the largest share of camera {}'s view?", c.name), vec![format!("sees {} budget=400", c.name)], Ans::Name(top));
+        }
+        // Visibility of chosen subjects (different ones on each pass: no question twice).
+        let subjects: &[&str] = [
+            &["building_1/floor_2/apt_3/living/table"][..],
+            &["workshop/machine_2/can"][..],
+            &[
+                "building_1/floor_2/apt_3/living/sofa",
+                "building_1/floor_2/apt_3/living/bookcase",
+            ][..],
+        ][k];
+        for subj in subjects {
+            let si = bs.iter().position(|b| b.path == *subj).expect("subject");
+            let alone: Vec<Option<usize>> = id_buffer(std::slice::from_ref(&bs[si]), c, w, h);
+            let a_px = alone.iter().filter(|x| x.is_some()).count();
+            let v_px = ids
+                .iter()
+                .zip(&alone)
+                .filter(|(f, a)| a.is_some() && **f == Some(si))
+                .count();
+            let vis = a_px > 0 && v_px * 2 >= a_px;
+            push(
+                "visible",
+                format!(
+                    "Is at least half of {subj} visible from camera {} (true/false)?",
+                    c.name
+                ),
+                vec![format!("visible {subj} in {}", c.name)],
+                Ans::Bool(vis),
+            );
+        }
     }
     q.truncate(30);
     q
@@ -544,8 +559,14 @@ pub fn parse_answer(q: &Question, replies: &[String]) -> Option<Ans> {
             Some(Ans::Set(t.split(", ").map(|x| last(x.trim())).collect()))
         }
         "count" => {
-            let t = r.split(": ").nth(1)?;
-            Some(Ans::Num(t.split_whitespace().next()?.parse().ok()?, 0.0))
+            // `top K SEL by top`: one line per thing, its top above the floor last.
+            let n = r
+                .lines()
+                .skip(2)
+                .filter_map(|l| l.split_whitespace().last()?.parse::<f64>().ok())
+                .filter(|&x| x > 1.0)
+                .count();
+            Some(Ans::Num(n as f64, 0.0))
         }
         "supported" => Some(Ans::Bool(!r.contains("rests on nothing"))),
         "volume" => {
@@ -574,14 +595,12 @@ pub fn parse_answer(q: &Question, replies: &[String]) -> Option<Ans> {
                     Some(d.split('x').filter_map(|v| v.parse().ok()).collect())
                 })
                 .collect();
-            if dims.len() < 2 {
+            if dims.len() < 2 || dims[0].len() < 3 || dims[1].len() < 3 {
                 return None;
             }
-            let mut a = dims[0].clone();
-            let mut d = dims[1].clone();
-            a.sort_by(f64::total_cmp);
-            d.sort_by(|x, y| y.total_cmp(x));
-            Some(Ans::Bool(a[0] <= d[1] && a[1] <= d[0]))
+            // Own frames: x, y across, z up.
+            let (a, d) = (&dims[0], &dims[1]);
+            Some(Ans::Bool(a[0].min(a[1]) <= d[0].max(d[1]) && a[2] <= d[2]))
         }
         "sees" => {
             for l in r.lines().skip(2) {
