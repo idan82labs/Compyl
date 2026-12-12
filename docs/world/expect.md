@@ -737,3 +737,13 @@ with room plants (seeds 1–6 at 10² and 10³: 12/12 and 11/11 lines right) and
 seeds 7–10 (8/8, 6/6) and on the foreign split (weak room-type lines 0/3, entry 1/1). They were
 not fitted on the verifier's worlds. Weak bins (assemblies, borderline shortfalls, bare wall gaps)
 keep unfitted constants below 0.5.
+
+## 12. Hand-over
+
+The state at hand-over (2026-12-12) is in `bench/world/expect/HANDOVER.md`. It covers:
+- the goal and bar;
+- binding rules and a code map;
+- the verifier's round-2 verdict, with the 8 failing tests at the hand-over head;
+- the next steps in order, each with its bar;
+- every command needed to rebuild the measurements;
+- a research note on NVIDIA's NeDO cloth solver and Newton, for the cloth track.
