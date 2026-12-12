@@ -2,6 +2,7 @@
 Reference: exact footprint polygons (both boxes are yaw-only), contact when X's bottom is at
 T's top (|dz| <= 2 mm) and the footprints overlap with area > 1 mm^2.
 usage: python3 on_yaw.py [N] OUT_JSON"""
+import os
 import json, math, os, random, sys
 import numpy as np
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -10,7 +11,7 @@ from refgeo import OBB, dist, footprint, poly_area_clip, qz
 
 N = int(sys.argv[1]) if len(sys.argv) > 1 else 300
 OUT = sys.argv[2] if len(sys.argv) > 2 else None
-r = random.Random(7)
+r = random.Random(int(os.environ.get("SEED", 7)))
 nodes = [{"path": "site", "kind": "place"}]
 cases = []
 for k in range(N):

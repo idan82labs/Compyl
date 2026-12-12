@@ -42,8 +42,8 @@ def verdicts(out):
 def main():
     d, style, binary, out = sys.argv[1:5]
     rows = []
-    for wf in sorted(glob.glob(os.path.join(d, style, "*_s1[0-9][0-9].json"))):
-        if "_s199" in wf:
+    for wf in sorted(glob.glob(os.path.join(d, style, "*_s[0-9]*.json"))):
+        if wf.endswith(".truth.json") or "_s199" in wf or "_s399" in wf:
             continue
         b = os.path.basename(wf)[:-5]
         twin = os.path.join(d, style + "_twins", b + ".clean.json")

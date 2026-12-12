@@ -5,6 +5,7 @@ reference: exact distance; (3) `inside X` when X sits geometrically in room B bu
 under room A; (4) `on G` / `touching G` asked of an object made of parts (a group);
 (5) huge things (1 km slab) next to small ones: distance and clearance.
 usage: python3 edge_cases.py OUT_JSON"""
+import os
 import json, os, random, sys
 import numpy as np
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -12,7 +13,7 @@ from fq import world, run, part
 from refgeo import OBB, dist, parse_len, qz
 import re
 OUT = sys.argv[1]
-r = random.Random(11)
+r = random.Random(int(os.environ.get("SEED", 11)))
 res = {}
 # (1) resting contact read as containment
 nodes = [{"path": "s", "kind": "place"}]; st = []

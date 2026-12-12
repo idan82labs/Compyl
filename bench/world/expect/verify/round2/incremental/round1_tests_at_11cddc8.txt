@@ -1,0 +1,46 @@
+    Finished `release` profile [optimized] target(s) in 1m 15s
+     Running tests/expect_incremental.rs (target/release/deps/expect_incremental-c6ad97f946ec229e)
+test incremental_equals_full_over_1000_edits ... ok
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 24.19s
+     Running tests/expect_incremental_wide.rs (target/release/deps/expect_incremental_wide-83b2a7c339ce0ebf)
+test verify::verify_stale_after_ancestor_rename ... ok
+test verify::verify_stale_glob_after_room_rename_and_back ... ok
+test verify::verify_stale_selector_after_material_change ... ok
+test verify::verify_stale_selector_after_role_change ... ok
+test verify::verify_truth_change_hidden_in_multi_statement_reply ... ok
+test verify::verify_recheck_cost_vs_size ... ok
+test verify::verify_incremental_random_edits_all_kinds ... ok
+test incremental_equals_fresh_restatement_over_wide_random_edits has been running for over 60 seconds
+test incremental_equals_fresh_restatement_over_wide_random_edits ... ok
+test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 166.77s
+     Running tests/expect_verify_incremental.rs (target/release/deps/expect_verify_incremental-b4627734427a6d21)
+test verify_stale_glob_after_room_rename_and_back ... ok
+test verify_stale_after_ancestor_rename ... ok
+test verify_stale_selector_after_material_change ... ok
+test verify_stale_selector_after_role_change ... ok
+test verify_truth_change_hidden_in_multi_statement_reply ... ok
+test verify_recheck_cost_vs_size ... ok
+test verify_incremental_random_edits_all_kinds ... ok
+test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 13.94s
+     Running tests/expect_verify_queries.rs (target/release/deps/expect_verify_queries-862e216d40ffc586)
+test cut_tables_say_they_are_cut ... ok
+test small_budget_reply_is_not_silently_empty ... ok
+test many_truth_changes_in_one_patch_are_all_reported ... ok
+test batched_cut_points_to_the_cut_question ... ok
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.32s
+     Running tests/expect_verify_sets.rs (target/release/deps/expect_verify_sets-21f961cfee69d0b0)
+test verify_mirror_pairs_in_a_rotated_room_are_not_outliers ... ok
+test verify_upright_chair_not_claimed_when_its_only_peer_is_tilted ... ok
+test verify_walls_without_category_key_are_not_outliers ... ok
+test verify_accepted_proposals_hold_on_the_world_they_came_from ... ok
+test verify_outliers_cut_pointer_expands ... ok
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.26s
+     Running tests/query_sets.rs (target/release/deps/query_sets-f83916db47549e43)
+test card_and_brief_point_at_set_questions ... ok
+test kind_keys ... ok
+test batched_asks_share_one_budget ... ok
+test agg_and_top_match_json ... ok
+test import_round_trip ... ok
+test one_cause_for_many_lines ... ok
+test outliers_find_planted ... ok
+test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.03s

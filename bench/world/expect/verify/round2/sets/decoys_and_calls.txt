@@ -1,0 +1,14 @@
+r2_r1conv decoy instances claimed / present: {'long_but_fits_door': '0/94', 'r2_row_gap_at_doorway': '468/909', 'cylinder_in_cradle': '0/183', 'r2_high_storage_with_ladder': '882/882', 'r2_screen_on_wall_bracket': '486/486', 'r2_rolled_rug_lying': '3/756', 'chairs_up_on_desks': '0/312', 'projector_on_ceiling_mount': '0/204', 'pillar_in_row': '0/102', 'empty_carton': '0/438'}
+  (100, 'clean'): calls 4-4, o200k tokens over all pages 192-733
+  (100, 'defective'): calls 4-4, o200k tokens over all pages 580-1259
+  (1000, 'clean'): calls 4-5, o200k tokens over all pages 464-5287
+  (1000, 'defective'): calls 4-5, o200k tokens over all pages 1043-6069
+  (10000, 'clean'): calls 5-11, o200k tokens over all pages 3334-48877
+  (10000, 'defective'): calls 5-11, o200k tokens over all pages 5025-50564
+r2_fresh decoy instances claimed / present: {'long_but_fits_door': '0/94', 'r2_row_gap_at_doorway': '468/909', 'cylinder_in_cradle': '0/183', 'r2_high_storage_with_ladder': '882/882', 'r2_screen_on_wall_bracket': '486/486', 'r2_rolled_rug_lying': '3/756', 'chairs_up_on_desks': '0/312', 'projector_on_ceiling_mount': '0/204', 'pillar_in_row': '0/102', 'empty_carton': '0/438'}
+  (100, 'clean'): calls 4-4, o200k tokens over all pages 158-544
+  (100, 'defective'): calls 4-4, o200k tokens over all pages 526-1089
+  (1000, 'clean'): calls 4-4, o200k tokens over all pages 314-3184
+  (1000, 'defective'): calls 4-4, o200k tokens over all pages 898-3803
+  (10000, 'clean'): calls 4-7, o200k tokens over all pages 1922-29471
+  (10000, 'defective'): calls 4-7, o200k tokens over all pages 3398-30793

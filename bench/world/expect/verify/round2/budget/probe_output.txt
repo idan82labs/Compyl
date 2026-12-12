@@ -1,0 +1,32 @@
+   Compiling forma-world v0.1.0 (/home/user/Compyl/crates/forma-world)
+    Finished `release` profile [optimized] target(s) in 1.56s
+     Running tests/expect_verify_r2_budget.rs (target/release/deps/expect_verify_r2_budget-3c1553430c91c14d)
+
+running 4 tests
+test r2_expects_and_brief_cut_reachable ... `ask expects failing budget=40`: 87 failing; reply est 22; named 0; reachable 87 after 4 hops ["ask more p2 budget=1000 -> 25 lines", "ask more p2 budget=1984 -> 45 lines", "ask more p3 budget=3958 -> 4 lines", "ask more p2 budget=3952 -> 25 lines"]; states the count: false
+`ask expects failing budget=120`: 87 failing; reply est 92; named 1; reachable 87 after 3 hops ["ask more p2 budget=1000 -> 24 lines", "ask more p2 budget=1984 -> 46 lines", "ask more p2 budget=3952 -> 24 lines"]; states the count: true
+`ask expects failing`: 87 failing; reply est 272; named 5; reachable 87 after 3 hops ["ask more p2 budget=1000 -> 24 lines", "ask more p2 budget=1984 -> 47 lines", "ask more p2 budget=3952 -> 19 lines"]; states the count: true
+`ask brief budget=60`: 87 failing; reply est 55; named 0; reachable 87 after 7 hops ["ask brief budget=1000 -> 21 lines", "ask expects -> 8 lines", "ask more p2 budget=1000 -> 24 lines", "ask more p2 budget=1984 -> 47 lines", "ask more p2 budget=3952 -> 82 lines", "ask more p2 budget=7888 -> 310 lines", "ask more p2 budget=15760 -> 237 lines"]; states the count: false
+`ask brief budget=200`: 87 failing; reply est 161; named 0; reachable 87 after 7 hops ["ask brief budget=1000 -> 21 lines", "ask expects -> 8 lines", "ask more p2 budget=1000 -> 24 lines", "ask more p2 budget=1984 -> 47 lines", "ask more p2 budget=3952 -> 82 lines", "ask more p2 budget=7888 -> 310 lines", "ask more p2 budget=15760 -> 237 lines"]; states the count: true
+`ask brief`: 87 failing; reply est 471; named 4; reachable 87 after 6 hops ["ask expects -> 8 lines", "ask more p2 budget=1000 -> 24 lines", "ask more p2 budget=1984 -> 47 lines", "ask more p2 budget=3952 -> 82 lines", "ask more p2 budget=7888 -> 310 lines", "ask more p2 budget=15760 -> 237 lines"]; states the count: true
+ok
+test r2_multi_statement_patch_new_fails_all_reachable ... multi budget 60: 6 new FAIL, reply est 445, reachable after 0 hops: 6, missing 0
+multi budget 0: 6 new FAIL, reply est 532, reachable after 0 hops: 6, missing 0
+ok
+test r2_patch_reply_new_fails_all_reachable ... budget 40: 30 new FAIL, reply est 138 tokens, 30 named in reply, 30 after 3 pointer hops ["ask more p2 budget=1000 -> 5 lines", "ask more p1 budget=1000 -> 25 lines", "ask more p1 budget=1984 -> 10 lines"]; missing 0
+budget 80: 30 new FAIL, reply est 161 tokens, 30 named in reply, 30 after 3 pointer hops ["ask more p2 budget=1000 -> 5 lines", "ask more p1 budget=1000 -> 25 lines", "ask more p1 budget=1984 -> 10 lines"]; missing 0
+budget 150: 30 new FAIL, reply est 201 tokens, 30 named in reply, 30 after 3 pointer hops ["ask more p2 budget=1000 -> 5 lines", "ask more p1 budget=1000 -> 25 lines", "ask more p1 budget=1984 -> 9 lines"]; missing 0
+budget 0: 30 new FAIL, reply est 289 tokens, 30 named in reply, 30 after 2 pointer hops ["ask more p1 budget=1000 -> 25 lines", "ask more p1 budget=1984 -> 7 lines"]; missing 0
+budget 600: 30 new FAIL, reply est 449 tokens, 30 named in reply, 30 after 1 pointer hops ["ask more p1 budget=1200 -> 25 lines"]; missing 0
+ok
+test r2_set_question_cuts_reachable ... `ask outliers budget=200`: header count Some(30); shown 1; reachable 30 after 2 hops ["ask more p32 budget=1000 -> 13 lines", "ask more p32 budget=1984 -> 21 lines"]; marked cut: true; est 137
+`ask outliers budget=4000`: header count Some(30); shown 30; reachable 30 after 0 hops []; marked cut: false; est 2846
+`ask loads budget=100`: header count Some(30); shown 1; reachable 30 after 2 hops ["ask more p33 budget=1000 -> 21 lines", "ask more p33 budget=1984 -> 13 lines"]; marked cut: true; est 96
+`ask entry budget=60`: header count Some(30); shown 0; reachable 30 after 2 hops ["ask more p34 budget=1000 -> 18 lines", "ask more p34 budget=1984 -> 17 lines"]; marked cut: true; est 50
+`ask propose n=200 budget=300`: header count Some(200); shown 10; reachable 201 after 3 hops ["ask more p35 budget=1000 -> 38 lines", "ask more p35 budget=1984 -> 69 lines", "ask more p35 budget=3952 -> 92 lines"]; marked cut: true; est 296
+`ask top 60 things in Museum by mass budget=80`: header count Some(60); shown 5; reachable 60 after 1 hops ["ask more p36 budget=1000 -> 57 lines"]; marked cut: true; est 76
+`ask agg max mass of things in Museum by parent budget=60`: header count Some(120); shown 1; reachable 12 after 1 hops ["ask more p37 budget=1000 -> 14 lines"]; marked cut: true; est 48
+ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.17s
+
